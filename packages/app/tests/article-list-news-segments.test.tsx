@@ -25,8 +25,12 @@ vi.mock('../src/components/BackChevron', () => ({
   BackChevron: (p: { label: string }) => createElement('button', { 'data-back': p.label }),
 }))
 
-vi.mock('../src/components/category/CategoryInlineBar', () => ({
-  CategoryInlineBar: (p: {
+// 2026-12-13 分类段已由 `CategoryMenu`(唯一呈现:收起触发 + 锚定面板)承载,
+// 旧的 CategoryInlineBar 横滑条已删除。这里仍用同一组 data-* 探针桩住它:
+// 钉的是"列表页把分类数据真传进去、选中态真回显、点击真回到 onSelect",
+// 不重复测 CategoryMenu 内部形态(那由组件自身用例与单一源守门负责)。
+vi.mock('../src/components/category/CategoryMenu', () => ({
+  CategoryMenu: (p: {
     items: { id: string; label: string }[]
     selectedId: string | null
     onSelect: (id: string) => void
@@ -78,7 +82,8 @@ vi.mock('../src/components/ScreenStates', () => ({
     ),
 }))
 
-vi.mock('react-native', () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const flatten = (style: unknown): Record<string, unknown> => {
     if (style === null || style === undefined) return {}
     if (Array.isArray(style))
@@ -113,7 +118,8 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, children as never)
   }
   return {
-    useColorScheme: () => 'light',
+
+    ...actual,    useColorScheme: () => 'light',
     View: rnEl('div'),
     Text: rnEl('span'),
     Pressable: rnEl('button'),

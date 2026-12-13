@@ -81,10 +81,14 @@ vi.mock('lucide-react-native', () => {
 })
 
 // 抽屉的搜索框走共享 Input(ui-native)，jsdom 下同样映射成可输入的 input。
-vi.mock('@ihui/ui-native', async () => {
+// 2026-12-13 记忆表底部已收口到 ui-native 的 Tappable(遮罩/关闭)与 AppModal,
+// 整体替换模块会让这些出口凭空消失 ⇒ 一律 importOriginal 再覆盖,只桩本用例要断言的那一件。
+vi.mock('@ihui/ui-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const react = await import('react')
   const h = react.createElement
   return {
+    ...actual,
     Input: (props: {
       value?: string
       placeholder?: string

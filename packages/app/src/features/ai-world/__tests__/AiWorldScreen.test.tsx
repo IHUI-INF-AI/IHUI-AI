@@ -2,10 +2,38 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { createElement } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TFunction } from '../../../types'
 import { AiWorldScreen, type AiWorldEntry, type AiWorldScreenProps } from '../AiWorldScreen'
+
+// 2026-12-13 榜单/分类/地域选择已统一收敛到 CategoryMenu(唯一呈现 = 收起触发 + 锚定面板),
+// 不再把三档平铺成三枚 Chip。本用例钉的是"页面把三档地域真喂进去、选中态回显、
+// 点击接回 onSelectRegion",不重复测 CategoryMenu 内部形态(那由组件自身用例与单一源守门负责)。
+vi.mock('../../../components/category/CategoryMenu', () => ({
+  CategoryMenu: (p: {
+    items: { id: string; label: string }[]
+    selectedId: string | null
+    onSelect: (id: string) => void
+    testID?: string
+  }) =>
+    createElement(
+      'div',
+      {
+        'data-cat-menu': p.testID ?? '',
+        'data-items': p.items.map((i) => i.id).join(','),
+        'data-selected': p.selectedId,
+      },
+      p.items.map((i) =>
+        createElement(
+          'button',
+          { key: i.id, 'data-cat-item': i.id, onClick: () => p.onSelect(i.id) },
+          i.label,
+        ),
+      ),
+    ),
+}))
 
 const t = ((key: string) => key) as unknown as TFunction
 
@@ -81,13 +109,13 @@ describe('AiWorldScreen 多端对齐行为', () => {
   })
 
   it('应用/工具页显示国内海外筛选,点击切换地域', () => {
-    render(<AiWorldScreen {...baseProps} />)
+    const { container } = render(<AiWorldScreen {...baseProps} />)
 
-    expect(screen.getByText('aiWorld.regionAll')).toBeTruthy()
-    expect(screen.getByText('aiWorld.regionCn')).toBeTruthy()
-    expect(screen.getByText('aiWorld.regionGlobal')).toBeTruthy()
-
-    fireEvent.click(screen.getByText('aiWorld.regionGlobal'))
+    const regionMenu = container.querySelector('[data-cat-menu="ai-world-region-bar"]')
+    expect(regionMenu, 'Missing: 地域筛选(ai-world-region-bar)').toBeTruthy()
+    expect(regionMenu!.getAttribute('data-items')).toBe('all,cn,global')
+    expect(regionMenu!.getAttribute('data-selected')).toBe('cn')
+    fireEvent.click(regionMenu!.querySelector('[data-cat-item="global"]') as Element)
     expect(baseProps.onSelectRegion).toHaveBeenCalledWith('global')
   })
 

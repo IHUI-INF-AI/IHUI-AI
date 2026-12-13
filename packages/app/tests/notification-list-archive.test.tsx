@@ -20,7 +20,8 @@ vi.mock('lucide-react-native', () => ({
   ChevronRight: (p: Record<string, unknown>) => createElement('i', p),
 }))
 
-vi.mock('react-native', () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const flatten = (style: unknown): Record<string, unknown> => {
     if (style === null || style === undefined) return {}
     if (Array.isArray(style))
@@ -49,7 +50,8 @@ vi.mock('react-native', () => {
       p.children as never,
     )
   return {
-    useColorScheme: () => 'light',
+
+    ...actual,    useColorScheme: () => 'light',
     View,
     Text,
     Pressable,

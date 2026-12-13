@@ -27,14 +27,16 @@ vi.mock('lucide-react-native', () => {
   }
 })
 
-vi.mock('react-native', () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const el =
     (tag: string) =>
     ({ children }: { children?: ReactNode }) =>
       createElement(tag, null, children)
   const StyleSheet = { create: <T,>(s: T) => s, hairlineWidth: 1 }
   return {
-    useColorScheme: () => 'light',
+
+    ...actual,    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),

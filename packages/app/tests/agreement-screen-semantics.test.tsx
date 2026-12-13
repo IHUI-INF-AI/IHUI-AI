@@ -44,7 +44,7 @@ function renderScreen() {
 describe('AgreementScreen · 文档语义上屏', () => {
   it('页头 + 正文 h1 + 正文 h2 ⇒ 3 个 header 节点,层级 1×2 / 2×1', () => {
     const { container } = renderScreen()
-    const headers = Array.from(container.querySelectorAll('[accessibilityrole="header"]'))
+    const headers = Array.from(container.querySelectorAll('[role="header"]'))
     expect(headers).toHaveLength(3)
     const textOf = (node: Element) => (node.textContent ?? '').trim()
     const title = headers.find((h) => textOf(h) === '隐私政策')!
@@ -60,7 +60,7 @@ describe('AgreementScreen · 文档语义上屏', () => {
   it('标题按 token 档位放大加粗: h1 20/700、h2 15/500', () => {
     const { container } = renderScreen()
     const headers = Array.from(
-      container.querySelectorAll('[accessibilityrole="header"]'),
+      container.querySelectorAll('[role="header"]'),
     ) as HTMLElement[]
     const h1 = headers.find((h) => (h.textContent ?? '').trim() === '一、我们收集的信息')!
     const h2 = headers.find((h) => (h.textContent ?? '').trim() === '二、信息的使用')!

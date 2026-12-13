@@ -28,7 +28,13 @@ vi.mock('lucide-react-native', () => {
   }
 })
 
-vi.mock('react-native', () => {
+// 2026-12-13 备齐共享替身的全部出口:本文件只覆盖 DOM 形态(div/span/button + data-style),
+// 其余出口(Animated/Easing/useWindowDimensions/Dimensions…)从唯一一份共享替身获得 ——
+// 此前整体替换模块,导致共享层新增动效(FadeSlideIn/ScreenStates 淡入)一上屏就「缺件」崩,
+// 不是被测屏的缺陷。alias 已把 'react-native' 指到 apps/mobile-rn/tests/__mocks__/react-native.ts,
+// 所以 importOriginal 拿到的是那份纯 TS 替身,不会拉进真 RN 的 Flow 源码。
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const flatten = (style: unknown): Record<string, unknown> => {
     if (style === null || style === undefined) return {}
     if (Array.isArray(style))
@@ -60,6 +66,7 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, kids as never)
   }
   return {
+    ...actual,
     View: rnEl('div'),
     Text: rnEl('span'),
     TouchableOpacity: rnEl('button'),

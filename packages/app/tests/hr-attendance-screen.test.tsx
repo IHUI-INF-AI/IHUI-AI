@@ -16,13 +16,15 @@ vi.mock('../src/components/BackChevron', () => ({
   BackChevron: ({ label }: { label: string }) => createElement('button', null, label),
 }))
 
-vi.mock('react-native', () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const el =
     (tag: string) =>
     ({ children }: { children?: ReactNode }) =>
       createElement(tag, null, children)
   return {
-    useColorScheme: () => 'light',
+
+    ...actual,    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),

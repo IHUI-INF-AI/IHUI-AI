@@ -38,7 +38,8 @@ vi.mock('../src/components/ScreenStates', () => ({
   ScreenSkeleton: () => createElement('div', { 'data-skeleton': '' }),
 }))
 
-vi.mock('react-native', () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const flatten = (style: unknown): Record<string, unknown> => {
     if (style === null || style === undefined) return {}
     if (Array.isArray(style))
@@ -73,19 +74,43 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, children as never)
   }
   return {
-    useColorScheme: () => 'light',
+
+    ...actual,    useColorScheme: () => 'light',
     View: rnEl('div'),
     Text: rnEl('span'),
-    Pressable: (p: { children?: ReactNode; onPress?: () => void; style?: unknown }) =>
-      createElement(
+    Pressable: (p: {
+      children?: ReactNode
+      onPress?: () => void
+      style?: unknown
+      accessibilityRole?: string
+      accessibilityState?: {
+        checked?: boolean
+        disabled?: boolean
+        selected?: boolean
+        expanded?: boolean
+      }
+    }) => {
+      // 2026-12-13 @ihui/ui-native 的 Switch 已收口成 Pressable + accessibilityRole="switch"
+      // + accessibilityState.checked(全项目开关单源)。桩不透传这两个出口 ⇒ 「提醒开关」
+      // 在 DOM 里只剩一个没有语义的 div,断言无处落。真身 react-native-web 就是这么映射的。
+      const a11y: Record<string, string> = {}
+      if (typeof p.accessibilityRole === 'string') a11y.role = p.accessibilityRole
+      const st = p.accessibilityState
+      if (st && typeof st.checked === 'boolean') a11y['aria-checked'] = String(st.checked)
+      if (st && typeof st.disabled === 'boolean') a11y['aria-disabled'] = String(st.disabled)
+      if (st && typeof st.selected === 'boolean') a11y['aria-selected'] = String(st.selected)
+      if (st && typeof st.expanded === 'boolean') a11y['aria-expanded'] = String(st.expanded)
+      return createElement(
         'div',
         {
           'data-pressable': '',
           'data-style': JSON.stringify(flatten(p.style)),
           onClick: p.onPress,
+          ...a11y,
         },
         p.children,
-      ),
+      )
+    },
     TouchableOpacity: (p: { children?: ReactNode; onPress?: () => void; style?: unknown }) =>
       createElement(
         'button',
@@ -225,8 +250,11 @@ describe('订阅共享屏直播语义复用锁', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe(LIVE.coverUrl)
 
     // 提醒开关值来自 props,拨动回调直连
-    const sw = container.querySelector('[data-switch]') as HTMLInputElement
-    expect(sw.checked).toBe(true)
+    // 2026-12-13 开关已统一到 @ihui/ui-native 的 Switch(Pressable + accessibilityRole="switch"),
+    // 不再是 input[data-switch];DOM 面读 role=switch 与 aria-checked,语义与真机一致。
+    const sw = container.querySelector('[role="switch"]') as HTMLElement
+    expect(sw, 'Missing: role=switch(提醒开关)').toBeTruthy()
+    expect(sw.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(sw)
     expect(onToggleReminder).toHaveBeenCalledWith(false)
 
@@ -238,7 +266,8 @@ describe('订阅共享屏直播语义复用锁', () => {
     expect(rowOf(container, 'sub-1').textContent).toContain('course')
     expect(rowOf(container, 'sub-1').textContent).toContain('course-9')
     expect(rowOf(container, 'sub-1').textContent).toContain('2026-10-01')
-    fireEvent.click(rowOf(container, 'sub-1').querySelector('[data-touchable]') as Element)
+    // 2026-12-13 行容器已统一走 Pressable(不再分 TouchableOpacity/Pressable 两套桩)
+    fireEvent.click(rowOf(container, 'sub-1').querySelector('[data-pressable]') as Element)
     expect(onCancel).toHaveBeenCalledWith(NON_LIVE)
   })
 

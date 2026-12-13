@@ -56,6 +56,8 @@ const mk = (tag: string) =>
     const {
       style,
       onPress,
+      onStartShouldSetResponder,
+      onResponderRelease,
       onChangeText,
       onSubmitEditing,
       onLongPress,
@@ -141,9 +143,24 @@ const mk = (tag: string) =>
         e.preventDefault()
         ;(onLongPress as () => void)()
       }
+    /**
+     * RN responder 语义:内容区用 `onStartShouldSetResponder={() => true}` 抢下触摸,
+     * 再在 `onResponderRelease` 里 stopPropagation,把点击留在面板内、不传给背后的遮罩
+     * (Sheet 第 137-140 行就是这个写法)。替身此前完全忽略这两个出口 ⇒ jsdom 里点击
+     * 一路冒泡到遮罩 Pressable,「点关闭按钮」既走 headerAction 的 onClose、又走
+     * Sheet 的 onOpenChange(false) ⇒ onClose 被记两次,把"唯一关闭链"判成红的。
+     * 这里把 responder 的第一语义(吞掉冒泡)映射到 DOM:声明了抢触摸就把 click 截住。
+     */
+    const swallowBubble = typeof onStartShouldSetResponder === 'function'
+    const clickHandler = swallowBubble
+      ? (e: { stopPropagation: () => void }) => {
+          e.stopPropagation()
+          if (typeof onPress === 'function') (onPress as (ev: unknown) => void)(e)
+        }
+      : onPress
     return createElement(
       tag,
-      { ...rest, ...extra, ref: setRef, onClick: onPress, style: flattenStyle(style) },
+      { ...rest, ...extra, ref: setRef, onClick: clickHandler, style: flattenStyle(style) },
       resolveChildren(props.children),
     )
   }
@@ -428,8 +445,11 @@ export const Animated = {
   Image: mk('img'),
   ScrollView: mk('div'),
   createAnimatedComponent: (comp: unknown) => comp,
-  timing: () => ({ start: () => {} }),
-  spring: () => ({ start: () => {} }),
+  // CompositeAnimation 真语义 = start(cb) / stop() / reset();
+  // 此前只给 start ⇒ 任何在 useEffect 清理里 `anim.stop()` 的动效组件(FadeSlideIn 第 56 行)
+  // 一卸载就抛 "anim.stop is not a function",把整批用例的清理路径拖红。
+  timing: () => ({ start: () => {}, stop: () => {}, reset: () => {} }),
+  spring: () => ({ start: () => {}, stop: () => {}, reset: () => {} }),
   sequence: (anims: readonly { start?: (cb?: unknown) => void }[]) => mkAnimSentence(anims ?? []),
   loop: (anim: { start?: (cb?: unknown) => void }) => mkAnimSentence([anim]),
   // 开合动画走 Animated.parallel([...]) —— 缺它同样必崩
@@ -438,6 +458,8 @@ export const Animated = {
       anims.forEach((a) => a.start())
       if (typeof cb === 'function') (cb as () => void)()
     },
+    stop: () => {},
+    reset: () => {},
   }),
   // Animated.multiply / add / subtract / divide 是 RN 真实出口(AnimatedNode 组合子),
   // 替身此前一个都没有 ⇒ BottomPops 收编后的滑入插值在渲染期抛

@@ -148,6 +148,11 @@ export function SpecAdvancedPanel({
 }: SpecAdvancedPanelProps) {
   const { resolvedTheme } = useTheme()
   const [tool, setTool] = useState<SpecAdvancedTool | null>(null)
+  // 聚焦反馈(门 212):本面板的输入框是 nativewind className 型,不能走 TextField 的内联样式;
+  // 聚焦时只换描边颜色、不换宽度,取 tokens.stroke.focus(全项目唯一允许取墨的描边角色)
+  const [focusField, setFocusField] = useState<string | null>(null)
+  const focusStyle = (key: string) =>
+    focusField === key ? { borderColor: tokens.stroke.focus } : undefined
   const [impactInput, setImpactInput] = useState('')
   const [impactBusy, setImpactBusy] = useState(false)
   const [impactError, setImpactError] = useState('')
@@ -547,6 +552,9 @@ export function SpecAdvancedPanel({
           <TextInput
             value={impactInput}
             onChangeText={setImpactInput}
+            onFocus={() => setFocusField('impact')}
+            onBlur={() => setFocusField(null)}
+            style={focusStyle('impact')}
             multiline
             numberOfLines={4}
             textAlignVertical="top"
@@ -781,6 +789,9 @@ export function SpecAdvancedPanel({
                 <TextInput
                   value={reviewComment}
                   onChangeText={setReviewComment}
+                  onFocus={() => setFocusField('review')}
+                  onBlur={() => setFocusField(null)}
+                  style={focusStyle('review')}
                   placeholder={t('spec.reviewCommentPlaceholder')}
                   placeholderTextColor={tokens.text.secondary}
                   className="mt-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
@@ -926,6 +937,9 @@ export function SpecAdvancedPanel({
           <TextInput
             value={branchName}
             onChangeText={setBranchName}
+            onFocus={() => setFocusField('branchName')}
+            onBlur={() => setFocusField(null)}
+            style={focusStyle('branchName')}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder={t('spec.branchNamePlaceholder')}
@@ -939,6 +953,9 @@ export function SpecAdvancedPanel({
           <TextInput
             value={branchBaseVersion}
             onChangeText={setBranchBaseVersion}
+            onFocus={() => setFocusField('branchBase')}
+            onBlur={() => setFocusField(null)}
+            style={focusStyle('branchBase')}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder={t('spec.branchBaseVersionPlaceholder')}

@@ -82,10 +82,13 @@ describe('SecuritySettingsScreen 端侧数据驱动', () => {
   })
 
   it('只读行不得长假开关；显式给 onToggle 才渲染开关（正反对照）', () => {
+    // 判据锚点 2026-12-13:`@ihui/ui-native` 的 Switch 已自研为 Pressable + role="switch"
+    // (rn-web 下渲染成 <button role="switch" aria-checked>),不再是原生 input[type=checkbox]。
+    // 判"有没有长出一个可点的开关"要看语义角色,不能绑死 html input。
     const { container: readOnly } = render(
       <SecuritySettingsScreen {...baseProps} colorScheme={testColorScheme} />,
     )
-    expect(readOnly.querySelectorAll('input[type="checkbox"]')).toHaveLength(1)
+    expect(readOnly.querySelectorAll('[role="switch"]')).toHaveLength(1)
 
     cleanup()
     const noToggle = render(
@@ -95,7 +98,7 @@ describe('SecuritySettingsScreen 端侧数据驱动', () => {
         colorScheme={testColorScheme}
       />,
     )
-    expect(noToggle.container.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    expect(noToggle.container.querySelectorAll('[role="switch"]')).toHaveLength(0)
   })
 
   it('showHeader 默认 true 渲染标题；显式 false（小程序端）不渲染', () => {

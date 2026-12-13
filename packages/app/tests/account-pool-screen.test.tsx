@@ -37,7 +37,8 @@ vi.mock('../src/components/TextField', () => ({
   TextField: ({ placeholder }: { placeholder: string }) => createElement('input', { placeholder }),
 }))
 
-vi.mock('react-native', () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const el =
     (tag: string) =>
     ({ children }: { children?: ReactNode }) =>
@@ -47,7 +48,8 @@ vi.mock('react-native', () => {
     hairlineWidth: 1,
   }
   return {
-    useColorScheme: () => 'light',
+
+    ...actual,    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),
@@ -65,7 +67,23 @@ vi.mock('react-native', () => {
       createElement('button', { disabled: disabled === true }, children),
     ActivityIndicator: () => createElement('i', { 'data-test': 'spinner' }),
     RefreshControl: () => null,
-    Pressable: ({ children }: { children?: ReactNode }) => createElement('div', null, children),
+    // 2026-12-13 Tappable(ui-native)内的 Pressable 是"可点容器"的唯一承载:
+    // 桩必须渲染成 button 并透传 disabled/onPress,否则"保存按钮禁用"这一格无处断言
+    // (此前桩成 div,`closest('button')` 恒 null ⇒ 断言在测一个不存在的节点)。
+    Pressable: ({
+      children,
+      disabled,
+      onPress,
+    }: {
+      children?: ReactNode
+      disabled?: boolean
+      onPress?: () => void
+    }) =>
+      createElement(
+        'button',
+        { disabled: disabled === true, onClick: onPress as never },
+        typeof children === 'function' ? null : children,
+      ),
     StyleSheet,
   }
 })
