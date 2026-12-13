@@ -48,6 +48,12 @@ export default function SkillsMarketPage() {
   const [publishOpen, setPublishOpen] = React.useState(false)
   const [notifOpen, setNotifOpen] = React.useState(false)
 
+  // 深链兼容：旧 /skills-market/[id] 已删除，专家包/外链统一带 ?q=名称 预筛新市场
+  React.useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('q')
+    if (initial) setQ(initial)
+  }, [])
+
   React.useEffect(() => {
     const tm = setTimeout(() => {
       setDebounced(q)
