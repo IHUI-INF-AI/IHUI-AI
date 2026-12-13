@@ -171,10 +171,24 @@ const ADMIN_WEBVIEW_MOBILE_FIX = `(function () {
  * 只在 `fixedUrl` 屏注入:普通 push 进来的 WebView 没有原生 TabBar,底部就是 H5
  * 自己的导航,压掉会把用户困在页里。
  */
+/**
+ * 固定入口屏的「嵌入模式」呈现层(2026-12-13 从"只藏底栏"扩到整套壳)。
+ *
+ * 固定入口(fixedUrl)背后是一个带完整站点壳的 Web 页:侧栏(手机档 60dp 图标条)、
+ * Web 自己的移动底栏、工作区卡片的描边与圆角。套进 RN 后这些会和原生玻璃顶栏、
+ * 胶囊底栏叠成双重导航,`我的公司` 实测就是"左边一条 Web 侧栏 + 下面一条被挡住的 Web 底栏"。
+ *
+ * 这里只压呈现层,不碰站点逻辑与路由:
+ * - 两个侧栏 nav(桌面/移动)与 Web 移动底栏一律不显示;
+ * - 工作区卡片去掉描边/圆角/阴影,内容直接贴 RN 自己的玻璃容器。
+ * 普通 push 进来看详情页的 WebView 不注入这一段(它们没有原生 TabBar,需要 Web 自己的导航)。
+ */
 const FIXED_URL_HIDE_WEB_TABBAR = `(function () {
   try {
     var style = document.createElement('style');
-    style.textContent = '[data-testid="mobile-tab-bar"]{display:none!important;}';
+    style.setAttribute('data-ihui-embed', '1');
+    style.textContent = '#sidebar-nav-desktop,#sidebar-nav-mobile,[data-testid="mobile-tab-bar"]{display:none!important;}' +
+      '[data-workspace-card]{border:0!important;border-radius:0!important;box-shadow:none!important;}';
     document.head.appendChild(style);
   } catch (e) {}
 })();`
@@ -219,7 +233,14 @@ export function WebViewScreen({
   const { width: windowWidth } = useWindowDimensions()
   const viewportFixScript = immersive
     ? undefined
-    : `(function(){try{var w=${Math.max(320, Math.round(windowWidth))};var m=document.querySelector('meta[name="viewport"]');if(!m){m=document.createElement('meta');m.setAttribute('name','viewport');document.head.appendChild(m);}m.setAttribute('content','width='+w+', initial-scale=1, maximum-scale=1, user-scalable=no');}catch(e){}})();`
+    : `(function(){try{var w=${Math.max(320, Math.round(windowWidth))};var m=document.querySelector('meta[name="viewport"]');if(!m){m=document.createElement('meta');m.setAttribute('name','viewport');document.head.appendChild(m);}m.setAttribute('content','width='+w+', initial-scale=1, maximum-scale=1, user-scalable=no');}catch(e){};try{localStorage.setItem('theme','${resolvedTheme}');}catch(e){}})();`
+  /**
+   * 主题透传(2026-12-13 模拟器取证):Web 端 next-themes 的 storageKey 是 `theme`、defaultTheme 是
+   * system,但 Android WebView 的 `prefers-color-scheme` 不跟系统 night mode 走 ⇒ App 已切深色、
+   * 套进来的 Web 页仍整块亮白(公司页实测 255)。在文档创建前把 App 档写进 `theme`,
+   * next-themes 挂载即读到同一档,RN 与 Web 不再分裂。
+   * 壳层压制不在这里 —— 见 FIXED_URL_HIDE_WEB_TABBAR(只对固定入口屏生效)。
+   */
 
   /** 签发前的信任闸 + 每次重试都重新换码(不得重放已过期的一次性会话码) */
   const buildSourceUri = useCallback(async (): Promise<string> => {
