@@ -8438,5 +8438,19 @@
     "enhanceScript": "一鍵增強劇本",
     "enhanceLine": "改寫這一句",
     "result": "增強結果"
+  },
+  "pluginMarketTab": {
+    "project": "內建外掛",
+    "market": "市集外掛"
+  },
+  "pluginMarketSearch": {
+    "placeholder": "搜尋名稱、描述或分類"
+  },
+  "pluginMarket": {
+    "install": "啟用",
+    "installed": "已啟用",
+    "free": "免費",
+    "official": "官方",
+    "openExternal": "開啟官網"
   }
 }

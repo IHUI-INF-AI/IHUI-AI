@@ -8438,5 +8438,19 @@
     "enhanceScript": "台本を強化",
     "enhanceLine": "このセリフを改写",
     "result": "結果"
+  },
+  "pluginMarketTab": {
+    "project": "内蔵プラグイン",
+    "market": "マーケット"
+  },
+  "pluginMarketSearch": {
+    "placeholder": "名前・説明・分類で検索"
+  },
+  "pluginMarket": {
+    "install": "有効化",
+    "installed": "有効",
+    "free": "無料",
+    "official": "公式",
+    "openExternal": "サイトを開く"
   }
 }

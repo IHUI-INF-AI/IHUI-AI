@@ -212,6 +212,7 @@ import { AutomationsScreen } from '../screens/AutomationsScreen'
 import { DashboardScreen } from '../screens/DashboardScreen'
 // 人事部 · 考勤(RN 员工自助骨架,2026-11-09 立)
 import HrAttendanceScreen from '../screens/HrAttendanceScreen'
+import { PluginMarketScreen } from '../screens/PluginMarketScreen'
 import { DramaScreen } from '../screens/DramaScreen'
 import { FundDataScreen } from '../screens/FundDataScreen'
 import { StockAnalysisScreen } from '../screens/StockAnalysisScreen'
@@ -479,6 +480,7 @@ export type RootStackParamList = {
   HrAttendance: { employeeId?: string; departmentId?: string } | undefined
   FundData: undefined
   Drama: undefined
+  PluginMarket: undefined
   StockAnalysis: undefined
   VoiceLibrary: undefined
   AgentPlanProgress: undefined
@@ -1626,6 +1628,11 @@ function RootNavigatorInner() {
               name="Drama"
               component={DramaScreen}
               options={{ title: t('webViewPortal.dramaStudio') }}
+            />
+            <RootStack.Screen
+              name="PluginMarket"
+              component={PluginMarketScreen}
+              options={{ title: t('webViewPortal.pluginMarket') }}
             />
             <RootStack.Screen
               name="StockAnalysis"
