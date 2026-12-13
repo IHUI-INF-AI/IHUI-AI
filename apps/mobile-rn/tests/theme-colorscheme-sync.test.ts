@@ -73,6 +73,7 @@ describe('App 主题 → 原生窗口 night 档位同步', () => {
 describe('装车证明:同步确实接在主题入口链上', () => {
   const ctx = readFileSync(resolve(__dirname, '../src/context/ThemeContext.tsx'), 'utf8')
   const app = readFileSync(resolve(__dirname, '../App.tsx'), 'utf8')
+  const tokens = readFileSync(resolve(__dirname, '../src/theme/active-tokens.ts'), 'utf8')
 
   it('ThemeProvider 里调用了同步(且以解析后的主题为依赖)', () => {
     expect(ctx).toMatch(
@@ -89,10 +90,16 @@ describe('装车证明:同步确实接在主题入口链上', () => {
     expect(provider).toMatch(/\}, \[themeMode\]\)/)
   })
 
-  it('解析值覆盖三档偏好:system 取系统,light/dark 直取', () => {
-    expect(ctx).toMatch(
-      /themeMode === 'system' \? \(systemScheme === 'dark' \? 'dark' : 'light'\) : themeMode/,
+  it('解析值覆盖三档偏好:system 取系统,light/dark 直取(单源 = resolveRnTheme)', () => {
+    /**
+     * 2026-12-13 改判据:解析逻辑已从 ThemeContext 内联搬到 active-tokens 的
+     * `resolveRnTheme`,页面侧只取模块级已生效档 —— 旧断言钉的是被删掉的那段内联表达式,
+     * 属于"判据留在旧实现上"的腐烂,不是实现回归。
+     */
+    expect(tokens).toMatch(
+      /return preference === 'light' \|\| preference === 'dark' \? preference : systemMode\(\)/,
     )
+    expect(ctx).toMatch(/const resolvedTheme: 'light' \| 'dark' = currentRnTheme\(\)/)
   })
 
   it('App.tsx 必须真的用 ThemeProvider 包住界面 —— 否则上面两条是死代码', () => {

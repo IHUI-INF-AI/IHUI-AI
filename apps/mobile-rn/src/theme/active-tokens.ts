@@ -209,28 +209,76 @@ export function resolveRnTheme(preference: RnThemePreference): RnThemeMode {
   return preference === 'light' || preference === 'dark' ? preference : systemMode()
 }
 
-let applied: RnThemeMode = resolveRnTheme(persistedPreference() ?? 'system')
+/**
+ * 当前落盘的**偏好**(而非解析结果)。与 `applied` 分开记,是为了让"偏好变了但解析结果
+ * 没变"这一档也能落盘 —— 见 commitRnTheme 的偏好落盘修正。
+ */
+let appliedPreference: RnThemePreference = persistedPreference() ?? 'system'
+let applied: RnThemeMode = resolveRnTheme(appliedPreference)
 apply(applied)
 
 export function currentRnTheme(): RnThemeMode {
   return applied
 }
 
+/** 当前偏好(light/dark/system);与 currentRnTheme 的解析结果区分 */
+export function currentRnThemePreference(): RnThemePreference {
+  return appliedPreference
+}
+
 /**
  * 应用并落盘目标主题。
- * @returns 是否真的变了(false = 调用方无需重载)
+ * @returns 视觉档是否真的变了(false = 调用方无需重载)
  */
 export function commitRnTheme(preference: RnThemePreference): boolean {
   const next = resolveRnTheme(preference)
-  if (next === applied) return false
-  applied = next
-  apply(next)
+  if (next === applied && preference === appliedPreference) return false
+  /**
+   * 偏好变了就落盘,**即使解析结果没变**(2026-12-13 修):
+   * 旧写法只在解析结果变化时写文件 —— 系统本身就是深色时,用户把「深色」改选成
+   * 「跟随系统」,解析结果仍是 dark ⇒ 文件停在 v2:dark,下次冷启动被读成"显式深色",
+   * 「跟随系统」这个意图永久丢失(用户看到的仍是深色,以为选择没生效)。
+   */
+  appliedPreference = preference
   try {
     modeFile?.write(PREF_FILE_SCHEMA + preference)
   } catch {
     // 落盘失败只影响下次冷启动的首帧配色,不影响本次生效
   }
+  if (next === applied) return false
+  applied = next
+  apply(next)
   return true
+}
+
+/**
+ * 「切主题重启」标记(2026-12-13 立)。
+ *
+ * 切主题重启的唯一目的是让 86 个文件的模块级 StyleSheet 重新取色,不是冷启动 ——
+ * 不该让用户再看一次 2.2s 的品牌开屏地板(App.tsx 的 MIN_LAUNCH_HOLD_MS)。
+ * 重启前写一枚标记,App 挂载时读即消费(只生效一次,冷启动仍走完整品牌开屏)。
+ */
+const RELAUNCH_FILE_SCHEMA = 'v1:'
+
+const relaunchFile: File | null = (() => {
+  try {
+    return new File(Paths.document, 'ihui-rn-theme-relaunch')
+  } catch {
+    return null
+  }
+})()
+
+/** 本进程是否由「切主题重启」而来;读即消费 */
+export function consumeThemeRelaunchMark(): boolean {
+  try {
+    if (!relaunchFile?.exists) return false
+    const raw = relaunchFile.textSync()
+    if (!raw.startsWith(RELAUNCH_FILE_SCHEMA)) return false
+    relaunchFile.delete()
+    return raw.slice(RELAUNCH_FILE_SCHEMA.length) === '1'
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -244,6 +292,12 @@ export function commitRnTheme(preference: RnThemePreference): boolean {
  * 不在挂载路径上,所以不会自触发循环;`commitRnTheme` 返回 false(解析结果未变)时也不会被调到。
  */
 export function reloadForTheme(): void {
+  // 先落"这不是冷启动"标记:下面这行之后的进程重启可能不等任何 await 就发生
+  try {
+    relaunchFile?.write(RELAUNCH_FILE_SCHEMA + '1')
+  } catch {
+    // 标记写不进去只是多重播一次开屏,不影响主题生效
+  }
   if (__DEV__) {
     try {
       DevSettings?.reload?.('theme')

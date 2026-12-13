@@ -18,7 +18,7 @@ import { useCallback, useEffect, type ReactNode } from 'react'
 import { getPreferences, updatePreferences } from '@ihui/api-client'
 import { createThemeStore, type ThemeMode } from '@ihui/shared/stores'
 import { AppColorSchemeProvider } from '@ihui/rn-app'
-import { createAsyncStorageTransport } from '../stores/storage-adapter'
+import { createAsyncStorageTransport, flushPersistWrites } from '../stores/storage-adapter'
 import {
   commitRnSkin,
   commitRnTheme,
@@ -28,6 +28,7 @@ import {
 } from '../theme/active-tokens'
 import { syncNativeWindColorScheme, syncWindowColorScheme } from '../theme/color-scheme-sync'
 import { tokenStore } from '../lib/token'
+import { File, Paths } from '@/platform/fs'
 
 // 全局单例 store(自动持久化到 AsyncStorage,默认 key = 'ihui-theme',与 web/miniapp-taro/extension 一致)
 export const themeStore = createThemeStore({
@@ -58,6 +59,107 @@ function hasSession(): boolean {
   } catch {
     return false
   }
+}
+
+/* ─── 待上推主题 + 先落盘再重启(2026-12-13 立)─────────────────────────────
+ *
+ * 真机取证(Redmi 2411DRN47C / Android 16,1.32.5):从设置页切「浅色」,重启后仍是深色。
+ * 两条腿都没站住,且互相坐实:
+ *   1. `setTheme` 之后立即 `RNRestart.restart` —— zustand persist 的 AsyncStorage 写
+ *      与 `updatePreferences` 的网络请求都在进程被杀前没完成,重启 hydrate 读回旧档;
+ *   2. 云端仍停在 dark(历次推送都被重启打断),冷启动 `pullThemeFromCloud` 又把
+ *      dark 拉回本端、覆盖刚写入的 light。
+ * 只修其中一条都不够:写盘成功而云端是 dark ⇒ 每次冷启动被拉回;云端成功而写盘失败 ⇒
+ * 首启仍是旧档。故此处把时序固定成「写盘落地 → 上推(封顶 4s)→ 再重启」,
+ * 并为"上推没成功"的场景落一枚待推标记,下次冷启动先补推、且**跳过这一轮回拉**。
+ */
+
+const PUSH_FILE_SCHEMA = 'v1:'
+
+const pushFile: File | null = (() => {
+  try {
+    return new File(Paths.document, 'ihui-rn-theme-push')
+  } catch {
+    return null
+  }
+})()
+
+/** 上次没推上去的偏好(只在"用户显式选择且离线/超时"时存在) */
+function pendingPushTheme(): ThemeMode | null {
+  try {
+    if (!pushFile?.exists) return null
+    const raw = pushFile.textSync()
+    if (!raw.startsWith(PUSH_FILE_SCHEMA)) return null
+    const v = raw.slice(PUSH_FILE_SCHEMA.length)
+    return VALID_REMOTE_THEMES.has(v) ? (v as ThemeMode) : null
+  } catch {
+    return null
+  }
+}
+
+function writePendingPushTheme(next: ThemeMode | null): void {
+  try {
+    if (!pushFile) return
+    if (next === null) {
+      if (pushFile.exists) pushFile.delete()
+      return
+    }
+    pushFile.write(PUSH_FILE_SCHEMA + next)
+  } catch {
+    // 落盘失败只影响"离线切换后下次冷启动补推",不阻塞切主题
+  }
+}
+
+/**
+ * 把本端主题推到云端。成功 true;未登录/失败/超时一律 false。
+ *
+ * 4s 封顶:用户的"点了半天没反应"比"云端晚一轮同步"更糟 —— 超时后照样重启,
+ * 把未完成的意图交给待推标记在下次冷启动补上。
+ */
+async function pushThemeToCloud(next: ThemeMode): Promise<boolean> {
+  if (!hasSession()) return false
+  try {
+    const res = await Promise.race([
+      updatePreferences({ [THEME_PREF_KEY]: next }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ])
+    return res !== null && res.success === true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 切主题的统一收口:写盘落地 → 上推云端 → (必要时)重启。
+ *
+ * 调用方必须先 `setTheme()` + `commitRnTheme()`/`commitRnSkin()`(它们各自同步落文件/改 token),
+ * 这里只负责"异步两件(AsyncStorage 与云端)都完成后再杀进程"。
+ */
+async function persistThemeThenRestart(next: ThemeMode, restart: boolean): Promise<void> {
+  try {
+    await flushPersistWrites(2500)
+  } catch {
+    // flushPersistWrites 自身不 reject;这里只兜意外
+  }
+  const pushed = await pushThemeToCloud(next)
+  writePendingPushTheme(pushed ? null : next)
+  if (restart) reloadForTheme()
+}
+
+/**
+ * 与云端的一次对齐(冷启动/回前台共用)。
+ *
+ * 返回"是否需要重启才能生效"(仅 pull 到不同档时为 true)。
+ * 有未上推的本端选择时**只补推、不回拉** —— 远端此刻还是旧值,拉回来就等于把用户
+ * 刚做的选择覆盖掉(这正是本轮真机"切浅色永远回深色"的闭环)。
+ */
+async function syncThemeWithCloud(): Promise<boolean> {
+  const pending = pendingPushTheme()
+  if (pending) {
+    if (await pushThemeToCloud(pending)) writePendingPushTheme(null)
+    return false
+  }
+  return pullThemeFromCloud()
 }
 
 /**
@@ -108,7 +210,12 @@ export function useTheme() {
   const setThemeMode = useCallback(
     (next: ThemeMode): void => {
       setTheme(next)
-      if (commitRnTheme(next)) reloadForTheme()
+      /**
+       * 2026-12-13 时序收口:不再"写完 store 就立刻重启"。
+       * 写盘与上推都完成后才杀进程,否则重启会把这次选择原路丢回旧档。
+       */
+      const visualChanged = commitRnTheme(next)
+      void persistThemeThenRestart(next, visualChanged)
     },
     [setTheme],
   )
@@ -128,7 +235,12 @@ export function useTheme() {
       setTheme(next)
       const themeChanged = commitRnTheme(next)
       const skinChanged = commitRnSkin(nextSkin)
-      if (themeChanged || skinChanged) reloadForTheme()
+      /**
+       * 2026-12-13 时序收口(与 setThemeMode 同一条):明暗档与皮肤各自同步落文件,
+       * 但 AsyncStorage 的偏好写与云端推送是异步的 —— 等它们都完成再重启,
+       * 否则真机上"切浅色 → 重启又深色"必现。
+       */
+      void persistThemeThenRestart(next, themeChanged || skinChanged)
     },
     [setTheme],
   )
@@ -198,20 +310,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
      * reloadForTheme 会打断这次写盘 —— 重启后 hydrate 读回旧值,再拉云端又判 changed,
      * 于是变成"每次冷启动/回前台都闪一次 splash + 导航状态回退"的循环
      * (真机 14:41 / 14:50 / 14:54 三连 reload 实证)。
-     * 等一拍让 setItem 落地再重启 JS;100ms 是单键写入的实测上界。
+     * 2026-12-13 改为等真实在途写落地(flushPersistWrites),不再用 100ms 猜。
      */
     const applyThemeAfterPersist = async (): Promise<void> => {
-      await new Promise((resolve) => setTimeout(resolve, 100))
+      await flushPersistWrites(2500)
       if (!cancelled) reloadForTheme()
     }
-    void (async () => {
-      if (await pullThemeFromCloud()) await applyThemeAfterPersist()
-    })()
+    /**
+     * 冷启动/回前台共用入口:有"用户刚选、上次没推上去"的值时只补推不回拉,
+     * 否则按云端对齐(见 syncThemeWithCloud 说明)。
+     */
+    const alignWithCloud = async (): Promise<void> => {
+      if (await syncThemeWithCloud()) await applyThemeAfterPersist()
+    }
+    void alignWithCloud()
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return
-      void (async () => {
-        if (await pullThemeFromCloud()) await applyThemeAfterPersist()
-      })()
+      void alignWithCloud()
     })
     return () => {
       cancelled = true
@@ -220,16 +335,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   /**
-   * 本端用户切换 ⇒ 上推。订阅只在真变化时触发,首帧不会把默认值顶掉云端值。
-   * 失败静默:主题已经在本端生效,推不上去只影响别的端这次看不看得到。
+   * 本端用户切换 ⇒ 上推(2026-12-13 改)。
+   *
+   * 旧的 subscribe 腿已撤:它发出请求后**不等结果**就赶上 RNRestart,进程被杀 ⇒
+   * 请求断在半路,云端永远停在旧值,冷启动再把它拉回来。现在上推并入
+   * `persistThemeThenRestart`(await 有结果再重启),单一路径、单一真相源。
    */
-  useEffect(() => {
-    return themeStore.useThemeStore.subscribe((state, previous) => {
-      if (state.theme === previous.theme) return
-      if (!hasSession()) return
-      void updatePreferences({ [THEME_PREF_KEY]: state.theme })
-    })
-  }, [])
 
   /**
    * 把解析结果递进共享层(2026-12-11):GlassPage / GlassHeader 这类共享组件此前各自
