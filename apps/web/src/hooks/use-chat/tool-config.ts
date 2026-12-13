@@ -62,6 +62,10 @@ export const AGENT_TOOLS = [
   // 由模型点名交付;只登记不读盘,普通用户可用。
   'present_files',
   'proactive_suggestion',
+  // 交互类提问(2026-12-13 接线):模型需要用户拍板时调用,ai-service 拦截后阻塞等答复,
+  // 前端 InlineQuestionCard 浮在输入框上方渲染。此前工具面从未携带它 ⇒ 提问卡只能被
+  // 「伪造提问」触发、真实模型永远弹不出来(造好没装车)。它无任何系统副作用,只有阻塞语义。
+  'ask_user_question',
   // 12 browser tools
   'browser_screenshot',
   'browser_click_element',
