@@ -97,7 +97,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '500 点数（一次性到账）',
       '每天 100 点赠送额度',
       '20 个自定义智能体',
-      '模板库与去水印导出',
+      '模板库与商用授权',
     ],
     limits: {
       monthlyPoints: 500,
@@ -127,7 +127,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '每天 100 点赠送额度',
       '20 个自定义智能体',
       '口播/封面/标题模板库',
-      '去水印导出',
+      '商用授权（可对外接单）',
       '创作者社群',
     ],
     limits: { monthlyPoints: 2000, customAgents: 20, concurrency: 3, dailyPoints: 100 },
@@ -150,7 +150,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '全年 24,000 点数（一次性到账）',
       '20 个自定义智能体',
       '模板库全年更新',
-      '去水印导出',
+      '商用授权（可对外接单）',
       '1 次账号诊断',
     ],
     limits: { annualPoints: 24000, customAgents: 20, concurrency: 5, dailyPoints: 100 },
@@ -209,13 +209,13 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
   },
   {
     id: 'content_pack',
-    purchaseMode: 'manual',
+    // 2026-12-14 恢复上架（李总拍板"按结果卖"）：改走询价（contact），不开放自助付款。
+    // 立因：代做靠人工排期，先收钱后排队会埋退款纠纷；现在入口在 /vip/enterprise，
+    // 客户留需求 → 确认档期与交付清单 → 再付款，每月限 5 席，卖的是结果不是工具。
+    purchaseMode: 'contact',
     name: '内容代做包',
     kind: 'service',
-    // 2026-12-12：全站无页面入口、履约靠人，先下架（与 operator_annual/founder_3y 同先例）；
-    // 有产能后改回 active 并在 /pricing 补询价入口即可，不需要新表。
-    // 同日复核：本档位历史上曾下架后又回 active（见 git 史），本次按"无入口、无履约产能"再下架，非回滚旧版。
-    status: 'retired',
+    status: 'active',
     priceCents: 29900,
     billingPeriod: 'month',
     durationDays: 30,
