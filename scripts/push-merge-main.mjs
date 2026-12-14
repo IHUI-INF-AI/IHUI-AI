@@ -87,7 +87,7 @@ function main() {
   // 与 guardian-pacemaker 拉起的 mainline-sync / git-sync-converge 抢同一批 ref 锁。
   // 统一走仓库写锁；拿不到等 90 秒，超时按未判定退出（不冒充成功）。
   try {
-    acquireSync('push-merge-main', { waitMs: 90_000 })
+    acquireSync('push-merge-main', { waitMs: 150_000 })
   } catch (e) {
     console.error(`[push-merge-main] ${e.message}`)
     process.exitCode = 2

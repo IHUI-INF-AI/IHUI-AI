@@ -413,7 +413,7 @@ function main() {
   // 与另几条自动同步腿抢 ref 锁；统一走仓库写锁，只读模式（--verify）不拿锁。
   if (argv.includes('--apply')) {
     try {
-      acquireSync('push-dual', { waitMs: 90_000 })
+      acquireSync('push-dual', { waitMs: 150_000 })
     } catch (e) {
       console.error(`[push-dual] ${e.message}`)
       process.exitCode = 2
