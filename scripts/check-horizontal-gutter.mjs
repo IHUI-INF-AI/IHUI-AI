@@ -307,10 +307,15 @@ if (updateBaseline) {
   const json = {
     version: 1,
     note: '存量横向数值/rpx 字面量台账；只减不增。新增必须走 rnSpacing.* 或 home-layout-spec token。',
-    entries: [...actual.entries()].map(([key, count]) => {
-      const [file, prop, value] = key.split('|')
-      return { file, prop, value, count }
-    }).sort((a, b) => `${a.file}|${a.prop}|${a.value}`.localeCompare(`${b.file}|${b.prop}|${b.value}`)),
+    // 与检查段同一条豁免:`|0` = 显式声明"这块不留横向边距",永远不进台账。
+    // 此前只豁免检查不豁免录制,`--update-baseline` 每跑一次就把 `|0` 条目写回去,
+    // 下一次检查又跳过它 ⇒ 基线里长期挂着一条"现读 0"的僵尸,天天报「可择机收紧」。
+    entries: [...actual.entries()]
+      .filter(([key]) => !key.endsWith('|0'))
+      .map(([key, count]) => {
+        const [file, prop, value] = key.split('|')
+        return { file, prop, value, count }
+      }).sort((a, b) => `${a.file}|${a.prop}|${a.value}`.localeCompare(`${b.file}|${b.prop}|${b.value}`)),
   }
   writeFileSync(BASELINE_PATH, `${JSON.stringify(json, null, 2)}\n`, 'utf8')
   console.log(`✅ 已写入横向边线基线：${json.entries.length} 条，共 ${entries.length} 处`)
