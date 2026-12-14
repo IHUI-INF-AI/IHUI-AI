@@ -56,6 +56,8 @@ const CSS_HORIZONTAL_RE = /(?:padding|margin)-(?:left|right)\s*:\s*(\d+(?:\.\d+)
 const LOCAL_HORIZONTAL_CONST_RE = /\bconst\s+([A-Za-z0-9_]*(?:HORIZONTAL|PADDING_H|MARGIN_H|GUTTER|SIDE_INSET|_LEFT|_RIGHT))\s*=\s*(\d+(?:\.\d+)?)\b/g
 const quiet = process.argv.includes('--quiet')
 const updateBaseline = process.argv.includes('--update-baseline')
+// --list:逐条打印"主滚动体旧留白"明细(清理时按清单逐屏摘,不靠猜)
+const listDetail = process.argv.includes('--list')
 const help = process.argv.includes('--help') || process.argv.includes('-h')
 const faceResult = selectFace({
   staged: process.argv.includes('--staged'),
@@ -336,6 +338,7 @@ if (failures.length > 0 || homeProblems.length > 0 || pageGutter.failures.length
   for (const p of pageGutter.failures) console.error(`  [页面留白] ${p}`)
   if (!quiet && pageGutterWarnings.length > 0) {
     console.log(`⚠️  主滚动体旧留白 ${pageGutterWarnings.length} 处（死代码，待逐屏清理，不阻断）`)
+    if (listDetail) for (const w of pageGutterWarnings) console.log(`   · ${w}`)
   }
   process.exit(1)
 }
@@ -347,6 +350,7 @@ if (!quiet) {
   if (warnings.length > 0) console.log(`⚠️  存量已减少但基线未收紧：${warnings.length} 条（可择机 --update-baseline）`)
   if (pageGutterWarnings.length > 0) {
     console.log(`⚠️  主滚动体旧留白 ${pageGutterWarnings.length} 处：已被骨架 gutter 覆盖为死代码，待逐屏清理`)
+    if (listDetail) for (const w of pageGutterWarnings) console.log(`   · ${w}`)
   }
 }
 process.exit(0)

@@ -413,7 +413,6 @@ export function ResourceEditScreen({
 const createStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
     content: {
-      paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.md,

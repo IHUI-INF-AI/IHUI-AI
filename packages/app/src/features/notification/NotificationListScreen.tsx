@@ -276,7 +276,6 @@ function createStyles(tk: AppThemeTokens) {
     // 横向内边距必须保留:卡片自身没有 marginHorizontal,只留 paddingVertical 会让卡片贴到屏幕左右沿
     listBody: {
       paddingVertical: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacing['sm-loose'],
       width: '100%',
     },
     segment: {

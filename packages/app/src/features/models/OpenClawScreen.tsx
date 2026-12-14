@@ -112,7 +112,7 @@ export function OpenClawScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
-    scroll: { padding: rnSpacing.md, gap: rnSpacing.sm, paddingBottom: rnSpacing['3xl'] },
+    scroll: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm, paddingBottom: rnSpacing['3xl'] },
 
     hero: {
       backgroundColor: tk.surface.card,
