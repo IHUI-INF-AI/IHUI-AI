@@ -55,5 +55,55 @@ describe('SharedMasterTasksView（Web 宿主）', () => {
     render(<SharedMasterTasksView />)
     await waitFor(() => expect(screen.getByText(/network down/)).toBeTruthy())
   })
+
+  /**
+   * 管线的最后一公里（2026-12-15 立）。
+   *
+   * 病灶实录：`t` 由宿主传给共享屏，屏内 `master-tasks-hierarchy` 用它画派发层级卡。
+   * 表里漏了 `masterTasks.taskCount` 时，卡右上角直接把键名印给用户（真实浏览器已拍到）。
+   * 前面的调用点扫描只说"表里有这个键"，说不出"渲染出来不裸"；这里补掉这一层：
+   * 真渲染一条总管派发 + 两个子任务，正文既不能出现键名，也必须出现「2 个任务」。
+   */
+  it('派发层级卡渲染成中文，不把键名印给用户', async () => {
+    apiMock.mockImplementation(async (path: string) => {
+      if (String(path).includes('/runs?')) {
+        return {
+          items: [
+            {
+              id: 'run-parent',
+              definitionName: '总管',
+              goal: '把这件事拆成两件',
+              status: 'running',
+              mode: 'multi',
+              createdAt: '2026-12-15T00:00:00.000Z',
+              metadata: { hierarchy: 'master' },
+            },
+            {
+              id: 'run-child-1',
+              definitionName: '子智能体',
+              goal: '第一件',
+              status: 'running',
+              parentRunId: 'run-parent',
+              createdAt: '2026-12-15T00:01:00.000Z',
+            },
+            {
+              id: 'run-child-2',
+              definitionName: '子智能体',
+              goal: '第二件',
+              status: 'running',
+              parentRunId: 'run-parent',
+              createdAt: '2026-12-15T00:02:00.000Z',
+            },
+          ],
+        }
+      }
+      return { items: [] }
+    })
+
+    render(<SharedMasterTasksView />)
+    await waitFor(() => expect(screen.getByText('2 个任务')).toBeTruthy())
+    expect(screen.getByText(/总管派发 · 任务分解/)).toBeTruthy()
+    expect(document.body.textContent ?? '').not.toMatch(/masterTasks\.[A-Za-z]/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
