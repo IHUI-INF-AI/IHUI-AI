@@ -52,7 +52,7 @@ import {
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
 // @lobehub/icons(现读单 chunk 1,541KB / gzip 258KB)。图标改走 React.lazy 边界。
 import type { BrandIconProps } from '@/components/ai/brand-icon'
-import { inferVendor, publicModelLabel, resolveModelVendor } from '@/components/ai/vendor-infer'
+import { inferVendor, publicModelLabel } from '@/components/ai/vendor-infer'
 import {
   VENDOR_LABEL,
   resolveVendorDisplayName,
@@ -66,6 +66,7 @@ import {
   formatModelDisplayLabel,
   groupByCategory,
   idProbeKeys,
+  modelIconVendorOf,
   sortByCategoryOrder,
   splitByTier,
   type CapsVerified,
@@ -332,9 +333,7 @@ function ModelOptionRow({
 }) {
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
-  const iconVendor = opt.publicBrand
-    ? undefined
-    : (modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined))
+  const iconVendor = modelIconVendorOf(opt, platformIconFallback)
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -584,23 +583,6 @@ interface VendorGroup {
   label: string
   vendor: string
   items: ModelOption[]
-}
-
-/**
- * 模型行图标只认“模型品牌”,不认“接入平台”。
- * 2026-12-03 立:WorkBuddy 组里的 GLM/Kimi/MiniMax 以前全挂 WorkBuddy 图标,
- * 用户看到的是“每个模型 logo 都不对”。这里从裸模型名/真实句柄推断品牌;
- * 平台前缀(豆包的 person-、Raccoon 的 sn-)先剥掉,再交给 inferVendor。
- */
-function modelBrandOf(
-  opt: Pick<ModelOption, 'value' | 'bareModel' | 'label' | 'provider'>,
-): string | undefined {
-  return resolveModelVendor({
-    id: opt.value,
-    name: opt.label,
-    provider: opt.provider,
-    bareModel: opt.bareModel,
-  })
 }
 
 /** 按厂商分组模型
@@ -1130,11 +1112,7 @@ export function ModelSelector({
     [displayOptions, value, isAuto],
   )
   // 普通用户触发器也只露模型品牌图标;平台图标只在管理员视图里作为兜底。
-  const currentIconVendor = current
-    ? current.publicBrand
-      ? undefined
-      : (modelBrandOf(current) ?? (isAdmin ? current.vendor : undefined))
-    : undefined
+  const currentIconVendor = current ? modelIconVendorOf(current, isAdmin) : undefined
   // 2026-11-11 用户要求:auto 模式下 trigger 显示「当前对话实际用的模型」而非「自动」——
   // auto 是路由模式没有固定名字,但对话里已经跑过一轮,真实模型由宿主(autoResolvedModel)传入,
   // 与最小化 FAB 图标同一信号源(消息 model → usage 真实计费模型 → 选择器)。
@@ -1146,9 +1124,7 @@ export function ModelSelector({
     if (opt) {
       return {
         label: opt.label,
-        vendor: opt.publicBrand
-          ? undefined
-          : (modelBrandOf(opt) ?? (isAdmin ? opt.vendor : undefined)),
+        vendor: modelIconVendorOf(opt, isAdmin),
         iconUrl: opt.iconUrl,
       }
     }
