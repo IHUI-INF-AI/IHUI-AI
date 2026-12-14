@@ -178,7 +178,7 @@ export function AppTopupScreen({
       </ScrollView>
 
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}
-      <AppModal visible={introVisible} variant="fade" onRequestClose={onCloseIntro}>
+      <AppModal sameWindow visible={introVisible} variant="fade" onRequestClose={onCloseIntro}>
         <View
           style={styles.modalOverlay}
           accessibilityViewIsModal

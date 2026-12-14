@@ -8,6 +8,7 @@ import {
   Animated,
   AppRegistry,
   AppState,
+  BackHandler,
   Easing,
   InteractionManager,
   Linking,
@@ -42,10 +43,15 @@ import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
 // 共享屏「问 AI」全局打开器桥(2026-12-08):RN 端注册一次,packages/app 空态/错误态自动有出口
 import { registerAiAskOpener } from '@ihui/rn-app'
 import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
-import { GlassModalProvider } from '@ihui/ui-native'
+import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
+import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
 import { NativeGlassSurface } from './src/components/NativeGlassSurface'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
+// 弹层玻璃取样:同窗口弹层要读「它背后的页面像素」,导航树必须整体包在一层取样源里
+// (2026-12-14)。各屏自己的取样源只覆盖屏内容、且名字随 ref 变,根部无法预知;
+// 这里在根上手挂一枚固定 ref,弹层的 NativeGlassSurface 按同一枚 ref 取名字。
+import { BlurTargetView, backdropSourceFor } from './src/platform/blur'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -345,6 +351,9 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
    * 以全屏覆盖层压在最上层,直到 onNavReady(导航 state 就绪)才撤,撤的时候下面已经是真界面。
    */
   const initialDeepLinkHandled = useRef(false)
+  // 根级取样源 ref(弹层玻璃用):整棵导航树包在 <BlurTargetView ref={modalBackdropRef}> 里,
+  // 弹层按同一枚 ref 取名字,原生 shader 就能采到「弹层背后的页面」而不是纯色兜底。
+  const modalBackdropRef = useRef<View>(null)
   // 共享屏「问 AI」出口(2026-12-08):提示词先落待发槽,再跳 Chat 屏;
   // ChatScreen 挂载时 takePendingAskPrompt() 消费一次并预填输入框(不自动发送)。
   useEffect(() => {
@@ -382,6 +391,16 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
     })
     return () => sub.remove()
   }, [])
+  // 同窗口弹层(2026-12-14):弹层挂在根绝对层里时,安卓物理返回必须关栈顶那一层,
+  // 而不是把弹层底下的页面 pop 掉。栈空时不拦,返回键照旧退页。
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (sameWindowModalCount() === 0) return false
+      closeTopSameWindowModal()
+      return true
+    })
+    return () => sub.remove()
+  }, [])
   // 抽屉右侧模糊层已摘除(2026-12-08),全局抽屉取样源一并撤掉:少一层原生取样视图,
   // 导航树不再为它让路。
   return (
@@ -390,11 +409,16 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
           让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
       <GlassModalProvider
         renderBackdrop={({ cornerRadius }) => (
-          <NativeGlassSurface cornerRadius={cornerRadius} variant="clear" />
+          <NativeGlassSurface
+            cornerRadius={cornerRadius}
+            variant="clear"
+            backdropSource={backdropSourceFor(modalBackdropRef)}
+          />
         )}
       >
         {ready ? (
-          <NavigationContainer
+          <BlurTargetView ref={modalBackdropRef} style={APP_ROOT_STYLE}>
+            <NavigationContainer
             ref={navigationRef}
             linking={linking}
             theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
@@ -414,8 +438,11 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
             onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
           >
             <RootNavigator />
-          </NavigationContainer>
+            </NavigationContainer>
+          </BlurTargetView>
         ) : null}
+        {/* 同窗口弹层宿主:压在导航树之上,玻璃取样读得到背后的页面像素 */}
+        <SameWindowModalHost />
       </GlassModalProvider>
     </View>
   )

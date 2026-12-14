@@ -52,7 +52,7 @@ export function Dialog({
 }: DialogProps) {
   const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
+    <AppModal sameWindow visible={visible} variant="fade" onRequestClose={() => onClose?.()}>
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable className="flex-1 items-center justify-center bg-black/50" onPress={onClose}>
         {/* 面层走统一玻璃面(顶栏/底栏/弹层同一套令牌);没有原生取样器时回落 card 实底 */}

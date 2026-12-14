@@ -181,7 +181,7 @@ export function ConfirmPurchasePopUp({
   const dark = currentRnTheme() === 'dark'
   const sheen = modalSheen(dark)
   return (
-    <AppModal visible={visible} variant="fade" onRequestClose={onCancel}>
+    <AppModal sameWindow visible={visible} variant="fade" onRequestClose={onCancel}>
       <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
         <Pressable
           style={StyleSheet.absoluteFill}
