@@ -143,6 +143,8 @@ export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
   for (const layer of layers) {
     if (layer === 'T0') {
       const cmds = []
+      // 不用 npx:最小 PATH 下 npx 可能不在,ESLint 又变成 ENOENT 假红。直接用仓内入口。
+      const eslintBin = join(cwd, 'node_modules', 'eslint', 'bin', 'eslint.js')
       for (const f of files.filter((x) => /\.(mjs|cjs|js)$/.test(x))) {
         cmds.push({ cmd: process.execPath, args: ['--check', join(cwd, f)], label: `node --check ${f}` })
         try {
@@ -155,7 +157,9 @@ export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
         }
         // 提交钩子会跑 eslint;候选如果过不了 lint,提交时必被拦。把这一层前移到落账前,
         // 失败证据才能回灌给会话修,而不是每次都在 commit 阶段白等一轮(2026-12-14 Q72 实证)。
-        cmds.push({ cmd: 'npx', args: ['eslint', f], label: `eslint ${f}` })
+        if (existsSync(eslintBin)) {
+          cmds.push({ cmd: process.execPath, args: [eslintBin, f], label: `eslint ${f}` })
+        }
       }
       plans.push({ layer, label: 'T0 语法/自检', cmds })
     } else if (layer === 'T1') {
