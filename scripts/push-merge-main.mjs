@@ -24,6 +24,7 @@
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { acquireSync, releaseSync } from './git-write-lock.mjs'
 
 const ARGS = process.argv.slice(2)
 const JSON_OUT = ARGS.includes('--json')
@@ -82,6 +83,17 @@ function finish(code, payload, human) {
 }
 
 function main() {
+  // 2026-12-15 接线：本脚本要 fetch + commit-tree + 直接推 refs/heads/main，
+  // 与 guardian-pacemaker 拉起的 mainline-sync / git-sync-converge 抢同一批 ref 锁。
+  // 统一走仓库写锁；拿不到等 90 秒，超时按未判定退出（不冒充成功）。
+  try {
+    acquireSync('push-merge-main', { waitMs: 90_000 })
+  } catch (e) {
+    console.error(`[push-merge-main] ${e.message}`)
+    process.exitCode = 2
+    return
+  }
+  process.on('exit', () => releaseSync())
   const t0 = Date.now()
   const base = { ts: new Date().toISOString(), remote: REMOTE }
 
