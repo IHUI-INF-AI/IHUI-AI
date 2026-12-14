@@ -14,12 +14,15 @@
  * - 端点返回 ApiResult(成功载荷在 res.data),失败按 res.error 显式报错,不静默。
  * - 样式与 McpStoreScreen / ConnectorsScreen 一致:Tailwind className + resolvedTheme
  *   暗色适配 + <NavChrome><NavBar/></NavChrome> 置顶。
- * - 不实现 /resources/edit:那是 admin 端表单(必填 type/productId/introduction + 文件 FormData
- *   上传 /api/oss/resource/file,mobile-rn 侧没有对应的 api-client wrapper 也没有文件选择器),
- *   在 RN 上假接会造成"能点但存不进去"的假成功,故本屏只做浏览/搜索/详情/下载。
+ * - 编辑/新建走原生 `ResourceEditScreen`（共享屏在 packages/app，文件选择器由端壳注入）：
+ *   台账 `/resources/edit` 已 aligned；本屏只做浏览/搜索/详情/下载 + 两个跳转入口，
+ *   表单、上传与保存的契约全在编辑屏里，不在本屏重复实现。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
@@ -66,7 +69,7 @@ function textOf(value: unknown): string {
 export function ResourcesScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
   const [categories, setCategories] = useState<ResourceCategory[]>([])
   const [categoryId, setCategoryId] = useState('all')
@@ -125,6 +128,19 @@ export function ResourcesScreen() {
   )
 
   const list = usePaginatedList<Resource>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
+
+  // 从「资源编辑」返回时刷新列表：首屏不重复取（列表本来就在取），之后每次回焦重取
+  const firstFocus = useRef(true)
+  const refreshList = list.refresh
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false
+        return
+      }
+      void refreshList()
+    }, [refreshList]),
+  )
 
   const openDetail = useCallback(
     async (item: Resource) => {
@@ -217,7 +233,7 @@ export function ResourcesScreen() {
 
         {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {item.title}
               </Text>
@@ -275,7 +291,7 @@ export function ResourcesScreen() {
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
           <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
             {resource.title}
           </Text>
@@ -310,9 +326,20 @@ export function ResourcesScreen() {
           {detailError ? (
             <Text className="mt-3 text-xs text-red-600 dark:text-red-400">{detailError}</Text>
           ) : null}
+
+          {/* 编辑入口：本资源 id 带进原生编辑屏（web 侧对应 /resources/edit?id=…） */}
+          <Tappable
+            onPress={() => navigation.navigate('ResourceEdit', { id: resource.id })}
+            className="mt-3 items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
+            accessibilityLabel={t('resourceEdit.editTitle')}
+          >
+            <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+              {t('resourceEdit.editTitle')}
+            </Text>
+          </Tappable>
         </View>
 
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
           <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('resources.introTitle')}
           </Text>
@@ -322,7 +349,7 @@ export function ResourcesScreen() {
         </View>
 
         {detailRelated.length > 0 ? (
-          <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+          <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
             <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {t('resources.relatedResources')}
             </Text>
@@ -364,7 +391,7 @@ export function ResourcesScreen() {
   }
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('resources.title')} onBack={detail ? closeDetail : undefined} />
       </NavChrome>
@@ -381,7 +408,8 @@ export function ResourcesScreen() {
               onChangeText={setSearch}
               placeholder={t('resources.searchPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
-              className="h-9 rounded-md border border-neutral-200 bg-white px-3 text-sm text-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
+              style={{ backgroundColor: tokens.surface.inputBg, color: tokens.text.primary }}
+              className="h-9 rounded-md border border-neutral-200 px-3 text-sm dark:border-neutral-800"
             />
           </View>
 
@@ -401,6 +429,19 @@ export function ResourcesScreen() {
               />
             </View>
           ) : null}
+
+          {/* 新建/编辑入口（对齐 web /resources/edit）：表单在原生 ResourceEdit 屏 */}
+          <View className="px-4 pb-2">
+            <Tappable
+              onPress={() => navigation.navigate('ResourceEdit', {})}
+              className="items-center rounded-md border border-neutral-300 py-2 dark:border-neutral-700"
+              accessibilityLabel={t('resourceEdit.createTitle')}
+            >
+              <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                {t('resourceEdit.createTitle')}
+              </Text>
+            </Tappable>
+          </View>
 
           {listContent()}
         </>

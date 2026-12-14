@@ -253,6 +253,7 @@ import { ExpertPacksScreen } from '../screens/ExpertPacksScreen'
 import { ExpertPackDetailScreen } from '../screens/ExpertPackDetailScreen'
 import { DownloadHubScreen } from '../screens/DownloadHubScreen'
 import { OpenClawScreen } from '../screens/OpenClawScreen'
+import { ResourceEditScreen } from '../screens/ResourceEditScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -837,6 +838,8 @@ export type RootStackParamList = {
   DownloadHub: undefined
   /** OpenClaw 网关介绍（对齐 web /models/openclaw）。 */
   OpenClaw: undefined
+  /** 资源新建/编辑（对齐 web /resources/edit）；不传 id 即新建。 */
+  ResourceEdit: { id?: string } | undefined
   AgreementByType: { type: string }
   LegalDoc:
     | {
@@ -1623,6 +1626,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ExpertPackDetail" component={ExpertPackDetailScreen} />
             <RootStack.Screen name="DownloadHub" component={DownloadHubScreen} />
             <RootStack.Screen name="OpenClaw" component={OpenClawScreen} />
+            <RootStack.Screen name="ResourceEdit" component={ResourceEditScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

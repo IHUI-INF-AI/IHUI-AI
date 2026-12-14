@@ -290,3 +290,34 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### 剩余口径
 
 台账还留 66 条 `excluded`：36 条后台桌面工作台（上文已逐条列出）+ 30 条非后台（12 条第三方登录回调与 SSO 跳板、18 条桌面内部工具：共享屏演示、设计器、WebRTC 远控、远程终端等）。这 66 条没有一条是「Web 有业务页、App 打不开」——回调页在 App 走原生 SDK，内部工具按定位不进 App。
+
+## 追加批次（同日第 18 批，资源编辑页原生化）
+
+### 做了什么
+
+`/resources/edit`（资源新建/编辑表单）从 `excluded` 改判 `aligned`，App 端有了原生「资源编辑」屏。
+
+- **先纠正一条过时结论**：`ResourcesScreen` 原注释写着「mobile-rn 没有文件选择器」，事实核查后是错的 —— 端侧早有 `src/platform/document-picker.ts`（expo-document-picker 封装），工作区上传屏（`AiWorkspaceProjectScreen`）一直在用。这条历史错误信息本轮一并删除。
+- **共享屏** `packages/app/src/features/resources/ResourceEditScreen.tsx`：标题 / 简介 / 分类（`CategoryMenu` 选主分类 + 附加分类 ID）/ 类型（8 档 `CategoryMenu`）/ 产品 ID / 标签 ID / 封面图地址 / 详细介绍 / 资源文件 / 保存 + 取消。契约与 web `PageClient.tsx` 逐条对齐：分类 `GET /api/resources/categories`、回填 `GET /api/resources/{id}`、文件 `POST /api/oss/resource/file`（multipart 字段名 `file`）、保存 `POST /api/admin/resources` 与 `PUT /api/admin/resources/{id}`（body 十一个字段与 web 完全一致）。
+- **平台边界干净**：共享包不 import 任何平台 API，文件选择由端壳 `apps/mobile-rn/src/screens/ResourceEditScreen.tsx` 注入 `pickFile`；选完立刻上传，保存时只提交文件地址（与 web 行为一致）。
+- **两处入口**：资源中心列表页「新建资源」按钮、详情页「编辑」按钮；从编辑屏返回时 `useFocusEffect` 自动重取列表（首屏不重复请求）。
+- **词条**：`packages/i18n/messages/mobile-rn/*.json` 新增 `resourceEdit` 命名空间 22 个顶层键 + 18 个字段键 × 五语言，纯新增 46 行/语言（已验证 JSON 往返逐字一致，无格式噪音）。
+- **类型档同源**：`RESOURCE_TYPE_OPTIONS` 8 档与 web `resources/edit/helpers.ts` 的 `RESOURCE_TYPES` 逐项同值，单测直接读 web 文件比对，任一边改了另一边不跟即红。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 815 / excluded 65 / unmapped 0`（本批 +1 aligned）
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 缺口=0 死链=0 未登记=0 直连WebView=0`
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **107 passed**（第 17 批 102 + 本批 5）
+- `npx tsc -p packages/app|apps/mobile-rn --noEmit` → 本批文件 0 错
+- `npx eslint`（本批 3 个源文件）→ 0 错 0 警告
+- `node scripts/check-i18n-parity.mjs` / `check-i18n-messages-exist.mjs` → 通过（五语言键集一致）
+- `node scripts/watermark.mjs verify`（两个新文件）→ 载荷完好
+
+### AI 增量
+
+手机上打开「资源中心 → 新建资源」就能把一份资源建起来：选分类、选类型、填产品 ID 与标签、从手机文件里挑文件直接上传、保存后列表自动刷新；进详情页点「编辑」能改同一份资源。以前这个入口在 App 里是空白，只能回网页改。
+
+### 保留口径
+
+详细介绍字段在 App 侧是纯文本（web 端是富文本编辑器），保存写同一字段，不做格式伪造；富文本排版仍在桌面端。

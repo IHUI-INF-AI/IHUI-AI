@@ -1420,3 +1420,52 @@ describe('后台深页配置与台账防漂移', () => {
     expect(screen).toContain('if (def.static) return')
   })
 })
+
+describe('资源编辑原生屏（对齐 web /resources/edit）', () => {
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/resources/ResourceEditScreen.tsx'),
+    'utf8',
+  )
+  const SHELL = read('src/screens/ResourceEditScreen.tsx')
+
+  it('共享屏走与 web 同一批端点', () => {
+    expect(SHARED).toContain("'/api/resources/categories'")
+    expect(SHARED).toContain('/api/resources/${encodeURIComponent(id)}')
+    expect(SHARED).toContain("'/api/oss/resource/file'")
+    expect(SHARED).toContain("'/api/admin/resources'")
+    expect(SHARED).toContain('/api/admin/resources/${encodeURIComponent(id)}')
+  })
+
+  it('文件选择与上传分离：端壳注入 pickFile，共享屏只负责上传', () => {
+    expect(SHELL).toContain('DocumentPicker.getDocumentAsync')
+    expect(SHELL).toContain('pickFile={')
+    expect(SHARED).not.toMatch(/from 'expo-document-picker'/)
+    expect(SHARED).toContain("formData.append('file'")
+  })
+
+  it('路由三处齐备（类型 / import / Screen）', () => {
+    expect(NAV).toContain('ResourceEdit: { id?: string } | undefined')
+    expect(NAV).toContain("import { ResourceEditScreen } from '../screens/ResourceEditScreen'")
+    expect(NAV).toContain('name="ResourceEdit" component={ResourceEditScreen}')
+  })
+
+  it('资源类型 8 档与 web helpers 逐项同值', () => {
+    const web = readFileSync(
+      join(ROOT, '../../apps/web/app/(main)/resources/edit/helpers.ts'),
+      'utf8',
+    )
+    const pairs = [...web.matchAll(/\{ value: '([a-z]+)', label: '([^']+)' \}/g)].map((m) => [
+      m[1],
+      m[2],
+    ])
+    expect(pairs.length).toBe(8)
+    for (const [value, label] of pairs) expect(SHARED).toContain(`{ value: '${value}', label: '${label}' }`)
+  })
+
+  it('资源中心两个入口齐备，过时的「不实现」注释已删除', () => {
+    const list = read('src/screens/ResourcesScreen.tsx')
+    expect(list).toContain("navigate('ResourceEdit', {})")
+    expect(list).toContain("navigate('ResourceEdit', { id: resource.id })")
+    expect(list).not.toContain('不实现 /resources/edit')
+  })
+})
