@@ -142,6 +142,8 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     padding: IA_PADDING_PX,
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     overflow: 'hidden',
   },
   welcomeContent: {

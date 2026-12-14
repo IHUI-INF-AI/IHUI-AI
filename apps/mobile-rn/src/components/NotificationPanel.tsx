@@ -238,6 +238,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   card: {
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.panel,
     padding: rnSpacing.md,
     // 投影:通知面板卡 → 档位 md(原 2/.1/10 + elevation 5)

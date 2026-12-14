@@ -575,6 +575,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.panel,
     padding: rpx(48),
     alignItems: 'center',

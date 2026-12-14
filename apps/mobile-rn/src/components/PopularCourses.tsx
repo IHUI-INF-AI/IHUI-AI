@@ -281,6 +281,8 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
   },

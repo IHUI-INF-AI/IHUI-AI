@@ -324,6 +324,8 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   card: {
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.card,
     padding: CARD_PADDING,
   } as ViewStyle,

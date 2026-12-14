@@ -169,6 +169,8 @@ export function IpWhitelistPanel() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.card,
     padding: rpx(24),
     gap: rpx(16),

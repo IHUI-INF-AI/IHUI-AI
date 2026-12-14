@@ -255,6 +255,8 @@ const styles = StyleSheet.create({
   },
   content: {
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.card,
     maxHeight: undefined,
   },

@@ -32,7 +32,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
-import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
+import {Button,  mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -639,17 +639,16 @@ function QuestionDock(props: {
         })}
       </ScrollView>
       <View style={styles.questionActions}>
-        <Tappable
+        <Button
           onPress={() => onSubmit(question, 'answer')}
           disabled={disabled || !canAnswer}
           style={[styles.questionSubmit, (disabled || !canAnswer) && styles.questionBtnOff]}
-          accessibilityRole="button"
           accessibilityState={{ disabled: disabled || !canAnswer }}
         >
           <Text style={styles.questionSubmitText}>
             {submitting ? t('chat.question.submitting') : t('chat.questionSubmit')}
           </Text>
-        </Tappable>
+        </Button>
         <Tappable
           onPress={() => onSubmit(question, 'withdraw')}
           disabled={submitting}
@@ -5344,6 +5343,8 @@ const styles = StyleSheet.create({
     width: 120,
     height: 56,
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.card,
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(12),

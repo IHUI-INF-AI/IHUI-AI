@@ -170,6 +170,8 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH_RATIO,
     backgroundColor: tokens.surface.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.subtle,
     // 角色档 panel(弹窗体)→ xl(12)
     borderRadius: rnRadiusFor.panel,
     paddingHorizontal: CARD_PADDING_HORIZONTAL,
