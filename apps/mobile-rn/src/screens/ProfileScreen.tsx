@@ -2668,6 +2668,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // button-exempt: 头像大图预览浮层上的白色半透明钮(压纯黑画布用),不是页面级 CTA,
+  // 六变体的实底/描边在这里都会破坏浮层观感;高度已取 rnControlHeight.medium。
   previewShareBtn: {
     position: 'absolute',
     top: 48,

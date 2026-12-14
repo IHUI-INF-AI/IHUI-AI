@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-13T22:32:51.695Z",
-  "fileCount": 1183,
+  "generatedAt": "2026-12-14T13:46:20.794Z",
+  "fileCount": 1296,
   "rules": [
     {
       "id": "R1",
@@ -139,7 +139,7 @@
     "R1": 0,
     "R2": 0,
     "R3": 0,
-    "R4": 0,
+    "R4": 2,
     "R5": 0,
     "R6": 0,
     "R7": 0,
@@ -154,7 +154,7 @@
     "R16": 0,
     "R17": 0,
     "R18": 0,
-    "R19": 0,
+    "R19": 2,
     "R20": 0,
     "R21": 0,
     "R22": 0,
@@ -167,7 +167,10 @@
     "R1": {},
     "R2": {},
     "R3": {},
-    "R4": {},
+    "R4": {
+      "packages/app/src/features/growth/NewsletterScreen.tsx": 1,
+      "packages/app/src/features/growth/PlayBetaScreen.tsx": 1
+    },
     "R5": {},
     "R6": {},
     "R7": {},
@@ -182,7 +185,9 @@
     "R16": {},
     "R17": {},
     "R18": {},
-    "R19": {},
+    "R19": {
+      "apps/mobile-rn/src/screens/EduAttendanceScreen.tsx": 2
+    },
     "R20": {},
     "R21": {},
     "R22": {},

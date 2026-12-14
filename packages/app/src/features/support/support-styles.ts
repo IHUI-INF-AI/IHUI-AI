@@ -4,7 +4,6 @@
 
 import {
   FONT_WEIGHTS,
-  rnControlHeight,
   rnHue,
   rnHueTintOnly,
   rnRadius,
@@ -15,7 +14,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonForeground } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -152,15 +151,10 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     secondaryBtn: {
+      // 外观收编 R26:「返回列表」类次操作取 outline + compact,与基座 Button 同源。
+      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'flex-start',
-      height: rnControlHeight.compact,
-      justifyContent: 'center',
-      alignItems: 'center',
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
-      backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: {
       fontSize: rnType.label.size,

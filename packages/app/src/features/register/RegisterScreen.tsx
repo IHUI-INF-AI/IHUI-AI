@@ -323,13 +323,10 @@ function createStyles(tk: AppThemeTokens) {
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     codeInput: { flex: 1 },
     codeBtn: {
-      height: rnControlHeight.touch,
+      // 外观收编 R26:touch 高 + 描边档统一走 outline(原写 card 底 + brandAccent 描边,
+      // 与登录页同族按钮两张脸);水平留白保留。
+      ...buttonAppearance(tk, 'outline', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.card,
     },
     codeBtnDisabled: { opacity: 0.5 },
     codeBtnText: {

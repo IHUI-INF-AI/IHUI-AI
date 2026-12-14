@@ -88,8 +88,8 @@ export function createUseCaseStyles(tk: AppThemeTokens) {
     },
 
     section: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      // 区域容器不铺底(L1 契约):这一块装的是若干 pointCard,组内卡片自带 card 底;
+      // 外框再刷一层 card 会变成「卡里套卡」,暗档下同色叠同色、亮档下白压白,只剩圆角在说话。
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

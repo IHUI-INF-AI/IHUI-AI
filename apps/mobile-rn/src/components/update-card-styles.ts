@@ -11,6 +11,7 @@
  */
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
+import { buttonAppearance } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 export const UPDATE_CARD_STYLES = StyleSheet.create({
@@ -89,17 +90,12 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
   },
-  /** 次级动作：36 高描边按钮，和主按钮同一行右对齐；透明底保证文字对比度。 */
+  /** 次级动作:36 高描边按钮,和主按钮同一行右对齐;透明底保证文字对比度。 */
   laterBtn: {
+    // 外观收编 R26:36 高正好是 regular(tapBox)档,描边走 outline 变体。
+    ...buttonAppearance(tokens, 'outline', 'regular'),
     flexShrink: 0,
-    height: UPDATE_PROMPT.later.height,
-    alignItems: 'center',
-    justifyContent: 'center',
     paddingHorizontal: UPDATE_PROMPT.later.paddingX,
-    borderRadius: UPDATE_PROMPT.later.radius,
-    borderWidth: 1,
-    borderColor: tokens.border.medium,
-    backgroundColor: 'transparent',
   },
   laterText: {
     color: tokens.text.medium,
@@ -134,14 +130,11 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     lineHeight: rnType.bodySm.lineHeight,
   },
   actionBtn: {
+    // 外观收编 R26:主操作 = primary(黑底白字),36 高 = regular 档。
+    ...buttonAppearance(tokens, 'primary', 'regular'),
     flexShrink: 0,
     minWidth: 76,
-    height: UPDATE_PROMPT.action.height,
-    alignItems: 'center',
-    justifyContent: 'center',
     paddingHorizontal: UPDATE_PROMPT.action.paddingX,
-    borderRadius: UPDATE_PROMPT.action.radius,
-    backgroundColor: tokens.brand.cta,
   },
   actionText: {
     color: tokens.brand.ctaForeground,
@@ -149,15 +142,10 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   ghostBtn: {
+    // 外观收编 R26:轻操作 = tertiary(灰底),36 高 = regular 档;不再自带发丝边。
+    ...buttonAppearance(tokens, 'tertiary', 'regular'),
     flexShrink: 0,
-    height: UPDATE_PROMPT.action.height,
-    alignItems: 'center',
-    justifyContent: 'center',
     paddingHorizontal: UPDATE_PROMPT.action.paddingX,
-    borderRadius: UPDATE_PROMPT.action.radius,
-    backgroundColor: tokens.surface.muted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.medium,
   },
   ghostText: {
     color: tokens.text.secondary,

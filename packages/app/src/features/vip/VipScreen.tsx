@@ -434,6 +434,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
+    // button-exempt: VIP 会员购买钮是品类身份色(tk.vip 金底),不进六变体;
+    // 高度/圆角已取 rnControlHeight.touch + rnRadiusFor.control,与统一档同源。
     buyBtn: {
       minWidth: 140,
       height: rnControlHeight.touch,
