@@ -348,7 +348,7 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     expect(formatContextTokens(1048576)).toBe('1M')
   })
 
-  it('详情只展示已验证能力,上下文写最高支持值', async () => {
+  it('详情只展示已验证能力,上下文写官方最高支持值', async () => {
     const { ModelCapsBadges } = await import('@/components/chat/model-selector')
     const { render } = await import('@testing-library/react')
     const { container } = render(
@@ -364,13 +364,31 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     )
     expect(container.textContent).toContain('流式')
     expect(container.textContent).toContain('工具')
-    expect(container.textContent).toContain('上下文 32K')
+    expect(container.textContent).toContain('上下文 1M')
+    expect(container.textContent).not.toContain('上下文 32K')
     expect(container.textContent).not.toContain('实测')
     expect(container.textContent).not.toContain('目录推断')
     expect(container.textContent).not.toContain('≥16K')
     expect(container.textContent).not.toContain('视觉')
     expect(container.textContent).not.toContain('推理')
     expect(container.textContent).not.toContain('补全')
+  }, 60_000)
+
+  it('官方表未登记的模型不拿 32000 占位值冒充上下文', async () => {
+    const { ModelCapsBadges } = await import('@/components/chat/model-selector')
+    const { render } = await import('@testing-library/react')
+    const { container } = render(
+      React.createElement(ModelCapsBadges, {
+        opt: {
+          value: 'unknown-model',
+          label: 'Unknown',
+          capsVerified: { stream: true, tools: false, context: { ok: true, tokens: 16000 } },
+          contextLength: 32000,
+        } satisfies ModelOption,
+      }),
+    )
+    expect(container.textContent).toContain('流式')
+    expect(container.textContent).not.toContain('上下文')
   }, 60_000)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

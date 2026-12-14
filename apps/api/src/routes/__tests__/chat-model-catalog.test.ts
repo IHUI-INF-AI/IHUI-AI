@@ -187,6 +187,28 @@ describe('GET /api/chat/models', () => {
     expect(hy4.health_status).toBe('healthy')
   })
 
+  it('号池行的 32000 占位值被官方精确窗口覆盖', async () => {
+    hoisted.upstreamModels = []
+    hoisted.poolItems = [
+      {
+        id: 'glm-5.4',
+        name: 'glm-5.4',
+        provider: 'trae',
+        accountCount: 2,
+        source: 'preset',
+        verified: true,
+        contextLength: 32000,
+        pointsMultiplier: 1,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const model = (res.json() as { data: { models: Array<Record<string, unknown>> } }).data
+      .models[0]!
+    expect(model.context_length).toBe(1_048_576)
+    expect((model.routes as Array<Record<string, unknown>>)[0]?.context_length).toBe(1_048_576)
+  })
+
   it('同一裸模型挂在多个反代端口时,routes 不因 id 相同而丢端口', async () => {
     hoisted.upstreamModels = []
     hoisted.poolItems = ['trae', 'workbuddy', 'zcode'].map((provider) => ({

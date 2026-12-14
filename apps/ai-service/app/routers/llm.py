@@ -4267,6 +4267,7 @@ async def build_model_catalog() -> list[dict[str, Any]]:
     时自举目录(否则要等页面首次访问才登记目录,重启后死模型会短暂重现)。
     """
     default_models = _load_default_models()
+    from ..core.model_context_window import resolve_catalog_context_length
     # 从数据库加载额外模型(ai_model_config_models 表,is_relay_public=true)。
     # 2026-11-23 根治私有号池泄漏:公共目录只认「全局配置 + 显式公开」两条同时成立。
     #   ① c.owner_uuid IS NULL:owner 名下的配置是个人 BYOK/号池,不论 is_relay_public
@@ -4373,8 +4374,9 @@ async def build_model_catalog() -> list[dict[str, Any]]:
             # display_name/provider;API 层按角色选择 name,未配置时回落真实名。
             if r["relay_display_name"]:
                 _entry["public_name"] = r["relay_display_name"]
-            if r["context_length"]:
-                _entry["context_length"] = r["context_length"]
+            _resolved_context = resolve_catalog_context_length(mid, r["context_length"])
+            if _resolved_context:
+                _entry["context_length"] = _resolved_context
             # 积分倍率唯一来源 = DB points_multiplier(后台可编辑)。
             # 2026-11-23 收口:此前 Python 侧又按 model_id 推断一遍,
             # 与 API/前端展示、真实扣分各算各的;这里原样透传 DB 值。

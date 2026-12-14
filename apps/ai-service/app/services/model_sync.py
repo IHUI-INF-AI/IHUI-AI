@@ -2838,7 +2838,14 @@ class ModelSyncService:
             v = meta.get("max_input_tokens")
             if isinstance(v, int) and v > 0:
                 return v
-        # 6
+        # 6. 厂商官方口径优先于 32000 占位默认值(2026-12-15 立):
+        #    上游 /v1/models 经常不返回窗口字段,直接落 32000 会把 GLM-5.4
+        #    这类 1M 模型写小。只在官方登记表命中时覆盖,未知模型仍守旧默认。
+        from ..core.model_context_window import resolve_catalog_context_length
+
+        official = resolve_catalog_context_length(model.get("id"), 0)
+        if official:
+            return official
         return 32000
 
     @staticmethod

@@ -33,6 +33,53 @@ import os
 # 兜底窗口(与 TS DEFAULT_CONTEXT_CAPACITY 同值同因,勿单方面改动)
 DEFAULT_CONTEXT_WINDOW = 128_000
 
+# 厂商官方声明的最高上下文(2026-12-15 立)。
+# 为什么单列:ai_model_config_models.context_length 的列默认值是 32000,上游
+# /v1/models 又常常不返回窗口字段,导致 GLM-5.4 这类百万窗口模型被误写成 32K。
+# 这里只登记**有官方文档明确口径**的模型;未知模型仍按 DB/兜底值,不猜。
+OFFICIAL_CONTEXT_WINDOWS: dict[str, int] = {
+    # 智谱官方模型概览:GLM-5.2 / 5.3 系列 / 5.4 均为 1M;5.1 及 GLM-5 为 200K。
+    "glm-5.4": 1_048_576,
+    "glm-5.3": 1_048_576,
+    "glm-5.3-flash": 1_048_576,
+    "glm-5.3-flashx": 1_048_576,
+    "glm-5.3-flashx-legal": 1_048_576,
+    "glm-5.2": 1_048_576,
+    "glm-5.1": 200_000,
+    "glm-5": 200_000,
+    "glm-5-turbo": 200_000,
+    "glm-5v-turbo": 200_000,
+}
+
+
+def _model_key(model: str | None) -> str:
+    return (model or "").strip().lower()
+
+
+def _official_context_window(model: str | None) -> int | None:
+    """按模型 id 查官方窗口;兼容 `swiftapi/glm-5.4` 这类带通道前缀的写法。"""
+    key = _model_key(model)
+    if not key:
+        return None
+    hit = OFFICIAL_CONTEXT_WINDOWS.get(key)
+    if hit:
+        return hit
+    bare = key.rsplit("/", 1)[-1]
+    return OFFICIAL_CONTEXT_WINDOWS.get(bare)
+
+
+def resolve_catalog_context_length(model: str | None, reported: int | None) -> int:
+    """模型目录/选择器展示的上下文:官方口径优先,其次上游/DB 上报值。
+
+    ``reported`` 可能来自 DB 的 32000 占位默认值;没有官方条目时原样返回,
+    不在这里做 32K→128K 的猜测(猜错会把真实小窗口模型标大)。
+    """
+    official = _official_context_window(model)
+    if official:
+        return official
+    return reported if isinstance(reported, int) and reported > 0 else 0
+
+
 # 低于兜底值的模型例外表(条目逐字取自 TS 侧 EXACT_CAPACITY < 128_000 的子集,
 # 2026-09-26 对齐快照;TS 侧更新时同步这里)。
 LOW_WINDOW_OVERRIDES: dict[str, int] = {
@@ -84,6 +131,9 @@ def resolve_compaction_context_limit(model: str | None) -> int:
     normalized = model.strip().lower()
     if not normalized:
         return DEFAULT_CONTEXT_WINDOW
+    official = _official_context_window(model)
+    if official:
+        return official
     return LOW_WINDOW_OVERRIDES.get(normalized, DEFAULT_CONTEXT_WINDOW)
 
 
@@ -102,4 +152,6 @@ def resolve_with_env_priority(model: str | None) -> int:
     if env_limit > 0:
         return env_limit
     return resolve_compaction_context_limit(model)
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

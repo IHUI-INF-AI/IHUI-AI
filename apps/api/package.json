@@ -66,6 +66,7 @@
     "@fastify/websocket": "^11.3.0",
     "@firecrawl/anydoc": "0.2.4",
     "@ihui/agent-sdk": "workspace:*",
+    "@ihui/api-client": "workspace:*",
     "@ihui/attendance-core": "workspace:*",
     "@ihui/auth": "workspace:*",
     "@ihui/context-compaction": "workspace:*",

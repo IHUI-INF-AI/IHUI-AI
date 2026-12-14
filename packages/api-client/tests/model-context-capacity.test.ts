@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_CONTEXT_CAPACITY,
+  getExactModelContextCapacity,
   getModelContextCapacity,
   formatTokenCount,
 } from '../src/model-context-capacity.js'
@@ -30,8 +31,27 @@ describe('getModelContextCapacity 精确命中', () => {
     expect(getModelContextCapacity('ernie-speed-128k')).toBe(128_000)
   })
 
+  it('智谱: GLM-5.4 / 5.3 系列按官方 1M,GLM-5.1 按 200K', () => {
+    expect(getModelContextCapacity('glm-5.4')).toBe(1_048_576)
+    expect(getModelContextCapacity('swiftapi/glm-5.4')).toBe(1_048_576)
+    expect(getModelContextCapacity('glm-5.3-flashx')).toBe(1_048_576)
+    expect(getModelContextCapacity('glm-5.1')).toBe(200_000)
+  })
+
   it('StepFun: stepfun/step-3.7-flash → 8000', () => {
     expect(getModelContextCapacity('stepfun/step-3.7-flash')).toBe(8_000)
+  })
+})
+
+describe('getExactModelContextCapacity 只认精确表', () => {
+  it('命中带前缀的真实句柄', () => {
+    expect(getExactModelContextCapacity('trae/glm-5.4')).toBe(1_048_576)
+    expect(getExactModelContextCapacity('swiftapi/glm-5.3')).toBe(1_048_576)
+  })
+
+  it('未登记模型返回 undefined,不走厂商模糊值', () => {
+    expect(getExactModelContextCapacity('glm-6-experimental')).toBeUndefined()
+    expect(getExactModelContextCapacity('custom-model')).toBeUndefined()
   })
 })
 

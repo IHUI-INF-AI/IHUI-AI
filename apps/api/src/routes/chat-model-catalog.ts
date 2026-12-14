@@ -28,6 +28,7 @@ import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.j
 import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
 import { poolModelIdentity, type PoolScope } from '../services/pool-model-identity.js'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
+import { getExactModelContextCapacity } from '@ihui/api-client/model-context-capacity'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
@@ -124,7 +125,8 @@ function mapPlatformModel(
     name: asString(raw.name) ?? id,
     provider,
     channel: 'platform',
-    context_length: asNumber(raw.context_length) ?? 0,
+    context_length:
+      getExactModelContextCapacity(id) ?? asNumber(raw.context_length) ?? 0,
     input_price: asNumber(raw.input_price) ?? 0,
     model_key: identity.key,
     bare_model: identity.bareModel,
@@ -148,7 +150,9 @@ function mapPoolModel(
     ...(publicName ? { public_name: publicName } : {}),
     // 2026-12-03:号池登记行已有 context_length 和真实价;上游补缺行没有登记值时
     // 才回落 0/缺省,前端据 undefined 不显示价格,不再把全表当"免费/无窗口"。
-    context_length: item.contextLength ?? 0,
+    // 2026-12-15:数据库里 32000 是抓取占位值,精确官方容量(如 GLM-5.4 的 1M)
+    // 必须优先于占位值;未登记的模型仍保留原上报值,不做模糊猜测。
+    context_length: getExactModelContextCapacity(item.id) ?? item.contextLength ?? 0,
     input_price: 0,
     ...(item.inputPricePerMillion !== undefined
       ? { inputPricePerMillion: item.inputPricePerMillion }

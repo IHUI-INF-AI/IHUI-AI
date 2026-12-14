@@ -35,6 +35,13 @@ class TestResolveBasics:
         assert mcp.resolve_compaction_context_limit("moonshot-v1-8k") == 8_000
         assert mcp.resolve_compaction_context_limit("stepfun/step-3.7-flash") == 8_000
 
+    def test_official_glm_windows(self):
+        assert mcp.resolve_compaction_context_limit("glm-5.4") == 1_048_576
+        assert mcp.resolve_compaction_context_limit("swiftapi/GLM-5.4") == 1_048_576
+        assert mcp.resolve_compaction_context_limit("glm-5.3-flashx") == 1_048_576
+        assert mcp.resolve_compaction_context_limit("glm-5.1") == 200_000
+        assert mcp.resolve_compaction_context_limit("glm-4.5") == 128_000
+
     def test_case_and_whitespace_normalized(self):
         assert mcp.resolve_compaction_context_limit("  DeepSeek-V3 ") == 64_000
 
@@ -42,6 +49,17 @@ class TestResolveBasics:
         # 保守原则:只做精确匹配,变体(版本号/日期后缀)一律兜底 ——
         # 过晚压缩失败方向是上游显式报错,优于按错误窗口静默丢上下文
         assert mcp.resolve_compaction_context_limit("deepseek-v3.1") == 128_000
+
+
+class TestCatalogContext:
+    def test_official_overrides_db_placeholder(self):
+        assert mcp.resolve_catalog_context_length("swiftapi/glm-5.4", 32_000) == 1_048_576
+        assert mcp.resolve_catalog_context_length("glm-5.3", 32_000) == 1_048_576
+        assert mcp.resolve_catalog_context_length("glm-5.1", 32_000) == 200_000
+
+    def test_unknown_model_keeps_reported_value(self):
+        assert mcp.resolve_catalog_context_length("custom-model", 8_192) == 8_192
+        assert mcp.resolve_catalog_context_length("custom-model", None) == 0
 
 
 class TestEnvPriority:
@@ -107,4 +125,6 @@ class TestTSSync:
         for name, value in mcp.LOW_WINDOW_OVERRIDES.items():
             needle = f"'{name}': {value:,}".replace(",", "_")
             assert needle in text, f"TS 表已无 {name}={value} —— 两侧窗口表漂移"
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

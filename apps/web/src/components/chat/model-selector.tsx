@@ -59,6 +59,7 @@ import {
   vendorGroupKey,
 } from '@/components/chat/fallback-models'
 import { fetchConfigs } from '@/lib/user-llm-configs'
+import { getExactModelContextCapacity } from '@/lib/model-context-capacity'
 import { providerToTemplateCode, BACKEND_BUILTIN_FREE_CODES } from '@/lib/llm-templates'
 import {
   filterByCapabilities,
@@ -467,13 +468,14 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   const items: Array<{ key: string; label: string }> = []
   if (verified?.stream === true) items.push({ key: 'stream', label: t('capStream') })
   if (verified?.tools === true) items.push({ key: 'tools', label: t('capTools') })
-  // 上下文只展示目录里的最高支持值;探针通过只作为“可展示”的门槛,
-  // 不再把探针规模(16K)当成模型上限。
-  const maxContext = opt.contextLength ?? 0
-  if (verified?.context?.ok === true && maxContext > 0) {
+  // 上下文只展示“有官方精确登记”的最高支持值。
+  // 数据库里大量 32000 是抓取占位,探针 16K 只是验证门槛,都不能当模型上限;
+  // 精确表命不中就不显示,宁可少一行也不给假数字。
+  const exactContext = getExactModelContextCapacity(opt.value)
+  if (exactContext && exactContext > 0) {
     items.push({
       key: 'context',
-      label: `${t('capContext')} ${formatContextTokens(maxContext)}`,
+      label: `${t('capContext')} ${formatContextTokens(exactContext)}`,
     })
   }
   const priceText = pricePerMillionText(opt)

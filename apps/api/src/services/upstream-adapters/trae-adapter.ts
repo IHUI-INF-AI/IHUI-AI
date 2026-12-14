@@ -78,6 +78,7 @@ import {
   type TraeParsedToolCall,
 } from './trae-tool-protocol.js'
 import { buildCookieHeader } from '../relay-account-format.js'
+import { getExactModelContextCapacity } from '@ihui/api-client/model-context-capacity'
 
 // =============================================================================
 // 上游端点与 web 渠道指纹常量
@@ -308,8 +309,16 @@ function buildCreatePayload(
   // 「同名对象先读取确认」等行为约束一起丢掉,实测导致同一表格被连续创建三次;
   // 现改为清洗后以 [Task Background] 降级注入(见 resolveToolModeMessages)。
   const queryMessages = toolHint === null ? req.messages : resolveToolModeMessages(req.messages)
+  // 2026-12-15:maxChars 不再写死 32000。32000 是抓取占位值,GLM-5.4 官方窗口
+  // 1,048,576 token;写死 32K 字符会把历史压到三万多字符,模型再大也用不上。
+  // 精确表命中的模型按窗口给字符预算(中文按 1 token≈1 字符保守估),
+  // 未登记模型仍守旧的 32K 字符,避免未知上游被大请求打崩。
+  const officialContext = getExactModelContextCapacity(req.model ?? '')
+  const maxQueryChars = officialContext
+    ? Math.min(officialContext, 1_000_000)
+    : 32_000
   const baseQuery = flattenQuery(queryMessages, {
-    maxChars: 32000,
+    maxChars: maxQueryChars,
     toolResultMaxChars: 20000,
     // 工具模式下 system 标签降级为任务背景;非工具路径保持原标签。
     systemLabel: toolHint !== null ? '[Task Background]' : undefined,

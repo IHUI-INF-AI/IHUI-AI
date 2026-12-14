@@ -69,6 +69,18 @@ const EXACT_CAPACITY: Record<string, number> = {
   'glm-4-plus': 128_000,
   'glm-4.5': 128_000,
   'glm-4-air': 128_000,
+  // 2026-12-15 补:官方模型概览明确 GLM-5.2/5.3 系列/5.4 为 1M,
+  // GLM-5.1 及 GLM-5 为 200K;此前统一落 /glm/ 128K 规则,会把百万窗口标小。
+  'glm-5.4': 1_048_576,
+  'glm-5.3': 1_048_576,
+  'glm-5.3-flash': 1_048_576,
+  'glm-5.3-flashx': 1_048_576,
+  'glm-5.3-flashx-legal': 1_048_576,
+  'glm-5.2': 1_048_576,
+  'glm-5.1': 200_000,
+  'glm-5': 200_000,
+  'glm-5-turbo': 200_000,
+  'glm-5v-turbo': 200_000,
   // === Moonshot 月之暗面 ===
   'moonshot-v1-8k': 8_000,
   'moonshot-v1-32k': 32_000,
@@ -144,12 +156,24 @@ const PATTERN_CAPACITY: Array<{ pattern: RegExp; capacity: number }> = [
 ]
 
 /**
+ * 只按精确模型 id 取容量:命中返回官方/登记值,未命中返回 undefined。
+ * 供服务端目录覆盖数据库 32000 占位值用 —— 不能走模糊匹配,
+ * 否则未知模型会被厂商默认值(如 /glm/ 128K)偷偷改写。
+ */
+export function getExactModelContextCapacity(modelId: string): number | undefined {
+  if (!modelId) return undefined
+  const normalized = modelId.trim().toLowerCase()
+  const bare = normalized.includes('/') ? normalized.slice(normalized.lastIndexOf('/') + 1) : normalized
+  return EXACT_CAPACITY[normalized] ?? EXACT_CAPACITY[bare]
+}
+
+/**
  * 获取模型的最大上下文 token 数。
- * 命中顺序:精确 id → 模糊关键词 → 兜底 32K。
+ * 命中顺序:精确 id → 模糊关键词 → 兜底默认值。
  */
 export function getModelContextCapacity(modelId: string): number {
   if (!modelId) return DEFAULT_CONTEXT_CAPACITY
-  const exact = EXACT_CAPACITY[modelId]
+  const exact = getExactModelContextCapacity(modelId)
   if (exact) return exact
   for (const { pattern, capacity } of PATTERN_CAPACITY) {
     if (pattern.test(modelId)) return capacity

@@ -28,6 +28,11 @@
       "import": "./dist/utils.js",
       "default": "./dist/utils.js"
     },
+    "./model-context-capacity": {
+      "types": "./dist/model-context-capacity.d.ts",
+      "import": "./dist/model-context-capacity.js",
+      "default": "./dist/model-context-capacity.js"
+    },
     "./endpoints/*": {
       "types": "./dist/endpoints/*.d.ts",
       "import": "./dist/endpoints/*.js",
