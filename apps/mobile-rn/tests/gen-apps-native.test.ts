@@ -1626,3 +1626,16 @@ describe('考勤台残余缺口清零（导出 CSV + 轮换扫码密钥）', () 
     expect(row.status).toBe('aligned')
   })
 })
+
+describe('后台「桌面专属」两处名单同源（后台目录 vs 站点承载说明）', () => {
+  it('ADMIN_DESKTOP_ONLY 与台账 admin excluded 键集逐条一致', () => {
+    const ledgerAdmin = readFileSync(join(ROOT, '../../scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l))
+      .filter((r) => r.status === 'excluded' && String(r.web).startsWith('admin/'))
+      .map((r) => String(r.web).slice('admin/'.length))
+    expect(ledgerAdmin.length).toBe(ADMIN_DESKTOP_ONLY.length)
+    expect(new Set(ledgerAdmin)).toEqual(new Set(ADMIN_DESKTOP_ONLY))
+  })
+})

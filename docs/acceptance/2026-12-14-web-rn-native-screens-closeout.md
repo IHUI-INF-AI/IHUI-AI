@@ -396,3 +396,20 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### AI 增量
 
 老师把手机拿出来就能把当天考勤表导出并直接分享给年级群；扫码密钥失效时也能在手机上当场轮换，不用回办公室开电脑。改阈值这种「一次选错、全班判错」的动作，仍然只在能看清时间控件的网页端做。
+
+## 追加批次（同日第 22 批，收口：后台「桌面专属」两处名单加锁）
+
+### 做了什么
+
+第 17 批的 36 条后台桌面专属页，出现在两个地方：后台目录屏（`admin-pages.generated.ts` 的 `ADMIN_DESKTOP_ONLY`）与站点承载说明屏（`@ihui/shared/data/site-coverage`）。两处名单本来就是同一份事实，此前没有任何测试盯着，一边增删另一边不跟就会各说各话。
+
+本批只做一件事：**加一把锁**。单测把台账 admin excluded 键集与 `ADMIN_DESKTOP_ONLY` 双向比对（现读各 36 条，完全一致），任一边漂移即红。
+
+### 验证证据（现读）
+
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **121 passed**（原 120 + 本批 1）
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 816 / excluded 64 / unmapped 0`（未变，本批零行为改动）
+
+### AI 增量
+
+以后谁再往后台加一个「只在桌面端」的页面，两处清单会同时被要求更新；不会出现 App 里说 36 条、台账里 37 条这种没人发现的分叉。
