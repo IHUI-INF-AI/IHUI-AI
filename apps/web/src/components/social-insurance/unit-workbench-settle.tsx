@@ -24,7 +24,7 @@ import type {
 
 /* ── 申报与缴款 ──────────────────────────────────────────── */
 
-function DeclarePanel({
+export function DeclarePanel({
   period,
   overview,
   onChanged,
@@ -224,7 +224,7 @@ function DeclarePanel({
 
 /* ── 证明与协议 ──────────────────────────────────────────── */
 
-function VoucherPanel({ period, onChanged }: { period: string; onChanged: () => Promise<void> }) {
+export function VoucherPanel({ period, onChanged }: { period: string; onChanged: () => Promise<void> }) {
   const [agreements, setAgreements] = React.useState<AgreementRow[]>([])
   const [form, setForm] = React.useState({
     bankName: '',
