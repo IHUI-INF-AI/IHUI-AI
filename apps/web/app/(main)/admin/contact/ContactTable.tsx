@@ -4,14 +4,14 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2 } from 'lucide-react'
+import { Edit, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { useConfirm } from '@/hooks/use-confirm'
-import { PERM, th, stripHtml } from './helpers'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { PERM, stripHtml } from './helpers'
 import type { ContactItem } from './types'
-import { AdminTable } from '@/components/common'
 
 interface Props {
   list: ContactItem[]
@@ -24,77 +24,68 @@ interface Props {
 export function ContactTable({ list, isLoading, delPending, onEdit, onDelete }: Props) {
   const t = useTranslations('adminContact')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
+
+  const columns: Column<ContactItem>[] = [
+    {
+      key: 'id',
+      title: t('colId'),
+      render: (item) => <span className="font-medium">{item.id}</span>,
+    },
+    {
+      key: 'introduction',
+      title: t('colIntroduction'),
+      render: (item) => <span className="text-muted-foreground">{stripHtml(item.introduction)}</span>,
+    },
+    {
+      key: 'corporateCulture',
+      title: t('colCorporateCulture'),
+      render: (item) => (
+        <span className="text-muted-foreground">{stripHtml(item.corporateCulture)}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (item) => (
+        <div className="flex justify-end gap-1">
+          <HasPermi code={`${PERM}:edit`}>
+            <Button size="sm" variant="ghost" onClick={() => onEdit(item)}>
+              <Edit className="h-4 w-4" />
+              {t('edit')}
+            </Button>
+          </HasPermi>
+          <HasPermi code={`${PERM}:remove`}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={delPending}
+              onClick={() => {
+                void confirm({ title: t('confirmDelete'), variant: 'destructive' }).then((ok) => {
+                  if (ok) onDelete(item.id)
+                })
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+              {t('delete')}
+            </Button>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className={th}>{t('colId')}</th>
-            <th className={th}>{t('colIntroduction')}</th>
-            <th className={th}>{t('colCorporateCulture')}</th>
-            <th className={`${th} text-right`}>{t('colActions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={4} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={4} className="empty-state">
-                {t('noData')}
-              </td>
-            </tr>
-          ) : (
-            list.map((item) => (
-              <tr key={item.id} className="transition-colors hover:bg-muted/30">
-                <td className="px-4 py-2.5 font-medium">{item.id}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">
-                  {stripHtml(item.introduction)}
-                </td>
-                <td className="px-4 py-2.5 text-muted-foreground">
-                  {stripHtml(item.corporateCulture)}
-                </td>
-                <td className="px-4 py-2.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <HasPermi code={`${PERM}:edit`}>
-                      <Button size="sm" variant="ghost" onClick={() => onEdit(item)}>
-                        <Edit className="h-4 w-4" />
-                        {t('edit')}
-                      </Button>
-                    </HasPermi>
-                    <HasPermi code={`${PERM}:remove`}>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        disabled={delPending}
-                        onClick={() => {
-                          void confirm({
-                            title: t('confirmDelete'),
-                            variant: 'destructive',
-                          }).then((ok) => {
-                            if (ok) onDelete(item.id)
-                          })
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        {t('delete')}
-                      </Button>
-                    </HasPermi>
-                  </div>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </AdminTable>
+    <>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(item) => item.id}
+        loading={isLoading}
+        emptyState={t('noData')}
+      />
       <ConfirmDialogRenderer />
-    </div>
+    </>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

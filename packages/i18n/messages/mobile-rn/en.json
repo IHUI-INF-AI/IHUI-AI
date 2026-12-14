@@ -2110,9 +2110,6 @@
     "colJoinedAt": "Joined at",
     "colLevel": "Level"
   },
-  "earningsHub": {
-    "title": "Earnings"
-  },
   "earnCommission": {
     "pendingSettlement": "Pending Settlement",
     "inviteTitle": "Invite Code",
@@ -7601,12 +7598,6 @@
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
     "subtitleAnon": "Student score trend and weak areas"
-  },
-  "eduCanteenProcurement": {
-    "title": "Canteen Procurement"
-  },
-  "eduHistory": {
-    "title": "Feishu History"
   },
   "eduTeacherStudyPlan": {
     "title": "Study Plans",

@@ -2110,9 +2110,6 @@
     "colJoinedAt": "가입 시간",
     "colLevel": "레벨"
   },
-  "earningsHub": {
-    "title": "수익 센터"
-  },
   "earnCommission": {
     "pendingSettlement": "미정산",
     "inviteTitle": "초대 코드",
@@ -7601,12 +7598,6 @@
     "scoreRateStat": "득점률 {percentage}%",
     "examCountStat": "{count}회 시험",
     "subtitleAnon": "학생 성적 추이와 취약점"
-  },
-  "eduCanteenProcurement": {
-    "title": "급식 구매"
-  },
-  "eduHistory": {
-    "title": "Feishu 기록"
   },
   "eduTeacherStudyPlan": {
     "title": "학습 계획",

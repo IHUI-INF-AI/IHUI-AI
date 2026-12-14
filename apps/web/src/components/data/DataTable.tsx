@@ -41,6 +41,8 @@ interface DataTableProps<T> {
   loadingRows?: number
   /** 空态自定义（保留业务图标与文案）；不传则用通用「暂无数据」 */
   emptyState?: React.ReactNode
+  /** 失败态：与空态区分显示，传了就不再渲染「暂无数据」 */
+  errorState?: React.ReactNode
   /** 整行点击（如进入详情）；操作列按钮需自行 stopPropagation */
   onRowClick?: (row: T) => void
   /** 行附加样式，可传字符串或按行计算（如命中缺失数据时整行淡黄底） */
@@ -91,6 +93,7 @@ function DataTableImpl<T>({
   loading = false,
   loadingRows = 3,
   emptyState,
+  errorState,
   onRowClick,
   rowClassName,
   className,
@@ -238,6 +241,15 @@ function DataTableImpl<T>({
                   ))}
                 </tr>
               ))
+            ) : errorState ? (
+              <tr>
+                <td
+                  colSpan={columns.length + (selectable ? 1 : 0)}
+                  className="px-3 py-8 text-center text-red-500"
+                >
+                  {errorState}
+                </td>
+              </tr>
             ) : sortedData.length === 0 ? (
               <tr>
                 <td

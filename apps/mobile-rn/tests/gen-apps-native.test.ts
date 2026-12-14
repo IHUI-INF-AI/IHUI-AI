@@ -301,65 +301,6 @@ describe('教务作业管理原生屏', () => {
     expect(NAV).toContain('EduHomeworkManagement: undefined')
   })
 })
-describe('授权与使用范围原生屏', () => {
-  const SCREEN = read('src/screens/VipLicenseScreen.tsx')
-
-  it('静态条款与 Web /vip/license 同文，不内嵌 Web', () => {
-    expect(SCREEN).toContain('免费版：个人学习与非商业使用')
-    expect(SCREEN).toContain('付费订阅：订阅期内可商用')
-    expect(SCREEN).toContain('任何版本都禁止')
-    expect(SCREEN).not.toContain('WEB_BASE_URL')
-    expect(SCREEN).not.toContain("navigate('WebView'")
-    expect(NAV).toContain('VipLicense: undefined')
-    expect(NAV).toContain('name="VipLicense"')
-    expect(NAV).toContain('component={VipLicenseScreen}')
-  })
-})
-describe('挣钱中心原生屏', () => {
-  const SCREEN = read('src/screens/EarningsHubScreen.tsx')
-
-  it('同取四个收益端点，不内嵌 Web', () => {
-    expect(SCREEN).toContain('/api/earnings/overview')
-    expect(SCREEN).toContain('/api/earnings/byok-trend?days=30')
-    expect(SCREEN).toContain('/api/earnings/referral')
-    expect(SCREEN).toContain('/api/earnings/funnel')
-    expect(SCREEN).not.toContain('WEB_BASE_URL')
-    expect(NAV).toContain('EarningsHub: undefined')
-    expect(NAV).toContain('component={EarningsHubScreen}')
-  })
-})
-
-describe('食堂采购记账原生屏', () => {
-  const SCREEN = read('src/screens/EduCanteenProcurementScreen.tsx')
-
-  it('四 Tab 同取 canteen 接口，拍照走原生 ImagePicker', () => {
-    expect(SCREEN).toContain('/api/edu-canteen/procurement/ai-analyze')
-    expect(SCREEN).toContain('/api/edu-canteen/procurement?')
-    expect(SCREEN).toContain('/api/edu-canteen/supplier')
-    expect(SCREEN).toContain('/api/edu-canteen/statistics?scope=confirmed')
-    expect(SCREEN).toContain("from 'expo-image-picker'")
-    expect(SCREEN).not.toContain('WEB_BASE_URL')
-    expect(NAV).toContain('EduCanteenProcurement: undefined')
-    expect(NAV).toContain('component={EduCanteenProcurementScreen}')
-  })
-})
-
-describe('飞书历史数据原生屏', () => {
-  const SCREEN = read('src/screens/EduHistoryScreen.tsx')
-
-  it('六视图同取 history 接口，待复核可原生处理', () => {
-    expect(SCREEN).toContain('eduHistoryOverview')
-    expect(SCREEN).toContain('eduHistoryStudents')
-    expect(SCREEN).toContain('eduHistoryPayments')
-    expect(SCREEN).toContain('eduHistoryAttendance')
-    expect(SCREEN).toContain('eduHistoryMeals')
-    expect(SCREEN).toContain('eduHistoryResolveIssue')
-    expect(SCREEN).not.toContain('WEB_BASE_URL')
-    expect(NAV).toContain('EduHistory: undefined')
-    expect(NAV).toContain('component={EduHistoryScreen}')
-  })
-})
-
 describe('实时语音通话原生屏', () => {
   const SCREEN = read('src/screens/EduAiVoiceScreen.tsx')
 

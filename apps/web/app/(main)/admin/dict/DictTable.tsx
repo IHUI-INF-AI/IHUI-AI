@@ -10,11 +10,12 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { th } from './helpers'
 import { DictTag } from '@/components/DictTag'
+import { DataTable } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { DictType } from './types'
-import { AdminTable } from '@/components/common'
+
+type DictItem = DictType['items'][number]
 
 interface DictTableProps {
   list: DictType[]
@@ -125,81 +126,84 @@ export function DictTable({
               <div className="px-4 py-2 text-label text-muted-foreground">{d.description}</div>
             )}
             {isOpen && (
-              <div className="overflow-x-auto">
-                <AdminTable className="w-full text-body">
-                  <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                    <tr>
-                      <th className={th}>{t('dict.colLabel')}</th>
-                      <th className={th}>{t('dict.colValue')}</th>
-                      <th className={th}>{t('dict.colSort')}</th>
-                      <th className={th}>{t('dict.colStatus')}</th>
-                      <th className={cn(th, 'text-right')}>{t('dict.colActions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.items.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                          {t('dict.noItems')}
-                        </td>
-                      </tr>
-                    ) : (
-                      d.items.map((it) => (
-                        <tr key={it.id} className="transition-colors hover:bg-muted/30">
-                          <td className="px-4 py-2.5 font-medium">{it.label}</td>
-                          <td className="px-4 py-2.5">
-                            <DictTag value={it.value} listClass={it.listClass} />
-                          </td>
-                          <td className="px-4 py-2.5 text-muted-foreground">{it.sort}</td>
-                          <td className="px-4 py-2.5">
-                            <span
-                              className={cn(
-                                'inline-flex items-center gap-1 text-label',
-                                it.status === 1
-                                  ? 'text-emerald-600 dark:text-emerald-500'
-                                  : 'text-muted-foreground',
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  'h-1.5 w-1.5 rounded-full',
-                                  it.status === 1 ? 'bg-emerald-500' : 'bg-muted-foreground',
-                                )}
-                              />
-                              {it.status === 1 ? t('dict.statusEnabled') : t('dict.statusDisabled')}
-                            </span>
-                          </td>
-                          <td className="px-4 py-2.5 text-right">
-                            <HasPermi code="ai:dictionary:edit">
-                              <Button size="sm" variant="ghost" onClick={() => onEditItem(d, it)}>
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </HasPermi>
-                            <HasPermi code="ai:dictionary:remove">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="text-destructive hover:text-destructive"
-                                disabled={delItemPending}
-                                onClick={() => {
-                                  void confirm({
-                                    title: t('dict.deleteConfirm'),
-                                    variant: 'destructive',
-                                  }).then((ok) => {
-                                    if (ok) onDeleteItem(it.id)
-                                  })
-                                }}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </HasPermi>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </AdminTable>
-              </div>
+              <DataTable
+                columns={[
+                  {
+                    key: 'label',
+                    title: t('dict.colLabel'),
+                    render: (it: DictItem) => <span className="font-medium">{it.label}</span>,
+                  },
+                  {
+                    key: 'value',
+                    title: t('dict.colValue'),
+                    render: (it: DictItem) => (
+                      <DictTag value={it.value} listClass={it.listClass} />
+                    ),
+                  },
+                  {
+                    key: 'sort',
+                    title: t('dict.colSort'),
+                    render: (it: DictItem) => <span className="text-muted-foreground">{it.sort}</span>,
+                  },
+                  {
+                    key: 'status',
+                    title: t('dict.colStatus'),
+                    render: (it: DictItem) => (
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 text-label',
+                          it.status === 1
+                            ? 'text-emerald-600 dark:text-emerald-500'
+                            : 'text-muted-foreground',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            it.status === 1 ? 'bg-emerald-500' : 'bg-muted-foreground',
+                          )}
+                        />
+                        {it.status === 1 ? t('dict.statusEnabled') : t('dict.statusDisabled')}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'actions',
+                    title: t('dict.colActions'),
+                    align: 'right',
+                    render: (it: DictItem) => (
+                      <>
+                        <HasPermi code="ai:dictionary:edit">
+                          <Button size="sm" variant="ghost" onClick={() => onEditItem(d, it)}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </HasPermi>
+                        <HasPermi code="ai:dictionary:remove">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive"
+                            disabled={delItemPending}
+                            onClick={() => {
+                              void confirm({
+                                title: t('dict.deleteConfirm'),
+                                variant: 'destructive',
+                              }).then((ok) => {
+                                if (ok) onDeleteItem(it.id)
+                              })
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </HasPermi>
+                      </>
+                    ),
+                  },
+                ]}
+                data={d.items}
+                rowKey={(it) => it.id}
+                emptyState={t('dict.noItems')}
+              />
             )}
           </div>
         )
