@@ -154,7 +154,9 @@ export default function GenUiDriftPage() {
     {
       key: 'table',
       title: '来源表',
-      render: (item) => <span className="text-label text-muted-foreground">{item.table ?? '—'}</span>,
+      render: (item) => (
+        <span className="text-label text-muted-foreground">{item.table ?? '—'}</span>
+      ),
     },
     {
       key: 'status',

@@ -19,7 +19,7 @@ import {
   type AccountRow,
   type UsageData,
 } from '../account-pool-shared'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
  * 调用日志侧滑(2026-12-12 从 3000 行页面抽出)
@@ -69,6 +69,24 @@ export function UsageDetailSheet({
 
   const failRate = failRatePct(usageQuery.data?.summary?.failRate24h)
 
+  // 明细列由数据动态推导：列定义随 detailCols 一起生成，单元格渲染复用 fmtDetailValue
+  const detailColumns = React.useMemo<Column<Record<string, unknown>>[]>(
+    () =>
+      detailCols.map((c) => ({
+        key: c,
+        title: c,
+        render: (row) => {
+          const text = fmtDetailValue(row[c], fmt)
+          return (
+            <span className="block max-w-[12rem] truncate" title={text}>
+              {text}
+            </span>
+          )
+        },
+      })),
+    [detailCols, fmt],
+  )
+
   return (
     <Sheet open={account !== null} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-4 sm:max-w-xl">
@@ -102,37 +120,13 @@ export function UsageDetailSheet({
                   失败率 {failRate === null ? '-' : `${failRate.toFixed(1)}%`}
                 </span>
               </div>
-              {detailRows.length === 0 ? (
-                <p className="py-8 text-center text-body text-muted-foreground">暂无调用明细</p>
-              ) : (
-                <div className="overflow-x-auto rounded-md border border-border">
-                  <AdminTable className="w-full text-label">
-                    <thead className="bg-muted/50 text-muted-foreground [&>tr>th]:whitespace-nowrap">
-                      <tr>
-                        {detailCols.map((c) => (
-                          <th key={c} className="px-2 py-1 text-left">
-                            {c}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailRows.map((row, i) => (
-                        <tr key={i}>
-                          {detailCols.map((c) => {
-                            const text = fmtDetailValue(row[c], fmt)
-                            return (
-                              <td key={c} className="max-w-[12rem] truncate px-2 py-1" title={text}>
-                                {text}
-                              </td>
-                            )
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </AdminTable>
-                </div>
-              )}
+              <DataTable
+                className="text-label"
+                columns={detailColumns}
+                data={detailRows}
+                rowKey={(_, i) => i}
+                emptyState="暂无调用明细"
+              />
             </>
           )}
         </div>

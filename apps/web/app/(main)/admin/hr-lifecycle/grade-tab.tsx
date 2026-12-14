@@ -15,8 +15,8 @@ import { RefreshCw, Share2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const GRADE = '/api/hr-grade'
 
@@ -94,6 +94,32 @@ export function GradeTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const columns: Column<Row>[] = [
+    { key: 'code', title: t('colCode'), render: (g) => String(g.code) },
+    { key: 'name', title: t('colName'), render: (g) => String(g.name) },
+    {
+      key: 'level',
+      title: t('gradeLevel'),
+      align: 'right',
+      render: (g) => <span className="tabular-nums">{String(g.level)}</span>,
+    },
+    { key: 'status', title: t('colStatus'), render: (g) => <Badge status={String(g.status)} /> },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (g) =>
+        g.status === 'active' ? (
+          <button
+            className={btnGhost}
+            disabled={retire.isPending}
+            onClick={() => retire.mutate(String(g.id))}
+          >
+            {t('perfCloseCycle')}
+          </button>
+        ) : null,
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -134,44 +160,14 @@ export function GradeTab() {
             {t('create')}
           </Button>
         </div>
-        {grades.length === 0 ? (
-          <Empty text={t('noData')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('colCode')}</th>
-                <th className={th}>{t('colName')}</th>
-                <th className={th}>{t('gradeLevel')}</th>
-                <th className={th}>{t('colStatus')}</th>
-                <th className={th}>{t('colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grades.map((g) => (
-                <tr key={String(g.id)} className="even:bg-muted/30">
-                  <td className={td}>{String(g.code)}</td>
-                  <td className={td}>{String(g.name)}</td>
-                  <td className={`${td} tabular-nums`}>{String(g.level)}</td>
-                  <td className={td}>
-                    <Badge status={String(g.status)} />
-                  </td>
-                  <td className={td}>
-                    {g.status === 'active' ? (
-                      <button
-                        className={btnGhost}
-                        disabled={retire.isPending}
-                        onClick={() => retire.mutate(String(g.id))}
-                      >
-                        {t('perfCloseCycle')}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<Row>
+          columns={columns}
+          data={grades}
+          rowKey={(g) => String(g.id)}
+          loading={gradesQ.isLoading}
+          emptyState={<Empty text={t('noData')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       <Card title={t('gradeGrantTitle')}>

@@ -56,7 +56,11 @@ export default function ThreatDashboardPage() {
   )
 
   const watchedColumns: Column<WatchedIp>[] = [
-    { key: 'ip', title: t('colIp'), render: (it) => <span className="font-mono text-label">{it.ip}</span> },
+    {
+      key: 'ip',
+      title: t('colIp'),
+      render: (it) => <span className="font-mono text-label">{it.ip}</span>,
+    },
     { key: 'score', title: t('colScore'), align: 'right', render: (it) => scoreCell(it.score) },
     {
       key: 'reasons',
@@ -84,7 +88,11 @@ export default function ThreatDashboardPage() {
   ]
 
   const blockColumns: Column<RecentBlock>[] = [
-    { key: 'ip', title: t('colIp'), render: (it) => <span className="font-mono text-label">{it.ip}</span> },
+    {
+      key: 'ip',
+      title: t('colIp'),
+      render: (it) => <span className="font-mono text-label">{it.ip}</span>,
+    },
     { key: 'score', title: t('colScore'), align: 'right', render: (it) => scoreCell(it.score) },
     {
       key: 'duration',

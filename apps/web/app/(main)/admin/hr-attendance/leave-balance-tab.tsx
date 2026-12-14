@@ -93,7 +93,11 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
         <label className="text-body">
           {t('colEmployee')}
-          <select className={field} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
+          <select
+            className={field}
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+          >
             <option value="">{t('punchPickEmployee')}</option>
             {employees.map((e) => (
               <option key={e.id} value={e.id}>

@@ -78,7 +78,9 @@ export default function KeySchedulingPage() {
     {
       key: 'keyPrefix',
       title: 'Key 前缀',
-      render: (row) => <span className="font-mono text-muted-foreground">{row.keyPrefix ?? '—'}</span>,
+      render: (row) => (
+        <span className="font-mono text-muted-foreground">{row.keyPrefix ?? '—'}</span>
+      ),
     },
     {
       key: 'health',
@@ -161,7 +163,12 @@ export default function KeySchedulingPage() {
       title: '操作',
       render: (row) => (
         <div className="flex gap-1">
-          <Button size="xs" variant="outline" disabled={patchBusy} onClick={() => saveOverrides(row)}>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={patchBusy}
+            onClick={() => saveOverrides(row)}
+          >
             <span>保存覆盖</span>
           </Button>
           <Button

@@ -13,8 +13,6 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { Lesson } from './types'
 
-const COLSPAN = 6
-
 interface Props {
   rows: Lesson[]
   isLoading: boolean

@@ -412,11 +412,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
           ) : topUsers.length === 0 ? (
             <p className="py-8 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
-            <DataTable
-              columns={topUserColumns}
-              data={topUsers}
-              rowKey={(u) => u.userId}
-            />
+            <DataTable columns={topUserColumns} data={topUsers} rowKey={(u) => u.userId} />
           )}
         </CardContent>
       </Card>

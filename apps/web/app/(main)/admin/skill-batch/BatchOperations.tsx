@@ -18,7 +18,29 @@ import {
   PackagePlus,
   Pencil,
 } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Input, Label, Badge, Table, TableHeader, TableBody, TableHead, TableRow, TableCell, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, Tooltip, TooltipTrigger, TooltipContent, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  Button,
+  Input,
+  Label,
+  Badge,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  TapTarget,
+} from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   fetchUserSkills,
   fetchMarketSkills,
@@ -142,6 +164,95 @@ export function BatchOperations() {
     }
     qc.invalidateQueries({ queryKey: ['admin', 'skills'] })
   }
+
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: (
+        <Checkbox
+          checked={selected.size === currentItems.length && currentItems.length > 0}
+          onCheckedChange={toggleSelectAll}
+          aria-label={t('selectAll')}
+        />
+      ),
+      render: (item) => {
+        const name = item.name
+        const isInstalled = userSkillNames.has(name)
+        return (
+          <>
+            <Checkbox
+              checked={selected.has(name)}
+              onCheckedChange={() => toggleSelect(name)}
+              disabled={tab === 'market' && isInstalled}
+              aria-label={name}
+            />
+          </>
+        )
+      },
+    },
+    {
+      key: 'c2',
+      title: t('nameColumn'),
+      render: (item) => {
+        const name = item.name
+        const isInstalled = userSkillNames.has(name)
+        return (
+          <>
+            <div className="flex items-center gap-2">
+              <span className="truncate max-w-[160px]">{name}</span>
+              {tab === 'market' && isInstalled && (
+                <Badge variant="outline" className="text-size-badge px-1.5 py-0">
+                  {t('installed')}
+                </Badge>
+              )}
+            </div>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c3',
+      title: t('descriptionColumn'),
+      render: (item) => (
+        <>
+          {'description' in item
+            ? (item as SkillMarketEntry).description
+            : (item as UserSkill).description}
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: t('versionColumn'),
+      render: (item) => <>{item.version}</>,
+    },
+    ...(tab === 'market'
+      ? [
+          {
+            key: 'c5',
+            title: t('installsColumn'),
+            render: (item: (typeof currentItems)[number]) => (
+              <span className="hidden text-muted-foreground md:inline">
+                {(item as SkillMarketEntry).installCount}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    ...(tab === 'user'
+      ? [
+          {
+            key: 'c6',
+            title: t('sourceColumn'),
+            render: (item: (typeof currentItems)[number]) => (
+              <span className="hidden text-muted-foreground md:inline">
+                {(item as UserSkill).source}
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ]
 
   return (
     <div className="space-y-4">
@@ -348,79 +459,12 @@ export function BatchOperations() {
               {tab === 'market' ? t('noMarketSkills') : t('noUserSkills')}
             </div>
           ) : (
-            <Table className="admin-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={selected.size === currentItems.length && currentItems.length > 0}
-                      onCheckedChange={toggleSelectAll}
-                      aria-label={t('selectAll')}
-                    />
-                  </TableHead>
-                  <TableHead>{t('nameColumn')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t('descriptionColumn')}</TableHead>
-                  <TableHead className="hidden md:table-cell w-24">{t('versionColumn')}</TableHead>
-                  {tab === 'market' && (
-                    <TableHead className="hidden md:table-cell w-20">
-                      {t('installsColumn')}
-                    </TableHead>
-                  )}
-                  {tab === 'user' && (
-                    <TableHead className="hidden md:table-cell w-20">{t('sourceColumn')}</TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(tab === 'market' ? marketSkills : userSkills).map((item) => {
-                  const name = item.name
-                  const isInstalled = userSkillNames.has(name)
-                  return (
-                    <TableRow
-                      key={name}
-                      className={selected.has(name) ? 'bg-primary/5' : undefined}
-                    >
-                      <TableCell>
-                        <Checkbox
-                          checked={selected.has(name)}
-                          onCheckedChange={() => toggleSelect(name)}
-                          disabled={tab === 'market' && isInstalled}
-                          aria-label={name}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate max-w-[160px]">{name}</span>
-                          {tab === 'market' && isInstalled && (
-                            <Badge variant="outline" className="text-size-badge px-1.5 py-0">
-                              {t('installed')}
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell text-body text-muted-foreground max-w-[240px] truncate">
-                        {'description' in item
-                          ? (item as SkillMarketEntry).description
-                          : (item as UserSkill).description}
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell text-body text-muted-foreground">
-                        {item.version}
-                      </TableCell>
-                      {tab === 'market' && (
-                        <TableCell className="hidden md:table-cell text-body text-muted-foreground">
-                          {(item as SkillMarketEntry).installCount}
-                        </TableCell>
-                      )}
-                      {tab === 'user' && (
-                        <TableCell className="hidden md:table-cell text-body text-muted-foreground">
-                          {(item as UserSkill).source}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
+            <DataTable<any>
+              columns={columns}
+              data={tab === 'market' ? marketSkills : userSkills}
+              rowKey={(item, index) => String(item.name ?? index)}
+              rowClassName="hover:bg-muted/30"
+            />
           )}
         </CardContent>
       </Card>

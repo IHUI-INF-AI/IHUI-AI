@@ -194,7 +194,9 @@ export default function AdminRelayOverviewPage() {
       key: 'rate',
       title: '抽成率',
       align: 'right',
-      render: (p) => <span className="tabular-nums">{(p.byokCommissionRate * 100).toFixed(1)}%</span>,
+      render: (p) => (
+        <span className="tabular-nums">{(p.byokCommissionRate * 100).toFixed(1)}%</span>
+      ),
     },
     {
       key: 'enabled',

@@ -114,7 +114,7 @@ export function CourseAuditTable({ list, isLoading, error, onAudit }: Props) {
       data={list}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? (error as Error).message : undefined}
       emptyState={
         <>
           <ClipboardCheck className="empty-state-icon" />

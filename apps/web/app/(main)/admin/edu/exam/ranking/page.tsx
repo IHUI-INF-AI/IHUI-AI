@@ -71,7 +71,7 @@ export default function EduExamRankingPage() {
     {
       key: 'c1',
       title: t('colRank'),
-      render: (r) => (
+      render: (_r, idx) => (
         <>
           {idx < 3 ? (
             <span

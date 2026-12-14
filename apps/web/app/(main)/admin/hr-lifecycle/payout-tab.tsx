@@ -22,8 +22,8 @@ import {
   type BankCoverage,
   type PayoutSummary,
 } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost, downloadText } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost, downloadText } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export function PayoutTab() {
   const t = useTranslations('hrLifecycle')
@@ -152,6 +152,90 @@ export function PayoutTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const batchColumns: Column<PayoutBatch>[] = [
+    { key: 'periodMonth', title: t('periodMonth'), render: (b) => b.periodMonth },
+    {
+      key: 'headCount',
+      title: t('headCount'),
+      align: 'right',
+      render: (b) => <span className="tabular-nums">{b.headCount}</span>,
+    },
+    {
+      key: 'totalAmount',
+      title: t('totalAmount'),
+      align: 'right',
+      render: (b) => <span className="tabular-nums">{fmtMoney(b.totalAmount)}</span>,
+    },
+    {
+      key: 'fileHash',
+      title: t('fileHash'),
+      render: (b) => (
+        <span className="font-mono text-size-badge">{b.fileHash?.slice(0, 12) ?? '-'}</span>
+      ),
+    },
+    { key: 'status', title: t('status'), render: (b) => <Badge status={b.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (b) => (
+        <div className="flex flex-wrap gap-0.5">
+          {b.status !== 'paid' && (
+            <button
+              className={btnGhost}
+              disabled={exportFile.isPending}
+              onClick={() => exportFile.mutate(b.id)}
+            >
+              <FileDown className="h-3 w-3" />
+              {t('exportFile')}
+            </button>
+          )}
+          {b.status === 'exported' && (
+            <button className={btnGhost} onClick={() => mark.mutate({ id: b.id, to: 'submit' })}>
+              {t('markSubmitted')}
+            </button>
+          )}
+          {b.status === 'submitted' && (
+            <button className={btnGhost} onClick={() => mark.mutate({ id: b.id, to: 'paid' })}>
+              {t('markPaid')}
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ]
+
+  const slipColumns: Column<HrPayslip>[] = [
+    { key: 'name', title: t('employeeName'), render: (s) => slipName(s) },
+    { key: 'periodMonth', title: t('periodMonth'), render: (s) => s.periodMonth },
+    {
+      key: 'netPay',
+      title: t('netPay'),
+      align: 'right',
+      render: (s) => <span className="tabular-nums">{slipNet(s)}</span>,
+    },
+    { key: 'status', title: t('status'), render: (s) => <Badge status={s.status} /> },
+    { key: 'acknowledgedAt', title: t('acknowledgedAt'), render: (s) => s.acknowledgedAt ?? '-' },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (s) =>
+        s.status !== 'acknowledged' ? (
+          <button
+            className={btnGhost}
+            disabled={ackSlip.isPending}
+            onClick={() => ackSlip.mutate(s.id)}
+          >
+            {t('acknowledge')}
+          </button>
+        ) : null,
+    },
+  ]
+
+  const missingColumns: Column<{ employeeNo: string; name: string }>[] = [
+    { key: 'employeeNo', title: t('employeeNo'), render: (m) => m.employeeNo },
+    { key: 'name', title: t('employeeName'), render: (m) => m.name },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -223,67 +307,14 @@ export function PayoutTab() {
           </div>
         }
       >
-        {batches.length === 0 ? (
-          <Empty text={t('noBatches')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('periodMonth')}</th>
-                <th className={th}>{t('headCount')}</th>
-                <th className={th}>{t('totalAmount')}</th>
-                <th className={th}>{t('fileHash')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {batches.map((b) => (
-                <tr key={b.id} className="even:bg-muted/30">
-                  <td className={td}>{b.periodMonth}</td>
-                  <td className={`${td} tabular-nums`}>{b.headCount}</td>
-                  <td className={`${td} tabular-nums`}>{fmtMoney(b.totalAmount)}</td>
-                  <td className={`${td} font-mono text-size-badge`}>
-                    {b.fileHash?.slice(0, 12) ?? '-'}
-                  </td>
-                  <td className={td}>
-                    <Badge status={b.status} />
-                  </td>
-                  <td className={td}>
-                    <div className="flex flex-wrap gap-0.5">
-                      {b.status !== 'paid' && (
-                        <button
-                          className={btnGhost}
-                          disabled={exportFile.isPending}
-                          onClick={() => exportFile.mutate(b.id)}
-                        >
-                          <FileDown className="h-3 w-3" />
-                          {t('exportFile')}
-                        </button>
-                      )}
-                      {b.status === 'exported' && (
-                        <button
-                          className={btnGhost}
-                          onClick={() => mark.mutate({ id: b.id, to: 'submit' })}
-                        >
-                          {t('markSubmitted')}
-                        </button>
-                      )}
-                      {b.status === 'submitted' && (
-                        <button
-                          className={btnGhost}
-                          onClick={() => mark.mutate({ id: b.id, to: 'paid' })}
-                        >
-                          {t('markPaid')}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<PayoutBatch>
+          columns={batchColumns}
+          data={batches}
+          rowKey={(b) => b.id}
+          loading={batchesQ.isLoading}
+          emptyState={<Empty text={t('noBatches')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       {exported && (
@@ -332,48 +363,15 @@ export function PayoutTab() {
           </div>
         }
       >
-        {slips.length === 0 ? (
-          <Empty text={t('noPayslips')} />
-        ) : (
-          <div className="max-h-64 overflow-auto">
-            <AdminTable className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>{t('employeeName')}</th>
-                  <th className={th}>{t('periodMonth')}</th>
-                  <th className={th}>{t('netPay')}</th>
-                  <th className={th}>{t('status')}</th>
-                  <th className={th}>{t('acknowledgedAt')}</th>
-                  <th className={th}>{t('actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {slips.map((s) => (
-                  <tr key={s.id} className="even:bg-muted/30">
-                    <td className={td}>{slipName(s)}</td>
-                    <td className={td}>{s.periodMonth}</td>
-                    <td className={`${td} tabular-nums`}>{slipNet(s)}</td>
-                    <td className={td}>
-                      <Badge status={s.status} />
-                    </td>
-                    <td className={td}>{s.acknowledgedAt ?? '-'}</td>
-                    <td className={td}>
-                      {s.status !== 'acknowledged' && (
-                        <button
-                          className={btnGhost}
-                          disabled={ackSlip.isPending}
-                          onClick={() => ackSlip.mutate(s.id)}
-                        >
-                          {t('acknowledge')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
-        )}
+        <DataTable<HrPayslip>
+          columns={slipColumns}
+          data={slips}
+          rowKey={(s) => s.id}
+          loading={slipsQ.isLoading}
+          emptyState={<Empty text={t('noPayslips')} />}
+          rowClassName="even:bg-muted/30"
+          maxHeight={256}
+        />
       </Card>
 
       <Card title={t('coverageTitle')}>
@@ -389,22 +387,12 @@ export function PayoutTab() {
               })}
             </p>
             {(cover.missingList ?? []).length > 0 && (
-              <AdminTable className="w-full">
-                <thead>
-                  <tr>
-                    <th className={th}>{t('employeeNo')}</th>
-                    <th className={th}>{t('employeeName')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(cover.missingList ?? []).map((m) => (
-                    <tr key={m.employeeNo} className="even:bg-muted/30">
-                      <td className={td}>{m.employeeNo}</td>
-                      <td className={td}>{m.name}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
+              <DataTable<{ employeeNo: string; name: string }>
+                columns={missingColumns}
+                data={cover.missingList ?? []}
+                rowKey={(m) => m.employeeNo}
+                rowClassName="even:bg-muted/30"
+              />
             )}
           </div>
         )}

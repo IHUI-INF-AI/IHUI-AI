@@ -4,21 +4,12 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
-import { Edit, Trash2, Loader2, Shield } from 'lucide-react'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Shield } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { badgeCls, dotCls } from './helpers'
 import type { RuleParam } from './types'
-
-const COLSPAN = 8
 
 interface Props {
   rows: RuleParam[]
@@ -30,103 +21,98 @@ interface Props {
 
 export function ParamsTable({ rows, isLoading, error, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.agentRules')
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('paramId'),
+      render: (param) => <>{param.id}</>,
+    },
+    {
+      key: 'c2',
+      title: t('paramRuleId'),
+      render: (param) => <>{param.ruleId}</>,
+    },
+    {
+      key: 'c3',
+      title: t('paramName'),
+      render: (param) => <>{param.name}</>,
+    },
+    {
+      key: 'c4',
+      title: t('paramCode'),
+      render: (param) => <>{param.code}</>,
+    },
+    {
+      key: 'c5',
+      title: t('paramType'),
+      render: (param) => <>{param.type}</>,
+    },
+    {
+      key: 'c6',
+      title: t('paramValue'),
+      render: (param) => <>{param.value}</>,
+    },
+    {
+      key: 'c7',
+      title: t('status'),
+      render: (param) => {
+        const enabled = param.status === 1
+        return (
+          <>
+            <span className={badgeCls(enabled)}>
+              <span className={dotCls(enabled)} />
+              {enabled ? t('enable') : t('disable')}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c8',
+      title: t('actions'),
+      align: 'right',
+      render: (param) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Tooltip content={t('edit')}>
+              <Button variant="ghost" size="sm">
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={t('delete')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(param)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('paramId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('paramRuleId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('paramName')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('paramCode')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('paramType')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('paramValue')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('status')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('actions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Shield className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((param) => {
-              const enabled = param.status === 1
-              return (
-                <TableRow key={param.id} className="hover:bg-muted/30">
-                  <TableCell
-                    className="max-w-[160px] truncate px-4 py-2.5 font-mono text-label"
-                    title={param.id}
-                  >
-                    {param.id}
-                  </TableCell>
-                  <TableCell
-                    className="max-w-[160px] truncate px-4 py-2.5 font-mono text-label"
-                    title={param.ruleId}
-                  >
-                    {param.ruleId}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 font-medium">{param.name}</TableCell>
-                  <TableCell
-                    className="max-w-[160px] truncate px-4 py-2.5 font-mono text-label"
-                    title={param.code}
-                  >
-                    {param.code}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{param.type}</TableCell>
-                  <TableCell className="px-4 py-2.5">{param.value}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span className={badgeCls(enabled)}>
-                      <span className={dotCls(enabled)} />
-                      {enabled ? t('enable') : t('disable')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(param)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(param, index) => String(param.id ?? index)}
+      loading={isLoading}
+      errorState={error ? <>{error.message}</> : undefined}
+      emptyState={
+        <>
+          <Shield className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

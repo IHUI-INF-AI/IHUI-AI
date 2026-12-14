@@ -58,9 +58,21 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
   })
 
   const columns: Column<AuthUser>[] = [
-    { key: 'username', title: '用户名', render: (u) => <span className="font-medium">{u.username}</span> },
-    { key: 'nickname', title: '昵称', render: (u) => <span className="text-muted-foreground">{u.nickname}</span> },
-    { key: 'phone', title: '手机号', render: (u) => <span className="text-label text-muted-foreground">{u.phone || '-'}</span> },
+    {
+      key: 'username',
+      title: '用户名',
+      render: (u) => <span className="font-medium">{u.username}</span>,
+    },
+    {
+      key: 'nickname',
+      title: '昵称',
+      render: (u) => <span className="text-muted-foreground">{u.nickname}</span>,
+    },
+    {
+      key: 'phone',
+      title: '手机号',
+      render: (u) => <span className="text-label text-muted-foreground">{u.phone || '-'}</span>,
+    },
   ]
 
   return (

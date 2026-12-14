@@ -21,8 +21,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 6
-
 /** i18n 静态映射表 — 用于消除 `t(`status.${var}`)` 动态拼接 */
 const STATUS_KEY: Record<string, string> = {
   published: 'status.published',

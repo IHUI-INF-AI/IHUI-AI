@@ -282,7 +282,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
               columns={columns}
               data={vouchers}
               rowKey={(v) => v.id}
-              loading={vouchersQ.isLoading}
+              loading={listQ.isLoading}
               emptyState={<Empty text={t('noVouchers')} />}
               rowClassName="even:bg-muted/30"
               selectable

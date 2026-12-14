@@ -168,7 +168,9 @@ export default function GenUiAuditLedgerPage() {
       key: 'latestLedgerAt',
       title: '最新账本时间',
       render: (item) => (
-        <span className="text-caption text-muted-foreground">{formatTime(item.latestLedgerAt)}</span>
+        <span className="text-caption text-muted-foreground">
+          {formatTime(item.latestLedgerAt)}
+        </span>
       ),
     },
     {
@@ -418,14 +420,14 @@ export default function GenUiAuditLedgerPage() {
             </div>
 
             <DataTable<LedgerOverviewItem>
-                columns={columns}
-                data={items}
-                rowKey={(item, index) => `${item.specId ?? 'unknown'}-${index}`}
-                emptyState={
-                  query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'
-                }
-                rowClassName="even:bg-muted/30"
-              />
+              columns={columns}
+              data={items}
+              rowKey={(item, index) => `${item.specId ?? 'unknown'}-${index}`}
+              emptyState={
+                query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'
+              }
+              rowClassName="even:bg-muted/30"
+            />
           </section>
 
           <p className="text-caption leading-5 text-muted-foreground">

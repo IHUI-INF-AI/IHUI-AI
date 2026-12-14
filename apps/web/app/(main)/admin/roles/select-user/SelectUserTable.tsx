@@ -19,7 +19,11 @@ interface Props {
 
 export function SelectUserTable({ list, isLoading, selectedKeys, onSelectionChange }: Props) {
   const columns: Column<UnallocUser>[] = [
-    { key: 'userName', title: '用户名', render: (u) => <span className="font-medium">{u.userName}</span> },
+    {
+      key: 'userName',
+      title: '用户名',
+      render: (u) => <span className="font-medium">{u.userName}</span>,
+    },
     {
       key: 'nickName',
       title: '昵称',

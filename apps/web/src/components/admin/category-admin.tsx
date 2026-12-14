@@ -27,14 +27,9 @@ import {
   Input,
   Label,
   Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   TreeSelect,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import type { TreeNode } from '@ihui/ui-react'
 
 import { PageShell, AdminPageTitle } from '@/components/common'
@@ -115,100 +110,102 @@ export function AdminCategoryTable<T extends AdminCategory>({
   createdAtLabel,
 }: AdminCategoryTableProps<T>) {
   const [pendingDelete, setPendingDelete] = React.useState<T | null>(null)
-  const colSpan = showCreatedAt ? 5 : 4
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: labels.colName,
+      render: (cat) => <>{cat.name}</>,
+    },
+    {
+      key: 'c2',
+      title: labels.colSort,
+      render: (cat) => <>{cat.sort}</>,
+    },
+    {
+      key: 'c3',
+      title: labels.colStatus,
+      render: (cat) => {
+        const enabled = cat.status === 1
+        return (
+          <>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                enabled
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
+                )}
+              />
+              {enabled ? labels.enabled : labels.disabled}
+            </span>
+          </>
+        )
+      },
+    },
+    ...(showCreatedAt
+      ? ([
+          {
+            key: 'c4',
+            title: createdAtLabel ?? '创建时间',
+            render: (cat: (typeof list)[number]) => (
+              <>{cat.createdAt ? formatDate(cat.createdAt) : '-'}</>
+            ),
+          },
+        ] as Column<(typeof list)[number]>[])
+      : []),
+    {
+      key: 'c5',
+      title: labels.colActions,
+      align: 'right',
+      render: (cat) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Tooltip content={labels.edit}>
+              <Button variant="ghost" size="sm" onClick={() => onEdit(cat)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={labels.delete}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPendingDelete(cat)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <>
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{labels.colName}</TableHead>
-              <TableHead className="px-4 py-2.5">{labels.colSort}</TableHead>
-              <TableHead className="px-4 py-2.5">{labels.colStatus}</TableHead>
-              {showCreatedAt && <TableHead className="px-4 py-2.5">{createdAtLabel}</TableHead>}
-              <TableHead className="px-4 py-2.5 text-right">{labels.colActions}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {labels.loading}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="px-4 py-10 text-center text-destructive">
-                  {error.message}
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={colSpan} className="empty-state">
-                  <FolderTree className="empty-state-icon" />
-                  {labels.noData}
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((cat) => {
-                const enabled = cat.status === 1
-                return (
-                  <TableRow key={cat.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-medium">{cat.name}</TableCell>
-                    <TableCell className="px-4 py-2.5">{cat.sort}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          enabled
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                            : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'h-1.5 w-1.5 rounded-full',
-                            enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
-                          )}
-                        />
-                        {enabled ? labels.enabled : labels.disabled}
-                      </span>
-                    </TableCell>
-                    {showCreatedAt && (
-                      <TableCell className="px-4 py-2.5 text-muted-foreground">
-                        {cat.createdAt ? formatDate(cat.createdAt) : '—'}
-                      </TableCell>
-                    )}
-                    <TableCell className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Tooltip content={labels.edit}>
-                          <Button variant="ghost" size="sm" onClick={() => onEdit(cat)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip content={labels.delete}>
-                          <span className="inline-flex">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setPendingDelete(cat)}
-                              className="text-destructive hover:text-destructive"
-                              disabled={deletePending}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof list)[number]>
+        columns={columns}
+        data={list}
+        rowKey={(cat, index) => String(cat.id ?? index)}
+        loading={isLoading}
+        errorState={error ? <>{error.message}</> : undefined}
+        emptyState={
+          <>
+            <FolderTree className="empty-state-icon" />
+            {labels.noData}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
       <ConfirmDialog
         open={pendingDelete !== null}
         title={labels.confirmTitle}

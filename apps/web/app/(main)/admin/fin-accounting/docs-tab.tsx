@@ -519,13 +519,13 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
             }
           >
             <DataTable<FinInvoice>
-                columns={invoiceColumns}
-                data={invoices}
-                rowKey={(r) => r.id}
-                emptyState={<Empty text={t('noInvoices')} />}
-                rowClassName="even:bg-muted/30"
-                maxHeight={288}
-              />
+              columns={invoiceColumns}
+              data={invoices}
+              rowKey={(r) => r.id}
+              emptyState={<Empty text={t('noInvoices')} />}
+              rowClassName="even:bg-muted/30"
+              maxHeight={288}
+            />
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <select
                 className={field}
@@ -588,12 +588,12 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title={t('bankTitle')}>
             <DataTable<FinBankAccount>
-                columns={bankColumns}
-                data={bankAccounts}
-                rowKey={(a) => a.id}
-                rowClassName="even:bg-muted/30"
-                className="mb-2"
-              />
+              columns={bankColumns}
+              data={bankAccounts}
+              rowKey={(a) => a.id}
+              rowClassName="even:bg-muted/30"
+              className="mb-2"
+            />
             {bankAccounts.length === 0 ? (
               <Empty text={t('noBankAccounts')} />
             ) : (
@@ -659,13 +659,13 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
             }
           >
             <DataTable<FinStatement>
-                columns={statementColumns}
-                data={statements}
-                rowKey={(s) => s.id}
-                emptyState={<Empty text={t('noStatements')} />}
-                rowClassName="even:bg-muted/30"
-                maxHeight={288}
-              />
+              columns={statementColumns}
+              data={statements}
+              rowKey={(s) => s.id}
+              emptyState={<Empty text={t('noStatements')} />}
+              rowClassName="even:bg-muted/30"
+              maxHeight={288}
+            />
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <input
                 className={`${field} w-32`}

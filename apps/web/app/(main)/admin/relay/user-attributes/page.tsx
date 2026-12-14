@@ -133,7 +133,11 @@ export default function UserAttributesPage() {
   const attrs = attrsQ.data ?? []
 
   const columns: Column<UserAttribute>[] = [
-    { key: 'attrKey', title: '属性键', render: (attr) => <span className="font-mono">{attr.attrKey}</span> },
+    {
+      key: 'attrKey',
+      title: '属性键',
+      render: (attr) => <span className="font-mono">{attr.attrKey}</span>,
+    },
     {
       key: 'attrValue',
       title: '属性值',
@@ -148,7 +152,9 @@ export default function UserAttributesPage() {
       key: 'updatedAt',
       title: '更新时间',
       render: (attr) => (
-        <span className="text-muted-foreground">{new Date(attr.updatedAt).toLocaleString('zh-CN')}</span>
+        <span className="text-muted-foreground">
+          {new Date(attr.updatedAt).toLocaleString('zh-CN')}
+        </span>
       ),
     },
     {

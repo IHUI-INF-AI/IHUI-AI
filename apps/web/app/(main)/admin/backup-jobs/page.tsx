@@ -207,7 +207,15 @@ export default function BackupJobsPage() {
   const busy = runMut.isPending || deleteMut.isPending || settingsMut.isPending
 
   const columns: Column<BackupJob>[] = [
-    { key: 'name', title: '名称', render: (job) => <span className="font-medium"><TruncatedText value={job.name} /></span> },
+    {
+      key: 'name',
+      title: '名称',
+      render: (job) => (
+        <span className="font-medium">
+          <TruncatedText value={job.name} />
+        </span>
+      ),
+    },
     {
       key: 'type',
       title: '触发',
@@ -258,7 +266,9 @@ export default function BackupJobsPage() {
       key: 'createdAt',
       title: '时间',
       render: (job) => (
-        <span className="text-muted-foreground">{new Date(job.createdAt).toLocaleString('zh-CN')}</span>
+        <span className="text-muted-foreground">
+          {new Date(job.createdAt).toLocaleString('zh-CN')}
+        </span>
       ),
     },
     {
@@ -386,7 +396,9 @@ export default function BackupJobsPage() {
         rowKey={(job) => job.id}
         loading={jobsQ.isLoading}
         loadingRows={6}
-        emptyState={<span className="text-muted-foreground">暂无备份记录，点击「立即备份」创建第一份</span>}
+        emptyState={
+          <span className="text-muted-foreground">暂无备份记录，点击「立即备份」创建第一份</span>
+        }
       />
       <p className="text-label text-muted-foreground">
         说明:定时备份依赖服务进程常驻(备份配置改动即时重载调度);异地备份需另配备份目录到云盘/对象存储同步。

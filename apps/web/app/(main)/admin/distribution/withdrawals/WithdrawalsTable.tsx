@@ -11,8 +11,6 @@ import { cn } from '@/lib/utils'
 import { amountCls, badgeCls, fmtYuan, STATUS_LABEL } from './helpers'
 import type { Withdrawal } from './types'
 
-const COLSPAN = 7
-
 interface Props {
   items: Withdrawal[]
   isLoading: boolean
@@ -32,7 +30,7 @@ export function WithdrawalsTable({ items, isLoading, reviewPending, onReview, fm
       key: 'c2',
       title: '金额',
       align: 'right',
-      render: (it) => <>{fmtYuan(it.amount)}</>,
+      render: (it) => <span className={amountCls(it.amount)}>{fmtYuan(it.amount)}</span>,
     },
     {
       key: 'c3',

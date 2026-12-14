@@ -189,7 +189,6 @@ export default function GithubAppAdminPage() {
   )
 }
 
-
 /** 配置状态小卡片:徽标悬停出现 Radix Tooltip 解释该项的用途(禁用原生 title) */
 function ConfigCard({
   icon,

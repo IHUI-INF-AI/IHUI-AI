@@ -11,7 +11,6 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { fetchApi } from '@/lib/api'
 import { Button, Input } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { useTicketMachine } from '@/lib/workflows'
 import type {
@@ -42,7 +41,6 @@ const STATUS_LABEL: Record<TicketStatus, string> = {
 const replySchema = z.object({
   content: z.string().min(1, 'required').max(2000, 'maxLength'),
 })
-type ReplyForm = z.infer<typeof replySchema>
 
 export default function AdminTicketPage() {
   const locale = useLocale()
@@ -70,7 +68,9 @@ export default function AdminTicketPage() {
     {
       key: 'ticketNo',
       title: '工单号',
-      render: (t) => <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>,
+      render: (t) => (
+        <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>
+      ),
     },
     {
       key: 'title',
@@ -209,6 +209,35 @@ export default function AdminTicketPage() {
         emptyState={<span className="text-muted-foreground">暂无工单</span>}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
+        expandedKeys={new Set(reply ? [reply.id] : [])}
+        renderExpanded={(t) =>
+          reply?.id === t.id ? (
+            <div className="space-y-2">
+              {repliesQuery.isLoading ? (
+                <p className="text-label text-muted-foreground">加载回复中…</p>
+              ) : (repliesQuery.data?.list ?? []).length === 0 ? (
+                <p className="text-label text-muted-foreground">暂无回复</p>
+              ) : (
+                (repliesQuery.data?.list ?? []).map((r: TicketReply) => (
+                  <div key={r.id} className="rounded-md bg-muted/40 p-2 text-label">
+                    <div className="mb-1 text-muted-foreground">
+                      {(r.userName ?? r.userId) + ' · ' + dtf.format(new Date(r.createdAt))}
+                      {r.isAdmin ? ' · 管理员' : ''}
+                    </div>
+                    <div className="whitespace-pre-wrap">{r.content}</div>
+                  </div>
+                ))
+              )}
+              <ReplyForm
+                pending={replyMut.isPending}
+                onSubmit={(content) =>
+                  replyMut.mutate({ id: t.id, body: { content, isAdmin: true } })
+                }
+                onCancel={() => setReply(null)}
+              />
+            </div>
+          ) : null
+        }
       />
     </AdminPageContainer>
   )

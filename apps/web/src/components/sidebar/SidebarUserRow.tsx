@@ -180,7 +180,7 @@ export function SidebarUserRow({
     let cancelled = false
     listPendingDecisions()
       .then((res) => {
-        if (!cancelled) setPendingDecisions(res.data?.items ?? [])
+        if (!cancelled) setPendingDecisions(res.success ? (res.data.items ?? []) : [])
       })
       .catch(() => {
         // 静默落空态:收件箱是只读增强,失败不弹任何打扰

@@ -197,7 +197,11 @@ export default function ErrorRulesPage() {
       key: 'keyword',
       title: '附加关键字',
       render: (rule) =>
-        rule.keyword ? <TruncatedText value={rule.keyword} /> : <span className="text-muted-foreground">—</span>,
+        rule.keyword ? (
+          <TruncatedText value={rule.keyword} />
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
     },
     {
       key: 'downstreamStatus',
@@ -214,7 +218,11 @@ export default function ErrorRulesPage() {
       title: '透传原文',
       render: (rule) => (rule.exposeUpstreamMessage ? '是' : '否'),
     },
-    { key: 'priority', title: '优先级', render: (rule) => <span className="tabular-nums">{rule.priority}</span> },
+    {
+      key: 'priority',
+      title: '优先级',
+      render: (rule) => <span className="tabular-nums">{rule.priority}</span>,
+    },
     {
       key: 'enabled',
       title: '启用',
@@ -292,9 +300,7 @@ export default function ErrorRulesPage() {
         loading={rulesQ.isLoading}
         loadingRows={6}
         emptyState={
-          <span className="text-muted-foreground">
-            暂无规则，未命中时按默认口径透传上游错误
-          </span>
+          <span className="text-muted-foreground">暂无规则，未命中时按默认口径透传上游错误</span>
         }
       />
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

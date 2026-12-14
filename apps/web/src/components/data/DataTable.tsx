@@ -47,6 +47,8 @@ interface DataTableProps<T> {
   onRowClick?: (row: T) => void
   /** 行附加样式，可传字符串或按行计算（如命中缺失数据时整行淡黄底） */
   rowClassName?: string | ((row: T, index: number) => string | undefined)
+  /** 行上其它属性（data-testid 等），按行计算；不影响行样式与点击逻辑 */
+  rowProps?: (row: T, index: number) => Record<string, unknown> | undefined
   className?: string
   /**
    * 受控排序（服务端排序）。传入即视为受控：组件不再本地排序，
@@ -96,6 +98,7 @@ function DataTableImpl<T>({
   errorState,
   onRowClick,
   rowClassName,
+  rowProps,
   className,
   sort,
   onSortChange,
@@ -177,7 +180,11 @@ function DataTableImpl<T>({
     <div className={cn('w-full', className)}>
       <div
         className={cn('overflow-x-auto rounded-md border', maxHeight && 'overflow-y-auto')}
-        style={maxHeight ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight } : undefined}
+        style={
+          maxHeight
+            ? { maxHeight: typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight }
+            : undefined
+        }
       >
         <AdminTable aria-busy={loading || undefined}>
           <thead className={cn('bg-muted/50', maxHeight && 'sticky top-0 z-10')}>
@@ -267,6 +274,7 @@ function DataTableImpl<T>({
                 return (
                   <React.Fragment key={key}>
                     <tr
+                      {...(rowProps?.(row, index) ?? {})}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={cn(
                         'transition-colors hover:bg-muted/30',
@@ -284,7 +292,10 @@ function DataTableImpl<T>({
                         </td>
                       )}
                       {columns.map((col) => (
-                        <td key={col.key} className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}>
+                        <td
+                          key={col.key}
+                          className={cn('px-3 py-2.5', alignMap[col.align ?? 'left'])}
+                        >
                           {col.render
                             ? col.render(row, index)
                             : String((row as Record<string, unknown>)[col.key] ?? '')}

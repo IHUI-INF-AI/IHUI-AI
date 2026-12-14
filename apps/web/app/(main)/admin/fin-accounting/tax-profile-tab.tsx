@@ -207,7 +207,11 @@ export function TaxProfileTab({
   })
 
   const profilesColumns: Column<FinTaxProfile>[] = [
-    { key: 'taxType', title: t('taxType'), render: (p) => <span className="font-mono">{p.taxType}</span> },
+    {
+      key: 'taxType',
+      title: t('taxType'),
+      render: (p) => <span className="font-mono">{p.taxType}</span>,
+    },
     {
       key: 'filingCycle',
       title: t('filingCycle'),
@@ -304,13 +308,13 @@ export function TaxProfileTab({
             }
           >
             <DataTable<FinTaxProfile>
-                columns={profilesColumns}
-                data={profiles}
-                rowKey={(p) => p.id}
-                emptyState={<Empty text={t('noTaxProfiles')} />}
-                rowClassName="even:bg-muted/30"
-                maxHeight={256}
-              />
+              columns={profilesColumns}
+              data={profiles}
+              rowKey={(p) => p.id}
+              emptyState={<Empty text={t('noTaxProfiles')} />}
+              rowClassName="even:bg-muted/30"
+              maxHeight={256}
+            />
 
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <select

@@ -8,19 +8,8 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { X, Cpu, KeyRound, RefreshCw, ExternalLink } from 'lucide-react'
-import {
-  Button,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Button, Sheet, SheetContent, SheetHeader, SheetTitle } from '@ihui/ui-react'
+import { DataTable } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
 import { formatCompact } from '@/lib/number-format'
@@ -229,81 +218,91 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
             ) : models.length === 0 ? (
               <Empty text="该配置在所选窗口内没有模型调用。" />
             ) : (
-              <div className="overflow-x-auto rounded-md border border-border">
-                <Table className="admin-table min-w-[860px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="min-w-[220px]">模型</TableHead>
-                      <TableHead className="min-w-[84px] text-right">调用</TableHead>
-                      <TableHead className="min-w-[80px] text-right">错误率</TableHead>
-                      <TableHead className="min-w-[68px] text-right">P95</TableHead>
-                      <TableHead className="min-w-[68px] text-right">TTFT</TableHead>
-                      <TableHead className="min-w-[84px] text-right">成本</TableHead>
-                      <TableHead className="min-w-[88px]">评级</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {models.map((item) => (
-                      <TableRow
-                        key={item.model}
-                        className="cursor-pointer"
-                        onClick={() => setModel(item.model)}
-                      >
-                        <TableCell className="min-w-[220px] max-w-[22rem] whitespace-nowrap">
-                          <span className="block truncate font-mono text-label" title={item.model}>
-                            {item.displayName || item.model}
+              <DataTable<(typeof models)[number]>
+                columns={[
+                  {
+                    key: 'c1',
+                    title: '模型',
+                    width: 'min-w-[220px]',
+                    render: (item) => (
+                      <>
+                        <span className="block truncate font-mono text-label" title={item.model}>
+                          {item.displayName || item.model}
+                        </span>
+                        {(item.displayName ||
+                          item.isRelayPublic ||
+                          item.configured === false ||
+                          item.enabled === false) && (
+                          <span className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
+                            {item.displayName && (
+                              <span className="truncate font-mono">{item.model}</span>
+                            )}
+                            {item.isRelayPublic && (
+                              <span className="rounded border border-emerald-500/30 px-1 text-emerald-700 dark:text-emerald-400">
+                                公开
+                              </span>
+                            )}
+                            {item.enabled === false && (
+                              <span className="rounded border border-border px-1">停用</span>
+                            )}
+                            {item.configured === false && (
+                              <span className="rounded border border-amber-500/30 px-1 text-amber-700 dark:text-amber-400">
+                                未登记
+                              </span>
+                            )}
                           </span>
-                          {(item.displayName ||
-                            item.isRelayPublic ||
-                            item.configured === false ||
-                            item.enabled === false) && (
-                            <span className="mt-0.5 flex flex-wrap items-center gap-1 text-size-badge text-muted-foreground">
-                              {item.displayName && (
-                                <span className="truncate font-mono">{item.model}</span>
-                              )}
-                              {item.isRelayPublic && (
-                                <span className="rounded border border-emerald-500/30 px-1 text-emerald-700 dark:text-emerald-400">
-                                  公开
-                                </span>
-                              )}
-                              {item.enabled === false && (
-                                <span className="rounded border border-border px-1">停用</span>
-                              )}
-                              {item.configured === false && (
-                                <span className="rounded border border-amber-500/30 px-1 text-amber-700 dark:text-amber-400">
-                                  未登记
-                                </span>
-                              )}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="min-w-[84px] whitespace-nowrap text-right tabular-nums">
-                          {item.calls === 0 ? (
-                            <span className="text-muted-foreground">未调用</span>
-                          ) : (
-                            formatNumber(item.calls)
-                          )}
-                        </TableCell>
-                        <TableCell className="min-w-[80px] whitespace-nowrap text-right tabular-nums">
-                          {formatPercent(item.errorRate, locale)}
-                        </TableCell>
-                        <TableCell className="min-w-[68px] whitespace-nowrap text-right tabular-nums">
-                          {formatLatency(item.p95LatencyMs, locale) ?? '—'}
-                        </TableCell>
-                        <TableCell className="min-w-[68px] whitespace-nowrap text-right tabular-nums">
-                          {formatLatency(item.ttftP95Ms, locale) ?? '—'}
-                        </TableCell>
-                        <TableCell className="min-w-[84px] whitespace-nowrap text-right tabular-nums">
-                          {item.pricedCalls > 0 ? formatCost(item.costCents, locale) : '—'}
-                        </TableCell>
-                        <TableCell className="min-w-[88px] whitespace-nowrap">
-                          <GradeBadge grade={item.grade} size="sm" />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                        )}
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'c2',
+                    title: '调用',
+                    align: 'right',
+                    render: (item) =>
+                      item.calls === 0 ? (
+                        <span className="text-muted-foreground">未调用</span>
+                      ) : (
+                        <>{formatNumber(item.calls)}</>
+                      ),
+                  },
+                  {
+                    key: 'c3',
+                    title: '错误率',
+                    align: 'right',
+                    render: (item) => <>{formatPercent(item.errorRate, locale)}</>,
+                  },
+                  {
+                    key: 'c4',
+                    title: 'P95',
+                    align: 'right',
+                    render: (item) => <>{formatLatency(item.p95LatencyMs, locale) ?? '—'}</>,
+                  },
+                  {
+                    key: 'c5',
+                    title: 'TTFT',
+                    align: 'right',
+                    render: (item) => <>{formatLatency(item.ttftP95Ms, locale) ?? '—'}</>,
+                  },
+                  {
+                    key: 'c6',
+                    title: '成本',
+                    align: 'right',
+                    render: (item) => (
+                      <>{item.pricedCalls > 0 ? formatCost(item.costCents, locale) : '—'}</>
+                    ),
+                  },
+                  {
+                    key: 'c7',
+                    title: '评级',
+                    render: (item) => <GradeBadge grade={item.grade} size="sm" />,
+                  },
+                ]}
+                data={models}
+                rowKey={(item) => String(item.model)}
+                onRowClick={(item) => setModel(item.model)}
+                rowClassName="cursor-pointer"
+              />
             )}
           </section>
 
@@ -326,61 +325,70 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
             ) : calls.length === 0 ? (
               <Empty text="所选窗口内没有调用明细。" />
             ) : (
-              <div className="overflow-x-auto rounded-md border border-border">
-                <Table className="admin-table min-w-[560px] [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>时间</TableHead>
-                      <TableHead>模型</TableHead>
-                      <TableHead>状态</TableHead>
-                      <TableHead className="text-right">延迟</TableHead>
-                      <TableHead className="text-right">Token</TableHead>
-                      <TableHead>错误</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {calls.map((call) => (
-                      <TableRow key={call.id}>
-                        <TableCell className="whitespace-nowrap text-label tabular-nums text-muted-foreground">
-                          {formatDateTime(call.createdAt, locale)}
-                        </TableCell>
-                        <TableCell className="max-w-[16rem]">
-                          <span className="block truncate font-mono text-label" title={call.model}>
-                            {call.model}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={cn(
-                              'inline-flex rounded-full border px-1.5 py-0.5 text-size-caption',
-                              call.status === 'success'
-                                ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-                                : 'border-destructive/30 text-destructive',
-                            )}
-                          >
-                            {call.status}
-                            {call.httpStatus ? ` ${call.httpStatus}` : ''}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatLatency(call.latencyMs, locale) ?? '—'}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatNumber(call.totalTokens)}
-                        </TableCell>
-                        <TableCell className="max-w-[12rem]">
-                          <span
-                            className="block truncate text-label text-muted-foreground"
-                            title={call.errorMessage ?? undefined}
-                          >
-                            {call.errorMessage ?? (call.retryable ? '可重试' : '—')}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable<(typeof calls)[number]>
+                columns={[
+                  {
+                    key: 'c1',
+                    title: '时间',
+                    render: (call) => <>{formatDateTime(call.createdAt, locale)}</>,
+                  },
+                  {
+                    key: 'c2',
+                    title: '模型',
+                    render: (call) => (
+                      <span
+                        className="block max-w-[16rem] truncate font-mono text-label"
+                        title={call.model}
+                      >
+                        {call.model}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'c3',
+                    title: '状态',
+                    render: (call) => (
+                      <span
+                        className={cn(
+                          'inline-flex rounded-full border px-1.5 py-0.5 text-size-caption',
+                          call.status === 'success'
+                            ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+                            : 'border-destructive/30 text-destructive',
+                        )}
+                      >
+                        {call.status}
+                        {call.httpStatus ? ` ${call.httpStatus}` : ''}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'c4',
+                    title: '延迟',
+                    align: 'right',
+                    render: (call) => <>{formatLatency(call.latencyMs, locale) ?? '—'}</>,
+                  },
+                  {
+                    key: 'c5',
+                    title: 'Token',
+                    align: 'right',
+                    render: (call) => <>{formatNumber(call.totalTokens)}</>,
+                  },
+                  {
+                    key: 'c6',
+                    title: '错误',
+                    render: (call) => (
+                      <span
+                        className="block max-w-[12rem] truncate text-label text-muted-foreground"
+                        title={call.errorMessage ?? undefined}
+                      >
+                        {call.errorMessage ?? (call.retryable ? '可重试' : '—')}
+                      </span>
+                    ),
+                  },
+                ]}
+                data={calls}
+                rowKey={(call) => String(call.id)}
+              />
             )}
           </section>
         </div>

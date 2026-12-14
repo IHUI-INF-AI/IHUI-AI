@@ -4,24 +4,15 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, ImageOff } from 'lucide-react'
+import { Edit, Trash2, ImageOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_MAP } from './helpers'
 import type { Topic } from './types'
-
-const COLSPAN = 6
 
 interface Props {
   rows: Topic[]
@@ -41,124 +32,139 @@ export function TopicsTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.learn.topics')
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colImage')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPrice')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colShowIndex')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : noEndpoint ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <ImageOff className="empty-state-icon" />
-                {t('noEndpoint')}
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <ImageOff className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colTitle'),
+      render: (tp) => <>{tp.title}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colImage'),
+      render: (tp) => (
+        <>
+          {tp.image ? (
+            <Image
+              src={tp.image}
+              alt={tp.title}
+              width={40}
+              height={40}
+              className="h-10 w-10 rounded object-cover"
+            />
           ) : (
-            rows.map((tp) => {
-              const st = STATUS_MAP[tp.status] ?? {
-                label: tp.status,
-                cls: 'bg-muted text-muted-foreground',
-              }
-              return (
-                <TableRow key={tp.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{tp.title}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    {tp.image ? (
-                      <Image
-                        src={tp.image}
-                        alt={tp.title}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 rounded object-cover"
-                      />
-                    ) : (
-                      <span className="text-label text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span className="font-medium text-emerald-600 dark:text-emerald-500">
-                      ¥{tp.price ?? '0'}
-                    </span>
-                    {tp.originalPrice && tp.originalPrice !== '0' && (
-                      <span className="ml-1 text-label text-muted-foreground line-through">
-                        ¥{tp.originalPrice}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        tp.isShowIndex
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {tp.isShowIndex ? t('showIndexYes') : t('showIndexNo')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        st.cls,
-                      )}
-                    >
-                      {t(st.label)}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(tp)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(tp.id)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
+            <span className="text-label text-muted-foreground">—</span>
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('colPrice'),
+      render: (tp) => (
+        <>
+          <span className="font-medium text-emerald-600 dark:text-emerald-500">
+            ¥{tp.price ?? '0'}
+          </span>
+          {tp.originalPrice && tp.originalPrice !== '0' && (
+            <span className="ml-1 text-label text-muted-foreground line-through">
+              ¥{tp.originalPrice}
+            </span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: t('colShowIndex'),
+      render: (tp) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              tp.isShowIndex
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {tp.isShowIndex ? t('showIndexYes') : t('showIndexNo')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('colStatus'),
+      render: (tp) => {
+        const st = STATUS_MAP[tp.status] ?? {
+          label: tp.status,
+          cls: 'bg-muted text-muted-foreground',
+        }
+        return (
+          <>
+            <span
+              className={cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                st.cls,
+              )}
+            >
+              {t(st.label)}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c6',
+      title: t('colActions'),
+      align: 'right',
+      render: (tp) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Tooltip content={t('edit')}>
+              <Button variant="ghost" size="sm" onClick={() => onEdit(tp)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={t('delete')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(tp.id)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(tp, index) => String(tp.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        noEndpoint ? (
+          <>
+            <ImageOff className="empty-state-icon" />
+            {t('noEndpoint')}
+          </>
+        ) : rows.length === 0 ? (
+          <>
+            <ImageOff className="empty-state-icon" />
+            {t('noData')}
+          </>
+        ) : null
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

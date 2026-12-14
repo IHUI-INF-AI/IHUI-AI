@@ -11,11 +11,7 @@ import { Bug, AlertTriangle, AlertOctagon, CheckCircle2, Loader2, Filter } from 
 
 import { fetchApi } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import {
-  TruncatedText,
-  AdminPageContainer,
-  AdminPageTitle,
-} from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 // 展示元数据(中文 label / 词表外「未判定」)同样是单一真相源,页面不得自带一份英文 label。
@@ -197,9 +193,7 @@ export default function ErrorDashboardPage() {
     {
       key: 'endpoint',
       title: t('errorDash.colEndpoint'),
-      render: (a) => (
-        <span className="font-mono text-label text-muted-foreground">{a.source}</span>
-      ),
+      render: (a) => <span className="font-mono text-label text-muted-foreground">{a.source}</span>,
     },
     {
       key: 'level',

@@ -82,11 +82,17 @@ export default function RedisMonitorPage() {
   const bc = mp > 80 ? 'bg-red-500/70' : mp > 60 ? 'bg-amber-500/70' : 'bg-emerald-500/70'
 
   const keyColumns: Column<(typeof k)[number]>[] = [
-    { key: 'key', title: '键', render: (it) => <span className="font-mono text-label">{it.key}</span> },
+    {
+      key: 'key',
+      title: '键',
+      render: (it) => <span className="font-mono text-label">{it.key}</span>,
+    },
     {
       key: 'type',
       title: '类型',
-      render: (it) => <span className={`rounded px-2 py-0.5 text-label ${TB[it.type]}`}>{it.type}</span>,
+      render: (it) => (
+        <span className={`rounded px-2 py-0.5 text-label ${TB[it.type]}`}>{it.type}</span>
+      ),
     },
     {
       key: 'size',
@@ -100,13 +106,23 @@ export default function RedisMonitorPage() {
       align: 'right',
       render: (it) => <span className="tabular-nums text-muted-foreground">{it.ttl}</span>,
     },
-    { key: 'hits', title: '命中', align: 'right', render: (it) => <span className="tabular-nums">{nf.format(it.hits)}</span> },
+    {
+      key: 'hits',
+      title: '命中',
+      align: 'right',
+      render: (it) => <span className="tabular-nums">{nf.format(it.hits)}</span>,
+    },
     {
       key: 'action',
       title: '操作',
       align: 'right',
       render: (it) => (
-        <Button size="sm" variant="ghost" disabled={delMut.isPending} onClick={() => delMut.mutate(it.key)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={delMut.isPending}
+          onClick={() => delMut.mutate(it.key)}
+        >
           <Trash2 className="h-4 w-4" />
         </Button>
       ),

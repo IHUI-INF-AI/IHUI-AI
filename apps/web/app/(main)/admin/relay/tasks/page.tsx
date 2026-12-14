@@ -131,17 +131,25 @@ export default function RelayTasksPage() {
       key: 'carrier',
       title: '载体',
       render: (t) => (
-        <span className="rounded bg-muted px-1.5 py-0.5 text-label">{CARRIER_LABEL[t.carrier]}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-label">
+          {CARRIER_LABEL[t.carrier]}
+        </span>
       ),
     },
-    { key: 'schedule', title: '频率', render: (t) => <span className="text-label text-muted-foreground">{t.schedule}</span> },
+    {
+      key: 'schedule',
+      title: '频率',
+      render: (t) => <span className="text-label text-muted-foreground">{t.schedule}</span>,
+    },
     {
       key: 'lastRunAt',
       title: '上次执行',
       render: (t) => (
         <div>
           <div>{fmtTime(t.lastRunAt)}</div>
-          {t.lastRunOk === false && <div className="text-label text-red-600">失败:{t.lastRunDetail}</div>}
+          {t.lastRunOk === false && (
+            <div className="text-label text-red-600">失败:{t.lastRunDetail}</div>
+          )}
           {t.lastRunOk === true && !t.indeterminateReason && (
             <div className="text-label text-emerald-600">正常</div>
           )}
@@ -159,7 +167,9 @@ export default function RelayTasksPage() {
     {
       key: 'nextRunAt',
       title: '下次执行',
-      render: (t) => <span className="text-label text-muted-foreground">{fmtTime(t.nextRunAt)}</span>,
+      render: (t) => (
+        <span className="text-label text-muted-foreground">{fmtTime(t.nextRunAt)}</span>
+      ),
     },
     {
       key: 'action',

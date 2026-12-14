@@ -20,13 +20,8 @@ import {
   CardTitle,
   Input,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { TruncatedText, ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
 interface VisitStats {
@@ -220,6 +215,107 @@ export default function VisitTrackingPage() {
     setPage(1)
   }
 
+  const columns: Column<PageUsageRow>[] = [
+    {
+      key: 'c1',
+      title: '页面',
+      render: (row) => (
+        <>
+          <TruncatedText value={row.url} className="max-w-[320px]" />
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: '访问面',
+      render: (row) => (
+        <>
+          <span
+            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-label font-medium ${SCOPE_BADGE_CLASS[row.scope]}`}
+          >
+            {SCOPE_LABEL[row.scope]}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '端',
+      render: (row) => (
+        <>
+          <span
+            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-label font-medium ${PLATFORM_BADGE_CLASS[row.platform]}`}
+          >
+            {PLATFORM_LABEL[row.platform]}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: 'PV',
+      align: 'right',
+      render: (row) => <>{row.pv}</>,
+    },
+    {
+      key: 'c5',
+      title: 'UV',
+      align: 'right',
+      render: (row) => <>{row.uv}</>,
+    },
+    {
+      key: 'c6',
+      title: '占区间 PV',
+      render: (row) => {
+        const pct = pageUsage && pageUsage.totalPv > 0 ? (row.pv / pageUsage.totalPv) * 100 : 0
+        return (
+          <>
+            <div className="flex items-center gap-2">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
+                <div className="h-full rounded-md bg-primary/60" style={{ width: `${pct}%` }} />
+              </div>
+              <span className="w-12 text-right text-label tabular-nums text-muted-foreground">
+                {pct.toFixed(1)}%
+              </span>
+            </div>
+          </>
+        )
+      },
+    },
+  ]
+
+  const columns2: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: 'IP 地址',
+      render: (row) => <>{row.ip ?? '-'}</>,
+    },
+    {
+      key: 'c2',
+      title: '所在城市',
+      render: (row) => <>{row.ipCityName ?? row.city ?? '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: '访问路径',
+      render: (row) => (
+        <>
+          <TruncatedText value={row.url ?? '-'} className="max-w-[220px]" />
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: '来源',
+      render: (row) => <>{row.referer ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: '访问日期',
+      render: (row) => <>{row.visitDate ?? row.createTime ?? '-'}</>,
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <header className="space-y-1">
@@ -372,66 +468,12 @@ export default function VisitTrackingPage() {
           ) : (pageUsage?.list.length ?? 0) === 0 ? (
             <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
-            <div className="table-shell">
-              <Table className="admin-table">
-                <TableHeader className="bg-muted/50">
-                  <TableRow>
-                    <TableHead className="px-3 py-2">页面</TableHead>
-                    <TableHead className="px-3 py-2">访问面</TableHead>
-                    <TableHead className="px-3 py-2">端</TableHead>
-                    <TableHead className="px-3 py-2 text-right">PV</TableHead>
-                    <TableHead className="px-3 py-2 text-right">UV</TableHead>
-                    <TableHead className="w-1/3 px-3 py-2">占区间 PV</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(pageUsage?.list ?? []).map((row) => {
-                    const pct =
-                      pageUsage && pageUsage.totalPv > 0 ? (row.pv / pageUsage.totalPv) * 100 : 0
-                    return (
-                      <TableRow key={row.url} className="hover:bg-muted/30">
-                        <TableCell className="px-3 py-2">
-                          <TruncatedText value={row.url} className="max-w-[320px]" />
-                        </TableCell>
-                        <TableCell className="px-3 py-2">
-                          <span
-                            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-label font-medium ${SCOPE_BADGE_CLASS[row.scope]}`}
-                          >
-                            {SCOPE_LABEL[row.scope]}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-3 py-2">
-                          <span
-                            className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-label font-medium ${PLATFORM_BADGE_CLASS[row.platform]}`}
-                          >
-                            {PLATFORM_LABEL[row.platform]}
-                          </span>
-                        </TableCell>
-                        <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
-                          {row.pv}
-                        </TableCell>
-                        <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
-                          {row.uv}
-                        </TableCell>
-                        <TableCell className="px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
-                              <div
-                                className="h-full rounded-md bg-primary/60"
-                                style={{ width: `${pct}%` }}
-                              />
-                            </div>
-                            <span className="w-12 text-right text-label tabular-nums text-muted-foreground">
-                              {pct.toFixed(1)}%
-                            </span>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+            <DataTable<NonNullable<typeof pageUsage>['list'][number]>
+              columns={columns}
+              data={pageUsage?.list ?? []}
+              rowKey={(row, index) => String(row.url ?? index)}
+              rowClassName="hover:bg-muted/30"
+            />
           )}
         </CardContent>
       </Card>
@@ -456,61 +498,15 @@ export default function VisitTrackingPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="table-shell">
-            <Table className="admin-table">
-              <TableHeader className="bg-muted/50">
-                <TableRow>
-                  <TableHead className="px-3 py-2">IP 地址</TableHead>
-                  <TableHead className="px-3 py-2">所在城市</TableHead>
-                  <TableHead className="px-3 py-2">访问路径</TableHead>
-                  <TableHead className="px-3 py-2">来源</TableHead>
-                  <TableHead className="px-3 py-2">访问日期</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ll ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                      <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                      加载中...
-                    </TableCell>
-                  </TableRow>
-                ) : listError ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                      访问明细暂不可用，请稍后刷新
-                    </TableCell>
-                  </TableRow>
-                ) : list.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                      暂无数据
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  list.map((row, i) => (
-                    <TableRow key={row.id ?? i} className="hover:bg-muted/30">
-                      <TableCell className="px-3 py-2 font-mono text-label">
-                        {row.ip ?? '-'}
-                      </TableCell>
-                      <TableCell className="px-3 py-2">
-                        {row.ipCityName ?? row.city ?? '-'}
-                      </TableCell>
-                      <TableCell className="px-3 py-2 text-muted-foreground">
-                        <TruncatedText value={row.url ?? '-'} className="max-w-[220px]" />
-                      </TableCell>
-                      <TableCell className="px-3 py-2 text-muted-foreground">
-                        {row.referer ?? '-'}
-                      </TableCell>
-                      <TableCell className="px-3 py-2 text-label text-muted-foreground">
-                        {row.visitDate ?? row.createTime ?? '-'}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable<(typeof list)[number]>
+            columns={columns2}
+            data={list}
+            rowKey={(row, i) => String(row.id ?? i)}
+            loading={ll}
+            errorState={listError ? <>访问明细暂不可用，请稍后刷新</> : undefined}
+            emptyState={<>暂无数据</>}
+            rowClassName="hover:bg-muted/30"
+          />
           {totalPages > 1 && (
             <div className="mt-3">
               <ListPager

@@ -82,7 +82,7 @@ export function PapersTemplateTable({
       data={list}
       rowKey={(t, index) => String(t.id ?? index)}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? (error as Error).message : undefined}
       emptyState={
         <>
           <LayoutTemplate className="empty-state-icon" />

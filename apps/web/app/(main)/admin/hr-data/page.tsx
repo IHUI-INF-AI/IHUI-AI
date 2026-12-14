@@ -20,7 +20,7 @@ import { api } from './types'
 import { BatchDetail, SettleTab, PayrollTab } from './parts'
 import { TodosTab } from './todos-tab'
 import { inputCls } from './parts'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
  * 人事数据中心(HR-5 第 6 期)。
@@ -183,6 +183,45 @@ function ImportTab({
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const columns: Column<ImportBatch>[] = [
+    {
+      key: 'importKind',
+      title: t('colKind'),
+      render: (b) => t((KIND_LABEL_KEY[b.importKind] ?? 'kindAttendance') as 'kindAttendance'),
+    },
+    { key: 'fileName', title: t('colFile'), render: (b) => b.fileName },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (b) => (
+        <Badge tone={b.status === 'verified' ? 'ok' : 'warn'}>
+          {t((BATCH_STATUS_KEY[b.status] ?? 'batchUnknown') as 'batchParsing')}
+        </Badge>
+      ),
+    },
+    { key: 'totalRows', title: t('colTotal'), render: (b) => b.totalRows },
+    {
+      key: 'conflictRows',
+      title: t('colConflict'),
+      render: (b) =>
+        b.conflictRows > 0 ? (
+          <span className="font-medium text-destructive">{b.conflictRows}</span>
+        ) : (
+          b.conflictRows
+        ),
+    },
+    { key: 'notFoundRows', title: t('colNotFound'), render: (b) => b.notFoundRows },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (b) => (
+        <button className="text-primary underline" onClick={() => setActiveBatchId(b.id)}>
+          {t('viewDetail')}
+        </button>
+      ),
+    },
+  ]
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-end gap-2">
@@ -218,54 +257,15 @@ function ImportTab({
 
       <p className="text-label text-muted-foreground">{t('importHint')}</p>
 
-      {batchesQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : batches.length === 0 ? (
-        <p className="text-muted-foreground">{t('noData')}</p>
-      ) : (
-        <AdminTable className="w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colKind')}</th>
-              <th className="px-2 py-1">{t('colFile')}</th>
-              <th className="px-2 py-1">{t('colStatus')}</th>
-              <th className="px-2 py-1">{t('colTotal')}</th>
-              <th className="px-2 py-1">{t('colConflict')}</th>
-              <th className="px-2 py-1">{t('colNotFound')}</th>
-              <th className="px-2 py-1">{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {batches.map((b) => (
-              <tr key={b.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">
-                  {t((KIND_LABEL_KEY[b.importKind] ?? 'kindAttendance') as 'kindAttendance')}
-                </td>
-                <td className="px-2 py-1">{b.fileName}</td>
-                <td className="px-2 py-1">
-                  <Badge tone={b.status === 'verified' ? 'ok' : 'warn'}>
-                    {t((BATCH_STATUS_KEY[b.status] ?? 'batchUnknown') as 'batchParsing')}
-                  </Badge>
-                </td>
-                <td className="px-2 py-1">{b.totalRows}</td>
-                <td className="px-2 py-1">
-                  {b.conflictRows > 0 ? (
-                    <span className="font-medium text-destructive">{b.conflictRows}</span>
-                  ) : (
-                    b.conflictRows
-                  )}
-                </td>
-                <td className="px-2 py-1">{b.notFoundRows}</td>
-                <td className="px-2 py-1">
-                  <button className="text-primary underline" onClick={() => setActiveBatchId(b.id)}>
-                    {t('viewDetail')}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      )}
+      <DataTable<ImportBatch>
+        className="text-body"
+        columns={columns}
+        data={batches}
+        rowKey={(b) => b.id}
+        loading={batchesQuery.isLoading}
+        emptyState={t('noData')}
+        rowClassName="even:bg-muted/30"
+      />
 
       {activeBatchId && (
         <BatchDetail

@@ -34,7 +34,9 @@ export function ContactTable({ list, isLoading, delPending, onEdit, onDelete }: 
     {
       key: 'introduction',
       title: t('colIntroduction'),
-      render: (item) => <span className="text-muted-foreground">{stripHtml(item.introduction)}</span>,
+      render: (item) => (
+        <span className="text-muted-foreground">{stripHtml(item.introduction)}</span>
+      ),
     },
     {
       key: 'corporateCulture',

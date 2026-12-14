@@ -22,13 +22,8 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Stats {
   totalRevenue: number
@@ -52,6 +47,42 @@ export default function EduFinanceStatisticsPage() {
 
   const noEndpoint = isNotFound(error)
   const stats = data
+
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: tc('colType'),
+      render: (t) => <>{t.type}</>,
+    },
+    {
+      key: 'c2',
+      title: tc('colOrders'),
+      render: (t) => <>{t.count}</>,
+    },
+    {
+      key: 'c3',
+      title: tc('colAmount'),
+      render: (t) => <>¥{t.amount.toFixed(2)}</>,
+    },
+  ]
+
+  const columns2: Column<any>[] = [
+    {
+      key: 'c1',
+      title: tc('colMonth'),
+      render: (m) => <>{m.month}</>,
+    },
+    {
+      key: 'c2',
+      title: tc('colOrders'),
+      render: (m) => <>{m.orders}</>,
+    },
+    {
+      key: 'c3',
+      title: tc('colRevenue'),
+      render: (m) => <>¥{m.revenue.toFixed(2)}</>,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -149,75 +180,21 @@ export default function EduFinanceStatisticsPage() {
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
             <div>
               <h2 className="mb-3 section-title">{tc('byType')}</h2>
-              <div className="table-shell">
-                <Table className="admin-table">
-                  <TableHeader className="bg-muted/50">
-                    <TableRow>
-                      <TableHead className="px-4 py-2.5">{tc('colType')}</TableHead>
-                      <TableHead className="px-4 py-2.5">{tc('colOrders')}</TableHead>
-                      <TableHead className="px-4 py-2.5">{tc('colAmount')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {stats.byType?.length ? (
-                      stats.byType.map((t) => (
-                        <TableRow key={t.type} className="hover:bg-muted/30">
-                          <TableCell className="px-4 py-2.5 font-medium">{t.type}</TableCell>
-                          <TableCell className="px-4 py-2.5">{t.count}</TableCell>
-                          <TableCell className="px-4 py-2.5 font-semibold">
-                            ¥{t.amount.toFixed(2)}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell
-                          colSpan={3}
-                          className="px-4 py-8 text-center text-muted-foreground"
-                        >
-                          {tc('noData')}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable<(typeof stats)['byType'][number]>
+                columns={columns}
+                data={stats.byType}
+                rowKey={(t, index) => String(t.type ?? index)}
+                rowClassName="hover:bg-muted/30"
+              />
             </div>
             <div>
               <h2 className="mb-3 section-title">{tc('monthlyTrend')}</h2>
-              <div className="table-shell">
-                <Table className="admin-table">
-                  <TableHeader className="bg-muted/50">
-                    <TableRow>
-                      <TableHead className="px-4 py-2.5">{tc('colMonth')}</TableHead>
-                      <TableHead className="px-4 py-2.5">{tc('colOrders')}</TableHead>
-                      <TableHead className="px-4 py-2.5">{tc('colRevenue')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {stats.byMonth?.length ? (
-                      stats.byMonth.map((m) => (
-                        <TableRow key={m.month} className="hover:bg-muted/30">
-                          <TableCell className="px-4 py-2.5 font-medium">{m.month}</TableCell>
-                          <TableCell className="px-4 py-2.5">{m.orders}</TableCell>
-                          <TableCell className="px-4 py-2.5 font-semibold text-emerald-600">
-                            ¥{m.revenue.toFixed(2)}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell
-                          colSpan={3}
-                          className="px-4 py-8 text-center text-muted-foreground"
-                        >
-                          {tc('noData')}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable<(typeof stats)['byMonth'][number]>
+                columns={columns2}
+                data={stats.byMonth}
+                rowKey={(m, index) => String(m.month ?? index)}
+                rowClassName="hover:bg-muted/30"
+              />
             </div>
           </div>
 

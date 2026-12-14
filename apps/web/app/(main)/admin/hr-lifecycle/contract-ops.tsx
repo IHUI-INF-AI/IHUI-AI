@@ -17,8 +17,8 @@ import { FileClock, RefreshCw, SquareX } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, todayStr, type HrContract } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ContractSummary {
   today: string
@@ -155,6 +155,72 @@ export function ContractOps() {
   const s = sumQ.data
   const rows = expQ.data?.rows ?? []
 
+  const columns: Column<HrContract>[] = [
+    {
+      key: 'contractNo',
+      title: t('contractNo'),
+      render: (r) => <span className="font-mono">{r.contractNo}</span>,
+    },
+    { key: 'contractType', title: t('contractType'), render: (r) => r.contractType },
+    {
+      key: 'endDate',
+      title: t('endDate'),
+      render: (r) => <span className="tabular-nums">{r.endDate ?? '-'}</span>,
+    },
+    {
+      key: 'expiryState',
+      title: t('expiryState'),
+      render: (r) => <Badge status={r.expiryState ?? '-'} />,
+    },
+    { key: 'status', title: t('status'), render: (r) => <Badge status={r.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (r) => (
+        <div className="flex flex-wrap gap-0.5">
+          <button
+            className={btnGhost}
+            onClick={() =>
+              setAction({
+                id: r.id,
+                kind: 'renew',
+                startDate: todayStr(),
+                endDate: '',
+                probationMonths: '0',
+                reason: '',
+              })
+            }
+          >
+            <RefreshCw className="h-3 w-3" />
+            {t('renewContract')}
+          </button>
+          <button
+            className={btnGhost}
+            onClick={() =>
+              setAction({
+                id: r.id,
+                kind: 'terminate',
+                startDate: '',
+                endDate: '',
+                probationMonths: '',
+                reason: '',
+              })
+            }
+          >
+            <FileClock className="h-3 w-3" />
+            {t('terminateContract')}
+          </button>
+          {r.expiryState === 'expired' && (
+            <button className={btnGhost} onClick={() => expireMut.mutate(r.id)}>
+              <SquareX className="h-3 w-3" />
+              {t('expireContract')}
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -268,79 +334,14 @@ export function ContractOps() {
           </div>
         }
       >
-        {rows.length === 0 ? (
-          <Empty text={t('noExpiring')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('contractNo')}</th>
-                <th className={th}>{t('contractType')}</th>
-                <th className={th}>{t('endDate')}</th>
-                <th className={th}>{t('expiryState')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="even:bg-muted/30">
-                  <td className={`${td} font-mono`}>{r.contractNo}</td>
-                  <td className={td}>{r.contractType}</td>
-                  <td className={`${td} tabular-nums`}>{r.endDate ?? '-'}</td>
-                  <td className={td}>
-                    <Badge status={r.expiryState ?? '-'} />
-                  </td>
-                  <td className={td}>
-                    <Badge status={r.status} />
-                  </td>
-                  <td className={td}>
-                    <div className="flex flex-wrap gap-0.5">
-                      <button
-                        className={btnGhost}
-                        onClick={() =>
-                          setAction({
-                            id: r.id,
-                            kind: 'renew',
-                            startDate: todayStr(),
-                            endDate: '',
-                            probationMonths: '0',
-                            reason: '',
-                          })
-                        }
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        {t('renewContract')}
-                      </button>
-                      <button
-                        className={btnGhost}
-                        onClick={() =>
-                          setAction({
-                            id: r.id,
-                            kind: 'terminate',
-                            startDate: '',
-                            endDate: '',
-                            probationMonths: '',
-                            reason: '',
-                          })
-                        }
-                      >
-                        <FileClock className="h-3 w-3" />
-                        {t('terminateContract')}
-                      </button>
-                      {r.expiryState === 'expired' && (
-                        <button className={btnGhost} onClick={() => expireMut.mutate(r.id)}>
-                          <SquareX className="h-3 w-3" />
-                          {t('expireContract')}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrContract>
+          columns={columns}
+          data={rows}
+          rowKey={(r) => r.id}
+          loading={expQ.isLoading}
+          emptyState={<Empty text={t('noExpiring')} />}
+          rowClassName="even:bg-muted/30"
+        />
 
         {action && (
           <div className="mt-3 space-y-2 pt-1">

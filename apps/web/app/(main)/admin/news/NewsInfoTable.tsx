@@ -252,6 +252,8 @@ export function NewsInfoTable(props: Props) {
           columns={columns}
           data={infoList}
           rowKey={(info, index) => String(info.id ?? index)}
+          loading={infoLoading}
+          errorState={infoError ? <>{(infoError as Error).message}</> : undefined}
           emptyState={
             <>
               <Info className="empty-state-icon" />

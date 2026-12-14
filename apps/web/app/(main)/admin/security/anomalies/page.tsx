@@ -65,9 +65,7 @@ export default function AnomaliesPage() {
     {
       key: 'user',
       title: t('colUser'),
-      render: (ev) => (
-        <span className="text-label">{ev.userId ? ev.userId.slice(0, 8) : '-'}</span>
-      ),
+      render: (ev) => <span className="text-label">{ev.userId ? ev.userId.slice(0, 8) : '-'}</span>,
     },
     {
       key: 'url',
@@ -217,7 +215,6 @@ export default function AnomaliesPage() {
             pagination={{ page, pageSize: PAGE_SIZE, total }}
             onPageChange={setPage}
           />
-
         </CardContent>
       </Card>
     </AdminPageContainer>

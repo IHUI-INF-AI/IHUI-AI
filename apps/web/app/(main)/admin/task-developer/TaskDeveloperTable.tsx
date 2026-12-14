@@ -29,7 +29,11 @@ export function TaskDeveloperTable({
   onDelete,
 }: Props) {
   const columns: Column<TaskDeveloper>[] = [
-    { key: 'taskId', title: '任务ID', render: (row) => <span className="font-medium">{row.taskId}</span> },
+    {
+      key: 'taskId',
+      title: '任务ID',
+      render: (row) => <span className="font-medium">{row.taskId}</span>,
+    },
     { key: 'accept', title: '接单人', render: (row) => row.accept },
     { key: 'amount', title: '金额', render: (row) => row.amount },
     { key: 'discount', title: '折扣', render: (row) => row.discount },
@@ -82,10 +86,7 @@ export function TaskDeveloperTable({
             </button>
           </HasPermi>
           <HasPermi code={PERMS.remove}>
-            <button
-              onClick={() => onDelete(row.id)}
-              className="text-red-600 hover:underline"
-            >
+            <button onClick={() => onDelete(row.id)} className="text-red-600 hover:underline">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </HasPermi>

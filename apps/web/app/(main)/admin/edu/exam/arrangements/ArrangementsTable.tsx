@@ -11,8 +11,6 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Arrangement, Paper } from './types'
 
-const COLSPAN = 7
-
 interface Props {
   rows: Arrangement[]
   isLoading: boolean

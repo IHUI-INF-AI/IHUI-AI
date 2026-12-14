@@ -191,7 +191,9 @@ export function FlowsPanel() {
             <select
               className={appField}
               value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'disabled' })}
+              onChange={(e) =>
+                setForm({ ...form, status: e.target.value as 'active' | 'disabled' })
+              }
             >
               <option value="active">{t('flowActive')}</option>
               <option value="disabled">{t('flowDisabled')}</option>

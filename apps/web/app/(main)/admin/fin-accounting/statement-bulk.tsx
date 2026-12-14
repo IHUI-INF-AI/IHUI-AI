@@ -17,8 +17,8 @@ import { Link2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, StatusBadge, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, StatusBadge, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const curMonth = () => new Date().toISOString().slice(0, 7)
 
@@ -79,8 +79,34 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const toggle = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  const columns: Column<StatementRow>[] = [
+    {
+      key: 'txnDate',
+      title: t('txnDate'),
+      render: (s) => <span className="tabular-nums">{s.txnDate}</span>,
+    },
+    {
+      key: 'direction',
+      title: t('direction'),
+      render: (s) => (s.direction === 'in' ? t('moneyIn') : t('moneyOut')),
+    },
+    {
+      key: 'amount',
+      title: t('amount'),
+      align: 'right',
+      render: (s) => (
+        <span className="tabular-nums">
+          {Number(s.amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+        </span>
+      ),
+    },
+    { key: 'counterparty', title: t('counterparty'), render: (s) => s.counterparty ?? '-' },
+    {
+      key: 'matchStatus',
+      title: t('matchStatus'),
+      render: (s) => <StatusBadge status={s.matchStatus} />,
+    },
+  ]
 
   return (
     <Card title={t('bulkAttachTitle')}>
@@ -109,42 +135,16 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
       ) : statements.length === 0 ? (
         <Empty text={t('noUnmatchedStatements')} />
       ) : (
-        <div className="max-h-64 overflow-auto">
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th} />
-                <th className={th}>{t('txnDate')}</th>
-                <th className={th}>{t('direction')}</th>
-                <th className={th}>{t('amount')}</th>
-                <th className={th}>{t('counterparty')}</th>
-                <th className={th}>{t('matchStatus')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {statements.map((s) => (
-                <tr key={s.id} className="even:bg-muted/30">
-                  <td className={td}>
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(s.id)}
-                      onChange={() => toggle(s.id)}
-                    />
-                  </td>
-                  <td className={`${td} tabular-nums`}>{s.txnDate}</td>
-                  <td className={td}>{s.direction === 'in' ? t('moneyIn') : t('moneyOut')}</td>
-                  <td className={`${td} tabular-nums`}>
-                    {Number(s.amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className={td}>{s.counterparty ?? '-'}</td>
-                  <td className={td}>
-                    <StatusBadge status={s.matchStatus} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable<StatementRow>
+          columns={columns}
+          data={statements}
+          rowKey={(s) => s.id}
+          selectable
+          selectedKeys={selected}
+          onSelectionChange={(keys) => setSelected(keys.map(String))}
+          maxHeight={256}
+          rowClassName="even:bg-muted/30"
+        />
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-1">

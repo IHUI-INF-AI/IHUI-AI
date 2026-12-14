@@ -21,8 +21,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 9
-
 export function PlatformTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.edu.platform')
   const columns: Column<(typeof rows)[number]>[] = [

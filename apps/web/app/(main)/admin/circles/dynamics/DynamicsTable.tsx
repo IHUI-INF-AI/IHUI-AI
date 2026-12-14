@@ -5,22 +5,13 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { MessageSquare, Trash2, Loader2, FileText, CheckCircle2, XCircle } from 'lucide-react'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { MessageSquare, Trash2, FileText, CheckCircle2, XCircle } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { CirclePost, CirclePostStatus } from './types'
-
-const COLSPAN = 7
 
 interface Props {
   list: CirclePost[]
@@ -72,159 +63,169 @@ export function DynamicsTable({
 }: Props) {
   const t = useTranslations('admin.circlesDynamics')
 
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colContent')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAuthor')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCircle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCounts')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <FileText className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((item) => {
-              const canAudit = item.status !== 'deleted'
-              const canPublish = item.status !== 'published' && item.status !== 'deleted'
-              const canReject = item.status !== 'rejected' && item.status !== 'deleted'
-              return (
-                <TableRow key={item.id} className="hover:bg-muted/30">
-                  <TableCell className="max-w-xs px-4 py-2.5">
-                    <div className="line-clamp-2 text-body">{item.content}</div>
-                    {item.images.length > 0 && (
-                      <div className="mt-1 text-label text-muted-foreground">
-                        {t('imageCount', { count: item.images.length })}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <Avatar
-                        src={item.author.avatar ?? undefined}
-                        name={item.author.nickname}
-                        size="xs"
-                      />
-                      <span className="text-body">{item.author.nickname || '-'}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-body text-muted-foreground">
-                    {item.circle.name || '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 text-label text-muted-foreground min-[768px]:grid-cols-2">
-                      <span>
-                        {t('view')} {item.viewCount}
-                      </span>
-                      <span>
-                        {t('comment')} {item.commentCount}
-                      </span>
-                      <span>
-                        {t('like')} {item.likeCount}
-                      </span>
-                      <span>
-                        {t('favorite')} {item.favoriteCount}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_STYLE[item.status],
-                      )}
-                    >
-                      <span className={cn('h-1.5 w-1.5 rounded-md', STATUS_DOT[item.status])} />
-                      {t(STATUS_LABEL[item.status])}
-                    </span>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap px-4 py-2.5 text-body text-muted-foreground">
-                    {dateFormatter.format(new Date(item.createdAt))}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex flex-nowrap items-center justify-end gap-1">
-                      {canPublish && (
-                        <Tooltip content={t('auditPublish')}>
-                          <span className="inline-flex">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onAudit(item, 'published')}
-                              disabled={auditPending}
-                              className="shrink-0 text-emerald-600 hover:text-emerald-700"
-                            >
-                              <CheckCircle2 className="h-4 w-4 shrink-0" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      )}
-                      {canReject && (
-                        <Tooltip content={t('auditReject')}>
-                          <span className="inline-flex">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onAudit(item, 'rejected')}
-                              disabled={auditPending}
-                              className="shrink-0 text-rose-600 hover:text-rose-700"
-                            >
-                              <XCircle className="h-4 w-4 shrink-0" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      )}
-                      <Tooltip content={t('comments')}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="shrink-0"
-                          onClick={() => onComments(item)}
-                        >
-                          <MessageSquare className="h-4 w-4 shrink-0" />
-                        </Button>
-                      </Tooltip>
-                      {canAudit && (
-                        <Tooltip content={t('delete')}>
-                          <span className="inline-flex">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onDelete(item)}
-                              className="shrink-0 text-destructive hover:text-destructive"
-                              disabled={deletePending}
-                            >
-                              <Trash2 className="h-4 w-4 shrink-0" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colContent'),
+      render: (item) => (
+        <>
+          <div className="line-clamp-2 text-body">{item.content}</div>
+          {item.images.length > 0 && (
+            <div className="mt-1 text-label text-muted-foreground">
+              {t('imageCount', { count: item.images.length })}
+            </div>
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colAuthor'),
+      render: (item) => (
+        <>
+          <div className="flex items-center gap-2">
+            <Avatar src={item.author.avatar ?? undefined} name={item.author.nickname} size="xs" />
+            <span className="text-body">{item.author.nickname || '-'}</span>
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('colCircle'),
+      render: (item) => <>{item.circle.name || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colCounts'),
+      render: (item) => (
+        <>
+          <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 text-label text-muted-foreground min-[768px]:grid-cols-2">
+            <span>
+              {t('view')} {item.viewCount}
+            </span>
+            <span>
+              {t('comment')} {item.commentCount}
+            </span>
+            <span>
+              {t('like')} {item.likeCount}
+            </span>
+            <span>
+              {t('favorite')} {item.favoriteCount}
+            </span>
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('colStatus'),
+      render: (item) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_STYLE[item.status],
+            )}
+          >
+            <span className={cn('h-1.5 w-1.5 rounded-md', STATUS_DOT[item.status])} />
+            {t(STATUS_LABEL[item.status])}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: t('colCreatedAt'),
+      render: (item) => <>{dateFormatter.format(new Date(item.createdAt))}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colActions'),
+      align: 'right',
+      render: (item) => {
+        const canAudit = item.status !== 'deleted'
+        const canPublish = item.status !== 'published' && item.status !== 'deleted'
+        const canReject = item.status !== 'rejected' && item.status !== 'deleted'
+        return (
+          <>
+            <div className="flex flex-nowrap items-center justify-end gap-1">
+              {canPublish && (
+                <Tooltip content={t('auditPublish')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onAudit(item, 'published')}
+                      disabled={auditPending}
+                      className="shrink-0 text-emerald-600 hover:text-emerald-700"
+                    >
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
+              {canReject && (
+                <Tooltip content={t('auditReject')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onAudit(item, 'rejected')}
+                      disabled={auditPending}
+                      className="shrink-0 text-rose-600 hover:text-rose-700"
+                    >
+                      <XCircle className="h-4 w-4 shrink-0" />
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
+              <Tooltip content={t('comments')}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => onComments(item)}
+                >
+                  <MessageSquare className="h-4 w-4 shrink-0" />
+                </Button>
+              </Tooltip>
+              {canAudit && (
+                <Tooltip content={t('delete')}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onDelete(item)}
+                      className="shrink-0 text-destructive hover:text-destructive"
+                      disabled={deletePending}
+                    >
+                      <Trash2 className="h-4 w-4 shrink-0" />
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
+            </div>
+          </>
+        )
+      },
+    },
+  ]
+
+  return (
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <FileText className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

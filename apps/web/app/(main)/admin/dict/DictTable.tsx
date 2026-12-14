@@ -136,14 +136,14 @@ export function DictTable({
                   {
                     key: 'value',
                     title: t('dict.colValue'),
-                    render: (it: DictItem) => (
-                      <DictTag value={it.value} listClass={it.listClass} />
-                    ),
+                    render: (it: DictItem) => <DictTag value={it.value} listClass={it.listClass} />,
                   },
                   {
                     key: 'sort',
                     title: t('dict.colSort'),
-                    render: (it: DictItem) => <span className="text-muted-foreground">{it.sort}</span>,
+                    render: (it: DictItem) => (
+                      <span className="text-muted-foreground">{it.sort}</span>
+                    ),
                   },
                   {
                     key: 'status',

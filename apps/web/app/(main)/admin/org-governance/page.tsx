@@ -30,20 +30,8 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Building2, Coins, Database, Layers, ScrollText, ShieldCheck } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { DataTable } from '@/components/data/DataTable'
 import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -160,17 +148,6 @@ function formatTs(value: string): string {
   const ts = Date.parse(value)
   if (Number.isNaN(ts)) return value
   return new Date(ts).toISOString().replace('T', ' ').slice(0, 19)
-}
-
-/** 指标单元格:cost 为 numeric 字符串,原样展示(避免精度二次截断) */
-function UsageCells({ cost, tokens, calls }: { cost: string; tokens: number; calls: number }) {
-  return (
-    <>
-      <TableCell className="text-label">{cost}</TableCell>
-      <TableCell className="text-label">{tokens}</TableCell>
-      <TableCell className="text-label">{calls}</TableCell>
-    </>
-  )
 }
 
 /**
@@ -555,26 +532,18 @@ export default function OrgGovernancePage() {
                 {t('emptyMembers')}
               </p>
             ) : (
-              <div className="table-shell">
-                <Table className="admin-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('memberUser')}</TableHead>
-                      <TableHead>{t('cost')}</TableHead>
-                      <TableHead>{t('tokens')}</TableHead>
-                      <TableHead>{t('calls')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {byMember.map((m) => (
-                      <TableRow key={m.userId} data-testid={`org-member-row-${m.userId}`}>
-                        <TableCell className="text-label">{m.userId}</TableCell>
-                        <UsageCells cost={m.cost} tokens={m.tokens} calls={m.calls} />
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable<(typeof byMember)[number]>
+                columns={[
+                  { key: 'c1', title: t('memberUser'), render: (m) => <>{m.userId}</> },
+                  { key: 'c2', title: t('cost'), render: (m) => <>{m.cost}</> },
+                  { key: 'c3', title: t('tokens'), render: (m) => <>{m.tokens}</> },
+                  { key: 'c4', title: t('calls'), render: (m) => <>{m.calls}</> },
+                ]}
+                data={byMember}
+                rowKey={(m) => String(m.userId)}
+                rowProps={(m) => ({ 'data-testid': `org-member-row-${m.userId}` })}
+                rowClassName="hover:bg-muted/30"
+              />
             )}
           </div>
         </CardContent>
@@ -600,28 +569,18 @@ export default function OrgGovernancePage() {
                 {t('emptyModels')}
               </p>
             ) : (
-              <div className="table-shell">
-                <Table className="admin-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('modelName')}</TableHead>
-                      <TableHead>{t('cost')}</TableHead>
-                      <TableHead>{t('tokens')}</TableHead>
-                      <TableHead>{t('calls')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {byModel.map((m) => (
-                      <TableRow key={m.model} data-testid={`org-model-row-${m.model}`}>
-                        <TableCell className="max-w-[220px] truncate text-label">
-                          {m.model}
-                        </TableCell>
-                        <UsageCells cost={m.cost} tokens={m.tokens} calls={m.calls} />
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable<(typeof byModel)[number]>
+                columns={[
+                  { key: 'c1', title: t('modelName'), render: (m) => <>{m.model}</> },
+                  { key: 'c2', title: t('cost'), render: (m) => <>{m.cost}</> },
+                  { key: 'c3', title: t('tokens'), render: (m) => <>{m.tokens}</> },
+                  { key: 'c4', title: t('calls'), render: (m) => <>{m.calls}</> },
+                ]}
+                data={byModel}
+                rowKey={(m) => String(m.model)}
+                rowProps={(m) => ({ 'data-testid': `org-model-row-${m.model}` })}
+                rowClassName="hover:bg-muted/30"
+              />
             )}
 
             {/* agent_billings:平台级账单无组织归属列,按模型汇总仅作参考(说明文案取自服务端) */}
@@ -633,28 +592,18 @@ export default function OrgGovernancePage() {
                 </p>
               ) : null}
               {agentModels.length > 0 ? (
-                <div className="table-shell">
-                  <Table className="admin-table">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('modelName')}</TableHead>
-                        <TableHead>{t('balance')}</TableHead>
-                        <TableHead>{t('tokens')}</TableHead>
-                        <TableHead>{t('calls')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {agentModels.map((a) => (
-                        <TableRow key={a.modelId} data-testid={`org-agent-row-${a.modelId}`}>
-                          <TableCell className="max-w-[220px] truncate text-label">
-                            {a.modelId}
-                          </TableCell>
-                          <UsageCells cost={a.balance} tokens={a.tokens} calls={a.calls} />
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable<(typeof agentModels)[number]>
+                  columns={[
+                    { key: 'c1', title: t('modelName'), render: (a) => <>{a.modelId}</> },
+                    { key: 'c2', title: t('balance'), render: (a) => <>{a.balance}</> },
+                    { key: 'c3', title: t('tokens'), render: (a) => <>{a.tokens}</> },
+                    { key: 'c4', title: t('calls'), render: (a) => <>{a.calls}</> },
+                  ]}
+                  data={agentModels}
+                  rowKey={(a) => String(a.modelId)}
+                  rowProps={(a) => ({ 'data-testid': `org-agent-row-${a.modelId}` })}
+                  rowClassName="hover:bg-muted/30"
+                />
               ) : null}
             </div>
 
@@ -664,26 +613,19 @@ export default function OrgGovernancePage() {
               {byDay.length === 0 ? (
                 <p className="py-2 text-label text-muted-foreground">{t('emptyModels')}</p>
               ) : (
-                <div className="mt-2 table-shell">
-                  <Table className="admin-table">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('date')}</TableHead>
-                        <TableHead>{t('cost')}</TableHead>
-                        <TableHead>{t('tokens')}</TableHead>
-                        <TableHead>{t('calls')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {byDay.map((d) => (
-                        <TableRow key={d.date} data-testid={`org-day-row-${d.date}`}>
-                          <TableCell className="text-label">{d.date}</TableCell>
-                          <UsageCells cost={d.cost} tokens={d.tokens} calls={d.calls} />
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                <DataTable<(typeof byDay)[number]>
+                  className="mt-2"
+                  columns={[
+                    { key: 'c1', title: t('date'), render: (d) => <>{d.date}</> },
+                    { key: 'c2', title: t('cost'), render: (d) => <>{d.cost}</> },
+                    { key: 'c3', title: t('tokens'), render: (d) => <>{d.tokens}</> },
+                    { key: 'c4', title: t('calls'), render: (d) => <>{d.calls}</> },
+                  ]}
+                  data={byDay}
+                  rowKey={(d) => String(d.date)}
+                  rowProps={(d) => ({ 'data-testid': `org-day-row-${d.date}` })}
+                  rowClassName="hover:bg-muted/30"
+                />
               )}
             </details>
           </div>
@@ -743,33 +685,28 @@ export default function OrgGovernancePage() {
                 {t('emptyTrail')}
               </p>
             ) : (
-              <div className="table-shell">
-                <Table className="admin-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('policyKey')}</TableHead>
-                      <TableHead>{t('version')}</TableHead>
-                      <TableHead>{t('status')}</TableHead>
-                      <TableHead>{t('updatedAt')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {trail.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        data-testid={`trail-row-${row.policyKey}-${row.version}`}
-                      >
-                        <TableCell className="text-label">{row.policyKey}</TableCell>
-                        <TableCell className="text-label">{row.version}</TableCell>
-                        <TableCell className="text-label">
-                          {row.enabled ? t('enabled') : t('disabled')}
-                        </TableCell>
-                        <TableCell className="text-label">{formatTs(row.updatedAt)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+              <DataTable<(typeof trail)[number]>
+                columns={[
+                  { key: 'c1', title: t('policyKey'), render: (row) => <>{row.policyKey}</> },
+                  { key: 'c2', title: t('version'), render: (row) => <>{row.version}</> },
+                  {
+                    key: 'c3',
+                    title: t('status'),
+                    render: (row) => <>{row.enabled ? t('enabled') : t('disabled')}</>,
+                  },
+                  {
+                    key: 'c4',
+                    title: t('updatedAt'),
+                    render: (row) => <>{formatTs(row.updatedAt)}</>,
+                  },
+                ]}
+                data={trail}
+                rowKey={(row) => String(row.id ?? `${row.policyKey}-${row.version}`)}
+                rowProps={(row) => ({
+                  'data-testid': `trail-row-${row.policyKey}-${row.version}`,
+                })}
+                rowClassName="hover:bg-muted/30"
+              />
             )}
           </div>
         </CardContent>

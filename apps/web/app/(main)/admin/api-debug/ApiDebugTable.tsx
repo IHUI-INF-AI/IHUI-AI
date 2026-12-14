@@ -22,7 +22,10 @@ export function ApiDebugTable({ list }: Props) {
       title: t('apiDebug.colMethod'),
       render: (h) => (
         <span
-          className={cn('inline-flex rounded px-2 py-0.5 text-label font-medium', METHOD_COLOR[h.method])}
+          className={cn(
+            'inline-flex rounded px-2 py-0.5 text-label font-medium',
+            METHOD_COLOR[h.method],
+          )}
         >
           {h.method}
         </span>

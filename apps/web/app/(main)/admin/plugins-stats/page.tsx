@@ -7,7 +7,8 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Download, MousePointerClick, Pin, RefreshCw, TrendingUp } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle, Button, Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, TapTarget } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { fetchApi } from '@/lib/api'
 import type { PluginStatsRow, PluginStatsSummary, PluginTrendRow } from '@ihui/types'
 import { MARKET_PLUGINS, PROJECT_PLUGINS } from '@ihui/shared/plugins-data'
@@ -169,6 +170,50 @@ export default function PluginStatsPage() {
     void trendQ.refetch()
   }
 
+  const columns: Column<(typeof topRows)[number]>[] = [
+    {
+      key: 'c1',
+      title: '#',
+      align: 'center',
+      render: (_row, idx) => <>{idx + 1}</>,
+    },
+    {
+      key: 'c2',
+      title: '插件',
+      render: (row) => <>{getPluginName(row.pluginId)}</>,
+    },
+    {
+      key: 'c3',
+      title: '安装',
+      align: 'right',
+      render: (row) => <>{row.installs}</>,
+    },
+    {
+      key: 'c4',
+      title: '点击',
+      align: 'right',
+      render: (row) => <>{row.clicks}</>,
+    },
+    {
+      key: 'c5',
+      title: '收藏',
+      align: 'right',
+      render: (row) => <>{row.pins}</>,
+    },
+    {
+      key: 'c6',
+      title: '卸载',
+      align: 'right',
+      render: (row) => <>{row.uninstalls}</>,
+    },
+    {
+      key: 'c7',
+      title: '热度',
+      align: 'right',
+      render: (row) => <>{formatNumber(row.heat)}</>,
+    },
+  ]
+
   return (
     <AdminPageContainer>
       {/* 页头 */}
@@ -248,48 +293,13 @@ export default function PluginStatsPage() {
             </span>
           </CardHeader>
           <CardContent className="p-0">
-            <Table className="admin-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12 text-center">#</TableHead>
-                  <TableHead>插件</TableHead>
-                  <TableHead className="text-right">安装</TableHead>
-                  <TableHead className="text-right">点击</TableHead>
-                  <TableHead className="text-right">收藏</TableHead>
-                  <TableHead className="text-right">卸载</TableHead>
-                  <TableHead className="text-right">热度</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {topRows.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="py-8 text-center text-label text-muted-foreground"
-                    >
-                      暂无数据(可能 plugin_events 表未创建,请运行 drizzle-kit push)
-                    </TableCell>
-                  </TableRow>
-                )}
-                {topRows.map((row, idx) => (
-                  <TableRow key={row.pluginId}>
-                    <TableCell className="text-center text-label text-muted-foreground tabular-nums">
-                      {idx + 1}
-                    </TableCell>
-                    <TableCell className="font-medium">{getPluginName(row.pluginId)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.installs}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.clicks}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.pins}</TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground">
-                      {row.uninstalls}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums text-primary">
-                      {formatNumber(row.heat)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable<(typeof topRows)[number]>
+              columns={columns}
+              data={topRows}
+              rowKey={(row, idx) => String(row.pluginId ?? idx)}
+              emptyState={<>暂无数据(可能 plugin_events 表未创建,请运行 drizzle-kit push)</>}
+              rowClassName="hover:bg-muted/30"
+            />
           </CardContent>
         </Card>
 

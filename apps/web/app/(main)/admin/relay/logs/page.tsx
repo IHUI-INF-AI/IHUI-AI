@@ -128,9 +128,23 @@ export default function AdminRelayLogsPage() {
   const totalCostCents = statsRows.reduce((s, r) => s + r.totalCostCents, 0)
 
   const statsColumns: Column<StatsRow>[] = [
-    { key: 'groupKey', title: '分组', render: (r) => <span className="font-medium">{r.groupKey}</span> },
-    { key: 'callCount', title: '调用', align: 'right', render: (r) => <span className="tabular-nums">{numFmt.format(r.callCount)}</span> },
-    { key: 'totalTokens', title: 'Tokens', align: 'right', render: (r) => <span className="tabular-nums">{numFmt.format(r.totalTokens)}</span> },
+    {
+      key: 'groupKey',
+      title: '分组',
+      render: (r) => <span className="font-medium">{r.groupKey}</span>,
+    },
+    {
+      key: 'callCount',
+      title: '调用',
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{numFmt.format(r.callCount)}</span>,
+    },
+    {
+      key: 'totalTokens',
+      title: 'Tokens',
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{numFmt.format(r.totalTokens)}</span>,
+    },
     {
       key: 'successCount',
       title: '成功',
@@ -151,8 +165,18 @@ export default function AdminRelayLogsPage() {
         </span>
       ),
     },
-    { key: 'avgLatencyMs', title: '均延迟(ms)', align: 'right', render: (r) => <span className="tabular-nums">{numFmt.format(r.avgLatencyMs)}</span> },
-    { key: 'totalCostCents', title: '成本(¥)', align: 'right', render: (r) => <span className="tabular-nums">{(r.totalCostCents / 100).toFixed(4)}</span> },
+    {
+      key: 'avgLatencyMs',
+      title: '均延迟(ms)',
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{numFmt.format(r.avgLatencyMs)}</span>,
+    },
+    {
+      key: 'totalCostCents',
+      title: '成本(¥)',
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{(r.totalCostCents / 100).toFixed(4)}</span>,
+    },
   ]
 
   const columns: Column<LogRow>[] = [
@@ -160,7 +184,9 @@ export default function AdminRelayLogsPage() {
       key: 'createdAt',
       title: '时间',
       render: (l) => (
-        <span className="text-label text-muted-foreground">{fmt.format(new Date(l.createdAt))}</span>
+        <span className="text-label text-muted-foreground">
+          {fmt.format(new Date(l.createdAt))}
+        </span>
       ),
     },
     {
@@ -187,7 +213,12 @@ export default function AdminRelayLogsPage() {
         </div>
       ),
     },
-    { key: 'latencyMs', title: '延迟(ms)', align: 'right', render: (l) => <span className="text-label tabular-nums">{l.latencyMs}</span> },
+    {
+      key: 'latencyMs',
+      title: '延迟(ms)',
+      align: 'right',
+      render: (l) => <span className="text-label tabular-nums">{l.latencyMs}</span>,
+    },
     {
       key: 'status',
       title: '状态',

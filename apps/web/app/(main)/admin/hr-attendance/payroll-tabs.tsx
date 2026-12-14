@@ -1124,7 +1124,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         rowClassName="even:bg-muted/30"
         loading={itemsQuery.isLoading}
         emptyState={t('noPayrollHint')}
-        expandedKeys={expandedId ? [expandedId] : []}
+        expandedKeys={new Set(expandedId ? [expandedId] : [])}
         renderExpanded={(r) =>
           r.breakdown ? <BreakdownDetail breakdown={r.breakdown} t={t} /> : null
         }

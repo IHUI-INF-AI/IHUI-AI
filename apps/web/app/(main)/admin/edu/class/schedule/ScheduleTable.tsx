@@ -20,8 +20,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 6
-
 export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.eduClassSchedule')
   const noEndpoint = isNotFound(error)
@@ -93,10 +91,17 @@ export function ScheduleTable({ rows, isLoading, error, onEdit, onDelete, delete
       rowKey={(s, index) => String(s.id ?? index)}
       loading={isLoading}
       emptyState={
-        <>
-          <CalendarDays className="empty-state-icon" />
-          {t('empty')}
-        </>
+        noEndpoint ? (
+          <>
+            <CalendarDays className="empty-state-icon" />
+            {t('endpointNotConfigured')}
+          </>
+        ) : (
+          <>
+            <CalendarDays className="empty-state-icon" />
+            {t('empty')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />

@@ -29,7 +29,11 @@ export function RecConfigTable({ list, isLoading, togglePending, onEdit, onToggl
       title: t('rec.colPosition'),
       render: (s) => <code className="font-mono text-label">{s.position}</code>,
     },
-    { key: 'name', title: t('rec.colName'), render: (s) => <span className="font-medium">{s.name}</span> },
+    {
+      key: 'name',
+      title: t('rec.colName'),
+      render: (s) => <span className="font-medium">{s.name}</span>,
+    },
     {
       key: 'contentType',
       title: t('rec.colContentType'),

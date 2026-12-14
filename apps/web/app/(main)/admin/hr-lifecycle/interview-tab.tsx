@@ -13,8 +13,8 @@ import { Plus, RefreshCw, Star } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 面试方式 → 文案键(const 字面量映射;守门 213/235 禁止渲染侧内联拼接 t(`mode_${x}`)) */
 const MODE_KEY = {
@@ -166,6 +166,79 @@ export function InterviewTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const interviewColumns: Column<HrInterview>[] = [
+    {
+      key: 'candidate',
+      title: t('candidateName'),
+      render: (r) =>
+        candidates.find((c) => c.id === r.candidateId)?.name ?? r.candidateId.slice(0, 8),
+    },
+    {
+      key: 'round',
+      title: t('interviewRound'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{r.round ?? 1}</span>,
+    },
+    { key: 'scheduledAt', title: t('scheduledAt'), render: (r) => fmtTime(r.scheduledAt) },
+    { key: 'mode', title: t('interviewMode'), render: (r) => (r.mode ? t(modeKey(r.mode)) : '-') },
+    { key: 'interviewer', title: t('interviewer'), render: (r) => r.interviewerName ?? '-' },
+    { key: 'status', title: t('status'), render: (r) => <Badge status={r.result ?? 'pending'} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (r) => (
+        <>
+          {!r.result || r.result === 'pending' ? (
+            <>
+              <input
+                className={`${field} w-14`}
+                placeholder={t('score')}
+                value={scoreInput[r.id] ?? ''}
+                onChange={(e) => setScoreInput((prev) => ({ ...prev, [r.id]: e.target.value }))}
+              />
+              <button
+                className={btnGhost}
+                onClick={() => feedback.mutate({ id: r.id, result: 'pass' })}
+              >
+                <Star className="h-3 w-3" />
+                {t('pass')}
+              </button>
+              <button
+                className={btnGhost}
+                onClick={() => feedback.mutate({ id: r.id, result: 'fail' })}
+              >
+                {t('fail')}
+              </button>
+            </>
+          ) : (
+            <span className="text-size-caption text-muted-foreground">{r.score ?? '-'}</span>
+          )}
+        </>
+      ),
+    },
+  ]
+
+  const reviewColumns: Column<HrProbationReview>[] = [
+    {
+      key: 'employee',
+      title: t('employeeName'),
+      render: (r) =>
+        empNameOf(r.employeeId) ??
+        dueRows.find((d) => d.employeeId === r.employeeId)?.employeeName ??
+        r.employeeId.slice(0, 8),
+    },
+    { key: 'result', title: t('result'), render: (r) => <Badge status={r.result} /> },
+    {
+      key: 'score',
+      title: t('score'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{r.score ?? '-'}</span>,
+    },
+    { key: 'managerComment', title: t('managerComment'), render: (r) => r.managerComment ?? '-' },
+    { key: 'decidedAt', title: t('decidedAt'), render: (r) => fmtTime(r.decidedAt) },
+    { key: 'extendedUntil', title: t('extendedUntil'), render: (r) => r.extendedUntil ?? '-' },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -187,73 +260,15 @@ export function InterviewTab() {
           </div>
         }
       >
-        {interviews.length === 0 ? (
-          <Empty text={t('noInterviews')} />
-        ) : (
-          <div className="max-h-72 overflow-auto">
-            <AdminTable className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>{t('candidateName')}</th>
-                  <th className={th}>{t('interviewRound')}</th>
-                  <th className={th}>{t('scheduledAt')}</th>
-                  <th className={th}>{t('interviewMode')}</th>
-                  <th className={th}>{t('interviewer')}</th>
-                  <th className={th}>{t('status')}</th>
-                  <th className={th}>{t('actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {interviews.map((r) => {
-                  const cand = candidates.find((c) => c.id === r.candidateId)
-                  return (
-                    <tr key={r.id} className="even:bg-muted/30">
-                      <td className={td}>{cand?.name ?? r.candidateId.slice(0, 8)}</td>
-                      <td className={`${td} tabular-nums`}>{r.round ?? 1}</td>
-                      <td className={td}>{fmtTime(r.scheduledAt)}</td>
-                      <td className={td}>{r.mode ? t(modeKey(r.mode)) : '-'}</td>
-                      <td className={td}>{r.interviewerName ?? '-'}</td>
-                      <td className={td}>
-                        <Badge status={r.result ?? 'pending'} />
-                      </td>
-                      <td className={`${td} space-x-1`}>
-                        {!r.result || r.result === 'pending' ? (
-                          <>
-                            <input
-                              className={`${field} w-14`}
-                              placeholder={t('score')}
-                              value={scoreInput[r.id] ?? ''}
-                              onChange={(e) =>
-                                setScoreInput((prev) => ({ ...prev, [r.id]: e.target.value }))
-                              }
-                            />
-                            <button
-                              className={btnGhost}
-                              onClick={() => feedback.mutate({ id: r.id, result: 'pass' })}
-                            >
-                              <Star className="h-3 w-3" />
-                              {t('pass')}
-                            </button>
-                            <button
-                              className={btnGhost}
-                              onClick={() => feedback.mutate({ id: r.id, result: 'fail' })}
-                            >
-                              {t('fail')}
-                            </button>
-                          </>
-                        ) : (
-                          <span className="text-size-caption text-muted-foreground">
-                            {r.score ?? '-'}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </AdminTable>
-          </div>
-        )}
+        <DataTable<HrInterview>
+          columns={interviewColumns}
+          data={interviews}
+          rowKey={(r) => r.id}
+          loading={interviewsQ.isLoading}
+          emptyState={<Empty text={t('noInterviews')} />}
+          rowClassName="even:bg-muted/30"
+          maxHeight={288}
+        />
         <div className="mt-2 flex flex-wrap items-center gap-1">
           <select
             className={field}
@@ -301,43 +316,15 @@ export function InterviewTab() {
       </Card>
 
       <Card title={t('probationReviewsTitle')}>
-        {reviews.length === 0 ? (
-          <Empty text={t('noReviews')} />
-        ) : (
-          <div className="max-h-64 overflow-auto">
-            <AdminTable className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>{t('employeeName')}</th>
-                  <th className={th}>{t('result')}</th>
-                  <th className={th}>{t('score')}</th>
-                  <th className={th}>{t('managerComment')}</th>
-                  <th className={th}>{t('decidedAt')}</th>
-                  <th className={th}>{t('extendedUntil')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reviews.map((r) => {
-                  const due = dueRows.find((d) => d.employeeId === r.employeeId)
-                  return (
-                    <tr key={r.id} className="even:bg-muted/30">
-                      <td className={td}>
-                        {empNameOf(r.employeeId) ?? due?.employeeName ?? r.employeeId.slice(0, 8)}
-                      </td>
-                      <td className={td}>
-                        <Badge status={r.result} />
-                      </td>
-                      <td className={`${td} tabular-nums`}>{r.score ?? '-'}</td>
-                      <td className={td}>{r.managerComment ?? '-'}</td>
-                      <td className={td}>{fmtTime(r.decidedAt)}</td>
-                      <td className={td}>{r.extendedUntil ?? '-'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </AdminTable>
-          </div>
-        )}
+        <DataTable<HrProbationReview>
+          columns={reviewColumns}
+          data={reviews}
+          rowKey={(r) => r.id}
+          loading={reviewsQ.isLoading}
+          emptyState={<Empty text={t('noReviews')} />}
+          rowClassName="even:bg-muted/30"
+          maxHeight={256}
+        />
         <div className="mt-2 flex flex-wrap items-center gap-1">
           <select
             className={field}

@@ -95,7 +95,6 @@ export default function TaskDeveloperPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / 10))
 
-
   function openCreate() {
     setEditId(null)
     setForm(EMPTY_FORM)

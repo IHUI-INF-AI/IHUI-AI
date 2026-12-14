@@ -8,16 +8,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDialog } from '@/components/feedback'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Loader2, Edit, Trash2, Radio } from 'lucide-react'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Radio } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { type Channel, api } from './types'
@@ -52,116 +45,116 @@ export function ChannelsTable({
     })
   }
 
+  const columns: Column<(typeof channels)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colTitle'),
+      render: (ch) => (
+        <>
+          <div className="font-medium">{ch.title}</div>
+          {ch.intro ? (
+            <div className="max-w-xs break-words text-label text-muted-foreground">{ch.intro}</div>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colCategory'),
+      render: (ch) => <>{ch.categoryName ?? <span className="text-muted-foreground">—</span>}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colLecturer'),
+      render: (ch) => <>{ch.lecturerName ?? <span className="text-muted-foreground">—</span>}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colStatus'),
+      render: (ch) => {
+        const published = ch.isPublished
+        const live = ch.isLive
+        return (
+          <>
+            <div className="flex flex-col gap-1">
+              {live ? (
+                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 text-label font-medium text-rose-600 dark:text-rose-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                  {t('liveNow')}
+                </span>
+              ) : null}
+              <span
+                className={cn(
+                  'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                  published
+                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                    : 'bg-muted text-muted-foreground',
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    published ? 'bg-emerald-500' : 'bg-muted-foreground',
+                  )}
+                />
+                {published ? t('published') : t('unpublished')}
+              </span>
+            </div>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c5',
+      title: t('colSort'),
+      render: (ch) => <>{ch.sort}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colActions'),
+      align: 'right',
+      render: (ch) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Tooltip content={t('edit')}>
+              <Button variant="ghost" size="sm" onClick={() => onEdit(ch)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={t('delete')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDelete(ch)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deleteMut.isPending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCategory')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colLecturer')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSort')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={6} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={6} className="px-4 py-10 text-center text-destructive">
-                {(error as Error).message}
-              </TableCell>
-            </TableRow>
-          ) : channels.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={6} className="empty-state">
-                <Radio className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            channels.map((ch) => {
-              const published = ch.isPublished
-              const live = ch.isLive
-              return (
-                <TableRow key={ch.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5">
-                    <div className="font-medium">{ch.title}</div>
-                    {ch.intro ? (
-                      <div className="max-w-xs break-words text-label text-muted-foreground">
-                        {ch.intro}
-                      </div>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    {ch.categoryName ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    {ch.lecturerName ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <div className="flex flex-col gap-1">
-                      {live ? (
-                        <span className="inline-flex w-fit items-center gap-1 rounded-md bg-rose-500/10 px-2 py-0.5 text-label font-medium text-rose-600 dark:text-rose-500">
-                          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                          {t('liveNow')}
-                        </span>
-                      ) : null}
-                      <span
-                        className={cn(
-                          'inline-flex w-fit items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          published
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                            : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'h-1.5 w-1.5 rounded-full',
-                            published ? 'bg-emerald-500' : 'bg-muted-foreground',
-                          )}
-                        />
-                        {published ? t('published') : t('unpublished')}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">{ch.sort}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(ch)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(ch)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deleteMut.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof channels)[number]>
+      columns={columns}
+      data={channels}
+      rowKey={(ch, index) => String(ch.id ?? index)}
+      loading={isLoading}
+      errorState={error ? <>{(error as Error).message}</> : undefined}
+      emptyState={
+        <>
+          <Radio className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

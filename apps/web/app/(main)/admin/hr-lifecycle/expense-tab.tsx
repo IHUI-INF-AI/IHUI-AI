@@ -16,8 +16,8 @@ import { toast } from 'sonner'
 import { RefreshCw, Check, X, Banknote, Link2, CircleSlash, ClipboardList } from 'lucide-react'
 
 import { api } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const EXP = '/api/hr-expense'
 
@@ -89,6 +89,114 @@ export function ExpenseTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const chainOf = (r: Row) => {
+    const chain = (r.approverChain ?? []) as string[]
+    return chain
+  }
+  const currentApprover = (r: Row) => {
+    const chain = chainOf(r)
+    const cur = String(chain[Number(r.currentStep ?? 0)] ?? '-')
+    return r.status === 'submitted' ? cur.slice(0, 8) : '-'
+  }
+  const vouchersOf = (r: Row) => (r.vouchers ?? []) as Array<{ name?: string }>
+
+  const columns: Column<Row>[] = [
+    { key: 'employeeId', title: t('expEmployee'), render: (r) => String(r.employeeId).slice(0, 8) },
+    {
+      key: 'title',
+      title: t('titleText'),
+      render: (r) => (
+        <button
+          className={btnGhost}
+          onClick={() => setExpanded(expanded === String(r.id) ? null : String(r.id))}
+        >
+          <ClipboardList className="h-3 w-3" />
+          {String(r.title)}
+        </button>
+      ),
+    },
+    { key: 'category', title: t('expCategory'), render: (r) => String(r.category) },
+    {
+      key: 'amount',
+      title: t('expAmount'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{String(r.amount)}</span>,
+    },
+    { key: 'reviewer', title: t('expReviewer'), render: (r) => currentApprover(r) },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (r) => (
+        <>
+          <Badge status={String(r.status)} />
+          {r.voucherNo ? (
+            <span className="ml-1 text-size-badge text-muted-foreground">
+              {String(r.voucherNo)}
+            </span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (r) => (
+        <div className="flex flex-wrap gap-0.5">
+          {r.status === 'submitted' ? (
+            <>
+              <button
+                className={btnGhost}
+                disabled={decide.isPending}
+                onClick={() => decide.mutate({ id: String(r.id), action: 'approve' })}
+              >
+                <Check className="h-3 w-3" />
+                {t('expApprove')}
+              </button>
+              <button
+                className={btnGhost}
+                disabled={decide.isPending}
+                onClick={() => decide.mutate({ id: String(r.id), action: 'reject' })}
+              >
+                <X className="h-3 w-3" />
+                {t('expReject')}
+              </button>
+            </>
+          ) : null}
+          {r.status === 'approved' ? (
+            <>
+              <button
+                className={btnGhost}
+                disabled={pay.isPending}
+                onClick={() => pay.mutate({ id: String(r.id), method: 'bank' })}
+              >
+                <Banknote className="h-3 w-3" />
+                {t('expPay')}
+              </button>
+              <button
+                className={btnGhost}
+                disabled={voidOne.isPending}
+                onClick={() => voidOne.mutate(String(r.id))}
+              >
+                <CircleSlash className="h-3 w-3" />
+                {t('expVoid')}
+              </button>
+            </>
+          ) : null}
+          {r.status === 'paid' && r.ledgerId && !r.voucherId ? (
+            <button
+              className={btnGhost}
+              disabled={link.isPending}
+              onClick={() => link.mutate(String(r.id))}
+            >
+              <Link2 className="h-3 w-3" />
+              {t('expLinkVoucher')}
+            </button>
+          ) : null}
+        </div>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -118,126 +226,25 @@ export function ExpenseTab() {
             onChange={(e) => setComment(e.target.value)}
           />
         </div>
-        {rows.length === 0 ? (
-          <Empty text={t('noData')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('expEmployee')}</th>
-                <th className={th}>{t('titleText')}</th>
-                <th className={th}>{t('expCategory')}</th>
-                <th className={th}>{t('expAmount')}</th>
-                <th className={th}>{t('expReviewer')}</th>
-                <th className={th}>{t('colStatus')}</th>
-                <th className={th}>{t('colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const chain = (r.approverChain ?? []) as string[]
-                const cur = String(chain[Number(r.currentStep ?? 0)] ?? '-')
-                const vouchers = (r.vouchers ?? []) as Array<{ name?: string }>
-                const opened = expanded === String(r.id)
-                return (
-                  <React.Fragment key={String(r.id)}>
-                    <tr className="even:bg-muted/30">
-                      <td className={td}>{String(r.employeeId).slice(0, 8)}</td>
-                      <td className={td}>
-                        <button
-                          className={btnGhost}
-                          onClick={() => setExpanded(opened ? null : String(r.id))}
-                        >
-                          <ClipboardList className="h-3 w-3" />
-                          {String(r.title)}
-                        </button>
-                      </td>
-                      <td className={td}>{String(r.category)}</td>
-                      <td className={`${td} tabular-nums`}>{String(r.amount)}</td>
-                      <td className={td}>{r.status === 'submitted' ? cur.slice(0, 8) : '-'}</td>
-                      <td className={td}>
-                        <Badge status={String(r.status)} />
-                        {r.voucherNo ? (
-                          <span className="ml-1 text-size-badge text-muted-foreground">
-                            {String(r.voucherNo)}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className={td}>
-                        <div className="flex flex-wrap gap-0.5">
-                          {r.status === 'submitted' ? (
-                            <>
-                              <button
-                                className={btnGhost}
-                                disabled={decide.isPending}
-                                onClick={() =>
-                                  decide.mutate({ id: String(r.id), action: 'approve' })
-                                }
-                              >
-                                <Check className="h-3 w-3" />
-                                {t('expApprove')}
-                              </button>
-                              <button
-                                className={btnGhost}
-                                disabled={decide.isPending}
-                                onClick={() =>
-                                  decide.mutate({ id: String(r.id), action: 'reject' })
-                                }
-                              >
-                                <X className="h-3 w-3" />
-                                {t('expReject')}
-                              </button>
-                            </>
-                          ) : null}
-                          {r.status === 'approved' ? (
-                            <>
-                              <button
-                                className={btnGhost}
-                                disabled={pay.isPending}
-                                onClick={() => pay.mutate({ id: String(r.id), method: 'bank' })}
-                              >
-                                <Banknote className="h-3 w-3" />
-                                {t('expPay')}
-                              </button>
-                              <button
-                                className={btnGhost}
-                                disabled={voidOne.isPending}
-                                onClick={() => voidOne.mutate(String(r.id))}
-                              >
-                                <CircleSlash className="h-3 w-3" />
-                                {t('expVoid')}
-                              </button>
-                            </>
-                          ) : null}
-                          {r.status === 'paid' && r.ledgerId && !r.voucherId ? (
-                            <button
-                              className={btnGhost}
-                              disabled={link.isPending}
-                              onClick={() => link.mutate(String(r.id))}
-                            >
-                              <Link2 className="h-3 w-3" />
-                              {t('expLinkVoucher')}
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                    {opened ? (
-                      <tr>
-                        <td colSpan={7} className={`${td} bg-muted/40`}>
-                          <p className="text-size-caption">{`${t('uploadHint')}: ${vouchers.map((v) => v.name ?? '').join(', ') || '-'}`}</p>
-                          <p className="text-size-caption text-muted-foreground">
-                            {String(r.note ?? '')}
-                          </p>
-                        </td>
-                      </tr>
-                    ) : null}
-                  </React.Fragment>
-                )
-              })}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<Row>
+          columns={columns}
+          data={rows}
+          rowKey={(r) => String(r.id)}
+          loading={listQ.isLoading}
+          emptyState={<Empty text={t('noData')} />}
+          rowClassName="even:bg-muted/30"
+          expandedKeys={expanded ? new Set([expanded]) : undefined}
+          renderExpanded={(r) => (
+            <>
+              <p className="text-size-caption">{`${t('uploadHint')}: ${
+                vouchersOf(r)
+                  .map((v) => v.name ?? '')
+                  .join(', ') || '-'
+              }`}</p>
+              <p className="text-size-caption text-muted-foreground">{String(r.note ?? '')}</p>
+            </>
+          )}
+        />
       </Card>
     </div>
   )

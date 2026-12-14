@@ -77,7 +77,11 @@ export default function AdminSensitiveWordPage() {
     },
   ]
   const columns: Column<SensitiveWord>[] = [
-    { key: 'word', title: t('colWord'), render: (w) => <span className="font-medium">{w.word}</span> },
+    {
+      key: 'word',
+      title: t('colWord'),
+      render: (w) => <span className="font-medium">{w.word}</span>,
+    },
     {
       key: 'category',
       title: t('colCategory'),
@@ -88,7 +92,9 @@ export default function AdminSensitiveWordPage() {
     {
       key: 'level',
       title: t('colLevel'),
-      render: (w) => <span className="text-muted-foreground">{t(LEVEL_KEY[w.level] ?? 'level1')}</span>,
+      render: (w) => (
+        <span className="text-muted-foreground">{t(LEVEL_KEY[w.level] ?? 'level1')}</span>
+      ),
     },
     {
       key: 'replacement',
@@ -110,12 +116,7 @@ export default function AdminSensitiveWordPage() {
       align: 'right',
       render: (w) => (
         <div className="flex items-center justify-end gap-1">
-          <Button
-            aria-label="编辑"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => crud.openEdit(w)}
-          >
+          <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(w)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <Button

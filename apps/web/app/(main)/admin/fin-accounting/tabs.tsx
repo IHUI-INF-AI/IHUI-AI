@@ -20,7 +20,7 @@ import {
   type FinVoucher,
   type FinFilingTask,
 } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export const field =
   'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
@@ -119,6 +119,41 @@ export function ClientsTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const clientColumns: Column<FinClient>[] = [
+    { key: 'name', title: t('name'), render: (c) => c.name },
+    { key: 'taxNo', title: t('taxNo'), render: (c) => c.taxNo ?? '-' },
+    {
+      key: 'taxpayerType',
+      title: t('taxpayerType'),
+      render: (c) => (c.taxpayerType === 'general' ? t('general') : t('small')),
+    },
+    { key: 'status', title: t('status'), render: (c) => <StatusBadge status={c.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (c) => (
+        <button
+          className="text-size-caption text-brand-accent-deep underline disabled:opacity-50"
+          disabled={createLedgerMut.isPending}
+          onClick={() => createLedgerMut.mutate(c.id)}
+        >
+          {t('createLedger')}
+        </button>
+      ),
+    },
+  ]
+
+  const ledgerColumns: Column<FinLedger>[] = [
+    { key: 'name', title: t('ledgerName'), render: (l) => l.name },
+    { key: 'currentPeriod', title: t('currentPeriod'), render: (l) => l.currentPeriod },
+    {
+      key: 'reviewRequired',
+      title: t('reviewRequired'),
+      render: (l) => (l.reviewRequired ? t('yes') : t('no')),
+    },
+    { key: 'status', title: t('status'), render: (l) => <StatusBadge status={l.status} /> },
+  ]
+
   return (
     <div className="space-y-3">
       <Card title={t('clientsTitle')}>
@@ -152,71 +187,25 @@ export function ClientsTab() {
             {t('create')}
           </Button>
         </div>
-        {clients.length === 0 ? (
-          <Empty text={t('noClients')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('name')}</th>
-                <th className={th}>{t('taxNo')}</th>
-                <th className={th}>{t('taxpayerType')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {clients.map((c) => (
-                <tr key={c.id} className="even:bg-muted/30">
-                  <td className={td}>{c.name}</td>
-                  <td className={td}>{c.taxNo ?? '-'}</td>
-                  <td className={td}>{c.taxpayerType === 'general' ? t('general') : t('small')}</td>
-                  <td className={td}>
-                    <StatusBadge status={c.status} />
-                  </td>
-                  <td className={td}>
-                    <button
-                      className="text-size-caption text-brand-accent-deep underline disabled:opacity-50"
-                      disabled={createLedgerMut.isPending}
-                      onClick={() => createLedgerMut.mutate(c.id)}
-                    >
-                      {t('createLedger')}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<FinClient>
+          columns={clientColumns}
+          data={clients}
+          rowKey={(c) => c.id}
+          loading={clientsQ.isLoading}
+          emptyState={<Empty text={t('noClients')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       <Card title={t('ledgersTitle')}>
-        {ledgers.length === 0 ? (
-          <Empty text={t('noLedgers')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('ledgerName')}</th>
-                <th className={th}>{t('currentPeriod')}</th>
-                <th className={th}>{t('reviewRequired')}</th>
-                <th className={th}>{t('status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ledgers.map((l) => (
-                <tr key={l.id} className="even:bg-muted/30">
-                  <td className={td}>{l.name}</td>
-                  <td className={td}>{l.currentPeriod}</td>
-                  <td className={td}>{l.reviewRequired ? t('yes') : t('no')}</td>
-                  <td className={td}>
-                    <StatusBadge status={l.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<FinLedger>
+          columns={ledgerColumns}
+          data={ledgers}
+          rowKey={(l) => l.id}
+          loading={ledgersQ.isLoading}
+          emptyState={<Empty text={t('noLedgers')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
     </div>
   )
@@ -263,6 +252,59 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
     },
     onError: (e: Error) => toast.error(e.message),
   })
+
+  const voucherColumns: Column<FinVoucher>[] = [
+    {
+      key: 'voucherNo',
+      title: t('voucherNo'),
+      render: (v) => <span className="font-mono">{v.voucherNo}</span>,
+    },
+    { key: 'voucherDate', title: t('vDate'), render: (v) => v.voucherDate },
+    { key: 'summary', title: t('vSummary'), render: (v) => v.summary ?? '-' },
+    {
+      key: 'totalDebit',
+      title: t('debit'),
+      align: 'right',
+      render: (v) => <span className="tabular-nums">{v.totalDebit}</span>,
+    },
+    {
+      key: 'totalCredit',
+      title: t('credit'),
+      align: 'right',
+      render: (v) => <span className="tabular-nums">{v.totalCredit}</span>,
+    },
+    { key: 'status', title: t('status'), render: (v) => <StatusBadge status={v.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (v) => (
+        <div className="flex items-center gap-2">
+          {v.status === 'draft' && (
+            <>
+              <button
+                className="text-size-caption underline"
+                onClick={() => act.mutate({ id: v.id, kind: 'submit' })}
+              >
+                {t('submitReview')}
+              </button>
+              <button
+                className="text-size-caption underline"
+                onClick={() => act.mutate({ id: v.id, kind: 'post' })}
+              >
+                {t('post')}
+              </button>
+            </>
+          )}
+          {v.status === 'posted' && (
+            <span className="inline-flex items-center gap-1 text-size-caption text-success">
+              <CheckCircle2 className="h-3 w-3" />
+              {t('posted')}
+            </span>
+          )}
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-3">
@@ -324,61 +366,14 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
           </Card>
 
           <Card title={t('vouchersTitle')}>
-            {vouchers.length === 0 ? (
-              <Empty text={t('noVouchers')} />
-            ) : (
-              <AdminTable className="w-full">
-                <thead>
-                  <tr>
-                    <th className={th}>{t('voucherNo')}</th>
-                    <th className={th}>{t('vDate')}</th>
-                    <th className={th}>{t('vSummary')}</th>
-                    <th className={th}>{t('debit')}</th>
-                    <th className={th}>{t('credit')}</th>
-                    <th className={th}>{t('status')}</th>
-                    <th className={th}>{t('actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {vouchers.map((v) => (
-                    <tr key={v.id} className="even:bg-muted/30">
-                      <td className={`${td} font-mono`}>{v.voucherNo}</td>
-                      <td className={td}>{v.voucherDate}</td>
-                      <td className={td}>{v.summary ?? '-'}</td>
-                      <td className={td}>{v.totalDebit}</td>
-                      <td className={td}>{v.totalCredit}</td>
-                      <td className={td}>
-                        <StatusBadge status={v.status} />
-                      </td>
-                      <td className={`${td} space-x-2`}>
-                        {v.status === 'draft' && (
-                          <>
-                            <button
-                              className="text-size-caption underline"
-                              onClick={() => act.mutate({ id: v.id, kind: 'submit' })}
-                            >
-                              {t('submitReview')}
-                            </button>
-                            <button
-                              className="text-size-caption underline"
-                              onClick={() => act.mutate({ id: v.id, kind: 'post' })}
-                            >
-                              {t('post')}
-                            </button>
-                          </>
-                        )}
-                        {v.status === 'posted' && (
-                          <span className="inline-flex items-center gap-1 text-size-caption text-success">
-                            <CheckCircle2 className="h-3 w-3" />
-                            {t('posted')}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
-            )}
+            <DataTable<FinVoucher>
+              columns={voucherColumns}
+              data={vouchers}
+              rowKey={(v) => v.id}
+              loading={vouchersQ.isLoading}
+              emptyState={<Empty text={t('noVouchers')} />}
+              rowClassName="even:bg-muted/30"
+            />
           </Card>
         </>
       )}
@@ -642,6 +637,35 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
     submitted: 'accepted',
   }
 
+  const filingColumns: Column<FinFilingTask>[] = [
+    { key: 'taxType', title: t('taxType'), render: (task) => task.taxType },
+    { key: 'period', title: t('tPeriod'), render: (task) => task.period },
+    {
+      key: 'dueDate',
+      title: t('dueDate'),
+      render: (task) => <span className="tabular-nums">{task.dueDate}</span>,
+    },
+    { key: 'taxAmount', title: t('tAmount'), render: (task) => task.taxAmount ?? '-' },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (task) => <StatusBadge status={task.status} />,
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (task) =>
+        nextStatus[task.status] ? (
+          <button
+            className="text-size-caption underline"
+            onClick={() => advanceMut.mutate({ id: task.id, status: nextStatus[task.status]! })}
+          >
+            → {nextStatus[task.status]}
+          </button>
+        ) : null,
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -668,47 +692,14 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
       </div>
 
       <Card title={t('taxTitle')}>
-        {tasks.length === 0 ? (
-          <Empty text={t('noFiling')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('taxType')}</th>
-                <th className={th}>{t('tPeriod')}</th>
-                <th className={th}>{t('dueDate')}</th>
-                <th className={th}>{t('tAmount')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((task) => (
-                <tr key={task.id} className="even:bg-muted/30">
-                  <td className={td}>{task.taxType}</td>
-                  <td className={td}>{task.period}</td>
-                  <td className={td}>{task.dueDate}</td>
-                  <td className={td}>{task.taxAmount ?? '-'}</td>
-                  <td className={td}>
-                    <StatusBadge status={task.status} />
-                  </td>
-                  <td className={td}>
-                    {nextStatus[task.status] && (
-                      <button
-                        className="text-size-caption underline"
-                        onClick={() =>
-                          advanceMut.mutate({ id: task.id, status: nextStatus[task.status]! })
-                        }
-                      >
-                        → {nextStatus[task.status]}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<FinFilingTask>
+          columns={filingColumns}
+          data={tasks}
+          rowKey={(task) => task.id}
+          loading={tasksQ.isLoading}
+          emptyState={<Empty text={t('noFiling')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
     </div>
   )

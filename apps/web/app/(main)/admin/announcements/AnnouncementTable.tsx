@@ -66,7 +66,9 @@ export function AnnouncementTable({
     {
       key: 'pinned',
       title: t('colPinned'),
-      render: (a) => <span className="text-muted-foreground">{a.isPinned ? t('yes') : t('no')}</span>,
+      render: (a) => (
+        <span className="text-muted-foreground">{a.isPinned ? t('yes') : t('no')}</span>
+      ),
     },
     {
       key: 'published',

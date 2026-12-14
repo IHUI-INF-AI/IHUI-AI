@@ -38,9 +38,7 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
       render: (c) => (
         <>
           <div className="font-medium">{c.key}</div>
-          {c.description && (
-            <div className="text-label text-muted-foreground">{c.description}</div>
-          )}
+          {c.description && <div className="text-label text-muted-foreground">{c.description}</div>}
         </>
       ),
     },

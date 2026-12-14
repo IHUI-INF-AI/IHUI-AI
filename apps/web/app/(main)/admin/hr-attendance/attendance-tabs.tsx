@@ -17,7 +17,7 @@ import { api, PERM, RESOURCE } from './helpers'
 import { inputCls } from './ui'
 import { Section } from './section'
 import type { HrAttendanceRecord, HrAttendanceRuleDto, ListData } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export function RuleTab({
   t,
@@ -154,42 +154,33 @@ export function RecordsTab({
       api<ListData<HrAttendanceRecord>>(`${RESOURCE}/attendance/records?departmentId=${deptId}`),
   })
   const list = data?.list ?? []
+  const columns: Column<HrAttendanceRecord>[] = [
+    { key: 'date', title: t('colDate'), render: (r) => r.date },
+    { key: 'employeeId', title: t('colEmployeeNo'), render: (r) => r.employeeId },
+    { key: 'checkInTime', title: t('colCheckIn'), render: (r) => r.checkInTime ?? '-' },
+    { key: 'checkOutTime', title: t('colCheckOut'), render: (r) => r.checkOutTime ?? '-' },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (r) =>
+        t(`status${r.status.charAt(0).toUpperCase()}${r.status.slice(1)}` as 'statusPresent'),
+    },
+  ]
   return (
     <Section title={t('tabRecords')}>
       <DepartmentSelect label={t('colDepartment')} value={deptId} onChange={setDeptId} />
       {!deptId ? (
         <p className="text-muted-foreground">{t('noData')}</p>
-      ) : isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : list.length === 0 ? (
-        <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <AdminTable className="font-[weight:inherit] w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colDate')}</th>
-              <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-              <th className="px-2 py-1">{t('colCheckIn')}</th>
-              <th className="px-2 py-1">{t('colCheckOut')}</th>
-              <th className="px-2 py-1">{t('colStatus')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">{r.date}</td>
-                <td className="px-2 py-1">{r.employeeId}</td>
-                <td className="px-2 py-1">{r.checkInTime ?? '-'}</td>
-                <td className="px-2 py-1">{r.checkOutTime ?? '-'}</td>
-                <td className="px-2 py-1">
-                  {t(
-                    `status${r.status.charAt(0).toUpperCase()}${r.status.slice(1)}` as 'statusPresent',
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
+        <DataTable<HrAttendanceRecord>
+          className="font-[weight:inherit] text-body"
+          columns={columns}
+          data={list}
+          rowKey={(r) => r.id}
+          loading={isLoading}
+          emptyState={t('noData')}
+          rowClassName="even:bg-muted/30"
+        />
       )}
     </Section>
   )

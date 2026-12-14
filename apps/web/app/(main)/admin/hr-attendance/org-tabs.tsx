@@ -17,7 +17,7 @@ import { api, PERM, RESOURCE } from './helpers'
 import { inputCls } from './ui'
 import { Section } from './section'
 import type { HrDepartment, HrEmployee, ListData } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> }) {
   const qc = useQueryClient()
@@ -37,6 +37,10 @@ export function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> })
     onError: (e: Error) => toast.error(e.message),
   })
   const list = data?.list ?? []
+  const columns: Column<HrDepartment>[] = [
+    { key: 'name', title: t('colName'), render: (d) => d.name },
+    { key: 'id', title: t('colId'), render: (d) => d.id },
+  ]
   return (
     <Section title={t('tabDepartments')}>
       <div className="flex items-end gap-2">
@@ -55,28 +59,15 @@ export function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> })
           </Button>
         </HasPermi>
       </div>
-      {isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : list.length === 0 ? (
-        <p className="text-muted-foreground">{t('noData')}</p>
-      ) : (
-        <AdminTable className="font-[weight:inherit] w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colName')}</th>
-              <th className="px-2 py-1">{t('colId')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((d) => (
-              <tr key={d.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">{d.name}</td>
-                <td className="px-2 py-1">{d.id}</td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      )}
+      <DataTable<HrDepartment>
+        className="font-[weight:inherit] text-body"
+        columns={columns}
+        data={list}
+        rowKey={(d) => d.id}
+        loading={isLoading}
+        emptyState={t('noData')}
+        rowClassName="even:bg-muted/30"
+      />
     </Section>
   )
 }
@@ -103,6 +94,12 @@ export function EmployeesTab({ t }: { t: ReturnType<typeof useTranslations> }) {
     onError: (e: Error) => toast.error(e.message),
   })
   const list = data?.list ?? []
+  const columns: Column<HrEmployee>[] = [
+    { key: 'employeeNo', title: t('colEmployeeNo'), render: (e) => e.employeeNo },
+    { key: 'name', title: t('colName'), render: (e) => e.name },
+    { key: 'departmentId', title: t('colDepartment'), render: (e) => e.departmentId },
+    { key: 'position', title: t('colPosition'), render: (e) => e.position ?? '-' },
+  ]
   return (
     <Section title={t('tabEmployees')}>
       <div className="flex flex-wrap items-end gap-2">
@@ -144,32 +141,15 @@ export function EmployeesTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           </Button>
         </HasPermi>
       </div>
-      {isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : list.length === 0 ? (
-        <p className="text-muted-foreground">{t('noData')}</p>
-      ) : (
-        <AdminTable className="font-[weight:inherit] w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-              <th className="px-2 py-1">{t('colName')}</th>
-              <th className="px-2 py-1">{t('colDepartment')}</th>
-              <th className="px-2 py-1">{t('colPosition')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((e) => (
-              <tr key={e.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">{e.employeeNo}</td>
-                <td className="px-2 py-1">{e.name}</td>
-                <td className="px-2 py-1">{e.departmentId}</td>
-                <td className="px-2 py-1">{e.position ?? '-'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      )}
+      <DataTable<HrEmployee>
+        className="font-[weight:inherit] text-body"
+        columns={columns}
+        data={list}
+        rowKey={(e) => e.id}
+        loading={isLoading}
+        emptyState={t('noData')}
+        rowClassName="even:bg-muted/30"
+      />
     </Section>
   )
 }

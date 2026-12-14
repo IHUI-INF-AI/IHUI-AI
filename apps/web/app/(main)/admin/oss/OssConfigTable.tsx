@@ -28,9 +28,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
       render: (c) => (
         <>
           <div className="font-medium">{c.name}</div>
-          {c.description && (
-            <div className="text-label text-muted-foreground">{c.description}</div>
-          )}
+          {c.description && <div className="text-label text-muted-foreground">{c.description}</div>}
         </>
       ),
     },

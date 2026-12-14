@@ -72,7 +72,11 @@ export default function BackendHealthPage() {
   const healthyCount = servicesList.filter((s) => s.status === 'healthy').length
 
   const eventColumns: Column<HealthEvent>[] = [
-    { key: 'service', title: t('backendHealth.colService'), render: (e) => <span className="font-medium">{e.service}</span> },
+    {
+      key: 'service',
+      title: t('backendHealth.colService'),
+      render: (e) => <span className="font-medium">{e.service}</span>,
+    },
     {
       key: 'level',
       title: t('backendHealth.colLevel'),

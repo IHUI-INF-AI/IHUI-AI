@@ -509,7 +509,10 @@ export function ModelCatalogPanel() {
       key: 'alias',
       title: '别名',
       render: (m) => (
-        <span className="block max-w-[14rem] truncate font-mono text-label" title={m.alias ?? undefined}>
+        <span
+          className="block max-w-[14rem] truncate font-mono text-label"
+          title={m.alias ?? undefined}
+        >
           {m.alias ?? '-'}
         </span>
       ),

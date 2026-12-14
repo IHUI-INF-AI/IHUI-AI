@@ -20,8 +20,8 @@ import { toast } from 'sonner'
 import { FileCheck2 } from 'lucide-react'
 
 import { api, FIN_RESOURCE, type FinClient } from './types'
-import { Card, Empty, StatusBadge, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, StatusBadge, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ReturnRow {
   id: string
@@ -143,6 +143,93 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const columns: Column<ReturnRow>[] = [
+    { key: 'period', title: t('colPeriod'), render: (r) => r.period },
+    { key: 'formName', title: t('filingFormName'), render: (r) => r.formName },
+    { key: 'taxAmount', title: t('colTaxAmount'), render: (r) => r.taxAmount ?? '-' },
+    { key: 'status', title: t('colStatus'), render: (r) => <StatusBadge status={r.status} /> },
+    { key: 'version', title: t('filingVersion'), render: (r) => `v${r.version}` },
+    {
+      key: 'reviewRemark',
+      title: t('filingReviewRemark'),
+      render: (r) => (
+        <span className="block max-w-56 truncate" title={r.reviewRemark ?? ''}>
+          {r.reviewRemark ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (r) => (
+        <span className="flex items-center gap-2 whitespace-nowrap">
+          {(r.status === 'draft' || r.status === 'rejected') && (
+            <button
+              className="text-primary hover:underline"
+              disabled={submitMut.isPending}
+              onClick={() => submitMut.mutate(r.id)}
+            >
+              {t('filingSubmitReview')}
+            </button>
+          )}
+          {r.status === 'submitted' &&
+            (rejecting === r.id ? (
+              <>
+                <input
+                  className={field}
+                  value={remark}
+                  onChange={(e) => setRemark(e.target.value)}
+                  placeholder={t('filingRejectReason')}
+                />
+                <button
+                  className="text-destructive hover:underline"
+                  disabled={reviewMut.isPending}
+                  onClick={() => {
+                    if (!remark.trim()) {
+                      toast.error(t('filingRejectReason'))
+                      return
+                    }
+                    reviewMut.mutate({ id: r.id, approve: false, remark: remark.trim() })
+                  }}
+                >
+                  {t('filingConfirmReject')}
+                </button>
+                <button
+                  className="text-muted-foreground hover:underline"
+                  onClick={() => {
+                    setRejecting(null)
+                    setRemark('')
+                  }}
+                >
+                  {t('cancel')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  className="text-primary hover:underline"
+                  disabled={reviewMut.isPending}
+                  onClick={() => reviewMut.mutate({ id: r.id, approve: true })}
+                >
+                  {t('filingApprove')}
+                </button>
+                <button
+                  className="text-destructive hover:underline"
+                  disabled={reviewMut.isPending}
+                  onClick={() => {
+                    setRejecting(r.id)
+                    setRemark('')
+                  }}
+                >
+                  {t('filingReject')}
+                </button>
+              </>
+            ))}
+        </span>
+      ),
+    },
+  ]
+
   return (
     <Card
       title={t('filingReviewTitle')}
@@ -223,108 +310,15 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
 
       {!clientId ? (
         <Empty text={t('pickClient')} />
-      ) : returnsQ.isLoading ? (
-        <Empty text={t('loading')} />
-      ) : rows.length === 0 ? (
-        <Empty text={t('filingEmpty')} />
       ) : (
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('colPeriod')}</th>
-                <th className={th}>{t('filingFormName')}</th>
-                <th className={th}>{t('colTaxAmount')}</th>
-                <th className={th}>{t('colStatus')}</th>
-                <th className={th}>{t('filingVersion')}</th>
-                <th className={th}>{t('filingReviewRemark')}</th>
-                <th className={th}>{t('colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="even:bg-muted/30">
-                  <td className={td}>{r.period}</td>
-                  <td className={td}>{r.formName}</td>
-                  <td className={td}>{r.taxAmount ?? '-'}</td>
-                  <td className={td}>
-                    <StatusBadge status={r.status} />
-                  </td>
-                  <td className={td}>v{r.version}</td>
-                  <td className={`${td} max-w-56 truncate`}>{r.reviewRemark ?? '-'}</td>
-                  <td className={`${td} space-x-2 whitespace-nowrap`}>
-                    {(r.status === 'draft' || r.status === 'rejected') && (
-                      <button
-                        className="text-primary hover:underline"
-                        disabled={submitMut.isPending}
-                        onClick={() => submitMut.mutate(r.id)}
-                      >
-                        {t('filingSubmitReview')}
-                      </button>
-                    )}
-                    {r.status === 'submitted' &&
-                      (rejecting === r.id ? (
-                        <>
-                          <input
-                            className={field}
-                            value={remark}
-                            onChange={(e) => setRemark(e.target.value)}
-                            placeholder={t('filingRejectReason')}
-                          />
-                          <button
-                            className="text-destructive hover:underline"
-                            disabled={reviewMut.isPending}
-                            onClick={() => {
-                              if (!remark.trim()) {
-                                toast.error(t('filingRejectReason'))
-                                return
-                              }
-                              reviewMut.mutate({
-                                id: r.id,
-                                approve: false,
-                                remark: remark.trim(),
-                              })
-                            }}
-                          >
-                            {t('filingConfirmReject')}
-                          </button>
-                          <button
-                            className="text-muted-foreground hover:underline"
-                            onClick={() => {
-                              setRejecting(null)
-                              setRemark('')
-                            }}
-                          >
-                            {t('cancel')}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            className="text-primary hover:underline"
-                            disabled={reviewMut.isPending}
-                            onClick={() => reviewMut.mutate({ id: r.id, approve: true })}
-                          >
-                            {t('filingApprove')}
-                          </button>
-                          <button
-                            className="text-destructive hover:underline"
-                            disabled={reviewMut.isPending}
-                            onClick={() => {
-                              setRejecting(r.id)
-                              setRemark('')
-                            }}
-                          >
-                            {t('filingReject')}
-                          </button>
-                        </>
-                      ))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable<ReturnRow>
+          columns={columns}
+          data={rows}
+          rowKey={(r) => r.id}
+          loading={returnsQ.isLoading}
+          emptyState={t('filingEmpty')}
+          rowClassName="even:bg-muted/30"
+        />
       )}
     </Card>
   )

@@ -107,7 +107,9 @@ export default function ProvidersHealthPage() {
       key: 'latency',
       title: '延迟',
       render: (p) => (
-        <span className="text-muted-foreground">{p.latency_ms > 0 ? `${p.latency_ms}ms` : '—'}</span>
+        <span className="text-muted-foreground">
+          {p.latency_ms > 0 ? `${p.latency_ms}ms` : '—'}
+        </span>
       ),
     },
     {

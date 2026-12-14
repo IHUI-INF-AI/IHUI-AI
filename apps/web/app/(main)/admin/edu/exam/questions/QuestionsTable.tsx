@@ -22,8 +22,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 5
-
 export function QuestionsTable({
   rows,
   isLoading,
@@ -105,10 +103,17 @@ export function QuestionsTable({
       loading={isLoading}
       errorState={error ? error.message : undefined}
       emptyState={
-        <>
-          <ListChecks className="empty-state-icon" />
-          {t('noData')}
-        </>
+        hasPaperId ? (
+          <>
+            <ListChecks className="empty-state-icon" />
+            {t('noData')}
+          </>
+        ) : (
+          <>
+            <ListChecks className="empty-state-icon" />
+            {t('noPaperSelected')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />

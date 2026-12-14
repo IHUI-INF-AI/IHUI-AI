@@ -25,7 +25,11 @@ export default function ApiGroupsPage() {
   const tc = useTranslations('common')
 
   const columns: Column<ApiGroup>[] = [
-    { key: 'name', title: t('apiGroups.colName'), render: (g) => <span className="font-medium">{g.name}</span> },
+    {
+      key: 'name',
+      title: t('apiGroups.colName'),
+      render: (g) => <span className="font-medium">{g.name}</span>,
+    },
     {
       key: 'description',
       title: t('apiGroups.colDescription'),

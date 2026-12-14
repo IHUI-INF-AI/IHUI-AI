@@ -239,6 +239,18 @@ export default function AdminInvoiceTitlesPage() {
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
+
+      <TitleDialog
+        open={open}
+        setOpen={setOpen}
+        editing={editing !== null}
+        form={form}
+        setForm={setForm}
+        err={err}
+        saving={saveMut.isPending}
+        onClose={closeDialog}
+        onSubmit={submit}
+      />
     </AdminPageContainer>
   )
 }

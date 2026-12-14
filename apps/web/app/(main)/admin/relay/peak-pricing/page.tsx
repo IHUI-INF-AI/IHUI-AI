@@ -284,7 +284,11 @@ export default function PeakPricingPage() {
       title: '倍率',
       render: (rule) => <span className="tabular-nums font-medium">×{rule.multiplier}</span>,
     },
-    { key: 'priority', title: '优先级', render: (rule) => <span className="tabular-nums">{rule.priority}</span> },
+    {
+      key: 'priority',
+      title: '优先级',
+      render: (rule) => <span className="tabular-nums">{rule.priority}</span>,
+    },
     {
       key: 'enabled',
       title: '启用',

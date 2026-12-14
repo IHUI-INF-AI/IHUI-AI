@@ -21,8 +21,8 @@ import {
   todayStr,
   type HrResignation,
 } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost, downloadText } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost, downloadText } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 交接清单项 → 文案键(枚举映射,禁止模板拼接) */
 const CK_LABEL = {
@@ -108,6 +108,72 @@ export function ResignTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const columns: Column<HrResignation>[] = [
+    { key: 'employeeId', title: t('employee'), render: (r) => r.employeeId.slice(0, 8) },
+    { key: 'applyDate', title: t('applyDate'), render: (r) => r.applyDate },
+    { key: 'lastWorkDate', title: t('lastWorkDate'), render: (r) => r.lastWorkDate },
+    { key: 'reasonType', title: t('reasonType'), render: (r) => r.reasonType },
+    {
+      key: 'checklist',
+      title: t('checklist'),
+      align: 'right',
+      render: (r) => {
+        const prog = checklistProgress(r.checklist)
+        return (
+          <span className="tabular-nums">
+            {prog.done}/{prog.total}
+          </span>
+        )
+      },
+    },
+    { key: 'status', title: t('status'), render: (r) => <Badge status={r.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (r) => (
+        <div className="flex flex-wrap gap-0.5">
+          {r.status === 'pending' && (
+            <>
+              <button
+                className={btnGhost}
+                onClick={() => act.mutate({ id: r.id, action: 'approve' })}
+              >
+                {t('approve')}
+              </button>
+              <button
+                className={btnGhost}
+                onClick={() => act.mutate({ id: r.id, action: 'cancel' })}
+              >
+                {t('cancel')}
+              </button>
+            </>
+          )}
+          {r.status === 'approved' && (
+            <button
+              className={btnGhost}
+              onClick={() =>
+                setSettleFor({
+                  id: r.id,
+                  checks: Object.fromEntries(
+                    CHECKLIST_KEYS.map((k) => [k, Boolean(r.checklist?.[k])]),
+                  ),
+                })
+              }
+            >
+              {t('settle')}
+            </button>
+          )}
+          {r.status === 'settled' && (
+            <button className={btnGhost} onClick={() => cert.mutate(r.id)}>
+              <FileDown className="h-3 w-3" />
+              {t('certificate')}
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card title={t('resignApplyTitle')}>
@@ -153,83 +219,14 @@ export function ResignTab() {
       </Card>
 
       <Card title={t('resignListTitle')}>
-        {rows.length === 0 ? (
-          <Empty text={t('noResignations')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('employee')}</th>
-                <th className={th}>{t('applyDate')}</th>
-                <th className={th}>{t('lastWorkDate')}</th>
-                <th className={th}>{t('reasonType')}</th>
-                <th className={th}>{t('checklist')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const prog = checklistProgress(r.checklist)
-                return (
-                  <tr key={r.id} className="even:bg-muted/30">
-                    <td className={td}>{r.employeeId.slice(0, 8)}</td>
-                    <td className={td}>{r.applyDate}</td>
-                    <td className={td}>{r.lastWorkDate}</td>
-                    <td className={td}>{r.reasonType}</td>
-                    <td className={`${td} tabular-nums`}>
-                      {prog.done}/{prog.total}
-                    </td>
-                    <td className={td}>
-                      <Badge status={r.status} />
-                    </td>
-                    <td className={td}>
-                      <div className="flex flex-wrap gap-0.5">
-                        {r.status === 'pending' && (
-                          <>
-                            <button
-                              className={btnGhost}
-                              onClick={() => act.mutate({ id: r.id, action: 'approve' })}
-                            >
-                              {t('approve')}
-                            </button>
-                            <button
-                              className={btnGhost}
-                              onClick={() => act.mutate({ id: r.id, action: 'cancel' })}
-                            >
-                              {t('cancel')}
-                            </button>
-                          </>
-                        )}
-                        {r.status === 'approved' && (
-                          <button
-                            className={btnGhost}
-                            onClick={() =>
-                              setSettleFor({
-                                id: r.id,
-                                checks: Object.fromEntries(
-                                  CHECKLIST_KEYS.map((k) => [k, Boolean(r.checklist?.[k])]),
-                                ),
-                              })
-                            }
-                          >
-                            {t('settle')}
-                          </button>
-                        )}
-                        {r.status === 'settled' && (
-                          <button className={btnGhost} onClick={() => cert.mutate(r.id)}>
-                            <FileDown className="h-3 w-3" />
-                            {t('certificate')}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrResignation>
+          columns={columns}
+          data={rows}
+          rowKey={(r) => r.id}
+          loading={listQ.isLoading}
+          emptyState={<Empty text={t('noResignations')} />}
+          rowClassName="even:bg-muted/30"
+        />
 
         {settleFor && (
           <div className="mt-3 space-y-2 pt-1">

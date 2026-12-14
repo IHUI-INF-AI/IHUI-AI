@@ -17,8 +17,8 @@ import { Save } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface AccountRow {
   code: string
@@ -97,6 +97,17 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
     },
     onError: (e: Error) => toast.error(e.message),
   })
+
+  const columns: Column<AccountRow>[] = [
+    {
+      key: 'code',
+      title: t('accountCode'),
+      render: (a) => <span className="font-mono">{a.code}</span>,
+    },
+    { key: 'name', title: t('accountName'), render: (a) => a.name },
+    { key: 'category', title: t('category'), render: (a) => a.category },
+    { key: 'direction', title: t('direction'), render: (a) => a.direction },
+  ]
 
   return (
     <Card title={t('ledgerOpsTitle')}>
@@ -192,28 +203,13 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                   {t('saveAccount')}
                 </Button>
               </div>
-              <div className="max-h-56 overflow-auto">
-                <AdminTable className="w-full">
-                  <thead>
-                    <tr>
-                      <th className={th}>{t('accountCode')}</th>
-                      <th className={th}>{t('accountName')}</th>
-                      <th className={th}>{t('category')}</th>
-                      <th className={th}>{t('direction')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {accounts.map((a) => (
-                      <tr key={a.code} className="even:bg-muted/30">
-                        <td className={`${td} font-mono`}>{a.code}</td>
-                        <td className={td}>{a.name}</td>
-                        <td className={td}>{a.category}</td>
-                        <td className={td}>{a.direction}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
+              <DataTable<AccountRow>
+                columns={columns}
+                data={accounts}
+                rowKey={(a) => a.code}
+                maxHeight={224}
+                rowClassName="even:bg-muted/30"
+              />
             </>
           )}
         </div>

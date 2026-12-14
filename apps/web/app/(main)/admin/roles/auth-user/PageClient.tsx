@@ -110,9 +110,11 @@ export default function AuthUserPage() {
             variant="outline"
             disabled={selectedKeys.length === 0 || cancelAllMut.isPending}
             onClick={() => {
-              void confirm({ title: `确认取消选中 ${selectedKeys.length} 个用户的授权？` }).then((ok) => {
-                if (ok) cancelAllMut.mutate(selectedKeys)
-              })
+              void confirm({ title: `确认取消选中 ${selectedKeys.length} 个用户的授权？` }).then(
+                (ok) => {
+                  if (ok) cancelAllMut.mutate(selectedKeys)
+                },
+              )
             }}
           >
             <UserMinus className="h-4 w-4" />

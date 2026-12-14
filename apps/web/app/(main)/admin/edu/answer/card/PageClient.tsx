@@ -10,16 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, ChevronLeft, Circle, ClipboardList, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  Button,
-  SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { getMyRecords, type PageData } from '@ihui/api-client'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
@@ -78,6 +70,70 @@ function CardContent2() {
     router.replace(`/admin/edu/answer/card?${p.toString()}`)
   }
 
+  const columns: Column<(typeof records)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colRecord'),
+      render: (r) => <>{r.id.slice(0, 8)}…</>,
+    },
+    {
+      key: 'c2',
+      title: t('colStatus'),
+      render: (r) => {
+        const st = STATUS_MAP[r.status] ?? {
+          label: '',
+          cls: 'bg-muted text-muted-foreground',
+        }
+        const submitted = r.status !== 'pending'
+        return (
+          <>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                st.cls,
+              )}
+            >
+              {submitted ? <CheckCircle2 className="h-3 w-3" /> : <Circle className="h-3 w-3" />}
+              {st.label ? t(STATUS_KEY[st.label] ?? 'status.unknown') : r.status}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (r) => <>{Number(r.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colPassed'),
+      render: (r) => <>{r.isPassed ? t('passed') : '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colStartedAt'),
+      render: (r) => <>{r.startedAt}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colSubmittedAt'),
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colDuration'),
+      render: (r) => (
+        <>
+          {t('durationFormat', {
+            minutes: Math.floor(r.duration / 60),
+            seconds: r.duration % 60,
+          })}
+        </>
+      ),
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -118,88 +174,20 @@ function CardContent2() {
         </div>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colRecord')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colScore')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colPassed')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colStartedAt')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colSubmittedAt')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colDuration')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={7} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : records.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="empty-state">
-                  <ClipboardList className="empty-state-icon" />
-                  {t('noRecords')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              records.map((r) => {
-                const st = STATUS_MAP[r.status] ?? {
-                  label: '',
-                  cls: 'bg-muted text-muted-foreground',
-                }
-                const submitted = r.status !== 'pending'
-                return (
-                  <TableRow key={r.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-mono text-label">
-                      {r.id.slice(0, 8)}…
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          st.cls,
-                        )}
-                      >
-                        {submitted ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : (
-                          <Circle className="h-3 w-3" />
-                        )}
-                        {st.label ? t(STATUS_KEY[st.label] ?? 'status.unknown') : r.status}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 font-medium">{Number(r.score)}</TableCell>
-                    <TableCell className="px-4 py-2.5">{r.isPassed ? t('passed') : '-'}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {r.startedAt}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {r.submittedAt ?? '-'}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label">
-                      {t('durationFormat', {
-                        minutes: Math.floor(r.duration / 60),
-                        seconds: r.duration % 60,
-                      })}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof records)[number]>
+        columns={columns}
+        data={records}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        errorState={error ? <>{(error as Error).message}</> : undefined}
+        emptyState={
+          <>
+            <ClipboardList className="empty-state-icon" />
+            {t('noRecords')}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
 
       <ListPager
         summary={t('totalItems', { count: total })}

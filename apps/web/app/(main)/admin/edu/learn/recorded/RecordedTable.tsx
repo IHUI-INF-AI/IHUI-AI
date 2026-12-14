@@ -14,8 +14,6 @@ import { Tooltip } from '@/components/feedback'
 import { PERM, badgeCls, LEVEL_KEY, AUDIT_KEY } from './helpers'
 import type { Video } from './types'
 
-const COLSPAN = 14
-
 interface Props {
   rows: Video[]
   isLoading: boolean
@@ -45,7 +43,7 @@ export function RecordedTable({
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
-      title: '<Checkbox checked={allChecked} onCheckedChange={onToggleAll} />',
+      title: <Checkbox checked={allChecked} onCheckedChange={onToggleAll} />,
       render: (r) => (
         <>
           <Checkbox checked={ids.includes(r.id)} onCheckedChange={() => onToggleOne(r.id)} />

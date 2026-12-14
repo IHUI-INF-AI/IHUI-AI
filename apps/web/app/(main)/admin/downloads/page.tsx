@@ -341,11 +341,7 @@ export default function DownloadsPage() {
                 <CardTitle className="text-base">{t('detail')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <DataTable
-                  columns={platformColumns}
-                  data={platformRows}
-                  rowKey={([k]) => k}
-                />
+                <DataTable columns={platformColumns} data={platformRows} rowKey={([k]) => k} />
               </CardContent>
             </Card>
           </div>
@@ -358,11 +354,7 @@ export default function DownloadsPage() {
           <p className="text-label text-muted-foreground">{t('pendingDesc')}</p>
         </CardHeader>
         <CardContent>
-          <DataTable
-            columns={pendingColumns}
-            data={PENDING_PLATFORMS}
-            rowKey={(p) => p.field}
-          />
+          <DataTable columns={pendingColumns} data={PENDING_PLATFORMS} rowKey={(p) => p.field} />
           <p className="mt-3 text-label text-muted-foreground">
             {t('pendingConfigFile')}:{' '}
             <code className="rounded bg-muted px-1.5 py-0.5">

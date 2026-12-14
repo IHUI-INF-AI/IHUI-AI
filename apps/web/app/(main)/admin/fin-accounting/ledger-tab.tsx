@@ -12,8 +12,8 @@ import { Plus, RefreshCw, Save } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 科目类别 → 文案键(const 字面量映射;守门 213/235 禁止渲染侧内联拼接 t(`cat_${x}`)) */
 const CAT_KEY = {
@@ -219,6 +219,84 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
     Number(debitLine.amount) > 0 &&
     Number(creditLine.amount) > 0
 
+  const accountColumns: Column<FinAccount>[] = [
+    {
+      key: 'code',
+      title: t('accountCode'),
+      render: (a) => <span className="font-mono">{a.code}</span>,
+    },
+    { key: 'name', title: t('accountName'), render: (a) => a.name },
+    { key: 'category', title: t('category'), render: (a) => t(catKey(a.category)) },
+    {
+      key: 'direction',
+      title: t('direction'),
+      render: (a) => (a.direction === 'debit' ? t('debit') : t('credit')),
+    },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (a) =>
+        a.enabled ? (
+          <span className="text-success">{t('enabled')}</span>
+        ) : (
+          <span className="text-muted-foreground">{t('disabled')}</span>
+        ),
+    },
+  ]
+
+  const openingColumns: Column<OpeningRow>[] = [
+    {
+      key: 'accountCode',
+      title: t('accountCode'),
+      render: (row, idx) => (
+        <select
+          className={`${field} w-52`}
+          value={row.accountCode}
+          onChange={(e) =>
+            setOpenRows((prev) =>
+              prev.map((r, i) => (i === idx ? { ...r, accountCode: e.target.value } : r)),
+            )
+          }
+        >
+          <option value="">{t('pickAccount')}</option>
+          {accounts.map((a) => (
+            <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      key: 'debit',
+      title: t('debit'),
+      render: (row, idx) => (
+        <input
+          className={`${field} w-24`}
+          value={row.debit ?? ''}
+          onChange={(e) =>
+            setOpenRows((prev) =>
+              prev.map((r, i) => (i === idx ? { ...r, debit: e.target.value } : r)),
+            )
+          }
+        />
+      ),
+    },
+    {
+      key: 'credit',
+      title: t('credit'),
+      render: (row, idx) => (
+        <input
+          className={`${field} w-24`}
+          value={row.credit ?? ''}
+          onChange={(e) =>
+            setOpenRows((prev) =>
+              prev.map((r, i) => (i === idx ? { ...r, credit: e.target.value } : r)),
+            )
+          }
+        />
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -254,40 +332,15 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               <span className="text-size-caption text-muted-foreground">{accounts.length}</span>
             }
           >
-            {accounts.length === 0 ? (
-              <Empty text={t('noAccounts')} />
-            ) : (
-              <div className="max-h-64 overflow-auto">
-                <AdminTable className="w-full">
-                  <thead>
-                    <tr>
-                      <th className={th}>{t('accountCode')}</th>
-                      <th className={th}>{t('accountName')}</th>
-                      <th className={th}>{t('category')}</th>
-                      <th className={th}>{t('direction')}</th>
-                      <th className={th}>{t('status')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {accounts.map((a) => (
-                      <tr key={a.code} className="even:bg-muted/30">
-                        <td className={`${td} font-mono`}>{a.code}</td>
-                        <td className={td}>{a.name}</td>
-                        <td className={td}>{t(catKey(a.category))}</td>
-                        <td className={td}>{a.direction === 'debit' ? t('debit') : t('credit')}</td>
-                        <td className={td}>
-                          {a.enabled ? (
-                            <span className="text-success">{t('enabled')}</span>
-                          ) : (
-                            <span className="text-muted-foreground">{t('disabled')}</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
-            )}
+            <DataTable<FinAccount>
+              columns={accountColumns}
+              data={accounts}
+              rowKey={(a) => a.code}
+              loading={accountsQ.isLoading}
+              emptyState={<Empty text={t('noAccounts')} />}
+              rowClassName="even:bg-muted/30"
+              maxHeight={256}
+            />
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <input
                 className={`${field} w-24`}
@@ -345,61 +398,13 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </p>
               </div>
             )}
-            <AdminTable className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>{t('accountCode')}</th>
-                  <th className={th}>{t('debit')}</th>
-                  <th className={th}>{t('credit')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {openRows.map((row, idx) => (
-                  <tr key={idx} className="even:bg-muted/30">
-                    <td className={td}>
-                      <select
-                        className={`${field} w-52`}
-                        value={row.accountCode}
-                        onChange={(e) =>
-                          setOpenRows((prev) =>
-                            prev.map((r, i) =>
-                              i === idx ? { ...r, accountCode: e.target.value } : r,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="">{t('pickAccount')}</option>
-                        {accounts.map((a) => (
-                          <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className={td}>
-                      <input
-                        className={`${field} w-24`}
-                        value={row.debit ?? ''}
-                        onChange={(e) =>
-                          setOpenRows((prev) =>
-                            prev.map((r, i) => (i === idx ? { ...r, debit: e.target.value } : r)),
-                          )
-                        }
-                      />
-                    </td>
-                    <td className={td}>
-                      <input
-                        className={`${field} w-24`}
-                        value={row.credit ?? ''}
-                        onChange={(e) =>
-                          setOpenRows((prev) =>
-                            prev.map((r, i) => (i === idx ? { ...r, credit: e.target.value } : r)),
-                          )
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
+            <DataTable<OpeningRow>
+              columns={openingColumns}
+              data={openRows}
+              rowKey={(_, i) => i}
+              emptyState={<Empty text={t('noAccounts')} />}
+              rowClassName="even:bg-muted/30"
+            />
             <div className="mt-2 flex items-center gap-1">
               <Button
                 size="sm"

@@ -18,15 +18,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
-import {
-  SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { fingerprintVerdict } from '@/lib/fingerprint-verdict'

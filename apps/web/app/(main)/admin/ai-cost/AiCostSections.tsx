@@ -12,7 +12,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 // ---- 类型 ----
 interface TopUser {
@@ -106,6 +106,39 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
     retry: false,
   })
 
+  const topUserColumns: Column<TopUser>[] = [
+    {
+      key: 'rank',
+      title: '#',
+      render: (_u, i) => <span className="text-label text-muted-foreground">{i + 1}</span>,
+    },
+    {
+      key: 'user',
+      title: t('userLabel'),
+      render: (u) => <span className="truncate">{displayName(u)}</span>,
+    },
+    {
+      key: 'totalTokens',
+      title: t('totalTokens'),
+      align: 'right',
+      render: (u) => <span className="tabular-nums">{fmtNum(u.totalTokens)}</span>,
+    },
+    {
+      key: 'totalCalls',
+      title: t('totalCalls'),
+      align: 'right',
+      render: (u) => <span className="tabular-nums">{fmtNum(u.totalCalls)}</span>,
+    },
+    {
+      key: 'totalCost',
+      title: t('totalCost'),
+      align: 'right',
+      render: (u) => (
+        <span className="tabular-nums font-medium">{curFmt.format(Number(u.totalCost) / 100)}</span>
+      ),
+    },
+  ]
+
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -115,41 +148,14 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            {t('loading')}
-          </div>
-        ) : !data || data.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">{t('noUserData')}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <AdminTable className="w-full text-body">
-              <thead>
-                <tr className="text-left text-label text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">#</th>
-                  <th className="py-2 pr-3 font-medium">{t('userLabel')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('totalTokens')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('totalCalls')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('totalCost')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.map((u, i) => (
-                  <tr key={u.userId ?? i}>
-                    <td className="py-2 pr-3 text-label text-muted-foreground">{i + 1}</td>
-                    <td className="py-2 pr-3 truncate text-label">{displayName(u)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{fmtNum(u.totalTokens)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{fmtNum(u.totalCalls)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums font-medium">
-                      {curFmt.format(Number(u.totalCost) / 100)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
-        )}
+        <DataTable<TopUser>
+          className="text-body"
+          columns={topUserColumns}
+          data={data ?? []}
+          rowKey={(u, i) => u.userId ?? i}
+          loading={isLoading}
+          emptyState={t('noUserData')}
+        />
       </CardContent>
     </Card>
   )
@@ -257,6 +263,55 @@ export function VipQuotasSection() {
     retry: false,
   })
 
+  const vipColumns: Column<VipQuota>[] = [
+    {
+      key: 'vipLevel',
+      title: t('vipLevel'),
+      render: (v) => (
+        <div className="flex items-center gap-1.5">
+          <span className="rounded bg-muted px-1.5 py-0.5 text-label">L{v.levelValue}</span>
+          <span className="text-label">{v.levelName}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'activeUsers',
+      title: t('vipActiveUsers'),
+      align: 'right',
+      render: (v) => <span className="tabular-nums">{fmtNum(v.activeUsers)}</span>,
+    },
+    {
+      key: 'dailyToken',
+      title: t('vipDailyToken'),
+      align: 'right',
+      render: (v) => (
+        <span className="tabular-nums">{fmtNum(v.aiBudgetDefaults?.dailyTokenLimit ?? 0)}</span>
+      ),
+    },
+    {
+      key: 'monthlyCost',
+      title: t('vipMonthlyCost'),
+      align: 'right',
+      render: (v) => (
+        <span className="tabular-nums">
+          {curFmt.format(Number(v.aiBudgetDefaults?.monthlyCostLimit ?? 0) / 100)}
+        </span>
+      ),
+    },
+    {
+      key: 'apiQps',
+      title: t('vipApiQps'),
+      align: 'right',
+      render: (v) => <span className="tabular-nums">{v.apiQps}</span>,
+    },
+    {
+      key: 'maxConcurrency',
+      title: t('vipConcurrency'),
+      align: 'right',
+      render: (v) => <span className="tabular-nums">{v.maxConcurrency}</span>,
+    },
+  ]
+
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -266,52 +321,14 @@ export function VipQuotasSection() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
-          <div className="empty-state-center">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            {t('loading')}
-          </div>
-        ) : !data || data.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">{t('noVipData')}</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <AdminTable className="w-full text-body">
-              <thead>
-                <tr className="text-left text-label text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">{t('vipLevel')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('vipActiveUsers')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('vipDailyToken')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('vipMonthlyCost')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('vipApiQps')}</th>
-                  <th className="py-2 pr-3 text-right font-medium">{t('vipConcurrency')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.map((v) => (
-                  <tr key={v.id}>
-                    <td className="py-2 pr-3">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-label">
-                          L{v.levelValue}
-                        </span>
-                        <span className="text-label">{v.levelName}</span>
-                      </div>
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{fmtNum(v.activeUsers)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {fmtNum(v.aiBudgetDefaults?.dailyTokenLimit ?? 0)}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {curFmt.format(Number(v.aiBudgetDefaults?.monthlyCostLimit ?? 0) / 100)}
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{v.apiQps}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{v.maxConcurrency}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
-        )}
+        <DataTable<VipQuota>
+          className="text-body"
+          columns={vipColumns}
+          data={data ?? []}
+          rowKey={(v) => v.id}
+          loading={isLoading}
+          emptyState={t('noVipData')}
+        />
       </CardContent>
     </Card>
   )

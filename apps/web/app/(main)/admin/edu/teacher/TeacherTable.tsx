@@ -21,8 +21,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 7
-
 export function TeacherTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.edu.teacher')
   const columns: Column<(typeof rows)[number]>[] = [

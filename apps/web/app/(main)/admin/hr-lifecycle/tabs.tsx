@@ -96,12 +96,12 @@ export function BoardTab() {
 
       <Card title={t('probationDueTitle')}>
         <DataTable<HrProbationDue>
-            columns={probationColumns}
-            data={ov.probationDue.employees}
-            rowKey={(p) => p.contractId}
-            emptyState={<Empty text={t('probationNone')} />}
-            rowClassName="even:bg-muted/30"
-          />
+          columns={probationColumns}
+          data={ov.probationDue.employees}
+          rowKey={(p) => p.contractId}
+          emptyState={<Empty text={t('probationNone')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
     </div>
   )
@@ -330,12 +330,12 @@ export function ContractsTab() {
           />
         </div>
         <DataTable<HrContract>
-            columns={contractColumns}
-            data={contracts}
-            rowKey={(c) => c.id}
-            emptyState={<Empty text={t('noContracts')} />}
-            rowClassName="even:bg-muted/30"
-          />
+          columns={contractColumns}
+          data={contracts}
+          rowKey={(c) => c.id}
+          emptyState={<Empty text={t('noContracts')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       <Card
@@ -355,12 +355,12 @@ export function ContractsTab() {
           />
         </div>
         <DataTable<HrProbationDue>
-            columns={dueColumns}
-            data={due}
-            rowKey={(p) => p.contractId}
-            emptyState={<Empty text={t('probationNone')} />}
-            rowClassName="even:bg-muted/30"
-          />
+          columns={dueColumns}
+          data={due}
+          rowKey={(p) => p.contractId}
+          emptyState={<Empty text={t('probationNone')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
     </div>
   )
@@ -572,12 +572,12 @@ export function RecruitTab() {
           </Button>
         </div>
         <DataTable<HrOpening>
-            columns={openingColumns}
-            data={openings}
-            rowKey={(o) => o.id}
-            emptyState={<Empty text={t('noOpenings')} />}
-            rowClassName="even:bg-muted/30"
-          />
+          columns={openingColumns}
+          data={openings}
+          rowKey={(o) => o.id}
+          emptyState={<Empty text={t('noOpenings')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       <Card title={t('candidatesTitle')}>

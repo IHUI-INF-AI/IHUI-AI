@@ -18,14 +18,9 @@ import {
   ClipboardList,
   Loader2,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
   XCircle,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
 import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
 
@@ -94,6 +89,67 @@ function RecordsContent() {
     router.replace(`/admin/edu/exam/records?${p.toString()}`)
   }
 
+  const columns: Column<(typeof records)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colUser'),
+      render: (r) => <>{r.userId.slice(0, 8)}…</>,
+    },
+    {
+      key: 'c2',
+      title: t('colPaper'),
+      render: (r) => <>{paperMap.get(r.paperId) ?? t('unknownPaper')}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (r) => <>{Number(r.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colPassed'),
+      render: (r) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              r.isPassed
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
+            )}
+          >
+            {r.isPassed ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+            {r.isPassed ? t('passed') : t('notPassed')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('colStatus'),
+      render: (r) => {
+        const cls = STATUS_CLS[r.status] ?? 'bg-muted text-muted-foreground'
+        return (
+          <>
+            <span
+              className={cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                cls,
+              )}
+            >
+              {t(STATUS_KEY[r.status] ?? 'status.unknown')}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c6',
+      title: t('colSubmittedAt'),
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4 py-6">
       <div>
@@ -115,88 +171,20 @@ function RecordsContent() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colUser')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colPaper')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colScore')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colPassed')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colSubmittedAt')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={6} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : records.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <ClipboardList className="empty-state-icon" />
-                  {t('noRecords')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              records.map((r) => {
-                const cls = STATUS_CLS[r.status] ?? 'bg-muted text-muted-foreground'
-                return (
-                  <TableRow key={r.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-mono text-label">
-                      {r.userId.slice(0, 8)}…
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      {paperMap.get(r.paperId) ?? t('unknownPaper')}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 font-medium">{Number(r.score)}</TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                          r.isPassed
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                            : 'bg-rose-500/10 text-rose-600 dark:text-rose-500',
-                        )}
-                      >
-                        {r.isPassed ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : (
-                          <XCircle className="h-3 w-3" />
-                        )}
-                        {r.isPassed ? t('passed') : t('notPassed')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                          cls,
-                        )}
-                      >
-                        {t(STATUS_KEY[r.status] ?? 'status.unknown')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                      {r.submittedAt ?? '-'}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof records)[number]>
+        columns={columns}
+        data={records}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        errorState={error ? <>{(error as Error).message}</> : undefined}
+        emptyState={
+          <>
+            <ClipboardList className="empty-state-icon" />
+            {t('noRecords')}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
 
       <ListPager
         summary={t('totalItems', { count: total })}

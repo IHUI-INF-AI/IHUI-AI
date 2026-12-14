@@ -67,7 +67,11 @@ export default function AdminMonetizationMarginPage() {
         </span>
       ),
     },
-    { key: 'marginFloorBps', title: '毛利线', render: (product) => percent(product.marginFloorBps) },
+    {
+      key: 'marginFloorBps',
+      title: '毛利线',
+      render: (product) => percent(product.marginFloorBps),
+    },
   ]
 
   return (

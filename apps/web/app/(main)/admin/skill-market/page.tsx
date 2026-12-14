@@ -258,7 +258,8 @@ export default function AdminSkillMarketPage() {
         <div>
           <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
           <div className="text-label text-muted-foreground">
-            卖家：{item.sellerNickname ?? (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
+            卖家：
+            {item.sellerNickname ?? (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
           </div>
         </div>
       ),
@@ -288,8 +289,8 @@ export default function AdminSkillMarketPage() {
           {item.status === 'refunded' && item.refundedAt && (
             <div className="text-label text-muted-foreground">
               退 {formatPrice(item.refundAmountCents)} · 扣回{' '}
-              {item.sellerClawbackCents === null ? '未记录' : formatPrice(item.sellerClawbackCents)} ·{' '}
-              {dateFmt.format(new Date(item.refundedAt))}
+              {item.sellerClawbackCents === null ? '未记录' : formatPrice(item.sellerClawbackCents)}{' '}
+              · {dateFmt.format(new Date(item.refundedAt))}
             </div>
           )}
         </div>

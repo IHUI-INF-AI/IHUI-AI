@@ -11,8 +11,6 @@ import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { MarkRecord } from './types'
 
-const COLSPAN = 5
-
 interface Props {
   records: MarkRecord[]
   isLoading: boolean
@@ -66,7 +64,7 @@ export function GradesTable({ records, isLoading, error, onGrade }: Props) {
       data={records}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? (error as Error).message : undefined}
       emptyState={
         <>
           <ClipboardList className="empty-state-icon" />

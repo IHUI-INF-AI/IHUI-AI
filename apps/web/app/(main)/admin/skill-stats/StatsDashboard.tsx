@@ -14,16 +14,11 @@ import {
   CardHeader,
   CardTitle,
   Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { fetchMarketSkills, fetchUserSkills, classifyTags } from './helpers'
 import { TrendChart } from './TrendChart'
@@ -171,6 +166,50 @@ export default function StatsDashboard() {
   const successRate = data?.successRate
   const totalCount = (successRate?.available ?? 0) + (successRate?.placeholder ?? 0)
 
+  const columns: Column<(typeof topSkills)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('rank'),
+      align: 'center',
+      render: (_skill, idx) => <>{idx + 1}</>,
+    },
+    {
+      key: 'c2',
+      title: t('skillName'),
+      render: (skill) => <>{skill.name}</>,
+    },
+    {
+      key: 'c3',
+      title: t('installCount'),
+      align: 'right',
+      render: (skill) => <>{formatNumber(skill.installCount)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('rating'),
+      align: 'right',
+      render: (skill) => <>{skill.ratingCount > 0 ? skill.rating.toFixed(1) : '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('tags'),
+      render: (skill) => (
+        <>
+          <div className="flex flex-wrap gap-1">
+            {skill.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="inline-block rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -272,55 +311,13 @@ export default function StatsDashboard() {
                 <CardTitle className="text-body font-medium">{t('topTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <Table className="admin-table">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12 text-center">{t('rank')}</TableHead>
-                      <TableHead>{t('skillName')}</TableHead>
-                      <TableHead className="text-right">{t('installCount')}</TableHead>
-                      <TableHead className="text-right">{t('rating')}</TableHead>
-                      <TableHead>{t('tags')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {topSkills.length === 0 && (
-                      <TableRow>
-                        <TableCell
-                          colSpan={5}
-                          className="py-8 text-center text-label text-muted-foreground"
-                        >
-                          {t('noData')}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                    {topSkills.map((skill, idx) => (
-                      <TableRow key={skill.name}>
-                        <TableCell className="text-center text-label text-muted-foreground tabular-nums">
-                          {idx + 1}
-                        </TableCell>
-                        <TableCell className="font-medium">{skill.name}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {formatNumber(skill.installCount)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {skill.ratingCount > 0 ? skill.rating.toFixed(1) : '-'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {skill.tags.slice(0, 3).map((tag) => (
-                              <span
-                                key={tag}
-                                className="inline-block rounded-md bg-muted/60 px-1.5 py-0.5 text-size-badge text-muted-foreground"
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <DataTable<(typeof topSkills)[number]>
+                  columns={columns}
+                  data={topSkills}
+                  rowKey={(skill, idx) => String(skill.name ?? idx)}
+                  emptyState={<>{t('noData')}</>}
+                  rowClassName="hover:bg-muted/30"
+                />
               </CardContent>
             </Card>
 

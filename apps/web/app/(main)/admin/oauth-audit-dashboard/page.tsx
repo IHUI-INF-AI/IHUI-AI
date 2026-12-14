@@ -65,9 +65,15 @@ export default function OauthAuditDashboardPage() {
     {
       key: 'time',
       title: t('oauthAudit.colTime'),
-      render: (l) => <span className="whitespace-nowrap text-label text-muted-foreground">{l.time}</span>,
+      render: (l) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">{l.time}</span>
+      ),
     },
-    { key: 'app', title: t('oauthAudit.colApp'), render: (l) => <span className="font-medium">{l.app}</span> },
+    {
+      key: 'app',
+      title: t('oauthAudit.colApp'),
+      render: (l) => <span className="font-medium">{l.app}</span>,
+    },
     {
       key: 'event',
       title: t('oauthAudit.colEvent'),
@@ -80,7 +86,11 @@ export default function OauthAuditDashboardPage() {
         const st = STATUS_STYLE[l.status]
         return (
           <span
-            className={cn('inline-flex rounded-md px-2 py-0.5 text-label font-medium', st.bg, st.text)}
+            className={cn(
+              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+              st.bg,
+              st.text,
+            )}
           >
             {st.label}
           </span>
@@ -170,11 +180,7 @@ export default function OauthAuditDashboardPage() {
             {t('oauthAudit.noData')}
           </div>
         ) : (
-          <DataTable
-            columns={columns}
-            data={logsList}
-            rowKey={(l) => l.id}
-          />
+          <DataTable columns={columns} data={logsList} rowKey={(l) => l.id} />
         )}
       </section>
     </AdminPageContainer>

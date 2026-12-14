@@ -54,11 +54,17 @@ export default function MobileAdapterPage() {
   const devicesList = devices ?? []
 
   const columns: Column<DeviceConfig>[] = [
-    { key: 'model', title: t('mobile.colModel'), render: (d) => <span className="font-medium">{d.model}</span> },
+    {
+      key: 'model',
+      title: t('mobile.colModel'),
+      render: (d) => <span className="font-medium">{d.model}</span>,
+    },
     {
       key: 'resolution',
       title: t('mobile.colResolution'),
-      render: (d) => <span className="font-mono text-label text-muted-foreground">{d.resolution}</span>,
+      render: (d) => (
+        <span className="font-mono text-label text-muted-foreground">{d.resolution}</span>
+      ),
     },
     { key: 'dpr', title: 'DPR', render: (d) => `${d.dpr}x` },
     {
@@ -68,7 +74,11 @@ export default function MobileAdapterPage() {
         const st = STATUS_STYLE[d.status]
         return (
           <span
-            className={cn('inline-flex rounded-md px-2 py-0.5 text-label font-medium', st.bg, st.text)}
+            className={cn(
+              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+              st.bg,
+              st.text,
+            )}
           >
             {st.label}
           </span>
@@ -115,11 +125,7 @@ export default function MobileAdapterPage() {
               {t('mobile.noData')}
             </div>
           ) : (
-          <DataTable
-            columns={columns}
-            data={devicesList}
-            rowKey={(d) => d.id}
-          />
+            <DataTable columns={columns} data={devicesList} rowKey={(d) => d.id} />
           )}
         </div>
 

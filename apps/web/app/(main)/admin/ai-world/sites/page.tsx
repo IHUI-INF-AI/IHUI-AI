@@ -73,13 +73,15 @@ export default function AdminAiWorldSitesPage() {
   const hotApps = data?.hotApps ?? []
 
   const columns: Column<HotApp>[] = [
-    { key: 'name', title: t('table.name'), render: (app) => <span className="font-medium">{app.name}</span> },
+    {
+      key: 'name',
+      title: t('table.name'),
+      render: (app) => <span className="font-medium">{app.name}</span>,
+    },
     {
       key: 'id',
       title: t('table.id'),
-      render: (app) => (
-        <span className="font-mono text-label text-muted-foreground">{app.id}</span>
-      ),
+      render: (app) => <span className="font-mono text-label text-muted-foreground">{app.id}</span>,
     },
     {
       key: 'action',
@@ -164,11 +166,7 @@ export default function AdminAiWorldSitesPage() {
                   {t('emptyHotApps')}
                 </div>
               ) : (
-                <DataTable
-                  columns={columns}
-                  data={hotApps}
-                  rowKey={(app) => app.id}
-                />
+                <DataTable columns={columns} data={hotApps} rowKey={(app) => app.id} />
               )}
             </CardContent>
           </Card>

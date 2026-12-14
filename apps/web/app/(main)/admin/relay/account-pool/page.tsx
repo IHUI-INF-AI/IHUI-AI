@@ -266,7 +266,10 @@ export default function AdminRelayAccountPoolPage() {
       render: (k) => {
         const { loginUrl } = storePlatformLogin(k)
         return loginUrl ? (
-          <span className="block max-w-[20rem] truncate text-label text-muted-foreground" title={loginUrl}>
+          <span
+            className="block max-w-[20rem] truncate text-label text-muted-foreground"
+            title={loginUrl}
+          >
             {loginUrl}
           </span>
         ) : (
@@ -1038,7 +1041,10 @@ export default function AdminRelayAccountPoolPage() {
             )}
           </div>
           {k.lastErrorMessage && (
-            <div className="max-w-[16rem] truncate text-label text-red-500" title={k.lastErrorMessage}>
+            <div
+              className="max-w-[16rem] truncate text-label text-red-500"
+              title={k.lastErrorMessage}
+            >
               {k.lastErrorMessage}
             </div>
           )}
@@ -1056,9 +1062,7 @@ export default function AdminRelayAccountPoolPage() {
                 <Switch
                   checked={k.sharedToOps}
                   disabled={setSharedMut.isPending}
-                  onCheckedChange={() =>
-                    setSharedMut.mutate({ id: k.id, shared: !k.sharedToOps })
-                  }
+                  onCheckedChange={() => setSharedMut.mutate({ id: k.id, shared: !k.sharedToOps })}
                   aria-label={`${k.name} 共享到运营池开关`}
                 />
               </span>
@@ -1816,9 +1820,7 @@ export default function AdminRelayAccountPoolPage() {
               loading={isLoading}
               loadingRows={8}
               rowClassName={(k) => (accountRowState(k).soon ? 'bg-amber-500/5' : undefined)}
-              emptyState={
-                <div className="py-4 text-center text-muted-foreground">暂无数据</div>
-              }
+              emptyState={<div className="py-4 text-center text-muted-foreground">暂无数据</div>}
             />
           )}
           <ListPager

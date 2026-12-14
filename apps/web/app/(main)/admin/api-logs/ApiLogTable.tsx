@@ -25,7 +25,9 @@ export function ApiLogTable({ paged, isLoading }: Props) {
     {
       key: 'time',
       title: t('apiLogs.colTime'),
-      render: (l) => <span className="whitespace-nowrap text-label text-muted-foreground">{l.time}</span>,
+      render: (l) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">{l.time}</span>
+      ),
     },
     {
       key: 'endpoint',
@@ -57,7 +59,11 @@ export function ApiLogTable({ paged, isLoading }: Props) {
         <span
           className={cn(
             'font-medium',
-            l.statusCode >= 500 ? 'text-red-600' : l.statusCode >= 400 ? 'text-amber-600' : 'text-emerald-600',
+            l.statusCode >= 500
+              ? 'text-red-600'
+              : l.statusCode >= 400
+                ? 'text-amber-600'
+                : 'text-emerald-600',
           )}
         >
           {l.statusCode}
@@ -71,7 +77,11 @@ export function ApiLogTable({ paged, isLoading }: Props) {
         <span
           className={cn(
             'text-label',
-            l.latency > 500 ? 'text-red-600' : l.latency > 200 ? 'text-amber-600' : 'text-muted-foreground',
+            l.latency > 500
+              ? 'text-red-600'
+              : l.latency > 200
+                ? 'text-amber-600'
+                : 'text-muted-foreground',
           )}
         >
           {l.latency}ms

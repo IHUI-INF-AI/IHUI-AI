@@ -88,7 +88,11 @@ export default function PerformanceDashboardPage() {
         <span
           className={cn(
             'font-medium',
-            e.avgLatency > 500 ? 'text-red-600' : e.avgLatency > 200 ? 'text-amber-600' : 'text-emerald-600',
+            e.avgLatency > 500
+              ? 'text-red-600'
+              : e.avgLatency > 200
+                ? 'text-amber-600'
+                : 'text-emerald-600',
           )}
         >
           {e.avgLatency}ms
@@ -103,7 +107,11 @@ export default function PerformanceDashboardPage() {
         <span
           className={cn(
             'font-medium',
-            e.errorRate > 1 ? 'text-red-600' : e.errorRate > 0.3 ? 'text-amber-600' : 'text-emerald-600',
+            e.errorRate > 1
+              ? 'text-red-600'
+              : e.errorRate > 0.3
+                ? 'text-amber-600'
+                : 'text-emerald-600',
           )}
         >
           {e.errorRate.toFixed(2)}%

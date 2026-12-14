@@ -69,21 +69,13 @@ export default function I18nComparePage() {
       key: 'left',
       title: leftLabel,
       render: (e) =>
-        e.left ? (
-          <span>{e.left}</span>
-        ) : (
-          <span className="text-label text-amber-600">缺失</span>
-        ),
+        e.left ? <span>{e.left}</span> : <span className="text-label text-amber-600">缺失</span>,
     },
     {
       key: 'right',
       title: rightLabel,
       render: (e) =>
-        e.right ? (
-          <span>{e.right}</span>
-        ) : (
-          <span className="text-label text-amber-600">缺失</span>
-        ),
+        e.right ? <span>{e.right}</span> : <span className="text-label text-amber-600">缺失</span>,
     },
   ]
 

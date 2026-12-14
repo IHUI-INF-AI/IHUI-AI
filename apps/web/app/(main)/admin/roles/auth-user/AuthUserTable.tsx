@@ -31,7 +31,11 @@ export function AuthUserTable({
   onCancel,
 }: AuthUserTableProps) {
   const columns: Column<AuthUser>[] = [
-    { key: 'username', title: '用户名', render: (u) => <span className="font-medium">{u.username}</span> },
+    {
+      key: 'username',
+      title: '用户名',
+      render: (u) => <span className="font-medium">{u.username}</span>,
+    },
     {
       key: 'nickname',
       title: '昵称',

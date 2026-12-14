@@ -117,10 +117,17 @@ export function LearnRemindTable({
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
       emptyState={
-        <>
-          <Bell className="empty-state-icon" />
-          {t('noData')}
-        </>
+        noEndpoint ? (
+          <>
+            <Bell className="empty-state-icon" />
+            {t('noEndpoint')}
+          </>
+        ) : (
+          <>
+            <Bell className="empty-state-icon" />
+            {t('noData')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />

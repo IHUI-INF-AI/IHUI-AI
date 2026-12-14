@@ -52,7 +52,11 @@ export function CategoryTable({ categories, isLoading, error, onEdit, onDelete }
         </span>
       ),
     },
-    { key: 'name', title: t('name'), render: (cat) => <span className="font-medium">{cat.name}</span> },
+    {
+      key: 'name',
+      title: t('name'),
+      render: (cat) => <span className="font-medium">{cat.name}</span>,
+    },
     {
       key: 'slug',
       title: t('slug'),

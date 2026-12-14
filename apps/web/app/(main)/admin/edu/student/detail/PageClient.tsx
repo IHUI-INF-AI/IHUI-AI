@@ -274,7 +274,7 @@ export default function EduStudentDetailPage() {
         <h2 className="mb-3 section-title">{t('lessonProgress')}</h2>
         <DataTable<any>
           columns={columns}
-          data={data.lessons}
+          data={data.lessons ?? []}
           rowKey={(l, index) => String(l.id ?? index)}
           rowClassName="hover:bg-muted/30"
         />

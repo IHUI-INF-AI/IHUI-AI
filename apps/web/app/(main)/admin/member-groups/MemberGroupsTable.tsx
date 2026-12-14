@@ -35,7 +35,11 @@ export function MemberGroupsTable({ list, isLoading, onEdit, onDelete }: Props) 
         </span>
       ),
     },
-    { key: 'sort', title: '排序', render: (item) => <span className="tabular-nums">{item.sort}</span> },
+    {
+      key: 'sort',
+      title: '排序',
+      render: (item) => <span className="tabular-nums">{item.sort}</span>,
+    },
     {
       key: 'status',
       title: '状态',

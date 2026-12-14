@@ -12,19 +12,8 @@ import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 }
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
 import { AdminPageContainer } from '@/components/common'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface EventRankItem {
@@ -140,6 +129,39 @@ export default function BehaviorAnalyticsPage() {
   const evList = (listQ.data as { list?: EventRow[] })?.list ?? []
 
   const maxRank = rank.length > 0 ? Math.max(...rank.map((r) => r.count)) : 1
+
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: '事件',
+      render: (row) => (
+        <>
+          <span className={evColor(row.event)}>{evLabel(row.event)}</span>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: '标签/内容',
+      render: (row) => (
+        <>
+          {typeof row.properties?.label === 'string'
+            ? row.properties.label
+            : String(row.properties?.category ?? '')}
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '用户',
+      render: (row) => <>{row.userId ? String(row.userId).slice(0, 8) : '匿名'}</>,
+    },
+    {
+      key: 'c4',
+      title: '时间',
+      render: (row) => <>{new Date(row.createdAt).toLocaleString('zh-CN')}</>,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -340,51 +362,14 @@ export default function BehaviorAnalyticsPage() {
               <CardTitle className="text-body font-medium">最近事件明细</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table className="admin-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>事件</TableHead>
-                    <TableHead>标签/内容</TableHead>
-                    <TableHead>用户</TableHead>
-                    <TableHead>时间</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {evList.slice(0, 10).map((row) => (
-                    <TableRow key={row.id}>
-                      <TableCell>
-                        <span className={evColor(row.event)}>{evLabel(row.event)}</span>
-                      </TableCell>
-                      <TableCell className="max-w-[260px] truncate text-muted-foreground">
-                        {typeof row.properties?.label === 'string'
-                          ? row.properties.label
-                          : String(row.properties?.category ?? '')}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {row.userId ? String(row.userId).slice(0, 8) : '匿名'}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(row.createdAt).toLocaleString('zh-CN')}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {listQ.isError ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
-                        事件明细暂不可用，请稍后刷新
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    evList.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
-                          暂无事件记录
-                        </TableCell>
-                      </TableRow>
-                    )
-                  )}
-                </TableBody>
-              </Table>
+              <DataTable<any>
+                columns={columns}
+                data={evList.slice(0, 10)}
+                rowKey={(row, index) => String(row.id ?? index)}
+                errorState={listQ.isError ? <>事件明细暂不可用，请稍后刷新</> : undefined}
+                emptyState={<>暂无事件记录</>}
+                rowClassName="hover:bg-muted/30"
+              />
             </CardContent>
           </Card>
         </>

@@ -19,7 +19,6 @@ import {
 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { listPendingMarks } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
 import {
   Button,
   Dialog,
@@ -30,13 +29,8 @@ import {
   Input,
   Label,
   SearchInput,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { type PageData } from '@ihui/api-client'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
@@ -67,30 +61,6 @@ interface AiReviewItem {
   verdict: string
   comment: string
   errorType: string
-}
-
-function StateRow({
-  colSpan,
-  text,
-  icon,
-  className,
-}: {
-  colSpan: number
-  text: string
-  icon?: React.ReactNode
-  className?: string
-}) {
-  return (
-    <TableRow>
-      <TableCell
-        colSpan={colSpan}
-        className={cn('px-3 py-10 text-center text-muted-foreground', className)}
-      >
-        {icon}
-        {text}
-      </TableCell>
-    </TableRow>
-  )
 }
 
 export default function ExamMarkingPage() {
@@ -210,6 +180,45 @@ export default function ExamMarkingPage() {
     setPage(1)
   }
 
+  const columns: Column<(typeof records)[number]>[] = [
+    {
+      key: 'c1',
+      title: '学生',
+      render: (r) => <>{r.nickname ?? r.userId.slice(0, 8)}</>,
+    },
+    {
+      key: 'c2',
+      title: '试卷',
+      render: (r) => <>{r.paperTitle ?? r.paperId.slice(0, 8)}</>,
+    },
+    {
+      key: 'c3',
+      title: '当前得分',
+      render: (r) => <>{r.score}</>,
+    },
+    {
+      key: 'c4',
+      title: '合格分',
+      render: (r) => <>{r.passScore ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: '提交时间',
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: '操作',
+      render: (r) => (
+        <>
+          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => openGrade(r)}>
+            批改
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -230,62 +239,20 @@ export default function ExamMarkingPage() {
         </div>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              {['学生', '试卷', '当前得分', '合格分', '提交时间', '操作'].map((h) => (
-                <TableHead key={h} className="px-3 py-2.5">
-                  {h}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <StateRow
-                colSpan={6}
-                icon={<Loader2 className="mr-2 inline h-4 w-4 animate-spin" />}
-                text="加载中..."
-              />
-            ) : error ? (
-              <StateRow colSpan={6} className="text-destructive" text={(error as Error).message} />
-            ) : records.length === 0 ? (
-              <StateRow
-                colSpan={6}
-                icon={<ClipboardList className="empty-state-icon" />}
-                text="暂无待批阅记录"
-              />
-            ) : (
-              records.map((r) => (
-                <TableRow key={r.id} className="hover:bg-muted/30">
-                  <TableCell className="px-3 py-2.5 font-medium">
-                    {r.nickname ?? r.userId.slice(0, 8)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5">
-                    {r.paperTitle ?? r.paperId.slice(0, 8)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5">{r.score}</TableCell>
-                  <TableCell className="px-3 py-2.5">{r.passScore ?? '-'}</TableCell>
-                  <TableCell className="px-3 py-2.5 text-label text-muted-foreground">
-                    {r.submittedAt ?? '-'}
-                  </TableCell>
-                  <TableCell className="px-3 py-2.5">
-                    <Button
-                      variant="link"
-                      size="sm"
-                      className="h-auto p-0"
-                      onClick={() => openGrade(r)}
-                    >
-                      批改
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof records)[number]>
+        columns={columns}
+        data={records}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        errorState={error ? (error as Error).message : undefined}
+        emptyState={
+          <>
+            <ClipboardList className="empty-state-icon" />
+            暂无待批阅记录
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
 
       <ListPager
         summary={`共 ${total} 条`}

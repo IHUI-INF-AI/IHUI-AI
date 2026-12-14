@@ -20,8 +20,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 5
-
 export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.edu.student.levels')
   const noEndpoint = isNotFound(error)
@@ -98,10 +96,17 @@ export function LevelTable({ rows, isLoading, error, onEdit, onDelete, deletePen
       rowKey={(l, index) => String(l.id ?? index)}
       loading={isLoading}
       emptyState={
-        <>
-          <Star className="empty-state-icon" />
-          {t('noLevels')}
-        </>
+        noEndpoint ? (
+          <>
+            <Star className="empty-state-icon" />
+            {t('noEndpoint')}
+          </>
+        ) : (
+          <>
+            <Star className="empty-state-icon" />
+            {t('noLevels')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />

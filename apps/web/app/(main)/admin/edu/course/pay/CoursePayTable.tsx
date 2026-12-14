@@ -112,7 +112,7 @@ export function CoursePayTable({ list, isLoading, error, deletePending, onEdit, 
       data={list}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? (error as Error).message : undefined}
       emptyState={
         <>
           <CreditCard className="empty-state-icon" />

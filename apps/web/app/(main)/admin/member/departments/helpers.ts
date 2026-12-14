@@ -38,7 +38,6 @@ export const EXPORT_COLS: ExportColumn[] = [
   ...ALL_KEYS.map((k) => ({ key: k, title: LABELS[k] ?? '' })),
 ]
 
-
 export function itemToForm(item: Department): FormState {
   const next: FormState = { ...EMPTY }
   for (const k of ALL_KEYS) next[k] = String(item[k] ?? '')

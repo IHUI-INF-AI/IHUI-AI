@@ -11,8 +11,8 @@ import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
  * 财务补口页(2026-11-24):账簿四报表 / 年结 / 凭证附件 / 申报取数。
@@ -26,32 +26,19 @@ function num(v: unknown): string {
 }
 
 function SimpleTable({ rows, cols }: { rows: Row[]; cols: Array<[string, string]> }) {
-  if (rows.length === 0) return <Empty text="暂无数据" />
+  const columns: Column<Row>[] = cols.map(([k, label]) => ({
+    key: k,
+    title: label,
+    render: (r) => num(r[k]),
+  }))
   return (
-    <div className="overflow-auto">
-      <AdminTable className="w-full">
-        <thead>
-          <tr>
-            {cols.map(([k, label]) => (
-              <th key={k} className={th}>
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.slice(0, 60).map((r, i) => (
-            <tr key={String(r.id ?? i)} className="even:bg-muted/30">
-              {cols.map(([k]) => (
-                <td key={k} className={td}>
-                  {num(r[k])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable<Row>
+      columns={columns}
+      data={rows.slice(0, 60)}
+      rowKey={(r, i) => String(r.id ?? i)}
+      emptyState="暂无数据"
+      rowClassName="even:bg-muted/30"
+    />
   )
 }
 

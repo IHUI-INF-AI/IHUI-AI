@@ -13,8 +13,6 @@ import { Tooltip } from '@/components/feedback'
 import { TYPE_MAP } from './helpers'
 import type { Material } from './types'
 
-const COLSPAN = 5
-
 interface Props {
   rows: Material[]
   isLoading: boolean
@@ -109,10 +107,17 @@ export function MaterialsTable({
       rowKey={(m, index) => String(m.id ?? index)}
       loading={isLoading}
       emptyState={
-        <>
-          <FolderTree className="empty-state-icon" />
-          {t('empty')}
-        </>
+        noEndpoint ? (
+          <>
+            <FolderTree className="empty-state-icon" />
+            {t('endpointNotConfigured')}
+          </>
+        ) : (
+          <>
+            <FolderTree className="empty-state-icon" />
+            {t('empty')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />

@@ -112,7 +112,9 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
     {
       key: 'platform',
       title: '平台',
-      render: (m) => <span className="whitespace-nowrap">{platformLabelMap.get(m.platform) ?? m.platform}</span>,
+      render: (m) => (
+        <span className="whitespace-nowrap">{platformLabelMap.get(m.platform) ?? m.platform}</span>
+      ),
     },
     {
       key: 'direction',
@@ -120,7 +122,9 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
       render: (m) => {
         const dir = DIRECTION_BADGE[m.direction]
         return (
-          <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}>
+          <span
+            className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}
+          >
             {dir.label}
           </span>
         )

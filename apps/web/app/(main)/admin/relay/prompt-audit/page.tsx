@@ -227,7 +227,11 @@ export default function PromptAuditPage() {
         </Badge>
       ),
     },
-    { key: 'severity', title: '严重度', render: (rule) => <span className="tabular-nums">{rule.severity}</span> },
+    {
+      key: 'severity',
+      title: '严重度',
+      render: (rule) => <span className="tabular-nums">{rule.severity}</span>,
+    },
     {
       key: 'enabled',
       title: '启用',
@@ -270,8 +274,16 @@ export default function PromptAuditPage() {
   ]
 
   const hitColumns: Column<AuditHit>[] = [
-    { key: 'ruleName', title: '规则', render: (hit) => <span className="font-medium">{hit.ruleName ?? '已删除规则'}</span> },
-    { key: 'keyword', title: '关键字', render: (hit) => <span className="font-mono">{hit.keyword ?? '—'}</span> },
+    {
+      key: 'ruleName',
+      title: '规则',
+      render: (hit) => <span className="font-medium">{hit.ruleName ?? '已删除规则'}</span>,
+    },
+    {
+      key: 'keyword',
+      title: '关键字',
+      render: (hit) => <span className="font-mono">{hit.keyword ?? '—'}</span>,
+    },
     {
       key: 'actionTaken',
       title: '动作',
@@ -302,7 +314,9 @@ export default function PromptAuditPage() {
       key: 'createdAt',
       title: '时间',
       render: (hit) => (
-        <span className="text-muted-foreground">{new Date(hit.createdAt).toLocaleString('zh-CN')}</span>
+        <span className="text-muted-foreground">
+          {new Date(hit.createdAt).toLocaleString('zh-CN')}
+        </span>
       ),
     },
   ]
@@ -361,7 +375,9 @@ export default function PromptAuditPage() {
         rowKey={(rule) => rule.id}
         loading={rulesQ.isLoading}
         loadingRows={6}
-        emptyState={<span className="text-muted-foreground">暂无审计规则，未配置时不产生任何拦截</span>}
+        emptyState={
+          <span className="text-muted-foreground">暂无审计规则，未配置时不产生任何拦截</span>
+        }
       />
 
       <h2 className="pt-2 text-base font-medium">最近命中记录(最近 50 条)</h2>

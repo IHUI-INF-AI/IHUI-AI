@@ -120,7 +120,12 @@ export default function GrayReleasePage() {
       title: t('grayRelease.colActions'),
       align: 'right',
       render: (r) => (
-        <Button size="sm" variant="ghost" disabled={toggleMut.isPending} onClick={() => toggleMut.mutate(r.id)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={toggleMut.isPending}
+          onClick={() => toggleMut.mutate(r.id)}
+        >
           <Power className="h-4 w-4" />
           {r.isEnabled ? t('grayRelease.disable') : t('grayRelease.enable')}
         </Button>

@@ -13,10 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import {
-  Button,
-  SearchInput,
-} from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface SignupBatch {
@@ -87,7 +84,11 @@ export default function AdminLearnSignupBatchPage() {
       title: '批次号',
       render: (r) => <span className="font-mono text-label">{r.batchNo}</span>,
     },
-    { key: 'targetTitle', title: '目标', render: (r) => <span className="font-medium">{r.targetTitle}</span> },
+    {
+      key: 'targetTitle',
+      title: '目标',
+      render: (r) => <span className="font-medium">{r.targetTitle}</span>,
+    },
     {
       key: 'targetType',
       title: '类型',

@@ -3,21 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Loader2, Tag, Pencil, Trash2 } from 'lucide-react'
+import { Tag, Pencil, Trash2 } from 'lucide-react'
 import { confirmDialog } from '@/components/feedback'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-  Switch,
-} from '@ihui/ui-react'
+import { Button, Switch } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Category } from './types'
 
@@ -53,116 +45,126 @@ export function CategoryTable({
     minute: '2-digit',
   })
 
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colName'),
+      render: (c) => <>{c.name}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colDescription'),
+      render: (c) => (
+        <>
+          <span className="break-words">{c.description || '-'}</span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('colIcon'),
+      render: (c) => <>{c.icon || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colSort'),
+      render: (c) => <>{c.sort}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colStatus'),
+      render: (c) => {
+        const enabled = c.status === '1'
+        return (
+          <>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                enabled
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                  : 'bg-muted text-muted-foreground',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-md',
+                  enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
+                )}
+              />
+              {enabled ? t('enabled') : t('disabled')}
+            </span>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c6',
+      title: t('colPaid'),
+      render: (c) => (
+        <>
+          <Switch
+            checked={c.isPaid}
+            disabled={togglePaidPending}
+            onCheckedChange={(v: boolean) => onTogglePaid(c, v)}
+            aria-label={t('colPaid')}
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c7',
+      title: t('colCreatedAt'),
+      render: (c) => <>{dateFmt.format(new Date(c.createdAt))}</>,
+    },
+    {
+      key: 'c8',
+      title: t('colActions'),
+      align: 'right',
+      render: (c) => (
+        <>
+          <div className="flex justify-end gap-1">
+            <Tooltip content={tc('edit')}>
+              <Button size="sm" variant="ghost" onClick={() => onEdit(c)}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={tc('delete')}>
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
+                      if (ok) onDelete(c)
+                    })
+                  }}
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colName')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colDescription')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colIcon')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSort')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPaid')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={8} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Tag className="empty-state-icon" />
-                {t('empty')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((c) => {
-              const enabled = c.status === '1'
-              return (
-                <TableRow key={c.categoryId} className="transition-colors hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{c.name}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    <span className="break-words">{c.description || '-'}</span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {c.icon || '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">{c.sort}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        enabled
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-md',
-                          enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
-                        )}
-                      />
-                      {enabled ? t('enabled') : t('disabled')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <Switch
-                      checked={c.isPaid}
-                      disabled={togglePaidPending}
-                      onCheckedChange={(v: boolean) => onTogglePaid(c, v)}
-                      aria-label={t('colPaid')}
-                    />
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {dateFmt.format(new Date(c.createdAt))}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Tooltip content={tc('edit')}>
-                        <Button size="sm" variant="ghost" onClick={() => onEdit(c)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content={tc('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              void confirmDialog({ title: t('deleteConfirm') }).then((ok) => {
-                                if (ok) onDelete(c)
-                              })
-                            }}
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(c, index) => String(c.categoryId ?? index)}
+      loading={isLoading}
+      errorState={error ? <>{error.message}</> : undefined}
+      emptyState={
+        <>
+          <Tag className="empty-state-icon" />
+          {t('empty')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

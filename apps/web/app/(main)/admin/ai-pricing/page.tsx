@@ -234,7 +234,7 @@ export default function AdminAiPricingPage() {
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))
 
-  const columns: Column<any>[] = [
+  const columns: Column<PricingRow>[] = [
     {
       key: 'c1',
       title: '模型 ID',

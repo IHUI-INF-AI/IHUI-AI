@@ -163,9 +163,18 @@ export function ImportAccountDialog({
   }
 
   const resultColumns: Column<ImportItem>[] = [
-    { key: 'index', title: '#', width: '56px', render: (it) => <span className="tabular-nums">{it.index}</span> },
+    {
+      key: 'index',
+      title: '#',
+      width: '56px',
+      render: (it) => <span className="tabular-nums">{it.index}</span>,
+    },
     { key: 'name', title: '名称', render: (it) => it.name ?? '-' },
-    { key: 'uid', title: 'uid', render: (it) => <span className="font-mono">{it.uid ?? '-'}</span> },
+    {
+      key: 'uid',
+      title: 'uid',
+      render: (it) => <span className="font-mono">{it.uid ?? '-'}</span>,
+    },
     {
       key: 'status',
       title: '状态',

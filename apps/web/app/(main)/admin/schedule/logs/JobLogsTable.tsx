@@ -78,7 +78,11 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
         const s = normalizeStatus(item.status)
         return (
           <span className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
-            {s === 'success' ? t('statusSuccess') : s === 'fail' ? t('statusFail') : t('statusRunning')}
+            {s === 'success'
+              ? t('statusSuccess')
+              : s === 'fail'
+                ? t('statusFail')
+                : t('statusRunning')}
           </span>
         )
       },

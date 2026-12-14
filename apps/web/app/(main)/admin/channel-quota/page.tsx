@@ -16,12 +16,6 @@ import {
   Input,
   Label,
   Checkbox,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -29,6 +23,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 
@@ -187,6 +182,172 @@ export default function AdminChannelQuotaPage() {
     )
   }
 
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: (
+        <Checkbox
+          checked={rows.length > 0 && selected.size === rows.length}
+          onCheckedChange={toggleAll}
+          aria-label="全选"
+        />
+      ),
+      render: (c) => (
+        <>
+          <Checkbox
+            checked={selected.has(c.id)}
+            onCheckedChange={() => toggleSelect(c.id)}
+            aria-label={'选择 ' + c.name}
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: '渠道',
+      render: (c) => (
+        <>
+          <div className="font-medium">{c.name}</div>
+          <div className="text-label text-muted-foreground font-mono">{c.providerCode}</div>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '每日调用',
+      render: (c) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            value={c.dailyCallLimit ?? ''}
+            onChange={(e) => updateField(c.id, 'dailyCallLimit', e.target.value)}
+            className="h-8 w-24"
+            placeholder="不限"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: '每月调用',
+      render: (c) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            value={c.monthlyCallLimit ?? ''}
+            onChange={(e) => updateField(c.id, 'monthlyCallLimit', e.target.value)}
+            className="h-8 w-24"
+            placeholder="不限"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: '每日 Token',
+      render: (c) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            value={c.dailyTokenLimit ?? ''}
+            onChange={(e) => updateField(c.id, 'dailyTokenLimit', e.target.value)}
+            className="h-8 w-28"
+            placeholder="不限"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: '每月 Token',
+      render: (c) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            value={c.monthlyTokenLimit ?? ''}
+            onChange={(e) => updateField(c.id, 'monthlyTokenLimit', e.target.value)}
+            className="h-8 w-28"
+            placeholder="不限"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c7',
+      title: '当日用量',
+      render: (c) => {
+        const dayCallRate = usageRate(c.dailyUsedCalls, c.dailyCallLimit)
+        return (
+          <>
+            <div className="space-y-1">
+              <div className="text-label tabular-nums">
+                {fmt(c.dailyUsedCalls)}
+                {c.dailyCallLimit !== null ? ' / ' + fmt(c.dailyCallLimit) : ''}
+              </div>
+              <div className="text-label tabular-nums text-muted-foreground">
+                {fmt(c.dailyUsedTokens)} tok
+                {c.dailyTokenLimit !== null ? ' / ' + fmt(c.dailyTokenLimit) : ''}
+              </div>
+              <div className="h-2 w-20 rounded-xs bg-primary/20">
+                <div className="h-2 rounded-xs bg-primary" style={{ width: dayCallRate + '%' }} />
+              </div>
+            </div>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c8',
+      title: '当月用量',
+      render: (c) => {
+        const monCallRate = usageRate(c.monthlyUsedCalls, c.monthlyCallLimit)
+        return (
+          <>
+            <div className="space-y-1">
+              <div className="text-label tabular-nums">
+                {fmt(c.monthlyUsedCalls)}
+                {c.monthlyCallLimit !== null ? ' / ' + fmt(c.monthlyCallLimit) : ''}
+              </div>
+              <div className="text-label tabular-nums text-muted-foreground">
+                {fmt(c.monthlyUsedTokens)} tok
+                {c.monthlyTokenLimit !== null ? ' / ' + fmt(c.monthlyTokenLimit) : ''}
+              </div>
+              <div className="h-2 w-20 rounded-xs bg-primary/20">
+                <div className="h-2 rounded-xs bg-primary" style={{ width: monCallRate + '%' }} />
+              </div>
+            </div>
+          </>
+        )
+      },
+    },
+    {
+      key: 'c9',
+      title: '操作',
+      align: 'right',
+      render: (c) => (
+        <>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={saveMut.isPending}
+            onClick={() => saveMut.mutate(c)}
+          >
+            {saveMut.isPending ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <Save className="h-3 w-3" />
+            )}
+            保存
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
@@ -209,149 +370,13 @@ export default function AdminChannelQuotaPage() {
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <Table className="admin-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={rows.length > 0 && selected.size === rows.length}
-                      onCheckedChange={toggleAll}
-                      aria-label="全选"
-                    />
-                  </TableHead>
-                  <TableHead>渠道</TableHead>
-                  <TableHead>每日调用</TableHead>
-                  <TableHead>每月调用</TableHead>
-                  <TableHead>每日 Token</TableHead>
-                  <TableHead>每月 Token</TableHead>
-                  <TableHead>当日用量</TableHead>
-                  <TableHead>当月用量</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground">
-                      暂无渠道
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  rows.map((c) => {
-                    const dayCallRate = usageRate(c.dailyUsedCalls, c.dailyCallLimit)
-                    const monCallRate = usageRate(c.monthlyUsedCalls, c.monthlyCallLimit)
-                    return (
-                      <TableRow key={c.id}>
-                        <TableCell>
-                          <Checkbox
-                            checked={selected.has(c.id)}
-                            onCheckedChange={() => toggleSelect(c.id)}
-                            aria-label={'选择 ' + c.name}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium">{c.name}</div>
-                          <div className="text-label text-muted-foreground font-mono">
-                            {c.providerCode}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={c.dailyCallLimit ?? ''}
-                            onChange={(e) => updateField(c.id, 'dailyCallLimit', e.target.value)}
-                            className="h-8 w-24"
-                            placeholder="不限"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={c.monthlyCallLimit ?? ''}
-                            onChange={(e) => updateField(c.id, 'monthlyCallLimit', e.target.value)}
-                            className="h-8 w-24"
-                            placeholder="不限"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={c.dailyTokenLimit ?? ''}
-                            onChange={(e) => updateField(c.id, 'dailyTokenLimit', e.target.value)}
-                            className="h-8 w-28"
-                            placeholder="不限"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={c.monthlyTokenLimit ?? ''}
-                            onChange={(e) => updateField(c.id, 'monthlyTokenLimit', e.target.value)}
-                            className="h-8 w-28"
-                            placeholder="不限"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="text-label tabular-nums">
-                              {fmt(c.dailyUsedCalls)}
-                              {c.dailyCallLimit !== null ? ' / ' + fmt(c.dailyCallLimit) : ''}
-                            </div>
-                            <div className="text-label tabular-nums text-muted-foreground">
-                              {fmt(c.dailyUsedTokens)} tok
-                              {c.dailyTokenLimit !== null ? ' / ' + fmt(c.dailyTokenLimit) : ''}
-                            </div>
-                            <div className="h-2 w-20 rounded-xs bg-primary/20">
-                              <div
-                                className="h-2 rounded-xs bg-primary"
-                                style={{ width: dayCallRate + '%' }}
-                              />
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <div className="text-label tabular-nums">
-                              {fmt(c.monthlyUsedCalls)}
-                              {c.monthlyCallLimit !== null ? ' / ' + fmt(c.monthlyCallLimit) : ''}
-                            </div>
-                            <div className="text-label tabular-nums text-muted-foreground">
-                              {fmt(c.monthlyUsedTokens)} tok
-                              {c.monthlyTokenLimit !== null ? ' / ' + fmt(c.monthlyTokenLimit) : ''}
-                            </div>
-                            <div className="h-2 w-20 rounded-xs bg-primary/20">
-                              <div
-                                className="h-2 rounded-xs bg-primary"
-                                style={{ width: monCallRate + '%' }}
-                              />
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            disabled={saveMut.isPending}
-                            onClick={() => saveMut.mutate(c)}
-                          >
-                            {saveMut.isPending ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Save className="h-3 w-3" />
-                            )}
-                            保存
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
+            <DataTable<(typeof rows)[number]>
+              columns={columns}
+              data={rows}
+              rowKey={(c, index) => String(c.id ?? index)}
+              emptyState={<>暂无渠道</>}
+              rowClassName="hover:bg-muted/30"
+            />
           </div>
         </CardContent>
       </Card>

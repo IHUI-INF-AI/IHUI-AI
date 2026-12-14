@@ -15,8 +15,8 @@ import { RefreshCw, BookOpen, CalendarPlus, Trophy, UserMinus, RotateCcw } from 
 
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const TR = '/api/hr-training'
 
@@ -147,6 +147,123 @@ export function TrainingTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const courseColumns: Column<Row>[] = [
+    { key: 'code', title: t('colCode'), render: (c) => String(c.code) },
+    {
+      key: 'name',
+      title: t('colName'),
+      render: (c) => (
+        <>
+          <BookOpen className="mr-1 inline h-3 w-3" />
+          {String(c.name)}
+        </>
+      ),
+    },
+    {
+      key: 'durationHours',
+      title: t('trDuration'),
+      align: 'right',
+      render: (c) => <span className="tabular-nums">{String(c.durationHours)}</span>,
+    },
+    { key: 'status', title: t('colStatus'), render: (c) => <Badge status={String(c.status)} /> },
+  ]
+
+  const planColumns: Column<Row>[] = [
+    {
+      key: 'name',
+      title: t('perfCycleName'),
+      render: (p) => (
+        <button className={btnGhost} onClick={() => setSelectedPlan(String(p.id))}>
+          {String(p.name)}
+        </button>
+      ),
+    },
+    {
+      key: 'range',
+      title: t('perfRange'),
+      render: (p) => `${String(p.startFrom).slice(0, 10)} ~ ${String(p.endTo).slice(0, 10)}`,
+    },
+    { key: 'status', title: t('colStatus'), render: (p) => <Badge status={String(p.status)} /> },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (p) => (
+        <>
+          {p.status === 'draft' ? (
+            <button
+              className={btnGhost}
+              onClick={() => planStatus.mutate({ id: String(p.id), status: 'open' })}
+            >
+              {t('perfOpenCycle')}
+            </button>
+          ) : null}
+          {p.status === 'open' ? (
+            <button
+              className={btnGhost}
+              onClick={() => planStatus.mutate({ id: String(p.id), status: 'closed' })}
+            >
+              {t('perfCloseCycle')}
+            </button>
+          ) : null}
+        </>
+      ),
+    },
+  ]
+
+  const enrollmentColumns: Column<Row>[] = [
+    { key: 'employeeId', title: t('expEmployee'), render: (e) => String(e.employeeId).slice(0, 8) },
+    {
+      key: 'course',
+      title: t('colName'),
+      render: (e) => {
+        const course = courses.find((c) => String(c.id) === String(e.courseId))
+        return course ? String(course.name) : String(e.courseId).slice(0, 8)
+      },
+    },
+    { key: 'status', title: t('colStatus'), render: (e) => <Badge status={String(e.status)} /> },
+    {
+      key: 'hours',
+      title: t('trTotalHours'),
+      align: 'right',
+      render: (e) => <span className="tabular-nums">{String(e.hoursAtCompletion ?? '-')}</span>,
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (e) => (
+        <>
+          {e.status === 'enrolled' ? (
+            <div className="flex gap-0.5">
+              <button
+                className={btnGhost}
+                onClick={() => act.mutate({ id: String(e.id), what: 'complete' })}
+              >
+                <Trophy className="h-3 w-3" />
+                {t('trComplete')}
+              </button>
+              <button
+                className={btnGhost}
+                onClick={() => act.mutate({ id: String(e.id), what: 'drop' })}
+              >
+                <UserMinus className="h-3 w-3" />
+                {t('trDrop')}
+              </button>
+            </div>
+          ) : null}
+          {e.status === 'dropped' ? (
+            <button
+              className={btnGhost}
+              onClick={() => act.mutate({ id: String(e.id), what: 'reopen' })}
+            >
+              <RotateCcw className="h-3 w-3" />
+              {t('trReopen')}
+            </button>
+          ) : null}
+        </>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -185,35 +302,14 @@ export function TrainingTab() {
             {t('create')}
           </Button>
         </div>
-        {courses.length === 0 ? (
-          <Empty text={t('noData')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('colCode')}</th>
-                <th className={th}>{t('colName')}</th>
-                <th className={th}>{t('trDuration')}</th>
-                <th className={th}>{t('colStatus')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {courses.map((c) => (
-                <tr key={String(c.id)} className="even:bg-muted/30">
-                  <td className={td}>{String(c.code)}</td>
-                  <td className={td}>
-                    <BookOpen className="mr-1 inline h-3 w-3" />
-                    {String(c.name)}
-                  </td>
-                  <td className={`${td} tabular-nums`}>{String(c.durationHours)}</td>
-                  <td className={td}>
-                    <Badge status={String(c.status)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<Row>
+          columns={courseColumns}
+          data={courses}
+          rowKey={(c) => String(c.id)}
+          loading={coursesQ.isLoading}
+          emptyState={<Empty text={t('noData')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       <Card title={t('trPlanTitle')}>
@@ -245,55 +341,14 @@ export function TrainingTab() {
             {t('create')}
           </Button>
         </div>
-        {plans.length === 0 ? (
-          <Empty text={t('noData')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('perfCycleName')}</th>
-                <th className={th}>{t('perfRange')}</th>
-                <th className={th}>{t('colStatus')}</th>
-                <th className={th}>{t('colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plans.map((p) => (
-                <tr key={String(p.id)} className="even:bg-muted/30">
-                  <td className={td}>
-                    <button className={btnGhost} onClick={() => setSelectedPlan(String(p.id))}>
-                      {String(p.name)}
-                    </button>
-                  </td>
-                  <td className={td}>
-                    {String(p.startFrom).slice(0, 10)} ~ {String(p.endTo).slice(0, 10)}
-                  </td>
-                  <td className={td}>
-                    <Badge status={String(p.status)} />
-                  </td>
-                  <td className={td}>
-                    {p.status === 'draft' ? (
-                      <button
-                        className={btnGhost}
-                        onClick={() => planStatus.mutate({ id: String(p.id), status: 'open' })}
-                      >
-                        {t('perfOpenCycle')}
-                      </button>
-                    ) : null}
-                    {p.status === 'open' ? (
-                      <button
-                        className={btnGhost}
-                        onClick={() => planStatus.mutate({ id: String(p.id), status: 'closed' })}
-                      >
-                        {t('perfCloseCycle')}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<Row>
+          columns={planColumns}
+          data={plans}
+          rowKey={(p) => String(p.id)}
+          loading={plansQ.isLoading}
+          emptyState={<Empty text={t('noData')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       {selectedPlan ? (
@@ -335,69 +390,14 @@ export function TrainingTab() {
           <Card
             title={`${t('expTitle')} · ${plans.find((p) => String(p.id) === selectedPlan)?.name ?? ''}`}
           >
-            {enrollments.length === 0 ? (
-              <Empty text={t('noData')} />
-            ) : (
-              <AdminTable className="w-full">
-                <thead>
-                  <tr>
-                    <th className={th}>{t('expEmployee')}</th>
-                    <th className={th}>{t('colName')}</th>
-                    <th className={th}>{t('colStatus')}</th>
-                    <th className={th}>{t('trTotalHours')}</th>
-                    <th className={th}>{t('colActions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {enrollments.map((e) => {
-                    const course = courses.find((c) => String(c.id) === String(e.courseId))
-                    return (
-                      <tr key={String(e.id)} className="even:bg-muted/30">
-                        <td className={td}>{String(e.employeeId).slice(0, 8)}</td>
-                        <td className={td}>
-                          {course ? String(course.name) : String(e.courseId).slice(0, 8)}
-                        </td>
-                        <td className={td}>
-                          <Badge status={String(e.status)} />
-                        </td>
-                        <td className={`${td} tabular-nums`}>
-                          {String(e.hoursAtCompletion ?? '-')}
-                        </td>
-                        <td className={td}>
-                          {e.status === 'enrolled' ? (
-                            <div className="flex gap-0.5">
-                              <button
-                                className={btnGhost}
-                                onClick={() => act.mutate({ id: String(e.id), what: 'complete' })}
-                              >
-                                <Trophy className="h-3 w-3" />
-                                {t('trComplete')}
-                              </button>
-                              <button
-                                className={btnGhost}
-                                onClick={() => act.mutate({ id: String(e.id), what: 'drop' })}
-                              >
-                                <UserMinus className="h-3 w-3" />
-                                {t('trDrop')}
-                              </button>
-                            </div>
-                          ) : null}
-                          {e.status === 'dropped' ? (
-                            <button
-                              className={btnGhost}
-                              onClick={() => act.mutate({ id: String(e.id), what: 'reopen' })}
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                              {t('trReopen')}
-                            </button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </AdminTable>
-            )}
+            <DataTable<Row>
+              columns={enrollmentColumns}
+              data={enrollments}
+              rowKey={(e) => String(e.id)}
+              loading={enrQ.isLoading}
+              emptyState={<Empty text={t('noData')} />}
+              rowClassName="even:bg-muted/30"
+            />
           </Card>
         </>
       ) : null}

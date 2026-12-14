@@ -93,12 +93,7 @@ export default function AdminSigninRulePage() {
       align: 'right',
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Button
-            aria-label="编辑"
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => crud.openEdit(r)}
-          >
+          <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(r)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <Button

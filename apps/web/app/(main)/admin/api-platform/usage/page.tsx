@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, BarChart3, TrendingUp, Zap, Clock } from 'lucide-react'
+import { BarChart3, TrendingUp, Zap, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
@@ -20,13 +20,8 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -102,6 +97,63 @@ export default function AdminApiPlatformUsagePage() {
     },
   ]
 
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colApp'),
+      render: (r) => <>{r.appName}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colCallCount'),
+      render: (r) => <>{formatNumber(r.callCount)}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colSuccess'),
+      render: (r) => <>{formatNumber(r.successCount)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colFail'),
+      render: (r) => <>{formatNumber(r.failCount)}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colAvgLatency'),
+      render: (r) => <>{r.avgLatency}ms</>,
+    },
+    {
+      key: 'c6',
+      title: t('colQuotaUsage'),
+      render: (r) => {
+        const rate = r.quotaTotal > 0 ? (r.quotaUsed / r.quotaTotal) * 100 : 0
+        const rowSuccessRate = r.callCount > 0 ? (r.successCount / r.callCount) * 100 : 0
+        return (
+          <>
+            <div className="flex items-center gap-2">
+              <div className="h-1.5 w-20 overflow-hidden rounded-xs bg-muted">
+                <div
+                  className={cn(
+                    'h-full rounded-md',
+                    rate > 90 ? 'bg-red-500' : rate > 70 ? 'bg-amber-500' : 'bg-emerald-500',
+                  )}
+                  style={{ width: `${Math.min(rate, 100)}%` }}
+                />
+              </div>
+              <span className="text-label text-muted-foreground">
+                {r.quotaUsed}/{r.quotaTotal} ({rate.toFixed(0)}%)
+              </span>
+            </div>
+            <div className="mt-0.5 text-label text-muted-foreground">
+              {t('successRate')} {rowSuccessRate.toFixed(1)}%
+            </div>
+          </>
+        )
+      },
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
@@ -150,74 +202,14 @@ export default function AdminApiPlatformUsagePage() {
         })}
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-label uppercase">{t('colApp')}</TableHead>
-              <TableHead className="text-label uppercase">{t('colCallCount')}</TableHead>
-              <TableHead className="text-label uppercase">{t('colSuccess')}</TableHead>
-              <TableHead className="text-label uppercase">{t('colFail')}</TableHead>
-              <TableHead className="text-label uppercase">{t('colAvgLatency')}</TableHead>
-              <TableHead className="text-label uppercase">{t('colQuotaUsage')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  {t('noData')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((r) => {
-                const rate = r.quotaTotal > 0 ? (r.quotaUsed / r.quotaTotal) * 100 : 0
-                const rowSuccessRate = r.callCount > 0 ? (r.successCount / r.callCount) * 100 : 0
-                return (
-                  <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.appName}</TableCell>
-                    <TableCell>{formatNumber(r.callCount)}</TableCell>
-                    <TableCell className="text-emerald-600">
-                      {formatNumber(r.successCount)}
-                    </TableCell>
-                    <TableCell className="text-red-600">{formatNumber(r.failCount)}</TableCell>
-                    <TableCell>{r.avgLatency}ms</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-20 overflow-hidden rounded-xs bg-muted">
-                          <div
-                            className={cn(
-                              'h-full rounded-md',
-                              rate > 90
-                                ? 'bg-red-500'
-                                : rate > 70
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-500',
-                            )}
-                            style={{ width: `${Math.min(rate, 100)}%` }}
-                          />
-                        </div>
-                        <span className="text-label text-muted-foreground">
-                          {r.quotaUsed}/{r.quotaTotal} ({rate.toFixed(0)}%)
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-label text-muted-foreground">
-                        {t('successRate')} {rowSuccessRate.toFixed(1)}%
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof rows)[number]>
+        columns={columns}
+        data={rows}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        emptyState={<>{t('noData')}</>}
+        rowClassName="hover:bg-muted/30"
+      />
     </AdminPageContainer>
   )
 }

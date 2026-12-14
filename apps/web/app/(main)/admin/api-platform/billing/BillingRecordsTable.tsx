@@ -4,7 +4,6 @@
 
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -50,9 +49,18 @@ export function BillingRecordsTable({ list, isLoading, isError = false, onRetry 
       key: 'c3',
       title: t('colAmount'),
       render: (r) => (
-        <>
+        <span
+          className={cn(
+            'font-medium',
+            r.type === 'consume'
+              ? 'text-amber-600'
+              : r.type === 'refund'
+                ? 'text-red-600'
+                : 'text-emerald-600',
+          )}
+        >
           {r.type === 'consume' ? '-' : '+'}¥{(r.amount / 100).toFixed(2)}
-        </>
+        </span>
       ),
     },
     {
@@ -96,6 +104,18 @@ export function BillingRecordsTable({ list, isLoading, isError = false, onRetry 
       data={list}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
+      errorState={
+        isError ? (
+          <span className="inline-flex items-center gap-3">
+            <span>{tc('loadFailed')}</span>
+            {onRetry ? (
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                {tc('retry')}
+              </Button>
+            ) : null}
+          </span>
+        ) : undefined
+      }
       emptyState={<>{t('noData')}</>}
       rowClassName="hover:bg-muted/30"
     />

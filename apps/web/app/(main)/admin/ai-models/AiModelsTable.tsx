@@ -222,9 +222,7 @@ export function AiModelsTable({
         </Tooltip>
       ),
       width: '86px',
-      render: (item) => (
-        <GradeCell metric={telemetry?.[String(item.id)]} ready={telemetryReady} />
-      ),
+      render: (item) => <GradeCell metric={telemetry?.[String(item.id)]} ready={telemetryReady} />,
     },
     {
       key: 'provider',

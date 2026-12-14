@@ -344,89 +344,88 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
             </div>
           )}
           <DataTable<GenTableColumnRow>
-              columns={[
-                {
-                  key: 'columnName',
-                  title: '字段',
-                  render: (column) => (
-                    <>
-                      <div className="font-mono text-size-caption">{column.columnName}</div>
-                      {column.columnComment && (
-                        <div className="mt-0.5 max-w-[180px] truncate text-size-caption text-muted-foreground">
-                          {column.columnComment}
-                        </div>
-                      )}
-                    </>
-                  ),
-                },
-                {
-                  key: 'columnType',
-                  title: '类型',
-                  render: (column) => (
-                    <span className="font-mono text-size-caption text-muted-foreground">
-                      {column.columnType}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'columnDefault',
-                  title: 'DB 默认值',
-                  render: (column) => (
-                    <span className="font-mono text-size-caption text-muted-foreground">
-                      {column.columnDefault || '—'}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'dictType',
-                  title: '字典类型',
-                  render: (column) => {
-                    const dictType = column.dictType ?? ''
-                    const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
-                    return (
-                      <select
-                        id={`gen-ui-col-dict-${column.columnName}`}
-                        value={dictType}
-                        disabled={saveColumn.isPending}
-                        onChange={(event) => patchColumn(column, { dictType: event.target.value })}
-                        className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
-                      >
-                        <option value="">自动/未设置</option>
-                        {dictTypesQuery.data?.map((item) => (
-                          <option key={item.dictType} value={item.dictType}>
-                            {item.dictName}（{item.dictType}）
-                          </option>
-                        ))}
-                        {dictType && !known && (
-                          <option value={dictType}>{dictType}（未在字典类型表）</option>
-                        )}
-                      </select>
-                    )
-                  },
-                },
-                ...(['isList', 'isEdit', 'isQuery'] as const).map((flag) => ({
-                  key: flag,
-                  title: flag === 'isList' ? '列表' : flag === 'isEdit' ? '表单' : '筛选',
-                  align: 'center' as const,
-                  render: (column: GenTableColumnRow) => (
-                    <input
-                      type="checkbox"
-                      aria-label={`${column.columnName} ${flag}`}
-                      checked={column[flag] !== '0'}
+            columns={[
+              {
+                key: 'columnName',
+                title: '字段',
+                render: (column) => (
+                  <>
+                    <div className="font-mono text-size-caption">{column.columnName}</div>
+                    {column.columnComment && (
+                      <div className="mt-0.5 max-w-[180px] truncate text-size-caption text-muted-foreground">
+                        {column.columnComment}
+                      </div>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'columnType',
+                title: '类型',
+                render: (column) => (
+                  <span className="font-mono text-size-caption text-muted-foreground">
+                    {column.columnType}
+                  </span>
+                ),
+              },
+              {
+                key: 'columnDefault',
+                title: 'DB 默认值',
+                render: (column) => (
+                  <span className="font-mono text-size-caption text-muted-foreground">
+                    {column.columnDefault || '—'}
+                  </span>
+                ),
+              },
+              {
+                key: 'dictType',
+                title: '字典类型',
+                render: (column) => {
+                  const dictType = column.dictType ?? ''
+                  const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
+                  return (
+                    <select
+                      id={`gen-ui-col-dict-${column.columnName}`}
+                      value={dictType}
                       disabled={saveColumn.isPending}
-                      onChange={(event) =>
-                        patchColumn(column, { [flag]: event.target.checked ? '1' : '0' })
-                      }
-                      className="h-4 w-4"
-                    />
-                  ),
-                })),
-              ]}
-              data={detailQuery.data.columns}
-              rowKey={(column) => column.columnId}
-              rowClassName="even:bg-muted/30"
-            />
-          </div>
+                      onChange={(event) => patchColumn(column, { dictType: event.target.value })}
+                      className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
+                    >
+                      <option value="">自动/未设置</option>
+                      {dictTypesQuery.data?.map((item) => (
+                        <option key={item.dictType} value={item.dictType}>
+                          {item.dictName}（{item.dictType}）
+                        </option>
+                      ))}
+                      {dictType && !known && (
+                        <option value={dictType}>{dictType}（未在字典类型表）</option>
+                      )}
+                    </select>
+                  )
+                },
+              },
+              ...(['isList', 'isEdit', 'isQuery'] as const).map((flag) => ({
+                key: flag,
+                title: flag === 'isList' ? '列表' : flag === 'isEdit' ? '表单' : '筛选',
+                align: 'center' as const,
+                render: (column: GenTableColumnRow) => (
+                  <input
+                    type="checkbox"
+                    aria-label={`${column.columnName} ${flag}`}
+                    checked={column[flag] !== '0'}
+                    disabled={saveColumn.isPending}
+                    onChange={(event) =>
+                      patchColumn(column, { [flag]: event.target.checked ? '1' : '0' })
+                    }
+                    className="h-4 w-4"
+                  />
+                ),
+              })),
+            ]}
+            data={detailQuery.data.columns}
+            rowKey={(column) => column.columnId}
+            rowClassName="even:bg-muted/30"
+          />
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
               data-testid="gen-ui-column-save-status"
@@ -527,7 +526,10 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                         row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
                       return (
                         <span
-                          className={cn('text-size-caption', ok ? 'text-primary' : 'text-destructive')}
+                          className={cn(
+                            'text-size-caption',
+                            ok ? 'text-primary' : 'text-destructive',
+                          )}
                         >
                           {row.statusCode ?? '—'}
                         </span>

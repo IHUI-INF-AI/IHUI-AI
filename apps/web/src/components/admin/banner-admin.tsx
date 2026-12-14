@@ -256,7 +256,6 @@ export function BannerAdminPage({
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const colCount = 5 + (hasPosition ? 1 : 0) + (showLinkColumn ? 1 : 0) + (showCreatedAt ? 1 : 0)
 
   const columns: Column<(typeof list)[number]>[] = [
     {
@@ -264,6 +263,15 @@ export function BannerAdminPage({
       title: copy.colTitle,
       render: (item) => <>{item.title}</>,
     },
+    ...(hasPosition
+      ? ([
+          {
+            key: 'c1p',
+            title: copy.colPosition,
+            render: (item: (typeof list)[number]) => <>{item.position || '-'}</>,
+          },
+        ] as Column<(typeof list)[number]>[])
+      : []),
     {
       key: 'c2',
       title: copy.colImage,
@@ -281,6 +289,19 @@ export function BannerAdminPage({
         </>
       ),
     },
+    ...(showLinkColumn
+      ? ([
+          {
+            key: 'c2l',
+            title: copy.colLink,
+            render: (item: (typeof list)[number]) => (
+              <span className="block max-w-[200px] truncate text-muted-foreground">
+                {item.linkUrl || '-'}
+              </span>
+            ),
+          },
+        ] as Column<(typeof list)[number]>[])
+      : []),
     {
       key: 'c3',
       title: copy.colSort,
@@ -303,6 +324,19 @@ export function BannerAdminPage({
         </>
       ),
     },
+    ...(showCreatedAt
+      ? ([
+          {
+            key: 'c4c',
+            title: copy.colCreatedAt,
+            render: (item: (typeof list)[number]) => (
+              <span className="text-muted-foreground">
+                {item.createdAt ? formatDateOnly(item.createdAt) : '-'}
+              </span>
+            ),
+          },
+        ] as Column<(typeof list)[number]>[])
+      : []),
     {
       key: 'c5',
       title: copy.colActions,

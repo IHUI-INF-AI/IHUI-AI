@@ -75,7 +75,8 @@ export function PayoutManifestPanel({
       render: (item) => (
         <span
           className={
-            'whitespace-nowrap ' + (item.monthAuthorNetCents < 0 ? 'font-medium text-destructive' : '')
+            'whitespace-nowrap ' +
+            (item.monthAuthorNetCents < 0 ? 'font-medium text-destructive' : '')
           }
         >
           {formatPrice(item.monthAuthorNetCents)}

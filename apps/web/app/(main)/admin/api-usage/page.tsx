@@ -131,7 +131,11 @@ export default function ApiUsagePage() {
   ]
 
   const topColumns: Column<TopEndpoint>[] = [
-    { key: 'rank', title: '#', render: (_e, i) => <span className="text-muted-foreground">{i + 1}</span> },
+    {
+      key: 'rank',
+      title: '#',
+      render: (_e, i) => <span className="text-muted-foreground">{i + 1}</span>,
+    },
     {
       key: 'endpoint',
       title: t('apiUsage.colEndpoint'),
@@ -229,11 +233,7 @@ export default function ApiUsagePage() {
                 {t('apiUsage.noData')}
               </p>
             ) : (
-              <DataTable
-                columns={dayColumns}
-                data={dayUsageList}
-                rowKey={(d) => d.date}
-              />
+              <DataTable columns={dayColumns} data={dayUsageList} rowKey={(d) => d.date} />
             )}
           </CardContent>
         </Card>
@@ -247,11 +247,7 @@ export default function ApiUsagePage() {
             {t('apiUsage.noData')}
           </div>
         ) : (
-          <DataTable
-            columns={topColumns}
-            data={topList}
-            rowKey={(e) => e.id}
-          />
+          <DataTable columns={topColumns} data={topList} rowKey={(e) => e.id} />
         )}
       </section>
     </AdminPageContainer>

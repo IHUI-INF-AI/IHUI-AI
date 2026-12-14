@@ -92,7 +92,9 @@ export function SellerAccountsPanel({
       title: '平台承担',
       render: (item) => (
         <span className="whitespace-nowrap">
-          <span className={item.platformBorneCents > 0 ? 'block font-medium text-amber-700' : 'block'}>
+          <span
+            className={item.platformBorneCents > 0 ? 'block font-medium text-amber-700' : 'block'}
+          >
             {formatPrice(item.platformBorneCents)}
           </span>
           <span className="block text-label text-muted-foreground">

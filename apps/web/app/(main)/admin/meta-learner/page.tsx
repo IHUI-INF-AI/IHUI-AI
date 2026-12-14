@@ -615,11 +615,7 @@ export default function MetaLearnerPage() {
             }
           />
         ) : (
-          <DataTable
-            columns={lessonColumns}
-            data={lessons}
-            rowKey={(lesson) => lesson.lessonId}
-          />
+          <DataTable columns={lessonColumns} data={lessons} rowKey={(lesson) => lesson.lessonId} />
         )}
       </section>
 

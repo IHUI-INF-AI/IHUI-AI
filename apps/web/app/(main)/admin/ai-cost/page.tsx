@@ -512,7 +512,9 @@ export default function AiCostPage() {
                       key: 'dailyTokenLimit',
                       title: t('budgetDailyToken'),
                       align: 'right',
-                      render: (b) => <span className="tabular-nums">{fmtNum(b.dailyTokenLimit)}</span>,
+                      render: (b) => (
+                        <span className="tabular-nums">{fmtNum(b.dailyTokenLimit)}</span>
+                      ),
                     },
                     {
                       key: 'monthlyCostLimit',

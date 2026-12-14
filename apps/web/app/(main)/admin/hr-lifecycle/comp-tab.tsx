@@ -10,8 +10,8 @@ import { toast } from 'sonner'
 
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
-import { Card, Empty, Badge, field, th, td } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
  * 人事补口页(2026-11-24):排班 / 社保增减员 / 年终奖 / 经济补偿 / 算薪复核。
@@ -30,6 +30,25 @@ function rowsOf(v: unknown): Row[] {
 
 function Money({ v }: { v: unknown }) {
   return <b>{v === null || v === undefined || v === '' ? '-' : String(v)}</b>
+}
+
+type ShiftCell = { key: string } & Record<string, unknown>
+
+function calendarToRows(calendar: Row[]): ShiftCell[] {
+  const out: ShiftCell[] = []
+  for (const e of calendar.slice(0, 40)) {
+    for (const d of (e.days as Row[]) ?? []) {
+      out.push({
+        key: `${String(e.employeeId)}-${String(d.date)}`,
+        employeeName: e.employeeName,
+        date: d.date,
+        shiftName: d.shiftName,
+        startTime: d.startTime,
+        endTime: d.endTime,
+      })
+    }
+  }
+  return out
 }
 
 export function CompTab() {
@@ -162,6 +181,18 @@ export function CompTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const shiftRows = calendarToRows(calendar)
+  const shiftColumns: Column<ShiftCell>[] = [
+    { key: 'employeeName', title: '员工', render: (r) => String(r.employeeName) },
+    { key: 'date', title: '日期', render: (r) => String(r.date) },
+    { key: 'shiftName', title: '班次', render: (r) => String(r.shiftName) },
+    {
+      key: 'range',
+      title: '时间',
+      render: (r) => `${String(r.startTime)}-${String(r.endTime)}`,
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -204,39 +235,14 @@ export function CompTab() {
             排班
           </Button>
         </div>
-        {calendar.length === 0 ? (
-          <Empty text="本月暂无排班" />
-        ) : (
-          <div className="overflow-auto">
-            <AdminTable className="w-full">
-              <thead>
-                <tr>
-                  <th className={th}>员工</th>
-                  <th className={th}>日期</th>
-                  <th className={th}>班次</th>
-                  <th className={th}>时间</th>
-                </tr>
-              </thead>
-              <tbody>
-                {calendar.slice(0, 40).map((e) =>
-                  ((e.days as Row[]) ?? []).map((d) => (
-                    <tr
-                      key={`${String(e.employeeId)}-${String(d.date)}`}
-                      className="even:bg-muted/30"
-                    >
-                      <td className={td}>{String(e.employeeName)}</td>
-                      <td className={td}>{String(d.date)}</td>
-                      <td className={td}>{String(d.shiftName)}</td>
-                      <td className={td}>
-                        {String(d.startTime)}-{String(d.endTime)}
-                      </td>
-                    </tr>
-                  )),
-                )}
-              </tbody>
-            </AdminTable>
-          </div>
-        )}
+        <DataTable<ShiftCell>
+          columns={shiftColumns}
+          data={shiftRows}
+          rowKey={(r) => r.key}
+          loading={calendarQ.isLoading}
+          emptyState={<Empty text="本月暂无排班" />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       <Card title="社保/公积金增减员台账">

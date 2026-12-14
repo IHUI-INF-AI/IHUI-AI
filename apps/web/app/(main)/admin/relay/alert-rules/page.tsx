@@ -296,7 +296,9 @@ export default function AlertRulesPage() {
       key: 'createdAt',
       title: '时间',
       render: (ev) => (
-        <span className="text-muted-foreground">{new Date(ev.createdAt).toLocaleString('zh-CN')}</span>
+        <span className="text-muted-foreground">
+          {new Date(ev.createdAt).toLocaleString('zh-CN')}
+        </span>
       ),
     },
   ]

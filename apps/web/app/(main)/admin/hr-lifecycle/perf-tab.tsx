@@ -15,8 +15,8 @@ import { RefreshCw, Play, Square, Users, Star } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api } from './types'
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const PERF = '/api/hr-perf'
 
@@ -127,6 +127,101 @@ export function PerfTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const cycleColumns: Column<Row>[] = [
+    {
+      key: 'name',
+      title: t('perfCycleName'),
+      render: (c) => (
+        <button className={btnGhost} onClick={() => setSelectedCycle(String(c.id))}>
+          {String(c.name)}
+        </button>
+      ),
+    },
+    { key: 'cycleType', title: t('perfType'), render: (c) => String(c.cycleType) },
+    {
+      key: 'range',
+      title: t('perfRange'),
+      render: (c) => `${String(c.startFrom).slice(0, 10)} ~ ${String(c.endTo).slice(0, 10)}`,
+    },
+    { key: 'status', title: t('colStatus'), render: (c) => <Badge status={String(c.status)} /> },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (c) => (
+        <>
+          {c.status === 'draft' ? (
+            <button
+              className={btnGhost}
+              onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'open' })}
+            >
+              <Play className="h-3 w-3" />
+              {t('perfOpenCycle')}
+            </button>
+          ) : null}
+          {c.status === 'reviewing' || c.status === 'open' ? (
+            <button
+              className={btnGhost}
+              onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'closed' })}
+            >
+              <Square className="h-3 w-3" />
+              {t('perfCloseCycle')}
+            </button>
+          ) : null}
+        </>
+      ),
+    },
+  ]
+
+  const reviewColumns: Column<Row>[] = [
+    { key: 'employeeId', title: t('expEmployee'), render: (r) => String(r.employeeId).slice(0, 8) },
+    {
+      key: 'selfScore',
+      title: t('perfSelfScore'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{String(r.selfScore ?? '-')}</span>,
+    },
+    { key: 'grade', title: t('perfGrade'), render: (r) => String(r.grade ?? '-') },
+    {
+      key: 'rounds',
+      title: t('perfRoundsLabel'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{String(r.rounds ?? 1)}</span>,
+    },
+    { key: 'status', title: t('colStatus'), render: (r) => <Badge status={String(r.status)} /> },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <input
+            className={`${field} w-16`}
+            type="number"
+            min="0"
+            max="100"
+            placeholder={t('scoreLabel')}
+            value={finalScore}
+            onChange={(e) => setFinalScore(e.target.value)}
+          />
+          <input
+            className={field}
+            placeholder={t('managerComment')}
+            value={managerComment}
+            onChange={(e) => setManagerComment(e.target.value)}
+          />
+          {r.status === 'self_done' || r.status === 'refused' ? (
+            <button
+              className={btnGhost}
+              disabled={!finalScore || score.isPending}
+              onClick={() => score.mutate(String(r.id))}
+            >
+              {t('perfManagerAct')}
+            </button>
+          ) : null}
+        </div>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -176,59 +271,14 @@ export function PerfTab() {
             {t('create')}
           </Button>
         </div>
-        {cycles.length === 0 ? (
-          <Empty text={t('noData')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('perfCycleName')}</th>
-                <th className={th}>{t('perfType')}</th>
-                <th className={th}>{t('perfRange')}</th>
-                <th className={th}>{t('colStatus')}</th>
-                <th className={th}>{t('colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cycles.map((c) => (
-                <tr key={String(c.id)} className="even:bg-muted/30">
-                  <td className={td}>
-                    <button className={btnGhost} onClick={() => setSelectedCycle(String(c.id))}>
-                      {String(c.name)}
-                    </button>
-                  </td>
-                  <td className={td}>{String(c.cycleType)}</td>
-                  <td className={td}>
-                    {String(c.startFrom).slice(0, 10)} ~ {String(c.endTo).slice(0, 10)}
-                  </td>
-                  <td className={td}>
-                    <Badge status={String(c.status)} />
-                  </td>
-                  <td className={td}>
-                    {c.status === 'draft' ? (
-                      <button
-                        className={btnGhost}
-                        onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'open' })}
-                      >
-                        <Play className="h-3 w-3" />
-                        {t('perfOpenCycle')}
-                      </button>
-                    ) : null}
-                    {c.status === 'reviewing' || c.status === 'open' ? (
-                      <button
-                        className={btnGhost}
-                        onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'closed' })}
-                      >
-                        <Square className="h-3 w-3" />
-                        {t('perfCloseCycle')}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<Row>
+          columns={cycleColumns}
+          data={cycles}
+          rowKey={(c) => String(c.id)}
+          loading={cyclesQ.isLoading}
+          emptyState={<Empty text={t('noData')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
 
       {selectedCycle ? (
@@ -290,63 +340,14 @@ export function PerfTab() {
               </button>
             }
           >
-            {reviews.length === 0 ? (
-              <Empty text={t('noData')} />
-            ) : (
-              <AdminTable className="w-full">
-                <thead>
-                  <tr>
-                    <th className={th}>{t('expEmployee')}</th>
-                    <th className={th}>{t('perfSelfScore')}</th>
-                    <th className={th}>{t('perfGrade')}</th>
-                    <th className={th}>{t('perfRoundsLabel')}</th>
-                    <th className={th}>{t('colStatus')}</th>
-                    <th className={th}>{t('colActions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reviews.map((r) => (
-                    <tr key={String(r.id)} className="even:bg-muted/30">
-                      <td className={td}>{String(r.employeeId).slice(0, 8)}</td>
-                      <td className={`${td} tabular-nums`}>{String(r.selfScore ?? '-')}</td>
-                      <td className={td}>{String(r.grade ?? '-')}</td>
-                      <td className={`${td} tabular-nums`}>{String(r.rounds ?? 1)}</td>
-                      <td className={td}>
-                        <Badge status={String(r.status)} />
-                      </td>
-                      <td className={td}>
-                        <div className="flex flex-wrap items-center gap-1">
-                          <input
-                            className={`${field} w-16`}
-                            type="number"
-                            min="0"
-                            max="100"
-                            placeholder={t('scoreLabel')}
-                            value={finalScore}
-                            onChange={(e) => setFinalScore(e.target.value)}
-                          />
-                          <input
-                            className={field}
-                            placeholder={t('managerComment')}
-                            value={managerComment}
-                            onChange={(e) => setManagerComment(e.target.value)}
-                          />
-                          {r.status === 'self_done' || r.status === 'refused' ? (
-                            <button
-                              className={btnGhost}
-                              disabled={!finalScore || score.isPending}
-                              onClick={() => score.mutate(String(r.id))}
-                            >
-                              {t('perfManagerAct')}
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
-            )}
+            <DataTable<Row>
+              columns={reviewColumns}
+              data={reviews}
+              rowKey={(r) => String(r.id)}
+              loading={reviewsQ.isLoading}
+              emptyState={<Empty text={t('noData')} />}
+              rowClassName="even:bg-muted/30"
+            />
           </Card>
         </>
       ) : null}

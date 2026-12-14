@@ -26,8 +26,6 @@ interface Props {
   deletePending: boolean
 }
 
-const COLSPAN = 11
-
 export function CategoryTable({
   rows,
   isLoading,
@@ -44,7 +42,7 @@ export function CategoryTable({
   const columns: Column<(typeof rows)[number]>[] = [
     {
       key: 'c1',
-      title: '<Checkbox checked={allChecked} onCheckedChange={onToggleAll} />',
+      title: <Checkbox checked={allChecked} onCheckedChange={onToggleAll} />,
       render: (r) => (
         <>
           <Checkbox checked={ids.includes(r.id)} onCheckedChange={() => onToggleOne(r.id)} />

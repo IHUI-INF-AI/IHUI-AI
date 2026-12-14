@@ -893,32 +893,32 @@ export default function PricingConsolePage() {
                 />
               </div>
 
-              <DataTable<(NonNullable<typeof profitModels.data>['rows'][number])>
-                  columns={[
-                    {
-                      key: 'bucket',
-                      title: profitGroupBy === 'model' ? '模型' : '渠道',
-                      render: (r) => <span className="font-mono">{r.bucket}</span>,
-                    },
-                    { key: 'calls', title: '调用', render: (r) => r.calls },
-                    { key: 'revenue', title: '实收', render: (r) => fmtYuan(r.revenueCents) },
-                    { key: 'cost', title: '成本(估算)', render: (r) => fmtYuan(r.costCents) },
-                    {
-                      key: 'profit',
-                      title: '毛利(估算)',
-                      render: (r) => (
-                        <span className={r.profitCents < 0 ? 'text-red-600 dark:text-red-400' : ''}>
-                          {fmtYuan(r.profitCents)}
-                        </span>
-                      ),
-                    },
-                    { key: 'margin', title: '毛利率', render: (r) => fmtPct(r.margin) },
-                  ]}
-                  data={profitModels.data?.rows ?? []}
-                  rowKey={(r) => r.bucket}
-                  rowClassName="even:bg-muted/30"
-                  emptyState="该时间窗口暂无调用记录"
-                />
+              <DataTable<NonNullable<typeof profitModels.data>['rows'][number]>
+                columns={[
+                  {
+                    key: 'bucket',
+                    title: profitGroupBy === 'model' ? '模型' : '渠道',
+                    render: (r) => <span className="font-mono">{r.bucket}</span>,
+                  },
+                  { key: 'calls', title: '调用', render: (r) => r.calls },
+                  { key: 'revenue', title: '实收', render: (r) => fmtYuan(r.revenueCents) },
+                  { key: 'cost', title: '成本(估算)', render: (r) => fmtYuan(r.costCents) },
+                  {
+                    key: 'profit',
+                    title: '毛利(估算)',
+                    render: (r) => (
+                      <span className={r.profitCents < 0 ? 'text-red-600 dark:text-red-400' : ''}>
+                        {fmtYuan(r.profitCents)}
+                      </span>
+                    ),
+                  },
+                  { key: 'margin', title: '毛利率', render: (r) => fmtPct(r.margin) },
+                ]}
+                data={profitModels.data?.rows ?? []}
+                rowKey={(r) => r.bucket}
+                rowClassName="even:bg-muted/30"
+                emptyState="该时间窗口暂无调用记录"
+              />
             </>
           ) : null}
         </CardContent>
@@ -1270,9 +1270,7 @@ export default function PricingConsolePage() {
             rowKey={(m) => `${m.configId}:${m.id}`}
             rowClassName="align-top even:bg-muted/30"
             loading={list.isLoading}
-            emptyState={
-              onlyProblems ? '没有问题行,全部模型都已定价且有来源' : '没有匹配的模型'
-            }
+            emptyState={onlyProblems ? '没有问题行,全部模型都已定价且有来源' : '没有匹配的模型'}
           />
         </CardContent>
       </Card>

@@ -88,10 +88,17 @@ export function QuestionTable({
       loading={isLoading}
       errorState={error ? error.message : undefined}
       emptyState={
-        <>
-          <ListChecks className="empty-state-icon" />
-          {t('noDataWithType', { type: label })}
-        </>
+        hasPaper ? (
+          <>
+            <ListChecks className="empty-state-icon" />
+            {t('noDataWithType', { type: label })}
+          </>
+        ) : (
+          <>
+            <ListChecks className="empty-state-icon" />
+            {t('paperRequired')}
+          </>
+        )
       }
       rowClassName="hover:bg-muted/30"
     />

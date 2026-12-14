@@ -121,7 +121,11 @@ export default function AdminRelayDiscoveryPage() {
         </div>
       ),
     },
-    { key: 'provider', title: '厂商', render: (d) => <span className="text-label">{d.providerCode}</span> },
+    {
+      key: 'provider',
+      title: '厂商',
+      render: (d) => <span className="text-label">{d.providerCode}</span>,
+    },
     {
       key: 'context',
       title: '上下文',
@@ -183,9 +187,7 @@ export default function AdminRelayDiscoveryPage() {
                 size="sm"
                 variant="ghost"
                 disabled={
-                  approveMutation.isPending ||
-                  d.status === 'approved' ||
-                  d.status === 'rejected'
+                  approveMutation.isPending || d.status === 'approved' || d.status === 'rejected'
                 }
                 onClick={() => approveMutation.mutate(d.id)}
               >
@@ -199,9 +201,7 @@ export default function AdminRelayDiscoveryPage() {
                 size="sm"
                 variant="ghost"
                 disabled={
-                  rejectMutation.isPending ||
-                  d.status === 'approved' ||
-                  d.status === 'rejected'
+                  rejectMutation.isPending || d.status === 'approved' || d.status === 'rejected'
                 }
                 onClick={() => {
                   setRejectTarget(d)

@@ -213,10 +213,7 @@ export function AuthGrantPage({
             </button>
           </HasPermi>
           <HasPermi code={`${perm}:remove`}>
-            <button
-              className="text-destructive hover:underline"
-              onClick={() => setDelId(item.id)}
-            >
+            <button className="text-destructive hover:underline" onClick={() => setDelId(item.id)}>
               {t('delete')}
             </button>
           </HasPermi>
