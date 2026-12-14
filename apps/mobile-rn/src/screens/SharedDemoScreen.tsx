@@ -30,7 +30,7 @@ import { useTheme } from '../context/ThemeContext'
 import { rpx } from '../utils/rpx'
 import { APP_VERSION } from '../lib/config'
 
-import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 import { log } from '@ihui/ui-native'
 
@@ -257,7 +257,7 @@ export function SharedDemoScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   // 切换条外观交给唯一分段页签,这里只留外边距
-  tabsSwitch: { marginHorizontal: rpx(16), marginTop: rpx(16) },
+  tabsSwitch: { marginHorizontal: rnSpacing.sm, marginTop: rpx(16) },
   statusText: {
     padding: rpx(24),
     fontSize: rnType.bodySm.size,

@@ -212,7 +212,7 @@ export function WithdrawScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, alignItems: 'flex-end' }}>
+      <View style={{ paddingHorizontal: rnSpacing.lg, paddingTop: 8, alignItems: 'flex-end' }}>
         <Tappable onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}>
           <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>提现记录</Text>
         </Tappable>

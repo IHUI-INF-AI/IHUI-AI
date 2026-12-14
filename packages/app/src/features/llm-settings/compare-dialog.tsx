@@ -309,7 +309,7 @@ export function LlmCompareDialog({
           {compared.length > 0 ? (
             <View
               style={{
-                paddingHorizontal: 6,
+                paddingHorizontal: rnSpacing['xs-loose'],
                 paddingVertical: 1,
                 borderRadius: rnRadiusFor.tiny,
                 backgroundColor: tone.surface.muted,
