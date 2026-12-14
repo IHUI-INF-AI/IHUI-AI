@@ -47,11 +47,12 @@ import {
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const GLOBALS_REL = 'apps/web/app/globals.css'
+const FONT_SLICES_REL = 'apps/web/app/font-slices.css'
 const TOKENS_REL = 'packages/design-tokens/src/styles/tokens.css'
 const TYPO_REL = 'packages/design-tokens/src/typography.ts'
 const MANIFEST_REL = 'scripts/data/font-subset-manifest.json'
 const BASELINE_REL = 'scripts/data/typography-face-baseline.json'
-const RELS = [GLOBALS_REL, TOKENS_REL, TYPO_REL, MANIFEST_REL, BASELINE_REL]
+const RELS = [GLOBALS_REL, FONT_SLICES_REL, TOKENS_REL, TYPO_REL, MANIFEST_REL, BASELINE_REL]
 
 const BRAND_FAMILY = 'HarmonyOS Sans SC'
 /** 中文现代黑体族白名单(衬线/宋体一律不算) */
@@ -373,10 +374,13 @@ async function main() {
     return 0
   }
   const inputs = readFaceInputs(ROOT, face)
-  const faces = parseFontFaces(inputs[GLOBALS_REL])
+  // 2026-12-14:正文字体改由 app/font-slices.css(自动生成的频率切片)声明,故两面合并对账 ——
+  // 只看 globals.css 会让「切片引用了不存在的分片」整类问题漏判。
+  const faceCss = inputs[GLOBALS_REL] + String.fromCharCode(10) + inputs[FONT_SLICES_REL]
+  const faces = parseFontFaces(faceCss)
   const missingFonts = findMissingFontFiles(ROOT, face, referencedFontPaths(faces))
   const { findings, requested } = judge({
-    globalsCss: inputs[GLOBALS_REL],
+    globalsCss: faceCss,
     tokensCss: inputs[TOKENS_REL],
     typoSrc: inputs[TYPO_REL],
     manifestText: inputs[MANIFEST_REL],

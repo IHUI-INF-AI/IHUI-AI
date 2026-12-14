@@ -22,6 +22,7 @@ import { CurrencyRuntime } from '@/components/common/CurrencyRuntime'
 import { seedServerCurrency } from '@/lib/server-currency'
 
 import './globals.css'
+import './font-slices.css'
 import './brand-slogan.css'
 // 空态布局走容器查询(2026-12-14):容器高度档位由浏览器首帧算好,不再等水合后测量再归位。
 import './empty-state.css'
