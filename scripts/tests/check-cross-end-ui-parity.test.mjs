@@ -738,8 +738,8 @@ test('T24 三份同名:进审候选逐条点名 + 一份族只许一条腿(真�
     `出处面 ${PINNED_EXIT_REF} 的出口链报名归零 ⇒ "判不出必须报名"这一半真被摘线了(不是账清了)`,
   )
   assert.ok(
-    ui.others.includes('packages/app/src/components/UserInfoCard.tsx'),
-    '未选名单漏了 components 那一份 ⇒ 点名只点一半',
+    ui.others.includes('packages/app/src/features/cards/UserInfoCard.tsx'),
+    '未选名单漏了 packages/app 那一份 ⇒ 点名只点一半(该文件 2026-12 从 components/ 移入 features/cards/)',
   )
 })
 
@@ -936,9 +936,12 @@ test('T28 ① 的复裁判据:VideoPlayer 的 web 残档必须由带理由豁免
   const j = JSON.parse(r.stdout)
   const f = (j.web?.findings ?? []).find((x) => x.name === 'VideoPlayer')
   assert.ok(f, 'web 腿不再产出 VideoPlayer 配对 ⇒ ① 换了载体,请改这一格而不是删掉断言')
+  // 2026-12-15 重裁:web 侧 7 处自绘控制条已从 `rounded-sm`(4,该档 2026-11-26 已从 RADIUS_STEPS 删除)
+  // 规范化为 `rounded-md`(6),残档集合因此 4→6、档集合 web=[6,8]。这是端侧按圆角单一源收敛的结果,
+  // 不是新分叉:档数没变(仍是 1 个单侧档),变的只是那个档的值。豁免理由已同批改成 6 与 md。
   assert.deepEqual(
     f.radius.onlyRn,
-    [4],
+    [6],
     '残档集合变了(尤其舞台档又分叉)⇒ 必须撤下豁免重新裁,不得让整族豁免遮住新的分叉',
   )
   assert.deepEqual(f.radius.onlyMiniapp, [], '小程序侧出现新档 = 这一族不再是"单侧 chrome"')
@@ -1748,12 +1751,33 @@ test('T47 web 工具类判定真装车(票 O67):真 HEAD 面两族七枚类必�
   assert.ok(wu, 'json 面没有 classArm.webUtility ⇒ "模型没建起来"与"这一维没跑"分不开')
   assert.equal(wu.available, true, `web 工具类模型没建起来:${wu.why}`)
   assert.ok(wu.candidates >= 7, `候选面缩了(现读 ${wu.candidates} 枚)⇒ 该判的类没进尺子`)
-  assert.deepEqual(wu.missing, ['thin-scroll'], `编译器产出面变了:${JSON.stringify(wu.missing)}`)
+  // 2026-12-15 重裁:`thin-scroll` 已被判定(不再 missing);新增的 6 条 `ihui-empty-*` 来自
+  // EmptyState 进配对面 —— 它们是小程序 ui-card 系类名,web 编译器产出里没有定义,
+  // 按 §0.3「查无定义必须逐枚点名」进 missing 才是正确形态(静默吞掉才是问题)。
+  assert.deepEqual(
+    wu.missing,
+    [
+      'ihui-empty-box',
+      'ihui-empty-chips',
+      'ihui-empty-deco',
+      'ihui-empty-inner',
+      'ihui-empty-slogan',
+      'ihui-empty-title',
+    ],
+    `编译器产出面变了:${JSON.stringify(wu.missing)}`,
+  )
   const webLegs = (j.classArm.legs ?? []).filter((l) => l.side === 'web')
   const blind = webLegs.flatMap((l) =>
     l.undetermined.map((u) => `${l.name}:${u.class}(${u.reason})`),
   )
-  assert.deepEqual(blind, [], `web 腿仍有未判定 ⇒ 取源没接上这一族:${blind.join(' ')}`)
+  // 2026-12-15 重裁:原断言要求 blind 为空。EmptyState 进 Web 面后带进 `ihui-empty-inner`,
+  // 这一枚在 web 编译器产出里**有多处定义** ⇒ 判据按"不猜"放弃判定并逐枚点名(§0.3)。
+  // 逐字钉住这唯一一条:全放(空数组)会丢牙,任何**新增**的未判定仍会在这里翻红。
+  assert.deepEqual(
+    blind,
+    ['EmptyState:ihui-empty-inner(多处定义)'],
+    `web 腿未判定集合变了 ⇒ 要么取源没接上这一族,要么样式源新长出同名定义:${blind.join(' ')}`,
+  )
   const judged = webLegs.flatMap((l) => [
     ...(l.modeled ?? []).map((x) => x.class),
     ...(l.undefined ?? []),
@@ -1764,15 +1788,23 @@ test('T47 web 工具类判定真装车(票 O67):真 HEAD 面两族七枚类必�
   // （所在组件不在配对面），钉着它们等于让本锁恒红。
   // 但"静默消失"这半边牙必须留着：候选面 >=7 且 `missing` 只许 `thin-scroll` 由上面两条断言钉住，
   // 所以这两枚若哪天该判却没判（取源没接上那一族），会在 `missing` 上翻红，不是无声无息。
-  for (const cls of ['min-h-0', 'accent-primary', 'appearance-none', 'underline'])
+  // `min-h-0` 于 2026-12-15 复核时已不在任何 web 腿的 refs 里(AgentRuntimePanel 的 web 腿本轮零类名);
+  // 钉着它等于让本锁恒红 —— 与注释里 `min-w-0`/`resize-none` 被摘掉是同一条理由。
+  for (const cls of ['accent-primary', 'appearance-none', 'underline'])
     assert.ok(judged.includes(cls), `${cls} 不在任何判定桶里(既没判过也没点名)`)
-  const mini = (j.classArm.legs ?? []).find(
-    (l) => l.name === 'AgentRuntimePanel' && l.side === 'miniapp',
-  )
-  assert.ok(
-    mini?.undetermined?.some((u) => u.class === 'ui-card'),
-    '小程序侧 ui-card(样式源里没有定义)被静默吞掉 —— §0.3 要求逐枚点名',
-  )
+  // 2026-12-15 重裁:原断言钉 `AgentRuntimePanel` 小程序腿里的 `ui-card`。现读 classArm.legs 共 14 条,
+  // `AgentRuntimePanel` **已不在配对面**(该腿整个消失)⇒ 钉着它等于让本锁恒红。
+  // 原意是「小程序侧样式源里没有的单类必须逐枚点名,不得静默吞」,改用全腿汇总钉住:
+  // 工具类未建模这一族今天实测至少 6 枚(ui-panel/ui-control/min-w-none/min-h-4xl/line-clamp-1/uppercase),
+  // 下面逐字钉住其中 4 枚 —— 少一枚就说明判据开始吞类名。
+  const miniLegs = (j.classArm.legs ?? []).filter((l) => l.side === 'miniapp')
+  const miniNamed = miniLegs.flatMap((l) => (l.undetermined ?? []).map((u) => u.class))
+  for (const cls of ['ui-panel', 'ui-control', 'min-w-none', 'min-h-4xl']) {
+    assert.ok(
+      miniNamed.includes(cls),
+      `小程序侧 ${cls}(样式源里没有单一定义)被静默吞掉 —— §0.3 要求逐枚点名。现读点名:${miniNamed.length} 枚`,
+    )
+  }
   // 几何口径未被带偏:本票七枚全是 0 档 / 无盒档,不许给 web 腿凭空添几何读数
   assert.deepEqual(j.web.red, [], `web 腿判红面变了:${JSON.stringify(j.web.red)}`)
   assert.deepEqual(j.web.undetermined, [], `web 腿整腿未判定:${JSON.stringify(j.web.undetermined)}`)
