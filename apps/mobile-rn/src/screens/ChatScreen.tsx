@@ -312,9 +312,9 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  taroSpacing,
   FONT_WEIGHTS,
-  RN_FONT_FAMILIES, rnRadiusFor
+  RN_FONT_FAMILIES,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
@@ -4937,7 +4937,7 @@ const styles = StyleSheet.create({
   },
   tishiBtn: {
     alignSelf: 'flex-start',
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(6),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
@@ -4986,7 +4986,7 @@ const styles = StyleSheet.create({
   },
   questionOption: {
     paddingVertical: rpx(8),
-    paddingHorizontal: rpx(taroSpacing.xs),
+    paddingHorizontal: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.stroke.default,
@@ -4995,7 +4995,7 @@ const styles = StyleSheet.create({
   questionActions: { flexDirection: 'row', gap: rpx(8), marginTop: rpx(4) },
   questionSubmit: {
     paddingVertical: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
@@ -5004,7 +5004,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     fontSize: rnType.label.size,
   },
-  questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rpx(taroSpacing.xs) },
+  questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rnSpacing.xs },
   // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
   questionDock: {
     marginHorizontal: rpx(12),
@@ -5114,7 +5114,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rpx(16),
     marginTop: rpx(8),
-    paddingLeft: rpx(taroSpacing.md),
+    paddingLeft: rnSpacing.md,
   },
   msgActionBtn: {
     flexDirection: 'row',
@@ -5127,7 +5127,7 @@ const styles = StyleSheet.create({
   },
   msgBubble: {
     maxWidth: '78%',
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rpx(20),
     borderRadius: rnRadius['2xl'],
   },
@@ -5337,7 +5337,7 @@ const styles = StyleSheet.create({
     maxHeight: 72,
   },
   materialCardsContent: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     gap: rpx(16),
   },
   materialCard: {
@@ -5347,7 +5347,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.subtle,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(12),
     justifyContent: 'center',
   },
@@ -5377,7 +5377,7 @@ const styles = StyleSheet.create({
     maxHeight: 60,
   },
   imgsListContent: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     gap: rpx(16),
   },
   imgsListItem: {
@@ -5403,14 +5403,14 @@ const styles = StyleSheet.create({
     maxHeight: 44,
   },
   modelTypeContent: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     gap: rpx(16),
     alignItems: 'center',
   },
   modelTypeBtn: {
     ...buttonAppearance(tokens, 'secondary', 'compact'),
     gap: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(12),
     minWidth: 100,
   },
@@ -5429,7 +5429,7 @@ const styles = StyleSheet.create({
   },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   toggleGroupWrap: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(4),
   },
   // ── 二维码弹窗 ──
@@ -5513,7 +5513,7 @@ const styles = StyleSheet.create({
   },
   // ── 素材详情弹窗内容区(容器/标题/关闭钮由 ListDialog 提供,以下为正文/字段/错误态) ──
   detailDialogBody: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(16),
     minHeight: 120,
   },
@@ -5547,7 +5547,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   detailDialogRetryBtn: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(12),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
@@ -5561,7 +5561,7 @@ const styles = StyleSheet.create({
   panelItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     height: 56,
     gap: rpx(28),
   },
@@ -5585,13 +5585,13 @@ const styles = StyleSheet.create({
   },
   panelCancelBtn: {
     ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
   },
   // 守门 131 改型专用:功能面板取消钮拆「外槽位 + 内可视盒」。panelCancelBtn 另有静态消费点
   // (TTS 弹窗取消钮 [panelCancelBtn, ttsCancelBtn]),原档一字不动;这两档取同值常量。
   panelCancelBtnSlot: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
     height: rnControlHeight.touch,
   },
@@ -5618,7 +5618,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.card,
   },
@@ -5634,12 +5634,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: rnType.title.size,
     color: tokens.text.primary,
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(24),
     textAlignVertical: 'top',
   },
   fangdaFooter: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.card,
   },
@@ -5670,10 +5670,10 @@ const styles = StyleSheet.create({
   },
   // 守门 131 改型:ttsOptionBtn 的 marginHorizontal 搬到外层槽位档,可视盒原样留内层。
   ttsOptionBtnSlot: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
   },
   ttsOptionBtn: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(28),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.control,
@@ -5693,7 +5693,7 @@ const styles = StyleSheet.create({
     gap: rpx(24),
   },
   urlInputField: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(20),
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
@@ -5727,7 +5727,7 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   fileUploadTypeBadge: {
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(12),
     borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.surface.muted,

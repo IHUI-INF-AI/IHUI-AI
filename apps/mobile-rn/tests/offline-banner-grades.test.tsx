@@ -13,6 +13,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { OfflineBanner } from '../src/components/OfflineBanner'
+import { BAR_SURFACE } from '../src/theme/bar-surface'
 import { tokens as tk } from '../src/theme/active-tokens'
 
 // 假 t 直接把键回显:组件若写死中文(本票的旧形态),断言就会拿到中文而不是键名。
@@ -59,7 +60,7 @@ describe('G-1113920 横幅四档的可见形态', () => {
     expect(b.textContent).toBe('')
   })
 
-  it('液态玻璃只属于同一档:三档共用玻璃底,差异落在语义图标色,文字统一主文字色', () => {
+  it('三档共用同一枚停靠面:底色一致,差异落在语义图标色,文字统一主文字色', () => {
     // jsdom 会把 '#FF3333' 归一成 'rgb(255, 51, 51)',所以两侧必须过同一个归一化再比 ——
     // 直接比字面量会红在书写形态上,而不是红在配色错了。
     const canon = (v: string): string => {
@@ -69,9 +70,9 @@ describe('G-1113920 横幅四档的可见形态', () => {
       if (!out) throw new Error(`颜色无法被解析,归一化后为空: ${JSON.stringify(v)}`)
       return out
     }
-    // 2026-12-06 二次定档(用户:跟顶部标签栏同一套液态玻璃):
-    // 玻璃底/描边/圆角全走 GLASS_BAR_SURFACE(与 NavChrome / TabBar 同一枚面),三档不再各自换底色;
-    // 断网/慢网/未判定的差异改由**图标语义色**表达,文字统一主文字色(半透明底上白字不可读)。
+    // 2026-12-14 纯色化定案(李总:彻底不用液态玻璃):横幅底色就走 BAR_SURFACE
+    // (与顶栏 NavChrome / 底栏 TabBar 同一枚纯色停靠面),三档不再各自换底色;
+    // 断网/慢网/未判定的差异改由**图标语义色**表达,文字统一主文字色。
     const readBanner = (
       c: HTMLElement,
       key: string,
@@ -106,11 +107,11 @@ describe('G-1113920 横幅四档的可见形态', () => {
       render(<OfflineBanner banner="unconfirmed" reason="probe-target-unreachable" />).container,
       'network.serverUnreachable',
     )
-    // 玻璃底色三档**相同**,且取的是顶栏同一枚 token(glass.bg,0.44),不是 toast 实底
-    const glass = canon(tk.glass.bg)
-    expect(canon(offline.bg)).toBe(glass)
-    expect(canon(slow.bg)).toBe(glass)
-    expect(canon(unconf.bg)).toBe(glass)
+    // 三档底色**相同**,且必须与停靠栏是同一枚面(BAR_SURFACE.backgroundColor,纯色 card),不是 toast 实底
+    const surface = canon(String(BAR_SURFACE.backgroundColor))
+    expect(canon(offline.bg)).toBe(surface)
+    expect(canon(slow.bg)).toBe(surface)
+    expect(canon(unconf.bg)).toBe(surface)
     expect(new Set([canon(offline.bg), canon(slow.bg), canon(unconf.bg)]).size).toBe(1)
     // 文字统一主文字色(三档同一值)
     const textPrimary = canon(tk.text.primary)

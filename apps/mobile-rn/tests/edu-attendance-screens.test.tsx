@@ -276,7 +276,10 @@ vi.mock('@ihui/rn-app', () => ({
     brandAccent: { deep: '#4a7a96' },
     text: { primary: '#111111', secondary: '#666666' },
     border: { light: '#eeeeee' },
-    error: { text: '#cc0000' },
+    // 2026-12-14 描边角色收口:动作区/出码屏改取 stroke.default(容器描边不得取墨档),
+    // mock 少这一档会在 createAttendanceActionStyles 的 StyleSheet.create 顶层就崩。
+    stroke: { default: 'rgba(0,0,0,0.10)' },
+    error: { text: '#cc0000', onBg: '#cc0000' },
     gray: { black: '#000000' },
   }),
   ConsoleTableScreen: (props: Record<string, unknown>) => {

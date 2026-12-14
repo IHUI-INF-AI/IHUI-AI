@@ -9,16 +9,21 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Sparkles } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import AgentList, { type AgentListItem } from '../../components/AgentList'
 
 const styles = StyleSheet.create({
   // ── 当前人格摘要区(D114:列表上方呈现选中 Agent 的人格/角色) ──
   personaWrap: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginBottom: rpx(12),
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.popover,
@@ -50,7 +55,7 @@ const styles = StyleSheet.create({
     gap: rpx(8),
   },
   personaMetaChip: {
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rpx(4),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.chip,

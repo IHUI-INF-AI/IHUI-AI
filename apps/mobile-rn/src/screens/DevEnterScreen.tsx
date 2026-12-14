@@ -51,8 +51,8 @@ import {
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  taroSpacing,
-  rnControlHeight, rnRadiusFor,
+  rnControlHeight,
+  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
@@ -370,14 +370,14 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.bg,
   } as ViewStyle,
   headSwitch: {
-    marginHorizontal: rpx(taroSpacing['sm-loose']),
+    marginHorizontal: rnSpacing['sm-loose'],
     marginTop: rpx(16),
   } as ViewStyle,
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(12),
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingBottom: rpx(8),
   } as ViewStyle,
   searchField: {
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   searchBtn: {
     height: rnControlHeight.regular,
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   } as TextStyle,
   subSwitch: {
-    marginHorizontal: rpx(taroSpacing['sm-loose']),
+    marginHorizontal: rnSpacing['sm-loose'],
     marginBottom: rpx(12),
   } as ViewStyle,
   listContent: {
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   } as ViewStyle,
   avatarWrap: {
-    marginRight: rpx(taroSpacing.sm),
+    marginRight: rnSpacing.sm,
   } as ViewStyle,
   avatar: {
     width: rpx(184) / 2,
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   } as ViewStyle,
   setBtn: {
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(6),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.muted,
     paddingVertical: rpx(36),
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     alignItems: 'center',
   } as ViewStyle,
   promptContent: {

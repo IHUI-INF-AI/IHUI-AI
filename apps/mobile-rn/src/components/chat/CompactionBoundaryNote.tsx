@@ -15,7 +15,12 @@
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
@@ -73,9 +78,9 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: rpx(taroSpacing.md),
+    marginHorizontal: rnSpacing.md,
     marginBottom: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(12),
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,

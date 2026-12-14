@@ -8,7 +8,13 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
-import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { EmptyState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -190,7 +196,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rpx(16),
     paddingVertical: rpx(12),
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
     borderColor: tokens.stroke.default,
@@ -201,12 +207,12 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     fontFamily: RN_FONT_FAMILIES.mono,
   },
-  removeBtn: { paddingHorizontal: rpx(taroSpacing['xs-loose']), paddingVertical: rpx(6) },
+  removeBtn: { paddingHorizontal: rnSpacing['xs-loose'], paddingVertical: rpx(6) },
   removeText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(12) },
   input: { flex: 1 },
   addBtn: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(14),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
