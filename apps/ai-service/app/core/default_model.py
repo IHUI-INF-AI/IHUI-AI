@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -391,6 +392,43 @@ def default_chat_model(explicit: str | None = None) -> str:
     return _LAST_RESORT_CHAIN[0]
 
 
+# 健康台账缓存:{mtime, ranks}。探测腿刷新文件后 mtime 变化即自动失效。
+_HEALTH_CACHE: dict[str, Any] = {"mtime": 0.0, "ranks": {}}
+
+
+def _health_ranks() -> dict[str, int]:
+    """读实测健康台账,返回 {模型: 0 健康 / 2 故障};文件未变则复用缓存。
+
+    为什么要前置这一层(2026-12-15 立):
+        `data/model_health_state.json` 由健康探测每 5 分钟刷新一次,里面已有
+        status / latency_ms / consecutive_failures。但 default_chat_chain 此前
+        完全不看它,链顺序写死 —— 结果是"探测明明知道 workbuddy 已 502、
+        llm7 已 429 连续 14 次",生成时仍按固定顺序先把请求打给这些坏腿,
+        每个请求白挨一串失败才轮到能用的模型,既拖慢又烧 token。
+    设计取舍:
+        只读文件、不发起探测(探测是另一条腿的事,这里不增加任何网络开销);
+        mtime 未变走缓存,避免每次生成都做一次磁盘 IO;
+        读失败一律返回空字典 ⇒ 排序退化为原顺序,永不因台账损坏而中断生成。
+    """
+    path = Path(__file__).resolve().parents[2] / "data" / "model_health_state.json"
+    try:
+        mtime = path.stat().st_mtime
+        if _HEALTH_CACHE["mtime"] == mtime:
+            return _HEALTH_CACHE["ranks"]
+        data = json.loads(path.read_text(encoding="utf-8"))
+        ranks: dict[str, int] = {}
+        for name, info in (data.get("models") or {}).items():
+            if isinstance(info, dict) and str(info.get("status")) == "healthy":
+                ranks[name] = 0
+            else:
+                ranks[name] = 2
+        _HEALTH_CACHE["mtime"] = mtime
+        _HEALTH_CACHE["ranks"] = ranks
+        return ranks
+    except Exception:
+        return {}
+
+
 def default_chat_chain(explicit: str | None = None) -> list[str]:
     """解析默认模型**链**(首选 + 兜底),供需要 fallback 序列的调用方使用。"""
     primary = default_chat_model(explicit)
@@ -402,5 +440,8 @@ def default_chat_chain(explicit: str | None = None) -> list[str]:
     for item in (head, *_LAST_RESORT_CHAIN):
         if item and item not in chain and not is_retired_model(item):
             chain.append(item)
+    ranks = _health_ranks()
+    if ranks:
+        chain.sort(key=lambda m: ranks.get(m, 1))
     return chain
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
