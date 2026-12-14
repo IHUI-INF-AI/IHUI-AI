@@ -2601,6 +2601,18 @@
     "scope": "搜索课程、文章、动态、笔记、智能体",
     "startTyping": "输入关键词开始搜索"
   },
+  "mcpProjects": {
+    "title": "MCP 项目"
+  },
+  "agentTimeline": {
+    "title": "活动时间线"
+  },
+  "agentStepRecorder": {
+    "title": "步骤回看"
+  },
+  "modelsEval": {
+    "title": "模型评测"
+  },
   "tenantApps": {
     "title": "企业应用凭据"
   },

@@ -30,6 +30,7 @@ import {
   GraduationCap,
   Handshake,
   HelpCircle,
+  History as HistoryIcon,
   Home,
   IdCard,
   Image,
@@ -150,6 +151,10 @@ type DrawerNavRouteName =
   | 'A2AConsole'
   | 'AiPersonas'
   | 'AiOrchestration'
+  | 'McpProjects'
+  | 'AgentTimeline'
+  | 'AgentStepRecorder'
+  | 'ModelsEval'
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
@@ -865,6 +870,30 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Activity,
         route: 'AiOrchestration',
         target: { type: 'route', name: 'AiOrchestration' },
+      },
+      {
+        labelKey: 'mcpProjects.title',
+        Icon: Layers,
+        route: 'McpProjects',
+        target: { type: 'route', name: 'McpProjects' },
+      },
+      {
+        labelKey: 'agentTimeline.title',
+        Icon: HistoryIcon,
+        route: 'AgentTimeline',
+        target: { type: 'route', name: 'AgentTimeline' },
+      },
+      {
+        labelKey: 'agentStepRecorder.title',
+        Icon: ListChecks,
+        route: 'AgentStepRecorder',
+        target: { type: 'route', name: 'AgentStepRecorder' },
+      },
+      {
+        labelKey: 'modelsEval.title',
+        Icon: BarChart3,
+        route: 'ModelsEval',
+        target: { type: 'route', name: 'ModelsEval' },
       },
     ],
   },

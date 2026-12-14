@@ -2601,6 +2601,18 @@
     "scope": "Courses, articles, posts, notes and agents",
     "startTyping": "Type a keyword to start searching"
   },
+  "mcpProjects": {
+    "title": "MCP projects"
+  },
+  "agentTimeline": {
+    "title": "Activity timeline"
+  },
+  "agentStepRecorder": {
+    "title": "Step replay"
+  },
+  "modelsEval": {
+    "title": "Model evaluation"
+  },
   "tenantApps": {
     "title": "Enterprise app credentials"
   },

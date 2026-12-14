@@ -128,6 +128,10 @@ import { A2AConsoleScreen } from '../screens/A2AConsoleScreen'
 import { AiPersonasScreen } from '../screens/AiPersonasScreen'
 import { AiOrchestrationScreen } from '../screens/AiOrchestrationScreen'
 import { TenantAppsScreen } from '../screens/TenantAppsScreen'
+import { McpProjectsScreen } from '../screens/McpProjectsScreen'
+import { AgentTimelineScreen } from '../screens/AgentTimelineScreen'
+import { AgentStepRecorderScreen } from '../screens/AgentStepRecorderScreen'
+import { ModelsEvalScreen } from '../screens/ModelsEvalScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -658,6 +662,10 @@ export type RootStackParamList = {
   AiPersonas: undefined
   AiOrchestration: undefined
   TenantApps: undefined
+  McpProjects: undefined
+  AgentTimeline: undefined
+  AgentStepRecorder: undefined
+  ModelsEval: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1379,6 +1387,10 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AiPersonas" component={AiPersonasScreen} />
             <RootStack.Screen name="AiOrchestration" component={AiOrchestrationScreen} />
             <RootStack.Screen name="TenantApps" component={TenantAppsScreen} />
+            <RootStack.Screen name="McpProjects" component={McpProjectsScreen} />
+            <RootStack.Screen name="AgentTimeline" component={AgentTimelineScreen} />
+            <RootStack.Screen name="AgentStepRecorder" component={AgentStepRecorderScreen} />
+            <RootStack.Screen name="ModelsEval" component={ModelsEvalScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

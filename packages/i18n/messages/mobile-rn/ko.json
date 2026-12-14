@@ -2601,6 +2601,18 @@
     "scope": "강좌, 게시글, 게시물, 노트, 에이전트 검색",
     "startTyping": "검색어를 입력하세요"
   },
+  "mcpProjects": {
+    "title": "MCP 프로젝트"
+  },
+  "agentTimeline": {
+    "title": "활동 타임라인"
+  },
+  "agentStepRecorder": {
+    "title": "단계 다시보기"
+  },
+  "modelsEval": {
+    "title": "모델 평가"
+  },
   "tenantApps": {
     "title": "기업 앱 자격 증명"
   },

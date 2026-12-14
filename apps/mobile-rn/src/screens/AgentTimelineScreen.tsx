@@ -1,0 +1,243 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AgentTimelineScreen — 全活动时间线回放(原生)。
+ *
+ * 对应 Web `/agent-timeline`:输入 session_id → `GET /api/timeline`(经 api 透传 ai-service),
+ * 一次拿五类活动(step / compaction / checkpoint / cost / injection),按时间序原生列表呈现。
+ */
+import { useCallback, useMemo, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { fetchApi } from '@ihui/api-client'
+import { GlassPage, getTokens } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface TimelineEvent {
+  kind: 'step' | 'compaction' | 'checkpoint' | 'cost' | 'injection'
+  at: number
+  at_iso: string
+  title: string
+  subtitle: string
+  status: string
+  ref_id: string
+}
+
+interface TimelineData {
+  events: TimelineEvent[]
+  summary: {
+    total_cost_usd?: number
+    total_tokens?: number
+    window?: { start?: string | null; end?: string | null }
+  }
+}
+
+const KIND_LABELS: Record<TimelineEvent['kind'], string> = {
+  step: '步骤',
+  compaction: '上下文压缩',
+  checkpoint: '检查点',
+  cost: '成本',
+  injection: '注入',
+}
+
+const KIND_COLORS: Record<TimelineEvent['kind'], 'brand' | 'success' | 'warning'> = {
+  step: 'brand',
+  compaction: 'warning',
+  checkpoint: 'success',
+  cost: 'brand',
+  injection: 'warning',
+}
+
+export function AgentTimelineScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+
+  const [sessionId, setSessionId] = useState('')
+  const [data, setData] = useState<TimelineData | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    const sid = sessionId.trim()
+    if (!sid) {
+      setError('请先填会话 ID')
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetchApi<TimelineData>(
+        `/api/timeline?session_id=${encodeURIComponent(sid)}`,
+      )
+      if (!res.success) throw new Error(res.error || '时间线加载失败')
+      setData(res.data ?? { events: [], summary: {} })
+    } catch (e) {
+      setData(null)
+      setError(e instanceof Error ? e.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [sessionId])
+
+  const events = data?.events ?? []
+
+  return (
+    <GlassPage
+      title="活动时间线"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+    >
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.lead, { color: tk.text.secondary }]}>
+          填会话 ID 拉取整条活动链：步骤、上下文压缩、检查点、成本与注入。
+        </Text>
+
+        <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <Text style={[styles.cardTitle, { color: tk.text.primary }]}>会话 ID</Text>
+          <TextInput
+            value={sessionId}
+            onChangeText={setSessionId}
+            placeholder="session_id"
+            placeholderTextColor={tk.text.tertiary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={[
+              styles.input,
+              {
+                borderColor: tk.stroke.default,
+                color: tk.text.primary,
+                backgroundColor: tk.surface.inputBg,
+              },
+            ]}
+          />
+          <Tappable
+            onPress={() => void load()}
+            style={[styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
+          >
+            <Text style={{ color: tk.brand.ctaForeground }}>
+              {loading ? '加载中…' : '拉取时间线'}
+            </Text>
+          </Tappable>
+        </View>
+
+        {error ? (
+          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+          </View>
+        ) : null}
+        {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+
+        {data ? (
+          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+            <Text style={[styles.cardTitle, { color: tk.text.primary }]}>汇总</Text>
+            <Row label="事件总数" value={String(events.length)} tk={tk} />
+            <Row
+              label="总 Token"
+              value={String(data.summary.total_tokens ?? 0)}
+              tk={tk}
+            />
+            <Row
+              label="总成本"
+              value={`$${(data.summary.total_cost_usd ?? 0).toFixed(4)}`}
+              tk={tk}
+            />
+            <Row label="起始" value={data.summary.window?.start ?? '-'} tk={tk} />
+            <Row label="结束" value={data.summary.window?.end ?? '-'} tk={tk} />
+          </View>
+        ) : null}
+
+        {data && events.length === 0 ? (
+          <Text style={{ color: tk.text.secondary }}>该会话没有记录到活动事件。</Text>
+        ) : null}
+
+        {events.map((event, index) => {
+          const colorKey = KIND_COLORS[event.kind] ?? 'brand'
+          const tone =
+            colorKey === 'success' ? tk.success : colorKey === 'warning' ? tk.warning : tk.brand
+          return (
+            <View
+              key={`${event.kind}-${event.at}-${index}`}
+              style={[styles.event, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+            >
+              <View style={styles.headRow}>
+                <Text style={{ color: tone.DEFAULT, fontSize: rnType.caption.size }}>
+                  {KIND_LABELS[event.kind] ?? event.kind}
+                </Text>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  {event.at_iso}
+                </Text>
+              </View>
+              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                {event.title || event.ref_id}
+              </Text>
+              {event.subtitle ? (
+                <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>
+                  {event.subtitle}
+                </Text>
+              ) : null}
+              {event.status ? (
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  状态：{event.status}
+                </Text>
+              ) : null}
+            </View>
+          )
+        })}
+      </ScrollView>
+    </GlassPage>
+  )
+}
+
+function Row({
+  label,
+  value,
+  tk,
+}: {
+  label: string
+  value: string
+  tk: ReturnType<typeof getTokens>
+}) {
+  return (
+    <View style={styles.row}>
+      <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>{label}</Text>
+      <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  input: {
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    fontSize: rnType.bodySm.size,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
+  row: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between' },
+  headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  event: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    paddingVertical: rnSpacing.xs,
+  },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

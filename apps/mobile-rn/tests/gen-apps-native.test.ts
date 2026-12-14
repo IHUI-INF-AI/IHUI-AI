@@ -411,6 +411,42 @@ describe('企业应用凭据原生屏', () => {
   })
 })
 
+describe('AI 工具族原生屏（MCP / 时间线 / 步进回看 / 评测）', () => {
+  it('MCP 项目管理读写同源端点，不内嵌 Web', () => {
+    const s = read('src/screens/McpProjectsScreen.tsx')
+    expect(s).toContain('/api/ai/mcp/servers')
+    expect(s).toContain('/tools`')
+    expect(s).toContain('/api/ai/mcp/prompts')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('McpProjects: undefined')
+  })
+
+  it('活动时间线走 /api/timeline 并渲染五类事件', () => {
+    const s = read('src/screens/AgentTimelineScreen.tsx')
+    expect(s).toContain('/api/timeline?session_id=')
+    expect(s).toContain("compaction: '上下文压缩'")
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('AgentTimeline: undefined')
+  })
+
+  it('步骤回看取 metrics 与分页 steps', () => {
+    const s = read('src/screens/AgentStepRecorderScreen.tsx')
+    expect(s).toContain('/api/agent-recorder/runs/')
+    expect(s).toContain('/metrics')
+    expect(s).toContain('/steps?page=')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('AgentStepRecorder: undefined')
+  })
+
+  it('模型评测列数据集与运行结果', () => {
+    const s = read('src/screens/ModelsEvalScreen.tsx')
+    expect(s).toContain('/api/v1/ai/eval/datasets')
+    expect(s).toContain('/api/v1/ai/eval/runs')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('ModelsEval: undefined')
+  })
+})
+
 describe('实时语音通话原生屏', () => {
   const SCREEN = read('src/screens/EduAiVoiceScreen.tsx')
 

@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: b6283edad9d85af4e82e376002c8980afd01487b
-// inputsSha256: 04ff5a8472490db7fa20c871c940227dcbb80378356869254c5284a4def83478
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 24d6b3e3fe3499f386722e520b220e601d23d7655f2b0c94d56e7da3989fb22b
+// sourceCommit: 033f37df901c62b80ea10299acadc23315a19688
+// inputsSha256: 23818076fb4ffe47e5e4c6f1f898f2fcd478239b2524a3adf2f7f9e9d7e6fd9d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 6cc37a916a7c09b0cff1f8368e443defd3eddc66d0b95c897c5ef3fec25b9810
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T07:07:42.462Z
+// generatedAt: 2026-12-14T07:42:01.534Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 411 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 415 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -138,6 +138,10 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'AiPersonas', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiOrchestration', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TenantApps', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'McpProjects', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AgentTimeline', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AgentStepRecorder', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'ModelsEval', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },

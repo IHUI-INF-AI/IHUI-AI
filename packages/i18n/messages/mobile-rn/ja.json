@@ -2601,6 +2601,18 @@
     "scope": "コース、記事、投稿、ノート、エージェントを検索",
     "startTyping": "キーワードを入力して検索"
   },
+  "mcpProjects": {
+    "title": "MCP プロジェクト"
+  },
+  "agentTimeline": {
+    "title": "アクティビティタイムライン"
+  },
+  "agentStepRecorder": {
+    "title": "ステップ再生"
+  },
+  "modelsEval": {
+    "title": "モデル評価"
+  },
   "tenantApps": {
     "title": "企業アプリの認証情報"
   },

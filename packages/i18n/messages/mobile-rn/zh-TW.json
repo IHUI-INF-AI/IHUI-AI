@@ -2601,6 +2601,18 @@
     "scope": "搜尋課程、文章、動態、筆記、智慧體",
     "startTyping": "輸入關鍵字開始搜尋"
   },
+  "mcpProjects": {
+    "title": "MCP 專案"
+  },
+  "agentTimeline": {
+    "title": "活動時間軸"
+  },
+  "agentStepRecorder": {
+    "title": "步驟回看"
+  },
+  "modelsEval": {
+    "title": "模型評測"
+  },
   "tenantApps": {
     "title": "企業應用憑證"
   },
