@@ -215,7 +215,7 @@ export function MasterPersonaSettings({
           <div>
             <p className="mb-1 text-size-caption text-master-ink-faint">模型档位</p>
             <p className="mb-1.5 text-size-badge text-master-ink-faint">
-              只换这一轮调用用的模型，不改说话风格
+              总管和它派出去的智能体都按这一档跑，不改说话风格
             </p>
             <div className="flex flex-wrap gap-1.5">
               {MODEL_TIER_OPTIONS.map((option) => {
