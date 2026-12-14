@@ -10,10 +10,17 @@ import { ClipboardList } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { DistributionOrderListScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Loading, Tappable } from '@ihui/ui-native'
@@ -102,7 +109,7 @@ export function DistributionOrderListScreen({
     )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="分销订单列表"
       onBack={onBack}
@@ -161,7 +168,7 @@ export function DistributionOrderListScreen({
           ) : null
         }
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -177,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     searchInputWrap: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,

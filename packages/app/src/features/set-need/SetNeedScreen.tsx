@@ -7,7 +7,6 @@ import {
   View,
   Text,
   ScrollView,
-  Pressable,
   StyleSheet,
   type ImageStyle,
   type TextStyle,
@@ -20,9 +19,9 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { AppImage } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 export interface SetNeedScreenProps {
   t: TFunction
   form: {
@@ -96,7 +95,7 @@ export function SetNeedScreen({
     .filter(Boolean)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="设置需求"
       onBack={onBack}
@@ -196,7 +195,11 @@ export function SetNeedScreen({
               contentContainerStyle={styles.imageRow}
             >
               {imageUrls.slice(0, 5).map((url, index) => (
-                <AppImage key={`${url}-${index}`} source={{ uri: url }} style={styles.imagePreview} />
+                <AppImage
+                  key={`${url}-${index}`}
+                  source={{ uri: url }}
+                  style={styles.imagePreview}
+                />
               ))}
             </ScrollView>
           ) : null}
@@ -257,19 +260,11 @@ export function SetNeedScreen({
             panelTitle={PICKERS.categories.title}
           />
         </View>
-        {/* 按压态样式不得写在 Pressable 的 style 上(守门 131 那一型):Pressable 注册过 cssInterop,
-            函数形态声明会被展开成空对象,整颗提交钮的底色/圆角/内边距静默消失。marginTop 是外层在
-            scrollContent(column)里占槽位的布局档,故留外层;面档随 pressed 落内层,内层在同一 column
-            里默认 stretch 撑满宽度 ⇒ 按钮仍通栏、间距不变。 */}
-        <Pressable accessibilityRole="button" onPress={onSubmit} style={styles.submitBtnBox}>
-          {({ pressed }) => (
-            <View style={[styles.submitBtn, pressed ? styles.submitBtnPressed : null]}>
-              <Text style={styles.submitBtnText}>{submitting ? '提交中...' : '提交需求'}</Text>
-            </View>
-          )}
-        </Pressable>
+        <Button style={{ marginTop: rnSpacing.lg }} onPress={onSubmit} disabled={submitting}>
+          {submitting ? '提交中...' : '提交需求'}
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -293,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     required: { fontSize: rnType.title.size, color: tk.danger.deepText } as TextStyle,
     input: {
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
@@ -306,22 +301,6 @@ function createStyles(tk: AppThemeTokens) {
     priceDash: { fontSize: rnType.title.size, color: tk.text.medium } as TextStyle,
     imageRow: { gap: rnSpacing.sm, paddingVertical: rnSpacing.xs } as ViewStyle,
     imagePreview: { width: 72, height: 72, borderRadius: rnRadiusFor.card } as ImageStyle,
-    // 外层 = 在 scrollContent 里排下一块的布局档;面档(底色/圆角/内边距/居中)在 submitBtn,
-    // 由内层 View 承载。拆层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型),
-    // 数值逐字搬移、未新增任何尺寸。
-    submitBtnBox: { marginTop: rnSpacing.lg } as ViewStyle,
-    submitBtn: {
-      backgroundColor: tk.brand.cta,
-      borderRadius: rnRadius.md,
-      paddingVertical: rnSpacing['md-loose'],
-      alignItems: 'center',
-    } as ViewStyle,
-    submitBtnPressed: { opacity: 0.6 } as ViewStyle,
-    submitBtnText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    } as TextStyle,
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -116,7 +116,7 @@ export function PlaygroundScreen() {
   ]
 
   return (
-    <GlassPage title="API 调试台" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
+    <PageShell title="API 调试台" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           用自己的 API Key 直接调 /v1/chat/completions。手机端一次返回（非流式），其余参数与 Web 一致。
@@ -220,7 +220,7 @@ export function PlaygroundScreen() {
           </Text>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

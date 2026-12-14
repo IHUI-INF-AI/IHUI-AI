@@ -7,12 +7,19 @@ import { Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
 
@@ -76,7 +83,7 @@ export function WithdrawScreen({
   const busy = loading || submitting
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={tx.title ?? t('withdraw.title')}
       onBack={onBack}
@@ -191,8 +198,8 @@ export function WithdrawScreen({
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={[styles.submitBtn, busy && styles.btnDisabled]}
             onPress={onSubmit}
             disabled={busy}
@@ -202,7 +209,7 @@ export function WithdrawScreen({
                 ? (tx.submitting ?? t('withdraw.submitting'))
                 : (tx.submit ?? t('withdraw.submit'))}
             </Text>
-          </Tappable>
+          </Button>
           {tx.feeHint === '' ? null : (
             <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           )}
@@ -227,7 +234,7 @@ export function WithdrawScreen({
           </View>
         ) : null}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -340,7 +347,6 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { ...rnType.body, color: tk.danger.deepText, marginTop: rnSpacing.xs },
     successText: { ...rnType.body, color: tk.success.deepText, marginTop: rnSpacing.xs },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
       // 主按钮统一走 touch=44;50 的旧值已收格。
     },

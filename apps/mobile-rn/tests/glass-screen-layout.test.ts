@@ -9,21 +9,23 @@ import { describe, expect, it } from 'vitest'
 /**
  * 统一页头布局锁(2026-12-06,二级页统一组件第三刀)。
  *
- * 用户实报“192 个页面一个个调要开发到猴年”。材质层此前已统一到 GlassHeader,
+ * 用户实报“192 个页面一个个调要开发到猴年”。材质层此前已统一到 PageHeader,
  * 但各页仍各自传 padding / 字号 / 是否换行,视觉继续漂。这里锁三件事:
- * 1) GlassHeader 自己决定布局和标题字号,调用方 style 不再参与;
- * 2) GlassScreen 把页头改成悬浮层,并只给滚动子节点补页头高度;
- * 3) 共享屏的 GlassHeader 调用量没有回退,简单页已开始套 GlassScreen。
+ * 1) PageHeader 自己决定布局和标题字号,调用方 style 不再参与;
+ * 2) PageFrame 把页头改成悬浮层,并只给滚动子节点补页头高度;
+ * 3) 共享屏的 PageHeader 调用量没有回退,简单页已开始套 PageFrame。
  */
 const ROOT = join(import.meta.dirname, '..')
 const REPO = join(ROOT, '..', '..')
 const read = (rel: string): string => readFileSync(join(REPO, rel), 'utf8')
 
 describe('统一页头布局', () => {
-  it('页头布局只由 GlassHeader 决定,调用方连 style 都传不进来', () => {
-    const src = read('packages/app/src/components/GlassHeader.tsx')
-    expect(src).toMatch(/export function GlassHeader\(\{[\s\S]*?\}: GlassHeaderProps\)/)
-    expect(src).toMatch(/HEADER_INSET_PX = 10/)
+  it('页头布局只由 PageHeader 决定,调用方连 style 都传不进来', () => {
+    const src = read('packages/app/src/components/PageHeader.tsx')
+    expect(src).toMatch(/export function PageHeader\(\{[\s\S]*?\}: PageHeaderProps\)/)
+    // 页头左右内缩与页面留白同档(2026-12-14 改判):原先 10dp 是玻璃悬浮层的内缩,
+// 纯色化后不再有"悬浮 chrome"这层语义,页头卡片必须与内容卡片同一条边线。
+    expect(src).toMatch(/HEADER_INSET_PX = rnSpacingFor\.pagePadX/)
     expect(src).toMatch(/inset = HEADER_INSET_PX/)
     expect(src).toMatch(/styles\.host/)
     expect(src).toMatch(/HEADER_HEIGHT_PX = 56/)
@@ -32,11 +34,11 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/gap: rnSpacing\.md/)
     expect(src).not.toMatch(/mergeHeaderStyle/)
     expect(src).not.toMatch(/headerRadiusOf/)
-    const props = src.match(/export interface GlassHeaderProps[\s\S]*?\n\}/)?.[0] ?? ''
+    const props = src.match(/export interface PageHeaderProps[\s\S]*?\n\}/)?.[0] ?? ''
     expect(props).not.toMatch(/\bstyle\??:/)
 
     // 2026-12-14 判据修:原 `[^>]*` 会跨过子标签一直吃到 children 里的 style=
-    // (AiWorld 的 <GlassPage.Header footer={<ScrollView style=.../>}> 被误判成页头自己传 style)。
+    // (AiWorld 的 <PageShell.Header footer={<ScrollView style=.../>}> 被误判成页头自己传 style)。
     // 页头标签的属性区不含 `<`,用 [^<>]* 才锁的是"页头自己这一层的 style"。
     const offenders = globSync('packages/app/src/features/**/*.tsx', {
       cwd: join(import.meta.dirname, '..', '..', '..'),
@@ -45,7 +47,7 @@ describe('统一页头布局', () => {
   })
 
   it('标题与副标题收进中间列,不再各页写字号', () => {
-    const src = read('packages/app/src/components/GlassHeader.tsx')
+    const src = read('packages/app/src/components/PageHeader.tsx')
     expect(src).toMatch(/function normalizeHeaderChildren/)
     expect(src).toMatch(/key="glass-header-text"/)
     expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
@@ -68,12 +70,12 @@ describe('统一页头布局', () => {
     expect(src).not.toMatch(/title\.props\.style/)
     expect(src).not.toMatch(/subtitle\.props\.style/)
     // 2026-12-14 纯色化:页头改成不透明纯色面,取样源/模糊注入已连根摘除,不得回潮。
-    expect(src).not.toMatch(/renderBackdropSource|useGlassScreenSource|GlassScreenSourceContext|backdropSource/)
+    expect(src).not.toMatch(/renderBackdropSource|usePageFrameSource|PageFrameSourceContext|backdropSource/)
     expect(src).toMatch(/surface\.card|surface\.bg/)
   })
 
-  it('GlassScreen 页头绝对悬浮并按实测高度给滚动内容补内边距', () => {
-    const src = read('packages/app/src/components/GlassScreen.tsx')
+  it('PageFrame 页头绝对悬浮并按实测高度给滚动内容补内边距', () => {
+    const src = read('packages/app/src/components/PageFrame.tsx')
     expect(src).toMatch(/position: 'absolute'/)
     expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
     expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
@@ -92,20 +94,20 @@ describe('统一页头布局', () => {
     expect(src).toContain('styles.fixedTop')
     expect(src).toMatch(/styles\.scroll/)
     // 纯色化后不得回潮:取样源 context / 模糊 target 注入一律不存在。
-    expect(src).not.toMatch(/renderBackdropSource|GlassScreenSourceContext|export function useGlassScreenSource/)
+    expect(src).not.toMatch(/renderBackdropSource|PageFrameSourceContext|export function usePageFrameSource/)
   })
 
-  it('所有有页头的页面只走 GlassPage,页面不再直接 import GlassScreen/GlassHeader', () => {
+  it('所有有页头的页面只走 PageShell,页面不再直接 import PageFrame/PageHeader', () => {
     const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
     const normalized = screens.map((file) => file.replaceAll('\\', '/'))
-    const glassPages = normalized.filter((file) => read(file).includes('<GlassPage'))
+    const glassPages = normalized.filter((file) => read(file).includes('<PageShell'))
     // 覆盖数是"收编进度",语义只增不减:精确等于会随每一次新增屏(2026-12-09 新增
     // Master 审批/产物等 3 屏)误红,把正常进展判成违规。锚点取 2026-12-06 收口时的
     // 258,只拦"有人把已收编的屏退回自绘"这唯一方向。
     expect(glassPages.length).toBeGreaterThanOrEqual(258)
 
     const headerCalls = glassPages.reduce(
-      (count, file) => count + (read(file).match(/<GlassPage\.Header/g)?.length ?? 0),
+      (count, file) => count + (read(file).match(/<PageShell\.Header/g)?.length ?? 0),
       0,
     )
     // 标准形态已配置化成 title/subtitle/onBack/actions;保留的是图标标题、右侧动作、
@@ -118,9 +120,9 @@ describe('统一页头布局', () => {
     expect(directImports).toEqual([])
 
     // 页面级入口不能只包主 return:loading / error / empty 分支如果还把页头塞在
-    // 普通 View / ScrollView 里,该分支就没有 GlassScreen 的取样源与正文让位。
+    // 普通 View / ScrollView 里,该分支就没有 PageFrame 的取样源与正文让位。
     const branchHeaders = normalized.filter((file) =>
-      /<(?:View|ScrollView)[^>]*>\s*(?:\{header\}|<GlassPage\.Header)/s.test(read(file)),
+      /<(?:View|ScrollView)[^>]*>\s*(?:\{header\}|<PageShell\.Header)/s.test(read(file)),
     )
     expect(branchHeaders).toEqual([])
 
@@ -132,7 +134,7 @@ describe('统一页头布局', () => {
     // 这 30 页不是漏迁:14 个 Tab 根页/NavChrome、4 个宿主 NavBar、10 个嵌入流程或无页头页,
     // 外加总管两屏(2026-12-09 在途:宿主已传 onBack、屏内页头由总管会话收编,本批不代改;
     // 复核 2026-12-16,收编后必须从本表移除,否则本表即腐烂)。
-    const noPageHeader = normalized.filter((file) => !read(file).includes('<GlassPage'))
+    const noPageHeader = normalized.filter((file) => !read(file).includes('<PageShell'))
     expect(noPageHeader.sort()).toEqual(
       [
         'packages/app/src/features/api-keys/ApiKeysScreen.tsx',
@@ -175,17 +177,17 @@ describe('统一页头布局', () => {
       'packages/app/src/features/exam-history/ExamHistoryScreen.tsx',
     ]) {
       const src = read(file)
-      expect(src).toMatch(/import \{ GlassPage \}/)
-      expect(src).toMatch(/<GlassPage[\s\S]*?(?:<GlassPage\.Header|title=)/)
-      expect(src).toMatch(/<\/GlassPage>/)
+      expect(src).toMatch(/import \{ PageShell \}/)
+      expect(src).toMatch(/<PageShell[\s\S]*?(?:<PageShell\.Header|title=)/)
+      expect(src).toMatch(/<\/PageShell>/)
     }
   })
 
-  it('RN 本端 screens 的自绘页头也收进 GlassPage', () => {
+  it('RN 本端 screens 的自绘页头也收进 PageShell', () => {
     const files = globSync('apps/mobile-rn/src/screens/*Screen.tsx', { cwd: REPO })
-    const offenders = files.filter((file) => /<GlassHeader/.test(read(file)))
+    const offenders = files.filter((file) => /<PageHeader/.test(read(file)))
     expect(offenders).toEqual([])
-    const pages = files.filter((file) => /<GlassPage/.test(read(file)))
+    const pages = files.filter((file) => /<PageShell/.test(read(file)))
     expect(pages.length).toBeGreaterThanOrEqual(10)
   })
 })

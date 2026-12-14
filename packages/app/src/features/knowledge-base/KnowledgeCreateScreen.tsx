@@ -5,18 +5,12 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native'
 import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /**
@@ -67,10 +61,10 @@ export function KnowledgeCreateScreen({
   const placeholderColor = colorScheme === 'dark' ? tk.text.secondary : tk.text.secondary
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
           <Tappable
@@ -81,7 +75,7 @@ export function KnowledgeCreateScreen({
           >
             <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 提交(校验与请求由 wrapper 的 onSubmit 处理) */}
@@ -110,7 +104,7 @@ export function KnowledgeCreateScreen({
         />
         <Text style={styles.hint}>{t('knowledgeCreate.hint')}</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -158,7 +152,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
       padding: rnSpacing.md,
       fontSize: rnType.title.size,
       color: tk.text.primary,

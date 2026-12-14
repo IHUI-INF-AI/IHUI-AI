@@ -17,7 +17,7 @@ import { openExternal, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -78,14 +78,14 @@ export function FeatureCenterListScreen() {
   const heading = route.params?.title ?? SECTION_NAME[section] ?? '功能列表'
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label={heading} />
           <Text style={[styles.title, { color: tk.text.primary }]}>{heading}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -147,7 +147,7 @@ export function FeatureCenterListScreen() {
           }}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

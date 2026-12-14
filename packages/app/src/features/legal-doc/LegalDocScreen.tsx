@@ -9,7 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LegalDocSection, LegalDocScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 法律文档/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LegalDocSection, LegalDocScreenProps }
@@ -116,14 +116,14 @@ export function LegalDocScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         !headerless ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{title}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -132,7 +132,7 @@ export function LegalDocScreen({
       ) : (
         <View style={styles.body}>{body}</View>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

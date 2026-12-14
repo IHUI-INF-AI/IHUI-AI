@@ -3,10 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * GlassScreen 固定顶部区行为锁(2026-12-06,二级页统一组件续刀)。
+ * PageFrame 固定顶部区行为锁(2026-12-06,二级页统一组件续刀)。
  *
  * 页面结构不是只有「页头 + 滚动体」:搜索条、标签条、错误条常夹在中间。
- * 这批页面批量套 GlassScreen 后,夹层必须整体下移,且滚动内容不能再重复补
+ * 这批页面批量套 PageFrame 后,夹层必须整体下移,且滚动内容不能再重复补
  * 一次页头高度;否则正文会多空一条、搜索条会被绝对定位的页头盖住。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -68,20 +68,20 @@ vi.mock('react-native', () => {
   }
 })
 
-const { GlassScreen } = await import('../../../packages/app/src/components/GlassScreen')
-const { GlassHeader } = await import('../../../packages/app/src/components/GlassHeader')
+const { PageFrame } = await import('../../../packages/app/src/components/PageFrame')
+const { PageHeader } = await import('../../../packages/app/src/components/PageHeader')
 
 function renderScreen(children: ReactNode) {
   return render(
-    <GlassScreen header={createElement('div', { 'data-testid': 'header' })}>
+    <PageFrame header={createElement('div', { 'data-testid': 'header' })}>
       {children}
-    </GlassScreen>,
+    </PageFrame>,
   )
 }
 
 afterEach(cleanup)
 
-describe('GlassScreen 夹层布局', () => {
+describe('PageFrame 夹层布局', () => {
   it('页头与滚动体之间的搜索条留在固定顶部区,滚动内容不再重复补页头高度', () => {
     renderScreen(
       createElement(
@@ -104,9 +104,9 @@ describe('GlassScreen 夹层布局', () => {
 
   it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {
     render(
-      <GlassScreen header={null}>
+      <PageFrame header={null}>
         <ScrollView testID="bare-list" />
-      </GlassScreen>,
+      </PageFrame>,
     )
     expect(screen.queryByTestId('header')).toBeNull()
     expect(screen.getByTestId('bare-list').getAttribute('data-padding-top')).toBe('0')
@@ -116,7 +116,7 @@ describe('GlassScreen 夹层布局', () => {
     const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
     render(
       createElement(
-        GlassHeader,
+        PageHeader,
         null,
         createElement(BackStub, { key: 'back', onPress: () => {} }),
         createElement(
@@ -140,7 +140,7 @@ describe('GlassScreen 夹层布局', () => {
     )
     render(
       createElement(
-        GlassHeader,
+        PageHeader,
         null,
         createElement(BackStub, { key: 'back', onPress: () => {} }),
         createElement(
@@ -159,7 +159,7 @@ describe('GlassScreen 夹层布局', () => {
       createElement(View, { testID: 'action' }, createElement(Text, null, '保存'))
     render(
       createElement(
-        GlassHeader,
+        PageHeader,
         null,
         createElement(BackStub, { key: 'back', onPress: () => {} }),
         createElement(ActionStub, { key: 'action', onPress: () => {} }),

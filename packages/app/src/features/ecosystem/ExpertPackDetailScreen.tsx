@@ -18,7 +18,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { marketCountText, type MarketCountMap } from './ExpertPacksScreen'
 
 const ICONS: Record<EcosystemIconName, LucideIcon> = {
@@ -67,7 +67,7 @@ export function ExpertPackDetailScreen({
 
   if (!pack) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('ecosystem.bundlesSection')}
         onBack={onBack}
@@ -80,14 +80,14 @@ export function ExpertPackDetailScreen({
             <Text style={styles.ghostBtnText}>{t('ecosystem.packsListLink')}</Text>
           </Tappable>
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   const PackIcon = ICONS[pack.iconName] ?? Rocket
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t(`ecosystem.bundles.${pack.titleKey}.title`)}
       onBack={onBack}
@@ -141,7 +141,7 @@ export function ExpertPackDetailScreen({
           </Tappable>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

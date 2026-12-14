@@ -22,7 +22,7 @@ import {
   eduHomeworkSubmissionStats,
   eduTermList,
 } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -157,11 +157,11 @@ export function EduHomeworkManagementScreen() {
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -171,7 +171,7 @@ export function EduHomeworkManagementScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             按学期/班级查看提交统计与作业清单
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -323,7 +323,7 @@ export function EduHomeworkManagementScreen() {
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

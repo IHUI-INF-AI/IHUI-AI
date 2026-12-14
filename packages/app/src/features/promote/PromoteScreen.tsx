@@ -15,9 +15,9 @@ import type {
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
 const STATUS_KEYS: Record<PromoteStatus, string> = {
@@ -71,9 +71,9 @@ export function PromoteScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -82,7 +82,7 @@ export function PromoteScreen({
           />
           <Text style={styles.title}>{t('promote.title')}</Text>
           <Text style={styles.subtitle}>{t('promote.subtitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -114,15 +114,16 @@ export function PromoteScreen({
                 {info.referralLink}
               </Text>
               <View style={styles.linkActions}>
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="default"
+                  className="h-auto px-0"
                   style={[styles.linkBtn, styles.copyBtn]}
                   onPress={onCopy}
                 >
                   <Text style={styles.copyBtnText}>
                     {copied ? t('promote.copySuccess') : t('promote.copyLink')}
                   </Text>
-                </Tappable>
+                </Button>
                 <Tappable
                   accessibilityRole="button"
                   style={[styles.linkBtn, styles.shareBtn]}
@@ -182,7 +183,7 @@ export function PromoteScreen({
           </>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

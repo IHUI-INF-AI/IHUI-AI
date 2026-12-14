@@ -11,9 +11,9 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
 
@@ -62,7 +62,7 @@ export function AigcCoverScreen({
   const filtered = filter === 'all' ? covers : covers.filter((c) => c.source === filter)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('aigcCover.title')}
       onBack={onBack}
@@ -115,26 +115,22 @@ export function AigcCoverScreen({
           </View>
         )}
 
-        <Tappable
-          accessibilityRole="button"
-          style={styles.aiGenBtn}
-          onPress={onGenerateAi}
-        >
+        <Button variant="default" style={styles.aiGenBtn} onPress={onGenerateAi}>
           <Text style={styles.aiGenText}>{t('aigcCover.aiGenBtn')}</Text>
-        </Tappable>
+        </Button>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.confirmBtn, !selected && styles.confirmBtnDisabled]}
+        <Button
+          variant="default"
+          style={!selected ? styles.confirmBtnDisabled : undefined}
           onPress={() => selected && onConfirm(selected)}
           disabled={!selected}
         >
           <Text style={styles.confirmText}>{t('aigcCover.confirmBtn')}</Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -202,10 +198,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     aiGenBtn: {
       marginTop: rnSpacing.lg,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: primary,
-      alignItems: 'center',
     },
     aiGenText: {
       color: tk.surface.light,
@@ -216,13 +208,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
-    },
-    confirmBtn: {
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: primary,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     confirmBtnDisabled: { backgroundColor: tk.text.secondary },
     confirmText: {

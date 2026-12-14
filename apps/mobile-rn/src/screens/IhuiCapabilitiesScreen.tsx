@@ -7,7 +7,7 @@ import { useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
-import { GlassPage } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -21,14 +21,14 @@ export function IhuiCapabilitiesScreen() {
   const items = useMemo(() => IHUI_CAPABILITY_DOCS, [])
 
   return (
-    <GlassPage title="IHUI 能力矩阵" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
+    <PageShell title="IHUI 能力矩阵" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
       <CapabilityDocList
         colorScheme={resolvedTheme}
         items={items}
         categoryLabel={CATEGORY_LABEL}
         lead="按 IHUI 落位路径整理的能力清单,成熟度 A 已落地 / B 适配中 / C 规划中。"
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

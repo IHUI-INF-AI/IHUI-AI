@@ -22,7 +22,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import { CalendarDays, Check, Mail, X } from 'lucide-react-native'
 import { postFormResponse } from '@ihui/api-client'
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   BUSINESS_FORM_FIELDS,
@@ -46,7 +46,7 @@ import {
 type FormRequestFramePayload = Parameters<typeof projectFormRequestFrame>[0]
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 const REJECT_REASON_MAX = 200
 const NS = 'ai.pane.businessForms'
@@ -347,14 +347,15 @@ function FormPanel({
               <X size={16} color={tokens.text.primary} />
               <Text style={s.actionText}>{t(`${NS}.action.reject`)}</Text>
             </Tappable>
-            <Tappable
+            <Button
+              variant="default"
               style={[s.action, s.approve, (busy || decided) && s.actionDisabled]}
               onPress={onApprove}
               disabled={busy || decided}
             >
               {!busy ? <Check size={16} color={tokens.brand.ctaForeground} /> : null}
               <Text style={[s.actionText, s.approveText]}>{t(`${NS}.action.${intent}`)}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       </BottomPops>
@@ -371,7 +372,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tokens.border.light,
       backgroundColor: tokens.surface.muted,
@@ -397,7 +398,7 @@ function createStyles() {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       backgroundColor: tokens.surface.inputBg,
@@ -417,7 +418,7 @@ function createStyles() {
       color: tokens.text.medium,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.card,
     },
     fold: { fontSize: rnType.caption.size, color: tokens.text.secondary },
@@ -429,7 +430,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       backgroundColor: tokens.surface.card,

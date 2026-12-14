@@ -2,15 +2,22 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Input, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Input, Loading, Refreshable } from '@ihui/ui-native'
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
 export interface HrAttendanceRecord {
   id: string
@@ -90,7 +97,7 @@ export function HrAttendanceScreen({
   const canCheckIn = employeeId.trim() !== '' && departmentId.trim() !== '' && !busy
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('hrAttendance.title')}
       onBack={onBack}
@@ -124,16 +131,9 @@ export function HrAttendanceScreen({
             onBlur={() => onFocusField(null)}
             autoCapitalize="none"
           />
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.submit, !canCheckIn && styles.submitOff]}
-            disabled={!canCheckIn}
-            onPress={onCheckIn}
-          >
-            <Text style={styles.submitText}>
-              {busy ? t('hrAttendance.loading') : t('hrAttendance.checkIn')}
-            </Text>
-          </Tappable>
+          <Button disabled={!canCheckIn} onPress={onCheckIn} style={styles.submit}>
+            {busy ? t('hrAttendance.loading') : t('hrAttendance.checkIn')}
+          </Button>
         </View>
 
         <Text style={styles.sectionTitle}>{t('hrAttendance.tabRecords')}</Text>
@@ -168,7 +168,7 @@ export function HrAttendanceScreen({
           ))
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -221,22 +221,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 聚焦态描边属场景例外位(输入框聚焦),用品牌色;常态描边一律走中性 border.light
     inputFocused: { borderColor: tk.brand.DEFAULT ?? tk.text.primary },
-    submit: {
-      marginTop: rnSpacing.sm,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.xs,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    submitOff: { opacity: 0.5 },
-    submitText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
+    submit: { marginTop: rnSpacing.sm },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

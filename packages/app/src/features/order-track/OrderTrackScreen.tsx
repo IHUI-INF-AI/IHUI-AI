@@ -9,7 +9,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderTrackItem, OrderTrackScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 订单跟踪共享屏 — props 注入式跨端组件 */
@@ -29,7 +29,7 @@ export function OrderTrackScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('orderTrack.title')}
       onBack={onBack}
@@ -67,7 +67,7 @@ export function OrderTrackScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -42,7 +42,6 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     statCell: {
       width: '48%',
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.sm,
       alignItems: 'center',
@@ -52,7 +51,11 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginBottom: rnSpacing.xs,
     },
-    statValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sectionCard: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
@@ -73,7 +76,11 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     partLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    partValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    partValue: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     ruleItem: {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
@@ -87,9 +94,17 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     historyLeft: { flex: 1, gap: rnSpacing['2xs'] },
-    historyStatus: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    historyStatus: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     historyMeta: { fontSize: rnType.label.size, color: tk.text.secondary },
-    historyScore: { fontSize: rnType.bodySm.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    historyScore: {
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     historyScoreFailed: { color: tk.danger.deepText },
     startBtn: {
       alignItems: 'center',
@@ -98,7 +113,11 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     startBtnDisabled: { opacity: 0.6 },
-    startText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    startText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     errorText: {
       fontSize: rnType.bodySm.size,
       color: tk.danger.deepText,

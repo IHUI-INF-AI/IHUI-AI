@@ -2,14 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 活动详情共享屏 — props 注入式跨端组件 */
 export type { ActivityDetailItem, ActivityDetailScreenProps }
@@ -31,7 +31,7 @@ export function ActivityDetailScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('activityDetail.title')}
         onBack={onBack}
@@ -39,7 +39,7 @@ export function ActivityDetailScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -47,7 +47,7 @@ export function ActivityDetailScreen({
     // BUG-NEW-01:错误/空态也必须保留页头返回入口(2b43c08fe1 曾把页头整段换掉)。
     // 重试与返回是两个独立 affordance:返回恒由页头 BackChevron 承担,重试只在调用方注入 onRetry 时出现。
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('activityDetail.title')}
         onBack={onBack}
@@ -59,12 +59,12 @@ export function ActivityDetailScreen({
           onRetry={onRetry}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('activityDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -94,9 +94,8 @@ export function ActivityDetailScreen({
           但本屏此前整段是只读的:用户在列表点「立即参与」进到这里,再没有任何入口能报名。
         */}
           {onJoin || onLeave ? (
-            <Tappable
-              style={[styles.actionBtn, joining && styles.actionBtnBusy]}
-              pressedStyle={styles.actionBtnPressed}
+            <Button
+              style={styles.actionBtn}
               disabled={joining}
               onPress={() => {
                 if (item.joined) onLeave?.()
@@ -110,11 +109,11 @@ export function ActivityDetailScreen({
                     ? t('activities.cancelJoin')
                     : t('activities.join')}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -145,15 +144,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.strong.lineHeight,
       color: tk.text.primary,
     },
-    actionBtn: {
-      marginTop: rnSpacing.xl,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-      backgroundColor: tk.brand.cta,
-    },
-    actionBtnBusy: { opacity: 0.5 },
-    actionBtnPressed: { opacity: 0.6 },
+    actionBtn: { marginTop: rnSpacing.xl },
     actionText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

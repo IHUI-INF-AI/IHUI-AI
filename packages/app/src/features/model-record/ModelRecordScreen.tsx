@@ -33,7 +33,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Loading, Dialog, openExternal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
@@ -194,10 +194,10 @@ export function ModelRecordScreen({
   const nextDisabled = page >= totalPages || loading
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.headerText}>
             <Text style={styles.title} numberOfLines={1}>
@@ -207,7 +207,7 @@ export function ModelRecordScreen({
               {subtitle ?? t('modelRecord.desc')}
             </Text>
           </View>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -473,7 +473,7 @@ export function ModelRecordScreen({
           <Text style={styles.noticeText}>{t('modelRecord.notice')}</Text>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

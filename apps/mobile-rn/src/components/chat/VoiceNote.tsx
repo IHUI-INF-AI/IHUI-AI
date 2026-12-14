@@ -57,7 +57,7 @@ import {
   setVoiceNoteArchived,
   updateVoiceNote,
 } from '@ihui/api-client'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { VoiceNoteGroupFacet } from '@ihui/types'
 import {
   formatVoiceNoteDuration,
@@ -77,7 +77,7 @@ import { useI18n } from '../../i18n'
 import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
 const STT_LANGUAGE: Record<string, string> = {
@@ -407,15 +407,15 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
 
           <View style={styles.actionRow}>
             {phase === 'ready' && (
-              <Tappable
+              <Button
+                variant="default"
                 style={styles.primaryBtn}
                 onPress={startRecording}
-                accessibilityRole="button"
                 testID="voice-note-start"
               >
                 <Mic size={14} color={tokens.brand.ctaForeground} />
                 <Text style={styles.primaryBtnText}>{t('chat.voiceNote.action.start')}</Text>
-              </Tappable>
+              </Button>
             )}
             {busy && (
               <Tappable
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md, // chip 档 md(6)
+    borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     marginBottom: rnSpacing.sm,
@@ -677,7 +677,7 @@ const styles = StyleSheet.create({
   transcriptBox: {
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md, // control 档 sm(4)
+    borderRadius: rnRadiusFor.popover, // control 档 sm(4)
     padding: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
     maxHeight: 128,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md, // control 档 sm(4)
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
     backgroundColor: tokens.danger.DEFAULT,
-    borderRadius: rnRadius.md, // control 档 sm(4)
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   outlineBtn: {
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md, // control 档 sm(4)
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
   },
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
   searchInput: {
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md, // control 档 sm(4)
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
     fontSize: rnType.label.size,
@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
   chip: {
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md, // chip 档 md(6)
+    borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: 3,
   },
@@ -765,7 +765,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md, // control 档 sm(4)
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing.xs,
     fontSize: rnType.label.size,

@@ -16,7 +16,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -95,11 +95,11 @@ export function VideoTasksScreen() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -109,7 +109,7 @@ export function VideoTasksScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             共 {total} 条即梦视频生成记录
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -193,7 +193,7 @@ export function VideoTasksScreen() {
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -4,7 +4,7 @@
 
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
@@ -187,7 +187,8 @@ export default function VoiceSttScreen() {
             />
           </View>
 
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.primaryBtn, (!file || busy) && styles.disabled]}
             onPress={() => void transcribe()}
             disabled={!file || busy}
@@ -200,7 +201,7 @@ export default function VoiceSttScreen() {
             <Text style={styles.primaryBtnText}>
               {busy ? t('voiceStt.transcribing') : t('voiceStt.transcribe')}
             </Text>
-          </Tappable>
+          </Button>
 
           {error ? (
             <View style={styles.errorBox}>
@@ -286,7 +287,6 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   primaryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
   },
   primaryBtnText: {

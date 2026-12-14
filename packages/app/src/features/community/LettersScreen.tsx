@@ -10,7 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Loading, Tappable } from '@ihui/ui-native'
 /**
@@ -59,12 +59,12 @@ export function LettersScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('lettersPage.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.container}>
@@ -133,7 +133,7 @@ export function LettersScreen({
           </>
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -9,7 +9,7 @@ import { FONT_WEIGHTS, rnHue, rnSpacing, rnType, rnRadiusFor } from '@ihui/desig
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Loading } from '@ihui/ui-native'
 /**
@@ -97,13 +97,13 @@ export function SignUpScreen({
   const stateBlock = (node: React.ReactNode) => <View style={styles.centerBlock}>{node}</View>
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{L.title}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -149,7 +149,7 @@ export function SignUpScreen({
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

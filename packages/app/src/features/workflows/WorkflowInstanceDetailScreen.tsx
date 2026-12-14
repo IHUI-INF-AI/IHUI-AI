@@ -5,7 +5,14 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, ScrollText } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import {
@@ -15,7 +22,7 @@ import {
   type WfInstanceStatus,
 } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
@@ -117,35 +124,35 @@ export function WorkflowInstanceDetailScreen({
   const [openTasks, setOpenTasks] = useState<Record<string, boolean>>({})
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.instanceTitle')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </Tappable>
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (loading && !instance) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -153,7 +160,7 @@ export function WorkflowInstanceDetailScreen({
   const filteredLogs = logs.filter((l) => logLevel === 'all' || l.level === logLevel)
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<Refreshable refreshing={loading} onRefresh={onRefresh} />}
@@ -289,7 +296,7 @@ export function WorkflowInstanceDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -386,7 +393,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     jsonBox: {
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
       padding: rnSpacing.sm,
     },
     jsonText: {

@@ -20,7 +20,7 @@ import type { TFunction } from '../../../types'
 import { getTokens } from '../../../theme/tokens'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
-import { GlassPage } from '../../../components/GlassPage'
+import { PageShell } from '../../../components/PageShell'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 import { Button, Tappable } from '@ihui/ui-native'
@@ -650,7 +650,7 @@ export function PdfToolsHubScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('pdfToolsPage.title')}
       onBack={onBack}
@@ -684,7 +684,7 @@ export function PdfToolsHubScreen({
         {tab === 'split' ? splitContent : null}
         {tab === 'watermark' ? watermarkContent : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

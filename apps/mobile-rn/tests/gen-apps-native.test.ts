@@ -151,7 +151,7 @@ describe('GenAppDataScreen / GenAppSettingsScreen 数据与设置', () => {
 
   it('设置页列出数据表并逐表进原生数据页', () => {
     expect(SETTINGS).toContain('/collections`')
-    // 2026-12-14:页头收进 GlassPage 后这段调用的缩进变了,判据不该锁空白排版,
+    // 2026-12-14:页头收进 PageShell 后这段调用的缩进变了,判据不该锁空白排版,
     // 只锁"设置页确实能进原生数据页"这条接线。
     expect(SETTINGS).toMatch(/navigate\(\s*'GenAppData'/)
   })

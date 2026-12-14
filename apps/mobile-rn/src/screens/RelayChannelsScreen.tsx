@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -109,11 +109,11 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
   }, [load])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -127,7 +127,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
               ? '公开售价与倍率，不含上游 Key 与选路细节'
               : '每分钟刷新一次，只展示脱敏状态与延迟'}
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
 
@@ -183,7 +183,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
               ))}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

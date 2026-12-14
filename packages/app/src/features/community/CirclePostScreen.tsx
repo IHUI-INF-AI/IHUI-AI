@@ -10,10 +10,10 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
  * 平台无关:取数(圈子列表)、图片选择与上传、提交(POST /api/circles/:id/posts)全部由薄壳注入。
@@ -78,17 +78,17 @@ export function CirclePostScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('circlePostPage.back')}
             colorScheme={colorScheme}
           />
           <Text style={styles.title}>{t('circlePostPage.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <Text style={styles.cardTitle}>{t('circlePostPage.cardTitle')}</Text>
@@ -176,25 +176,15 @@ export function CirclePostScreen({
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <View style={styles.actions}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.submitBtn}
-            onPress={onSubmit}
-            disabled={submitting}
-          >
-            <Text style={styles.submitText}>{t('circlePostPage.submit')}</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.cancelBtn}
-            onPress={onCancel}
-            disabled={submitting}
-          >
+          <Button onPress={onSubmit} disabled={submitting}>
+            {t('circlePostPage.submit')}
+          </Button>
+          <Button variant="outline" onPress={onCancel} disabled={submitting}>
             <Text style={styles.cancelText}>{t('circlePostPage.cancel')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -274,24 +264,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
-    submitBtn: {
-      paddingHorizontal: rnSpacing.xl,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    submitText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    cancelBtn: {
-      paddingHorizontal: rnSpacing.xl,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-    },
     cancelText: { color: tk.text.primary, fontSize: rnType.body.size },
   })
 }

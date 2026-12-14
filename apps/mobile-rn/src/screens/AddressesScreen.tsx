@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, MapPin, Plus } from 'lucide-react-native'
@@ -15,7 +15,14 @@ import {
   setDefaultAddress,
   updateAddress,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -246,15 +253,16 @@ export default function AddressesScreen() {
               </View>
               <Text style={styles.checkLabel}>{t('memberAddressFormPage.setDefault')}</Text>
             </Tappable>
-            <Tappable
-              style={[styles.button, saving && styles.buttonDisabled]}
+            <Button
+              variant="default"
+              style={[saving && styles.buttonDisabled]}
               onPress={onSave}
               disabled={saving}
             >
               <Text style={styles.buttonText}>
                 {saving ? t('addresses.saving') : t('common.save')}
               </Text>
-            </Tappable>
+            </Button>
             <Tappable
               style={styles.ghostButton}
               onPress={() => {
@@ -267,12 +275,12 @@ export default function AddressesScreen() {
           </View>
         ) : (
           <>
-            <Tappable style={styles.button} onPress={startCreate}>
+            <Button variant="default" onPress={startCreate}>
               <View style={styles.buttonInner}>
                 <Plus size={16} color={tokens.brand.ctaForeground} />
                 <Text style={styles.buttonText}>{t('addresses.add')}</Text>
               </View>
-            </Tappable>
+            </Button>
 
             {loading ? (
               <Loading size={20} style={styles.stateBox} color={tokens.text.secondary} />
@@ -374,9 +382,6 @@ function makeStyles() {
     checkboxOn: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
     checkboxOnText: { color: tokens.brand.ctaForeground },
     checkLabel: { fontSize: rnType.body.size, color: tokens.text.primary },
-    button: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
-    },
     buttonInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     buttonDisabled: { opacity: 0.5 },
     buttonText: {

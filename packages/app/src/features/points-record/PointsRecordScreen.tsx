@@ -9,7 +9,7 @@ import type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType } from
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Refreshable } from '@ihui/ui-native'
@@ -56,7 +56,7 @@ export function PointsRecordScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('pointsRecord.title')}
       onBack={onBack}
@@ -118,7 +118,7 @@ export function PointsRecordScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

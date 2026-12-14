@@ -18,7 +18,7 @@ import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
@@ -97,31 +97,15 @@ export function PayButton({
   }
 
   return (
-    // 同上(守门 131 那一型):函数形态的 style 落在 Pressable 上会被整份丢掉,故外层只承接交互,
-    // 按钮盒与其按压/禁用态落到子 View 的数组形态上,宽度由撑满档保持原来的"整行宽"外观。
-    <Tappable
+    <Button
       onPress={onPress}
       disabled={isBlocked}
-      accessibilityRole="button"
+      loading={loading}
       accessibilityLabel={buttonText}
+      style={styles.face}
     >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.face,
-            styles.button,
-            pressed ? styles.pressed : null,
-            isBlocked ? styles.disabled : null,
-          ]}
-        >
-          {loading ? (
-            <Loading size={20} color={tokens.brand.ctaForeground} />
-          ) : (
-            <Text style={styles.text}>{buttonText}</Text>
-          )}
-        </View>
-      )}
-    </Tappable>
+      {buttonText}
+    </Button>
   )
 }
 

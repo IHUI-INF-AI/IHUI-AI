@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -166,17 +166,17 @@ export function EduAiVoiceScreen() {
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
             label="实时语音通话"
           />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -253,7 +253,7 @@ export function EduAiVoiceScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

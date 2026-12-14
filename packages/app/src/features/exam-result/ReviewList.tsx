@@ -99,7 +99,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xl'],
       alignItems: 'center',
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     emptyText: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {

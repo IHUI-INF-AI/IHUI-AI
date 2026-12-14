@@ -9,11 +9,11 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/de
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -123,16 +123,20 @@ export function MemoryDetailScreen({
   const tc = toneColors(tk, entry.typeTone)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('memoryDetail.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.contentWrap} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.contentWrap}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.card}>
           <View style={styles.badgeRow}>
             <View style={[styles.badge, { backgroundColor: tc.bg }]}>
@@ -188,9 +192,8 @@ export function MemoryDetailScreen({
           <View style={styles.actionRow}>
             {editing ? (
               <>
-                <Tappable
-                  style={styles.outlineBtn}
-                  accessibilityRole="button"
+                <Button
+                  variant="outline"
                   disabled={busy !== null}
                   onPress={() => {
                     setEditing(false)
@@ -199,10 +202,10 @@ export function MemoryDetailScreen({
                 >
                   <X size={13} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.cancel')}</Text>
-                </Tappable>
-                <Tappable
+                </Button>
+                <Button
+                  variant="default"
                   style={[styles.primaryBtn, busy !== null && styles.btnDisabled]}
-                  accessibilityRole="button"
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
                 >
@@ -210,19 +213,14 @@ export function MemoryDetailScreen({
                   <Text style={styles.primaryBtnText}>
                     {busy === 'save' ? t('memoryDetail.saving') : t('memoryDetail.save')}
                   </Text>
-                </Tappable>
+                </Button>
               </>
             ) : (
               <>
-                <Tappable
-                  style={styles.outlineBtn}
-                  accessibilityRole="button"
-                  disabled={busy !== null}
-                  onPress={startEdit}
-                >
+                <Button variant="outline" disabled={busy !== null} onPress={startEdit}>
                   <Pencil size={13} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.edit')}</Text>
-                </Tappable>
+                </Button>
                 <Tappable
                   style={styles.dangerBtn}
                   accessibilityRole="button"
@@ -239,7 +237,7 @@ export function MemoryDetailScreen({
           </View>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -290,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     textArea: { minHeight: 120, textAlignVertical: 'top' },
     timeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
@@ -312,16 +310,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     btnDisabled: { opacity: 0.6 },
-    outlineBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-    },
     outlineBtnText: { fontSize: rnType.caption.size, color: tk.text.medium },
     dangerBtn: {
       flexDirection: 'row',

@@ -8,7 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { listAutomations, type UserAutomation } from '@ihui/api-client'
 import {
   getTokens,
-  GlassPage,
+  PageShell,
   WorkflowsScreen as SharedWorkflowsScreen,
   type WorkflowItem,
 } from '@ihui/rn-app'
@@ -84,8 +84,8 @@ export function WorkflowsScreen() {
   )
 
   return (
-    // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏不画页头 => 进去出不来。包 GlassPage。
-    <GlassPage
+    // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏不画页头 => 进去出不来。包 PageShell。
+    <PageShell
       style={{ flex: 1 }}
       title={t('workflows.title')}
       onBack={() => navigation.goBack()}
@@ -103,7 +103,7 @@ export function WorkflowsScreen() {
         onRefresh={load}
         onRetry={load}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

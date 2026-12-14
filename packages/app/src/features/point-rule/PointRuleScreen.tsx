@@ -9,7 +9,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointRuleItem, PointRuleScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 积分规则/Props 类型 re-export(单一来源 @ihui/types) */
@@ -37,7 +37,7 @@ export function PointRuleScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('pointRule.title')}
       onBack={onBack}
@@ -81,7 +81,7 @@ export function PointRuleScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

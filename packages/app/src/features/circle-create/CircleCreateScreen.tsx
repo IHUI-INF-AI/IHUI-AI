@@ -9,11 +9,11 @@ import type { CircleCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 /** 圈子创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
 export type { CircleCreateScreenProps }
 
@@ -42,12 +42,12 @@ export function CircleCreateScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('circleCreate.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -72,18 +72,18 @@ export function CircleCreateScreen({
           multiline
           textAlignVertical="top"
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.submitBtn, saving && styles.submitDisabled]}
+        <Button
+          variant="default"
+          size="lg"
+          style={styles.submitBtn}
           onPress={onSubmit}
           disabled={saving}
+          accessibilityLabel={saving ? t('common.loading') : t('circleCreate.submit')}
         >
-          <Text style={styles.submitText}>
-            {saving ? t('common.loading') : t('circleCreate.submit')}
-          </Text>
-        </Tappable>
+          {saving ? t('common.loading') : t('circleCreate.submit')}
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -121,21 +121,12 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 100, maxHeight: 200 },
     submitBtn: {
       marginTop: rnSpacing.xl,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      alignSelf: 'stretch',
     },
   })
 }

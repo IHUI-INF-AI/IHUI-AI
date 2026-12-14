@@ -20,7 +20,8 @@ import {
   rnHueTintOnly,
   rnTokens,
   rnSpacing,
-  rnType, rnRadiusFor
+  rnType,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -29,9 +30,9 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -238,13 +239,13 @@ export function ArtifactsScreen({
   )
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
         <PackageOpen size={18} color={tk.text.primary} />
         <Text>{t('artifacts.title')}</Text>
       </View>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   const renderItem = (item: ArtifactItem) => {
@@ -280,28 +281,30 @@ export function ArtifactsScreen({
           ) : null}
         </View>
         <View style={styles.actionRow}>
-          <Tappable
+          <Button
+            variant="outline"
+            className="h-auto px-0"
             testID={`download-artifact-${item.id}`}
             style={[styles.actionBtn, (!canDownload || downloading) && styles.actionBtnDisabled]}
-            accessibilityRole="button"
             accessibilityLabel={t('artifacts.download')}
             disabled={!canDownload || downloading}
             onPress={() => canDownload && onDownload?.(item)}
           >
             <Download size={12} color={tk.text.primary} />
             <Text style={styles.actionText}>{t('artifacts.download')}</Text>
-          </Tappable>
+          </Button>
           {item.kind === 'html_report' && onPreview ? (
-            <Tappable
+            <Button
+              variant="outline"
+              className="h-auto px-0"
               testID={`preview-artifact-${item.id}`}
               style={styles.actionBtn}
-              accessibilityRole="button"
               accessibilityLabel={t('artifacts.preview')}
               onPress={() => onPreview(item)}
             >
               <Eye size={12} color={tk.text.primary} />
               <Text style={styles.actionText}>{t('artifacts.preview')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       </View>
@@ -309,7 +312,7 @@ export function ArtifactsScreen({
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>
@@ -345,20 +348,21 @@ export function ArtifactsScreen({
             <Text style={styles.countText}>
               {t('artifacts.countSummary', { loaded: items.length, total })}
             </Text>
-            <Tappable
+            <Button
+              variant="outline"
+              className="h-auto px-0"
               style={styles.refreshBtn}
-              accessibilityRole="button"
               accessibilityLabel={t('artifacts.refresh')}
               disabled={loadingMore}
               onPress={onRefresh}
             >
               <RefreshCw size={12} color={tk.text.primary} />
               <Text style={styles.refreshText}>{t('artifacts.refresh')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

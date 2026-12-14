@@ -11,9 +11,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
 
@@ -53,15 +53,15 @@ export function AIMultimodalScreen({
   const hasDisabled = disabledSet.size > 0
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('aiMultimodal.title')}</Text>
           <Text style={styles.subtitle}>{t('aiMultimodal.subtitle')}</Text>
           {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.modeRow}>
@@ -147,9 +147,9 @@ export function AIMultimodalScreen({
           placeholderTextColor={tk.text.secondary}
           multiline
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
+        <Button
+          variant="default"
+          style={[!canSend && styles.sendBtnDisabled]}
           onPress={onSend}
           disabled={!canSend}
         >
@@ -158,12 +158,12 @@ export function AIMultimodalScreen({
           ) : (
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
-        </Tappable>
-        <Tappable accessibilityRole="button" style={styles.clearBtn} onPress={onClear}>
+        </Button>
+        <Button variant="ghost" className="h-auto px-0" style={styles.clearBtn} onPress={onClear}>
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -263,10 +263,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       textAlignVertical: 'top',
       backgroundColor: tk.surface.inputBg,
-    },
-    sendBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-      paddingHorizontal: rnSpacing.lg,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
     sendText: {

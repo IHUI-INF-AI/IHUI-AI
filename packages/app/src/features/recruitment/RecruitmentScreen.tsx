@@ -44,7 +44,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
 export interface TraderPlanPromoProps {
@@ -109,14 +109,9 @@ export function RecruitmentScreen({
         {cardSegments.map((seg) => {
           if (seg.id === 'purchase') {
             return (
-              <Tappable
-                accessibilityRole="button"
-                key={seg.id}
-                style={styles.buyBtn}
-                onPress={onPurchase}
-              >
+              <Button variant="default" key={seg.id} style={styles.buyBtn} onPress={onPurchase}>
                 <Text style={styles.buyText}>{t(TRADER_PLAN_PROMO_KEYS.purchase)}</Text>
-              </Tappable>
+              </Button>
             )
           }
           if (seg.id === 'qrcode') {
@@ -200,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       bottom: 30,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     segmentBlock: { marginTop: rnSpacing.md },
     founderRow: { flexDirection: 'row', alignItems: 'center' },
@@ -229,7 +224,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     buyBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
     },
     buyText: {

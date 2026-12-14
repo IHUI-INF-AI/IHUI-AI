@@ -15,11 +15,18 @@ import type {
   LiveDetailScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware } from '@ihui/ui-native'
 /**
  * 直播详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -181,16 +188,16 @@ export function LiveDetailScreen({
               </View>
             </View>
           ) : (
-            <Tappable
-              accessibilityRole="button"
-              style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
+            <Button
+              variant="default"
+              style={subscribing ? styles.btnDisabled : undefined}
               onPress={onSubscribe}
               disabled={subscribing}
             >
               <Text style={styles.btnPrimaryText}>
                 {subscribing ? t('liveDetail.subscribing') : t('liveDetail.subscribe')}
               </Text>
-            </Tappable>
+            </Button>
           )}
         </View>
       )}
@@ -245,18 +252,14 @@ export function LiveDetailScreen({
           returnKeyType="send"
           onSubmitEditing={onSend}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[
-            styles.btnPrimary,
-            styles.sendBtn,
-            (!input.trim() || !chatEnabled) && styles.btnDisabled,
-          ]}
+        <Button
+          variant="default"
+          style={!input.trim() || !chatEnabled ? styles.btnDisabled : undefined}
           onPress={onSend}
           disabled={!input.trim() || !chatEnabled}
         >
           <Text style={styles.btnPrimaryText}>{t('liveDetail.chatSend')}</Text>
-        </Tappable>
+        </Button>
       </View>
     </KeyboardAware>
   )
@@ -271,13 +274,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.display.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    btnPrimary: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
     },
     btnPrimaryText: {
       color: tk.brand.ctaForeground,
@@ -360,7 +356,6 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
     },
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
@@ -404,9 +399,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
-    sendBtn: { paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

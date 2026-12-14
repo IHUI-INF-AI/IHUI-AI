@@ -106,20 +106,13 @@ function ActionButton({
   onPress: () => void
   tone?: 'dark' | 'green' | 'red' | 'light'
 }) {
-  const toneClass =
-    tone === 'green'
-      ? 'bg-emerald-600 dark:bg-emerald-500'
-      : tone === 'red'
-        ? 'bg-red-600 dark:bg-red-500'
-        : tone === 'light'
-          ? 'bg-neutral-100 dark:bg-neutral-800'
-          : 'bg-neutral-900 dark:bg-neutral-100'
+  const toneClass = tone === 'red' ? 'bg-danger' : tone === 'light' ? 'bg-muted' : 'bg-cta'
   const textClass =
-    tone === 'light'
-      ? 'text-neutral-700 dark:text-neutral-300'
-      : tone === 'dark'
-        ? 'text-white dark:text-neutral-900'
-        : 'text-white'
+    tone === 'red'
+      ? 'text-danger-foreground'
+      : tone === 'light'
+        ? 'text-foreground'
+        : 'text-cta-foreground'
   return (
     <Tappable
       onPress={onPress}
@@ -151,8 +144,10 @@ export function SpecAdvancedPanel({
   // 聚焦反馈(门 212):本面板的输入框是 nativewind className 型,不能走 TextField 的内联样式;
   // 聚焦时只换描边颜色、不换宽度,取 tokens.stroke.focus(全项目唯一允许取墨的描边角色)
   const [focusField, setFocusField] = useState<string | null>(null)
-  const focusStyle = (key: string) =>
-    focusField === key ? { borderColor: tokens.stroke.focus } : undefined
+  const focusStyle = (key: string) => ({
+    backgroundColor: tokens.surface.inputBg,
+    borderColor: focusField === key ? tokens.stroke.focus : tokens.stroke.field,
+  })
   const [impactInput, setImpactInput] = useState('')
   const [impactBusy, setImpactBusy] = useState(false)
   const [impactError, setImpactError] = useState('')
@@ -522,7 +517,7 @@ export function SpecAdvancedPanel({
   )
 
   return (
-    <View className="mt-4 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+    <View className="mt-4 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
       <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
         {t('spec.advancedTitle')}
       </Text>
@@ -544,7 +539,7 @@ export function SpecAdvancedPanel({
       </View>
 
       {tool === 'impact' ? (
-        <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+        <View className="mt-1 rounded-lg p-3">
           <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
             {t('spec.impactTitle')}
           </Text>
@@ -560,7 +555,7 @@ export function SpecAdvancedPanel({
             textAlignVertical="top"
             placeholder={t('spec.impactPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-2 min-h-24 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+            className="mt-2 min-h-24 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton
@@ -627,7 +622,7 @@ export function SpecAdvancedPanel({
       ) : null}
 
       {tool === 'apply' ? (
-        <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+        <View className="mt-1 rounded-lg p-3">
           <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
             {t('spec.applyTitle')}
           </Text>
@@ -744,7 +739,7 @@ export function SpecAdvancedPanel({
       ) : null}
 
       {tool === 'review' ? (
-        <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+        <View className="mt-1 rounded-lg p-3">
           <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
             {t('spec.reviewTitle')}
           </Text>
@@ -794,7 +789,7 @@ export function SpecAdvancedPanel({
                   style={focusStyle('review')}
                   placeholder={t('spec.reviewCommentPlaceholder')}
                   placeholderTextColor={tokens.text.secondary}
-                  className="mt-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                  className="mt-1 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
                 />
               ) : null}
               {reviewStatus === 'approved' || reviewStatus === 'rejected' ? (
@@ -816,7 +811,7 @@ export function SpecAdvancedPanel({
       ) : null}
 
       {tool === 'branch' ? (
-        <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+        <View className="mt-1 rounded-lg p-3">
           <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
             {t('spec.branchTitle')}
           </Text>
@@ -839,7 +834,7 @@ export function SpecAdvancedPanel({
           {branches.map((branch) => (
             <View
               key={branch.specId}
-              className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+              className="mt-2 rounded-md border border-neutral-200 bg-card p-2 dark:border-neutral-800"
             >
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
@@ -887,7 +882,7 @@ export function SpecAdvancedPanel({
             <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{branchDiffError}</Text>
           ) : null}
           {branchDiff ? (
-            <View className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900">
+            <View className="mt-2 rounded-md border border-neutral-200 bg-card p-2 dark:border-neutral-800">
               <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('spec.branchDiffTitle')} · {branchDiff.branchName}
               </Text>
@@ -944,7 +939,7 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchNamePlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-2 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+            className="mt-2 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
           />
           <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
             {t('spec.branchBaseVersion')}
@@ -960,7 +955,7 @@ export function SpecAdvancedPanel({
             autoCorrect={false}
             placeholder={t('spec.branchBaseVersionPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="mt-1 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+            className="mt-1 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton

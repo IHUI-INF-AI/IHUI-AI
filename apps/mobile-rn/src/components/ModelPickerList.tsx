@@ -269,9 +269,8 @@ const styles = StyleSheet.create({
   list: {
     flex: 1,
   },
-  /** 与默认列表用背景色对比区分(禁止 divide-y 分割线) */
+  /** 归档区靠间距与默认列表分开,不另铺一块灰底(灰底两套主题一浮一沉) */
   archiveSection: {
-    backgroundColor: tokens.surface.muted,
     paddingTop: rnSpacing.sm,
     paddingBottom: rnSpacing.sm,
     gap: rnSpacing.sm,

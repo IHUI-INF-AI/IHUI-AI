@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -88,7 +88,7 @@ export function EcosystemHubScreen() {
   const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
 
   return (
-    <GlassPage
+    <PageShell
       title="生态聚合"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -132,7 +132,7 @@ export function EcosystemHubScreen() {
           专家包目录与详情目前只在桌面端提供（内容件多、需要横向对照）。
         </Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

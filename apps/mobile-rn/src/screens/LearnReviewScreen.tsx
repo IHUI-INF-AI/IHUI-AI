@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
@@ -274,9 +274,9 @@ export default function LearnReviewScreen() {
                         </View>
                       ))}
                     </View>
-                    <Tappable style={styles.primaryBtn} onPress={nextQuestion}>
+                    <Button variant="default" onPress={nextQuestion}>
                       <Text style={styles.primaryBtnText}>{t('learnReview.nextQuestion')}</Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 ) : (
                   <View style={styles.answerArea}>
@@ -453,9 +453,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
-  },
-  primaryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'medium'),
   },
   primaryBtnText: {
     fontSize: rnType.body.size,

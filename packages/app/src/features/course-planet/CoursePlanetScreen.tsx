@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 export type { CoursePlanetScreenProps }
@@ -87,7 +87,7 @@ export function CoursePlanetScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="课程星球"
       onBack={onBack}
@@ -178,7 +178,7 @@ export function CoursePlanetScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

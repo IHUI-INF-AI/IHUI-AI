@@ -5,26 +5,13 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import {
-  buttonAppearance,
-  DIALOG_HEIGHT_RATIOS,
-  Input,
-  Loading,
-  Sheet,
-  Tappable,
-} from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { Button, DIALOG_HEIGHT_RATIOS, Input, Loading, Sheet, Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * WrongQuestionsScreen — 跨端共享「错题本屏」(门 39 六屏共享化第二批)。
@@ -160,7 +147,7 @@ export function WrongQuestionsScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('student.wrongBookTitle')}
       onBack={onBack}
@@ -282,16 +269,17 @@ export function WrongQuestionsScreen({
         )}
         ListFooterComponent={
           !loading && items.length < total ? (
-            <Tappable
+            <Button
+              variant="outline"
+              size="lg"
               style={styles.moreBtn}
               onPress={onLoadMore}
-              accessibilityRole="button"
               accessibilityLabel={t('wrongQuestions.loadMore')}
             >
               <Text style={styles.moreText}>
                 {t('wrongQuestions.loadMore')} ({items.length}/{total})
               </Text>
-            </Tappable>
+            </Button>
           ) : null
         }
       />
@@ -315,7 +303,7 @@ export function WrongQuestionsScreen({
         </View>
         <Text style={styles.explainText}>{explanation?.text}</Text>
       </Sheet>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -427,10 +415,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    moreBtn: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
-      marginTop: rnSpacing.xs,
-    },
+    moreBtn: { marginTop: rnSpacing.xs },
     moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     sheetHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sheetTitle: {

@@ -4,12 +4,13 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { BookOpen, ChevronRight, Megaphone, X } from 'lucide-react-native'
+import { BookOpen, Megaphone, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
 import { Tappable } from '@ihui/ui-native'
+import { MoreLink } from '../../components/MoreLink'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
 export interface HomeDashboardProgressItem {
   courseId: string
@@ -64,7 +65,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     announcementText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
     card: {
@@ -80,7 +81,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     cardTitle: {
@@ -88,8 +89,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    moreLink: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    moreText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     cardBody: { padding: rnSpacing.sm },
     placeholder: {
       height: 96,
@@ -181,15 +180,12 @@ export function HomeDashboardScreen({
             <BookOpen size={18} color={tk.brand.DEFAULT} />
             <Text style={styles.cardTitle}>{t('home.learningProgress')}</Text>
           </View>
-          <Tappable
+          <MoreLink
+            label={t('common.more')}
             onPress={progress.onPressMore}
-            accessibilityRole="button"
+            colorScheme={colorScheme}
             accessibilityLabel={t('common.more')}
-            style={styles.moreLink}
-          >
-            <Text style={styles.moreText}>{t('common.more')}</Text>
-            <ChevronRight size={12} color={tk.text.secondary} />
-          </Tappable>
+          />
         </View>
         <View style={styles.cardBody}>
           {progress.loading ? (

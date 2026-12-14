@@ -83,11 +83,11 @@ vi.mock('@ihui/ui-native', () => ({
     justifyContent: 'center',
   }),
   buttonForeground: () => '#000',
-  // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 glassModalScrim + Provider/Surface)。
+  // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 modalScrim + Provider/Surface)。
   // 同属 ui-native 公共出口,整包 mock 后缺一枚就在挂载期抛。
-  GlassModalProvider: ({ children }: { children?: unknown }) => children,
-  GlassModalSurface: ({ children }: { children?: unknown }) => children,
-  glassModalScrim: () => 'rgba(0,0,0,0.3)',
+  ModalHost: ({ children }: { children?: unknown }) => children,
+  ModalPanel: ({ children }: { children?: unknown }) => children,
+  modalScrim: () => 'rgba(0,0,0,0.3)',
   // 2026-12-14:按钮基座与同窗弹层宿主同属 ui-native 公共出口;本套件未点按钮,只保 children。
   Button: (props: { children?: unknown }) => props.children as never,
   SameWindowModalHost: () => null,

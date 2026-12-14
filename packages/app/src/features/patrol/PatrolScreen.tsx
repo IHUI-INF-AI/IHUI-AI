@@ -28,13 +28,27 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
 export type PatrolType = 'ci' | 'dependency' | 'log' | 'deadlink' | 'workspace' | 'custom'
 export type PatrolStatus = 'active' | 'paused'
@@ -455,16 +469,17 @@ export function PatrolScreen({
         }
       >
         <View style={styles.toolbar}>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={styles.primaryBtn}
             onPress={formOpen ? closeForm : openCreate}
           >
             <Plus size={14} color={tk.brand.ctaForeground} />
             <Text style={styles.primaryBtnText}>{t('patrol.create')}</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
+          </Button>
+          <Button
+            variant="outline"
+            className="h-auto px-0"
             style={[styles.outlineBtn, (loading || refreshing) && styles.disabled]}
             disabled={loading || refreshing || !onRefresh}
             onPress={() => {
@@ -473,7 +488,7 @@ export function PatrolScreen({
           >
             <RefreshCw size={14} color={tk.text.primary} />
             <Text style={styles.outlineBtnText}>{t('patrol.refresh')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
         {formOpen ? (
@@ -597,8 +612,8 @@ export function PatrolScreen({
             />
 
             <View style={styles.formActions}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="default"
                 style={[styles.primaryBtn, saving && styles.disabled]}
                 disabled={saving}
                 onPress={() => {
@@ -607,15 +622,16 @@ export function PatrolScreen({
               >
                 {saving ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
                 <Text style={styles.primaryBtnText}>{t('patrol.save')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
+              </Button>
+              <Button
+                variant="outline"
+                className="h-auto px-0"
                 style={styles.outlineBtn}
                 disabled={saving}
                 onPress={closeForm}
               >
                 <Text style={styles.outlineBtnText}>{t('patrol.cancel')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         ) : null}
@@ -631,8 +647,9 @@ export function PatrolScreen({
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
             {onRefresh ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                className="h-auto px-0"
                 style={styles.outlineBtn}
                 disabled={refreshing}
                 onPress={() => {
@@ -640,7 +657,7 @@ export function PatrolScreen({
                 }}
               >
                 <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : tasks.length === 0 ? (
@@ -831,8 +848,6 @@ function createStyles(tk: AppThemeTokens) {
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     toolbar: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
     primaryBtnText: {
@@ -845,7 +860,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline')},
+    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline') },
     disabled: { opacity: 0.5 },
     card: {
       padding: rnSpacing.lg,
@@ -885,7 +900,6 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
     },
     chipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     chipText: { fontSize: rnType.badge.size, color: tk.text.secondary },
@@ -951,7 +965,6 @@ function createStyles(tk: AppThemeTokens) {
     runRow: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
       gap: rnSpacing.xs,
     },
     runHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },

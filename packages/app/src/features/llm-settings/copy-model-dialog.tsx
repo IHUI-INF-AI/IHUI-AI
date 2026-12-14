@@ -13,9 +13,9 @@
  */
 import { useEffect, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Switch, Tappable } from '@ihui/ui-native'
+import { Button, Switch, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
@@ -227,29 +227,9 @@ export function LlmCopyModelDialog({
           borderTopColor: tone.border.light,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
-          onPress={() => void submit()}
-          disabled={targetId === null || busy}
-          style={{
-            height: rnControlHeight.regular,
-            borderRadius: rnRadiusFor.control,
-            backgroundColor: tone.brand.cta,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: targetId === null || busy ? 0.5 : 1,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: rnType.body.size,
-              fontWeight: FONT_WEIGHTS.semibold,
-              color: tone.brand.ctaForeground,
-            }}
-          >
-            {t('llmSettings.v2.copyDialog.confirm')}
-          </Text>
-        </Tappable>
+        <Button onPress={() => void submit()} disabled={targetId === null || busy}>
+          {t('llmSettings.v2.copyDialog.confirm')}
+        </Button>
       </View>
     </>
   )

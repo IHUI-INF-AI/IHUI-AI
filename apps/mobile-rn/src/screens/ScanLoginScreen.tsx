@@ -17,7 +17,7 @@ import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Loading, Tappable, openAppSettings } from '@ihui/ui-native'
+import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -113,13 +113,9 @@ export function ScanLoginScreen() {
       <SafeAreaView style={styles.safe}>
         <Text style={styles.safeTitle}>{t('scanLogin.title')}</Text>
         <Text style={styles.safeHint}>{t('scanLogin.needLogin')}</Text>
-        <Tappable
-          style={styles.ctaButton}
-          onPress={() => navigation.navigate('Login')}
-          accessibilityRole="button"
-        >
-          <Text style={styles.ctaButtonText}>{t('common.login')}</Text>
-        </Tappable>
+        <Button style={{ marginTop: rnSpacing.sm }} onPress={() => navigation.navigate('Login')}>
+          {t('common.login')}
+        </Button>
         <Tappable onPress={() => navigation.goBack()} accessibilityRole="button">
           <Text style={styles.cancelText}>{t('common.cancel')}</Text>
         </Tappable>
@@ -214,7 +210,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacing.xl,
-    backgroundColor: tokens.surface.card,
+    backgroundColor: tokens.surface.bg,
   },
   safeTitle: {
     color: tokens.text.primary,

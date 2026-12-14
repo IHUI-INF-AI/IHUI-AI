@@ -18,7 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -148,10 +148,10 @@ export function ImageGenHistoryScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('imageGen.title')}</Text>
           <Tappable
@@ -161,7 +161,7 @@ export function ImageGenHistoryScreen({
           >
             <Text style={styles.createText}>{t('imageGen.create')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 生成入口(跳转由 wrapper 的 onCreate 决定) */}
@@ -203,7 +203,7 @@ export function ImageGenHistoryScreen({
           renderItem={renderItem}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

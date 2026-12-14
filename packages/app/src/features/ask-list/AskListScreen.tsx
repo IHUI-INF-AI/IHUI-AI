@@ -15,7 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 问答列表共享屏 — props 注入式跨端组件 */
@@ -43,13 +43,13 @@ export function AskListScreen({
   }
   if (error && items.length === 0) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         header={
-          <GlassPage.Header inset={0}>
+          <PageShell.Header inset={0}>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('askList.title')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         }
       >
         <ErrorState
@@ -58,15 +58,15 @@ export function AskListScreen({
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askList.title')}</Text>
           <Tappable
@@ -76,7 +76,7 @@ export function AskListScreen({
           >
             <Text style={styles.action}>+</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList
@@ -105,7 +105,7 @@ export function AskListScreen({
           </PressableCard>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

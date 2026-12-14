@@ -12,12 +12,19 @@ import type {
   TFunction,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { buttonAppearance, Input, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, Input, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export type { ExamQuestionItem, ExamQuestionPaper, ExamQuestionScreenProps }
 
@@ -102,9 +109,9 @@ export function ExamQuestionScreen({
       : null
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {exam.title}
@@ -119,7 +126,7 @@ export function ExamQuestionScreen({
               {timerText}
             </Text>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -195,13 +202,14 @@ export function ExamQuestionScreen({
             <Text style={styles.navText}>{t('examQuestion.prev')}</Text>
           </Tappable>
           {isLast ? (
-            <Tappable
+            <Button
+              variant="default"
               style={[styles.submitBtn, submitting && styles.submitDisabled]}
               onPress={onSubmit}
               disabled={submitting}
             >
               <Text style={styles.submitText}>{t('examQuestion.submit')}</Text>
-            </Tappable>
+            </Button>
           ) : (
             <Tappable style={styles.navBtn} onPress={onNext}>
               <Text style={styles.navText}>{t('examQuestion.next')}</Text>
@@ -209,7 +217,7 @@ export function ExamQuestionScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -323,7 +331,6 @@ function createStyles(tk: AppThemeTokens) {
     navDisabled: { opacity: 0.4 },
     navText: { fontSize: rnType.title.size, color: tk.text.medium },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
     },
     submitDisabled: { opacity: 0.5 },

@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { HEADER_HEIGHT_PX, HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
+import { HEADER_HEIGHT_PX, HEADER_INSET_PX, HeaderSurface } from '@ihui/rn-app'
 import { currentRnTheme } from '../theme/active-tokens'
 
 /**
@@ -15,7 +15,7 @@ import { currentRnTheme } from '../theme/active-tokens'
  * 顶栏改成绝对悬浮兄弟层时,滚动内容用这个常量做 `paddingTop`,首屏不会
  * 钻到顶栏下面;滚动后内容仍会从顶栏背后经过,玻璃才有可折射的像素。
  *
- * 2026-12-06:玻璃壳高度与共享 `<GlassHeader>` 统一为 56,行内容 44 在壳内
+ * 2026-12-06:玻璃壳高度与共享 `<PageHeader>` 统一为 56,行内容 44 在壳内
  * 垂直居中;本常量随壳高改为 56 + 6。
  */
 export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
@@ -23,8 +23,8 @@ export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
 /**
  * 顶栏承载件 —— 全端唯一实现。
  *
- * 2026-12-06 统一:玻璃面不再由本文件自绘,交给共享 `GlassHeaderSurface`;
- * 共享 `<GlassHeader>` 与原生 `<NavChrome>` 因此使用同一枚玻璃壳、同一套
+ * 2026-12-06 统一:玻璃面不再由本文件自绘,交给共享 `HeaderSurface`;
+ * 共享 `<PageHeader>` 与原生 `<NavChrome>` 因此使用同一枚玻璃壳、同一套
  * 圆角/描边/取样源。这里只保留原生顶栏的停靠留边、悬浮定位与旧二进制兜底。
  */
 export interface NavChromeProps {
@@ -51,12 +51,12 @@ export function NavChrome({
 }: NavChromeProps) {
   return (
     <View style={[styles.wrap, overlay && styles.overlay]}>
-      <GlassHeaderSurface
+      <HeaderSurface
         colorScheme={colorScheme ?? currentRnTheme()}
         style={styles.surface}
       >
         {children}
-      </GlassHeaderSurface>
+      </HeaderSurface>
       {/* 2026-12-13 摘除向下投影(原 <GlassBarShadow insetX={...} />)。
           浅色页底上 18dp 的 #17344F 渐变最暗压到 RGB 223(v21 实拍 x=540 y=270),
           视觉上就是"玻璃胶囊下面还压着一块更大的板" —— 用户两轮实报的正是这条。
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   },
   wrap: {
     marginHorizontal: HEADER_INSET_PX,
-    // 与共享 `<GlassHeader>` 同顶线:状态栏下直接起玻璃壳,不再留 6dp 顶隙。
+    // 与共享 `<PageHeader>` 同顶线:状态栏下直接起玻璃壳,不再留 6dp 顶隙。
     // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` 仍保留 56 + 6,多出的 6 作正文让位。
     marginTop: 0,
     // 下投影必须越过后续屏体:正文是后挂的不透明兄弟层,仅靠 DOM 顺序会被它整片盖住。

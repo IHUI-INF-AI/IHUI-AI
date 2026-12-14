@@ -12,9 +12,9 @@ import { Check, X } from 'lucide-react-native'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance } from '@ihui/ui-native'
 /** API 设置共享屏 — props 注入式跨端组件 */
 export type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState }
 
@@ -49,7 +49,7 @@ export function ApiSettingsScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('apiSettings.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -118,34 +118,32 @@ export function ApiSettingsScreen({
         </View>
 
         <View style={styles.btnRow}>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.btn, styles.btnPrimary, saving && styles.btnDisabled]}
+          <Button
+            style={{ flex: 1 }}
             onPress={onSave}
             disabled={saving}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
-            <Text style={styles.btnTextPrimary}>
-              {saving ? t('common.loading') : t('apiSettings.save')}
-            </Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.btn, styles.btnGhost]}
+            {saving ? t('common.loading') : t('apiSettings.save')}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            style={styles.btn}
             onPress={onReset}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.btnTextGhost}>{t('apiSettings.reset')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t('apiSettings.diagnoseTitle')}</Text>
           <View style={styles.testRow}>
             <Text style={styles.testLabel}>{t('apiSettings.diagnose')}</Text>
-            <Tappable
-              accessibilityRole="button"
-              style={[styles.testBtn, testing === 'testing' && styles.testBtnRunning]}
+            <Button
+              variant="default"
+              style={testing === 'testing' ? styles.testBtnRunning : undefined}
               onPress={onTest}
               disabled={testing === 'testing'}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -153,7 +151,7 @@ export function ApiSettingsScreen({
               <Text style={styles.testBtnText}>
                 {testing === 'testing' ? t('common.loading') : t('apiSettings.test')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
           {testing === 'success' ? (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -171,7 +169,7 @@ export function ApiSettingsScreen({
 
         {toast ? <Text style={styles.toast}>{toast}</Text> : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -220,20 +218,7 @@ function createStyles(tk: AppThemeTokens) {
     hint: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.md },
     btnRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     btn: {
-      ...buttonAppearance(tk, 'ghost', 'touch'),
       flex: 1,
-    },
-    btnPrimary: { backgroundColor: tk.brand.cta },
-    btnGhost: {
-      backgroundColor: tk.surface.bg,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    btnDisabled: { opacity: 0.6 },
-    btnTextPrimary: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     btnTextGhost: {
       color: tk.text.medium,
@@ -246,12 +231,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
     },
     testLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    testBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
     testBtnRunning: { opacity: 0.6 },
     testBtnText: {
       color: tk.brand.ctaForeground,

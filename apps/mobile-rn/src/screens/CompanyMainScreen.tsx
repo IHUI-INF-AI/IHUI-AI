@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -60,7 +60,7 @@ export function CompanyMainScreen(): React.JSX.Element {
           而取样层里放任何内容都会有被整层吞掉的风险（历史三种白/黑屏都是这么来的）。 */}
       <View style={StyleSheet.absoluteFill} />
 
-      <GlassPage style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
+      <PageShell style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -143,7 +143,7 @@ export function CompanyMainScreen(): React.JSX.Element {
             能力下的页面在系统浏览器打开。
           </Text>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
 
       <TabBar activeTab="company" onChange={handleTabChange} docked />
     </View>

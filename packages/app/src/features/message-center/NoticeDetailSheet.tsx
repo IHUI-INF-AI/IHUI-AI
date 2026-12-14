@@ -18,7 +18,7 @@ import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
+import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
 /** 详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { NoticeDetailSheetProps }
 
@@ -102,25 +102,16 @@ export function NoticeDetailSheet({
               </Tappable>
             )}
             {onCopy && (
-              <Tappable
-                accessibilityRole="button"
-                style={styles.secondaryBtn}
-                onPress={handleCopy}
-                disabled={detail.content.length === 0}
-              >
+              <Button variant="outline" onPress={handleCopy} disabled={detail.content.length === 0}>
                 <Text style={styles.secondaryBtnText}>
                   {copied ? t('messageDetail.copied') : t('messageDetail.copy')}
                 </Text>
-              </Tappable>
+              </Button>
             )}
             {detail.sessionId && onOpenSession && (
-              <Tappable
-                accessibilityRole="button"
-                style={styles.primaryBtn}
-                onPress={() => onOpenSession(detail.sessionId as string)}
-              >
+              <Button onPress={() => onOpenSession(detail.sessionId as string)}>
                 <Text style={styles.primaryBtnText}>{t('messageDetail.viewSession')}</Text>
-              </Tappable>
+              </Button>
             )}
           </View>
         </>

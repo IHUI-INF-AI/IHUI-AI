@@ -10,9 +10,9 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
  * 我方右对齐 cta 实底/对方左对齐 muted、删除逐条确认、发送 1000 字上限)。
@@ -67,10 +67,10 @@ export function LetterChatScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
           <View style={styles.avatarBox}>
             <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
@@ -78,7 +78,7 @@ export function LetterChatScreen({
           <Text style={styles.headerName} numberOfLines={1}>
             {memberName}
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -149,20 +149,11 @@ export function LetterChatScreen({
           returnKeyType="send"
           editable={!sending}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.sendBtn, (sending || !draft.trim()) && styles.sendBtnDisabled]}
-          onPress={onSend}
-          disabled={sending || !draft.trim()}
-        >
-          {sending ? (
-            <Loading size={20} color={tk.brand.ctaForeground} />
-          ) : (
-            <Text style={styles.sendText}>{t('lettersPage.send')}</Text>
-          )}
-        </Tappable>
+        <Button onPress={onSend} disabled={sending || !draft.trim()} loading={sending}>
+          {t('lettersPage.send')}
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -264,18 +255,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    sendBtn: {
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    sendBtnDisabled: { opacity: 0.5 },
-    sendText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
   })
 }

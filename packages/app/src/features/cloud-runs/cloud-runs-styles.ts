@@ -72,7 +72,6 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     detailRow: { flexDirection: 'row', gap: rnSpacing.md },
     mono: { fontSize: rnType.label.size, color: tk.text.secondary },
     outputBlock: {
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
     },

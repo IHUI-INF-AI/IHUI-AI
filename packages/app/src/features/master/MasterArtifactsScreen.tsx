@@ -6,7 +6,7 @@ import { Tappable } from '@ihui/ui-native'
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { RefreshCw } from 'lucide-react-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens } from '../../theme/tokens'
 import { MasterArtifactCard } from './master-artifacts-card'
@@ -78,7 +78,7 @@ export function MasterArtifactsScreen({
   const showEmpty = !loading && !error && hasSession && items.length === 0
 
   return (
-    <GlassPage
+    <PageShell
       colorScheme={colorScheme}
       title={title ?? t('masterArtifacts.title')}
       onBack={onBack}
@@ -145,6 +145,6 @@ export function MasterArtifactsScreen({
           </ScrollView>
         ) : null}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }

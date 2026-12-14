@@ -8,7 +8,7 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
-  rnControlHeight, rnRadiusFor
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
@@ -20,9 +20,15 @@ import type { VipBenefitItem, VipBenefitScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { AppImage, DIALOG_HEIGHT_RATIOS, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  AppImage,
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Tappable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
 
@@ -75,7 +81,7 @@ export function VipBenefitScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={header?.title ?? t('vipBenefit.title')}
       onBack={onBack}
@@ -175,9 +181,9 @@ export function VipBenefitScreen({
 
       {upgrade ? (
         <View style={styles.bottomBar}>
-          <Tappable accessibilityRole="button" style={styles.upgradeBtn} onPress={upgrade.onPress}>
+          <Button variant="ghost" size="lg" style={styles.upgradeBtn} onPress={upgrade.onPress}>
             <Text style={styles.upgradeText}>{upgrade.label}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
       {popup ? (
@@ -217,17 +223,18 @@ export function VipBenefitScreen({
                 </>
               )}
             </ScrollView>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="ghost"
+              className="h-auto px-0"
               style={styles.popupAction}
               onPress={popup.onPrimary}
             >
               <Text style={styles.popupActionText}>{popup.primaryLabel}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -288,13 +295,7 @@ function createStyles(tk: AppThemeTokens) {
       borderTopColor: tk.border.light,
       backgroundColor: tk.surface.card,
     },
-    upgradeBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: VIP_GOLD,
-    },
+    upgradeBtn: { backgroundColor: VIP_GOLD },
     upgradeText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -418,7 +419,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     tierName: { ...rnType.title, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     benefitRow: {

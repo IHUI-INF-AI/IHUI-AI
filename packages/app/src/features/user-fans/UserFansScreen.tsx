@@ -8,8 +8,8 @@ import { UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createUserFansStyles } from './user-fans-styles'
-import { AppImage, Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 粉丝列表跨端共享屏 —— RN 端(及后续任何承载端)的唯一渲染真相源。
@@ -75,7 +75,7 @@ export function UserFansScreen({
   const styles = useMemo(() => createUserFansStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('userFans.title')}
       onBack={onBack}
@@ -120,19 +120,20 @@ export function UserFansScreen({
                     <Text style={styles.followedText}>{t('userFans.followed')}</Text>
                   </View>
                 ) : (
-                  <Tappable
+                  <Button
+                    variant="default"
+                    size="sm"
                     style={[
                       styles.followBtn,
                       pendingUserId === fan.userId ? styles.btnDisabled : null,
                     ]}
                     onPress={() => onFollowBack(fan.userId)}
                     disabled={pendingUserId !== null}
-                    accessibilityRole="button"
                     accessibilityLabel={t('userFans.follow')}
                   >
                     <UserPlus size={13} color={tk.brand.ctaForeground} />
                     <Text style={styles.followBtnText}>{t('userFans.follow')}</Text>
-                  </Tappable>
+                  </Button>
                 )}
               </View>
             ))}
@@ -154,7 +155,7 @@ export function UserFansScreen({
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -16,7 +16,7 @@ import type {
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -75,7 +75,7 @@ export function TokenValueScreen({
   const list = records.filter((r) => (activeTab === 'all' ? true : r.type === activeTab))
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('tokenValue.title')}
       onBack={onBack}
@@ -199,7 +199,7 @@ export function TokenValueScreen({
           </View>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

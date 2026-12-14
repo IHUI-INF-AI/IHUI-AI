@@ -17,7 +17,7 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessLicenseScreenProps } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /** 营业执照/Props 类型 re-export(单一来源 @ihui/types) */
@@ -68,7 +68,7 @@ export function BusinessLicenseScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={title}
       onBack={onBack}
@@ -107,7 +107,7 @@ export function BusinessLicenseScreen({
 
         <Text style={styles.footer}>{t('businessLicense.footer')}</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

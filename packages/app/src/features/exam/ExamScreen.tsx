@@ -9,9 +9,9 @@ import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
 import { rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ExamItem, ExamScreenProps, ExamStatus }
 
@@ -112,14 +112,9 @@ export function ExamScreen({
           {renderAction ? (
             renderAction(item, canStart)
           ) : (
-            <Tappable
-              accessibilityRole="button"
-              style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
-              onPress={() => onStart(item)}
-              disabled={!canStart}
-            >
+            <Button onPress={() => onStart(item)} disabled={!canStart}>
               <Text style={styles.startBtnText}>{t('examList.start')}</Text>
-            </Tappable>
+            </Button>
           )}
         </View>
       </View>
@@ -164,7 +159,7 @@ export function ExamScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={titleText ?? t('examList.title')}
       onBack={onBack}
@@ -189,7 +184,7 @@ export function ExamScreen({
         )}
         {renderPager ? <>{renderPager()}</> : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -264,13 +259,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'flex-end',
       marginTop: rnSpacing['sm-loose'],
     },
-    startBtn: {
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    startBtnDisabled: { backgroundColor: tk.border.light },
     startBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

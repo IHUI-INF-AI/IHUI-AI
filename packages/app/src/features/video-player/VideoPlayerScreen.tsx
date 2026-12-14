@@ -8,17 +8,17 @@ import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { buttonAppearance, AppModal, Tappable } from '@ihui/ui-native'
+import { Button, AppModal, Tappable } from '@ihui/ui-native'
 export type { VideoPlayerProgress, VideoPlayerScreenProps }
 
 /**
@@ -187,15 +187,15 @@ export function VideoPlayerScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         showHeader ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text numberOfLines={1}>{title ?? ''}</Text>
             <View style={styles.headerSpacer} />
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -325,8 +325,9 @@ export function VideoPlayerScreen({
                     </View>
                   </View>
                 ) : (
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="ghost"
+                    size="lg"
                     style={[styles.completeBtn, completing && styles.completeBtnDisabled]}
                     onPress={pressComplete}
                     disabled={completing}
@@ -334,7 +335,7 @@ export function VideoPlayerScreen({
                     <Text style={styles.completeBtnText}>
                       {completing ? t('common.loading') : t('course.complete')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 )}
               </View>
             ) : null}
@@ -389,18 +390,14 @@ export function VideoPlayerScreen({
               {paySheet.description ? (
                 <Text style={styles.sheetDesc}>{paySheet.description}</Text>
               ) : null}
-              <Tappable
-                style={styles.sheetPayBtn}
-                onPress={paySheet.onPay}
-                accessibilityRole="button"
-              >
+              <Button variant="default" style={styles.sheetPayBtn} onPress={paySheet.onPay}>
                 <Text style={styles.sheetPayText}>{paySheet.actionLabel ?? ''}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         </AppModal>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -514,7 +511,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     sheetPayBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
     },
     sheetPayText: {
@@ -534,7 +530,11 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
     },
-    progressFill: { height: 8, borderRadius: rnRadiusFor.panel, backgroundColor: tk.success.DEFAULT },
+    progressFill: {
+      height: 8,
+      borderRadius: rnRadiusFor.panel,
+      backgroundColor: tk.success.DEFAULT,
+    },
     progressText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
     errorText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.danger.deepText },
     completeWrap: { marginTop: rnSpacing['2xl'] },
@@ -544,13 +544,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
     },
     completedText: { fontSize: rnType.title.size, color: tk.success.deepText },
-    completeBtn: {
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.success.DEFAULT,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    completeBtn: { backgroundColor: tk.success.DEFAULT },
     completeBtnDisabled: { backgroundColor: tk.text.secondary },
     completeBtnText: {
       color: tk.surface.light,

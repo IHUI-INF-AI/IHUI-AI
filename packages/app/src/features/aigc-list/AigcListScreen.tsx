@@ -18,7 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcCategory, AigcFileType, AigcListItem, AigcListScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -188,7 +188,7 @@ export function AigcListScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('aigcList.title')}
       onBack={onBack}
@@ -268,7 +268,7 @@ export function AigcListScreen({
       <Button style={styles.fab} onPress={onPublish}>
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </Button>
-    </GlassPage>
+    </PageShell>
   )
 }
 

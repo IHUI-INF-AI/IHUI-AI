@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * EduHistoryScreen — 飞书历史数据归一化结果（原生）。
  *
@@ -24,11 +23,12 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
-import { GlassPage, getTokens, SegmentedTabs } from '@ihui/rn-app'
+import { PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { errText } from '../utils/error-text'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type TabKey = 'overview' | 'students' | 'payments' | 'attendance' | 'meals' | 'issues'
@@ -48,8 +48,18 @@ interface Overview {
   mealTemplates: number
   openIssues: number
   ignoredIssues: number
-  classes: Array<{ class_name: string; enrollments: number; total_fee: string; paid_amount: string }>
-  categories: Array<{ category: string; sources: number; physical_rows: number; nonempty_rows: number }>
+  classes: Array<{
+    class_name: string
+    enrollments: number
+    total_fee: string
+    paid_amount: string
+  }>
+  categories: Array<{
+    category: string
+    sources: number
+    physical_rows: number
+    nonempty_rows: number
+  }>
   latestBatch: { id: string; status: string; finished_at: string | null } | null
 }
 
@@ -140,10 +150,6 @@ function dateText(value: unknown): string {
   return value ? String(value).slice(0, 10) : '—'
 }
 
-function errText(e: unknown): string {
-  return e instanceof Error ? e.message : '请求失败'
-}
-
 export function EduHistoryScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
@@ -152,7 +158,7 @@ export function EduHistoryScreen() {
   const [error, setError] = useState<string | null>(null)
 
   return (
-    <GlassPage
+    <PageShell
       title="飞书历史数据"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -178,7 +184,7 @@ export function EduHistoryScreen() {
       {tab === 'attendance' ? <AttendanceTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'meals' ? <MealsTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'issues' ? <IssuesTab tk={tk} error={error} setError={setError} /> : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -190,24 +196,26 @@ function ErrorLine({ text, tk, onRetry }: { text: string; tk: Tokens; onRetry: (
   )
 }
 
-function Section({
-  title,
-  tk,
-  children,
-}: {
-  title: string
-  tk: Tokens
-  children: ReactNode
-}) {
+function Section({ title, tk, children }: { title: string; tk: Tokens; children: ReactNode }) {
   return (
-    <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+    <View
+      style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+    >
       <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
       {children}
     </View>
   )
 }
 
-function OverviewTab({ tk, error, setError }: { tk: Tokens; error: string | null; setError: (v: string | null) => void }) {
+function OverviewTab({
+  tk,
+  error,
+  setError,
+}: {
+  tk: Tokens
+  error: string | null
+  setError: (v: string | null) => void
+}) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [sources, setSources] = useState<SourceRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -259,7 +267,10 @@ function OverviewTab({ tk, error, setError }: { tk: Tokens; error: string | null
         ].map((item) => (
           <View
             key={item.label}
-            style={[styles.metric, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+            style={[
+              styles.metric,
+              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
           >
             <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
             <Text style={[styles.metricValue, { color: tk.text.primary }]}>{item.value}</Text>
@@ -309,7 +320,8 @@ function OverviewTab({ tk, error, setError }: { tk: Tokens; error: string | null
                 {row.workbook_title} / {row.sheet_name}
               </Text>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
-                {CATEGORY_NAMES[row.category] ?? row.category} · {row.nonempty_rows}/{row.physical_rows} 行
+                {CATEGORY_NAMES[row.category] ?? row.category} · {row.nonempty_rows}/
+                {row.physical_rows} 行
               </Text>
             </View>
           ))
@@ -334,16 +346,34 @@ function Pager({
 }) {
   return (
     <View style={styles.actionRow}>
-      <Action label="上一页" onPress={() => onPage(Math.max(1, page - 1))} tk={tk} disabled={page <= 1} />
+      <Action
+        label="上一页"
+        onPress={() => onPage(Math.max(1, page - 1))}
+        tk={tk}
+        disabled={page <= 1}
+      />
       <Text style={[styles.meta, { color: tk.text.secondary }]}>
         共 {total} 条 · {page}/{totalPages}
       </Text>
-      <Action label="下一页" onPress={() => onPage(Math.min(totalPages, page + 1))} tk={tk} disabled={page >= totalPages} />
+      <Action
+        label="下一页"
+        onPress={() => onPage(Math.min(totalPages, page + 1))}
+        tk={tk}
+        disabled={page >= totalPages}
+      />
     </View>
   )
 }
 
-function StudentsTab({ tk, error, setError }: { tk: Tokens; error: string | null; setError: (v: string | null) => void }) {
+function StudentsTab({
+  tk,
+  error,
+  setError,
+}: {
+  tk: Tokens
+  error: string | null
+  setError: (v: string | null) => void
+}) {
   const [list, setList] = useState<StudentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -355,7 +385,11 @@ function StudentsTab({ tk, error, setError }: { tk: Tokens; error: string | null
       setLoading(true)
       setError(null)
       try {
-        const r = await eduHistoryStudents<{ list: StudentRow[]; total: number; totalPages: number }>({
+        const r = await eduHistoryStudents<{
+          list: StudentRow[]
+          total: number
+          totalPages: number
+        }>({
           page: nextPage,
           pageSize: 20,
         })
@@ -380,24 +414,43 @@ function StudentsTab({ tk, error, setError }: { tk: Tokens; error: string | null
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
-      {loading ? <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text> : null}
+      {loading ? (
+        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+      ) : null}
       {list.map((row) => (
         <Section key={row.student_id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
-            {row.class_name} · {row.status} · 出勤率 {row.attendanceRate === null ? '—' : `${Math.round(row.attendanceRate * 100)}%`}
+            {row.class_name} · {row.status} · 出勤率{' '}
+            {row.attendanceRate === null ? '—' : `${Math.round(row.attendanceRate * 100)}%`}
           </Text>
           <Text style={[styles.bodyText, { color: tk.text.primary }]}>
             应收 {money(row.total_fee)} · 已收 {money(row.paid_amount)}
           </Text>
-          {row.phone ? <Text style={[styles.meta, { color: tk.text.secondary }]}>电话 {row.phone}</Text> : null}
+          {row.phone ? (
+            <Text style={[styles.meta, { color: tk.text.secondary }]}>电话 {row.phone}</Text>
+          ) : null}
         </Section>
       ))}
-      <Pager page={page} totalPages={totalPages} total={total} onPage={(p) => void load(p)} tk={tk} />
+      <Pager
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        onPage={(p) => void load(p)}
+        tk={tk}
+      />
     </ScrollView>
   )
 }
 
-function PaymentsTab({ tk, error, setError }: { tk: Tokens; error: string | null; setError: (v: string | null) => void }) {
+function PaymentsTab({
+  tk,
+  error,
+  setError,
+}: {
+  tk: Tokens
+  error: string | null
+  setError: (v: string | null) => void
+}) {
   const [list, setList] = useState<PaymentRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -410,7 +463,12 @@ function PaymentsTab({ tk, error, setError }: { tk: Tokens; error: string | null
       setLoading(true)
       setError(null)
       try {
-        const r = await eduHistoryPayments<{ list: PaymentRow[]; total: number; totalPages: number; sumAmount: number }>({
+        const r = await eduHistoryPayments<{
+          list: PaymentRow[]
+          total: number
+          totalPages: number
+          sumAmount: number
+        }>({
           page: nextPage,
           pageSize: 20,
           status: 'accepted',
@@ -440,7 +498,9 @@ function PaymentsTab({ tk, error, setError }: { tk: Tokens; error: string | null
       <Text style={[styles.pageHint, { color: tk.text.secondary }]}>
         已确认缴费合计 {money(sumAmount)}
       </Text>
-      {loading ? <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text> : null}
+      {loading ? (
+        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+      ) : null}
       {list.map((row) => (
         <Section key={row.id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -449,12 +509,26 @@ function PaymentsTab({ tk, error, setError }: { tk: Tokens; error: string | null
           <Text style={[styles.amount, { color: tk.text.primary }]}>{money(row.amount)}</Text>
         </Section>
       ))}
-      <Pager page={page} totalPages={totalPages} total={total} onPage={(p) => void load(p)} tk={tk} />
+      <Pager
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        onPage={(p) => void load(p)}
+        tk={tk}
+      />
     </ScrollView>
   )
 }
 
-function AttendanceTab({ tk, error, setError }: { tk: Tokens; error: string | null; setError: (v: string | null) => void }) {
+function AttendanceTab({
+  tk,
+  error,
+  setError,
+}: {
+  tk: Tokens
+  error: string | null
+  setError: (v: string | null) => void
+}) {
   const [list, setList] = useState<AttendanceRow[]>([])
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -466,7 +540,11 @@ function AttendanceTab({ tk, error, setError }: { tk: Tokens; error: string | nu
       setLoading(true)
       setError(null)
       try {
-        const r = await eduHistoryAttendance<{ list: AttendanceRow[]; total: number; totalPages: number }>({
+        const r = await eduHistoryAttendance<{
+          list: AttendanceRow[]
+          total: number
+          totalPages: number
+        }>({
           page: nextPage,
           pageSize: 20,
         })
@@ -491,7 +569,9 @@ function AttendanceTab({ tk, error, setError }: { tk: Tokens; error: string | nu
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load(page)} /> : null}
-      {loading ? <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text> : null}
+      {loading ? (
+        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+      ) : null}
       {list.map((row) => (
         <Section key={row.id} title={row.student_name} tk={tk}>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -499,12 +579,26 @@ function AttendanceTab({ tk, error, setError }: { tk: Tokens; error: string | nu
           </Text>
         </Section>
       ))}
-      <Pager page={page} totalPages={totalPages} total={total} onPage={(p) => void load(p)} tk={tk} />
+      <Pager
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        onPage={(p) => void load(p)}
+        tk={tk}
+      />
     </ScrollView>
   )
 }
 
-function MealsTab({ tk, error, setError }: { tk: Tokens; error: string | null; setError: (v: string | null) => void }) {
+function MealsTab({
+  tk,
+  error,
+  setError,
+}: {
+  tk: Tokens
+  error: string | null
+  setError: (v: string | null) => void
+}) {
   const [weeks, setWeeks] = useState<MealWeek[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -529,12 +623,16 @@ function MealsTab({ tk, error, setError }: { tk: Tokens; error: string | null; s
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
-      {loading ? <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text> : null}
+      {loading ? (
+        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+      ) : null}
       {weeks.map((week) => (
         <Section key={week.weekIndex} title={`第 ${week.weekIndex + 1} 周`} tk={tk}>
           {week.days.map((day) => (
             <View key={day.dayOfWeek} style={[styles.itemRow, { borderColor: tk.stroke.default }]}>
-              <Text style={[styles.bodyText, { color: tk.text.primary }]}>{DAY_NAMES[day.dayOfWeek] ?? `第 ${day.dayOfWeek} 天`}</Text>
+              <Text style={[styles.bodyText, { color: tk.text.primary }]}>
+                {DAY_NAMES[day.dayOfWeek] ?? `第 ${day.dayOfWeek} 天`}
+              </Text>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {Object.entries(day.meals)
                   .map(([key, foods]) => `${MEAL_NAMES[key] ?? key}: ${foods.join('、')}`)
@@ -548,7 +646,15 @@ function MealsTab({ tk, error, setError }: { tk: Tokens; error: string | null; s
   )
 }
 
-function IssuesTab({ tk, error, setError }: { tk: Tokens; error: string | null; setError: (v: string | null) => void }) {
+function IssuesTab({
+  tk,
+  error,
+  setError,
+}: {
+  tk: Tokens
+  error: string | null
+  setError: (v: string | null) => void
+}) {
   const [list, setList] = useState<IssueRow[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -587,7 +693,9 @@ function IssuesTab({ tk, error, setError }: { tk: Tokens; error: string | null; 
   return (
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <ErrorLine text={error} tk={tk} onRetry={() => void load()} /> : null}
-      {loading ? <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text> : null}
+      {loading ? (
+        <Text style={[styles.pageHint, { color: tk.text.secondary }]}>加载中…</Text>
+      ) : null}
       {list.length === 0 && !loading ? (
         <Text style={[styles.pageHint, { color: tk.text.secondary }]}>没有待复核问题</Text>
       ) : null}
@@ -595,10 +703,16 @@ function IssuesTab({ tk, error, setError }: { tk: Tokens; error: string | null; 
         <Section key={row.id} title={`${row.entity} · ${row.severity}`} tk={tk}>
           <Text style={[styles.bodyText, { color: tk.text.primary }]}>{row.message}</Text>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
-            {row.code} · {row.source_sheet ?? '—'} {row.source_row_no ? `第 ${row.source_row_no} 行` : ''}
+            {row.code} · {row.source_sheet ?? '—'}{' '}
+            {row.source_row_no ? `第 ${row.source_row_no} 行` : ''}
           </Text>
           <View style={styles.actionRow}>
-            <Action label="确认处理" onPress={() => void resolve(row.id, 'resolved')} tk={tk} primary />
+            <Action
+              label="确认处理"
+              onPress={() => void resolve(row.id, 'resolved')}
+              tk={tk}
+              primary
+            />
             <Action label="忽略" onPress={() => void resolve(row.id, 'ignored')} tk={tk} />
           </View>
         </Section>
@@ -620,6 +734,13 @@ function Action({
   primary?: boolean
   disabled?: boolean
 }) {
+  if (primary && /提交|确定|保存|购买|登录|开通|确认|支付/.test(label)) {
+    return (
+      <Button accessibilityLabel={label} disabled={disabled} onPress={onPress}>
+        {label}
+      </Button>
+    )
+  }
   return (
     <Tappable
       accessibilityRole="button"
@@ -635,7 +756,11 @@ function Action({
         },
       ]}
     >
-      <Text style={[styles.actionText, { color: primary ? tk.brand.ctaForeground : tk.text.primary }]}>{label}</Text>
+      <Text
+        style={[styles.actionText, { color: primary ? tk.brand.ctaForeground : tk.text.primary }]}
+      >
+        {label}
+      </Text>
     </Tappable>
   )
 }
@@ -644,7 +769,12 @@ const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   pageHint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.md, textAlign: 'center' },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    gap: rnSpacing.sm,
+    padding: rnSpacing.md,
+  },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   bodyText: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
@@ -654,8 +784,19 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
   metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
-  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, justifyContent: 'space-between' },
-  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing.xs,
+    justifyContent: 'space-between',
+  },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.xs,
+  },
   actionText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

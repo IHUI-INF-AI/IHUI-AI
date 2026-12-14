@@ -5,7 +5,14 @@
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { buttonAppearance, buttonForeground, Loading as Spinner, Tappable, openExternal } from '@ihui/ui-native'
+import {
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading as Spinner,
+  Tappable,
+  openExternal,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Download, FileJson, Share2, Trash2 } from 'lucide-react-native'
@@ -17,7 +24,14 @@ import {
   type GdprExportData as ExportData,
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -240,7 +254,8 @@ export default function DataRightsScreen() {
                 <Text style={styles.cardTitle}>{t('dataRights.exportPackageTitle')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.exportPackageDesc')}</Text>
-              <Tappable
+              <Button
+                variant="default"
                 style={[styles.button, (pkgCreating || !user) && styles.disabled]}
                 onPress={() => void onCreatePackage()}
                 disabled={pkgCreating || !user}
@@ -250,7 +265,7 @@ export default function DataRightsScreen() {
                 ) : (
                   <Text style={styles.buttonText}>{t('dataRights.exportPackageCreate')}</Text>
                 )}
-              </Tappable>
+              </Button>
               {pkgLoading ? (
                 <Text style={styles.meta}>{t('dataRights.exportPackageLoading')}</Text>
               ) : null}
@@ -276,7 +291,8 @@ export default function DataRightsScreen() {
                         {t('dataRights.exportPackageDownload')}
                       </Text>
                     </Tappable>
-                    <Tappable
+                    <Button
+                      variant="default"
                       style={[styles.button, styles.flex1]}
                       onPress={() => void onCreatePackage()}
                       disabled={pkgCreating}
@@ -288,7 +304,7 @@ export default function DataRightsScreen() {
                           {t('dataRights.exportPackageRecreate')}
                         </Text>
                       )}
-                    </Tappable>
+                    </Button>
                   </View>
                 </View>
               ) : !pkgLoading ? (
@@ -301,7 +317,8 @@ export default function DataRightsScreen() {
                 <Text style={styles.cardTitle}>{t('dataRights.exportCard')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.exportDesc')}</Text>
-              <Tappable
+              <Button
+                variant="default"
                 style={[styles.button, exporting && styles.disabled]}
                 onPress={() => {
                   void onExport()
@@ -313,7 +330,7 @@ export default function DataRightsScreen() {
                 ) : (
                   <Text style={styles.buttonText}>{t('dataRights.exportButton')}</Text>
                 )}
-              </Tappable>
+              </Button>
               {exportError ? <Text style={styles.error}>{exportError}</Text> : null}
               {exportData ? (
                 <View style={styles.resultBox}>
@@ -336,7 +353,8 @@ export default function DataRightsScreen() {
                 <Text style={styles.cardTitle}>{t('dataRights.portabilityCard')}</Text>
               </View>
               <Text style={styles.muted}>{t('dataRights.portabilityDesc')}</Text>
-              <Tappable
+              <Button
+                variant="default"
                 style={[styles.button, portLoading && styles.disabled]}
                 onPress={() => {
                   void onPortability()
@@ -348,7 +366,7 @@ export default function DataRightsScreen() {
                 ) : (
                   <Text style={styles.buttonText}>{t('dataRights.portabilityButton')}</Text>
                 )}
-              </Tappable>
+              </Button>
               {portError ? <Text style={styles.error}>{portError}</Text> : null}
               {portability ? (
                 <View style={styles.resultBox}>
@@ -502,7 +520,6 @@ function makeStyles() {
     value: { fontSize: rnType.body.size, color: tokens.text.primary },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     button: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
       marginTop: rnSpacing.xs,
     },
     buttonText: {

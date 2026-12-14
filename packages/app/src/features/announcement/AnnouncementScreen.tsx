@@ -10,7 +10,7 @@ import { AlertTriangle, Info, Megaphone, RefreshCw, Wrench } from 'lucide-react-
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementItem, AnnouncementScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 公告类型图标:对齐 Web 端 ANN_TYPE_ICON(info/warning/maintenance/update) */
@@ -68,7 +68,7 @@ export function AnnouncementScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('announcement.title')}
       onBack={onBack}
@@ -143,7 +143,7 @@ export function AnnouncementScreen({
           }}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

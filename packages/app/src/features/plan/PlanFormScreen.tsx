@@ -5,11 +5,7 @@
 import { rnType } from '@ihui/design-tokens'
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
-import {
-  ScrollView,
-  Text,
-  View,
-} from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'
 import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
@@ -17,9 +13,9 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
 export interface PlanStepDraft {
   title: string
@@ -148,17 +144,15 @@ export function PlanFormScreen({
   }
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{heading}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   return (
-    <GlassPage style={styles.container} header={header}>
-      <KeyboardAware
-        style={{ flex: 1 }}
-      >
+    <PageShell style={styles.container} header={header}>
+      <KeyboardAware style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {error ? <Text style={styles.formErr}>{error}</Text> : null}
 
@@ -219,14 +213,15 @@ export function PlanFormScreen({
 
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>{t('planPage.formStepsLabel')}</Text>
-            <Tappable
+            <Button
+              className="h-auto px-0"
               style={styles.secondaryBtn}
               accessibilityRole="button"
               accessibilityLabel={t('planPage.addStep')}
               onPress={addStep}
             >
               <Text style={styles.secondaryBtnText}>{t('planPage.addStep')}</Text>
-            </Tappable>
+            </Button>
           </View>
 
           {steps.map((step, i) => (
@@ -326,26 +321,28 @@ export function PlanFormScreen({
 
           <View style={styles.formActions}>
             {onCancel ? (
-              <Tappable
+              <Button
+                className="h-auto px-0"
                 style={styles.secondaryBtn}
                 accessibilityRole="button"
                 onPress={onCancel}
               >
                 <Text style={styles.secondaryBtnText}>{t('planPage.cancel')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
-            <Tappable
+            <Button
+              variant="default"
+              className="h-auto px-0"
               style={styles.primaryBtn}
-              accessibilityRole="button"
               onPress={handleSubmit}
             >
               <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
               <Text style={styles.primaryBtnText}>{submitLabel}</Text>
-            </Tappable>
+            </Button>
           </View>
         </ScrollView>
       </KeyboardAware>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

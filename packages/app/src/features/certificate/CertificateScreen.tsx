@@ -10,7 +10,7 @@ import { Award } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertificateItem, CertificateScreenProps, CertificateStatus } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 证书状态/列表项/Props 类型 re-export(单一来源 @ihui/types) */
@@ -63,7 +63,7 @@ export function CertificateScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('certificate.title')}
       onBack={onBack}
@@ -117,7 +117,7 @@ export function CertificateScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

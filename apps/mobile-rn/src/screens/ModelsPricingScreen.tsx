@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, Input } from '@ihui/ui-native'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -88,17 +88,17 @@ export function ModelsPricingScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="模型价目表" />
           <Text style={[styles.title, { color: tk.text.primary }]}>模型价目表</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             公开售价与上游倍率，共 {total} 个模型
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.head}>
@@ -155,7 +155,7 @@ export function ModelsPricingScreen() {
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

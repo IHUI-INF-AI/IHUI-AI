@@ -16,9 +16,9 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
-import { Refreshable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { PageShell } from '../../components/PageShell'
+import { Button, Refreshable } from '@ihui/ui-native'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -169,7 +169,7 @@ export function PublishScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('publish.title')}
         onBack={onBack}
@@ -177,12 +177,12 @@ export function PublishScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('publish.title')}
       onBack={onBack}
@@ -293,26 +293,17 @@ export function PublishScreen({
                       </Pressable>
                     ) : null}
                     {canRetry ? (
-                      <Pressable
+                      <Button
+                        variant="default"
+                        size="sm"
                         onPress={() => onRetryTask(item)}
                         disabled={busy}
-                        accessibilityRole="button"
                         accessibilityLabel={t('publish.history.retry')}
                       >
-                        {({ pressed }) => (
-                          <View
-                            style={[
-                              styles.actionBtn,
-                              styles.actionBtnPrimary,
-                              pressed && !busy ? styles.pressed : null,
-                            ]}
-                          >
-                            <Text style={styles.actionBtnPrimaryText}>
-                              {t('publish.history.retry')}
-                            </Text>
-                          </View>
-                        )}
-                      </Pressable>
+                        <Text style={styles.actionBtnPrimaryText}>
+                          {t('publish.history.retry')}
+                        </Text>
+                      </Button>
                     ) : null}
                   </View>
                 ) : null}
@@ -321,7 +312,7 @@ export function PublishScreen({
           }}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -409,7 +400,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badge: {
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.chip, // rounded-md
       paddingHorizontal: rnSpacing.sm, // px-2
       paddingVertical: rnSpacing['2xs'], // py-0.5
     },
@@ -438,7 +429,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm, // gap-2
     },
     actionBtn: {
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.control, // rounded-md
       paddingHorizontal: rnSpacing['sm-loose'], // px-2.5
       paddingVertical: rnSpacing.xs, // py-1
     },
@@ -449,9 +440,6 @@ function createStyles(tk: AppThemeTokens) {
     actionBtnGhostText: {
       fontSize: rnType.label.size, // text-xs
       color: tk.text.secondary, // text-gray-500
-    },
-    actionBtnPrimary: {
-      backgroundColor: tk.brand.cta, // bg-orange-600 → 共享层品牌主色
     },
     actionBtnPrimaryText: {
       fontSize: rnType.label.size, // text-xs

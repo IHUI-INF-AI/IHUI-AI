@@ -9,9 +9,9 @@ import type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps } fro
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 export type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps }
 
 const STATUS_KEYS: Record<PromotionCouponStatus, string> = {
@@ -47,7 +47,7 @@ export function PromotionScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('promotion.title')}
       onBack={onBack}
@@ -93,19 +93,20 @@ export function PromotionScreen({
                 </View>
               </View>
               {item.status === 'available' ? (
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="default"
+                  className="h-auto px-0"
                   style={styles.useBtn}
                   onPress={() => onUse(item)}
                 >
                   <Text style={styles.useText}>{t('promotion.useNow')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </View>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

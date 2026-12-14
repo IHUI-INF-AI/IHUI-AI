@@ -14,7 +14,7 @@ import type {
   NotificationListScreenProps,
   NotificationType,
 } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -146,7 +146,7 @@ export function NotificationListScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, hideHeader && styles.containerBare]}
       hideHeader={hideHeader}
       title={t('notificationList.title')}
@@ -251,7 +251,7 @@ export function NotificationListScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

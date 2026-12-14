@@ -29,9 +29,9 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 export type StudentReportFormat = 'pdf' | 'excel' | 'json'
 
 export type StudentQuickLinkKey =
@@ -117,35 +117,35 @@ export function StudentCenterScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('studentPage.title')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <Tappable
-              style={styles.refreshBtn}
-              accessibilityRole="button"
+            <Button
+              variant="default"
+              style={{ alignSelf: 'center' }}
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
             >
-              <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </Tappable>
+              {t('studentPage.retry')}
+            </Button>
           ) : null}
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (loading && !data) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
@@ -153,7 +153,7 @@ export function StudentCenterScreen({
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -162,7 +162,7 @@ export function StudentCenterScreen({
   const certs = data!.certificates
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('studentPage.title')}</Text>
@@ -176,17 +176,16 @@ export function StudentCenterScreen({
           </View>
           <View style={styles.exportRow}>
             {EXPORT_FORMATS.map(({ format, icon: Icon, labelKey }) => (
-              <Tappable
+              <Button
                 key={format}
-                style={styles.exportBtn}
+                variant="outline"
                 disabled={exporting || !onExport}
-                accessibilityRole="button"
                 accessibilityLabel={t(labelKey)}
                 onPress={() => onExport?.(format)}
               >
                 <Icon size={14} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.exportBtnText}>{t(labelKey)}</Text>
-              </Tappable>
+              </Button>
             ))}
           </View>
         </View>
@@ -298,7 +297,7 @@ export function StudentCenterScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

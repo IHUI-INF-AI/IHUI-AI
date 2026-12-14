@@ -10,9 +10,9 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -177,7 +177,7 @@ export function PointsScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('points.title')}
       onBack={onBack}
@@ -244,11 +244,11 @@ export function PointsScreen({
                 {t('points.signIn.consecutiveDays', { days: today?.consecutiveDays ?? 0 })} ·{' '}
                 {t('points.signIn.todayReward')}: {today?.todayReward ?? 0}
               </Text>
-              <Tappable
-                style={[styles.button, (signing || today?.signedIn) && styles.buttonDisabled]}
+              <Button
+                variant="default"
+                style={[(signing || today?.signedIn) && styles.buttonDisabled]}
                 onPress={onSignIn}
                 disabled={signing || !!today?.signedIn}
-                accessibilityRole="button"
                 accessibilityLabel={t('points.signIn.signInBtn')}
               >
                 <Text style={styles.buttonText}>
@@ -258,7 +258,7 @@ export function PointsScreen({
                       ? t('points.signIn.signing')
                       : t('points.signIn.signInBtn')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
 
             {history ? (
@@ -299,48 +299,51 @@ export function PointsScreen({
                 !history.failed &&
                 history.items.length < history.total &&
                 onLoadMoreHistory ? (
-                  <Tappable
-                    style={styles.moreBtn}
+                  <Button
+                    variant="outline"
+                    size="md"
                     onPress={onLoadMoreHistory}
-                    accessibilityRole="button"
                     accessibilityLabel={t('points.loadMore')}
                   >
                     <Text style={styles.moreText}>
                       {t('points.loadMore')} ({history.items.length}/{history.total})
                     </Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             ) : null}
 
             <View style={styles.entryRow}>
-              <Tappable
+              <Button
+                variant="ghost"
+                size="md"
                 style={styles.entryBtn}
                 onPress={onOpenMall}
-                accessibilityRole="button"
                 accessibilityLabel={t('points.mallTitle')}
               >
                 <ShoppingBag size={16} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.mallTitle')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
                 style={styles.entryBtn}
                 onPress={onOpenTasks}
-                accessibilityRole="button"
                 accessibilityLabel={t('points.tasks.title')}
               >
                 <ListChecks size={16} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.tasks.title')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
                 style={styles.entryBtn}
                 onPress={onOpenRules}
-                accessibilityRole="button"
                 accessibilityLabel={t('points.ruleLink')}
               >
                 <Gift size={16} color={tk.text.primary} />
                 <Text style={styles.entryText}>{t('points.ruleLink')}</Text>
-              </Tappable>
+              </Button>
             </View>
 
             <View style={styles.card}>
@@ -383,22 +386,22 @@ export function PointsScreen({
                 ))
               )}
               {!txLoading && txs.length < txTotal ? (
-                <Tappable
-                  style={styles.moreBtn}
+                <Button
+                  variant="outline"
+                  size="md"
                   onPress={onLoadMoreTxs}
-                  accessibilityRole="button"
                   accessibilityLabel={t('points.loadMore')}
                 >
                   <Text style={styles.moreText}>
                     {t('points.loadMore')} ({txs.length}/{txTotal})
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -459,9 +462,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    button: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
@@ -470,9 +470,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     entryRow: { flexDirection: 'row', gap: rnSpacing.sm },
     entryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
       gap: rnSpacing.xs,
+      backgroundColor: tk.surface.card,
+      borderWidth: 1,
+      borderColor: tk.border.light,
     },
     entryText: { fontSize: rnType.label.size, color: tk.text.primary },
     txState: { paddingVertical: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
@@ -488,9 +490,6 @@ function createStyles(tk: AppThemeTokens) {
     txAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold },
     txIn: { color: tk.success.deepText },
     txOut: { color: tk.danger.deepText },
-    moreBtn: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
-    },
     moreText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
   })
 }

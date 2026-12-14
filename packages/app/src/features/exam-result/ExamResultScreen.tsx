@@ -10,7 +10,7 @@ import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -82,7 +82,7 @@ export function ExamResultScreen({
   const handleViewList = onViewList ?? (() => onNavigate('Exam'))
 
   return (
-    <GlassPage
+    <PageShell
       title={item.examTitle ?? t('examHistory.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -121,7 +121,7 @@ export function ExamResultScreen({
           shareAction={shareAction}
         />
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

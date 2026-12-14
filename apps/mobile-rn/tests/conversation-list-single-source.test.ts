@@ -49,8 +49,8 @@ describe('会话列表共用正文', () => {
       expect(src).not.toContain('StyleSheet')
       expect(src).not.toContain('createStyles')
       expect(src).not.toContain('PressableCard')
-      // 页面级入口必须还在自己手里(GlassPage),词条与取值口径必须在
-      expect(src).toContain('<GlassPage')
+      // 页面级入口必须还在自己手里(PageShell),词条与取值口径必须在
+      expect(src).toContain('<PageShell')
       expect(src).toContain(keyField)
       expect(src).toContain(nameField)
       expect(src).toContain(titleKey)

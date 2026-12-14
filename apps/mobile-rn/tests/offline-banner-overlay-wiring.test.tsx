@@ -119,8 +119,8 @@ vi.mock('@ihui/rn-app', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   return {
     ...actual,
-    GlassHeaderProvider: ({ children }: { children: unknown }) => children,
-    GlassScreenBackdropProvider: ({ children }: { children: unknown }) => children,
+    PageHeaderProvider: ({ children }: { children: unknown }) => children,
+    PageFrameBackdropProvider: ({ children }: { children: unknown }) => children,
     scaleText: actual.scaleText,
   }
 })

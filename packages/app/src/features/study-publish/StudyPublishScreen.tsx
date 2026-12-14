@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -280,41 +280,21 @@ function SubmitButton({
   label,
   onPress,
   loading,
-  colorScheme,
 }: {
   label: string
   onPress: () => void
   loading: boolean
-  colorScheme: 'light' | 'dark'
 }) {
-  const tk = getTokens(colorScheme)
-  const submitStyles = useMemo(() => createSubmitStyles(tk), [tk])
   return (
-    // 发布按钮是品牌实底盒(底色 + 圆角)—— 属"整盒下移"那一档:函数形态的 style 落在 Pressable 上
-    // 会被 cssInterop 整份丢掉,所以外层只承接点击/禁用与无障碍语义,盒子连按压态一起下移到子 View
-    // 的数组形态上,并用撑满档把父级 stretch 给出的整行宽还给盒子;上边距留在盒内,可见位置不变。
-    <Pressable
+    <Button
+      style={{ marginTop: rnSpacing.sm, width: '100%' }}
       onPress={onPress}
       disabled={loading}
-      accessibilityRole="button"
+      loading={loading}
       accessibilityLabel={label}
     >
-      {({ pressed }) => (
-        <View
-          style={[
-            submitStyles.submitFace,
-            submitStyles.submitBtn,
-            pressed ? submitStyles.pressed : null,
-          ]}
-        >
-          {loading ? (
-            <Loading size={20} color={tk.brand.foreground} />
-          ) : (
-            <Text style={submitStyles.submitText}>{label}</Text>
-          )}
-        </View>
-      )}
-    </Pressable>
+      {label}
+    </Button>
   )
 }
 
@@ -391,12 +371,7 @@ function GroupForm({
         onAskAi={onAskAi}
       />
       <StagePicker selected={stage} onSelect={onStageChange} colorScheme={colorScheme} />
-      <SubmitButton
-        label="发布"
-        onPress={onSubmit}
-        loading={submitting}
-        colorScheme={colorScheme}
-      />
+      <SubmitButton label="发布" onPress={onSubmit} loading={submitting} />
     </ScrollView>
   )
 }
@@ -481,12 +456,7 @@ function VideoForm({
         placeholder="请输入置顶评论"
         colorScheme={colorScheme}
       />
-      <SubmitButton
-        label="发布"
-        onPress={onSubmit}
-        loading={submitting}
-        colorScheme={colorScheme}
-      />
+      <SubmitButton label="发布" onPress={onSubmit} loading={submitting} />
     </ScrollView>
   )
 }
@@ -667,6 +637,8 @@ function createCoverStyles(tk: AppThemeTokens) {
     // 关闭钮拆两层:外层 clearHit 只有定位与定尺寸(纯布局档,命中区与位置与改前一字不差),
     clearHit: { position: 'absolute', top: 4, right: 4, width: 24, height: 24 },
     // 盒子的圆角/底色/居中连按压态一起下移到内层,并按父盒(定尺寸 24×24)撑满 —— 画出来的圆同位同径。
+    // button-exempt: 封面图上的 24×24 蒙层关闭钮,形状由图片浮层几何决定(撑满父命中区),
+    // 不属于六变体的文字/图标按钮族;底色取 overlay.modal 是为了在任何封面上都读得出。
     clearBtn: {
       width: '100%',
       height: '100%',
@@ -689,21 +661,4 @@ function createChipStyles(tk: AppThemeTokens) {
   })
 }
 
-function createSubmitStyles(tk: AppThemeTokens) {
-  return StyleSheet.create({
-    // 下移到子 View 的发布盒用这一档取回原来由父级 stretch 给出的整行宽;不是新的尺寸档。
-    submitFace: { width: '100%' },
-    submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-      marginTop: rnSpacing.sm,
-    },
-    // 品牌实底之上的前景必须用配对档 brand.foreground(深色下 brand.DEFAULT 翻白,surface.light 会变成深灰)
-    submitText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.foreground,
-    },
-    pressed: { opacity: 0.6 },
-  })
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -17,7 +17,7 @@ import {
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -302,10 +302,10 @@ export function MemoryScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('memory.title')}</Text>
           <Tappable
@@ -315,7 +315,7 @@ export function MemoryScreen({
           >
             <Text style={styles.createText}>{t('memory.create')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {renderBanner ? <View style={styles.bannerSlot}>{renderBanner()}</View> : null}
@@ -510,7 +510,7 @@ export function MemoryScreen({
           <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
         </Button>
       </Sheet>
-    </GlassPage>
+    </PageShell>
   )
 }
 

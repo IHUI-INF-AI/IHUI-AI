@@ -31,7 +31,7 @@ import type {
   TFunction,
 } from '@ihui/types'
 
-import { AppImage, AppModal, Input, PressScale, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Button, Input, PressScale, Tappable } from '@ihui/ui-native'
 export type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
@@ -453,16 +453,16 @@ export function ChatComposer({
               <Text style={styles.stopBtnText}>{stopLabel || t('chat.stop')}</Text>
             </PressScale>
           ) : (
-            <PressScale
-              accessibilityRole="button"
+            <Button
+              variant="default"
+              className="h-auto px-0"
               style={[styles.sendBtn, !canSend && styles.sendBtnDisabled]}
               onPress={handleSubmit}
               disabled={!canSend}
-              haptic={canSend ? 'light' : null}
               accessibilityLabel={t('messageInput.send')}
             >
               <Text style={styles.sendBtnText}>{t('messageInput.send')}</Text>
-            </PressScale>
+            </Button>
           )}
         </View>
       </View>
@@ -562,7 +562,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     agentVarImageBtn: {
       width: FILE_BOX,

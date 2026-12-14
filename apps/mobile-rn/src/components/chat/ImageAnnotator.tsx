@@ -25,9 +25,23 @@ import { captureRef } from 'react-native-view-shot'
 import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnCssLight,
+  rnRadius,
+  rnType,
+  taroSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { buttonAppearance, buttonForeground, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import {
+  buttonAppearance,
+  buttonForeground,
+  Button,
+  KeyboardAware,
+  AppImage,
+  Tappable,
+} from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = 2
@@ -697,22 +711,14 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
           >
             <Text style={styles.footerBtnText}>{tStatic('auth.twoFactorCancel')}</Text>
           </Tappable>
-          <Tappable
+          <Button
             onPress={handleSave}
             disabled={!hasContent}
-            style={[
-              styles.footerBtn,
-              styles.footerBtnPrimary,
-              !hasContent && styles.footerBtnDisabled,
-            ]}
-            pressedStyle={styles.panelItemPressed}
-            accessibilityRole="button"
+            style={{ flex: 1 }}
             accessibilityLabel={t('annot.modelEditSaveA11y')}
           >
-            <Text style={[styles.footerBtnText, styles.footerBtnPrimaryText]}>
-              {tStatic('common.save')}
-            </Text>
-          </Tappable>
+            {tStatic('common.save')}
+          </Button>
         </View>
       </KeyboardAware>
     </AppModal>

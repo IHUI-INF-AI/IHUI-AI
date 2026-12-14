@@ -20,7 +20,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 
 export interface TagDetailResourceItem {
@@ -93,51 +93,51 @@ export function TagDetailScreen({
   }, [list])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('tagsPage.backToList')} colorScheme={colorScheme} />
       <Text>{tag ? tag.name : t('tagsPage.title')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? <Text style={styles.emptyText}>{t('tagsPage.refresh')}</Text> : null}
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (loading && !tag) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (!tag) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.emptyBox]}>
           <Tag size={40} color={tk.text.secondary} strokeWidth={2} />
           <Text style={styles.emptyText}>{t('tagsPage.notFound')}</Text>
           <Text style={styles.metaLine}>{t('tagsPage.backToList')}</Text>
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -207,7 +207,7 @@ export function TagDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,13 +4,20 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
-import { AppImage, Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
@@ -110,7 +117,7 @@ export function ShareLandingScreen({
   const lists = answer.lists ?? []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('share.creation.title')}
       onBack={onBack}
@@ -272,25 +279,22 @@ export function ShareLandingScreen({
 
           {footer ?? (
             <View style={styles.actions}>
-              <Tappable
-                style={[styles.actionButton, styles.actionPrimary]}
-                onPress={onRegenerate}
-                accessibilityRole="button"
-              >
+              <Button style={styles.actionSlot} onPress={onRegenerate}>
                 <Text style={styles.actionPrimaryText}>{t('share.creation.regenerate')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="ghost"
+                className="h-auto px-0"
                 style={[styles.actionButton, styles.actionSecondary]}
                 onPress={onShareFriend}
-                accessibilityRole="button"
               >
                 <Text style={styles.actionSecondaryText}>{t('share.creation.shareFriend')}</Text>
-              </Tappable>
+              </Button>
             </View>
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -305,7 +309,11 @@ function FallbackVideo({
   return (
     <View style={[fallbackMediaStyles.video, { backgroundColor: tk.surface.muted }]}>
       {video.cover ? (
-        <AppImage source={{ uri: video.cover }} style={fallbackMediaStyles.cover} resizeMode="cover" />
+        <AppImage
+          source={{ uri: video.cover }}
+          style={fallbackMediaStyles.cover}
+          resizeMode="cover"
+        />
       ) : null}
       <Play size={24} color={tk.text.primary} />
     </View>
@@ -389,7 +397,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       marginTop: rnSpacing.xs,
     },
-    imageCell: { width: '31.5%', aspectRatio: 1, borderRadius: rnRadiusFor.popover, overflow: 'hidden' },
+    imageCell: {
+      width: '31.5%',
+      aspectRatio: 1,
+      borderRadius: rnRadiusFor.popover,
+      overflow: 'hidden',
+    },
     gridImage: { width: '100%', height: '100%' },
     mediaBlock: { marginTop: rnSpacing.xs, borderRadius: rnRadiusFor.popover, overflow: 'hidden' },
     audioRow: {
@@ -405,6 +418,7 @@ function createStyles(tk: AppThemeTokens) {
     listItem: { marginTop: rnSpacing.xs },
     listImage: { width: '100%', height: 160, borderRadius: rnRadiusFor.popover },
     actions: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.sm },
+    actionSlot: { flex: 1 },
     actionButton: {
       flex: 1,
       alignItems: 'center',

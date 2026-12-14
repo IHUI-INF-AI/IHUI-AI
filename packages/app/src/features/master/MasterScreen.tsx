@@ -22,7 +22,7 @@ import { FlatList, Text } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { createMasterStyles } from './master-styles'
 import { DEFAULT_WELCOME, MasterPulseInline } from './master-screen-chrome'
 import { MasterMessageRow } from './master-screen-items'
@@ -80,9 +80,9 @@ export function MasterScreen(props: SharedMasterScreenProps) {
   const ui = useMasterScreenUi(props)
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
           <Text numberOfLines={1}>{masterName}</Text>
           {pulse ? <MasterPulseInline pulse={pulse} tk={tk} /> : null}
@@ -105,7 +105,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           >
             <MoreHorizontal size={20} color={tk.text.secondary} />
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <KeyboardAware
@@ -182,7 +182,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           mode={mode}
         />
       </KeyboardAware>
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -68,7 +68,6 @@ function shortId(id: string): string {
 export function AgentRuntimeScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
 
   const [sessions, setSessions] = useState<SessionState[]>([])
   const [loading, setLoading] = useState(true)
@@ -212,7 +211,7 @@ export function AgentRuntimeScreen() {
   }, [probeLevel, probeMode, probeTool, probing, t])
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('agentRuntime.title')} />
       </NavChrome>
@@ -222,7 +221,7 @@ export function AgentRuntimeScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
           <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('agentRuntime.probeTitle')}
           </Text>
@@ -365,7 +364,7 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
+                className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">

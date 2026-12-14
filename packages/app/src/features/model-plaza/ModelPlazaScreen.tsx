@@ -26,10 +26,10 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -135,16 +135,16 @@ export function ModelPlazaScreen({
     typeFilter === 'all' ? listByProvider : listByProvider.filter((m) => m.type === typeFilter)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text>{t('modelPlaza.title')}</Text>
-          <Tappable accessibilityRole="button" style={styles.compareBtn} onPress={onPressCompare}>
+          <Button variant="outline" size="lg" onPress={onPressCompare}>
             <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
-          </Tappable>
-        </GlassPage.Header>
+          </Button>
+        </PageShell.Header>
       }
     >
       <View style={styles.providerSection}>
@@ -277,7 +277,7 @@ export function ModelPlazaScreen({
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -294,15 +294,6 @@ const shadowCard = {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    compareBtn: {
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     compareText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -315,7 +306,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
     },
     providerSection: {
-      backgroundColor: tk.surface.muted,
       paddingTop: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['xs-loose'],
     },

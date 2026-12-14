@@ -10,7 +10,7 @@ import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -38,10 +38,10 @@ export function MessageDetailScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('messageDetail.title')}</Text>
           <Tappable
@@ -52,7 +52,7 @@ export function MessageDetailScreen({
           >
             <Text style={styles.replyText}>{t('messageDetail.reply')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -78,7 +78,7 @@ export function MessageDetailScreen({
           <Text style={styles.content}>{message.content}</Text>
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

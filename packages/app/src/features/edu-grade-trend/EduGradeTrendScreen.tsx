@@ -14,7 +14,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
@@ -149,37 +149,37 @@ export function EduGradeTrendScreen({
   }
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('eduGradeTrend.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && entries.length === 0 && weaknesses.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && entries.length === 0 && weaknesses.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.subtitle}>{t('eduGradeTrend.subtitleAnon')}</Text>
 
@@ -319,7 +319,7 @@ export function EduGradeTrendScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

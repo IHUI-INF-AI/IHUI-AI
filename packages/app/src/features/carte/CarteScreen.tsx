@@ -9,7 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/de
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CarteScreenProps } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 社群宣传卡共享屏(RN 端唯一实现,props 注入式跨端组件)。
@@ -78,7 +78,7 @@ export function CarteScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t(CARTE_I18N_KEYS.title)}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -89,7 +89,7 @@ export function CarteScreen({
           {CARTE_SEGMENTS.map((seg) => renderSegment(seg))}
         </View>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

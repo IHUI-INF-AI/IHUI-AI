@@ -36,7 +36,7 @@ import { BottomPops, appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -347,15 +347,16 @@ export default function PublishCalendarScreen() {
                     <Text style={styles.quickText}>{t('publishCalendar.quickTomorrow')}</Text>
                   </Tappable>
                 </View>
-                <Tappable
-                  style={[styles.primaryBtn, saving && styles.disabled]}
+                <Button
+                  variant="default"
+                  style={[saving && styles.disabled]}
                   onPress={() => void onReschedule()}
                   disabled={saving}
                 >
                   <Text style={styles.primaryBtnText}>
                     {saving ? t('common.submitting') : t('publishCalendar.rescheduleConfirm')}
                   </Text>
-                </Tappable>
+                </Button>
               </View>
             ) : (
               <Text style={styles.hint}>{t('publishCalendar.rescheduleNotAllowed')}</Text>
@@ -451,9 +452,6 @@ function makeStyles() {
       borderColor: tokens.border.light,
     },
     quickText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
-    primaryBtn: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
-    },
     primaryBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

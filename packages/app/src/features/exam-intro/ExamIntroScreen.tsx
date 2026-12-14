@@ -5,7 +5,7 @@
 import { ScrollView, Text, View } from 'react-native'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { createExamIntroStyles } from './exam-intro-styles'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -69,13 +69,13 @@ export function ExamIntroScreen({
   const styles = createExamIntroStyles(tk)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.scroll}
       header={
-        <GlassPage.Header colorScheme={colorScheme}>
+        <PageShell.Header colorScheme={colorScheme}>
           <BackChevron onPress={onBack} label="返回" colorScheme={colorScheme} />
           <Text numberOfLines={1}>{headerTitle}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -162,6 +162,6 @@ export function ExamIntroScreen({
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }

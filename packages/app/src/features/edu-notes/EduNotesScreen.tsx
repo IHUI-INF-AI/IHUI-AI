@@ -10,7 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Input, Tappable } from '@ihui/ui-native'
 /** 教育域笔记行(与 GET /api/edu/notes 的 list 元素对应) */
@@ -95,7 +95,6 @@ function createStyles(tk: AppThemeTokens) {
     errorBox: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
     },
     errorText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     hint: { padding: rnSpacing.md },
@@ -134,13 +133,13 @@ export function EduNotesScreen({
   const [searchFocused, setSearchFocused] = useState(false)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('eduNotesPage.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -167,11 +166,7 @@ export function EduNotesScreen({
         ) : loading ? (
           <ScreenSkeleton colorScheme={colorScheme} />
         ) : error ? (
-          <Tappable
-            onPress={onRetry}
-            accessibilityRole="button"
-            style={styles.errorBox}
-          >
+          <Tappable onPress={onRetry} accessibilityRole="button" style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
           </Tappable>
         ) : notes.length === 0 ? (
@@ -207,7 +202,7 @@ export function EduNotesScreen({
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

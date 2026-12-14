@@ -9,7 +9,7 @@ import type { ExamHistoryItem, ExamHistoryScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import {
   EmptyState,
@@ -64,13 +64,13 @@ export function ExamHistoryScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{titleText ?? t('examHistory.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList
@@ -112,7 +112,7 @@ export function ExamHistoryScreen({
           </PressableCard>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

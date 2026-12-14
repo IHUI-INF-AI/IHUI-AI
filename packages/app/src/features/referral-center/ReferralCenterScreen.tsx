@@ -10,9 +10,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 /** 佣金明细行：金额一律按分，展示时换算。 */
 export interface ReferralCommissionItem {
@@ -87,7 +87,7 @@ export function ReferralCenterScreen({
 
   if (!data) {
     return (
-      <GlassPage title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+      <PageShell title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
         <View style={styles.body}>
           {error ? (
             <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
@@ -95,7 +95,7 @@ export function ReferralCenterScreen({
             <Text style={styles.muted}>暂时取不到推广数据，请稍后再试</Text>
           )}
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -103,7 +103,7 @@ export function ReferralCenterScreen({
   const summary = data.summary
 
   return (
-    <GlassPage title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+    <PageShell title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           <View style={styles.card}>
@@ -111,9 +111,9 @@ export function ReferralCenterScreen({
             <View style={styles.codeRow}>
               <Text style={styles.code}>{data.code}</Text>
               {onCopyCode ? (
-                <Tappable accessibilityRole="button" style={styles.copyBtn} onPress={onCopyCode}>
+                <Button variant="outline" onPress={onCopyCode}>
                   <Text style={styles.copyText}>复制</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
             <Text style={styles.desc}>
@@ -168,16 +168,17 @@ export function ReferralCenterScreen({
           </View>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
+    // 页根容器:水平留白由 PageFrame.gutter 统一给,这里只管上下
     body: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     card: {
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

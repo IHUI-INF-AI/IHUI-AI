@@ -10,7 +10,7 @@ import { ChevronDown } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 /** 换绑手机共享屏 — props 注入式跨端组件(wrapper 负责 fetchApi + setInterval 倒计时)。
  *  用户可见文案一律走注入的 t(),键与 web 同源(门 291)。 */
@@ -175,7 +175,8 @@ export function ChangePhoneScreen({
 
       {tip ? <Text style={styles.tipText}>{tip}</Text> : null}
 
-      <Tappable
+      <Button
+        variant="default"
         style={[styles.submitBtn, (submitting || oldCodeMissing) && styles.submitBtnDisabled]}
         onPress={onSubmit}
         disabled={submitting || oldCodeMissing}
@@ -184,7 +185,7 @@ export function ChangePhoneScreen({
         <Text style={styles.submitText}>
           {submitting ? t('changePhone.submitting') : t('user.profile.confirmChange')}
         </Text>
-      </Tappable>
+      </Button>
     </ScrollView>
   )
 }
@@ -215,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     oldPhoneText: { fontSize: rnType.title.size, color: tk.text.secondary },
     inputBox: {
@@ -226,7 +227,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     areaBox: {
       flexDirection: 'row',
@@ -273,7 +274,6 @@ function createStyles(tk: AppThemeTokens) {
     nationCode: { fontSize: rnType.body.size, color: tk.text.medium },
     tipText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.md },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
     },
     submitBtnDisabled: { opacity: 0.6 },

@@ -111,7 +111,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     infoCell: {
       width: '47%',

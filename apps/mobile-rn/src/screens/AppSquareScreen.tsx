@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, TextField , GlassPage } from '@ihui/rn-app'
+import { BackChevron, CategoryMenu, TextField , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -89,11 +89,11 @@ export function AppSquareScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -103,7 +103,7 @@ export function AppSquareScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             浏览社区发布的声明式应用，共 {total} 个
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.head}>
@@ -190,7 +190,7 @@ export function AppSquareScreen() {
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

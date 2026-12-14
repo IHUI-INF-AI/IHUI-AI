@@ -51,7 +51,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
@@ -272,10 +272,10 @@ export function LlmSettingsScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('llmSettings.title')}</Text>
           {/* BYOK 向导入口按厂商清单存在与否决定:Web 端不用四步向导(用表单弹窗),
@@ -290,7 +290,7 @@ export function LlmSettingsScreen({
               <Text style={styles.fabText}>{t('byok.fab')}</Text>
             </Button>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
@@ -859,7 +859,7 @@ export function LlmSettingsScreen({
           </View>
         </View>
       </AppModal>
-    </GlassPage>
+    </PageShell>
   )
 }
 

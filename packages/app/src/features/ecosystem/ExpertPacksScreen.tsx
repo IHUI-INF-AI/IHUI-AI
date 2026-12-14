@@ -19,7 +19,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 市场计数的三态(取不到 ≠ 0 项:前者写"统计中/暂不可用",不许渲染成 0) */
 export type MarketCountState = 'pending' | 'ready' | 'failed'
@@ -76,7 +76,7 @@ export function ExpertPacksScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('ecosystem.bundlesSection')}
       onBack={onBack}
@@ -151,7 +151,7 @@ export function ExpertPacksScreen({
           })}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

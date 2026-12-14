@@ -16,7 +16,7 @@ import {
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, buttonForeground, AppModal, Button } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
@@ -50,7 +50,7 @@ export function AccountCancelScreen({
   const submitDisabled = submitting || pageCountdown
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('settings.accountDeletionTitle')}
       onBack={onBack}
@@ -179,7 +179,7 @@ export function AccountCancelScreen({
           </View>
         </View>
       </AppModal>
-    </GlassPage>
+    </PageShell>
   )
 }
 

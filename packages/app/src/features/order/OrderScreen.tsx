@@ -11,8 +11,8 @@ import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../.
 import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { AppImage, Button, Refreshable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
@@ -104,7 +104,7 @@ export function OrderScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('order.title')}
       onBack={onBack}
@@ -190,14 +190,9 @@ export function OrderScreen({
                 )}
                 {item.status === 'pending' && onPay ? (
                   <View style={styles.payRow}>
-                    <Tappable
-                      style={styles.payBtn}
-                      onPress={() => onPay(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('order.pay')}
-                    >
-                      <Text style={styles.payBtnText}>{t('order.pay')}</Text>
-                    </Tappable>
+                    <Button onPress={() => onPay(item)} accessibilityLabel={t('order.pay')}>
+                      {t('order.pay')}
+                    </Button>
                   </View>
                 ) : null}
               </PressableCard>
@@ -221,7 +216,7 @@ export function OrderScreen({
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -310,17 +305,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     payRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.sm },
-    payBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    payBtnText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     amountLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     amountValue: {
       fontSize: rnType.subtitle.size,

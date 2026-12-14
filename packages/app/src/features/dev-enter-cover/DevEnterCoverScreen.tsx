@@ -8,9 +8,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
@@ -26,7 +26,7 @@ export function DevEnterCoverScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="开发者入驻"
       onBack={onBack}
@@ -64,16 +64,16 @@ export function DevEnterCoverScreen({
             </Tappable>
           </View>
         </View>
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.submitBtn, loading && styles.btnDisabled]}
+        <Button
+          variant="default"
+          style={[loading && styles.btnDisabled]}
           onPress={onNavigate}
           disabled={loading}
         >
           <Text style={styles.submitBtnText}>{loading ? '加载中...' : '下一步'}</Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -132,9 +132,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     planPriceActive: {
       color: tk.brand.DEFAULT,
-    },
-    submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     btnDisabled: {
       opacity: 0.6,

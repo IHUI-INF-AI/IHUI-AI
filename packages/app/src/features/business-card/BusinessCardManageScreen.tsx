@@ -10,9 +10,9 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 /** 名片管理列表行(与 web business-card 页同一数据面:mine/favorites 都是 DB 行) */
 export interface BusinessCardManageItem {
   id: string
@@ -65,7 +65,7 @@ export function BusinessCardManageScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('businessCardManage.screenTitle')}
       onBack={onBack}
@@ -80,9 +80,9 @@ export function BusinessCardManageScreen({
         <ScrollView contentContainerStyle={styles.body}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('businessCardManage.myCards')}</Text>
-            <Tappable accessibilityRole="button" style={styles.createBtn} onPress={onCreate}>
+            <Button variant="default" onPress={onCreate}>
               <Text style={styles.createBtnText}>{t('businessCardManage.create')}</Text>
-            </Tappable>
+            </Button>
           </View>
           {cards.length === 0 ? (
             <>
@@ -159,7 +159,7 @@ export function BusinessCardManageScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -184,10 +184,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    createBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.md,
     },
     createBtnText: {
       fontSize: rnType.body.size,

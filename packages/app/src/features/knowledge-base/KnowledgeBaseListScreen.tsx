@@ -26,7 +26,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
@@ -118,14 +118,14 @@ export function KnowledgeBaseListScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{titleText ?? t('knowledgeBase.title')}</Text>
           <View style={styles.headerSpacer} />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* header 常驻:加载/错误也不连导航一起消失 */}
@@ -237,7 +237,7 @@ export function KnowledgeBaseListScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

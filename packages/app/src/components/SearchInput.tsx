@@ -214,7 +214,7 @@ export function SearchInput({
       style={[
         styles.container,
         Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
-        { backgroundColor: tokens.surface.muted, borderColor: tokens.stroke.default },
+        { backgroundColor: tokens.surface.inputBg, borderColor: tokens.stroke.default },
         containerStyle,
         // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
         // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。
@@ -251,8 +251,8 @@ export function SearchInput({
             {isRecording ? VOICE_RECORDING_TEXT : VOICE_IDLE_TEXT}
           </Text>
         </Pressable>
-      /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
       ) : (
+        /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
         <TextInput
           style={[
             styles.input,

@@ -10,11 +10,11 @@ import type { CourseFilterScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 课程筛选共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
 export type { CourseFilterScreenProps }
@@ -69,10 +69,10 @@ export function CourseFilterScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -81,7 +81,7 @@ export function CourseFilterScreen({
           />
           <Text style={styles.title}>{t('courseFilter.title')}</Text>
           <Text style={styles.subtitle}>{t('courseFilter.subtitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.filterSection}>
@@ -125,20 +125,16 @@ export function CourseFilterScreen({
         />
 
         <View style={styles.actionRow}>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            className="h-auto px-0 bg-transparent"
             style={[styles.actionBtn, styles.resetBtn]}
             onPress={onReset}
           >
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.actionBtn, styles.applyBtn]}
-            onPress={onApply}
-          >
-            <Text style={styles.applyText}>{t('courseFilter.apply')}</Text>
-          </Tappable>
+          </Button>
+          <Button style={{ flex: 1 }} onPress={onApply}>
+            {t('courseFilter.apply')}
+          </Button>
         </View>
       </View>
 
@@ -206,7 +202,7 @@ export function CourseFilterScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -223,7 +219,6 @@ function createStyles(tk: AppThemeTokens) {
     filterSection: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
     },
     filterLabel: {
       fontSize: rnType.body.size,
@@ -246,9 +241,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     resetBtn: { backgroundColor: tk.surface.card },
-    applyBtn: { backgroundColor: tk.brand.cta },
     resetText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    applyText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,

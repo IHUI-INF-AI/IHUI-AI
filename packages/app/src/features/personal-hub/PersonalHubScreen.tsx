@@ -20,7 +20,7 @@ import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
@@ -96,10 +96,10 @@ export function PersonalHubScreen({
   const canSubmit = draft.trim().length > 0 && !submitting
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.titleBlock}>
             <Text style={styles.title}>{t('hub.title')}</Text>
@@ -118,7 +118,7 @@ export function PersonalHubScreen({
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -241,7 +241,7 @@ export function PersonalHubScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

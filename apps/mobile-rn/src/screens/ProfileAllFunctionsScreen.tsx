@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { GlassPage, TextField } from '@ihui/rn-app'
+import { PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import {
   BadgeCheck,
@@ -105,7 +105,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.screen}
       title={t('profile.allFunctions')}
       onBack={() => navigation.goBack()}
@@ -201,7 +201,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
           })
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

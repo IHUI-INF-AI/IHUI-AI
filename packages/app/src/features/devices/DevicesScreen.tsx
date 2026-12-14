@@ -50,7 +50,7 @@ import {
 } from '@ihui/api-client'
 
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
@@ -58,7 +58,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { DEVICE_TASK_STATUS_KEY } from './device-task-status'
 import { createStyles } from './devices-styles'
 
-import { Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Input, Loading, Tappable } from '@ihui/ui-native'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
 export interface DevicesScreenProps {
   /** 半句文案取用:key 形如 `devices.title`,缺键由宿主 i18n 兜底 */
@@ -356,16 +356,16 @@ export function DevicesScreen({
   const noOnlineDevice = devices.length > 0 && devices.every((d) => d.online !== true)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       headerStyle={headerInsetTop > 0 ? { paddingTop: headerInsetTop } : undefined}
       header={
-        <GlassPage.Header colorScheme={colorScheme}>
+        <PageShell.Header colorScheme={colorScheme}>
           {onBack ? (
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
           <Text>{t('devices.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -395,8 +395,8 @@ export function DevicesScreen({
             </View>
           ) : null}
           {pairError ? <Text style={styles.error}>{pairError}</Text> : null}
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={[styles.button, pairing && styles.disabled]}
             onPress={() => void onPair()}
             disabled={pairing}
@@ -408,7 +408,7 @@ export function DevicesScreen({
                 {pair ? t('devices.pairRegenerate') : t('devices.pairGenerate')}
               </Text>
             )}
-          </Tappable>
+          </Button>
         </View>
 
         {/* 设备列表:名称 / OS / 最后在线 / 在线徽章 / 撤销 / 派单 / 任务 */}
@@ -422,13 +422,14 @@ export function DevicesScreen({
           ) : loadError ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{loadError}</Text>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                className="h-auto px-0"
                 style={styles.outlineButton}
                 onPress={() => void load()}
               >
                 <Text style={styles.outlineText}>{t('devices.retry')}</Text>
-              </Tappable>
+              </Button>
             </View>
           ) : devices.length === 0 ? (
             <View style={styles.centerBox}>
@@ -788,7 +789,7 @@ export function DevicesScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

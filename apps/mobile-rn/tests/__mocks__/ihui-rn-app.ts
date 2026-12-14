@@ -9,20 +9,20 @@ import { createElement, type ReactNode } from 'react'
 import { BookmarkScreen as SharedBookmarkScreen } from '../../../../packages/app/src/features/bookmark/BookmarkScreen'
 import type { BookmarkScreenProps } from '../../../../packages/types/src/app-engagement'
 
-/** 页头几何常量:与 packages/app/src/components/GlassHeader.tsx 同值,替身只供布局断言。 */
+/** 页头几何常量:与 packages/app/src/components/PageHeader.tsx 同值,替身只供布局断言。 */
 export const HEADER_HEIGHT_PX = 56
 export const HEADER_INSET_PX = 10
 
 /** NavChrome 已改用共享玻璃壳;替身缺这个出口时会被渲染成 undefined 元素。 */
-export function GlassHeaderSurface({ children }: { children?: ReactNode }) {
+export function HeaderSurface({ children }: { children?: ReactNode }) {
   return createElement('div', { 'data-testid': 'glass-header-surface' }, children)
 }
 
 /** App 根层的玻璃 Provider:替身只透传 children,判的是根底色接线而不是玻璃渲染。 */
-export function GlassHeaderProvider({ children }: { children?: ReactNode }) {
+export function PageHeaderProvider({ children }: { children?: ReactNode }) {
   return children
 }
-export function GlassScreenBackdropProvider({ children }: { children?: ReactNode }) {
+export function PageFrameBackdropProvider({ children }: { children?: ReactNode }) {
   return children
 }
 

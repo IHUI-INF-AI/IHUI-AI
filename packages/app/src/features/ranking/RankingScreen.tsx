@@ -11,7 +11,7 @@ import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Refreshable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -69,10 +69,10 @@ export function RankingScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -81,7 +81,7 @@ export function RankingScreen({
           />
           <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
           <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {showRanges ? (
@@ -159,7 +159,7 @@ export function RankingScreen({
           </View>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     podiumFirst: { backgroundColor: tk.warning.amberLight },
     podiumAvatar: {
@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
     avatarImg: { width: '100%', height: '100%', borderRadius: rnRadiusFor.card },

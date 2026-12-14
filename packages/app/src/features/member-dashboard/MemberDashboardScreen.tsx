@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 会员中心首页共享屏(2026-10-29 立)。
@@ -76,7 +76,7 @@ export function MemberDashboardScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('memberDashboard.title')}
       onBack={onBack}
@@ -137,7 +137,7 @@ export function MemberDashboardScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

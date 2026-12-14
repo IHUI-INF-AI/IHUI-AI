@@ -7,7 +7,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/de
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Star } from 'lucide-react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import {
   getLabelKey,
@@ -20,7 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -158,14 +158,14 @@ export function AiSkillDetailScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{title}</Text>
           <View style={styles.headerSidePlaceholder} />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题(路由参数 name)/ 占位 */}
@@ -205,7 +205,8 @@ export function AiSkillDetailScreen({
             {/* 导出(不传 onExport 时整块不渲染) */}
             {onExport ? (
               <View style={styles.actionRow}>
-                <Tappable
+                <Button
+                  className="h-auto px-0"
                   style={[styles.secondaryBtn, exporting ? styles.btnDisabled : null]}
                   disabled={exporting}
                   onPress={onExport}
@@ -214,7 +215,7 @@ export function AiSkillDetailScreen({
                   <Text style={styles.secondaryBtnText}>
                     {exporting ? t('aiSkillDetail.exporting') : t('aiSkillDetail.export')}
                   </Text>
-                </Tappable>
+                </Button>
               </View>
             ) : null}
 
@@ -282,16 +283,11 @@ export function AiSkillDetailScreen({
                 ) : null}
                 {invokeError ? <Text style={styles.errorText}>{invokeError}</Text> : null}
                 <View style={styles.actionRow}>
-                  <Tappable
-                    style={[styles.primaryBtn, invoking ? styles.btnDisabled : null]}
-                    disabled={invoking}
-                    onPress={handleInvoke}
-                    accessibilityRole="button"
-                  >
+                  <Button disabled={invoking} onPress={handleInvoke}>
                     <Text style={styles.primaryBtnText}>
                       {invoking ? t('aiSkillDetail.invoking') : t('aiSkillDetail.invoke')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
               </>
             ) : null}
@@ -352,14 +348,12 @@ export function AiSkillDetailScreen({
                       />
                       {ratingError ? <Text style={styles.errorText}>{ratingError}</Text> : null}
                       <View style={styles.actionRow}>
-                        <Tappable
-                          style={[styles.primaryBtn, rating === 0 ? styles.btnDisabled : null]}
+                        <Button
                           disabled={rating === 0}
                           onPress={() => onRate(rating, comment.trim() || undefined)}
-                          accessibilityRole="button"
                         >
                           <Text style={styles.primaryBtnText}>{t('aiSkillDetail.rateSubmit')}</Text>
-                        </Tappable>
+                        </Button>
                       </View>
                     </>
                   )
@@ -373,7 +367,7 @@ export function AiSkillDetailScreen({
           </>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -464,12 +458,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'flex-end',
       gap: rnSpacing.sm,
     },
-    primaryBtn: {
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
     primaryBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
@@ -531,7 +519,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
       padding: rnSpacing.md,
-      backgroundColor: tk.surface.inputBg,
+      backgroundColor: tk.surface.card,
     },
     resultText: {
       fontSize: rnType.body.size,
@@ -579,7 +567,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1, // border
       borderColor: tk.border.light,
       padding: rnSpacing.md, // p-3
-      backgroundColor: tk.surface.inputBg,
+      backgroundColor: tk.surface.card,
     },
     promptText: {
       fontSize: rnType.body.size, // text-sm

@@ -4,10 +4,15 @@
 
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnControlHeight,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -180,19 +185,15 @@ export default function OnDeviceModelScreen() {
 
         {message ? <Text style={styles.message}>{message}</Text> : null}
 
-        <Tappable
-          style={[styles.primaryBtn, (busy || present || !url) && styles.disabledBtn]}
+        <Button
+          variant="default"
+          size="lg"
           disabled={busy || present || !url}
+          loading={busy && progress > 0}
           onPress={() => void startDownload()}
         >
-          {busy && progress > 0 ? (
-            <Loading size={20} color={tokens.surface.onBrand} />
-          ) : (
-            <Text style={styles.primaryText}>
-              {present ? '模型已下载' : '下载模型（约 1.06GB）'}
-            </Text>
-          )}
-        </Tappable>
+          {present ? '模型已下载' : '下载模型（约 1.06GB）'}
+        </Button>
 
         <Tappable
           style={[styles.secondaryBtn, busy && styles.disabledBtn]}
@@ -258,18 +259,10 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
-  progressFill: { height: 8, borderRadius: rnRadiusFor.card, backgroundColor: tokens.brandAccent.deep },
-  primaryBtn: {
-    minHeight: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
+  progressFill: {
+    height: 8,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.brandAccent.deep,
-  },
-  primaryText: {
-    ...rnType.body,
-    color: tokens.surface.onBrand,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   secondaryBtn: {
     ...buttonAppearance(tokens, 'secondary', 'touch'),

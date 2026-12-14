@@ -25,7 +25,13 @@ import { createMasterStyles } from './master-styles'
 import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
 
-import { DIALOG_HEIGHT_RATIOS, Loading, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  Tappable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 export interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
@@ -152,19 +158,13 @@ export function MasterAgentEditorSheet({
           >
             <Text style={styles.confirmButtonText}>取消</Text>
           </Tappable>
-          <Tappable
-            style={[styles.confirmButton, styles.editorSaveButton]}
+          <Button
             onPress={() => void submit()}
             disabled={loading || saving}
-            accessibilityRole="button"
             accessibilityLabel="保存"
           >
-            {saving ? (
-              <Loading size={20} color={tk.brand.ctaForeground} />
-            ) : (
-              <Text style={styles.confirmButtonDangerText}>保存</Text>
-            )}
-          </Tappable>
+            {saving ? <Loading size={20} color={tk.brand.ctaForeground} /> : '保存'}
+          </Button>
         </View>
       </View>
     </View>

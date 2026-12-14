@@ -26,7 +26,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {
@@ -158,27 +158,20 @@ export function GenericListScreen<T>({
     return (
       <View style={styles.actionRow}>
         {visible.map((a) => (
-          <Tappable
+          <Button
             key={a.key}
-            accessibilityRole="button"
             accessibilityLabel={a.label}
             onPress={() => a.onPress(item)}
-            style={[
-              styles.actionBtn,
-              a.variant === 'primary' ? styles.actionPrimary : null,
-              a.variant === 'danger' ? styles.actionDanger : null,
-            ]}
+            variant={
+              a.variant === 'danger'
+                ? 'destructive'
+                : a.variant === 'primary'
+                  ? 'default'
+                  : 'outline'
+            }
           >
-            <Text
-              style={[
-                styles.actionText,
-                a.variant === 'primary' ? styles.actionPrimaryText : null,
-                a.variant === 'danger' ? styles.actionDangerText : null,
-              ]}
-            >
-              {a.label}
-            </Text>
-          </Tappable>
+            {a.label}
+          </Button>
         ))}
       </View>
     )
@@ -453,7 +446,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
     },
     headText: {
       fontSize: rnType.bodySm.size,
@@ -495,18 +487,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing['sm-loose'],
     },
-    actionBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-    },
-    actionPrimary: { backgroundColor: tk.brand.cta, borderColor: 'transparent' },
-    actionDanger: { borderColor: tk.stroke.danger },
-    actionText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    actionPrimaryText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    actionDangerText: { color: tk.danger.deepText },
     // 分页
     pager: {
       flexDirection: 'row',

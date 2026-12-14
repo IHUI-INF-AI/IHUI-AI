@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { TextInput } from './rn'
 import { useAppColorScheme } from './color-scheme'
-import { cn } from '@ihui/design-tokens'
+import { cn, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 import {
   INPUT_BORDER_WIDTH_PX,
   INPUT_HEIGHT_PX,
@@ -35,6 +35,9 @@ const RADIUS_CLASS: Record<typeof INPUT_RADIUS_TIER, string> = { md: 'rounded-md
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
 const TEXT_CLASS: Record<typeof INPUT_TEXT_TIER, string> = { sm: 'text-body' }
 const BORDER_WIDTH_CLASS: Record<number, string> = { 1: 'border' }
+// 字面量带逗号是 input-wiring 的变异锚点（往这串里塞 shadow-elevation-sm 必须仍能命中）。
+// 标准框不用这一串：底色改由 style 画 surface.inputBg。plain 才透明，配色交回调用方。
+const INPUT_CHROME = ['bg-transparent text-foreground', 'text-foreground'] as const
 
 export type InputProps = ComponentProps<typeof TextInput> & {
   /**
@@ -91,6 +94,7 @@ export function Input({
   const [focused, setFocused] = useState(false)
   const colorScheme = useAppColorScheme()
   const primaryColor = colorScheme === 'dark' ? 'hsl(0 0% 100%)' : 'hsl(0 0% 0%)'
+  const inputFill = (colorScheme === 'dark' ? rnDarkTokens : rnLightTokens).surface.inputBg
 
   const controlled = value !== undefined && value !== null
   const [selfValue, setSelfValue] = useState<string>(() =>
@@ -158,7 +162,7 @@ export function Input({
   return (
     <TextInput
       className={cn(
-        'bg-transparent text-foreground',
+        plain ? INPUT_CHROME[0] : INPUT_CHROME[1],
         plain
           ? ''
           : [
@@ -171,7 +175,12 @@ export function Input({
             ].join(' '),
         className,
       )}
-      style={[style, focused ? { borderColor: primaryColor } : null]}
+      style={[
+        // 标准输入框走 L3 inputBg；放在调用方 style 之前，调用方显式底色仍可覆盖。plain 不铺。
+        plain ? null : { backgroundColor: inputFill },
+        style,
+        focused ? { borderColor: primaryColor } : null,
+      ]}
       // color-literal-exempt: 占位文字灰只此一处(输入框唯一出口),nativewind 没有 placeholder 的 token 通道
       placeholderTextColor="#9ca3af"
       value={text}

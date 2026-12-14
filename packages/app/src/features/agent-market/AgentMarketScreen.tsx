@@ -8,7 +8,14 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnRadius,
+  rnSpacing,
+  rnType,
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
   EmptyState,
@@ -16,9 +23,9 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
 
@@ -60,14 +67,14 @@ export function AgentMarketScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           {showBack ? (
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
           <Text style={styles.title}>{t('agentMarket.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.container}>
@@ -85,9 +92,9 @@ export function AgentMarketScreen({
             onSubmitEditing={onSearch}
             returnKeyType="search"
           />
-          <Tappable accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
+          <Button variant="default" onPress={onSearch}>
             <Text style={styles.btnText}>{t('common.search')}</Text>
-          </Tappable>
+          </Button>
         </View>
         <FlatList
           data={items}
@@ -125,7 +132,7 @@ export function AgentMarketScreen({
           )}
         />
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -160,10 +167,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    searchBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     card: {
       padding: rnSpacing['md-loose'],

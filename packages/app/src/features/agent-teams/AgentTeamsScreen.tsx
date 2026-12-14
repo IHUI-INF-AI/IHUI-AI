@@ -16,14 +16,21 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, buttonForeground, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Input, Loading, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -165,7 +172,7 @@ export function AgentTeamsScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, hideBackground && styles.bgTransparent]}
       hideHeader={hideHeader}
       title={selected ? selected.name : t('agentTeamBoard.title')}
@@ -190,19 +197,20 @@ export function AgentTeamsScreen({
           <View style={styles.sectionRow}>
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.members')}</Text>
             <View style={styles.sectionActions}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={() => setAddOpen((open) => !open)}
                 style={styles.ghostBtn}
               >
                 <Text style={styles.ghostBtnText}>
                   {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
                 </Text>
-              </Tappable>
-              <Tappable accessibilityRole="button" onPress={onRefresh} style={styles.ghostBtn}>
+              </Button>
+              <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
 
@@ -259,8 +267,9 @@ export function AgentTeamsScreen({
             <Text style={styles.sectionTitle}>{t('agentTeamBoard.inbox')}</Text>
             <View style={styles.sectionActions}>
               {unreadOwnCount > 0 ? (
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   disabled={readingAll}
                   onPress={onMarkAllRead}
                   style={[styles.ghostBtn, readingAll && styles.btnDisabled]}
@@ -270,12 +279,12 @@ export function AgentTeamsScreen({
                       ? t('agentTeamBoard.markingAll')
                       : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
-              <Tappable accessibilityRole="button" onPress={onRefreshInbox} style={styles.ghostBtn}>
+              <Button variant="outline" size="sm" onPress={onRefreshInbox} style={styles.ghostBtn}>
                 <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
 
@@ -342,8 +351,8 @@ export function AgentTeamsScreen({
                   style={[styles.dispatchInput, focusedInput === 'dispatch' && styles.inputFocused]}
                   maxLength={4000}
                 />
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="default"
                   disabled={dispatching || !dispatchText.trim()}
                   onPress={submitDispatch}
                   style={[
@@ -357,13 +366,13 @@ export function AgentTeamsScreen({
                       ? t('agentTeamBoard.dispatching')
                       : t('agentTeamBoard.dispatchAction')}
                   </Text>
-                </Tappable>
+                </Button>
               </>
             )}
           </View>
 
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="outline"
             disabled={dissolving}
             onPress={onDissolve}
             style={[styles.dangerBtn, dissolving && styles.btnDisabled]}
@@ -371,7 +380,7 @@ export function AgentTeamsScreen({
             <Text style={styles.dangerBtnText}>
               {dissolving ? t('agentTeamBoard.dissolving') : t('agentTeamBoard.dissolve')}
             </Text>
-          </Tappable>
+          </Button>
         </ScrollView>
       ) : (
         <ScrollView
@@ -391,8 +400,8 @@ export function AgentTeamsScreen({
               style={[styles.createInput, focusedInput === 'create' && styles.inputFocused]}
               maxLength={128}
             />
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="default"
               disabled={creating || !createName.trim()}
               onPress={submitCreate}
               style={[styles.primaryBtn, (creating || !createName.trim()) && styles.btnDisabled]}
@@ -400,7 +409,7 @@ export function AgentTeamsScreen({
               <Text style={styles.primaryBtnText}>
                 {creating ? t('agentTeamBoard.creating') : t('agentTeamBoard.create')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
 
           {loading && teams.length === 0 ? (
@@ -441,13 +450,13 @@ export function AgentTeamsScreen({
             ))
           )}
 
-          <Tappable accessibilityRole="button" onPress={onRefresh} style={styles.ghostBtn}>
+          <Button variant="outline" size="sm" onPress={onRefresh} style={styles.ghostBtn}>
             <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
-          </Tappable>
+          </Button>
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -514,14 +523,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     ghostBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
-      paddingVertical: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
     },
     ghostBtnText: { fontSize: rnType.label.size, color: tk.text.medium },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
@@ -583,9 +585,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     inputFocused: { borderColor: tk.brand.cta },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.lg,
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
@@ -629,11 +629,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlignVertical: 'top',
     },
     dangerBtn: {
-      alignItems: 'center',
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
       marginTop: rnSpacing.sm,
     },
     dangerBtnText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },

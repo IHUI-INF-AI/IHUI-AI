@@ -7,14 +7,21 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
@@ -165,40 +172,40 @@ export function TeamWorkspaceScreen({
     }
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('teamsPage.backToList')} colorScheme={colorScheme} />
       <Text style={styles.title}>{team ? team.name : t('teamsPage.title')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && !team) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={styles.center}>
           <Loading size={20} color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && !team) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable accessibilityRole="button" style={styles.retryBtn} onPress={onRefresh}>
+          <Button variant="default" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (!team) return null
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -259,9 +266,10 @@ export function TeamWorkspaceScreen({
                   </View>
                   {m.role !== 'owner' ? (
                     <View style={styles.rowActions}>
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        className="h-auto px-0"
                         style={styles.textBtn}
-                        accessibilityRole="button"
                         onPress={() =>
                           onRoleChange(m.userId, m.role === 'admin' ? 'member' : 'admin')
                         }
@@ -271,17 +279,18 @@ export function TeamWorkspaceScreen({
                             ? t('teamsPage.makeMember')
                             : t('teamsPage.makeAdmin')}
                         </Text>
-                      </Tappable>
-                      <Tappable
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="h-auto px-0"
                         style={styles.textBtn}
-                        accessibilityRole="button"
                         accessibilityLabel={t('teamsPage.removeMember')}
                         onPress={() => onRemoveMember(m.userId)}
                       >
                         <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                           {t('teamsPage.removeMember')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   ) : null}
                 </View>
@@ -305,14 +314,14 @@ export function TeamWorkspaceScreen({
                   autoCapitalize="none"
                   style={styles.input}
                 />
-                <Tappable
-                  style={[styles.inviteBtn, inviting ? styles.btnDisabled : null]}
-                  accessibilityRole="button"
+                <Button
+                  variant="default"
+                  style={[inviting ? styles.btnDisabled : null]}
                   disabled={inviting}
                   onPress={onSendInvite}
                 >
                   <Text style={styles.inviteBtnText}>{t('teamsPage.sendInvite')}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
             {invitationsLoading ? (
@@ -354,15 +363,16 @@ export function TeamWorkspaceScreen({
                     </Text>
                   </View>
                   {inv.status === 'pending' ? (
-                    <Tappable
+                    <Button
+                      variant="ghost"
+                      className="h-auto px-0"
                       style={styles.textBtn}
-                      accessibilityRole="button"
                       onPress={() => onCancelInvitation(inv.id)}
                     >
                       <Text style={[styles.textBtnText, { color: tk.danger.deepText }]}>
                         {t('teamsPage.cancelInvite')}
                       </Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
               ))
@@ -396,14 +406,14 @@ export function TeamWorkspaceScreen({
                 multiline
                 style={styles.inputMultiline}
               />
-              <Tappable
-                style={[styles.submitBtn, saving ? styles.btnDisabled : null]}
-                accessibilityRole="button"
+              <Button
+                variant="default"
+                style={[saving ? styles.btnDisabled : null]}
                 disabled={saving}
                 onPress={onSaveSettings}
               >
                 <Text style={styles.submitBtnText}>{t('teamsPage.save')}</Text>
-              </Tappable>
+              </Button>
             </View>
             <View style={styles.dangerCard}>
               <Text style={styles.dangerTitle}>{t('teamsPage.dangerZone')}</Text>
@@ -420,7 +430,7 @@ export function TeamWorkspaceScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -506,10 +516,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     inviteRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
-    inviteBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-      paddingHorizontal: rnSpacing['md-loose'],
-    },
     inviteBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -543,9 +549,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
       textAlignVertical: 'top',
-    },
-    submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     submitBtnText: {
       fontSize: rnType.body.size,
@@ -584,7 +587,6 @@ function createStyles(tk: AppThemeTokens) {
     // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
     retryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     retryBtnText: { color: buttonForeground(tk, 'primary'), fontSize: rnType.body.size },

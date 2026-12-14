@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { isPermanentVipDuration } from '@ihui/shared'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -10,7 +10,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 与 VipScreen 同口径的 VIP 金色(模块级常量取静态 token,明暗同值) */
 const VIP_GOLD = baseTokens.vip.gold
 const VIP_GOLD_TEXT = baseTokens.gray['800']
@@ -96,7 +96,8 @@ export function VipLevelsSection({
                   </Text>
                 ) : null}
                 {canPurchase ? (
-                  <Tappable
+                  <Button
+                    size="md"
                     accessibilityRole="button"
                     style={[styles.purchaseBtn, isPurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onPurchase?.(level)}
@@ -105,10 +106,12 @@ export function VipLevelsSection({
                     <Text style={styles.purchaseBtnText}>
                       {isPurchasing ? t('common.loading') : t('vip.purchase')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
                 {canBalancePurchase ? (
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="md"
                     accessibilityRole="button"
                     style={[styles.balanceBtn, isBalancePurchasing && styles.purchaseBtnDisabled]}
                     onPress={() => onBalancePurchase?.(level)}
@@ -117,7 +120,7 @@ export function VipLevelsSection({
                     <Text style={styles.balanceBtnText}>
                       {isBalancePurchasing ? t('common.loading') : t('vip.balancePay')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             </View>
@@ -185,11 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     purchaseBtn: {
       marginTop: rnSpacing.md,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
       backgroundColor: VIP_GOLD,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     purchaseBtnDisabled: { opacity: 0.6 },
     purchaseBtnText: {
@@ -199,13 +198,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     balanceBtn: {
       marginTop: rnSpacing.sm,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: VIP_GOLD,
       backgroundColor: 'transparent',
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     balanceBtnText: {
       fontSize: rnType.title.size,

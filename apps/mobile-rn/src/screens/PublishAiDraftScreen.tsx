@@ -17,7 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -135,11 +135,11 @@ export function PublishAiDraftScreen() {
   const blocking = result?.contentCheck?.checks?.filter((item) => item.level === 'block') ?? []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -149,7 +149,7 @@ export function PublishAiDraftScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             Brief → 标题/正文/话题 → 落发布草稿
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -298,7 +298,7 @@ export function PublishAiDraftScreen() {
           ) : null}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -26,13 +26,20 @@ import {
   Users,
   UsersRound,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -223,15 +230,15 @@ export function GroupsScreen({
           style={styles.input}
         />
         {createError ? <Text style={styles.errorText}>{createError}</Text> : null}
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={[styles.button, (creating || !name.trim()) && styles.buttonDisabled]}
           onPress={() => void handleCreate()}
           disabled={creating || !name.trim()}
         >
           <Plus size={16} color={tk.brand.ctaForeground} />
           <Text style={styles.buttonText}>{t('eduAi.groups.createGroup')}</Text>
-        </Tappable>
+        </Button>
       </View>
 
       {editing ? (
@@ -254,16 +261,17 @@ export function GroupsScreen({
           />
           {editError ? <Text style={styles.errorText}>{editError}</Text> : null}
           <View style={styles.actionsRow}>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="outline"
+              size="md"
               style={[styles.secondaryButton, saving && styles.buttonDisabled]}
               onPress={() => setEditing(null)}
               disabled={saving}
             >
               <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
+            </Button>
+            <Button
+              variant="default"
               style={[
                 styles.button,
                 styles.actionGrow,
@@ -273,7 +281,7 @@ export function GroupsScreen({
               disabled={saving || !editName.trim()}
             >
               <Text style={styles.buttonText}>{t('eduAi.groups.save')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : null}
@@ -384,8 +392,9 @@ export function GroupsScreen({
                           placeholder={t('eduAi.groups.userId')}
                           style={styles.memberInput}
                         />
-                        <Tappable
-                          accessibilityRole="button"
+                        <Button
+                          variant="outline"
+                          size="md"
                           style={[
                             styles.smallButton,
                             (adding || !memberId.trim()) && styles.buttonDisabled,
@@ -395,7 +404,7 @@ export function GroupsScreen({
                         >
                           <UserPlus size={14} color={tk.text.primary} />
                           <Text style={styles.smallButtonText}>{t('eduAi.groups.addMember')}</Text>
-                        </Tappable>
+                        </Button>
                       </View>
                     </View>
                   ) : null}
@@ -405,8 +414,9 @@ export function GroupsScreen({
                   ) : null}
 
                   <View style={styles.actionsRow}>
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="outline"
+                      size="md"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
                     >
@@ -416,7 +426,7 @@ export function GroupsScreen({
                       ) : (
                         <ChevronDown size={14} color={tk.text.primary} />
                       )}
-                    </Tappable>
+                    </Button>
                     <Tappable
                       style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => startEdit(group)}
@@ -475,7 +485,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     button: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
     },
     buttonDisabled: { opacity: 0.5 },
@@ -489,7 +498,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    secondaryButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
+    secondaryButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
     /** 纯图标按钮:沿用所在按钮族的描边/底色,宽度收成方形(2026-11-23 用户定档) */
     iconSquare: { width: 40, paddingHorizontal: rnSpacing.none, justifyContent: 'center' },
     actionGrow: { flexGrow: 1 },
@@ -580,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    smallButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
+    smallButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',

@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -92,11 +92,11 @@ export function MyAppsScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的应用" />
           <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
           <Tappable onPress={() => navigation.navigate('AppSquare' as never)}>
@@ -105,7 +105,7 @@ export function MyAppsScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             AI 生成的声明式应用，保存即生效；共 {total} 个
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading && items.length === 0 ? (
@@ -209,7 +209,7 @@ export function MyAppsScreen() {
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

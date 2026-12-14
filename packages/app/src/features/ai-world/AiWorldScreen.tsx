@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
@@ -213,10 +213,10 @@ export function AiWorldScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header
+        <PageShell.Header
           footer={
             /* 页签条与标题行同壳(2026-12-14):整个头是一块悬浮玻璃,正文从它背后穿过 */
             <ScrollView
@@ -253,7 +253,7 @@ export function AiWorldScreen({
               <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
             </Tappable>
           </View>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {renderHeaderExtra ? <View>{renderHeaderExtra()}</View> : null}
@@ -406,7 +406,7 @@ export function AiWorldScreen({
           />
         </View>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

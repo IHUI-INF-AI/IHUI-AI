@@ -25,7 +25,7 @@ import {
   type LearnCourse,
 } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { CourseTabScreen, GlassPage, type CourseTabScreenProps } from '@ihui/rn-app'
+import { CourseTabScreen, PageShell, type CourseTabScreenProps } from '@ihui/rn-app'
 import type { ProgressOverview } from '@ihui/types'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -180,8 +180,8 @@ export function CourseScreenView({
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
         {/* 2026-12-10:RootStack 全局 headerShown:false,本屏原无任何页头 =>
-            从首页「学习进度」空态点进来后无标题、无返回。包 GlassPage 补标准页头。 */}
-        <GlassPage
+            从首页「学习进度」空态点进来后无标题、无返回。包 PageShell 补标准页头。 */}
+        <PageShell
           style={{ flex: 1 }}
           title={t('nav.courses')}
           onBack={() => navigation.goBack()}
@@ -211,7 +211,7 @@ export function CourseScreenView({
           contentBottomPadding={tabBarScrollReserve(insets.bottom)}
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         />
-        </GlassPage>
+        </PageShell>
       </View>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
       {showTabBar ? <TabBar onChange={handleTabChange} docked /> : null}

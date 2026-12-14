@@ -16,7 +16,7 @@ import {
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
 
@@ -62,7 +62,7 @@ export function CompareScreen({ t, colorScheme, onBack, competitor }: CompareScr
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('comparePage.title')}
       onBack={handleBack}
@@ -82,7 +82,7 @@ export function CompareScreen({ t, colorScheme, onBack, competitor }: CompareScr
           <CompareDirectory styles={styles} tk={tk} t={t} onPick={setActiveId} />
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

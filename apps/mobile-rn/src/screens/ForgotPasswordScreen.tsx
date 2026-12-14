@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
+import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -80,7 +80,7 @@ export function ForgotPasswordScreen() {
   }, [code, navigation, newPassword, phone, submitting, t, validPhone])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('auth.forgotPassword')}
       onBack={() => navigation.goBack()}
@@ -164,7 +164,7 @@ export function ForgotPasswordScreen() {
           </Text>
         </Tappable>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

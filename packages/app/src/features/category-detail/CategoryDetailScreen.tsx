@@ -17,7 +17,7 @@ import {
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 export type { CategoryDetailScreenProps }
@@ -69,7 +69,7 @@ export function CategoryDetailScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={title ?? '分类详情'}
       onBack={onBack}
@@ -117,7 +117,7 @@ export function CategoryDetailScreen({
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

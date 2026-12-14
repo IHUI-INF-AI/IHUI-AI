@@ -10,7 +10,7 @@ import type { RefundDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 退款详情共享屏 — 平台无关渲染层。
@@ -57,7 +57,7 @@ export function RefundDetailScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('refundDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -87,7 +87,7 @@ export function RefundDetailScreen({
           </View>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

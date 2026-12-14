@@ -8,8 +8,8 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IcpRecordScreenProps } from '../../types'
-import { buttonAppearance, Tappable, openExternal } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { Button, Tappable, openExternal } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 export type { IcpRecordScreenProps }
 
@@ -47,7 +47,7 @@ export function IcpRecordScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('icpRecord.title')}
       onBack={onBack}
@@ -107,14 +107,14 @@ export function IcpRecordScreen({
         </View>
 
         {onQuery ? (
-          <Tappable onPress={onQuery} style={styles.queryButton}>
+          <Button variant="default" onPress={onQuery}>
             <Text style={styles.queryText}>{t('icpRecord.query')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
 
         <Text style={styles.footer}>{t('icpRecord.footer')}</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -155,9 +155,6 @@ function createStyles(tk: AppThemeTokens) {
     rowLinkWrap: { flex: 1, alignItems: 'flex-end' },
     link: { color: tk.brand.cta, textDecorationLine: 'underline' },
     rowLink: { color: tk.brandAccent.deep, textDecorationLine: 'underline' },
-    queryButton: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     queryText: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,

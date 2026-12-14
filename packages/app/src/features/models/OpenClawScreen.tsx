@@ -12,7 +12,7 @@ import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export interface OpenClawScreenProps {
   t: TFunction
@@ -42,7 +42,7 @@ export function OpenClawScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('models.openclaw.title')}
       onBack={onBack}
@@ -105,7 +105,7 @@ export function OpenClawScreen({
           </View>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

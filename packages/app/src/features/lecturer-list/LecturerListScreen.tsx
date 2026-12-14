@@ -20,7 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Loading, Refreshable } from '@ihui/ui-native'
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
@@ -130,7 +130,7 @@ export function LecturerListScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('teacher.list.title')}
       onBack={onBack}
@@ -176,7 +176,7 @@ export function LecturerListScreen({
           ) : null
         }
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

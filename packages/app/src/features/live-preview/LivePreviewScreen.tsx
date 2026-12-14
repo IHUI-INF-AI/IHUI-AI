@@ -7,11 +7,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LivePreviewItem, LivePreviewScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 直播预告共享屏 — props 注入式跨端组件(纯 UI,API 调用由 wrapper 注入) */
 export type { LivePreviewItem, LivePreviewScreenProps }
 
@@ -61,7 +61,7 @@ export function LivePreviewScreen({
   const btnDisabled = item.subscribed || subscribing
 
   return (
-    <GlassPage
+    <PageShell
       title={t('livePreview.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -77,8 +77,7 @@ export function LivePreviewScreen({
             {t('livePreview.startAt')}: {item.startAt}
           </Text>
           <Text style={styles.intro}>{item.intro}</Text>
-          <Tappable
-            accessibilityRole="button"
+          <Button
             style={[styles.btn, btnDisabled && styles.btnDisabled]}
             onPress={onSubscribe}
             disabled={btnDisabled}
@@ -90,10 +89,10 @@ export function LivePreviewScreen({
                   ? t('livePreview.subscribing')
                   : t('livePreview.subscribe')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -118,13 +117,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
       lineHeight: rnType.strong.lineHeight,
     },
-    btn: {
-      marginTop: rnSpacing.xl,
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-    },
+    btn: { marginTop: rnSpacing.xl },
     btnDisabled: { opacity: 0.6 },
     btnText: {
       color: tk.brand.ctaForeground,

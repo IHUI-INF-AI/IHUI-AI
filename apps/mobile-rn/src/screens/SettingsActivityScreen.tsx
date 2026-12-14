@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -63,7 +63,7 @@ export function SettingsActivityScreen() {
   }, [load])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('settingsActivity.title')}
       onBack={() => navigation.goBack()}
@@ -114,7 +114,7 @@ export function SettingsActivityScreen() {
           ))
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

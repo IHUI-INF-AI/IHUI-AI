@@ -343,7 +343,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
    */
 
   /**
-   * 把解析结果递进共享层(2026-12-11):GlassPage / GlassHeader 这类共享组件此前各自
+   * 把解析结果递进共享层(2026-12-11):PageShell / PageHeader 这类共享组件此前各自
    * `useColorScheme()` 直问系统,绕过用户的主题选择 —— 用户设「亮色」而系统是暗色时,
    * 页头与页身会画成两层不同色。注在根节点,400+ 屏零改动自动取到正确档位。
    */

@@ -3,16 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Check, Clock, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Loading } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 /** 支付结果三态(对齐 miniapp PayStatus) */
 export type PayResultStatus = 'pending' | 'paid' | 'failed'
 
@@ -74,14 +74,14 @@ export function PayResultScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('payResult.title')}</Text>
           <View style={styles.sidePlaceholder} />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
@@ -104,48 +104,37 @@ export function PayResultScreen({
       <View style={styles.actions}>
         {status !== 'pending' ? (
           <>
-            {/* 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-                cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,按钮高度/底色/圆角静默消失。
-                actions 是 column(默认 alignItems stretch)⇒ 外层通栏占位、内层同宽撑满并自带 height 44,
-                两颗按钮的宽高与间距逐像素不变。 */}
-            <Pressable
+            <Button
+              variant="default"
+              size="lg"
               onPress={onBackHome}
-              accessibilityRole="button"
               accessibilityLabel={t('payResult.backHome')}
             >
-              {({ pressed }) => (
-                <View style={[styles.primaryBtn, pressed ? styles.btnPressed : null]}>
-                  <Text style={styles.primaryText}>{t('payResult.backHome')}</Text>
-                </View>
-              )}
-            </Pressable>
-            <Pressable
+              <Text style={styles.primaryText}>{t('payResult.backHome')}</Text>
+            </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              className="px-0"
               onPress={onViewOrders}
-              accessibilityRole="button"
               accessibilityLabel={t('payResult.viewOrders')}
+              style={styles.secondaryBtn}
             >
-              {({ pressed }) => (
-                <View style={[styles.secondaryBtn, pressed ? styles.btnPressed : null]}>
-                  <Text style={styles.secondaryText}>{t('payResult.viewOrders')}</Text>
-                </View>
-              )}
-            </Pressable>
+              <Text style={styles.secondaryText}>{t('payResult.viewOrders')}</Text>
+            </Button>
           </>
         ) : (
-          <Pressable
+          <Button
+            variant="default"
+            size="lg"
             onPress={onRefresh}
-            accessibilityRole="button"
             accessibilityLabel={t('payResult.refresh')}
           >
-            {({ pressed }) => (
-              <View style={[styles.primaryBtn, pressed ? styles.btnPressed : null]}>
-                <Text style={styles.primaryText}>{t('payResult.refresh')}</Text>
-              </View>
-            )}
-          </Pressable>
+            <Text style={styles.primaryText}>{t('payResult.refresh')}</Text>
+          </Button>
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -200,14 +189,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['3xl'], // rpx(60)
       gap: rnSpacing.lg, // rpx(32)
     },
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     secondaryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
-    },
-    btnPressed: {
-      opacity: 0.6,
+      backgroundColor: tk.surface.card,
+      borderWidth: 1,
+      borderColor: tk.border.light,
     },
     primaryText: {
       fontSize: rnType.strong.size,

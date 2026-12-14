@@ -5,16 +5,15 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { TextField } from '../../components/TextField'
-import { ChevronLeft } from 'lucide-react-native'
+import { Button } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleChatMessage, CircleChatScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
 /** 圈子聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
 export type { CircleChatMessage, CircleChatScreenProps }
 
@@ -51,28 +50,26 @@ export function CircleChatScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error}</Text>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.backBtn}
+        <BackChevron
           onPress={onBack}
-          accessibilityLabel={t('common.back')}
-        >
-          <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </Tappable>
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          style={styles.backBtn}
+        />
       </View>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList
@@ -114,16 +111,17 @@ export function CircleChatScreen({
           placeholder={t('circleChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
+        <Button
+          variant="default"
+          size="sm"
           onPress={onSend}
           disabled={!input.trim() || sending}
+          accessibilityLabel={t('circleChat.send')}
         >
-          <Text style={styles.sendBtnText}>{t('circleChat.send')}</Text>
-        </Tappable>
+          {t('circleChat.send')}
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -175,19 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
-    },
-    sendBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    sendBtnDisabled: { opacity: 0.5 },
-    sendBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      backgroundColor: tk.surface.inputBg,
     },
     center: {
       flex: 1,
@@ -202,12 +188,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginBottom: rnSpacing.sm,
     },
-    backBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
+    backBtn: { marginTop: rnSpacing.md },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -9,8 +9,15 @@ import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, buttonForeground, AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import {
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  AppImage,
+  Dialog,
+  Loading,
+} from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /**
@@ -114,7 +121,7 @@ export function EduShopScreen({
   const tabGate = renderTabGate?.(tab) ?? null
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('eduShop.title')}
       onBack={onBack}
@@ -184,30 +191,30 @@ export function EduShopScreen({
                             ) : null}
                           </>
                         )}
-                        <Tappable
+                        <Button
+                          variant="default"
+                          size="sm"
                           onPress={() => onBuy(c)}
                           disabled={actionPending}
                           style={[styles.buyBtn, actionPending && styles.btnDisabled]}
-                          pressedStyle={styles.btnPressed}
-                          accessibilityRole="button"
                         >
                           <ShoppingCart size={14} color={tk.brand.ctaForeground} />
                           <Text style={styles.buyBtnText}>{t('eduShop.buy')}</Text>
-                        </Tappable>
+                        </Button>
                       </View>
                     </View>
                   </View>
                 ))}
                 {coursesLoading ? <Loading size={20} color={tk.brand.cta} /> : null}
                 {hasMoreCourses && !coursesLoading ? (
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    className="h-auto px-0"
                     onPress={onLoadMoreCourses}
                     style={styles.moreBtn}
-                    pressedStyle={styles.btnPressed}
-                    accessibilityRole="button"
                   >
                     <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
               {renderPager?.('courses')}
@@ -242,28 +249,28 @@ export function EduShopScreen({
                     <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
                     {renderOrderExtra?.(o)}
                     {o.status === 'pending' ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        className="h-auto px-0"
                         onPress={() => setCancelTarget(o)}
                         style={styles.minorBtn}
-                        pressedStyle={styles.btnPressed}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.minorBtnText}>{t('eduShop.cancelOrder')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </View>
                 </View>
               ))}
               {ordersLoading ? <Loading size={20} color={tk.brand.cta} /> : null}
               {hasMoreOrders && !ordersLoading ? (
-                <Tappable
+                <Button
+                  variant="ghost"
+                  className="h-auto px-0"
                   onPress={onLoadMoreOrders}
                   style={styles.moreBtn}
-                  pressedStyle={styles.btnPressed}
-                  accessibilityRole="button"
                 >
                   <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
             {renderPager?.('orders')}
@@ -281,28 +288,26 @@ export function EduShopScreen({
           {t('eduShop.cancelConfirmDesc')} {cancelTarget?.targetTitle ?? ''}
         </Text>
         <View style={styles.modalActions}>
-          <Tappable
+          <Button
+            variant="ghost"
+            className="h-auto px-0"
             onPress={() => setCancelTarget(null)}
             style={styles.minorBtn}
-            pressedStyle={styles.btnPressed}
-            accessibilityRole="button"
           >
             <Text style={styles.minorBtnText}>{t('common.cancel')}</Text>
-          </Tappable>
-          <Tappable
+          </Button>
+          <Button
+            variant="destructive"
             onPress={() => {
               if (cancelTarget) onCancelOrder(cancelTarget.id)
               setCancelTarget(null)
             }}
-            style={styles.dangerBtn}
-            pressedStyle={styles.btnPressed}
-            accessibilityRole="button"
           >
             <Text style={styles.dangerBtnText}>{t('eduShop.cancelOrder')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </Dialog>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -356,7 +361,6 @@ function createStyles(tk: AppThemeTokens) {
     freeBadge: { ...rnType.body, color: tk.success.deepText, fontWeight: FONT_WEIGHTS.semibold },
     statusBadge: { fontSize: rnType.label.size, color: tk.text.secondary },
     buyBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
     },
     buyBtnText: {
@@ -367,16 +371,12 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary')},
+    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary') },
     minorBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
-    minorBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary')},
-    dangerBtn: {
-      ...buttonAppearance(tk, 'danger', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
-    },
+    minorBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary') },
     dangerBtnText: {
       fontSize: rnType.body.size,
       color: buttonForeground(tk, 'danger'),

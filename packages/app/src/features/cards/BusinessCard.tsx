@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { AppImage } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 export interface BusinessCardProps {
   /** 头像 URL */
@@ -120,17 +120,9 @@ export function BusinessCard({
       {actions ? (
         <View style={styles.actionsRow}>{actions}</View>
       ) : onContactPress ? (
-        // 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-        // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,整份内联样式静默消失。
-        // alignSelf 是外层在卡面(column)里占槽位的布局档,留在外层 ⇒ 按钮仍左对齐、
-        // 命中区仍只有按钮本身(移到内层会让整行可点)。
-        <Pressable accessibilityRole="button" onPress={onContactPress} style={styles.contactBtnBox}>
-          {({ pressed }) => (
-            <View style={[styles.contactBtn, pressed ? styles.pressed : null]}>
-              <Text style={styles.contactBtnText}>联系</Text>
-            </View>
-          )}
-        </Pressable>
+        <Button onPress={onContactPress} style={styles.contactBtnBox} accessibilityLabel="联系">
+          联系
+        </Button>
       ) : null}
     </Fragment>
   )
@@ -202,17 +194,6 @@ function createStyles(tk: AppThemeTokens) {
     actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     contactBtnBox: {
       alignSelf: 'flex-start',
-    },
-    contactBtn: {
-      backgroundColor: tk.brand.cta,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-    },
-    contactBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
     },
   })
 }

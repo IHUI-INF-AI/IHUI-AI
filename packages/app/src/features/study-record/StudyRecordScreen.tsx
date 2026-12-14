@@ -16,7 +16,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 学习记录/Props 类型 re-export(单一来源 @ihui/types) */
@@ -114,16 +114,16 @@ export function StudyRecordScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.titleBox}>
             <Text style={styles.title}>{t('studyRecord.title')}</Text>
             <Text style={styles.subtitle}>{t('studyRecord.subtitle', { name: userNickname })}</Text>
           </View>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -177,7 +177,7 @@ export function StudyRecordScreen({
           }}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

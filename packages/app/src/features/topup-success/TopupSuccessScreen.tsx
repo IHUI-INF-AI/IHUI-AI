@@ -10,7 +10,7 @@ import type { TopupSuccessScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, Button, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -53,14 +53,14 @@ export function TopupSuccessScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         showBack ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{title ?? '充值结果'}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -112,7 +112,7 @@ export function TopupSuccessScreen({
           </Tappable>
         ) : null}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

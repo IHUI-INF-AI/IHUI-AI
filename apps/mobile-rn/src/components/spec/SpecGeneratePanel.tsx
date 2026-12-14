@@ -420,7 +420,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
   return (
     <>
-      <View className="mt-5 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <View className="mt-5 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
           {t('spec.nativeTitle')}
         </Text>
@@ -443,7 +443,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           onFocus={() => setFocusedField('workspace')}
           onBlur={() => setFocusedField(null)}
           style={focusedField === 'workspace' ? { borderColor: tokens.text.primary } : undefined}
-          className="mt-1 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+          className="mt-1 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
@@ -495,7 +495,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             onFocus={() => setFocusedField('scopePath')}
             onBlur={() => setFocusedField(null)}
             style={focusedField === 'scopePath' ? { borderColor: tokens.text.primary } : undefined}
-            className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+            className="rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
           />
         ) : null}
 
@@ -604,7 +604,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           </View>
 
           {tool === 'history' ? (
-            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <View className="mt-1 rounded-lg p-3">
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('spec.historyTitle')}
@@ -636,7 +636,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                   key={entry.timestamp}
                   onPress={() => void onLoadVersion(entry.timestamp)}
                   disabled={versionBusy !== ''}
-                  className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+                  className="mt-2 rounded-md border border-neutral-200 bg-card p-2 dark:border-neutral-800"
                 >
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
@@ -665,7 +665,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           ) : null}
 
           {tool === 'diff' ? (
-            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <View className="mt-1 rounded-lg p-3">
               <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('spec.diffTitle')}
               </Text>
@@ -708,7 +708,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           ) : null}
 
           {tool === 'tasks' ? (
-            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <View className="mt-1 rounded-lg p-3">
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('spec.tasksTitle')}
@@ -751,7 +751,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               {tasks?.tasks.map((task, index) => (
                 <View
                   key={`${task.title}-${index}`}
-                  className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+                  className="mt-2 rounded-md border border-neutral-200 bg-card p-2 dark:border-neutral-800"
                 >
                   <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                     {task.priority} · {task.estimated_complexity}
@@ -775,7 +775,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           ) : null}
 
           {tool === 'enhance' ? (
-            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <View className="mt-1 rounded-lg p-3">
               <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('spec.enhanceTitle')}
               </Text>
@@ -807,7 +807,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           ) : null}
 
           {tool === 'requirement' ? (
-            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <View className="mt-1 rounded-lg p-3">
               <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('spec.requirementTitle')}
               </Text>
@@ -853,10 +853,12 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 placeholderTextColor={tokens.text.secondary}
                 onFocus={() => setFocusedField('requirement')}
                 onBlur={() => setFocusedField(null)}
-                style={
-                  focusedField === 'requirement' ? { borderColor: tokens.text.primary } : undefined
-                }
-                className="mt-1 min-h-28 rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                style={{
+                  backgroundColor: tokens.surface.inputBg,
+                  borderColor:
+                    focusedField === 'requirement' ? tokens.stroke.focus : tokens.stroke.field,
+                }}
+                className="mt-1 min-h-28 rounded-md border border-neutral-200 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
               />
               <Tappable
                 onPress={() => void runRequirement()}

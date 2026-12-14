@@ -9,7 +9,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 我的智能体列表共享屏(2026-10-29 立)。
@@ -57,7 +57,7 @@ export function MyAgentsScreen({
     return <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('myAgentsPage.title')}
       onBack={onBack}
@@ -89,7 +89,7 @@ export function MyAgentsScreen({
           </Tappable>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

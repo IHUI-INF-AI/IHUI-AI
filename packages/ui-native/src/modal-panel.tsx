@@ -25,7 +25,7 @@ import { rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from './color-scheme'
 
 /** 原生端玻璃取样渲染器;由 RN 宿主注入(如 `NativeGlassSurface`)。 */
-export type GlassModalBackdropRenderer = (props: {
+export type ModalBackdropRenderer = (props: {
   /** 需要贴合的圆角(dp) */
   cornerRadius: number
   colorScheme: 'light' | 'dark'
@@ -37,15 +37,15 @@ export type GlassModalSheenRenderer = (props: {
   colorScheme: 'light' | 'dark'
 }) => ReactNode
 
-const GlassModalBackdropContext = createContext<GlassModalBackdropRenderer | null>(null)
+const GlassModalBackdropContext = createContext<ModalBackdropRenderer | null>(null)
 const GlassModalSheenContext = createContext<GlassModalSheenRenderer | null>(null)
 
-export function GlassModalProvider({
+export function ModalHost({
   renderBackdrop,
   renderSheen,
   children,
 }: {
-  renderBackdrop: GlassModalBackdropRenderer
+  renderBackdrop: ModalBackdropRenderer
   renderSheen?: GlassModalSheenRenderer
   children: ReactNode
 }) {
@@ -66,7 +66,7 @@ export function GlassModalProvider({
  * `rgba(0,0,0,0.68)` 的内联黑,弹窗背后被压成纯灰,取样层再准也读不出通透
  * (李总原话「也不透,也没折射」)。这里收到 亮 0.12 / 暗 0.3,只做层级提醒。
  */
-export function glassModalScrim(dark: boolean): string {
+export function modalScrim(dark: boolean): string {
   // 2026-12-14 纯色化:弹层不再透,遮罩回到通用档(亮 0.4 / 暗 0.6),
   // 把背后内容压到不影响阅读。
   return dark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.4)'
@@ -74,7 +74,7 @@ export function glassModalScrim(dark: boolean): string {
 
 /** 铺满父容器的绝对层(RN 无 StyleSheet.absoluteFill 依赖时手写同等值)。 */
 
-export interface GlassModalSurfaceProps extends Omit<
+export interface ModalPanelProps extends Omit<
   ComponentProps<typeof View>,
   'children' | 'style'
 > {
@@ -92,13 +92,13 @@ export interface GlassModalSurfaceProps extends Omit<
  * 现在:不透明 `surface.card` + 一条 `stroke.default` 描边,**没有** backdrop / sheen /
  * 底缘薄影,也没有 web backdropFilter。文件名保留,避免 Dialog / Sheet / 47 处调用连锁改动。
  */
-export function GlassModalSurface({
+export function ModalPanel({
   children,
   className,
   style,
   cornerRadius = rnRadiusFor.card,
   ...rest
-}: GlassModalSurfaceProps) {
+}: ModalPanelProps) {
   const scheme = useAppColorScheme()
   const dark = scheme === 'dark'
   const tk = dark ? rnDarkTokens : rnLightTokens

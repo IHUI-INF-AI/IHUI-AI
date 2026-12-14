@@ -16,11 +16,11 @@ import { Heart, MessageCircle, PenLine } from 'lucide-react-native'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate, formatRelativeTime } from '@ihui/shared/utils/date-utils'
 import { getTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createTopicDetailStyles } from './topic-detail-styles'
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 
 export interface TopicDetailPostView {
   id: string | number
@@ -152,7 +152,7 @@ export function TopicDetailScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('topic.detail.pageTitle')}
       onBack={onBack}
@@ -168,18 +168,17 @@ export function TopicDetailScreen({
               {t('topic.detail.followers', { n: topic.followerCount ?? 0 })}
             </Text>
           </View>
-          <Tappable
-            style={[styles.followBtn, topic.isFollowed ? styles.followBtnActive : null]}
+          <Button
+            variant={topic.isFollowed ? 'outline' : 'default'}
+            size="sm"
             disabled={followBusy}
             onPress={onFollow}
-            accessibilityRole="button"
+            accessibilityLabel={
+              topic.isFollowed ? t('topic.detail.following') : t('topic.detail.follow')
+            }
           >
-            <Text
-              style={[styles.followBtnText, topic.isFollowed ? styles.followBtnTextActive : null]}
-            >
-              {topic.isFollowed ? t('topic.detail.following') : t('topic.detail.follow')}
-            </Text>
-          </Tappable>
+            {topic.isFollowed ? t('topic.detail.following') : t('topic.detail.follow')}
+          </Button>
         </View>
       ) : null}
       {topic.name ? (
@@ -221,7 +220,7 @@ export function TopicDetailScreen({
           ) : null
         }
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

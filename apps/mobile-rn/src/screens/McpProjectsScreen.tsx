@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -139,7 +139,7 @@ export function McpProjectsScreen() {
   )
 
   return (
-    <GlassPage
+    <PageShell
       title="MCP 项目"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -333,7 +333,7 @@ export function McpProjectsScreen() {
           <Text style={{ color: tk.text.primary }}>刷新</Text>
         </Tappable>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

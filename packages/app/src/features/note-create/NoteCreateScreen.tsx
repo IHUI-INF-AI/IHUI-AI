@@ -7,13 +7,20 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { NoteCreateScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理,isPublic 用模拟 Switch) */
 export type { NoteCreateScreenProps }
 
@@ -46,12 +53,12 @@ export function NoteCreateScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('noteCreate.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -85,11 +92,7 @@ export function NoteCreateScreen({
           placeholder={t('noteCreate.tagsPlaceholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={styles.visibilityRow}
-          onPress={onTogglePublic}
-        >
+        <Tappable accessibilityRole="button" style={styles.visibilityRow} onPress={onTogglePublic}>
           <Text style={styles.visibilityLabel}>{t('noteCreate.isPublic')}</Text>
           <View
             style={[styles.switchTrack, isPublic ? styles.switchTrackOn : styles.switchTrackOff]}
@@ -99,18 +102,18 @@ export function NoteCreateScreen({
             />
           </View>
         </Tappable>
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.submitBtn, saving && styles.submitDisabled]}
+        <Button
+          variant="default"
+          size="lg"
+          style={styles.submitBtn}
           onPress={onSubmit}
           disabled={saving}
+          accessibilityLabel={saving ? t('common.loading') : t('noteCreate.submit')}
         >
-          <Text style={styles.submitText}>
-            {saving ? t('common.loading') : t('noteCreate.submit')}
-          </Text>
-        </Tappable>
+          {saving ? t('common.loading') : t('noteCreate.submit')}
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -148,7 +151,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 120, maxHeight: 240 },
     visibilityRow: {
@@ -173,21 +176,17 @@ function createStyles(tk: AppThemeTokens) {
     switchTrackOff: { backgroundColor: tk.text.secondary },
     // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
     // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
-    switchThumb: { width: 20, height: 20, borderRadius: rnRadiusFor.full, backgroundColor: tk.surface.light },
+    switchThumb: {
+      width: 20,
+      height: 20,
+      borderRadius: rnRadiusFor.full,
+      backgroundColor: tk.surface.light,
+    },
     switchThumbOn: { alignSelf: 'flex-end' },
     switchThumbOff: { alignSelf: 'flex-start' },
     submitBtn: {
       marginTop: rnSpacing.xl,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      alignSelf: 'stretch',
     },
   })
 }

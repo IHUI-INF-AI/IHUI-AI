@@ -11,9 +11,9 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 状态筛选值(与 web 端 plan/page.tsx FILTERS 同集合:全部 + 四状态)。 */
 export type PlanFilterValue = 'all' | PlanDocument['status']
@@ -145,16 +145,17 @@ export function PlanListScreen({
   )
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('planPage.title')}</Text>
       <View style={styles.headerSpacer} />
-      <Tappable
+      <Button
+        variant="default"
+        className="h-auto px-0"
         style={[
           styles.primaryBtn,
           { paddingVertical: rnSpacing['xs-loose'], paddingHorizontal: rnSpacing.md },
         ]}
-        accessibilityRole="button"
         accessibilityLabel={t('planPage.create')}
         onPress={onCreate}
       >
@@ -162,13 +163,13 @@ export function PlanListScreen({
         <Text style={[styles.primaryBtnText, { fontSize: rnType.bodySm.size }]}>
           {t('planPage.create')}
         </Text>
-      </Tappable>
-    </GlassPage.Header>
+      </Button>
+    </PageShell.Header>
   )
 
   if (loading && rows.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
@@ -178,12 +179,12 @@ export function PlanListScreen({
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('planPage.title')}</Text>
@@ -264,21 +265,22 @@ export function PlanListScreen({
                 {rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
               </Text>
               {rows.length === 0 ? (
-                <Tappable
+                <Button
+                  variant="default"
+                  className="h-auto px-0"
                   style={styles.primaryBtn}
-                  accessibilityRole="button"
                   accessibilityLabel={t('planPage.create')}
                   onPress={onCreate}
                 >
                   <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                   <Text style={styles.primaryBtnText}>{t('planPage.create')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

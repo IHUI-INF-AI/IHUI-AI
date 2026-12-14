@@ -18,7 +18,7 @@
  */
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
+import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -332,7 +332,12 @@ export function LlmProviderFormSheet({
             <Tappable
               accessibilityRole="button"
               onPress={() => onOpenDocs(currentTpl.docsUrl!)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, marginTop: 6 }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: rnSpacing.xs,
+                marginTop: 6,
+              }}
             >
               <FileText size={13} color={tone.text.primary} />
               <Text style={{ fontSize: rnType.caption.size, color: tone.text.primary }}>
@@ -491,32 +496,11 @@ export function LlmProviderFormSheet({
           <Switch checked={draft.enabled} onCheckedChange={(v) => patch({ enabled: v })} />
         </View>
 
-        <Tappable
-          accessibilityRole="button"
-          onPress={handleSubmit}
-          disabled={submitting}
-          style={{
-            marginTop: rnSpacing.md,
-            minHeight: rnControlHeight.touch,
-            borderRadius: rnRadiusFor.control,
-            backgroundColor: tone.brand.cta,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: submitting ? 0.6 : 1,
-          }}
-        >
-          <Text
-            style={{
-              fontSize: rnType.body.size,
-              fontWeight: FONT_WEIGHTS.semibold,
-              color: tone.brand.ctaForeground,
-            }}
-          >
-            {submitting
-              ? t('llmSettings.v2.providerDialog.saving')
-              : t('llmSettings.v2.providerDialog.save')}
-          </Text>
-        </Tappable>
+        <Button style={{ marginTop: rnSpacing.md }} onPress={handleSubmit} disabled={submitting}>
+          {submitting
+            ? t('llmSettings.v2.providerDialog.saving')
+            : t('llmSettings.v2.providerDialog.save')}
+        </Button>
       </ScrollView>
 
       <PickerSheet

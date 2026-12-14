@@ -17,9 +17,9 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /** 主播端共享屏 — props 注入式跨端组件(纯 UI,推流/SRS API 由 wrapper 注入) */
 export type { LiveHostProduct, LiveHostStatus, LiveHostStreamData, LiveHostScreenProps }
 
@@ -84,15 +84,15 @@ export function LiveHostScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('liveHost.title')}</Text>
           <View style={[styles.badge, { backgroundColor: badgeColor }]}>
             <Text style={styles.badgeText}>{t(statusBadgeLabelKey(status))}</Text>
           </View>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -142,34 +142,25 @@ export function LiveHostScreen({
         </View>
 
         <View style={styles.actionRow}>
-          <Tappable
-            accessibilityRole="button"
-            style={[
-              styles.actionBtn,
-              styles.btnSuccess,
-              (loading || status !== 'idle') && styles.btnDisabled,
-            ]}
+          <Button
+            style={styles.actionBtn}
             onPress={onStartLive}
             disabled={loading || status !== 'idle'}
           >
             <Text style={styles.actionBtnText}>
               {loading && status === 'idle' ? t('liveHost.starting') : t('liveHost.startLive')}
             </Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={[
-              styles.actionBtn,
-              styles.btnDanger,
-              (loading || status !== 'active') && styles.btnDisabled,
-            ]}
+          </Button>
+          <Button
+            variant="destructive"
+            style={styles.actionBtn}
             onPress={onEndLive}
             disabled={loading || status !== 'active'}
           >
             <Text style={[styles.actionBtnText, styles.actionBtnTextDanger]}>
               {loading && status === 'active' ? t('liveHost.ending') : t('liveHost.endLive')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
 
         <View style={styles.sectionBox}>
@@ -187,13 +178,14 @@ export function LiveHostScreen({
         <View style={[styles.sectionBox, styles.lastSection]}>
           <View style={styles.productHeader}>
             <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="ghost"
+              className="h-auto px-0"
               onPress={onAddProduct}
               style={styles.productAddBtn}
             >
               <Text style={styles.productAddText}>{t('liveHost.productAddBtn')}</Text>
-            </Tappable>
+            </Button>
           </View>
           {productsLoading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
@@ -216,7 +208,7 @@ export function LiveHostScreen({
           ))}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -274,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     streamInfo: { marginTop: rnSpacing.sm },
     streamInfoText: {
@@ -288,15 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
     },
-    actionBtn: {
-      flex: 1,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-    },
-    btnSuccess: { backgroundColor: tk.brand.cta },
-    btnDanger: { backgroundColor: tk.danger.DEFAULT },
-    btnDisabled: { opacity: 0.5 },
+    actionBtn: { flex: 1 },
     actionBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

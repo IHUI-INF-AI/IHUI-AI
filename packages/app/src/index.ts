@@ -598,17 +598,17 @@ export { useFontMultiplier } from './components'
 
 export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
-export { GlassScreen } from './components'
-export type { GlassScreenProps } from './components'
-export { GlassPage } from './components'
-export type { GlassPageProps } from './components'
+export { PageFrame } from './components'
+export type { PageFrameProps } from './components'
+export { PageShell } from './components'
+export type { PageShellProps } from './components'
 export {
   HEADER_HEIGHT_PX,
   HEADER_INSET_PX,
-  GlassHeader,
-  GlassHeaderSurface,
+  PageHeader,
+  HeaderSurface,
 } from './components'
-export type { GlassHeaderProps, GlassHeaderSurfaceProps } from './components'
+export type { PageHeaderProps, HeaderSurfaceProps } from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'

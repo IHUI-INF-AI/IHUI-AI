@@ -10,7 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -124,15 +124,15 @@ export function McpStoreScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           {onBack ? (
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
           <Text style={onBack ? styles.title : styles.titleNoBack}>{t('mcpStore.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.filterRow}>
@@ -257,7 +257,7 @@ export function McpStoreScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

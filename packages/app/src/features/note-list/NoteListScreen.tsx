@@ -11,7 +11,7 @@ import { Heart } from 'lucide-react-native'
 import type { NoteListItem, NoteListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 笔记列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -41,10 +41,10 @@ export function NoteListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('noteList.title')}</Text>
           {onCreate ? (
@@ -57,7 +57,7 @@ export function NoteListScreen({
               <Text style={styles.createText}>+</Text>
             </Tappable>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -98,7 +98,7 @@ export function NoteListScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

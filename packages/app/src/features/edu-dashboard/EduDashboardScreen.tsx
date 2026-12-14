@@ -8,7 +8,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -111,7 +111,7 @@ export function EduDashboardScreen({
     : []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('eduDashboard.title')}
       onBack={onBack}
@@ -176,7 +176,7 @@ export function EduDashboardScreen({
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

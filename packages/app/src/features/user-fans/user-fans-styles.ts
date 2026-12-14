@@ -77,9 +77,7 @@ export function createUserFansStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     followBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     btnDisabled: { opacity: 0.5 },
     followBtnText: {

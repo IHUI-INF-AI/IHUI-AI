@@ -19,10 +19,10 @@ import type {
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
@@ -108,10 +108,10 @@ export function MessageCenterScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('messageCenter.title')}</Text>
           {onPressSettings ? (
@@ -125,7 +125,7 @@ export function MessageCenterScreen({
               <Settings size={20} color={tk.text.secondary} />
             </Tappable>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 通知横幅(小程序 NavBar notification 插槽同形):有文案才渲染,可点则整条可点 */}
@@ -291,20 +291,21 @@ export function MessageCenterScreen({
           )}
           {/* 底部加载更多:onLoadMore 不传或 hasMore===false 时不渲染 */}
           {onLoadMore && hasMore !== false && items.length > 0 ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              className="h-auto px-0"
               style={[styles.loadMoreBtn, loadingMore === true && styles.loadMoreBtnDisabled]}
               onPress={onLoadMore}
               disabled={loadingMore === true}
-              accessibilityRole="button"
             >
               <Text style={styles.loadMoreText}>
                 {loadingMore === true ? t('common.loading') : t('messageCenter.loadMore')}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

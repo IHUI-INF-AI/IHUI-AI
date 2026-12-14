@@ -11,9 +11,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -74,37 +74,37 @@ export function CourseHomeworkScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('learnHomework.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -196,18 +196,19 @@ export function CourseHomeworkScreen({
                       </Text>
                     ) : null}
                     <View style={styles.answerActions}>
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        className="h-auto px-0"
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-                      </Tappable>
-                      <Tappable
+                      </Button>
+                      <Button
+                        variant="default"
                         style={[styles.submitBtn, submitting ? styles.submitBtnDisabled : null]}
                         onPress={() => onSubmit(item.id)}
                         disabled={submitting}
-                        accessibilityRole="button"
                         accessibilityState={{ disabled: submitting }}
                       >
                         {submitting ? (
@@ -218,7 +219,7 @@ export function CourseHomeworkScreen({
                         <Text style={styles.submitText}>
                           {submitting ? t('common.submitting') : t('learnHomework.submit')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   </View>
                 ) : null}
@@ -227,7 +228,7 @@ export function CourseHomeworkScreen({
           })
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -347,13 +348,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.brand.DEFAULT,
     },
-    /* 作答区 */
+    /* 作答区:大块区域不铺色,和上方信息区靠间距分开 */
     answerBox: {
-      /* 与上方信息区的分隔靠间距与背景对比,不用单边描边(AGENTS §4 禁分割线) */
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
       paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing.md,
       paddingTop: rnSpacing.sm,
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     error: {
       fontSize: rnType.caption.size,
@@ -391,9 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.lg,
     },
     submitBtnDisabled: {
       opacity: 0.5,

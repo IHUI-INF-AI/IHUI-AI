@@ -17,9 +17,9 @@ import type {
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -49,35 +49,35 @@ export function NotificationSettingsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const header = showHeader ? (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('settings.notificationsTitle')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   ) : null
 
   if (loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error || items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
           retryLabel={t('common.back')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.desc}>{t('notificationSettings.desc')}</Text>
@@ -138,8 +138,8 @@ export function NotificationSettingsScreen({
             </View>
           </View>
         ) : null}
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
           onPress={onSave}
           disabled={saving}
@@ -147,9 +147,9 @@ export function NotificationSettingsScreen({
           <Text style={styles.saveBtnText}>
             {saving ? t('notificationSettings.saving') : t('notificationSettings.save')}
           </Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -201,7 +201,6 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { ...rnType.body, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     successText: { ...rnType.body, color: tk.success.deepText, marginBottom: rnSpacing.sm },
     saveBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
     },
     saveBtnDisabled: { backgroundColor: tk.text.secondary },

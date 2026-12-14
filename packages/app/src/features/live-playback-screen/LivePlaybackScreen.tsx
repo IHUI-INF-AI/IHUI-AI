@@ -18,7 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
@@ -57,15 +57,15 @@ export function LivePlaybackScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('livePlayback.title')}</Text>
           <Text style={styles.subtitle}>{t('livePlayback.subtitle')}</Text>
           {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList<LivePlaybackScreenItem>
@@ -145,7 +145,7 @@ export function LivePlaybackScreen({
           </View>
         </View>
       </AppModal>
-    </GlassPage>
+    </PageShell>
   )
 }
 

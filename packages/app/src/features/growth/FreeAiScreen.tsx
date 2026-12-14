@@ -20,7 +20,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export interface FreeAiScreenProps {
   t: TFunction
@@ -56,7 +56,7 @@ export function FreeAiScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('freeAi.heroTitle')}
       onBack={onBack}
@@ -133,7 +133,7 @@ export function FreeAiScreen({
           <Text style={styles.radarLinkText}>{t('freeAi.radarTitle')}</Text>
         </Tappable>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

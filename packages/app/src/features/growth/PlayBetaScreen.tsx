@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { CheckCircle2, ExternalLink, Smartphone } from 'lucide-react-native'
 
@@ -12,11 +12,11 @@ import {
   PLAY_BETA_SUCCESS_STEPS,
   PLAY_BETA_TESTING_URL,
 } from '@ihui/shared/data/growth'
-import { Tappable } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export { PLAY_BETA_TESTING_URL } from '@ihui/shared/data/growth'
 
@@ -89,7 +89,7 @@ export function PlayBetaScreen({
   const whyItems = readList(t, 'playBeta.why.items')
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('playBeta.hero.title')}
       onBack={onBack}
@@ -152,7 +152,8 @@ export function PlayBetaScreen({
 
             <View style={styles.card}>
               <Text style={styles.fieldLabel}>{t('playBeta.form.email')}</Text>
-              <TextInput
+              <Input
+                plain
                 value={email}
                 onChangeText={setEmail}
                 placeholder={t('playBeta.form.emailPlaceholder')}
@@ -213,7 +214,7 @@ export function PlayBetaScreen({
           ))}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

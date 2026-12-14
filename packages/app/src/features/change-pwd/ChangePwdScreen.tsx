@@ -10,9 +10,9 @@ import type { ChangePwdScreenProps, TFunction } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ChangePwdScreenProps }
 
@@ -62,7 +62,7 @@ export function ChangePwdScreen({
   const showErrors = errorVisibility === 'on-change' || submitAttempted
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('settings.changePassword') || '修改密码'}
       onBack={onBack}
@@ -113,23 +113,23 @@ export function ChangePwdScreen({
             <Text style={styles.forgotText}>{forgotLabel}</Text>
           </Tappable>
         ) : null}
-        <Tappable
+        <Button
+          variant="default"
           style={[styles.submitBtn, submitting && styles.submitDisabled]}
           disabled={submitting}
           onPress={() => {
             setSubmitAttempted(true)
             onSubmit()
           }}
-          accessibilityRole="button"
         >
           <Text style={styles.submitText}>
             {submitting
               ? t('common.submitting') || '提交中...'
               : submitLabel || t('common.confirm') || '确定'}
           </Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -194,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
     inputBox: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
@@ -209,7 +209,6 @@ function createStyles(tk: AppThemeTokens) {
     forgotRow: { alignItems: 'flex-end', paddingVertical: rnSpacing.xs },
     forgotText: { fontSize: rnType.body.size, color: tk.brandAccent.deep },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.sm,
     },
     submitDisabled: { opacity: 0.6 },

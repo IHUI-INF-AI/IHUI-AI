@@ -10,7 +10,7 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /**
@@ -56,7 +56,7 @@ export function CertDetailScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('certDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -95,7 +95,7 @@ export function CertDetailScreen({
           </Tappable>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

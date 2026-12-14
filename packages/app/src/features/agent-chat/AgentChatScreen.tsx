@@ -11,7 +11,7 @@ import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
@@ -80,7 +80,7 @@ export function AgentChatScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={title}
       onBack={onBack}
@@ -151,7 +151,7 @@ export function AgentChatScreen({
           )}
         </View>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

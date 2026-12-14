@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { Check } from 'lucide-react-native'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import BottomPops from './BottomPops'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { formatYuanAmount } from '@ihui/shared/utils/format'
 
@@ -212,21 +212,14 @@ export function HandPlatePops({
             </View>
           ) : null}
 
-          <Tappable
-            style={[styles.purchasePayBtn, payDisabled ? styles.purchasePayBtnDisabled : null]}
+          <Button
             onPress={handlePay}
             disabled={payDisabled}
-            accessibilityRole="button"
+            loading={purchase.loading}
             accessibilityLabel={purchase.payText ?? t('purchase.payNow')}
           >
-            {purchase.loading ? (
-              <Loading size={20} color={tokens.brand.ctaForeground} />
-            ) : (
-              <Text style={styles.purchasePayBtnText}>
-                {purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuanAmount(purchase.price)}`}
-              </Text>
-            )}
-          </Tappable>
+            {purchase.payText ?? `${t('purchase.payNow')} ¥${formatYuanAmount(purchase.price)}`}
+          </Button>
         </View>
       ) : (
         children

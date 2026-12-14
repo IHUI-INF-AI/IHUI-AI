@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Loading, Switch } from '@ihui/ui-native'
 /**
@@ -52,7 +52,7 @@ export function SwitchPrefsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={title}
       onBack={onBack}
@@ -89,7 +89,7 @@ export function SwitchPrefsScreen({
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

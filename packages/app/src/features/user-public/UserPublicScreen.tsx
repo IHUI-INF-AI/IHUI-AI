@@ -6,11 +6,11 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, buttonForeground, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, AppImage, Loading } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 他人主页共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/user/[id]/PageClient.tsx)。
@@ -81,7 +81,7 @@ export function UserPublicScreen({
   const initials = avatarInitial(user?.nickname)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('userPublic.title')}
       onBack={onBack}
@@ -147,15 +147,15 @@ export function UserPublicScreen({
 
             {!isSelf ? (
               <View style={styles.actions}>
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="lg"
                   onPress={onToggleFollow}
                   disabled={followPending || following === null}
                   style={[
                     following ? styles.followBtnOn : styles.followBtn,
                     (followPending || following === null) && styles.btnDisabled,
                   ]}
-                  pressedStyle={styles.btnPressed}
-                  accessibilityRole="button"
                 >
                   {followPending ? (
                     <Loading size={20} color={tk.brand.ctaForeground} />
@@ -167,22 +167,17 @@ export function UserPublicScreen({
                   <Text style={following ? styles.followBtnTextOn : styles.followBtnText}>
                     {following ? t('userPublic.following') : t('userPublic.follow')}
                   </Text>
-                </Tappable>
-                <Tappable
-                  onPress={onMessage}
-                  style={styles.messageBtn}
-                  pressedStyle={styles.btnPressed}
-                  accessibilityRole="button"
-                >
+                </Button>
+                <Button variant="ghost" size="lg" onPress={onMessage} style={styles.messageBtn}>
                   <MessageCircle size={16} color={tk.text.primary} />
                   <Text style={styles.messageBtnText}>{t('userPublic.message')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : null}
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -224,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.xs,
@@ -237,18 +232,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     followBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
       gap: rnSpacing.sm,
+      backgroundColor: tk.brand.cta,
     },
     followBtnOn: {
       flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.sm,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -264,11 +254,15 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     messageBtn: {
-      ...buttonAppearance(tk, 'tertiary', 'touch'),
       flex: 1,
       gap: rnSpacing.sm,
+      backgroundColor: tk.surface.muted,
     },
-    messageBtnText: { ...rnType.body, color: buttonForeground(tk, 'tertiary'), fontWeight: FONT_WEIGHTS.semibold },
+    messageBtnText: {
+      ...rnType.body,
+      color: buttonForeground(tk, 'tertiary'),
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     btnDisabled: { opacity: 0.6 },
     btnPressed: { opacity: 0.6 },
   })

@@ -21,7 +21,7 @@ import {
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export interface SiteCoverageScreenProps {
   t: TFunction
@@ -57,7 +57,7 @@ export function SiteCoverageScreen({
   const groups = useMemo(groupByKind, [])
 
   return (
-    <GlassPage
+    <PageShell
       title={t('siteCoverage.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -98,7 +98,7 @@ export function SiteCoverageScreen({
 
         <Text style={styles.footnote}>{t('siteCoverage.footnote')}</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

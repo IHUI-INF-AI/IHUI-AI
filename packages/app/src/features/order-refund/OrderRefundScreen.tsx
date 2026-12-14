@@ -8,20 +8,13 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import type { OnToast } from '@ihui/types'
 
-import {
-  FONT_WEIGHTS,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
   id: string
@@ -103,7 +96,7 @@ export function OrderRefundScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('orderRefund.title')}
       onBack={onBack}
@@ -192,46 +185,41 @@ export function OrderRefundScreen({
                   />
                   {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
                   <View style={styles.formActions}>
-                    <Tappable
-                      accessibilityRole="button"
-                      style={[
-                        styles.formBtn,
-                        styles.formPrimaryBtn,
-                        submitting && styles.formBtnDisabled,
-                      ]}
+                    <Button
+                      style={{ flex: 1 }}
                       onPress={() => onSubmit(item)}
                       disabled={submitting}
                     >
-                      <Text style={styles.formPrimaryBtnText}>
-                        {submitting ? t('common.loading') : t('orderRefund.submit')}
-                      </Text>
-                    </Tappable>
-                    <Tappable
-                      accessibilityRole="button"
-                      style={[styles.formBtn, styles.formOutlineBtn]}
+                      {submitting ? t('common.loading') : t('orderRefund.submit')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      style={{ flex: 1 }}
                       onPress={onCancel}
                       disabled={submitting}
                     >
                       <Text style={styles.outlineBtnText}>{t('common.cancel')}</Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 </View>
               ) : (
                 <View style={styles.applyRow}>
-                  <Tappable
-                    accessibilityRole="button"
-                    style={[styles.formBtn, styles.formOutlineBtn, styles.applyBtn]}
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    style={styles.applyBtn}
                     onPress={() => onSelectOrder(item.id)}
                   >
                     <Text style={styles.outlineBtnText}>{t('orderRefund.applyRefund')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
               )}
             </View>
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -293,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     formLabel: {
       fontSize: rnType.body.size,
@@ -330,22 +318,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
-    formBtn: {
-      ...buttonAppearance(tk, 'ghost', 'touch'),
-      flex: 1,
-    },
-    formPrimaryBtn: { backgroundColor: tk.brand.cta, height: rnControlHeight.touch },
-    formPrimaryBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    formOutlineBtn: {
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
-    },
-    formBtnDisabled: { opacity: 0.5 },
     applyRow: { marginTop: rnSpacing.md },
     applyBtn: { alignSelf: 'flex-start' },
   })

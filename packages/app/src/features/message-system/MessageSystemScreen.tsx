@@ -9,7 +9,7 @@ import type { MessageSystemItem, MessageSystemScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 系统消息列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -39,7 +39,7 @@ export function MessageSystemScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('messageSystem.title')}
       onBack={onBack}
@@ -79,7 +79,7 @@ export function MessageSystemScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

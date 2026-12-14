@@ -7,12 +7,19 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground } from '@ihui/ui-native'
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
 
@@ -42,7 +49,7 @@ export function RealNameAuthScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('realNameAuth.title')}
         onBack={onBack}
@@ -50,7 +57,7 @@ export function RealNameAuthScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -58,7 +65,7 @@ export function RealNameAuthScreen({
   const showForm = currentStatus !== 'verified' && currentStatus !== 'pending'
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('realNameAuth.title')}
       onBack={onBack}
@@ -99,8 +106,8 @@ export function RealNameAuthScreen({
               placeholderTextColor={tk.text.secondary}
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="default"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
               disabled={submitting}
@@ -108,11 +115,11 @@ export function RealNameAuthScreen({
               <Text style={styles.submitBtnText}>
                 {submitting ? t('realNameAuth.submitting') : t('realNameAuth.submit')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -152,7 +159,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     submitBtnDisabled: { backgroundColor: tk.text.secondary },

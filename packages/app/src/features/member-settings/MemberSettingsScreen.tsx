@@ -10,7 +10,7 @@ import { Switch } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 会员偏好设置共享屏(2026-10-29 立)。
@@ -81,14 +81,14 @@ export function MemberSettingsScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('memberSettings.title')}</Text>
           {saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
@@ -99,7 +99,7 @@ export function MemberSettingsScreen({
           <Text style={styles.hintText}>{t('memberSettings.hint')}</Text>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

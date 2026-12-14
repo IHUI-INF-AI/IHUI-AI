@@ -17,13 +17,27 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -201,9 +215,9 @@ export function RepoWikiScreen({
               </Text>
               <View style={styles.detailActions}>
                 {renderDetailActions ? renderDetailActions() : null}
-                <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={handleBack}>
+                <Button variant="outline" onPress={handleBack}>
                   <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
             {loadingDetail ? (
@@ -233,8 +247,8 @@ export function RepoWikiScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="default"
                 style={[styles.primaryBtn, loading && styles.disabled]}
                 disabled={loading}
                 onPress={() => {
@@ -247,7 +261,7 @@ export function RepoWikiScreen({
                   <RefreshCw size={14} color={tk.brand.ctaForeground} />
                 )}
                 <Text style={styles.primaryBtnText}>{t('repoWiki.searchBtn')}</Text>
-              </Tappable>
+              </Button>
             </View>
 
             {nameError ? <Text style={styles.error}>{nameError}</Text> : null}
@@ -294,7 +308,8 @@ export function RepoWikiScreen({
                     </Text>
 
                     <View style={styles.actions}>
-                      <Tappable
+                      <Button
+                        variant="default"
                         style={[
                           styles.primaryBtn,
                           styles.iconSquare,
@@ -304,11 +319,10 @@ export function RepoWikiScreen({
                         onPress={() => {
                           void handleView(doc)
                         }}
-                        accessibilityRole="button"
                         accessibilityLabel={t('repoWiki.view')}
                       >
                         <Eye size={18} color={tk.brand.ctaForeground} />
-                      </Tappable>
+                      </Button>
                       <Tappable
                         style={[
                           styles.outlineBtn,
@@ -362,8 +376,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
     primaryBtnText: {
@@ -376,7 +388,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline')},
+    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline') },
     /** 纯图标按钮:沿用所在按钮族的实底/描边,收成 40×40 方形(2026-11-23 用户定档) */
     iconSquare: {
       width: rnSpacing['4xl'],

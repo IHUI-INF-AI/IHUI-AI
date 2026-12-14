@@ -8,12 +8,19 @@ import type { AiCareerReportFormat } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiCareerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
 const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string }> = [
   { value: 'pdf', label: 'PDF' },
@@ -51,7 +58,7 @@ export function AiCareerScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       title={titleText ?? 'AI生涯指导'}
       onBack={onBack}
       subtitle={subtitleText ?? '填写孩子学业情况问卷，提交后获取 AI 学业建议'}
@@ -64,10 +71,7 @@ export function AiCareerScreen({
         keyboardShouldPersistTaps="handled"
       >
         {questions.map((q) => (
-          <View
-            key={q.key}
-            style={[styles.questionCard, q.section === 'personality' && styles.personalityCard]}
-          >
+          <View key={q.key} style={styles.questionCard}>
             <Text style={styles.questionTitle}>
               {q.required ? <Text style={styles.required}>* </Text> : null}
               {q.title}
@@ -126,8 +130,8 @@ export function AiCareerScreen({
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <View style={styles.submitContainer}>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={[styles.submitBtn, (submitting || submitDisabled) && styles.submitBtnDisabled]}
             onPress={onSubmit}
             disabled={submitting || submitDisabled}
@@ -135,7 +139,7 @@ export function AiCareerScreen({
             <Text style={styles.submitBtnText}>
               {submitting ? t('common.submitting') : (submitLabel ?? '提交问卷')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
 
         {result !== undefined || onExport ? (
@@ -143,9 +147,8 @@ export function AiCareerScreen({
             <View style={styles.reportHeader}>
               <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
               {onExport ? (
-                <Tappable
-                  accessibilityRole="button"
-                  style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
+                <Button
+                  style={!result || exporting ? styles.exportBtnDisabled : undefined}
                   onPress={onExport}
                   disabled={!result || exporting}
                 >
@@ -159,7 +162,7 @@ export function AiCareerScreen({
                       ? t('career.exportingReport')
                       : (exportLabel ?? t('studentPage.exportReport'))}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
 
@@ -192,7 +195,7 @@ export function AiCareerScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -209,7 +212,6 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,
     },
-    personalityCard: { backgroundColor: tk.surface.muted },
     questionTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -223,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -289,7 +291,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       width: '100%',
     },
     submitBtnDisabled: { opacity: 0.45 },
@@ -316,12 +317,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    exportBtn: {
-      paddingVertical: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
     },
     exportBtnDisabled: { opacity: 0.5 },
     exportBtnText: {

@@ -5,13 +5,13 @@
 import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Clock, Gift, Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -81,17 +81,17 @@ export function InvitationsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('invitationsPage.back')}
             colorScheme={colorScheme}
           />
           <Text style={styles.title}>{t('invitationsPage.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <Text style={styles.subtitle}>{t('invitationsPage.subtitle')}</Text>
@@ -100,8 +100,8 @@ export function InvitationsScreen({
         <Text style={styles.loginHint}>{loginRequiredText}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={styles.generateBtn}
             onPress={onGenerate}
             disabled={generating}
@@ -112,7 +112,7 @@ export function InvitationsScreen({
               <Gift size={16} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.generateText}>{t('invitationsPage.generate')}</Text>
-          </Tappable>
+          </Button>
           {generateError ? <Text style={styles.error}>{generateError}</Text> : null}
 
           <Text style={styles.sectionTitle}>{t('invitationsPage.myCodes')}</Text>
@@ -152,9 +152,9 @@ export function InvitationsScreen({
                     <Clock size={13} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
-                  <Tappable
-                    accessibilityRole="button"
-                    style={c.status === 'unused' ? styles.copyBtn : styles.copyBtnDisabled}
+                  <Button
+                    variant="outline"
+                    style={styles.copyBtn}
                     onPress={() => onCopy(c.id, c.code)}
                     disabled={c.status !== 'unused'}
                   >
@@ -165,7 +165,7 @@ export function InvitationsScreen({
                     >
                       {copiedId === c.id ? t('invitationsPage.copied') : t('invitationsPage.copy')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
               ))}
             </View>
@@ -214,7 +214,7 @@ export function InvitationsScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     generateText: {
@@ -301,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
     },
     badgeUnused: {
       fontSize: rnType.caption.size,
@@ -309,7 +309,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       overflow: 'hidden',
     },
     badgeUsed: {
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.warning.amberLight,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       overflow: 'hidden',
     },
     badgeExpired: {
@@ -327,28 +327,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       overflow: 'hidden',
     },
     metaIconRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     metaRow: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    copyBtn: {
-      marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      alignItems: 'center',
-    },
-    copyBtnDisabled: {
-      marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      alignItems: 'center',
-      opacity: 0.5,
-    },
+    copyBtn: { marginTop: rnSpacing.sm },
     copyBtnText: {
       fontSize: rnType.label.size,
       color: tk.text.primary,

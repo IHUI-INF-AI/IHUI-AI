@@ -9,12 +9,12 @@ import type { SettingsAccountScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 /** 账号设置共享屏 — props 注入式跨端组件(wrapper 负责 GET/PUT /account) */
 export type { SettingsAccountScreenProps }
 
@@ -40,12 +40,12 @@ export function SettingsAccountScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('settingsAccount.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -78,8 +78,8 @@ export function SettingsAccountScreen({
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={[styles.saveBtn, saving && styles.btnDisabled]}
           onPress={onSave}
           disabled={saving}
@@ -89,9 +89,9 @@ export function SettingsAccountScreen({
           ) : (
             <Text style={styles.saveText}>{t('settingsAccount.save')}</Text>
           )}
-        </Tappable>
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -125,7 +125,6 @@ function createStyles(tk: AppThemeTokens) {
     error: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.danger.deepText },
     toast: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.success.deepText },
     saveBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
     },
     btnDisabled: { opacity: 0.6 },

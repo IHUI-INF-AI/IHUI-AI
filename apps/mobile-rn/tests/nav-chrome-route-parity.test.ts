@@ -10,13 +10,13 @@
 // 两处各写各的 ⇒ 只要有一屏加了顶栏而忘了往路由表里加一行(或反过来),同一屏仍会露出两截色
 // (2026-10-10 用户实拍「顶部这个区域为什么是灰色的,怎么还有个灰色带呢」就是这一形态)。
 // 2026-11-24 用户再定「整条顶部栏跟底部菜单栏同一套样式 token,改一处双方都生效」:
-// NavChrome 与 TabBar.container 都 spread `theme/glass-bar-surface.ts` 的 GLASS_BAR_SURFACE,
-// 页面底仍由 route 表给 surface.bg(玻璃半透时下面透出的就是这一档)。
+// NavChrome 与 TabBar.container 都 spread `theme/bar-surface.ts` 的 BAR_SURFACE(纯色),
+// 页面底仍由 route 表给 surface.bg。
 //  ① 屏清单**现读源码**(grep <NavBar),不是手抄名单 —— 名单必然腐烂(AGENTS §4 对
 //     RN_ONLY_BRAND_KEYS 记过同一条教训);
 //  ② 路由名从 RootNavigator 的 name=/component= 注册对现读,一屏多名(Home/HomeMain、
 //     Agent/AiMain)必须**每个名**都在表里;
-//  ③ 页面底仍须为 surface.bg,避免玻璃顶栏背后透出两截页底色;
+//  ③ 页面底仍须为 surface.bg,避免页头背后透出两截页底色;
 //  ④ 顶栏/底栏必须共用同一枚 surface,端内不得各自再写背景/描边/圆角/阴影;
 //  ⑤ 例外表是台账不是后门:每条必须带 reason,且指向的屏**此刻确实渲染 NavBar**
 //     (屏不再渲染 NavBar 了还挂着例外 ⇒ 清单腐烂,判红)。
@@ -92,7 +92,7 @@ function routeRootBgTier(): Record<string, string> {
   return out
 }
 
-describe('顶栏/底栏共用玻璃面 + 页面底结构锁(AGENTS §4「判据必须覆盖门自己产出的形态」同族)', () => {
+describe('顶栏/底栏共用纯色停靠面 + 页面底结构锁(AGENTS §4「判据必须覆盖门自己产出的形态」同族)', () => {
   const navBarScreens = screensRenderingNavBar()
   const namesByComponent = routeNamesByComponent()
   const tiers = routeRootBgTier()
@@ -137,37 +137,36 @@ describe('顶栏/底栏共用玻璃面 + 页面底结构锁(AGENTS §4「判据�
     expect(offenders, '带色表与顶栏档不一致:\n' + offenders.join('\n')).toEqual([])
   })
 
-  it('顶栏与底栏共用同一枚玻璃面,端内不得各自重写背景/描边/圆角/阴影', () => {
+  it('顶栏与底栏共用同一枚纯色停靠面,端内不得各自重写背景/描边/圆角/阴影', () => {
     const chromeSrc = read(join(ROOT, 'src/components/NavChrome.tsx'))
     const tabSrc = read(join(ROOT, 'src/components/TabBar.styles.ts'))
-    const surfaceSrc = read(join(ROOT, 'src/theme/glass-bar-surface.ts'))
+    const surfaceSrc = read(join(ROOT, 'src/theme/bar-surface.ts'))
 
-    // 2026-12-06 起顶栏的玻璃面由共享 GlassHeaderSurface 承载(它与底栏同源同一枚面),
+    // 顶栏的停靠面由共享 HeaderSurface 承载(它与底栏同源同一枚面),
     // NavChrome 自己**不得**再 spread 一份 —— 端内自绘才是分叉的开始。
-    expect(chromeSrc, 'NavChrome 没接共享玻璃壳(GraphHeaderSurface)').toMatch(/<GlassHeaderSurface/)
-    expect(chromeSrc, 'NavChrome 又在端内自绘玻璃面,顶栏与底栏会分叉').not.toMatch(
-      /\.\.\.GLASS_BAR_SURFACE/,
+    expect(chromeSrc, 'NavChrome 没接共享页头壳(<HeaderSurface>)').toMatch(/<HeaderSurface/)
+    expect(chromeSrc, 'NavChrome 又在端内自绘停靠面,顶栏与底栏会分叉').not.toMatch(
+      /\.\.\.BAR_SURFACE/,
     )
-    expect(tabSrc, 'TabBar.container 没接 GLASS_BAR_SURFACE ⇒ 底栏与顶栏分叉').toMatch(
-      /\.\.\.GLASS_BAR_SURFACE/,
+    expect(tabSrc, 'TabBar.container 没接 BAR_SURFACE ⇒ 底栏与顶栏分叉').toMatch(
+      /\.\.\.BAR_SURFACE/,
     )
-    expect(tabSrc, 'TabBar 又在端内写了一份 glass 背景 ⇒ 改一处不会双方生效').not.toMatch(
-      /backgroundColor:\s*tk\.glass\.bg/,
-    )
-    expect(chromeSrc, 'NavChrome 又铺回 transparent ⇒ 整条顶栏没有玻璃面').not.toMatch(
-      /backgroundColor:\s*'transparent'/,
+    expect(tabSrc, 'TabBar 又在端内写死卡面底色 ⇒ 改一处不会双方生效').not.toMatch(
+      /backgroundColor:\s*tk\.surface\.card/,
     )
 
-    // 单一源自身必须取这几条共同 token(缺一条就等于某一侧被悄悄改档)。
-    // 2026-12-09 真机定案后不再有 borderColor(1px 灰线会把玻璃读成描边纸卡)与
-    // ELEVATION_STEPS.lg(安卓 elevation 沿圆角画灰线),对应断言随之撤销,不得当成"放宽"。
-    expect(surfaceSrc, '玻璃面没取 glass.bg').toMatch(/tk\.glass\.bg/)
-    // 2026-12-14:玻璃面圆角取角色档 rnRadiusFor.panel(与 rnRadius.xl 同值 12px),判据同时认两种取用形态。
-  expect(surfaceSrc, '玻璃面没取圆角令牌').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
-    expect(surfaceSrc, '玻璃面丢了暗色档(亮 12% 白,才从 #242424 页底浮起)').toMatch(
-      /currentRnTheme\(\) === 'dark' \? withAlpha\('#FFFFFF', 0\.12\)/,
+    // 纯色方案(2026-12-14 李总定案「彻底不用液态玻璃,设置为纯色」):面 = 不透明卡面
+    // + 中性 1px 描边 + panel 圆角;任何背景模糊 / 半透明派生 / 受光层都算玻璃回潮。
+    expect(surfaceSrc, '停靠面没取不透明卡面 surface.card').toMatch(
+      /backgroundColor:\s*tk\.surface\.card/,
     )
-    expect(surfaceSrc, '玻璃面没取底部同一条模糊半径').toMatch(/TAB_BAR_GLASS_BLUR_PX/)
+    expect(surfaceSrc, '停靠面没取 1px 中性描边,面与页底会糊在一起').toMatch(
+      /borderColor:\s*tk\.stroke\.default/,
+    )
+    expect(surfaceSrc, '停靠面没取圆角令牌').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
+    expect(surfaceSrc, '停靠面又出现背景模糊/半透明派生,玻璃回潮').not.toMatch(
+      /backdropFilter|BackdropFilter|withAlpha\(/,
+    )
 
     expect(Object.values(tiers).filter((v) => v === PAGE_TIER).length).toBeGreaterThan(0)
   })

@@ -14,7 +14,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import {
   FONT_WEIGHTS,
@@ -25,7 +25,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
-import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -78,7 +78,7 @@ export function AiGroupScreen({
 
   if (selectedItem) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={selectedItem.name}
         onBack={onBackToList}
@@ -126,15 +126,15 @@ export function AiGroupScreen({
             <Text style={styles.previewTextMine}>{t('aiGroup.previewMine')}</Text>
           </View>
 
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={styles.enterBtn}
             onPress={() => onEnterChat(selectedItem)}
           >
             <Text style={styles.enterBtnText}>{t('aiGroup.detailEnter')}</Text>
-          </Tappable>
+          </Button>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -367,7 +367,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.sm,
     },
@@ -430,7 +429,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     enterBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
     },
     enterBtnText: {

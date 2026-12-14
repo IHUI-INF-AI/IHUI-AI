@@ -14,7 +14,7 @@ import { useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -50,7 +50,7 @@ export function OauthPlatformScreen() {
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
   return (
-    <GlassPage
+    <PageShell
       title="开放平台"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -99,7 +99,7 @@ export function OauthPlatformScreen() {
 
         <Text style={caption}>应用登记与密钥管理属桌面端运营操作；手机上只做说明与授权查看。</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

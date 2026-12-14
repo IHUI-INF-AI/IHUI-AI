@@ -11,9 +11,9 @@ import type { PointsMallItem, PointsMallScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 积分商城/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsMallItem, PointsMallScreenProps }
 
@@ -41,10 +41,10 @@ export function PointsMallScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -53,7 +53,7 @@ export function PointsMallScreen({
           />
           <Text style={styles.title}>{t('pointsMall.title')}</Text>
           <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.balanceCard}>
@@ -101,22 +101,19 @@ export function PointsMallScreen({
                   {item.pointsCost} {t('pointsMall.pointsUnit')}
                 </Text>
                 <Text style={styles.stockText}>{t('pointsMall.stock', { count: item.stock })}</Text>
-                <Tappable
-                  accessibilityRole="button"
-                  style={[styles.redeemBtn, !canRedeem && styles.redeemBtnDisabled]}
+                <Button
+                  style={{ marginTop: rnSpacing.sm }}
                   onPress={() => onRedeem(item)}
                   disabled={!canRedeem || isRedeeming}
                 >
-                  <Text style={styles.redeemBtnText}>
-                    {isRedeeming ? t('common.loading') : t('pointsMall.redeem')}
-                  </Text>
-                </Tappable>
+                  {isRedeeming ? t('common.loading') : t('pointsMall.redeem')}
+                </Button>
               </View>
             )
           }}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -188,15 +185,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     stockText: { fontSize: rnType.badge.size, color: tk.text.medium, marginTop: rnSpacing.sm },
-    redeemBtn: {
-      marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    redeemBtnDisabled: { backgroundColor: tk.border.light },
-    redeemBtnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

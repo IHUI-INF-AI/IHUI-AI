@@ -7,7 +7,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -91,7 +91,7 @@ export function HrSelfServiceScreen() {
   }, [load])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('hrSelf.title')}
       onBack={() => navigation.goBack()}
@@ -174,7 +174,7 @@ export function HrSelfServiceScreen() {
           })
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

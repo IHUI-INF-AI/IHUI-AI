@@ -17,7 +17,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -314,7 +314,7 @@ export function AdminConsoleScreen({
                       : ['phone', 'email', 'roleId', 'status']
 
   return (
-    <GlassPage
+    <PageShell
       title="管理后台"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -708,7 +708,7 @@ export function AdminConsoleScreen({
           手机端为只读视图；批量编辑、导入与审批仍请在桌面端完成。
         </Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

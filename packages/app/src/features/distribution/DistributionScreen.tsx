@@ -26,7 +26,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { buttonAppearance, buttonForeground, AppImage, Dialog, Button, Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export type {
   DistributionProduct,
@@ -95,15 +95,15 @@ export function DistributionScreen({
   const overviewInitial = (overviewCard?.nickname ?? 'U').charAt(0) || 'U'
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.screen}
       header={
         functionBlocks?.length ? null : (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('distribution.title')}</Text>
             <Text style={styles.subtitle}>{t('distribution.subtitle')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         )
       }
     >
@@ -433,7 +433,7 @@ export function DistributionScreen({
           </View>
         </Dialog>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 

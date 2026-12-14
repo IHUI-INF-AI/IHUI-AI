@@ -9,7 +9,7 @@ import { FlatList, Pressable, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewListItem, AgentReviewListScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -63,7 +63,7 @@ export function AgentReviewListScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('agentReviewList.title')}
       onBack={onBack}
@@ -86,7 +86,7 @@ export function AgentReviewListScreen({
           renderItem={renderCard}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

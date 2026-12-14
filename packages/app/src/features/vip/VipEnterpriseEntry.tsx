@@ -17,7 +17,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 export interface VipEnterpriseEntryProps {
   t: TFunction
   onPress: () => void
@@ -40,14 +40,10 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
         </View>
       </View>
       <Text style={styles.points}>{t('vip.enterprise.points')}</Text>
-      <Tappable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={styles.btn}
-      >
+      <Button variant="outline" onPress={onPress} style={styles.btn}>
         <Text style={styles.btnText}>{t('vip.enterprise.action')}</Text>
         <ArrowRight size={14} color={tk.vip.goldText} />
-      </Tappable>
+      </Button>
     </View>
   )
 }
@@ -97,10 +93,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
     },
     btnText: {
       fontSize: rnType.label.size,

@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PlanStatus, StudyPlanItem, StudyPlanScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
@@ -73,7 +73,7 @@ export function StudyPlanScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('studyPlan.title')}
       onBack={onBack}
@@ -135,7 +135,7 @@ export function StudyPlanScreen({
       )}
 
       {renderFooter ? <View style={styles.footer}>{renderFooter()}</View> : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 

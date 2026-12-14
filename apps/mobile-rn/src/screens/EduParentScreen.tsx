@@ -17,7 +17,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
-import { getTokens, GlassPage, SegmentedTabs } from '@ihui/rn-app'
+import { getTokens, PageShell, SegmentedTabs } from '@ihui/rn-app'
 import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
@@ -184,7 +184,7 @@ function EduParentScreen() {
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('eduParent.title')}
       onBack={() => navigation.goBack()}
@@ -236,7 +236,7 @@ function EduParentScreen() {
           renderChildren()
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

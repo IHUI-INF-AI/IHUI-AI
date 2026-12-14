@@ -9,7 +9,7 @@ import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
@@ -252,7 +252,7 @@ export function AgentScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('agentScreen.title')}
       onBack={onBack}
@@ -275,7 +275,7 @@ export function AgentScreen({
         }
         renderItem={({ item }) => renderCard(item)}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

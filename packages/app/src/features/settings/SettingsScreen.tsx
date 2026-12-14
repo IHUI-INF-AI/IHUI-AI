@@ -481,8 +481,6 @@ function PwdInput({
 function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   // 页面背景:浅色 surface.bg(对齐 D 盘 Ai-WXMiniVue 设置页),深色沿用 surface.bg
   const pageBg = tk.surface.bg
-  // 卡片表面:浅色纯白 surface.light(对齐 uniapp section-card),深色沿用 surface.muted
-  const cardBg = colorScheme === 'dark' ? tk.surface.muted : tk.surface.light
   // cell 标签文字:浅色 text.medium(对齐 uniapp item-label),深色沿用 text.primary
   const rowLabelColor = colorScheme === 'dark' ? tk.text.primary : tk.text.medium
   return StyleSheet.create({
@@ -550,12 +548,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     switchRow: { ...groupedListRowStyle(tk, colorScheme) },
     logoutBtn: {
+      // 2026-12-14 收编:原写死 height 50(不在五档里)+ 手写卡底/圆角;
+      // 形状取 secondary/touch,危险语义仍由 logoutText 的 danger 字色承担。
+      ...buttonAppearance(tk, 'secondary', 'touch'),
       marginTop: rnSpacing.sm,
-      height: 50,
-      borderRadius: rnRadius.md,
-      backgroundColor: cardBg,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     logoutText: {
       fontSize: rnType.title.size,

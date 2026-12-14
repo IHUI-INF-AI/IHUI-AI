@@ -17,7 +17,7 @@ import {
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 import {
@@ -27,7 +27,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
@@ -76,7 +76,7 @@ export function SkillMarketListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <GlassPage.Surface inset={10}>
+    <PageShell.Surface inset={10}>
       <View style={styles.head}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <View style={styles.titleRow}>
@@ -90,19 +90,20 @@ export function SkillMarketListScreen({
             </View>
           ) : null}
           {onOpenPurchases ? (
-            <Tappable
+            <Button
+              className="h-auto px-0"
               style={styles.purchasesLink}
               onPress={onOpenPurchases}
               accessibilityRole="button"
             >
               <ShoppingBag size={13} color={tk.brandAccent.deep} strokeWidth={2} />
               <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
         <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
       </View>
-    </GlassPage.Surface>
+    </PageShell.Surface>
   )
 
   const filters = (
@@ -120,9 +121,9 @@ export function SkillMarketListScreen({
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <Tappable style={styles.searchBtn} onPress={onSearch} accessibilityRole="button">
+        <Button variant="default" onPress={onSearch}>
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
-        </Tappable>
+        </Button>
       </View>
       {tags.length > 0 ? (
         <ScrollView
@@ -158,27 +159,27 @@ export function SkillMarketListScreen({
 
   if (loading && items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       {filters}
       <FlatList
         data={items}
@@ -280,7 +281,7 @@ export function SkillMarketListScreen({
           ) : null
         }
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -357,10 +358,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
-    },
-    searchBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-      paddingHorizontal: rnSpacing.md,
     },
     searchBtnText: {
       fontSize: rnType.body.size,
