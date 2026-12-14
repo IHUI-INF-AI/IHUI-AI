@@ -22,11 +22,17 @@ import { MasterButton } from './master-button'
 
 export type MasterStyle = 'brief' | 'detailed'
 export type MasterProactivity = 'proactive' | 'passive'
+export type MasterModelTier = 'auto' | 'fast' | 'strong'
 
 export interface MasterPersonaValue {
   style: MasterStyle | null
   proactivity: MasterProactivity | null
   preferredName: string | null
+  /**
+   * 模型档位（2026-12-14）。null / 'auto' = 不表态，走部署默认。
+   * 它不进提示词：只决定「这次用哪条腿」，改的是一次调用的参数，不是说话方式。
+   */
+  modelTier: MasterModelTier | null
 }
 
 interface MasterPersonaSettingsProps {
@@ -40,6 +46,7 @@ const EMPTY_PERSONA: MasterPersonaValue = {
   style: null,
   proactivity: null,
   preferredName: null,
+  modelTier: null,
 }
 
 const STYLE_OPTIONS: Array<{ value: MasterStyle; label: string; hint: string }> = [
@@ -52,12 +59,20 @@ const PROACTIVITY_OPTIONS: Array<{ value: MasterProactivity; label: string; hint
   { value: 'passive', label: '先问再做', hint: '每一步都等你点头' },
 ]
 
+const MODEL_TIER_OPTIONS: Array<{ value: MasterModelTier; label: string; hint: string }> = [
+  { value: 'auto', label: '自动', hint: '按部署默认走，不额外指定' },
+  { value: 'strong', label: '强档', hint: '压最强的那条腿，慢一点但稳' },
+  { value: 'fast', label: '快档', hint: '压最快的那条腿，先出结果再细修' },
+]
+
 function summaryOf(value: MasterPersonaValue): string {
   const bits: string[] = []
   const style = STYLE_OPTIONS.find((item) => item.value === value.style)
   const proactivity = PROACTIVITY_OPTIONS.find((item) => item.value === value.proactivity)
+  const tier = MODEL_TIER_OPTIONS.find((item) => item.value === value.modelTier)
   if (style) bits.push(style.label)
   if (proactivity) bits.push(proactivity.label)
+  if (tier && tier.value !== 'auto') bits.push(`${tier.label}模型`)
   if (value.preferredName) bits.push(`称呼「${value.preferredName}」`)
   return bits.length > 0 ? bits.join(' · ') : '默认'
 }
@@ -83,6 +98,12 @@ export function MasterPersonaSettings({
     setDraft((current) => ({
       ...current,
       proactivity: current.proactivity === next ? null : next,
+    }))
+  const toggleModelTier = (next: MasterModelTier) =>
+    setDraft((current) => ({
+      ...current,
+      // 再点同一档 = 回到默认；'auto' 本身就是默认，等同清空。
+      modelTier: current.modelTier === next || next === 'auto' ? null : next,
     }))
 
   async function save() {
@@ -188,6 +209,32 @@ export function MasterPersonaSettings({
                 {PROACTIVITY_OPTIONS.find((item) => item.value === draft.proactivity)?.hint}
               </p>
             ) : null}
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-size-caption text-master-ink-faint">模型档位</p>
+            <div className="flex flex-wrap gap-1.5">
+              {MODEL_TIER_OPTIONS.map((option) => {
+                const active = (draft.modelTier ?? 'auto') === option.value
+                return (
+                  <MasterButton
+                    key={option.value}
+                    tone={active ? 'goldLine' : 'line3'}
+                    size="caption"
+                    onClick={() => toggleModelTier(option.value)}
+                    className="px-2.5 py-1"
+                  >
+                    {option.label}
+                  </MasterButton>
+                )
+              })}
+            </div>
+            <p className="mt-1 text-size-badge text-master-ink-faint">
+              {
+                MODEL_TIER_OPTIONS.find((item) => item.value === (draft.modelTier ?? 'auto'))
+                  ?.hint
+              }
+            </p>
           </div>
 
           <div>

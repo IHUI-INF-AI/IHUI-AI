@@ -34,7 +34,6 @@ from ...agents.master_profile import (
     normalize_master_display_name,
     render_agent_catalog,
 )
-from ...core.default_model import default_chat_model
 from ...core.jwt_auth import (
     DEV_ANONYMOUS_PRINCIPAL,
     require_request_user_id,
@@ -46,6 +45,7 @@ from ...services.agent_longterm_memory import (
     extract_candidates_from_session,
 )
 from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.master_model_tier import resolve_master_model
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
@@ -116,6 +116,24 @@ async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
     memory = await _agent_memory_section(user_id)
     extra = "\n\n".join(part for part in (catalog, memory) if part)
     return f"{base}\n\n{extra}" if extra else base
+
+
+async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
+    """本次对话该用哪个模型。
+
+    口径单源在 `services.master_model_tier.resolve_master_model`
+    （显式 model > 用户档位 strong/fast > 部署档 MASTER_CHAT_MODEL > auto 链）。
+    这里只负责把 persona 的档位捞出来喂进去；persona 有 10 秒缓存，多读一次不贵。
+    """
+    persona = await get_master_persona(user_id)
+    model = resolve_master_model(
+        persona.model_tier,
+        explicit=explicit,
+        env_model=os.getenv("MASTER_CHAT_MODEL"),
+    )
+    # 档位错选是「用户改了没效果」的头号嫌疑人，一行日志就能把当时的档位和落到的模型对上。
+    logger.info("master model resolved: %s (tier=%s)", model, persona.model_tier or "auto")
+    return model
 
 
 class MasterChatRequest(BaseModel):
@@ -527,7 +545,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
         result = await conversation_service.chat(
             user_input=user_input,
             session_id=session_id,
-            model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
+            model=await _master_model_for(user_id, req.model),
             allowed_tools=list(MASTER_TOOL_NAMES),
             max_iterations=req.max_iterations,
             user_id=user_id,
@@ -587,7 +605,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                 result = await conversation_service.chat(
                     user_input=stream_user_input,
                     session_id=stream_session_id,
-                    model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
+                    model=await _master_model_for(user_id, req.model),
                     allowed_tools=list(MASTER_TOOL_NAMES),
                     max_iterations=req.max_iterations,
                     user_id=user_id,

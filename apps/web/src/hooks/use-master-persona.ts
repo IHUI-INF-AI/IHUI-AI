@@ -16,12 +16,18 @@ import { useCallback, useEffect, useState } from 'react'
 import type { MasterPersonaValue } from '@/components/master/MasterPersonaSettings'
 import { masterApi } from '@/components/master/master-api'
 
-const EMPTY: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
+const EMPTY: MasterPersonaValue = {
+  style: null,
+  proactivity: null,
+  preferredName: null,
+  modelTier: null,
+}
 
 interface PersonaProfileView {
   style?: MasterPersonaValue['style']
   proactivity?: MasterPersonaValue['proactivity']
   preferredName?: string | null
+  modelTier?: MasterPersonaValue['modelTier']
 }
 
 function toValue(view: PersonaProfileView): MasterPersonaValue {
@@ -29,6 +35,7 @@ function toValue(view: PersonaProfileView): MasterPersonaValue {
     style: view.style ?? null,
     proactivity: view.proactivity ?? null,
     preferredName: view.preferredName ?? null,
+    modelTier: view.modelTier ?? null,
   }
 }
 
@@ -60,6 +67,7 @@ export function useMasterPersona() {
         style: next.style,
         proactivity: next.proactivity,
         preferredName: next.preferredName,
+        modelTier: next.modelTier,
       }),
     })
     const saved = toValue(view ?? {})

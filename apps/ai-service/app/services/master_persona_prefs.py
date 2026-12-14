@@ -4,12 +4,14 @@
 
 """总管沟通偏好 · 读面（2026-12-09 立，M-11）。
 
-用户可以在设置里调三件事：回答长短、主动程度、怎么称呼自己。它们**只改表达方式**，
-不改 `master.md` 的固定人格、工具边界与审批纪律 —— 这一段永远排在固定人格之后，
-并在段首自己声明这一点，防止模型把偏好读成新的授权。
+用户可以在设置里调四件事：回答长短、主动程度、怎么称呼自己、用哪档模型。
+前三件**只改表达方式**，不改 `master.md` 的固定人格、工具边界与审批纪律 ——
+这一段永远排在固定人格之后，并在段首自己声明这一点，防止模型把偏好读成新的授权。
+第四件（`model_tier`）不进提示词：它只被 `master_chat` 拿去选模型，
+口径单源在 `master_model_tier.py`。
 
 落库与 Node 侧同源：`user_preferences(group='master_profile')` 下的
-`style` / `proactivity` / `preferred_name` 三个键（`display_name` 仍由
+`style` / `proactivity` / `preferred_name` / `model_tier` 四个键（`display_name` 仍由
 `master_profile.py` 的既有链路处理）。读不到或主体不是 UUID 一律按“没表态”处理，
 回落方向 = 现有行为，绝不放宽任何安全档。
 """
@@ -25,10 +27,13 @@ GROUP: Final = "master_profile"
 STYLE_KEY: Final = "style"
 PROACTIVITY_KEY: Final = "proactivity"
 PREFERRED_NAME_KEY: Final = "preferred_name"
-PREF_KEYS: Final = (STYLE_KEY, PROACTIVITY_KEY, PREFERRED_NAME_KEY)
+# 2026-12-14:档位只决定「用哪个模型」,不进提示词 —— 它改的是调用参数,不是说话方式。
+MODEL_TIER_KEY: Final = "model_tier"
+PREF_KEYS: Final = (STYLE_KEY, PROACTIVITY_KEY, PREFERRED_NAME_KEY, MODEL_TIER_KEY)
 
 STYLE_VALUES: Final = ("brief", "detailed")
 PROACTIVITY_VALUES: Final = ("proactive", "passive")
+MODEL_TIER_VALUES: Final = ("auto", "fast", "strong")
 PREFERRED_NAME_MAX: Final = 12
 
 # 10 秒只是「失效调用失败时的自愈上限」：设置一保存，Node 侧就会主动调
@@ -44,6 +49,8 @@ class MasterPersona:
     style: str | None = None
     proactivity: str | None = None
     preferred_name: str | None = None
+    # 模型档位；不参与提示词渲染，只被 master_chat 拿去选模型（见 master_model_tier）。
+    model_tier: str | None = None
 
 
 EMPTY_PERSONA: Final = MasterPersona()
@@ -107,6 +114,11 @@ def _parse(rows: list[Any]) -> MasterPersona:
         style=style,
         proactivity=proactivity,
         preferred_name=_clean_preferred_name(values.get(PREFERRED_NAME_KEY)),
+        model_tier=(
+            values.get(MODEL_TIER_KEY)
+            if values.get(MODEL_TIER_KEY) in MODEL_TIER_VALUES
+            else None
+        ),
     )
 
 
