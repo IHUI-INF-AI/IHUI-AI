@@ -218,62 +218,65 @@ export default function TokenValueScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 记录时间范围切换 + 自定义 from/to(对齐 web TokenValueFilters) */}
-      <View style={styles.studyBarWrap}>
-        <CategoryMenu
-          items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
-          selectedId={range}
-          onSelect={(id) => setRange(id as RangeKey)}
-          colorScheme={resolvedTheme}
-        />
-        {range === 'custom' ? (
-          <View style={styles.customRangeRow}>
-            {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
-            <TextInput
-              style={[
-                styles.dateInput,
-                fromFocused && styles.dateInputFocused,
-                { color: tokens.text.primary },
-              ]}
-              value={customFrom}
-              onChangeText={setCustomFrom}
-              onFocus={() => setFromFocused(true)}
-              onBlur={() => setFromFocused(false)}
-              onEndEditing={() => setAppliedFrom(customFrom.trim())}
-              accessibilityLabel={t('tokenValue.fromDate')}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={tokens.text.medium}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="numbers-and-punctuation"
-            />
-            <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
-            {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
-            <TextInput
-              style={[
-                styles.dateInput,
-                toFocused && styles.dateInputFocused,
-                { color: tokens.text.primary },
-              ]}
-              value={customTo}
-              onChangeText={setCustomTo}
-              onFocus={() => setToFocused(true)}
-              onBlur={() => setToFocused(false)}
-              onEndEditing={() => setAppliedTo(customTo.trim())}
-              onSubmitEditing={() => setAppliedTo(customTo.trim())}
-              accessibilityLabel={t('tokenValue.toDate')}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={tokens.text.medium}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="numbers-and-punctuation"
-            />
-          </View>
-        ) : null}
-      </View>
       <View style={styles.sharedWrap}>
         <SharedTokenValueScreen
           t={t}
+          // 时间范围/自定义区间属「交易记录」的筛选,必须落在页壳正文里;
+          // 旧写法挂在页壳之外,会被悬浮页头顶上去(真机实测压到状态栏下)。
+          filtersSlot={
+            <View style={styles.studyBarWrap}>
+              <CategoryMenu
+                items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
+                selectedId={range}
+                onSelect={(id) => setRange(id as RangeKey)}
+                colorScheme={resolvedTheme}
+              />
+              {range === 'custom' ? (
+                <View style={styles.customRangeRow}>
+                  {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
+                  <TextInput
+                    style={[
+                      styles.dateInput,
+                      fromFocused && styles.dateInputFocused,
+                      { color: tokens.text.primary },
+                    ]}
+                    value={customFrom}
+                    onChangeText={setCustomFrom}
+                    onFocus={() => setFromFocused(true)}
+                    onBlur={() => setFromFocused(false)}
+                    onEndEditing={() => setAppliedFrom(customFrom.trim())}
+                    accessibilityLabel={t('tokenValue.fromDate')}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={tokens.text.medium}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                  <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
+                  {/* input-exempt: 数值面板日期格(紧凑宽 + 品牌色聚焦档,换件会改版式与聚焦取色) */}
+                  <TextInput
+                    style={[
+                      styles.dateInput,
+                      toFocused && styles.dateInputFocused,
+                      { color: tokens.text.primary },
+                    ]}
+                    value={customTo}
+                    onChangeText={setCustomTo}
+                    onFocus={() => setToFocused(true)}
+                    onBlur={() => setToFocused(false)}
+                    onEndEditing={() => setAppliedTo(customTo.trim())}
+                    onSubmitEditing={() => setAppliedTo(customTo.trim())}
+                    accessibilityLabel={t('tokenValue.toDate')}
+                    placeholder="YYYY-MM-DD"
+                    placeholderTextColor={tokens.text.medium}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="numbers-and-punctuation"
+                  />
+                </View>
+              ) : null}
+            </View>
+          }
           balance={balance}
           records={records}
           loading={list.loading}
@@ -296,7 +299,8 @@ export default function TokenValueScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  studyBarWrap: { paddingHorizontal: rnSpacing.lg, paddingTop: rpx(16) },
+  // 页壳正文内的筛选条:上距 0(由页壳让位),只留左右边距。
+  studyBarWrap: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.xs },
   customRangeRow: {
     flexDirection: 'row',
     alignItems: 'center',

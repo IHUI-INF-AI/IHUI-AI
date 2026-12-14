@@ -11,6 +11,7 @@
  * 要加类型请加到对应域文件;不要让类型回到 app.ts(app.ts 只允许再导出)。
  */
 
+import type { ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 
 /**
@@ -532,6 +533,8 @@ export interface TokenValuePackage {
 /** TokenValueScreen props */
 export interface TokenValueScreenProps {
   t: TFunction
+  /** 记录时间范围/自定义区间的筛选槽:渲染在「交易记录」标题之上(平台注入,壳层不再外挂到页头之上) */
+  filtersSlot?: ReactNode
   balance: TokenValueBalance | null
   records: TokenValueRecord[]
   loading: boolean

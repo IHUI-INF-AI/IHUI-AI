@@ -13,7 +13,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/de
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, cardSurfaceRaised, Tappable, Refreshable } from '@ihui/ui-native'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type {
   TokenRecordType,
@@ -41,6 +41,7 @@ function formatToken(n: number): string {
 
 export function TokenValueScreen({
   t,
+  filtersSlot,
   balance,
   records,
   loading,
@@ -133,6 +134,7 @@ export function TokenValueScreen({
             </ScrollView>
 
             <Text style={styles.sectionTitle}>{t('tokenValue.recordsTitle')}</Text>
+            {filtersSlot}
             <CategoryMenu
               items={tabItems}
               selectedId={activeTab}
@@ -234,10 +236,11 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       width: 130,
       padding: rnSpacing['md-loose'],
-      borderWidth: 1.5,
       alignItems: 'center',
     },
-    pkgCardPopular: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
+    // 推荐档只加中性 1px 描边,不再改底色:旧写法「1.5px 无描边色 + muted 底」在亮暗两档
+    // 都会落到 RN 默认黑描边(muted 在暗档还比卡片亮),真机看是两片黑框。
+    pkgCardPopular: { ...cardSurfaceRaised(tk, 'default') },
     popularBadge: {
       ...badgeBox,
       backgroundColor: tk.brand.cta,
