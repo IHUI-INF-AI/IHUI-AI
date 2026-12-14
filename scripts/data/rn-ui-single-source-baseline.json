@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-14T23:24:59.355Z",
+  "generatedAt": "2026-12-14T23:28:57.267Z",
   "fileCount": 1286,
   "rules": [
     {
@@ -138,6 +138,11 @@
       "id": "R27",
       "label": "手搓搜索框(TextField/TextInput + 搜索语义 placeholder,未经 SearchInput)",
       "fix": "搜索框一律用 @ihui/rn-app 的 SearchInput(value / onChangeText / placeholder / onSubmit / colorScheme);需要额外尾随入口时给 SearchInput 加能力 prop,不要在屏内自建第二套搜索井"
+    },
+    {
+      "id": "R28",
+      "label": "SearchInput 未传 colorScheme(暗档会糊一块亮档白底搜索井)",
+      "fix": "所有 <SearchInput> 一律传 colorScheme={...}(共享屏取 props.colorScheme,端内屏取 resolvedTheme);组件按注入的明暗档取 token,不传即默认 light"
     }
   ],
   "totals": {
@@ -167,7 +172,8 @@
     "R24": 0,
     "R25": 0,
     "R26": 0,
-    "R27": 0
+    "R27": 0,
+    "R28": 0
   },
   "files": {
     "R1": {},
@@ -196,6 +202,7 @@
     "R24": {},
     "R25": {},
     "R26": {},
-    "R27": {}
+    "R27": {},
+    "R28": {}
   }
 }
