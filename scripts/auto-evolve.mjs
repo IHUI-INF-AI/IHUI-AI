@@ -2263,6 +2263,21 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
   // 清单目录必须由调度器预建:会话侧写文件是普通能力,但"目录不存在时要不要自己建"不是契约的一部分 ——
   // 让落账腿依赖会话的建目录习惯,等于把成功率押在一个没人保证的行为上。
   mkdirSync(ARTIFACT_MANIFEST_DIR, { recursive: true })
+  // 上一轮同名票的落账清单必须在本轮开局移走:旧清单会被“非零退出但清单有效”的救回支
+  // 当成本轮产物,实际文件一小时前就没动过 ⇒ 假 session-ok + artifact-manifest-stale。
+  // 2026-12-14 Q39 实证:模型报错零写入,仍被旧清单救成 session-ok。
+  const manifestAbs = join(ROOT, manifestPathOf(key))
+  try {
+    if (existsSync(manifestAbs)) {
+      renameSync(manifestAbs, join(TMP_DIR, `stale-manifest-${key}-${Date.now()}.json`))
+    }
+  } catch {
+    try {
+      unlinkSync(manifestAbs)
+    } catch {
+      /* 移不走也删不掉时继续;救回支仍要求本轮非 error 才会认 */
+    }
+  }
   const promptFile = join(TMP_DIR, `prompt-${key}-${Date.now()}.md`)
   // 范围表在**派发那一刻**算(不在票池生成时算:票池可能几轮前生成,期间别席已实现)。
   const revForScope = headShaOf() || 'HEAD'
@@ -2506,11 +2521,13 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
     // 原退出码只进 why 告警;清单缺失/不合法才走原来的失败分类。
     let rescued = null
     try {
-      rescued = parseArtifactManifest(readFileSync(join(ROOT, manifestPathOf(key)), 'utf8'), key)
+      rescued = parseArtifactManifest(readFileSync(manifestAbs, 'utf8'), key)
     } catch {
       /* 清单不存在/读不到 ⇒ 按原失败分支 */
     }
-    if (rescued && rescued.state === 'ok' && rescued.files.length > 0) {
+    // 模型自报 error 的班次不认清单:2026-12-14 Q39 实测,旧清单把 10 秒的 provider error
+    // 救成 session-ok,落账时才被 git status 打回。清单必须是本轮写出的,才叫交付。
+    if (rescued && rescued.state === 'ok' && rescued.files.length > 0 && sessionStopReason !== 'error') {
       action = 'session-ok'
       failureKind = 'ok'
       exitCode = 0
