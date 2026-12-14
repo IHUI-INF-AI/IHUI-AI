@@ -16,11 +16,10 @@ import { useEffect } from 'react'
 
 import { CreatedAgentsDialogs } from './created-agents-dialogs'
 import { AgentDefinitionCard, EmptyState } from './created-agents-card'
-import { MasterButton } from './master-button'
-import { TapTarget } from '@ihui/ui-react'
 import { CreatedAgentsHeader } from './created-agents-header'
 import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
+import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
@@ -79,39 +78,18 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           <p className="py-16 text-center text-size-label text-master-ink-faint">
             正在读取你创建的智能体…
           </p>
-        ) : !hasDefinitions && !error ? (
-          <EmptyState
-            title={view === 'deleted' ? '回收站是空的' : '还没有你自己的智能体'}
-            body={
-              view === 'deleted'
-                ? '被删掉的智能体会在这躺 30 天，期间随时能恢复；这里空着说明没有待恢复的东西。'
-                : '跟总管说一句“帮我建一个…”，或者直接点下面新建；创建后这里会按当前账号全部列出来。跑过的任务在「我的任务」里。'
-            }
-            action={
-              view === 'deleted' ? undefined : (
-                <div className="flex flex-col items-center gap-2">
-                  <MasterButton
-                    tone="inkSolid"
-                    size="compact"
-                    onClick={() => {
-                      ctx.setCreateError('')
-                      ctx.setJustCreated(null)
-                      ctx.setCreateOpen(true)
-                    }}
-                  >
-                    新建智能体
-                  </MasterButton>
-                  <TapTarget
-                    type="button"
-                    onClick={() => ctx.setView('all')}
-                    className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
-                  >
-                    看看系统内置的智能体
-                  </TapTarget>
-                </div>
-              )
-            }
-          />
+        ) : !hasDefinitions ? (
+          view === 'deleted' ? (
+            <EmptyState
+              title="回收站是空的"
+              body="被删掉的智能体会在这躺 30 天，期间随时能恢复；这里空着说明没有待恢复的东西。"
+            />
+          ) : (
+            // 2026-12-14：这里不再用 `!error` 卡住空态。清单读失败（常见 429）时
+            // 过去整块空态会被换成一条红条，主区又回到大片空白；而「能派活的」那份
+            // 清单跟这次失败无关，本来就该照常摆出来。
+            <CreatedAgentsEmptyStart ctx={ctx} listError={error} />
+          )
         ) : (
           <>
             {hasDefinitions && (

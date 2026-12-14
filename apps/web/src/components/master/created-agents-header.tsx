@@ -178,7 +178,10 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
       )}
 
-      {(ctx.notice || ctx.error) && (
+      {/* 2026-12-14：「在用的」一只自建都没有时，这份清单本来就没有东西可失败 ——
+          限流/断网把整条红条糊在主区顶部，反而盖掉了「现成能派活的」那块。
+          这种情况把错误下沉到空态里的一行淡提示（空态自带重试），不在这里抢视线。 */}
+      {(ctx.notice || (ctx.error && (ctx.hasDefinitions || ctx.view === 'deleted'))) && (
         <div className="shrink-0 px-7 pt-4">
           {ctx.notice && (
             <div className="flex items-start gap-2 rounded-md border border-master-soft-4 bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
@@ -196,13 +199,13 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
           {ctx.error && (
             <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
               {ctx.error}
-              <button
+              <TapTarget
                 type="button"
                 onClick={() => void ctx.load(false)}
                 className="ml-2 underline underline-offset-2"
               >
                 重试
-              </button>
+              </TapTarget>
             </div>
           )}
         </div>

@@ -109,7 +109,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
+    <div className="flex flex-col items-center justify-center py-12 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
         <Sparkles className="h-5 w-5 text-master-gold" />
       </span>
@@ -117,7 +117,7 @@ export function EmptyState({
       <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
         {body}
       </p>
-      {action ? <div className="mt-4">{action}</div> : null}
+      {action ? <div className="mt-4 w-full">{action}</div> : null}
       {ctx ? (
         <div className="mt-3">
           <AiAssistButton ctx={ctx} />
