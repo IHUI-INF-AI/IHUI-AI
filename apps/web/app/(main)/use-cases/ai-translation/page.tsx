@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
+import { RICH_USE_CASES } from '@ihui/shared/data/use-cases'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -116,74 +117,9 @@ export const metadata: Metadata = {
   },
 }
 
-const problems = [
-  '出海产品需 10+ 语种本地化,人工翻译外包成本高(每千字 0.3-1.5 元 × 10 语种成本激增)',
-  '产品术语/品牌名在不同语种版本中翻译不一致,导致用户认知混乱',
-  '文档(API 文档/帮助中心/产品手册)更新后翻译版本滞后,用户体验割裂',
-  '营销文案翻译缺乏文化适配,直译引发目标市场用户反感(文化冒犯事件频发)',
-  '字幕/UI 文案/PDF/Word/Markdown/JSON 多格式翻译,人工切换工具繁琐',
-  '翻译质量依赖少数资深译者,产能受限且人员变动风险高',
-]
+const aitranslationCase = RICH_USE_CASES['ai-translation']
 
-const capabilities = [
-  {
-    title: '50+ 语种文档翻译',
-    desc: '支持 50+ 主流语种(中/英/日/韩/法/德/西/俄/阿拉伯/葡/意/繁简等),批量翻译 Word/PDF/Markdown/JSON/CSV 等格式,术语一致性 99%。',
-  },
-  {
-    title: '本地化工作流',
-    desc: '对接 Git/CMS/Confluence/Notion 等内容源,源文档更新后自动触发翻译,译文同步推送,人工只需终审关键内容。',
-  },
-  {
-    title: '术语库管理',
-    desc: '建立多语种术语库,AI 严格遵循术语一致性,品牌名/产品名/技术术语 0 误译,翻译记忆(TM)跨项目复用。',
-  },
-  {
-    title: '译文智能审校',
-    desc: '配置术语一致性/数字格式/日期格式/单位换算/敏感词等审校规则,Agent 自动标记可疑译文,人工审校工作量减少 75%。',
-  },
-  {
-    title: '文化适配',
-    desc: '基于目标市场文化习惯自动调整表达(日语敬语分级/阿拉伯语 RTL/西语拉美 vs 西班牙变体),避免文化冒犯,提升本地化质量。',
-  },
-  {
-    title: '字幕翻译',
-    desc: '支持视频字幕 SRT/VTT 文件解析与翻译,自动对齐时间轴,导出多语种字幕版本,字幕翻译效率提升 8 倍。',
-  },
-]
-
-const cases = [
-  {
-    title: '出海 SaaS:本地化成本 -70%',
-    desc: '某中国 SaaS 出海至 12 国(美/日/韩/德/法/西/俄/阿拉伯等),使用 AI 翻译 Agent 后,本地化年度成本从 240 万元降至 72 万元,翻译更新周期从 2 周压缩到 2 天。',
-  },
-  {
-    title: '跨境电商:商品多语上架提速 6 倍',
-    desc: '某跨境电商平台接入 AI 翻译 Agent,商品信息(标题/详情/规格) 10 语种批量翻译,新商品上架时间从 1.5 天缩到 6 小时,GMV 提升 38%。',
-  },
-  {
-    title: '在线教育:字幕本地化 1 天覆盖 8 语种',
-    desc: '某在线教育平台 1000+ 课程视频接入 AI 字幕翻译,8 语种(日/韩/英/西/葡/俄/阿/法)字幕本地化周期从 30 天压缩到 1 天,海外用户付费转化率提升 52%。',
-  },
-]
-
-const toolchain = [
-  { name: 'Next.js 16 + React 19', purpose: 'Web 端翻译工作台与术语库管理' },
-  { name: 'Fastify 5 + Drizzle ORM', purpose: 'API 端翻译记忆(TM)与项目版本管理' },
-  { name: 'FastAPI + LangGraph + LiteLLM', purpose: '多语种翻译 + 文化适配 + 审校规则引擎' },
-  { name: 'MCP 工具协议', purpose: '对接 Git/CMS/Confluence/Notion/Figma 等内容源' },
-  { name: 'Tauri 2 桌面端', purpose: '本地文档翻译 + 离线术语库' },
-  { name: 'WXT 浏览器插件', purpose: '网页一键翻译 + 术语标注' },
-  { name: 'Taro 4 小程序', purpose: '移动端文档拍照翻译' },
-  { name: 'CLI 命令行', purpose: '批量文档翻译 + CI/CD 集成' },
-]
-
-const metrics = [
-  { value: '50+', label: '支持语种' },
-  { value: '6×', label: '翻译效率' },
-  { value: '70%', label: '成本降低' },
-  { value: '30min', label: '上线时间' },
-]
+const { problems, capabilities, cases, toolchain, metrics } = aitranslationCase
 
 export default function AiTranslationPage() {
   return (
@@ -194,14 +130,13 @@ export default function AiTranslationPage() {
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <Languages className="h-3.5 w-3.5 text-primary" />
-            多语翻译
+            {aitranslationCase.heroBadge}
           </div>
           <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 多语翻译:50+ 语种本地化,成本降低 70%
+            {aitranslationCase.title}
           </h1>
           <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            基于 IHUI AI 全栈 AI 操作系统搭建,8 端分发,Apache 2.0 开源,支持私有化部署,术语库 +
-            文化适配双引擎保障译文质量。
+            {aitranslationCase.subtitle}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
             {metrics.map((m) => (
@@ -221,9 +156,7 @@ export default function AiTranslationPage() {
         <section className="mt-16 rounded-lg border bg-card p-3">
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-6 w-6 text-destructive" />
-            <h2 className="page-heading">
-              出海团队的本地化困境
-            </h2>
+            <h2 className="page-heading">出海团队的本地化困境</h2>
           </div>
           <ul className="mt-6 space-y-3">
             {problems.map((p, i) => (
@@ -240,9 +173,7 @@ export default function AiTranslationPage() {
 
         {/* 能力 */}
         <section className="mt-16">
-          <h2 className="text-center page-heading">
-            6 大核心能力
-          </h2>
+          <h2 className="text-center page-heading">6 大核心能力</h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {capabilities.map((c, i) => (
               <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
@@ -258,9 +189,7 @@ export default function AiTranslationPage() {
 
         {/* 案例 */}
         <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-          <h2 className="text-center page-heading">
-            客户落地案例
-          </h2>
+          <h2 className="text-center page-heading">客户落地案例</h2>
           <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
             {cases.map((cs, i) => (
               <div key={i} className="rounded-lg border bg-card p-3">
@@ -275,9 +204,7 @@ export default function AiTranslationPage() {
         <section className="mt-16">
           <div className="flex items-center justify-center gap-3">
             <Wrench className="h-6 w-6 text-primary" />
-            <h2 className="text-center page-heading">
-              技术栈与工具链
-            </h2>
+            <h2 className="text-center page-heading">技术栈与工具链</h2>
           </div>
           <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
             基于 IHUI AI 全栈 AI 操作系统,8 端同源,核心组件全部开源,深度对接
@@ -296,9 +223,7 @@ export default function AiTranslationPage() {
         {/* 联系/CTA */}
         <section className="mt-16 rounded-lg border bg-card p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />
-          <h2 className="mt-4 page-heading">
-            开始搭建你的 AI 多语翻译助手
-          </h2>
+          <h2 className="mt-4 page-heading">开始搭建你的 AI 多语翻译助手</h2>
           <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
             注册即得 1000 积分,从翻译场景模板一键 fork,30 分钟体验多语种批量翻译。
           </p>

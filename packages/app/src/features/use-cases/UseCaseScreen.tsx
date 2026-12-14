@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
@@ -7,6 +8,7 @@ import { ChevronRight } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 
 import {
+  RICH_USE_CASES,
   SIMPLE_USE_CASES,
   USE_CASES,
   USE_CASE_INDEX,
@@ -63,6 +65,14 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
         {active ? (
           active.kind === 'simple' ? (
             <SimpleCaseDetail
+              item={active}
+              styles={styles}
+              tk={tk}
+              t={t}
+              onPickAll={() => setActiveId(null)}
+            />
+          ) : active.kind === 'extended' ? (
+            <ExtendedCaseDetail
               item={active}
               styles={styles}
               tk={tk}
@@ -298,3 +308,121 @@ function SimpleCaseDetail({
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+function ExtendedCaseDetail({
+  item,
+  styles,
+  tk,
+  t,
+  onPickAll,
+}: {
+  item: UseCaseIndexItem
+  styles: Styles
+  tk: AppThemeTokens
+  t: TFunction
+  onPickAll: () => void
+}) {
+  const config = RICH_USE_CASES[item.id]
+  const Icon = iconOfUseCase(item.iconName)
+  if (!config) return null
+
+  return (
+    <>
+      <View style={styles.hero}>
+        <View style={styles.badge}>
+          <Icon size={12} color={tk.brandAccent.deep} />
+          <Text style={styles.badgeText}>{config.heroBadge}</Text>
+        </View>
+        <Text style={styles.h1}>{config.title}</Text>
+        <Text style={styles.subtitle}>{config.subtitle}</Text>
+        <View style={styles.metricRow}>
+          {config.metrics.map((m) => (
+            <View key={m.label} style={styles.metricItem}>
+              <Text style={styles.metricValue}>{m.value}</Text>
+              <Text style={styles.metricLabel}>{m.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {config.problems?.length ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{config.problemTitle}</Text>
+          {config.problems.map((p) => (
+            <View key={p} style={styles.bulletRow}>
+              <Text style={styles.bulletDot}>•</Text>
+              <Text style={styles.bulletText}>{p}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {config.capabilities?.length ? (
+        <>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {config.capabilitiesTitle ?? t('useCase.capabilities')}
+            </Text>
+            {config.capabilities.map((c, i) => (
+              <View key={c.title} style={styles.stepRow}>
+                <Text style={styles.stepIndex}>{i + 1}</Text>
+                <View style={styles.stepBody}>
+                  <Text style={styles.pointTitle}>{c.title}</Text>
+                  <Text style={styles.pointText}>{c.desc}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {config.cases?.length ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{config.casesTitle ?? t('useCase.cases')}</Text>
+          {config.cases.map((c) => (
+            <View key={c.title} style={styles.pointCard}>
+              <Text style={styles.pointTitle}>{c.title}</Text>
+              <Text style={styles.pointText}>{c.desc}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {config.toolchain?.length ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{config.toolchainTitle ?? t('useCase.toolchain')}</Text>
+          {config.toolchainDescription ? (
+            <Text style={styles.pointText}>{config.toolchainDescription}</Text>
+          ) : null}
+          {config.toolchain.map((tool) => (
+            <View key={tool.name} style={styles.pointCard}>
+              <Text style={styles.pointTitle}>{tool.name}</Text>
+              <Text style={styles.pointText}>{tool.purpose}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {config.ctaTitle ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{config.ctaTitle}</Text>
+          {config.ctaDescription ? (
+            <Text style={styles.pointText}>{config.ctaDescription}</Text>
+          ) : null}
+          {(config.contacts ?? []).map((c) => {
+            const CIcon = iconOfUseCase(c.iconName)
+            return (
+              <View key={c.label} style={styles.stepRow}>
+                <CIcon size={14} color={tk.brandAccent.deep} />
+                <Text style={styles.pointText}>{c.label}</Text>
+              </View>
+            )
+          })}
+        </View>
+      ) : null}
+
+      <Tappable onPress={onPickAll} accessibilityRole="button" style={styles.backLink}>
+        <Text style={styles.backText}>{t('useCase.allUseCases')}</Text>
+      </Tappable>
+    </>
+  )
+}

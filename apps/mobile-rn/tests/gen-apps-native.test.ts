@@ -815,4 +815,90 @@ describe('AI 用例原生承载（web /use-cases 索引 + 4 个用例子页）',
     expect(HOST).toContain('useCaseId={params?.useCaseId}')
     expect(HOST).toContain('onBack={() => navigation.goBack()}')
   })
+
+  it('用例全表 15 条一处登记：目录 / 标准 / 扩展三类都指回共享数据', () => {
+    const INDEX = readFileSync(
+      join(ROOT, '../../packages/shared/src/data/use-cases/index-cases.ts'),
+      'utf8',
+    )
+    const SIMPLE = readFileSync(
+      join(ROOT, '../../packages/shared/src/data/use-cases/simple-cases.ts'),
+      'utf8',
+    )
+    const RICH = readFileSync(
+      join(ROOT, '../../packages/shared/src/data/use-cases/rich-cases.ts'),
+      'utf8',
+    )
+    expect(INDEX).toContain("export type UseCaseKind = 'rich' | 'simple' | 'extended'")
+    expect(INDEX).toContain('export const USE_CASE_INDEX')
+    const ids = [
+      'customer-support',
+      'knowledge-base',
+      'code-assistant',
+      'content-generation',
+      'data-analysis',
+      'hr-recruiting',
+      'it-ops',
+      'market-analysis',
+      'product-analysis',
+      'sales',
+      'ai-design',
+      'ai-marketing',
+      'ai-edu',
+      'ai-research',
+      'ai-translation',
+    ]
+    for (const id of ids) {
+      expect(INDEX).toContain("id: '" + id + "'")
+    }
+    expect(INDEX.match(/kind: 'rich'/g)).toHaveLength(4)
+    expect(INDEX.match(/kind: 'simple'/g)).toHaveLength(6)
+    expect(INDEX.match(/kind: 'extended'/g)).toHaveLength(5)
+    expect(SIMPLE).toContain('export const SIMPLE_USE_CASES')
+    expect(RICH).toContain('export const RICH_USE_CASES')
+    for (const id of ['ai-design', 'ai-marketing', 'ai-edu', 'ai-research', 'ai-translation']) {
+      expect(RICH).toContain("'" + id + "': {")
+    }
+  })
+
+  it('扩展用例详情按字段存在与否条件渲染（缺痛点/案例的页面也不留空壳）', () => {
+    expect(SHARED).toContain('function ExtendedCaseDetail')
+    expect(SHARED).toContain('config.problems?.length ?')
+    expect(SHARED).toContain('config.capabilities?.length ?')
+    expect(SHARED).toContain('config.cases?.length ?')
+    expect(SHARED).toContain('config.toolchain?.length ?')
+    expect(SHARED).toContain('config.contacts ?? []')
+  })
+
+  it('web 15 个用例子页的数据都出自 shared（富用例经 UseCaseContent，其余直取）', () => {
+    const richPages = ['customer-support', 'knowledge-base', 'code-assistant', 'content-generation']
+    for (const id of richPages) {
+      const src = readFileSync(
+        join(ROOT, `../../apps/web/app/(main)/use-cases/${id}/page.tsx`),
+        'utf8',
+      )
+      expect(src).toContain('useCaseId="' + id + '"')
+    }
+    expect(WEB).toContain("from '@ihui/shared/data/use-cases'")
+    const sharedPages = [
+      'data-analysis',
+      'hr-recruiting',
+      'it-ops',
+      'market-analysis',
+      'product-analysis',
+      'sales',
+      'ai-design',
+      'ai-marketing',
+      'ai-edu',
+      'ai-research',
+      'ai-translation',
+    ]
+    for (const id of sharedPages) {
+      const src = readFileSync(
+        join(ROOT, `../../apps/web/app/(main)/use-cases/${id}/page.tsx`),
+        'utf8',
+      )
+      expect(src).toContain("from '@ihui/shared/data/use-cases'")
+    }
+  })
 })

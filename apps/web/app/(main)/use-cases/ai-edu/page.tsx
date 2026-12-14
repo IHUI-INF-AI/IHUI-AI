@@ -17,6 +17,7 @@ import {
 import { generateCourseSchema, type CourseSchema } from '@/lib/seo/schema-course'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
+import { RICH_USE_CASES } from '@ihui/shared/data/use-cases'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('useCasesAiEdu')
@@ -33,42 +34,9 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-const capabilities = [
-  {
-    title: '课程结构化编排',
-    desc: '从大纲到课件到作业,AI Agent 协助教师拆分知识点,自动生成配套练习与项目任务,大幅减少备课时间。',
-  },
-  {
-    title: '个性化学习路径',
-    desc: '基于学员答题数据与学习节奏,AI 自动调整后续内容难度与推荐方向,因材施教规模化。',
-  },
-  {
-    title: '智能答疑与作业批改',
-    desc: '7×24 在线答疑,代码/数学/作文多模态批改,教师只需复核高价值样本,日常辅导工作量降低 60%。',
-  },
-  {
-    title: '学习数据看板',
-    desc: '实时汇总学员完成率/正确率/学习时长,自动识别掉队学员并提醒助教介入,留存率提升 25%。',
-  },
-]
+const aieduCase = RICH_USE_CASES['ai-edu']
 
-const toolchain = [
-  { name: 'Next.js 16 + React 19', purpose: 'Web 端课程工作台与学员门户' },
-  { name: 'Fastify 5 + Drizzle ORM', purpose: 'API 端课程/作业/成绩数据' },
-  { name: 'FastAPI + LangGraph + LiteLLM', purpose: '智能答疑/作业批改/学习推荐引擎' },
-  { name: 'MCP 工具协议', purpose: '对接 LMS/Notion/Zoom 直播/题库系统' },
-  { name: 'Tauri 2 桌面端', purpose: '离线课程缓存 + 本地题库练习' },
-  { name: 'WXT 浏览器插件', purpose: '网页端视频课一键收藏与笔记' },
-  { name: 'Taro 4 小程序', purpose: '移动端刷题 + 碎片化学习' },
-  { name: 'CLI 命令行', purpose: '批量导入题库与课程脚本化处理' },
-]
-
-const metrics = [
-  { value: '60%', label: '教师辅导工作量降低' },
-  { value: '25%', label: '学员留存率提升' },
-  { value: '8 端', label: '同步分发' },
-  { value: '30min', label: '上线时间' },
-]
+const { capabilities, toolchain, metrics } = aieduCase
 
 export default async function AiEduPage() {
   // 2026-07-26 GEO 强化:Course schema(适配 AI 引擎对"AI 教育"页面的结构化抓取)
@@ -113,14 +81,13 @@ export default async function AiEduPage() {
         <section className="space-y-5 text-center">
           <div className="inline-flex items-center gap-2 rounded border bg-card px-3 py-1 text-label font-medium text-muted-foreground">
             <GraduationCap className="h-3.5 w-3.5 text-primary" />
-            AI 教育
+            {aieduCase.heroBadge}
           </div>
           <h1 className="text-4xl font-bold tracking-tight min-[768px]:text-5xl">
-            AI 教育 Agent:课程编排/智能答疑/学习推荐
+            {aieduCase.title}
           </h1>
           <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-            基于 IHUI AI 全栈 AI 操作系统搭建,8 端同源分发,Apache 2.0 开源,支持私有化部署。
-            课程结构化编排 + 智能答疑 + 作业批改 + 学习数据看板,30 分钟上线。
+            {aieduCase.subtitle}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-6 pt-2">
             {metrics.map((m) => (

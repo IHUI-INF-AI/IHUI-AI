@@ -8754,6 +8754,8 @@
     "allUseCases": "View all use cases",
     "subtitle": "Built on the IHUI AI full-stack AI OS: live in 30 minutes, delivered on 6 ends, Apache 2.0, self-hostable.",
     "capabilities": "core capabilities",
-    "steps": "rollout steps"
+    "steps": "rollout steps",
+    "cases": "Customer cases",
+    "toolchain": "Tech stack"
   }
 }

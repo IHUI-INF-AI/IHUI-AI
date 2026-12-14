@@ -780,7 +780,7 @@ export type RootStackParamList = {
   /** AI 用例（对齐 web /use-cases 索引与 4 个用例子页）。 */
   UseCase:
     | {
-        useCaseId?: 'customer-support' | 'knowledge-base' | 'code-assistant' | 'content-generation'
+        useCaseId?: string
       }
     | undefined
   AgreementByType: { type: string }
