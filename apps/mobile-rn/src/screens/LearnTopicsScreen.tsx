@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -148,7 +149,7 @@ export function LearnTopicsScreen() {
         />
       )}
       <Pressable onPress={() => void load()} style={styles.refresh}>
-        <Text style={{ color: tk.text.secondary, fontSize: 12 }}>刷新</Text>
+        <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>刷新</Text>
       </Pressable>
     </View>
   )
@@ -157,15 +158,15 @@ export function LearnTopicsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.label.size },
   list: { padding: 16, gap: 10 },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { flex: 1, fontSize: 16, fontWeight: '600' },
-  badge: { fontSize: 11 },
-  detail: { fontSize: 12, lineHeight: 18 },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
+  name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+  badge: { fontSize: rnType.caption.size },
+  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   refresh: { alignItems: 'center', paddingVertical: 10 },
 })

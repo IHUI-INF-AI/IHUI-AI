@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -198,18 +199,18 @@ export function WithdrawalRecordsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   list: { padding: 16, gap: 10 },
   summaryRow: { flexDirection: 'row', gap: 8, paddingBottom: 6 },
   summaryCard: { flex: 1, borderRadius: 8, borderWidth: 1, padding: 10, gap: 4 },
-  label: { fontSize: 11 },
-  value: { fontSize: 16, fontWeight: '700' },
+  label: { fontSize: rnType.caption.size },
+  value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  amount: { fontSize: 18, fontWeight: '700' },
-  status: { fontSize: 12 },
-  detail: { fontSize: 12, lineHeight: 18 },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
+  amount: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold },
+  status: { fontSize: rnType.label.size },
+  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   retry: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })

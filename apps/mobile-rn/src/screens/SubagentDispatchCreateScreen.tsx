@@ -10,6 +10,7 @@
  */
 
 import { useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -129,7 +130,7 @@ export function SubagentDispatchCreateScreen() {
   ]
   const chipText = (active: boolean) => ({
     color: active ? tk.brand.ctaForeground : tk.text.secondary,
-    fontSize: 13,
+    fontSize: rnType.bodySm.size,
   })
 
   return (
@@ -262,22 +263,22 @@ export function SubagentDispatchCreateScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.label.size },
   body: { padding: 16, paddingBottom: 40, gap: 8 },
-  label: { fontSize: 12, marginTop: 6 },
+  label: { fontSize: rnType.label.size, marginTop: 6 },
   input: {
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
+    fontSize: rnType.body.size,
   },
   textarea: { minHeight: 96, textAlignVertical: 'top' },
   textareaSmall: { minHeight: 64, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
-  error: { fontSize: 13, lineHeight: 19 },
+  error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
   primary: { borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -11,6 +11,7 @@
  */
 
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 
 export interface GenAppBlockView {
@@ -196,16 +197,16 @@ const styles = StyleSheet.create({
   wrap: { gap: 10 },
   card: { borderRadius: 8, borderWidth: 1, padding: 16, gap: 6 },
   heroImage: { width: '100%', height: 150, borderRadius: 8, marginBottom: 6 },
-  heroTitle: { fontSize: 22, fontWeight: '700' },
-  sectionTitle: { fontSize: 17, fontWeight: '600' },
-  itemTitle: { fontSize: 15, fontWeight: '600' },
-  subtitle: { fontSize: 13 },
-  body: { fontSize: 14, lineHeight: 21 },
+  heroTitle: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  sectionTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold },
+  itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  subtitle: { fontSize: rnType.bodySm.size },
+  body: { fontSize: rnType.body.size, lineHeight: 21 },
   image: { width: '100%', height: 180, borderRadius: 8 },
   divider: { height: 1, marginVertical: 4 },
   grid: { gap: 8 },
   chip: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
   button: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start' },
-  stat: { fontSize: 28, fontWeight: '700' },
+  stat: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

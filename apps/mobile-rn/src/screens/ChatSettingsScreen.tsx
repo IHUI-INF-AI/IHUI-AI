@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import {
   ActivityIndicator,
   Pressable,
@@ -183,18 +184,18 @@ export function ChatSettingsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   body: { padding: 16, paddingBottom: 32, gap: 8 },
-  label: { fontSize: 12, marginTop: 4 },
+  label: { fontSize: rnType.label.size, marginTop: 4 },
   input: {
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
+    fontSize: rnType.body.size,
   },
   textarea: { minHeight: 110, textAlignVertical: 'top' },
-  error: { fontSize: 13, lineHeight: 19 },
+  error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
   button: {
     borderRadius: 8,
     paddingHorizontal: 16,
@@ -202,7 +203,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -175,15 +176,15 @@ export function GenAppSettingsScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.bodySm.size },
   body: { padding: 16, paddingBottom: 32, gap: 10 },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  rowKey: { fontSize: 12 },
-  rowValue: { fontSize: 14, flexShrink: 1 },
-  section: { fontSize: 17, fontWeight: '600', marginTop: 6 },
-  hintLeft: { fontSize: 13 },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
+  rowKey: { fontSize: rnType.label.size },
+  rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
+  section: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold, marginTop: 6 },
+  hintLeft: { fontSize: rnType.bodySm.size },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })

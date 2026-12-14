@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import {
   ActivityIndicator,
   FlatList,
@@ -203,22 +204,22 @@ export function VideoTasksScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.label.size },
   list: { padding: 16, gap: 10 },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  prompt: { flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 22 },
-  status: { fontSize: 12 },
-  detail: { fontSize: 12, lineHeight: 18 },
-  action: { fontSize: 13, fontWeight: '600', paddingTop: 4 },
+  prompt: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, lineHeight: 22 },
+  status: { fontSize: rnType.label.size },
+  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  action: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, paddingTop: 4 },
   pager: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
   },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import {
   ActivityIndicator,
   Alert,
@@ -261,8 +262,8 @@ export function KnowledgeGraphScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.label.size },
   body: { padding: 16, paddingBottom: 32, gap: 8 },
   textarea: {
     borderWidth: 1,
@@ -270,19 +271,19 @@ const styles = StyleSheet.create({
     padding: 12,
     minHeight: 100,
     textAlignVertical: 'top',
-    fontSize: 14,
+    fontSize: rnType.body.size,
   },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   primary: { flex: 1, borderRadius: 8, paddingVertical: 11, alignItems: 'center' },
   secondary: { borderWidth: 1, borderRadius: 8, paddingVertical: 11, paddingHorizontal: 16 },
-  message: { fontSize: 13, lineHeight: 19 },
-  section: { fontSize: 15, fontWeight: '700', marginTop: 10 },
+  message: { fontSize: rnType.bodySm.size, lineHeight: 19 },
+  section: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, marginTop: 10 },
   card: { borderRadius: 8, borderWidth: 1, padding: 12, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { flex: 1, fontSize: 15, fontWeight: '600' },
-  badge: { fontSize: 11 },
-  detail: { fontSize: 12, lineHeight: 18 },
-  hint: { fontSize: 13, lineHeight: 19 },
+  name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  badge: { fontSize: rnType.caption.size },
+  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  hint: { fontSize: rnType.bodySm.size, lineHeight: 19 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

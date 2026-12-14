@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -269,25 +270,25 @@ function renderBlock(block: CapabilityBlock, index: number) {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.bodySm.size },
   body: { padding: 16, paddingBottom: 32, gap: 10 },
-  heading: { fontSize: 20, fontWeight: '700' },
-  bodyText: { fontSize: 14, lineHeight: 21 },
-  itemTitle: { fontSize: 15, fontWeight: '600' },
-  badge: { fontSize: 12 },
+  heading: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
+  bodyText: { fontSize: rnType.body.size, lineHeight: 21 },
+  itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  badge: { fontSize: rnType.label.size },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  rowKey: { fontSize: 12 },
-  rowValue: { fontSize: 14, flexShrink: 1 },
+  rowKey: { fontSize: rnType.label.size },
+  rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6 },
-  code: { fontSize: 12, lineHeight: 18 },
+  code: { fontSize: rnType.label.size, lineHeight: 18 },
   image: { width: '100%', height: 170, borderRadius: 8 },
   button: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start' },
   stack: { gap: 8 },
   divider: { height: 1 },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

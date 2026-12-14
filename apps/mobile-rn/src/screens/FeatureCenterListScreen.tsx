@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { openExternal } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -150,18 +151,18 @@ export function FeatureCenterListScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   list: { padding: 16, gap: 10 },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  cardTitle: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
-  badge: { fontSize: 11 },
-  desc: { fontSize: 13, lineHeight: 19 },
+  cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
+  badge: { fontSize: rnType.caption.size },
+  desc: { fontSize: rnType.bodySm.size, lineHeight: 19 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  tag: { fontSize: 11 },
+  tag: { fontSize: rnType.caption.size },
   linkRow: { flexDirection: 'row', gap: 16 },
-  link: { fontSize: 13, fontWeight: '600' },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingHorizontal: 24 },
+  link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingHorizontal: 24 },
   retry: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })

@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import {
   ActivityIndicator,
   Pressable,
@@ -198,7 +199,7 @@ export function PublishAiDraftScreen() {
                   <Text
                     style={{
                       color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                      fontSize: 13,
+                      fontSize: rnType.bodySm.size,
                     }}
                   >
                     {item}
@@ -234,7 +235,7 @@ export function PublishAiDraftScreen() {
                     <Text
                       style={{
                         color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                        fontSize: 13,
+                        fontSize: rnType.bodySm.size,
                       }}
                     >
                       {item}
@@ -308,27 +309,27 @@ export function PublishAiDraftScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.label.size },
   body: { padding: 16, paddingBottom: 40, gap: 8 },
-  label: { fontSize: 12, marginTop: 6 },
+  label: { fontSize: rnType.label.size, marginTop: 6 },
   textarea: {
     borderWidth: 1,
     borderRadius: 8,
     padding: 12,
     minHeight: 96,
     textAlignVertical: 'top',
-    fontSize: 14,
+    fontSize: rnType.body.size,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
-  error: { fontSize: 13, lineHeight: 19 },
+  error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
   primary: { borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6, marginTop: 12 },
-  draftTitle: { fontSize: 17, fontWeight: '700', lineHeight: 24 },
-  draftBody: { fontSize: 14, lineHeight: 22 },
-  detail: { fontSize: 12, lineHeight: 18 },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
+  draftTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 24 },
+  draftBody: { fontSize: rnType.body.size, lineHeight: 22 },
+  detail: { fontSize: rnType.label.size, lineHeight: 18 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

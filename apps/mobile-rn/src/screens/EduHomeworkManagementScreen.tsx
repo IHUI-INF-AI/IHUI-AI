@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
 import {
   ActivityIndicator,
   FlatList,
@@ -197,7 +198,7 @@ export function EduHomeworkManagementScreen() {
               ]}
             >
               <Text
-                style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}
+                style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: rnType.label.size }}
               >
                 {term.name}
               </Text>
@@ -225,7 +226,7 @@ export function EduHomeworkManagementScreen() {
               ]}
             >
               <Text
-                style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}
+                style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: rnType.label.size }}
               >
                 {item.name}
               </Text>
@@ -314,7 +315,7 @@ export function EduHomeworkManagementScreen() {
                     <Text
                       style={{
                         color: active ? tk.brand.ctaForeground : tk.text.secondary,
-                        fontSize: 12,
+                        fontSize: rnType.label.size,
                       }}
                     >
                       {item.label}
@@ -333,22 +334,22 @@ export function EduHomeworkManagementScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 6, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 12 },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  subtitle: { fontSize: rnType.label.size },
   termRow: { paddingHorizontal: 16, paddingVertical: 6, gap: 8 },
   chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
   list: { padding: 16, gap: 10 },
   summaryRow: { flexDirection: 'row', gap: 8, paddingBottom: 6 },
   summaryCard: { flex: 1, borderRadius: 8, borderWidth: 1, padding: 10, gap: 4 },
-  label: { fontSize: 11 },
-  value: { fontSize: 16, fontWeight: '700' },
+  label: { fontSize: rnType.caption.size },
+  value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { flex: 1, fontSize: 15, fontWeight: '600' },
-  status: { fontSize: 12 },
-  detail: { fontSize: 12, lineHeight: 18 },
+  name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  status: { fontSize: rnType.label.size },
+  detail: { fontSize: rnType.label.size, lineHeight: 18 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8 },
-  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
