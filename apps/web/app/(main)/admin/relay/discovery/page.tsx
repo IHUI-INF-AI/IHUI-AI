@@ -31,8 +31,8 @@ import {
   XCircle,
   Zap,
 } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 
 const PAGE_SIZE = 20
@@ -109,7 +109,113 @@ export default function AdminRelayDiscoveryPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const columns: Column<DiscoveryRow>[] = [
+    {
+      key: 'model',
+      title: '模型',
+      render: (d) => (
+        <div>
+          <div className="font-medium">{d.modelName ?? d.modelId}</div>
+          <div className="text-label text-muted-foreground">{d.modelId}</div>
+        </div>
+      ),
+    },
+    { key: 'provider', title: '厂商', render: (d) => <span className="text-label">{d.providerCode}</span> },
+    {
+      key: 'context',
+      title: '上下文',
+      align: 'right',
+      render: (d) => (
+        <span className="tabular-nums">
+          {d.contextLength ? (d.contextLength / 1000).toFixed(0) + 'K' : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'capabilities',
+      title: '能力',
+      render: (d) => (
+        <div className="flex flex-wrap gap-1">
+          {(d.capabilities ?? []).slice(0, 3).map((c) => (
+            <span
+              key={c}
+              className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
+            >
+              {c}
+            </span>
+          ))}
+          {(d.capabilities?.length ?? 0) > 3 && (
+            <span className="text-size-badge text-muted-foreground">
+              +{d.capabilities!.length - 3}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (d) => (
+        <span className={`rounded-md px-2 py-0.5 text-label ${STATUS_CLASS[d.status]}`}>
+          {STATUS_LABEL[d.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'discoveredAt',
+      title: '发现时间',
+      render: (d) => (
+        <span className="text-label text-muted-foreground">
+          {fmt.format(new Date(d.discoveredAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (d) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="审批通过">
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={
+                  approveMutation.isPending ||
+                  d.status === 'approved' ||
+                  d.status === 'rejected'
+                }
+                onClick={() => approveMutation.mutate(d.id)}
+              >
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content="驳回">
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={
+                  rejectMutation.isPending ||
+                  d.status === 'approved' ||
+                  d.status === 'rejected'
+                }
+                onClick={() => {
+                  setRejectTarget(d)
+                  setRejectNote('')
+                }}
+              >
+                <XCircle className="h-4 w-4 text-red-600" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
 
   const scanMutation = useMutation({
@@ -245,129 +351,15 @@ export default function AdminRelayDiscoveryPage() {
         </Select>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">模型</th>
-                <th className="px-3 py-2 text-left">厂商</th>
-                <th className="px-3 py-2 text-right">上下文</th>
-                <th className="px-3 py-2 text-left">能力</th>
-                <th className="px-3 py-2 text-left">状态</th>
-                <th className="px-3 py-2 text-left">发现时间</th>
-                <th className="px-3 py-2 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td colSpan={7} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : list.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无数据
-                  </td>
-                </tr>
-              ) : (
-                list.map((d) => (
-                  <tr key={d.id}>
-                    <td className="px-3 py-2">
-                      <div className="font-medium">{d.modelName ?? d.modelId}</div>
-                      <div className="text-label text-muted-foreground">{d.modelId}</div>
-                    </td>
-                    <td className="px-3 py-2 text-label">{d.providerCode}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {d.contextLength ? (d.contextLength / 1000).toFixed(0) + 'K' : '-'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
-                        {(d.capabilities ?? []).slice(0, 3).map((c) => (
-                          <span
-                            key={c}
-                            className="rounded-md bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground"
-                          >
-                            {c}
-                          </span>
-                        ))}
-                        {(d.capabilities?.length ?? 0) > 3 && (
-                          <span className="text-size-badge text-muted-foreground">
-                            +{d.capabilities!.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-label ${STATUS_CLASS[d.status]}`}
-                      >
-                        {STATUS_LABEL[d.status]}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
-                      {fmt.format(new Date(d.discoveredAt))}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-1">
-                        <Tooltip content="审批通过">
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={
-                                approveMutation.isPending ||
-                                d.status === 'approved' ||
-                                d.status === 'rejected'
-                              }
-                              onClick={() => approveMutation.mutate(d.id)}
-                            >
-                              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                        <Tooltip content="驳回">
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={
-                                rejectMutation.isPending ||
-                                d.status === 'approved' ||
-                                d.status === 'rejected'
-                              }
-                              onClick={() => {
-                                setRejectTarget(d)
-                                setRejectNote('')
-                              }}
-                            >
-                              <XCircle className="h-4 w-4 text-red-600" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(d) => d.id}
+        loading={isLoading}
+        loadingRows={8}
+        emptyState={<span className="text-muted-foreground">暂无数据</span>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
 
       <Dialog open={scanOpen} onOpenChange={setScanOpen}>
