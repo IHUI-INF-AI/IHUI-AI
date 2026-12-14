@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
-  chart: { alignItems: 'flex-end', flexDirection: 'row', gap: 2, height: 96 },
+  chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: 96 },
   barColumn: { flex: 1, justifyContent: 'flex-end' },
   bar: { borderRadius: rnRadius.xs, width: '100%' },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
