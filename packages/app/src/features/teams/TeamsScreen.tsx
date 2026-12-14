@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
@@ -193,8 +194,14 @@ export function TeamsScreen({
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyBox}>
-                <Users size={32} color={tk.text.secondary} strokeWidth={2} />
-                <Text style={styles.emptyText}>{t('teamsPage.empty')}</Text>
+                <EmptyState
+                  bare
+                  icon={<Users size={32} color={tk.text.secondary} strokeWidth={2} />}
+                  title={t('teamsPage.empty')}
+                  bareSize="body"
+                  bareTone="medium"
+                  barePadding="none"
+                />
               </View>
             ) : null
           }

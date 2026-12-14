@@ -9,7 +9,6 @@
 - [ ] Q86 质量: 告警“git-guardian”7 天 7 次未纳入自愈(证据:最近 2026-12-07T14:06:20.935Z;样本主题: [警告] 【git-guardian】生产资产断链:1 条路径不可达 / 证书错误 0;验收:该告警要么进 scripts/lib/alert-cure-registry.mjs 并有复判口径,要么根因修复后 7 天零复发;registry/台账可查)
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 - [ ] Q39 文档: 生成 2026-12-14 自治环全链路读数日报 docs/engineering/autonomy/2026-12-14.md:**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;验收:文件存在、读数可回查、不碰业务代码。
-- [ ] Q71 质量: 把 scripts\rea-mcp-entry.mjs 的裸 cmd.exe/curl.exe 调用改为绝对路径(证据:该文件 2 处,全仓共 11 个文件仍有同类调用;最小 PATH 下会 ENOENT;验收:只改这一个文件,相关自测全绿,不改业务行为)
 ## 号段租约登记区(取号器专用,千段租约制)
 - [x] Q80 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=Q71~Q80(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] D94 〔千段租约〕 本机=lichunchuan-a47da79b 段=D85~D94(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)〔同题原号 G-38〕〔同题原号 G-98〕〔同题原号 G-83〕〔同题原号 G-30〕〔同题原号 G-54〕〔同题原号 G-70〕〔同题原号 G-76〕

@@ -49,8 +49,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminPageTitle } from '@/components/common'
-import { DataTable, type Column } from '@/components/data/DataTable'
+import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
 import { Tooltip, confirmDialog } from '@/components/feedback'
 
 type Strategy = 'weight' | 'round-robin' | 'least-latency'
@@ -498,96 +497,6 @@ export default function AdminRelayChannelsPage() {
               const st = stats[i]
               const isOpen = expanded === g.id
               const members = st?.members ?? []
-
-              const memberColumns: Column<MemberRow>[] = [
-                {
-                  key: 'keyPool',
-                  title: 'Key Pool',
-                  render: (m) => (
-                    <Tooltip content={m.keyPoolId}>
-                      <span className="font-mono text-label">
-                        {m.keyPoolName ?? maskId(m.keyPoolId)}
-                      </span>
-                    </Tooltip>
-                  ),
-                },
-                {
-                  key: 'provider',
-                  title: 'Provider',
-                  render: (m) => <span className="text-label">{m.keyPoolProviderCode ?? '—'}</span>,
-                },
-                { key: 'weight', title: '权重', align: 'right', render: (m) => <span className="tabular-nums">{m.weight}</span> },
-                {
-                  key: 'circuit',
-                  title: '熔断',
-                  render: (m) => (
-                    <Badge className={CIRCUIT_CLASS[m.circuitState]}>{CIRCUIT_LABEL[m.circuitState]}</Badge>
-                  ),
-                },
-                {
-                  key: 'latency',
-                  title: '延迟',
-                  align: 'right',
-                  render: (m) => (
-                    <span className="tabular-nums">
-                      {m.avgLatencyMs === null ? '—' : `${Math.round(m.avgLatencyMs)}ms`}
-                    </span>
-                  ),
-                },
-                {
-                  key: 'action',
-                  title: '操作',
-                  align: 'right',
-                  render: (m) => (
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={probeMut.isPending}
-                        onClick={() => probeMut.mutate({ keyPoolId: m.keyPoolId, mode: 'test' })}
-                        aria-label="测速"
-                      >
-                        <Zap className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={testChannelMut.isPending}
-                        onClick={() => openTestDialog(m.keyPoolId, m.keyPoolName ?? maskId(m.keyPoolId))}
-                        aria-label="连通性测试"
-                      >
-                        <FlaskConical className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        disabled={probeMut.isPending}
-                        onClick={() => probeMut.mutate({ keyPoolId: m.keyPoolId, mode: 'reset' })}
-                        aria-label="重置熔断"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => {
-                          void confirmDialog({ title: '确认移除该成员?' }).then((ok) => {
-                            if (ok)
-                              actMut.mutate({
-                                url: `/api/admin/relay/channels/groups/${g.id}/members/${m.memberId}`,
-                                method: 'DELETE',
-                              })
-                          })
-                        }}
-                        aria-label="移除"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  ),
-                },
-              ]
               return (
                 <Card key={g.id}>
                   <CardHeader className="pb-3">
@@ -689,12 +598,125 @@ export default function AdminRelayChannelsPage() {
                             </div>
                           )}
                         </div>
-                        <DataTable
-                          columns={memberColumns}
-                          data={members}
-                          rowKey={(m) => m.memberId}
-                          emptyState={<span className="text-muted-foreground">暂无成员</span>}
-                        />
+                        <div className="rounded-md border border-border">
+                          <div className="overflow-x-auto">
+                            <AdminTable className="w-full text-body">
+                              <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
+                                <tr>
+                                  <th className="px-3 py-2 text-left">Key Pool</th>
+                                  <th className="px-3 py-2 text-left">Provider</th>
+                                  <th className="px-3 py-2 text-right">权重</th>
+                                  <th className="px-3 py-2 text-left">熔断</th>
+                                  <th className="px-3 py-2 text-right">延迟</th>
+                                  <th className="px-3 py-2 text-right">操作</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {members.length === 0 ? (
+                                  <tr>
+                                    <td
+                                      colSpan={6}
+                                      className="px-3 py-4 text-center text-muted-foreground"
+                                    >
+                                      暂无成员
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  members.map((m) => (
+                                    <tr key={m.memberId}>
+                                      <Tooltip content={m.keyPoolId}>
+                                        <td className="px-3 py-2 font-mono text-label">
+                                          {m.keyPoolName ?? maskId(m.keyPoolId)}
+                                        </td>
+                                      </Tooltip>
+                                      <td className="px-3 py-2 text-label">
+                                        {m.keyPoolProviderCode ?? '—'}
+                                      </td>
+                                      <td className="px-3 py-2 text-right tabular-nums">
+                                        {m.weight}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        <Badge className={CIRCUIT_CLASS[m.circuitState]}>
+                                          {CIRCUIT_LABEL[m.circuitState]}
+                                        </Badge>
+                                      </td>
+                                      <td className="px-3 py-2 text-right tabular-nums">
+                                        {m.avgLatencyMs === null
+                                          ? '—'
+                                          : `${Math.round(m.avgLatencyMs)}ms`}
+                                      </td>
+                                      <td className="px-3 py-2 text-right">
+                                        <div className="flex items-center justify-end gap-1">
+                                          <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            disabled={probeMut.isPending}
+                                            onClick={() =>
+                                              probeMut.mutate({
+                                                keyPoolId: m.keyPoolId,
+                                                mode: 'test',
+                                              })
+                                            }
+                                            aria-label="测速"
+                                          >
+                                            <Zap className="h-3 w-3" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            disabled={testChannelMut.isPending}
+                                            onClick={() =>
+                                              openTestDialog(
+                                                m.keyPoolId,
+                                                m.keyPoolName ?? maskId(m.keyPoolId),
+                                              )
+                                            }
+                                            aria-label="连通性测试"
+                                          >
+                                            <FlaskConical className="h-3 w-3" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            disabled={probeMut.isPending}
+                                            onClick={() =>
+                                              probeMut.mutate({
+                                                keyPoolId: m.keyPoolId,
+                                                mode: 'reset',
+                                              })
+                                            }
+                                            aria-label="重置熔断"
+                                          >
+                                            <RotateCcw className="h-3 w-3" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            className="text-destructive hover:text-destructive"
+                                            onClick={() => {
+                                              void confirmDialog({ title: '确认移除该成员?' }).then(
+                                                (ok) => {
+                                                  if (ok)
+                                                    actMut.mutate({
+                                                      url: `/api/admin/relay/channels/groups/${g.id}/members/${m.memberId}`,
+                                                      method: 'DELETE',
+                                                    })
+                                                },
+                                              )
+                                            }}
+                                            aria-label="移除"
+                                          >
+                                            <Trash2 className="h-3 w-3" />
+                                          </Button>
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </AdminTable>
+                          </div>
+                        </div>
                       </div>
                     </CardContent>
                   )}

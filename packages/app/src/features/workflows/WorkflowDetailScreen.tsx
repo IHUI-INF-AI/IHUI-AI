@@ -20,6 +20,7 @@ import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { EmptyState } from '../../components/ScreenStates'
 import type { WorkflowListRow } from './WorkflowListScreen'
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
@@ -393,7 +394,13 @@ export function WorkflowDetailScreen({
         {tab === 'instances' ? (
           <View style={styles.card}>
             {instances.length === 0 ? (
-              <Text style={styles.emptyText}>{t('workflowsPage.noInstances')}</Text>
+              <EmptyState
+                bare
+                title={t('workflowsPage.noInstances')}
+                bareSize="body"
+                bareTone="secondary"
+                barePadding="none"
+              />
             ) : (
               instances.map((i) => (
                 <View key={i.id} style={styles.instRow}>
@@ -536,7 +543,13 @@ export function WorkflowDetailScreen({
                 placeholderTextColor={tk.text.secondary}
               />
             ) : steps.length === 0 ? (
-              <Text style={styles.emptyText}>{t('workflowsPage.noSteps')}</Text>
+              <EmptyState
+                bare
+                title={t('workflowsPage.noSteps')}
+                bareSize="body"
+                bareTone="secondary"
+                barePadding="none"
+              />
             ) : (
               steps.map((raw, idx) => {
                 const s = stepFields(raw)
@@ -752,7 +765,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    // emptyText 已收编到共享 EmptyState bare 档(2026-12-14:body/secondary,卡片内零内边距)。
     stepRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,

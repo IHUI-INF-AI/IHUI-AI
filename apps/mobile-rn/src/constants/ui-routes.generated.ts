@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 412be0884f38e31831d6127142bcbcca3629a2e0
-// inputsSha256: 3cd680021ea2066f86d0c9b64af8980c3371d72a40c48571974e0d6cbde35f3f
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ce0b67a290bf0bce84fab61c8ffcf320bb96d8101d392b4e4a49ba6db09cd448
+// sourceCommit: ce4797d61f5e74aba01bc208a48e7bd45f88a6a2
+// inputsSha256: 6377bde5d1036ea719f069e2e5028bf34af506f92576e1dcfaa28de2732e80e9
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 1a03da33609edfc00b6dca86ca03146b83c883122e734e7de8c5e05026f8a3bb
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T01:04:27.722Z
+// generatedAt: 2026-12-14T01:20:51.403Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 376 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 377 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -67,6 +67,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'IdentityVerify', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecuritySettings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecurityAudit', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'SettingsActivity', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MemberSettings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MemberDashboard', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PersonalHub', tab: false, requiresParams: false, requiredParams: [] },
