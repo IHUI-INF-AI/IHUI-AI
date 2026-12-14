@@ -241,7 +241,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   UserPublic: 'user/:userId',
   Vip: { path: 'vip', alias: ['vip/details'] },
   VipBenefit: 'member/benefits',
-  VipTrader: 'vip/trader',
   VoiceStt: 'tools/voice-stt',
   Wallet: 'wallet',
   Withdraw: 'wallet/withdraw',

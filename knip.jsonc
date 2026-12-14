@@ -624,7 +624,6 @@
         "src/pkg-shop/pay/result/index.config.ts",
         "src/pkg-shop/pay/result/index.tsx",
         "src/pkg-shop/token/balance.tsx",
-        "src/pkg-shop/vip-trader/index/index.tsx",
         "src/pkg-shop/vip/details.config.ts",
         "src/pkg-shop/vip/details.tsx",
         "src/pkg-shop/vip/index.config.ts",
@@ -910,7 +909,7 @@
         //     setting/notification-save-bar
         //   · 分包页 5 件(未登记进对应 subPackages):pkg-user/{api-keys,groups,patrol,repo-wiki,team-knowledge}/index
         //   · 纯函数/工具 2 件:pkg-ai/ai/{conversation-import-analysis,question-card-core}
-        //   · 分包内区块 2 件:pkg-shop/vip-trader/index/trader-sections、pkg-shop/vip/levels-section
+        //   · 分包内区块 1 件:pkg-shop/vip/levels-section
         // 这一族与「判据面盲区」不同:它们是**真没接线**,不是 knip 看不见装载机制。
         // 到期复核 2027-01-31:要么接进 pages/子包并从这里删掉,要么按 §7 三问删除文件。
         "src/components/CountdownTimer.tsx",
@@ -931,7 +930,6 @@
         "src/pages/setting/notification-save-bar.tsx",
         "src/pkg-ai/ai/conversation-import-analysis.tsx",
         "src/pkg-ai/ai/question-card-core.ts",
-        "src/pkg-shop/vip-trader/index/trader-sections.tsx",
         "src/pkg-shop/vip/levels-section.tsx",
         "src/pkg-user/api-keys/index.tsx",
         "src/pkg-user/groups/index.tsx",

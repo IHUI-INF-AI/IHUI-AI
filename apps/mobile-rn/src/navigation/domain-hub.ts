@@ -483,13 +483,6 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         target: { type: 'route', name: 'Income' },
       },
       {
-        // web /traders(VIP 操盘手)
-        labelKey: 'vipTrader.title',
-        Icon: TrendingUp,
-        route: 'VipTrader',
-        target: { type: 'route', name: 'VipTrader' },
-      },
-      {
         // web /refund(申请退款)
         labelKey: 'orderRefund.title',
         Icon: RotateCcw,

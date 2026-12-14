@@ -36,8 +36,8 @@ export const TRADER_PLAN_PROMO_KEYS = {
   groupIntro: 'carte.inviteHint',
   /** 长按二维码保存提示(二维码是真能长按落相册的在册能力,不是装饰) */
   qrcodeHint: 'vipScreen.qr.hint',
-  /** 购买 CTA:落点是本端在册的操盘手开通页(RN 路由 VipTrader / 小程序 /pkg-shop/vip-trader/index/index) */
-  purchase: 'vipTrader.openTrader',
+  /** 购买 CTA:旧操盘手年付已三端停售,统一落企业版询价页(Web /vip/enterprise、RN VipEnterprise、小程序 WebView) */
+  purchase: 'vip.viewEnterprise',
 } as const
 
 /** 段落标识(两端按它选版式,漏一段或换序即结构分叉) */

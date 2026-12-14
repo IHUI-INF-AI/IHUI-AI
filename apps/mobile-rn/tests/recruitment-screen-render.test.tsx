@@ -12,7 +12,7 @@
  *     —— 卡与二维码的 testID 只住在共享屏,壳里与小程序端都没有(阳性对照同批给出);
  *  ② 上屏段落的构成与顺序 = 跨端单一源 TRADER_PLAN_SEGMENTS(RN 与小程序读同一张表);
  *  ③ 六个取词键五语言齐备、取到的是真文案而不是键名;
- *  ④ 购买 CTA 真跳到在册屏 VipTrader,长按二维码真调系统相册保存 —— 两枚都不是假按钮;
+ *  ④ 购买 CTA 真跳到企业版方案屏 VipEnterprise,长按二维码真调系统相册保存 —— 两枚都不是假按钮;
  *  ⑤ 迁移门(守门 check-rn-app-migration)对本壳的判据断言(零违规、白名单被摘掉后链子仍有牙、
  *     抹掉 import 必翻 V1 红)住在 `scripts/tests/check-rn-app-migration.test.mjs` T11;端内不 import
  *     门体,以免留下 apps/mobile-rn(rank 40)→ repo-tooling(rank 90) 的反向依赖(门 103 判 D1+D2)。
@@ -176,10 +176,10 @@ describe('两枚按钮都不是假的:CTA 跳在册屏,二维码长按落相册'
     pops.appAlert.mockClear()
   })
 
-  it('购买 CTA 跳到本端在册屏 VipTrader(不是提示"联系客服")', () => {
+  it('购买 CTA 跳到企业版方案屏 VipEnterprise(不是提示"联系客服")', () => {
     renderScreen()
     fireEvent.click(screen.getByText(val(TRADER_PLAN_PROMO_KEYS.purchase)))
-    expect(nav.navigate).toHaveBeenCalledWith('VipTrader')
+    expect(nav.navigate).toHaveBeenCalledWith('VipEnterprise')
   })
 
   it('长按二维码:走系统相册保存并回执成功文案', async () => {

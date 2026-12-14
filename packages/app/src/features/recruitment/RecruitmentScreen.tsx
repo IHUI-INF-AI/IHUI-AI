@@ -22,7 +22,7 @@
  *   - `t` 取词(RN useI18n / 小程序 @/i18n)
  *   - `backgroundSource` / `avatarSource` / `qrcodeSource` 图片句柄(RN 端 require 打进包;
  *     小程序端用本端分包静态路径与在册 CDN 键 —— 同一批官方素材,不同装载形态)
- *   - `onPurchase` 购买落点(RN navigation.navigate('VipTrader') / 小程序 navigateTo vip-trader)
+ *   - `onPurchase` 购买落点(RN navigation.navigate('VipEnterprise') / 小程序企业版 WebView)
  *   - `onQrcodeLongPress` 长按二维码保存(RN expo-media-library / 小程序 saveNetworkImageToAlbum)
  *
  * 历史(2026-10-24 收敛):本文件此前躺着一份**没人渲染的招聘列表屏**(FlatList + 分类 tabs +

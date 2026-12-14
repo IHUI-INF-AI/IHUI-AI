@@ -9,7 +9,7 @@
  * App 内不再内嵌该页，用同一接口做原生列表与开关。
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -19,11 +19,14 @@ import {
   getCapabilities,
   type Capability,
 } from '@ihui/api-client/endpoints/mcp'
+import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, TextField , PageShell } from '@ihui/rn-app'
+import { BackChevron, CategoryMenu, SegmentedTabs, TextField , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { CapabilityDocList } from '../components/CapabilityDocList'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
+import { CATEGORY_LABEL } from '../utils/capability-category-label'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -37,6 +40,7 @@ interface CapabilityListPayload {
 export function CapabilityMarketScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
+  const [tab, setTab] = useState<'market' | 'overview'>('market')
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -66,8 +70,9 @@ export function CapabilityMarketScreen() {
   }, [])
 
   useEffect(() => {
+    if (tab !== 'market') return
     void load(query, category)
-  }, [category, load, query])
+  }, [category, load, query, tab])
 
   const toggle = useCallback(
     async (cap: Capability) => {
@@ -88,6 +93,7 @@ export function CapabilityMarketScreen() {
   )
 
   const tk = tokens
+  const capabilityDocs = useMemo(() => IHUI_CAPABILITY_DOCS, [])
 
   return (
     <PageShell
@@ -102,12 +108,26 @@ export function CapabilityMarketScreen() {
           />
           <Text style={[styles.title, { color: tk.text.primary }]}>能力市场</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-            MCP 工具 / 资源 / 提示词，共 {total} 项
+            {tab === 'market' ? `MCP 工具 / 资源 / 提示词，共 ${total} 项` : 'IHUI 落位路径能力清单'}
           </Text>
         </PageShell.Header>
       }
     >
-      <View style={styles.head}>
+      <View style={styles.tabs}>
+        <SegmentedTabs
+          items={[
+            { id: 'market', label: '能力市场' },
+            { id: 'overview', label: '能力总览' },
+          ]}
+          value={tab}
+          onChange={(id) => setTab(id === 'overview' ? 'overview' : 'market')}
+          colorScheme={resolvedTheme}
+          testID="capability-market-tabs"
+        />
+      </View>
+      {tab === 'market' ? (
+        <>
+          <View style={styles.head}>
         <TextField
           colorScheme={resolvedTheme}
           value={input}
@@ -192,12 +212,22 @@ export function CapabilityMarketScreen() {
           ))}
         </ScrollView>
       )}
+        </>
+      ) : (
+        <CapabilityDocList
+          colorScheme={resolvedTheme}
+          items={capabilityDocs}
+          categoryLabel={CATEGORY_LABEL}
+          lead="按 IHUI 落位路径整理的能力清单，成熟度 A 已落地 / B 适配中 / C 规划中。"
+        />
+      )}
     </PageShell>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
+  tabs: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
