@@ -56,6 +56,10 @@ import {
 } from './jobs/authoritative-leaderboard.js'
 import { startSourceProbeScheduler, stopSourceProbeScheduler } from './jobs/portal-source-probe.js'
 import {
+  startTaxSessionKeepaliveScheduler,
+  stopTaxSessionKeepaliveScheduler,
+} from './jobs/tax-session-keepalive.js'
+import {
   startFreeTokenRadarScheduler,
   stopFreeTokenRadarScheduler,
 } from './jobs/free-tokens-radar.js'
@@ -358,6 +362,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startSourceProbeScheduler()
   }
 
+  // 税局会话保活(每 10 分钟扫到期行,默认开启,ENABLE_TAX_SESSION_KEEPALIVE=false 禁用):
+  // 不跑这个,号池里的会话只是躺着,「还能不能用」要等用户撞上去才知道。
+  if (process.env.ENABLE_TAX_SESSION_KEEPALIVE !== 'false') {
+    startTaxSessionKeepaliveScheduler()
+  }
+
   // 启动免费额度雷达(每小时第 5 分钟抓厂商官方活动页,ENABLE_FREE_TOKEN_RADAR=false 禁用)
   if (process.env.ENABLE_FREE_TOKEN_RADAR !== 'false') {
     startFreeTokenRadarScheduler()
@@ -565,6 +575,7 @@ async function start() {
       syncStopPhase('stopRankingScheduler', stopRankingScheduler),
       syncStopPhase('stopTrendingScheduler', stopTrendingScheduler),
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
+      syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
       syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
       syncStopPhase('stopLiteLLMPriceSyncScheduler', stopLiteLLMPriceSyncScheduler),

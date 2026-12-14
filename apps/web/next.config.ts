@@ -110,6 +110,10 @@ const nextConfig: NextConfig = {
   // 生产服务端模式不设 output,保留 rewrites/headers/middleware 全部能力)
   ...(isStaticExport ? { output: 'export' as const } : {}),
   distDir: buildDistDir,
+  // 2026-12-15：Next 默认在构建开始时清空 distDir（cleanDistDir），Windows 上
+  // 对 <distDir>/types 的递归删除会稳定抛 ENOTEMPTY，直接把整次构建打断。
+  // 构建脚本已先自行删除目标目录，这里跳过 Next 的二次清场即可。
+  ...(process.env.IHUI_SKIP_CLEAN_DIST === '1' ? { cleanDistDir: false } : {}),
   // 2026-12-14 性能(实测):不设 deploymentId。
   // 立因:Turbopack + deploymentId 会给同一批 chunk 生成两种 URL —— 流式第一遍发
   // `/chunk.js`,第二遍发 `/chunk.js?dpl=<id>`,浏览器按两个 URL 各下载一次。
