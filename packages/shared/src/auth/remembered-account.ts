@@ -24,6 +24,7 @@
  * (base64 / 原生 storage),不是**记录里允许有什么**。
  */
 
+import { isRecord } from '../utils/record-guard'
 import { LOGIN_HISTORY_MAX } from '../constants/storage-keys'
 
 /** 记住的那一档:只有账号。账号不是机密(它支撑登录页历史下拉),所以可以落盘。 */
@@ -34,10 +35,6 @@ export interface RememberedAccount {
 /** 解码结果:`carriedPlaintextPassword` 为真 ⇒ 盘上那份旧记录带着明文口令,调用方必须抹掉它。 */
 export interface DecodedRememberedAccount extends RememberedAccount {
   carriedPlaintextPassword: boolean
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** 把"文本形态的存储值"收成对象(部分平台会把 JSON 直接反序列化回来)。 */
