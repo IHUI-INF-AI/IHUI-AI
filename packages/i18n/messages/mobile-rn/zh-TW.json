@@ -8608,5 +8608,23 @@
   },
   "computerUse": {
     "title": "雲端瀏覽器"
+  },
+  "adminConsole": {
+    "title": "管理後台"
+  },
+  "developerConsole": {
+    "title": "開發者控制台"
+  },
+  "ecosystem": {
+    "title": "生態聚合"
+  },
+  "forge": {
+    "title": "鍛造台"
+  },
+  "figmaImport": {
+    "title": "Figma 匯入"
+  },
+  "oauthPlatform": {
+    "title": "開放平台"
   }
 }

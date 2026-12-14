@@ -8647,5 +8647,23 @@
   },
   "computerUse": {
     "title": "クラウドブラウザ"
+  },
+  "adminConsole": {
+    "title": "管理コンソール"
+  },
+  "developerConsole": {
+    "title": "開発者コンソール"
+  },
+  "ecosystem": {
+    "title": "エコシステム"
+  },
+  "forge": {
+    "title": "フォージ"
+  },
+  "figmaImport": {
+    "title": "Figma インポート"
+  },
+  "oauthPlatform": {
+    "title": "オープンプラットフォーム"
   }
 }

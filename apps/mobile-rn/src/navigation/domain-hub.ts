@@ -75,7 +75,16 @@ export type BaseDomainKey = 'edu' | 'content' | 'trade' | 'community'
  * 内容吃下社区/推广/更多内容,交易吃下交易与资金,个人吃下账号与服务,开发者独立成域,
  * 人事/财务各成一域(只有一个原生落地页,域内就一行)。
  */
-export type DomainKey = BaseDomainKey | 'ai' | 'personal'
+/**
+ * 域键 = 抽屉可见域 + web `/domains/*` 的后台三域。
+ *
+ * 2026-12-14 补 `admin` / `developer` / `hr`：web 侧栏「更多」里的
+ * `/domains/admin`、`/domains/developer`、`/domains/hr` 是三个域枢纽页，
+ * App 端此前没有对应形态（台账记 excluded）。枢纽页的本质就是"列该域条目"，
+ * 本端用它承载：`DomainHubScreen` 读 `DRAWER_NAV_HUBS[domain]` 出清单，
+ * 与 web 枢纽页同构，条目全部指向真原生屏（不放假入口）。
+ */
+export type DomainKey = BaseDomainKey | 'ai' | 'personal' | 'admin' | 'developer' | 'hr'
 
 type HubTarget = { type: 'route'; name: string } | { type: 'main'; screen: MainTabKey }
 

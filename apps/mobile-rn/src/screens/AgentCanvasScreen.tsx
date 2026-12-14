@@ -12,11 +12,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -26,8 +26,20 @@ const SAMPLE_DAG = JSON.stringify(
   {
     version: 1,
     nodes: [
-      { id: 'n1', type: 'agent', name: '规划', params: { prompt: '拆解任务为可执行步骤' }, position: { x: 0, y: 0 } },
-      { id: 'n2', type: 'tool', name: '检索', params: { tool: 'file_search' }, position: { x: 240, y: 0 } },
+      {
+        id: 'n1',
+        type: 'agent',
+        name: '规划',
+        params: { prompt: '拆解任务为可执行步骤' },
+        position: { x: 0, y: 0 },
+      },
+      {
+        id: 'n2',
+        type: 'tool',
+        name: '检索',
+        params: { tool: 'file_search' },
+        position: { x: 240, y: 0 },
+      },
     ],
     edges: [{ id: 'e1', source: 'n1', target: 'n2' }],
   },
@@ -37,7 +49,13 @@ const SAMPLE_DAG = JSON.stringify(
 
 interface CanvasDagShape {
   version: 1
-  nodes: Array<{ id: string; type: string; name: string; params: Record<string, unknown>; position: { x: number; y: number } }>
+  nodes: Array<{
+    id: string
+    type: string
+    name: string
+    params: Record<string, unknown>
+    position: { x: number; y: number }
+  }>
   edges: Array<{ id: string; source: string; target: string }>
 }
 
@@ -91,30 +109,30 @@ export function AgentCanvasScreen() {
   }, [dagText, input])
 
   return (
-    <GlassPage title="画布运行" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
+    <GlassPage
+      title="画布运行"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+    >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
-          桌面端负责拖拽编排;这里提交同一份 DAG(version / nodes / edges)执行,拿到 runId 后去任务进度看结果。
+          桌面端负责拖拽编排;这里提交同一份 DAG(version / nodes / edges)执行,拿到 runId
+          后去任务进度看结果。
         </Text>
 
         <View style={styles.row}>
-          <Tappable
-            onPress={() => setDagText(SAMPLE_DAG)}
-            style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
-          >
-            <Text style={{ color: tk.text.primary }}>插入示例</Text>
-          </Tappable>
-          <Tappable
-            disabled={busy}
-            onPress={() => void run()}
-            style={[styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
-          >
-            <Text style={{ color: tk.brand.ctaForeground }}>{busy ? '运行中…' : '运行'}</Text>
-          </Tappable>
+          <Button variant="outline" size="sm" onPress={() => setDagText(SAMPLE_DAG)}>
+            插入示例
+          </Button>
+          <Button variant="default" size="sm" disabled={busy} onPress={() => void run()}>
+            {busy ? '运行中…' : '运行'}
+          </Button>
         </View>
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>DAG JSON</Text>
-        <TextInput
+        <Input
+          plain
           multiline
           value={dagText}
           onChangeText={setDagText}
@@ -123,40 +141,69 @@ export function AgentCanvasScreen() {
           style={[
             styles.input,
             styles.mono,
-            { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
+            {
+              backgroundColor: tk.surface.inputBg,
+              borderColor: tk.stroke.field,
+              color: tk.text.primary,
+            },
           ]}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>初始输入(可选)</Text>
-        <TextInput
+        <Input
+          plain
           multiline
           value={input}
           onChangeText={setInput}
           placeholder="整图执行的输入文本"
           placeholderTextColor={tk.text.tertiary}
-          style={[styles.input, { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary }]}
+          style={[
+            styles.input,
+            {
+              backgroundColor: tk.surface.inputBg,
+              borderColor: tk.stroke.field,
+              color: tk.text.primary,
+            },
+          ]}
         />
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View
+            style={[
+              styles.banner,
+              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+            ]}
+          >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
 
         {runId ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-            <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
+            <Text
+              style={{
+                color: tk.text.primary,
+                fontSize: rnType.bodySm.size,
+                fontWeight: FONT_WEIGHTS.semibold,
+              }}
+            >
               已提交运行
             </Text>
             <Text selectable style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
               runId:{runId}
             </Text>
-            <Tappable
+            <Button
+              variant="outline"
+              size="sm"
               onPress={() => navigation.navigate('AgentPlanProgress')}
-              style={[styles.action, { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field }]}
             >
-              <Text style={{ color: tk.text.primary }}>去看任务进度</Text>
-            </Tappable>
+              去看任务进度
+            </Button>
           </View>
         ) : null}
       </ScrollView>
@@ -169,10 +216,27 @@ const styles = StyleSheet.create({
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   label: { fontSize: rnType.caption.size },
-  input: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, minHeight: 120, padding: rnSpacing.sm },
+  input: {
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    fontSize: rnType.bodySm.size,
+    minHeight: 120,
+    padding: rnSpacing.sm,
+  },
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    gap: rnSpacing.xs,
+    padding: rnSpacing.md,
+  },
   banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
-  action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    flex: 1,
+    paddingVertical: rnSpacing.xs,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8608,5 +8608,23 @@
   },
   "computerUse": {
     "title": "클라우드 브라우저"
+  },
+  "adminConsole": {
+    "title": "관리 콘솔"
+  },
+  "developerConsole": {
+    "title": "개발자 콘솔"
+  },
+  "ecosystem": {
+    "title": "에코시스템"
+  },
+  "forge": {
+    "title": "포지"
+  },
+  "figmaImport": {
+    "title": "Figma 가져오기"
+  },
+  "oauthPlatform": {
+    "title": "오픈 플랫폼"
   }
 }

@@ -12,11 +12,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -95,10 +95,13 @@ export function AgentKanbanScreen() {
       setBusyId(taskId)
       setError(null)
       try {
-        const res = await fetchApi(`/api/agents/kanban/tasks/${encodeURIComponent(taskId)}/transition`, {
-          method: 'POST',
-          body: JSON.stringify({ taskId, toStatus }),
-        })
+        const res = await fetchApi(
+          `/api/agents/kanban/tasks/${encodeURIComponent(taskId)}/transition`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ taskId, toStatus }),
+          },
+        )
         if (!res.success) throw new Error(res.error || '流转被拒绝')
         setMovingId(null)
         await load()
@@ -112,54 +115,65 @@ export function AgentKanbanScreen() {
   )
 
   return (
-    <GlassPage title="Agent 看板" onBack={() => navigation.goBack()} backLabel="返回" colorScheme={resolvedTheme}>
+    <GlassPage
+      title="Agent 看板"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+    >
       <ScrollView contentContainerStyle={styles.body}>
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           按状态浏览 Agent 任务。点「流转」选目标状态,合法性由服务端判定。
         </Text>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          {(['all', ...STATUSES] as const).map((s) => {
-            const active = filter === s
-            return (
-              <Tappable
-                key={s}
-                onPress={() => setFilter(s)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? tk.brand.cta : tk.surface.muted,
-                    borderColor: active ? tk.brand.cta : tk.stroke.default,
-                  },
-                ]}
-              >
-                <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: rnType.caption.size }}>
-                  {s === 'all' ? '全部' : STATUS_LABEL[s]}
-                </Text>
-              </Tappable>
-            )
-          })}
-        </ScrollView>
+        <CategoryMenu
+          items={[
+            { id: 'all', label: '全部' },
+            ...STATUSES.map((s) => ({ id: s, label: STATUS_LABEL[s] })),
+          ]}
+          selectedId={filter}
+          onSelect={(id) => setFilter(id as 'all' | TaskStatus)}
+          colorScheme={resolvedTheme}
+          placeholder="全部状态"
+          testID="agent-kanban-status"
+        />
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View
+            style={[
+              styles.banner,
+              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+            ]}
+          >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
         {!loading && tasks.length === 0 ? (
           <Text style={{ color: tk.text.secondary }}>这个状态下还没有任务。</Text>
         ) : null}
 
         {tasks.map((task) => {
-          const status = STATUSES.includes(task.status as TaskStatus) ? (task.status as TaskStatus) : null
+          const status = STATUSES.includes(task.status as TaskStatus)
+            ? (task.status as TaskStatus)
+            : null
           return (
             <View
               key={task.id}
-              style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              ]}
             >
               <View style={styles.headRow}>
-                <Text style={{ color: tk.text.primary, flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold }}>
+                <Text
+                  style={{
+                    color: tk.text.primary,
+                    flex: 1,
+                    fontSize: rnType.bodySm.size,
+                    fontWeight: FONT_WEIGHTS.semibold,
+                  }}
+                >
                   {task.name}
                 </Text>
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
@@ -170,17 +184,21 @@ export function AgentKanbanScreen() {
                 {status ? STATUS_LABEL[status] : task.status}
               </Text>
               {task.description ? (
-                <Text numberOfLines={2} style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                <Text
+                  numberOfLines={2}
+                  style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                >
                   {task.description}
                 </Text>
               ) : null}
 
-              <Tappable
+              <Button
+                variant="outline"
+                size="sm"
                 onPress={() => setMovingId(movingId === task.id ? null : task.id)}
-                style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
               >
-                <Text style={{ color: tk.text.primary }}>{movingId === task.id ? '收起' : '流转'}</Text>
-              </Tappable>
+                {movingId === task.id ? '收起' : '流转'}
+              </Button>
 
               {movingId === task.id ? (
                 <View style={styles.chips}>
@@ -189,7 +207,10 @@ export function AgentKanbanScreen() {
                       key={s}
                       disabled={busyId === task.id}
                       onPress={() => void move(task.id, s)}
-                      style={[styles.chip, { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field }]}
+                      style={[
+                        styles.chip,
+                        { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field },
+                      ]}
                     >
                       <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
                         {STATUS_LABEL[s]}
@@ -202,12 +223,9 @@ export function AgentKanbanScreen() {
           )
         })}
 
-        <Tappable
-          onPress={() => void load()}
-          style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
-        >
-          <Text style={{ color: tk.text.primary }}>刷新</Text>
-        </Tappable>
+        <Button variant="outline" size="sm" onPress={() => void load()}>
+          刷新
+        </Button>
       </ScrollView>
     </GlassPage>
   )
@@ -217,10 +235,26 @@ const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
-  chip: { borderRadius: rnRadiusFor.chip, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
+  chip: {
+    borderRadius: rnRadiusFor.chip,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['2xs'],
+  },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    gap: rnSpacing['2xs'],
+    padding: rnSpacing.md,
+  },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
   banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
-  action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, marginTop: rnSpacing.xs, paddingVertical: rnSpacing.xs },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    marginTop: rnSpacing.xs,
+    paddingVertical: rnSpacing.xs,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -164,6 +164,12 @@ type DrawerNavRouteName =
   | 'ReaCapabilities'
   | 'Playground'
   | 'ComputerUse'
+  | 'AdminConsole'
+  | 'DeveloperConsole'
+  | 'EcosystemHub'
+  | 'Forge'
+  | 'FigmaImport'
+  | 'OauthPlatform'
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
@@ -942,6 +948,48 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         route: 'ComputerUse',
         target: { type: 'route', name: 'ComputerUse' },
       },
+      {
+        // 2026-12-14:web /admin 五页(驾驶舱/用户/考勤/HR 数据/人事周期)合并成一屏五段
+        labelKey: 'adminConsole.title',
+        Icon: Shield,
+        route: 'AdminConsole',
+        target: { type: 'route', name: 'AdminConsole' },
+      },
+      {
+        // 2026-12-14:web /developer 七页合并成一屏六段
+        labelKey: 'developerConsole.title',
+        Icon: Wrench,
+        route: 'DeveloperConsole',
+        target: { type: 'route', name: 'DeveloperConsole' },
+      },
+      {
+        // 2026-12-14:web /ecosystem(技能/MCP/连接器/智能体市场统一入口)
+        labelKey: 'ecosystem.title',
+        Icon: LayoutGrid,
+        route: 'EcosystemHub',
+        target: { type: 'route', name: 'EcosystemHub' },
+      },
+      {
+        // 2026-12-14:web /forge(锻造流水线台账)
+        labelKey: 'forge.title',
+        Icon: Rocket,
+        route: 'Forge',
+        target: { type: 'route', name: 'Forge' },
+      },
+      {
+        // 2026-12-14:web /figma-import(设计稿转码)
+        labelKey: 'figmaImport.title',
+        Icon: Palette,
+        route: 'FigmaImport',
+        target: { type: 'route', name: 'FigmaImport' },
+      },
+      {
+        // 2026-12-14:web /oauth/platform(开放平台说明与授权查看)
+        labelKey: 'oauthPlatform.title',
+        Icon: KeyRound,
+        route: 'OauthPlatform',
+        target: { type: 'route', name: 'OauthPlatform' },
+      },
     ],
   },
   // 9. 开发者(移动端独立组,对应 web developerGroup;web 简洁模式下整组隐藏,
@@ -1447,6 +1495,72 @@ export const DRAWER_NAV_HUBS: Record<DomainKey, HubDomain> = {
     titleKey: 'drawer.groupTrade',
     Icon: Wallet,
     items: mergeHubItems(DOMAIN_HUBS.trade.items, groupItemsForHub('moreTrade')),
+  },
+  // 2026-12-14:web `/domains/admin` 枢纽页 —— App 侧由本域清单承载（条目全指向真原生屏）
+  admin: {
+    titleKey: 'adminConsole.title',
+    Icon: Shield,
+    items: [
+      {
+        labelKey: 'adminConsole.title',
+        Icon: Shield,
+        route: 'AdminConsole',
+        target: { type: 'route', name: 'AdminConsole' },
+      },
+      {
+        labelKey: 'drawer.groupHr',
+        Icon: UsersRound,
+        route: 'HrAttendance',
+        target: { type: 'route', name: 'HrAttendance' },
+      },
+    ],
+  },
+  // 2026-12-14:web `/domains/developer` 枢纽页 —— 同族入口合并
+  developer: {
+    titleKey: 'drawer.groupDeveloper',
+    Icon: Wrench,
+    items: mergeHubItems(
+      [
+        {
+          labelKey: 'developerConsole.title',
+          Icon: Wrench,
+          route: 'DeveloperConsole',
+          target: { type: 'route', name: 'DeveloperConsole' },
+        },
+        {
+          labelKey: 'menu.apiSettings',
+          Icon: KeyRound,
+          route: 'ApiSettings',
+          target: { type: 'route', name: 'ApiSettings' },
+        },
+        {
+          labelKey: 'playground.title',
+          Icon: SquarePen,
+          route: 'Playground',
+          target: { type: 'route', name: 'Playground' },
+        },
+      ],
+      groupItemsForHub('developer'),
+    ),
+  },
+  // 2026-12-14:web `/domains/hr` 枢纽页 —— 人事域三屏
+  hr: {
+    titleKey: 'drawer.groupHr',
+    Icon: UsersRound,
+    items: [
+      {
+        labelKey: 'drawer.groupHr',
+        Icon: UsersRound,
+        route: 'HrAttendance',
+        target: { type: 'route', name: 'HrAttendance' },
+      },
+      {
+        labelKey: 'adminConsole.title',
+        Icon: Shield,
+        route: 'AdminConsole',
+        target: { type: 'route', name: 'AdminConsole' },
+      },
+    ],
   },
 }
 

@@ -8647,5 +8647,23 @@
   },
   "computerUse": {
     "title": "Cloud Browser"
+  },
+  "adminConsole": {
+    "title": "Admin Console"
+  },
+  "developerConsole": {
+    "title": "Developer Console"
+  },
+  "ecosystem": {
+    "title": "Ecosystem"
+  },
+  "forge": {
+    "title": "Forge"
+  },
+  "figmaImport": {
+    "title": "Figma Import"
+  },
+  "oauthPlatform": {
+    "title": "Open Platform"
   }
 }

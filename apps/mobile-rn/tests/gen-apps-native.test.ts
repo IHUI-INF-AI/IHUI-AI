@@ -433,7 +433,10 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
   })
 
   it('两个能力清单屏读共享派生数据，不内嵌 Web', () => {
-    for (const file of ['src/screens/IhuiCapabilitiesScreen.tsx', 'src/screens/ReaCapabilitiesScreen.tsx']) {
+    for (const file of [
+      'src/screens/IhuiCapabilitiesScreen.tsx',
+      'src/screens/ReaCapabilitiesScreen.tsx',
+    ]) {
       const s = read(file)
       expect(s).toContain('CapabilityDocList')
       expect(s).toContain("from '@ihui/shared'")
@@ -464,13 +467,94 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
 
   it('云端浏览器六端点与 Web 同源，不内嵌 Web', () => {
     const s = read('src/screens/ComputerUseScreen.tsx')
-    for (const ep of ['/api/computer-use/open', '/api/computer-use/snapshot', '/api/computer-use/screenshot'])
+    for (const ep of [
+      '/api/computer-use/open',
+      '/api/computer-use/snapshot',
+      '/api/computer-use/screenshot',
+    ])
       expect(s).toContain(ep)
-    for (const ep of ['/api/computer-use/extract-text', '/api/computer-use/click', '/api/computer-use/close'])
+    for (const ep of [
+      '/api/computer-use/extract-text',
+      '/api/computer-use/click',
+      '/api/computer-use/close',
+    ])
       expect(s).toContain(ep)
     expect(s).not.toContain('WEB_BASE_URL')
     expect(NAV).toContain('ComputerUse: undefined')
     expect(NAV).toContain('name="ComputerUse" component={ComputerUseScreen}')
+  })
+})
+
+describe('运营后台与开发者控制台原生化（侧栏可点豁免清零批）', () => {
+  it('管理控制台五段同源端点，HR 三页共用一屏按段切换', () => {
+    const s = read('src/screens/AdminConsoleScreen.tsx')
+    for (const ep of ['/api/admin/stats/detailed', '/api/admin/users', '/api/hr-daily'])
+      expect(s).toContain(ep)
+    for (const ep of ['/api/hr-import', '/api/hr-attendance/employees']) expect(s).toContain(ep)
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('AdminConsole: { section?: AdminSection } | undefined')
+    expect(NAV).toContain('name="AdminConsole" component={AdminConsoleScreen}')
+  })
+
+  it('开发者控制台六段同源端点，webhooks 走三法、relay 走密钥+用量', () => {
+    const s = read('src/screens/DeveloperConsoleScreen.tsx')
+    for (const ep of [
+      '/api/developer/logs',
+      '/api/developer/billing',
+      '/api/developer/webhooks/subscriptions',
+      '/api/developer/relay/keys',
+      '/api/developer/relay/usage?groupBy=model',
+    ])
+      expect(s).toContain(ep)
+    expect(s).toContain("method: 'DELETE'")
+    expect(s).toContain("method: 'POST'")
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('DeveloperConsole: { section?: DeveloperSection } | undefined')
+    expect(NAV).toContain('name="DeveloperConsole" component={DeveloperConsoleScreen}')
+  })
+
+  it('生态市场枢纽四个入口跳原生屏，不内嵌 Web', () => {
+    const s = read('src/screens/EcosystemHubScreen.tsx')
+    expect(s).toContain('/api/ai-skills')
+    expect(s).toContain('/api/mcp-servers')
+    expect(s).toContain('/api/connectors')
+    expect(s).toContain('/api/agents')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('EcosystemHub: undefined')
+    expect(NAV).toContain('name="EcosystemHub" component={EcosystemHubScreen}')
+  })
+
+  it('锻造台 metrics/runs/详情三端点与 Web 同源', () => {
+    const s = read('src/screens/ForgeScreen.tsx')
+    expect(s).toContain('/api/forge/metrics')
+    expect(s).toContain('/api/forge/runs')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('Forge: undefined')
+    expect(NAV).toContain('name="Forge" component={ForgeScreen}')
+  })
+
+  it('设计稿转码 POST /api/figma/import 且面板与 Web 一致', () => {
+    const s = read('src/screens/FigmaImportScreen.tsx')
+    expect(s).toContain('/api/figma/import')
+    expect(s).toContain('fileKey')
+    expect(s).toContain('nodeId')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('FigmaImport: undefined')
+    expect(NAV).toContain('name="FigmaImport" component={FigmaImportScreen}')
+  })
+
+  it('OAuth 平台页是静态说明 + 授权入口，不内嵌 Web', () => {
+    const s = read('src/screens/OauthPlatformScreen.tsx')
+    expect(s).toContain('SecurityCenter')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('OauthPlatform: undefined')
+    expect(NAV).toContain('name="OauthPlatform" component={OauthPlatformScreen}')
+  })
+
+  it('API 侧 /forge/* 与 /figma/* 透传到 ai-service', () => {
+    const proxy = read('../api/src/routes/ai-tools-proxy.ts')
+    expect(proxy).toContain("'/forge/*'")
+    expect(proxy).toContain("'/figma/*'")
   })
 })
 

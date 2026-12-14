@@ -138,6 +138,12 @@ import { IhuiCapabilitiesScreen } from '../screens/IhuiCapabilitiesScreen'
 import { ReaCapabilitiesScreen } from '../screens/ReaCapabilitiesScreen'
 import { PlaygroundScreen } from '../screens/PlaygroundScreen'
 import { ComputerUseScreen } from '../screens/ComputerUseScreen'
+import { AdminConsoleScreen, type AdminSection } from '../screens/AdminConsoleScreen'
+import { DeveloperConsoleScreen, type DeveloperSection } from '../screens/DeveloperConsoleScreen'
+import { EcosystemHubScreen } from '../screens/EcosystemHubScreen'
+import { ForgeScreen } from '../screens/ForgeScreen'
+import { FigmaImportScreen } from '../screens/FigmaImportScreen'
+import { OauthPlatformScreen } from '../screens/OauthPlatformScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -678,6 +684,12 @@ export type RootStackParamList = {
   ReaCapabilities: undefined
   Playground: undefined
   ComputerUse: undefined
+  AdminConsole: { section?: AdminSection } | undefined
+  DeveloperConsole: { section?: DeveloperSection } | undefined
+  EcosystemHub: undefined
+  Forge: undefined
+  FigmaImport: undefined
+  OauthPlatform: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1409,6 +1421,12 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
             <RootStack.Screen name="Playground" component={PlaygroundScreen} />
             <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />
+    <RootStack.Screen name="AdminConsole" component={AdminConsoleScreen} />
+    <RootStack.Screen name="DeveloperConsole" component={DeveloperConsoleScreen} />
+    <RootStack.Screen name="EcosystemHub" component={EcosystemHubScreen} />
+    <RootStack.Screen name="Forge" component={ForgeScreen} />
+    <RootStack.Screen name="FigmaImport" component={FigmaImportScreen} />
+    <RootStack.Screen name="OauthPlatform" component={OauthPlatformScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />
