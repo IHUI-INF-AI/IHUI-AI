@@ -236,8 +236,8 @@ const styles = StyleSheet.create({
   },
   balanceItem: { fontSize: rnType.bodySm.size },
   sectionTitle: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.bold,
     marginTop: rnSpacing.sm,
   },
   cardHead: {

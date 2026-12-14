@@ -205,8 +205,8 @@ const styles = StyleSheet.create({
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   input: { marginBottom: rnSpacing.sm },
   sectionTitle: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.bold,
     marginTop: rnSpacing.xs,
   },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },

@@ -527,8 +527,8 @@ function createStyles(tk: AppThemeTokens) {
 
     section: { gap: rnSpacing.xs, marginTop: rnSpacing.xs } as ViewStyle,
     sectionTitle: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     } as TextStyle,
     citation: {

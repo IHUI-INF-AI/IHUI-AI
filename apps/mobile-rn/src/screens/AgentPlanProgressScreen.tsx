@@ -195,8 +195,8 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: rnRadius.xs, overflow: 'hidden' },
   fill: { height: 6 },
   sectionTitle: {
-    fontSize: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.bold,
     marginTop: rnSpacing.sm,
   },
   taskRow: {
