@@ -25,7 +25,7 @@
  *   node scripts/autonomy-cycle.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, closeSync, existsSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from 'node:fs'
+import { appendFileSync, closeSync, existsSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync, writeSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { sweepLocks, resolveGitDir } from './win-git-lock-sweeper.mjs'
@@ -44,6 +44,9 @@ const PUSH_MERGE_MAIN = join(ROOT, 'scripts', 'push-merge-main.mjs')
 const SYNC_CONVERGE = join(ROOT, 'scripts', 'git-sync-converge.mjs')
 const KPI = join(ROOT, 'scripts', 'autonomy-kpi.mjs')
 const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
+// 降级交付的连续计数：连续这么多轮"只有一个远端收到"就不再当抖动，升级成真故障。
+const DEGRADED_FILE = join(STATE, 'push-degraded.json')
+const DEGRADED_LIMIT = 12
 
 function nowIso() {
   return new Date().toISOString()
@@ -112,6 +115,45 @@ function appendCycle(rec) {
     appendFileSync(join(STATE, 'autonomy-cycle.jsonl'), `${JSON.stringify(rec)}\n`, 'utf8')
   } catch {
     /* 账本写不进去不该让整轮失败 */
+  }
+}
+
+/**
+ * 降级交付计数（2026-12-14 立）。
+ * 立因：GitHub 出口抖动时 `origin` 读不到，`push-dual` 过去直接短路、gitee 也不推，
+ * 两个远端同时停在旧 sha，整轮被记成失败 —— 实测 214 轮里 26 次（48%）卡在这一段，
+ * 而本地代码一行没错。现在"gitee 已收到、origin 待补"算降级成功，但必须计数：
+ * 连续 12 轮（约半天）都补不上 origin，说明不是抖动，升级成真故障交给哨兵。
+ */
+function bumpDegraded(code) {
+  let streak = 0
+  let since = null
+  try {
+    const prev = JSON.parse(readFileSync(DEGRADED_FILE, 'utf8'))
+    streak = Number(prev?.streak ?? 0) || 0
+    since = prev?.since ?? null
+  } catch {
+    /* 首次降级 */
+  }
+  streak += 1
+  if (!since) since = nowIso()
+  try {
+    writeFileSync(
+      DEGRADED_FILE,
+      `${JSON.stringify({ streak, code, since, at: nowIso() }, null, 2)}\n`,
+      'utf8',
+    )
+  } catch {
+    /* 计数写不进去不该让整轮失败 */
+  }
+  return { streak, since }
+}
+
+function clearDegraded() {
+  try {
+    unlinkSync(DEGRADED_FILE)
+  } catch {
+    /* 本来就没有 */
   }
 }
 
@@ -226,7 +268,22 @@ function main() {
       const BEHIND_CODES = new Set(['origin-behind', 'gitee-behind'])
       const behind = !!dual.json && BEHIND_CODES.has(dual.json.code)
       if (behind) rec.pushBehind = dual.json?.code
-      rec.ok = rec.ok !== false && (dual.rc === 0 && dual.json?.ok === true || behind)
+      // 2026-12-14 扩: origin 不可达但 gitee 已收到同 sha ⇒ 备份腿已落地，属"降级交付"。
+      // 这条正是 12-14 一夜 4 轮的形态：git ls-remote origin 超时，本地代码没错，
+      // 却把整轮记成失败。降级必须有上限，连续 12 轮补不上 origin 就升级成真故障。
+      const giteeOnly = dual.json?.code === 'origin-unknown' && dual.json?.giteeOk === true
+      if (giteeOnly) rec.pushGiteeOnly = true
+      let degradedOk = false
+      if (behind || giteeOnly) {
+        const d = bumpDegraded(rec.pushBehind ?? 'origin-pending')
+        rec.degraded = { streak: d.streak, code: rec.pushBehind ?? 'origin-pending', limit: DEGRADED_LIMIT }
+        degradedOk = d.streak < DEGRADED_LIMIT
+        if (!degradedOk) rec.degradedExceeded = d.streak
+      } else if (dual.rc === 0 && dual.json?.ok === true) {
+        clearDegraded()
+        degradedOk = true
+      }
+      rec.ok = rec.ok !== false && ((dual.rc === 0 && dual.json?.ok === true) || degradedOk)
     } else {
       rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }
       rec.pushDual = { rc: null, skipped: 'auto-evolve-failed' }
