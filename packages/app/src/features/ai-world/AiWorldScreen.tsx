@@ -578,7 +578,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabText: {
       fontSize: rnType.body.size,
-      color: tk.text.inverse,
+      // 2026-12-14 修:原先取 text.inverse(#FAFAFA 近白),亮底上等于白字打白底,
+      // 未选中的顶部页签肉眼「消失」。未选中页签要的是正文墨色,不是品牌底上的反色。
+      color: tk.text.primary,
     },
     tabTextActive: {
       fontSize: rnType.body.size,
