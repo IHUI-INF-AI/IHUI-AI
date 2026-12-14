@@ -555,3 +555,34 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 ### AI 增量
 
 并发会话最容易留下的是「页在、行不在」或「行在、页不在」这种半截账，机器门只能在提交面上发现它，修的时候得同时读工作区（`A` 状态）、索引区、HEAD 树三个面才知道谁缺谁。这一批把三面差异全部对齐后，App 侧多了两条真实可用的入口（能力总览并入能力市场、操盘手权益介绍），Web 侧少了 12 个「树里查不到却还在被 RootNavigator 引用」的坏引用 —— 门 348 从「三面各红一种」变成三面同绿，且修复过程没有丢掉任何一条并发会话的在飞内容。
+
+---
+
+## 第 28 批（2026-12-15 04:05）第 27 批留下的三笔尾巴收口
+
+### 做了什么
+
+1. **linking 表重生成**（`1cc9dc973`）：`scripts/generate-rn-linking.mjs --write`，271 行 → 229 屏 + 41 alias；删掉 `Assets: 'assets'`、`CapabilityMarket: 'capability-market'`、`CompanyCapabilities: 'company/capabilities'` 三条已被 26/27 批判为缺口清零后的残留映射。`check-cross-end-route-contract` 的 stale 红随之消失。
+2. **两个恢复件死屏补入口**（`3e1639c9c` + `267ae6868`）：第 27 批从 `fe329f8fa` 恢复的 12 个 web 页里带出两个 RN 屏（`IhuiCapabilitiesScreen`、`VipTraderScreen`）——路由注册了、`RootNavigator` import 也在，但全仓没有任何导航指向它们，`gen-apps-native` 的「注册了但点不到」判据逐条点名。处置：
+   - `IhuiCapabilities` → `FUNCTION_CATALOG` developer 组（`functionCatalog.ihuiCapabilities`，五语言词包补齐）
+   - `VipTrader` → `FUNCTION_CATALOG` trade 组（`functionCatalog.vipTrader`，五语言词包补齐）
+   - 用户路径：设置 → 全部功能 → 对应分组，点条目直接进屏。
+
+### 自检证据
+
+| 项 | 命令 | 结果 |
+|---|---|---|
+| 同步门（HEAD 面） | `node scripts/check-web-rn-sync-contract.mjs --head` | `state=pass web=871` 全 0 指标 |
+| 单测 | `cd apps/mobile-rn && npx vitest run tests/gen-apps-native.test.ts` | `1 passed`（126 条断言全过） |
+| i18n 键集 | `node scripts/check-i18n-parity.mjs` | ✅ 所有被测端键集一致 |
+| i18n 存在性 | `node scripts/check-i18n-messages-exist.mjs` | ✅ 40 项全部存在且合法 |
+| 三值同源 | `git rev-parse HEAD / origin/main / gitee/main` | 三值均为 `267ae6868` |
+| gitee 实核 | `git ls-remote gitee refs/heads/main` | `267ae6868` |
+
+### 合并路径说明
+
+本轮两次远端合并都走对象空间（`merge-tree --write-tree` → `commit-tree` → `update-ref`），全程不动工作区（工作区有 206 项并发会话在飞改动）。第一次 round3 的产物 `f5e9ebaf2` 被并发会话 `e2c8e77c9` 采纳为其父提交；第二次 round4 因远端同步器先一步追上导致产生空合并提交 `cfb9b93b8`，用 `IHUI_ALLOW_REF_REWIND=1` 退回 `e2c8e77c9`（内容零差异，`git diff --stat HEAD e2c8e77c9` 无输出）。**声明**：`IHUI_ALLOW_REF_REWIND` 只用于丢弃一个内容为空的本地合并提交，未改写任何已推送历史。
+
+### 门 348 现读
+
+`state=pass web=871 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
