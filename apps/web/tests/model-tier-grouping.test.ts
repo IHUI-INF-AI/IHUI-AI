@@ -341,11 +341,18 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     expect(options[1]?.capsVerified).toBeUndefined()
   }, 60_000)
 
-  it('tokens 以 1000 取整换算(16000 → 16K)', () => {
+  it('tokens 向下取整换算,不把窗口说大(32768 → 32K、1050000 → 1M)', () => {
     expect(formatContextTokens(16000)).toBe('16K')
     expect(formatContextTokens(32000)).toBe('32K')
     expect(formatContextTokens(32400)).toBe('32K')
+    expect(formatContextTokens(32768)).toBe('32K')
+    expect(formatContextTokens(131_072)).toBe('128K')
+    expect(formatContextTokens(196_608)).toBe('192K')
+    expect(formatContextTokens(262_144)).toBe('256K')
+    expect(formatContextTokens(256_000)).toBe('256K')
     expect(formatContextTokens(1048576)).toBe('1M')
+    expect(formatContextTokens(1_050_000)).toBe('1M')
+    expect(formatContextTokens(1_100_000)).toBe('1.1M')
   })
 
   it('详情只展示已验证能力,上下文写官方最高支持值', async () => {
@@ -405,6 +412,24 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
       }),
     )
     expect(container.textContent).toContain('上下文 128K')
+  }, 60_000)
+
+  it('接口明确上报的更高窗口优先于精确表下限', async () => {
+    const { ModelCapsBadges } = await import('@/components/chat/model-selector')
+    const { render } = await import('@testing-library/react')
+    const { container } = render(
+      React.createElement(ModelCapsBadges, {
+        opt: {
+          // 精确表里这条是 128K 保守下限;接口聚合到 1M 时必须按 1M 展示
+          value: 'deepseek-v4.1-flash',
+          label: 'DeepSeek V4.1 Flash',
+          capsVerified: { stream: true, tools: false, context: { ok: true, tokens: 16000 } },
+          contextLength: 1_048_576,
+        } satisfies ModelOption,
+      }),
+    )
+    expect(container.textContent).toContain('上下文 1M')
+    expect(container.textContent).not.toContain('上下文 128K')
   }, 60_000)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -46,7 +46,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/inspect/create/update/clone/disable/enable/rollback/precheck_delete/delete/restore'},
         "id": {"type": "string", "format": "uuid"},
         "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$"},
         "displayName": {"type": "string", "maxLength": 100},

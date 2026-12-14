@@ -38,7 +38,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/update/link/delete'},
         "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
         "page": {"type": "integer", "minimum": 1, "default": 1},
         "keyword": {"type": "string", "maxLength": 80},

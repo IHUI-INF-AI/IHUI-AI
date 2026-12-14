@@ -73,7 +73,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:memory_search/memory_write/memory_forget/project_brief'},
         "query": {"type": "string", "maxLength": 500},
         "scope": {
             "type": "string",

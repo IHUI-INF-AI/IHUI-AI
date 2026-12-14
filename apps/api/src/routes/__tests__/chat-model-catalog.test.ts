@@ -28,6 +28,7 @@ const hoisted = vi.hoisted(() => ({
   upstreamError: false,
   upstreamModels: [] as Array<Record<string, unknown>>,
   upstreamUnavailable: [{ id: 'stepfun/dead', reason: 'quota' }] as Array<Record<string, unknown>>,
+  contextIndex: new Map<string, number>(),
 }))
 
 vi.mock('../../plugins/auth.js', () => ({
@@ -65,6 +66,9 @@ vi.mock('../../services/relay-account-pool-service.js', () => ({
 vi.mock('../../services/pool-reasoning-efforts.js', () => ({
   attachPoolReasoningEfforts: (rows: Array<Record<string, unknown>>) => rows,
 }))
+vi.mock('../../services/model-context-index.js', () => ({
+  loadModelContextIndex: async () => hoisted.contextIndex,
+}))
 vi.mock('../llm-models.js', () => ({
   attachPointsMultiplier: async (data: unknown) => data,
   isRestrictedModel: (id: string) => id.startsWith('stepfun/'),
@@ -84,6 +88,7 @@ beforeEach(async () => {
   hoisted.upstreamError = false
   hoisted.poolItems = []
   hoisted.upstreamModels = []
+  hoisted.contextIndex = new Map()
   hoisted.upstreamUnavailable = [{ id: 'stepfun/dead', reason: 'quota' }]
   app = Fastify()
   await app.register(chatModelCatalogRoutes, { prefix: '/api/chat' })
@@ -181,7 +186,7 @@ describe('GET /api/chat/models', () => {
     const hy4 = body.data.models[1]!
     expect(hy4.channel).toBe('pool')
     expect(hy4.account_count).toBe(1)
-    expect(hy4.context_length).toBe(128000)
+    expect(hy4.context_length).toBe(1_048_576)
     expect(hy4.inputPricePerMillion).toBe(3.5)
     expect(hy4.outputPricePerMillion).toBe(7)
     expect(hy4.health_status).toBe('healthy')
@@ -207,6 +212,36 @@ describe('GET /api/chat/models', () => {
       .models[0]!
     expect(model.context_length).toBe(1_048_576)
     expect((model.routes as Array<Record<string, unknown>>)[0]?.context_length).toBe(1_048_576)
+  })
+
+  it('号池上报 0 时用官方精确窗口补全', async () => {
+    hoisted.upstreamModels = []
+    hoisted.poolItems = [
+      {
+        id: 'Doubao-Seed-2.1-Pro',
+        name: 'Seed 2.1 Pro',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'preset',
+        verified: true,
+        contextLength: 0,
+      },
+      {
+        id: 'hunyuan-2.0-thinking',
+        name: 'Hunyuan 2.0 Thinking',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'preset',
+        verified: true,
+        contextLength: 0,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const models = (res.json() as { data: { models: Array<Record<string, unknown>> } }).data.models
+    const byId = new Map(models.map((m) => [m.id, m]))
+    expect(byId.get('Doubao-Seed-2.1-Pro')?.context_length).toBe(1_048_576)
+    expect(byId.get('hunyuan-2.0-thinking')?.context_length).toBe(192_000)
   })
 
   it('未登记模型的 32000 占位值不会进目录', async () => {
@@ -239,6 +274,24 @@ describe('GET /api/chat/models', () => {
         (route) => route.context_length === undefined,
       ),
     ).toBe(true)
+  })
+
+  it('顶层上下文取全库最大明确窗口,不被先命中的小窗口盖住', async () => {
+    hoisted.upstreamModels = [
+      {
+        id: 'swiftapi/gpt-6-luna',
+        name: 'GPT-6 Luna',
+        provider: 'swiftapi',
+        context_length: 200_000,
+      },
+    ]
+    hoisted.contextIndex = new Map([['|gpt-6-luna', 1_050_000]])
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const model = (res.json() as { data: { models: Array<Record<string, unknown>> } }).data
+      .models[0]!
+    expect(model.context_length).toBe(1_050_000)
+    expect((model.routes as Array<Record<string, unknown>>)[0]?.context_length).toBe(200_000)
   })
 
   it('同一裸模型挂在多个反代端口时,routes 不因 id 相同而丢端口', async () => {

@@ -43,6 +43,21 @@ const RULES = [
     test: /\?\?\s*32000|\|\|\s*32000/,
   },
   {
+    file: 'apps/api/src/services/model-context-index.ts',
+    label: '上下文窗口索引不得把 32000 当真实窗口',
+    test: /return\s+32000|\?\?\s*32000|\|\|\s*32000/,
+  },
+  {
+    file: 'apps/api/src/services/model-context-index-core.ts',
+    label: '上下文窗口聚合不得把 32000 当真实窗口',
+    test: /return\s+32000|\?\?\s*32000|\|\|\s*32000/,
+  },
+  {
+    file: 'packages/api-client/src/model-context-capacity.ts',
+    label: '官方精确表不得把 32000 占位值登记成真实窗口',
+    test: /['"][^'"]+['"]\s*:\s*32_000\b/,
+  },
+  {
     file: 'apps/api/src/routes/admin/relay-discovery.ts',
     label: '审批入库不得用 32000 补空',
     test: /contextLength:\s*discovery\.contextLength\s*\?\?\s*32000/,
@@ -101,11 +116,28 @@ function runSelfTest() {
   )
   const badSync = scanText('apps/ai-service/app/services/model_sync.py', '        return 32000')
   const goodSync = scanText('apps/ai-service/app/services/model_sync.py', '        return None')
+  const badIndex = scanText('apps/api/src/services/model-context-index.ts', '    return 32000')
+  const goodIndex = scanText(
+    'apps/api/src/services/model-context-index.ts',
+    '    return buildContextIndex(rows, knownVendorCodes)',
+  )
+  const badExact = scanText(
+    'packages/api-client/src/model-context-capacity.ts',
+    "  'unknown-32k': 32_000,",
+  )
+  const goodExact = scanText(
+    'packages/api-client/src/model-context-capacity.ts',
+    "  'unknown-32k': 32_768,",
+  )
   if (
     badSchema.length !== 1 ||
     goodSchema.length !== 0 ||
     badSync.length !== 1 ||
-    goodSync.length !== 0
+    goodSync.length !== 0 ||
+    badIndex.length !== 1 ||
+    goodIndex.length !== 0 ||
+    badExact.length !== 1 ||
+    goodExact.length !== 0
   ) {
     console.error('[model-context] self-test 失败:占位值扫描器漏判或误判')
     process.exit(1)

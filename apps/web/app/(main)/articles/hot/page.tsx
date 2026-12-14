@@ -14,6 +14,7 @@ import { Flame, Loader2, Eye, Newspaper, ArrowLeft } from 'lucide-react'
 import { listHotArticles } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { ListPager } from '@/components/common'
+import { formatLocaleDate } from '@/lib/format'
 
 interface HotArticle {
   id: string
@@ -53,11 +54,7 @@ export default function HotArticlesPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = data?.list ?? []
 
-  const fmtDate = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : new Intl.DateTimeFormat(locale).format(d)
-  }
+  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">

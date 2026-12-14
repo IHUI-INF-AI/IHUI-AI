@@ -124,13 +124,21 @@ export interface CapsVerified {
   context: { ok: boolean | null; tokens: number }
 }
 
-/** tokens → 上下文规模标签(千位取整,百万级用 M,如 16000 → "16K"、1048576 → "1M") */
+/** 官方二进制档(KiB):256K=262144、128K=131072、32K=32768 */
+const BINARY_CONTEXT_K = new Set([8, 16, 32, 64, 128, 192, 256, 384, 512, 768])
+
+/** tokens → 上下文规模标签(向下取整,百万级用 M,如 32768 → "32K"、1048576 → "1M") */
 export function formatContextTokens(tokens: number): string {
   if (tokens >= 1_000_000) {
-    const millions = Math.round((tokens / 1_000_000) * 10) / 10
+    const millions = Math.floor((tokens / 1_000_000) * 10) / 10
     return `${millions.toFixed(1).replace(/\.0$/, '')}M`
   }
-  return `${Math.round(tokens / 1000)}K`
+  // 官方常用二进制档按 1024 换算,避免把 262144 写成 262K;
+  // 256000 这类十进制档仍按 1000 换算成 256K。
+  const kib = tokens / 1024
+  const roundedKib = Math.round(kib)
+  if (BINARY_CONTEXT_K.has(roundedKib) && Math.abs(kib - roundedKib) < 0.5) return `${roundedKib}K`
+  return `${Math.floor(tokens / 1000)}K`
 }
 
 export type { ModelTier, ModelUsageCategory, ModelCapabilities, ModelCapabilityKey }

@@ -586,3 +586,18 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 ### 门 348 现读
 
 `state=pass web=871 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
+
+### 第 28 批的第四笔尾巴：17 个页面从未入库（HEAD 面陈旧台账 17）
+
+收尾终检时 HEAD 面露出 `state=violated web=854 陈旧台账=17`，worktree 面却是 `pass web=871`。核对后确认：这 17 个目录（`api-test` / `bi-dashboard` / `boot-status` / `cost-dashboard` / `edu/dashboard` / `edu/exam`(含 `[id]` 与 `result`) / `edu/notes` / `patrol` / `play-beta` / `points`(mall+sign-in+tasks) / `security-audit` / `self-healing` / `vip/trader`，共 15 个目录 31 个文件）在工作区一直是 `??` 未跟踪状态 —— 第 27 批的对象空间合并只带上了索引里的台账/清单/测试，工作区里的这批复原件从未 `git add` 过。台账 871 行、页面 854 个，门 348 判 R7「台账行指向不存在的 web 路由」。本次全部入库后 HEAD 面回到 `state=pass web=871`。
+
+**三面终检（修改后）**：
+
+| 面 | 结果 |
+|---|---|
+| `--head` | `state=pass web=871` 陈旧台账 0 |
+| `--staged` | `state=pass web=871` 陈旧台账 0 |
+| `--worktree` | `state=pass web=871` 陈旧台账 0 |
+
+**全量单测（HEAD 面）**：`289 passed (289)`。
+**三值同源**：`792290b40`（本地 = origin/main = gitee/main）。

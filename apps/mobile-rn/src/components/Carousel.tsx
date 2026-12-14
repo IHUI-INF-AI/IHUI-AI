@@ -68,6 +68,14 @@ export interface CarouselProps {
   /** 是否自动轮播;false 时停在当前页(与小程序端同名 prop 同义,默认 true) */
   autoplay?: boolean
   onItemPress?: (item: CarouselSlide, index: number) => void
+  /** 单张图的「存活判据」宽限(毫秒)。到点仍未 onLoad 的 slide 视为取不到图并摘除,
+   *  缺省 6000。RN `<Image>` 在图源不可达时**既不画像素也不保证触发 onError**
+   *  (2026-12-15 真机实证:后端 5 条运营位存的是境外随机图服务,首屏只留一大块空气),
+   *  所以不能只等 onError —— 必须有超时兜底。 */
+  loadTimeoutMs?: number
+  /** 传入的 banner 非空、但所有 slide 都取不到图(被摘光)时回调一次。
+   *  调用方据此切到本地兜底素材,而不是让页面留一块空气。 */
+  onAllSlidesFailed?: () => void
 }
 
 /** 应用框架实际宽度(2026-10-15 实证:web 预览下 #root 固定 430px,而 useWindowDimensions
@@ -95,6 +103,12 @@ export function toImageSource(img: CarouselSlideImg): number | { uri: string } {
   if (typeof img === 'number') return img
   if (typeof img === 'string') return { uri: img }
   return img as unknown as { uri: string }
+}
+
+/** 只有远端 http(s) 图源参与超时判死;本地 require 资产同步可得,不该被计时器误杀。 */
+function isRemoteSource(img: CarouselSlideImg): boolean {
+  const raw = typeof img === 'string' ? img : (img as { uri?: unknown }).uri
+  return typeof raw === 'string' && /^https?:\/\//i.test(raw)
 }
 
 /** failedSources 的键:远端取 URL,本地资产取其 uri —— 资产对象形态下若直接 String(img)
@@ -146,6 +160,8 @@ export default function Carousel({
   onItemPress,
   variant = 'default',
   courseMeta,
+  loadTimeoutMs = 6000,
+  onAllSlidesFailed,
 }: CarouselProps) {
   /**
    * 图源加载失败的项**整项不渲染**(内容级降级),而不是在营销位摆一枚故障图形。
@@ -162,10 +178,43 @@ export default function Carousel({
     setFailedSources((prev) => (prev.has(uri) ? prev : new Set<string>(prev).add(uri)))
   }, [])
 
+  /** 已经真正画出像素的图源。没有出现在这里、也没有被标失败的,就是「加载中/永不回话」。 */
+  const [loadedSources, setLoadedSources] = useState<ReadonlySet<string>>(NO_FAILED_SOURCES)
+  const markSourceLoaded = useCallback((uri: string) => {
+    setLoadedSources((prev) => (prev.has(uri) ? prev : new Set<string>(prev).add(uri)))
+  }, [])
+
   const slides = useMemo(
     () => (banner ?? []).filter((item) => !failedSources.has(slideKey(item.img))),
     [banner, failedSources],
   )
+
+  /**
+   * 超时兜底:到点还没 onLoad 的 slide 一律按「取不到图」摘除。
+   * 这段不是为了救图片,而是为了**不让页面长时间停在空气上** —— 图源挂了就尽快降级。
+   */
+  useEffect(() => {
+    const pending = slides.filter((item) => {
+      if (!isRemoteSource(item.img)) return false
+      const key = slideKey(item.img)
+      return !loadedSources.has(key) && !failedSources.has(key)
+    })
+    if (pending.length === 0) return
+    const timer = setTimeout(() => {
+      setFailedSources((prev) => {
+        const next = new Set(prev)
+        for (const item of pending) next.add(slideKey(item.img))
+        return next
+      })
+    }, loadTimeoutMs)
+    return () => clearTimeout(timer)
+  }, [slides, loadedSources, failedSources, loadTimeoutMs])
+
+  /** banner 有货但一张都没画出来 → 通知调用方换本地兜底素材(调用方负责只切一次)。 */
+  const hasBanner = (banner?.length ?? 0) > 0
+  useEffect(() => {
+    if (hasBanner && slides.length === 0) onAllSlidesFailed?.()
+  }, [hasBanner, slides.length, onAllSlidesFailed])
 
   const { current, setCurrent } = useAutoPlay(
     slides.length,
@@ -225,7 +274,13 @@ export default function Carousel({
     // 此前 RN 端的圆角落在各屏的外层 wrapper 上,于是:同名组件在两端声明在不同层 →
     // 跨端对账门读到的两个集合恒等而屏幕上并不等;而没包 wrapper 的那一屏干脆是方角。
     // 端内各屏的 wrapper 不再需要补圆角(边距仍归各屏)。
-    <View className="w-full overflow-hidden rounded-2xl" style={{ height }} onLayout={onLayoutRoot}>
+    // 底色取 surface.muted:图未到/图是透明底时这一格是"占位灰",不是把页面掏出一个白洞
+    // (2026-12-15 真机:首页运营位 5 张图既未画出来也未触发 onError,读者看到的是一大片白)。
+    <View
+      className="w-full overflow-hidden rounded-2xl"
+      style={{ height, backgroundColor: tokens.surface.muted }}
+      onLayout={onLayoutRoot}
+    >
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -244,7 +299,8 @@ export default function Carousel({
             <Image
               source={toImageSource(item.img)}
               onError={() => markSourceFailed(slideKey(item.img))}
-              style={{ width: slideWidth, height, resizeMode: 'cover' }}
+              onLoad={() => markSourceLoaded(slideKey(item.img))}
+              style={{ width: slideWidth, height, resizeMode: 'cover', backgroundColor: tokens.surface.muted }}
             />
             {/* course 变体:底部叠加课程标题 + 价格/免费(与小程序端同一语义槽位) */}
             {variant === 'course' && courseMeta?.[index] ? (

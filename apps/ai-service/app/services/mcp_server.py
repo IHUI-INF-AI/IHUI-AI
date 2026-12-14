@@ -15795,6 +15795,7 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "path": {"type": "string", "description": "工作区根目录绝对路径"},
                 "patches": {
+                    "description": "补丁数组:每项含 path 与 edits(按行区间替换),一次提交多文件改动",
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 64,
@@ -15833,7 +15834,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "path": {"type": "string", "description": f"本地文件绝对或相对路径;{_CONTEXT_URI_HINT}"},
-                "content": {"type": "string"},
+                "content": {"description": "要写入的完整文件内容(覆盖写);追加请先 read_file 再合并后整体写入", "type": "string"},
                 "force": {
                     "type": "boolean",
                     "description": "知情覆盖逃生门:检测到并发修改时,确信要覆盖他人改动才置 true",
@@ -15893,7 +15894,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "required": ["action"],
             "properties": {
-                "action": {
+                "action": {"description": "动作名:create/get/pause/resume/kill/snapshot/rollback/clone/write_file/read_file/exec 等", 
                     "type": "string",
                     "enum": [
                         "create",
@@ -16101,7 +16102,7 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "code": {"type": "string"},
+                "code": {"description": "待分析的代码全文", "type": "string"},
                 "language": {"type": "string", "default": "text"},
             },
             "required": ["code"],
@@ -16113,7 +16114,7 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "code": {"type": "string"},
+                "code": {"description": "待生成测试的源码全文", "type": "string"},
                 "language": {"type": "string", "default": "python"},
                 "framework": {"type": "string", "default": "pytest"},
             },
@@ -16241,8 +16242,8 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "selector": {"type": "string"},
-                "text": {"type": "string"},
+                "selector": {"description": "目标输入框的 CSS 选择器", "type": "string"},
+                "text": {"description": "要输入的文本", "type": "string"},
                 "clear": {"type": "boolean", "default": True},
                 "delay": {"type": "integer", "default": 0},
             },
@@ -16251,11 +16252,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_scroll",
-        description="浏览器页面滚动(上下左右)",
+        description="浏览器页面滚动(上下左右)。何时用:目标内容在视口外,需要滚动加载或查看;不要用:定位元素属性(用 browser_get_attribute)。direction 必填,amount 默认 300 像素",
         input_schema={
             "type": "object",
             "properties": {
-                "direction": {"type": "string", "enum": ["up", "down", "left", "right"]},
+                "direction": {"description": "滚动方向:up/down/left/right", "type": "string", "enum": ["up", "down", "left", "right"]},
                 "amount": {"type": "integer", "default": 300},
                 "selector": {"type": "string", "description": "作用于指定元素,默认 window"},
             },
@@ -16284,7 +16285,7 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "url": {"type": "string"},
+                "url": {"description": "目标 URL(含协议头)", "type": "string"},
                 "waitUntil": {"type": "string", "enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"], "default": "load"},
                 "timeout": {"type": "integer", "default": 30000},
             },
@@ -16293,11 +16294,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_wait_for_element",
-        description="等待浏览器页面元素出现/消失",
+        description="等待浏览器页面元素出现/消失。何时用:点击后新元素异步渲染、或等加载动画结束再操作;不要用:元素已就绪只差读取(直接读)。selector 必填,state 默认 visible",
         input_schema={
             "type": "object",
             "properties": {
-                "selector": {"type": "string"},
+                "selector": {"description": "等待元素的 CSS 选择器", "type": "string"},
                 "state": {"type": "string", "enum": ["attached", "detached", "visible", "hidden"], "default": "visible"},
                 "timeout": {"type": "integer", "default": 30000},
             },
@@ -16306,32 +16307,32 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_get_attribute",
-        description="获取浏览器页面元素属性值",
+        description="获取浏览器页面元素属性值。何时用:要链接 href、输入框 value、复选 checked、元素 boundingBox;不要用:要整页 DOM(用 browser_extract_dom)。selector 与 attribute 都必填",
         input_schema={
             "type": "object",
             "properties": {
-                "selector": {"type": "string"},
-                "attribute": {"type": "string"},
+                "selector": {"description": "目标元素的 CSS 选择器", "type": "string"},
+                "attribute": {"description": "要读取的属性名:value/href/checked/boundingBox 等", "type": "string"},
             },
             "required": ["selector", "attribute"],
         },
     ),
     MCPTool(
         name="browser_hover",
-        description="鼠标悬停在浏览器页面元素上",
+        description="鼠标悬停在浏览器页面元素上。何时用:下拉菜单/悬浮提示需要 hover 才展开;不要用:点击元素(用 browser_click_element)。selector 必填",
         input_schema={
             "type": "object",
-            "properties": {"selector": {"type": "string"}},
+            "properties": {"selector": {"description": "悬停目标的 CSS 选择器", "type": "string"}},
             "required": ["selector"],
         },
     ),
     MCPTool(
         name="browser_select_option",
-        description="选择浏览器页面 select 下拉选项",
+        description="选择浏览器页面 select 下拉选项。何时用:原生 select 控件按 option 文本或值选择;不要用:自定义下拉组件(用 browser_click_element 逐级点开)。selector 必填",
         input_schema={
             "type": "object",
             "properties": {
-                "selector": {"type": "string"},
+                "selector": {"description": "select 元素的 CSS 选择器", "type": "string"},
                 "value": {"type": "string", "description": "选项值或文本"},
             },
             "required": ["selector", "value"],
@@ -16339,7 +16340,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_switch_tab",
-        description="切换浏览器标签页(按索引)",
+        description="切换浏览器标签页(按索引)。何时用:点击打开了新标签页,需要切过去继续操作;不要用:同标签内导航(用 browser_navigate)。index 从 0 起",
         input_schema={
             "type": "object",
             "properties": {"index": {"type": "integer", "description": "0-based 标签页索引"}},
@@ -16348,7 +16349,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="browser_close_tab",
-        description="关闭当前浏览器标签页",
+        description="关闭当前浏览器标签页。何时用:新开标签页的任务已完成,需要回收;不要用:关闭整个浏览器会话(那是会话级动作)",
         input_schema={"type": "object", "properties": {}},
     ),
     # ===== 桌面端原生内置浏览器(2026-11-30 立,WebView2 页面级动作)=====
@@ -16536,12 +16537,12 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="computer_mouse_move",
-        description="移动电脑鼠标(绝对坐标)",
+        description="移动电脑鼠标(绝对坐标)。何时用:需要把指针移到某位置再点击或悬停;不要用:目标在浏览器页面里(优先 browser_click_element 按选择器点)",
         input_schema={
             "type": "object",
             "properties": {
-                "x": {"type": "number"},
-                "y": {"type": "number"},
+                "x": {"description": "目标绝对横坐标(像素)", "type": "number"},
+                "y": {"description": "目标绝对纵坐标(像素)", "type": "number"},
                 "absolute": {"type": "boolean", "default": True},
             },
             "required": ["x", "y"],
@@ -16553,8 +16554,8 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "x": {"type": "number"},
-                "y": {"type": "number"},
+                "x": {"description": "点击位置的绝对横坐标(像素)", "type": "number"},
+                "y": {"description": "点击位置的绝对纵坐标(像素)", "type": "number"},
                 "button": {"type": "string", "enum": ["left", "right", "middle"], "default": "left"},
                 "count": {"type": "integer", "default": 1},
             },
@@ -16563,11 +16564,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="computer_keyboard_type",
-        description="电脑键盘输入文本(逐字符)",
+        description="电脑键盘输入文本(逐字符)。何时用:向当前焦点输入且需要触发真实按键事件;不要用:浏览器输入框(用 browser_type_text 更稳)。text 必填",
         input_schema={
             "type": "object",
             "properties": {
-                "text": {"type": "string"},
+                "text": {"description": "要输入的文本", "type": "string"},
                 "delay": {"type": "integer", "default": 0},
             },
             "required": ["text"],
@@ -16575,11 +16576,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="computer_mouse_scroll",
-        description="电脑鼠标滚轮(正数向上,负数向下)",
+        description="电脑鼠标滚轮(正数向上,负数向下)。何时用:在非浏览器窗口内滚动;不要用:浏览器页面内滚动(用 browser_scroll)。deltaY 必填",
         input_schema={
             "type": "object",
             "properties": {
-                "deltaY": {"type": "integer"},
+                "deltaY": {"description": "滚动量:正数向上、负数向下", "type": "integer"},
                 "x": {"type": "number"},
                 "y": {"type": "number"},
             },
@@ -16591,7 +16592,7 @@ _TOOLS: list[MCPTool] = [
         description="电脑键盘按单个键(如 Enter/Tab/Escape)",
         input_schema={
             "type": "object",
-            "properties": {"key": {"type": "string"}},
+            "properties": {"key": {"description": "按键名,如 enter/esc/ctrl+c", "type": "string"}},
             "required": ["key"],
         },
     ),
@@ -16613,7 +16614,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="computer_clipboard_get",
-        description="读取电脑剪贴板内容(文本/图片)",
+        description="读取电脑剪贴板内容(文本/图片)。何时用:从其他应用搬运内容进来;不要用:读文件内容(用 read_file)",
         input_schema={
             "type": "object",
             "properties": {"format": {"type": "string", "enum": ["text", "image"], "default": "text"}},
@@ -16621,7 +16622,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="computer_clipboard_set",
-        description="写入电脑剪贴板内容(文本/图片)",
+        description="写入电脑剪贴板内容(文本/图片)。何时用:把生成的内容交给其他应用粘贴;不要用:写文件(用 write_file)",
         input_schema={
             "type": "object",
             "properties": {

@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Users, Clock, Ban, Building2, AlertCircle } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
-import { StatCard } from './StatCard'
+import { StatCard } from '@/components/common/stat-card'
 import { type MemberStatistics, type CompaniesData, api } from './types'
 
 export function MemberStats({ t }: { t: ReturnType<typeof useTranslations<'admin.members'>> }) {

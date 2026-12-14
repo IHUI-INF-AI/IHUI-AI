@@ -173,6 +173,22 @@ export function formatDate(
   }).format(date)
 }
 
+/**
+ * 跟随 locale 的默认数值日期(`2026/12/15` 这一格),无效值回 `-`。
+ *
+ * 与 `formatDate` 的区别:`formatDate` 走 `dateStyle: 'medium'`(输出"2026年12月15日"),
+ * 本函数不指定 dateStyle —— 这一格是"文章发布时间 / 协议生效日期"用的紧凑形态。
+ * 此前 articles/hot、articles/[id]、comments、AgreementDialog 四个文件各写一份逐字相同的副本。
+ */
+export function formatLocaleDate(
+  value: unknown,
+  options: { locale?: string } = {},
+): string {
+  const date = toValidDate(value)
+  if (!date) return '-'
+  return new Intl.DateTimeFormat(options.locale).format(date)
+}
+
 /** 相对时间：3 分钟前 / 2 天后。 */
 export function formatRelativeTime(
   value: unknown,

@@ -6454,6 +6454,42 @@ class AgentLoopV2:
         ).to_dict()
         return await self._write_resume_receipt(tc.id, record)
 
+    #: 单轮调用数收敛提示阈值:一轮里模型请求的调用达到该数即追加一次提示。
+    #: BFCL 证据(200 题/734 回合):真值每回合只需 1 个调用占 64.6%,而失败回合里
+    #: over_call 占 57.6% —— 模型倾向把"可能顺便用得上"的读操作凑成一把发。
+    #: 取 4 而非 2/3:产品场景里"读多个文件 + 改一处"是合理批量,4 起才是可疑密度。
+    ROUND_CALL_NUDGE_THRESHOLD = 4
+
+    def _nudge_round_call_count(
+        self, tool_calls: list[ToolCall], messages: list[dict[str, Any]]
+    ) -> None:
+        """单轮调用数收敛提示(纯软引导,不改执行、不入账、不进续跑回执)。
+
+        产品侧此前只有轮次预算(turn_budget:还剩几轮),没有"这一轮你一次请求了
+        几个动作"的收敛信号。本提示在单轮调用数达到阈值时追加一条 developer
+        片段,语义是"核对每个动作是否都必需",不替模型做取舍(取舍权仍归模型)。
+        """
+        if not tool_calls or len(tool_calls) < self.ROUND_CALL_NUDGE_THRESHOLD:
+            return
+        messages.append(
+            {
+                "type": "message",
+                "role": "developer",
+                "content": [
+                    {
+                        "type": "input_text",
+                        "text": (
+                            f"<round_actions>\n本轮一次请求了 {len(tool_calls)} 个工具调用。"
+                            "请核对每一个是否都是用户当前请求直接必需的:"
+                            "若某个动作只是“顺便可能用得上”,下一轮不要再发;"
+                            "若已有工具结果足以回答用户,请直接给出答复,不要为确认再发调用。\n"
+                            "</round_actions>"
+                        ),
+                    }
+                ],
+            }
+        )
+
     def _tool_message_for_result(self, tr: ToolResult) -> dict[str, Any]:
         """工具结果 → provider 协议消息(续跑重放用的就是这条消息本体)。"""
         content = bound_tool_result_for_context(
@@ -9521,6 +9557,13 @@ class AgentLoopV2:
                         tool_calls, tool_results, tool_messages
                     )
                 messages.extend(tool_messages)
+                # 2026-12-15 单轮调用数收敛提示:over_call 占失败回合 57.6%,
+                # 轮次预算管"还剩几轮",这里补"这一轮一次发几个动作"的信号。
+                # 纯软引导:不改执行、不入账,续跑重放不含此片段(取舍权仍在模型)。
+                try:
+                    self._nudge_round_call_count(tool_calls, messages)
+                except Exception as _rc_err:  # noqa: BLE001 - 提示失败不阻塞主链路
+                    logger.warning("单轮调用数提示注入失败(跳过): %s", _rc_err)
                 # 2026-12-05 重复失败守卫注入:工具消息之后追加一条 role=user 提醒,
                 # 与 read_image 的注入范式一致 —— 不阻断执行、不进 system、不入账。
                 # 只在"同调用连败/同工具连败"时出现,正常路径零行为。
