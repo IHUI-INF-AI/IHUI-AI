@@ -601,3 +601,19 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 
 **全量单测（HEAD 面）**：`289 passed (289)`。
 **三值同源**：`792290b40`（本地 = origin/main = gitee/main）。
+
+### 第 28 批终态（2026-12-15 06:15）
+
+并发会话 `223b71160`「三端停售旧操盘手年付、能力总览并入能力市场」把 web 侧 `/capabilities` 与 `/vip/trader` 两页及其台账行删掉，台账降到 **869 行（aligned 805 + excluded 64）**。我第 27 批恢复的两屏与挂给它们的 catalog 入口因此越界，`gen-apps-native` 的「屏文件必须不存在」与「aligned 必须 805」两条断言先后判红；已按他席判据删屏、撤条目、把 `SITE_COVERAGE_SUMMARY` 与三条断言对齐到 `869 / 805 / 64`。
+
+**终态三面（HEAD = `a16dcc07c`）**：
+
+| 面 | 结果 |
+|---|---|
+| `--head` | `state=pass web=869` 全 0 指标 |
+| `--staged` | `state=pass web=869` 全 0 指标 |
+| `--worktree` | `state=pass web=869` 全 0 指标 |
+
+**全量单测**：`289 passed (289)`。
+**三值同源**：`a16dcc07c`。
+**台账**：869 行 = aligned 805 + excluded 64；WebView 门户 0 条。
