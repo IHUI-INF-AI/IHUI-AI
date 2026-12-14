@@ -15,7 +15,7 @@
  * 保留错误条与重试出口。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Linking, StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -272,9 +272,10 @@ export function CommunityScreen() {
     else navigation.navigate('Main', { screen: 'HomeMain' })
   }
 
-  const openWeb = (path: string, title: string) => {
+  const openLink = (path: string) => {
     const url = path.startsWith('http') ? path : `${WEB_BASE_URL}${path}`
-    navigation.navigate('WebView', { url, title })
+    // 轮播链接可能指向任意运营页，统一交系统浏览器，不再内嵌 WebView。
+    void Linking.openURL(url).catch(() => undefined)
   }
 
   return (
@@ -307,7 +308,7 @@ export function CommunityScreen() {
         recommendedLoading={recommendedLoading}
         onPressBanner={(banner) => {
           const link = bannerLinks.current[banner.id]
-          if (link) openWeb(link, banner.title || labels.banners)
+          if (link) openLink(link)
         }}
         onPressCategory={(category) =>
           navigation.navigate('CategoryDetail', {

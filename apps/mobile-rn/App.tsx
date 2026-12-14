@@ -722,7 +722,7 @@ function AppContent({
       const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : null
       setFocusedRoute(route?.name ?? null)
       setImmersiveWebview(
-        route?.name === 'WebView' &&
+        route?.name === 'RemoteControl' &&
           (route.params as { immersive?: boolean } | undefined)?.immersive === true,
       )
     }

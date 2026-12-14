@@ -160,7 +160,7 @@ export function RemoteScreen() {
     (device: OnlineDevice) => {
       const url = `${WEB_BASE_URL}/remote?device=${encodeURIComponent(device.deviceId)}`
       // immersive：远控画面要独占屏幕，不能留一层标题栏压着画面
-      navigation.navigate('WebView', { url, title: device.name, immersive: true })
+      navigation.navigate('RemoteControl', { url, title: device.name, immersive: true })
     },
     [navigation],
   )

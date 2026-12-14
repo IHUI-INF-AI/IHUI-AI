@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: ce4797d61f5e74aba01bc208a48e7bd45f88a6a2
-// inputsSha256: 6377bde5d1036ea719f069e2e5028bf34af506f92576e1dcfaa28de2732e80e9
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 1a03da33609edfc00b6dca86ca03146b83c883122e734e7de8c5e05026f8a3bb
+// sourceCommit: 7a45511bd633880d32afe83ff0daf27051f38886
+// inputsSha256: 56f04a15d1f093a44b9e1ee34a29800f0d7e42e0f0ec2a320debb2206bf5ab25
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx eda71028d7649e8b058b3ad3201eeadd8df235ba0fe1127916915eea832ecacc
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
-// skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T01:20:51.403Z
+// skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
+// generatedAt: 2026-12-14T01:31:09.409Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -363,7 +363,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'SelfMedia', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Context', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PdfTools', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'WebView', tab: false, requiresParams: true, requiredParams: ['url'] },
+  { name: 'RemoteControl', tab: false, requiresParams: true, requiredParams: ['url'] },
   { name: 'Remote', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Sag2', tab: false, requiresParams: false, requiredParams: [] },

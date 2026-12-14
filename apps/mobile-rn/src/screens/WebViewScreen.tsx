@@ -7,7 +7,7 @@ import { BackHandler, NativeModules, Platform, Text, useWindowDimensions, View }
 import { Loading, Tappable } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
-import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { generateSsoCode } from '@ihui/api-client'
 import { tokens } from '../theme/active-tokens'
@@ -38,7 +38,6 @@ type WebViewHandle = {
 const WebView = WebViewRN as any
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-type RouteProps = RouteProp<RootStackParamList, 'WebView'>
 
 /** 远控屏方向锁的代数：防止快速进出时上一屏的延时解锁把下一屏的横屏解掉。 */
 let immersiveLockGeneration = 0
@@ -107,9 +106,9 @@ function canPopBackWithinSite(history: readonly string[]): boolean {
   }
 }
 
-/** 固定地址承载：公司等一级入口直接给 URL，不依赖路由 params（tab 路由没有该参数）。 */
+/** 固定地址承载：仅用于手机远控电脑画面（web /remote），不再承载任何自有业务页。 */
 export interface WebViewScreenProps {
-  fixedUrl?: string
+  fixedUrl: string
   fixedTitle?: string
   fixedImmersive?: boolean
   /**
@@ -218,8 +217,7 @@ const FIXED_URL_HIDE_WEB_TABBAR = (theme: 'light' | 'dark') => `(function () {
 /**
  * 通用 WebView 承载页(M4 方案,2026-08-26 立;App→Web 会话打通 2026-08-27 增补)
  *
- * 用途:移动端无法原生实现的复杂页面(管理后台、营销大屏、家长端、H5 活动页等)
- * 通过本页内嵌 WebView 访问,复用 web 端既有实现。
+ * 用途:仅承载手机→电脑远控画面（web /remote）；不再用于管理后台、营销页或任何自有业务页。
  *
  * 会话打通:已登录时先调 /api/auth/sso/code 生成 30s 一次性授权码,改走
  * <目标origin>/sso/mobile-auth?sso_code=xxx&redirect=<url>;未登录 / 授权码失败直开。
@@ -229,15 +227,13 @@ export function WebViewScreen({
   fixedTitle,
   fixedImmersive,
   fixedBackToTab,
-}: WebViewScreenProps = {}) {
+}: WebViewScreenProps) {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const route = useRoute<RouteProps>()
-  const params = (route.params ?? {}) as Partial<RootStackParamList['WebView']>
-  const url = fixedUrl ?? params.url ?? ''
-  const title = fixedTitle ?? params.title
-  const immersive = fixedImmersive ?? params.immersive ?? false
+  const url = fixedUrl
+  const title = fixedTitle
+  const immersive = fixedImmersive ?? false
   const token = useAuthStore((s) => s.token)
   const [sourceUri, setSourceUri] = useState(url)
   const [loading, setLoading] = useState(true)
