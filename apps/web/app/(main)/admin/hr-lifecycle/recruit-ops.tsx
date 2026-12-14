@@ -15,9 +15,9 @@ import { toast } from 'sonner'
 
 import { rowsOf } from '@/lib/api-rows'
 import { Button } from '@ihui/ui-react'
-import { Card, Empty, Badge, field, th, td } from './ui'
+import { Card, Empty, Badge, field } from './ui'
 import { api, HR_RESOURCE, type HrOpening } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface RecruitSummary {
   openings: { total: number; byStatus: Record<string, number>; openGap: number }
@@ -34,17 +34,17 @@ export function RecruitOps() {
 
   const sumQ = useQuery({
     queryKey: ['hrl', 'recruitment-summary'],
-    queryFn: () => api<RecruitSummary>(`${HR_RESOURCE}/recruitment/summary`),
+    queryFn: () => api<RecruitSummary>(HR_RESOURCE + '/recruitment/summary'),
   })
   const openQ = useQuery({
     queryKey: ['hrl', 'openings-ops'],
-    queryFn: () => api<unknown>(`${HR_RESOURCE}/openings`),
+    queryFn: () => api<unknown>(HR_RESOURCE + '/openings'),
   })
   const openings = rowsOf<HrOpening>(openQ.data)
 
   const setStatus = useMutation({
     mutationFn: (p: { id: string; status: string }) =>
-      api(`${HR_RESOURCE}/openings/${p.id}/status`, {
+      api(HR_RESOURCE + '/openings/' + p.id + '/status', {
         method: 'POST',
         body: JSON.stringify({ status: p.status }),
       }),
@@ -57,13 +57,64 @@ export function RecruitOps() {
 
   const s = sumQ.data
 
+  const columns: Column<HrOpening>[] = [
+    {
+      key: 'code',
+      title: t('openingCode'),
+      render: (o) => <span className="font-mono">{o.code}</span>,
+    },
+    { key: 'title', title: t('openingTitle'), render: (o) => o.title },
+    {
+      key: 'headCount',
+      title: t('headCount'),
+      align: 'right',
+      render: (o) => <span className="tabular-nums">{o.headCount}</span>,
+    },
+    {
+      key: 'hiredCount',
+      title: t('hiredCount'),
+      align: 'right',
+      render: (o) => <span className="tabular-nums">{o.hiredCount}</span>,
+    },
+    { key: 'status', title: t('status'), render: (o) => <Badge status={o.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (o) => {
+        const next = pending[o.id] ?? o.status
+        return (
+          <div className="flex items-center gap-1">
+            <select
+              className={field}
+              value={next}
+              onChange={(e) => setPending({ ...pending, [o.id]: e.target.value })}
+            >
+              {OPENING_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+            <Button
+              size="sm"
+              disabled={next === o.status || setStatus.isPending}
+              onClick={() => setStatus.mutate({ id: o.id, status: next })}
+            >
+              {t('applyStatus')}
+            </Button>
+          </div>
+        )
+      },
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card title={t('recruitSummaryTitle')}>
         {!s ? (
           <Empty text={t('loading')} />
         ) : (
-          <div className="font-[weight:inherit] space-y-1 text-label">
+          <div className="space-y-1 text-label">
             <div className="flex flex-wrap gap-4 tabular-nums">
               <span>
                 {t('openingsTotal')}: <b>{s.openings.total}</b>
@@ -80,7 +131,7 @@ export function RecruitOps() {
                 {t('byStatus')}:{' '}
                 <span className="font-mono">
                   {Object.entries(s.openings.byStatus)
-                    .map(([k, v]) => `${k}=${v}`)
+                    .map(([k, v]) => k + '=' + v)
                     .join(' / ') || '-'}
                 </span>
               </span>
@@ -88,7 +139,7 @@ export function RecruitOps() {
                 {t('byStage')}:{' '}
                 <span className="font-mono">
                   {Object.entries(s.candidates.byStage)
-                    .map(([k, v]) => `${k}=${v}`)
+                    .map(([k, v]) => k + '=' + v)
                     .join(' / ') || '-'}
                 </span>
               </span>
@@ -98,62 +149,16 @@ export function RecruitOps() {
       </Card>
 
       <Card title={t('openingStatusTitle')}>
-        {openings.length === 0 ? (
-          <Empty text={t('noOpenings')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('openingCode')}</th>
-                <th className={th}>{t('openingTitle')}</th>
-                <th className={th}>{t('headCount')}</th>
-                <th className={th}>{t('hiredCount')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {openings.map((o) => {
-                const next = pending[o.id] ?? o.status
-                return (
-                  <tr key={o.id} className="even:bg-muted/30">
-                    <td className={`${td} font-mono`}>{o.code}</td>
-                    <td className={td}>{o.title}</td>
-                    <td className={`${td} tabular-nums`}>{o.headCount}</td>
-                    <td className={`${td} tabular-nums`}>{o.hiredCount}</td>
-                    <td className={td}>
-                      <Badge status={o.status} />
-                    </td>
-                    <td className={td}>
-                      <div className="flex items-center gap-1">
-                        <select
-                          className={field}
-                          value={next}
-                          onChange={(e) => setPending({ ...pending, [o.id]: e.target.value })}
-                        >
-                          {OPENING_STATUSES.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          size="sm"
-                          disabled={next === o.status || setStatus.isPending}
-                          onClick={() => setStatus.mutate({ id: o.id, status: next })}
-                        >
-                          {t('applyStatus')}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable
+          columns={columns}
+          data={openings}
+          rowKey={(o) => o.id}
+          loading={openQ.isLoading}
+          emptyState={t('noOpenings')}
+        />
       </Card>
     </div>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

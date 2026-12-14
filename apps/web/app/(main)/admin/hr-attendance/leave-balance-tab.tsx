@@ -18,7 +18,7 @@ import type { useTranslations } from 'next-intl'
 
 import { RESOURCE, api } from './helpers'
 import type { HrEmployee, ListData } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const DAILY = '/api/hr-daily'
 const field =
@@ -42,7 +42,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
 
   const employeesQuery = useQuery({
     queryKey: ['hr', 'employees', 'for-balance'],
-    queryFn: () => api<ListData<HrEmployee>>(`${RESOURCE}/employees`),
+    queryFn: () => api<ListData<HrEmployee>>(RESOURCE + '/employees'),
   })
   const employees = employeesQuery.data?.list ?? []
 
@@ -52,11 +52,40 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
       const params = new URLSearchParams({ employeeId })
       if (leaveType.trim()) params.set('leaveType', leaveType.trim())
       if (/^\d{4}$/.test(year)) params.set('year', year)
-      return api<{ list: LeaveBalanceRow[] }>(`${DAILY}/leave-balance?${params.toString()}`)
+      return api<{ list: LeaveBalanceRow[] }>(DAILY + '/leave-balance?' + params.toString())
     },
     enabled: employeeId !== '' && employeeId !== undefined,
   })
   const list = listQuery.data?.list ?? []
+
+  const columns: Column<LeaveBalanceRow>[] = [
+    { key: 'leaveType', title: t('leaveType'), render: (r) => r.leaveType },
+    { key: 'year', title: t('year'), render: (r) => r.year },
+    {
+      key: 'totalDays',
+      title: t('colTotalDays'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{r.totalDays}</span>,
+    },
+    {
+      key: 'usedDays',
+      title: t('colUsedDays'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{r.usedDays}</span>,
+    },
+    {
+      key: 'frozenDays',
+      title: t('colFrozenDays'),
+      align: 'right',
+      render: (r) => <span className="tabular-nums">{r.frozenDays}</span>,
+    },
+    {
+      key: 'remainingDays',
+      title: t('colRemainingDays'),
+      align: 'right',
+      render: (r) => <span className="font-medium tabular-nums">{r.remainingDays}</span>,
+    },
+  ]
 
   return (
     <section className="space-y-3">
@@ -64,11 +93,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
         <label className="text-body">
           {t('colEmployee')}
-          <select
-            className={field}
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-          >
+          <select className={field} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
             <option value="">{t('punchPickEmployee')}</option>
             {employees.map((e) => (
               <option key={e.id} value={e.id}>
@@ -89,7 +114,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
         <label className="text-body">
           {t('year')}
           <input
-            className={`${field} w-20`}
+            className={field + ' w-20'}
             value={year}
             onChange={(e) => setYear(e.target.value)}
             inputMode="numeric"
@@ -99,37 +124,17 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
 
       {employeeId === '' ? (
         <p className="text-muted-foreground">{t('punchPickEmployee')}</p>
-      ) : listQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : list.length === 0 ? (
-        <p className="text-muted-foreground">{t('noData')}</p>
       ) : (
-        <AdminTable className="w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('leaveType')}</th>
-              <th className="px-2 py-1">{t('year')}</th>
-              <th className="px-2 py-1 text-right">{t('colTotalDays')}</th>
-              <th className="px-2 py-1 text-right">{t('colUsedDays')}</th>
-              <th className="px-2 py-1 text-right">{t('colFrozenDays')}</th>
-              <th className="px-2 py-1 text-right">{t('colRemainingDays')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">{r.leaveType}</td>
-                <td className="px-2 py-1">{r.year}</td>
-                <td className="px-2 py-1 text-right tabular-nums">{r.totalDays}</td>
-                <td className="px-2 py-1 text-right tabular-nums">{r.usedDays}</td>
-                <td className="px-2 py-1 text-right tabular-nums">{r.frozenDays}</td>
-                <td className="px-2 py-1 text-right font-medium tabular-nums">{r.remainingDays}</td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
+        <DataTable
+          columns={columns}
+          data={list}
+          rowKey={(r) => r.id}
+          loading={listQuery.isLoading}
+          emptyState={t('noData')}
+        />
       )}
     </section>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

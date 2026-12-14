@@ -13,8 +13,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import { api, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, StatusBadge, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, StatusBadge, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface PeriodStatus {
   currentPeriod: string
@@ -27,6 +27,8 @@ interface PeriodStatus {
   }>
 }
 
+type PeriodRow = PeriodStatus['periods'][number]
+
 export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
   const t = useTranslations('finAccounting')
   const [ledgerId, setLedgerId] = React.useState('')
@@ -34,11 +36,31 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
   const q = useQuery({
     queryKey: ['fin', 'periods', ledgerId],
     enabled: Boolean(ledgerId),
-    queryFn: () => api<PeriodStatus>(`${FIN_RESOURCE}/ledgers/${ledgerId}/periods`),
+    queryFn: () => api<PeriodStatus>(FIN_RESOURCE + '/ledgers/' + ledgerId + '/periods'),
   })
   const d = q.data
   const money2 = (v: string | null) =>
     v === null ? '-' : Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2 })
+
+  const columns: Column<PeriodRow>[] = [
+    {
+      key: 'period',
+      title: t('period'),
+      render: (p) => <span className="tabular-nums">{p.period}</span>,
+    },
+    { key: 'status', title: t('status'), render: (p) => <StatusBadge status={p.status} /> },
+    {
+      key: 'profitAmount',
+      title: t('profitAmount'),
+      align: 'right',
+      render: (p) => <span className="tabular-nums">{money2(p.profitAmount)}</span>,
+    },
+    {
+      key: 'closedAt',
+      title: t('closedAt'),
+      render: (p) => <span className="tabular-nums">{p.closedAt ?? '-'}</span>,
+    },
+  ]
 
   return (
     <Card title={t('periodStatusTitle')}>
@@ -61,33 +83,17 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
         <Empty text={t('periodPickHint')} />
       ) : !d ? (
         <Empty text={t('loading')} />
-      ) : d.periods.length === 0 ? (
-        <Empty text={t('noClosedPeriods')} />
       ) : (
-        <AdminTable className="w-full">
-          <thead>
-            <tr>
-              <th className={th}>{t('period')}</th>
-              <th className={th}>{t('status')}</th>
-              <th className={th}>{t('profitAmount')}</th>
-              <th className={th}>{t('closedAt')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.periods.map((p) => (
-              <tr key={p.period} className="even:bg-muted/30">
-                <td className={`${td} tabular-nums`}>{p.period}</td>
-                <td className={td}>
-                  <StatusBadge status={p.status} />
-                </td>
-                <td className={`${td} tabular-nums`}>{money2(p.profitAmount)}</td>
-                <td className={`${td} tabular-nums`}>{p.closedAt ?? '-'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
+        <DataTable
+          columns={columns}
+          data={d.periods}
+          rowKey={(p) => p.period}
+          loading={q.isLoading}
+          emptyState={t('noClosedPeriods')}
+        />
       )}
     </Card>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
