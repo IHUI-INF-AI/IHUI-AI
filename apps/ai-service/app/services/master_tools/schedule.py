@@ -39,7 +39,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/update/cancel/run'},
         "text": {"type": "string", "minLength": 1, "maxLength": 2000},
         "title": {"type": "string", "maxLength": 80},
         "dailyAt": {"type": "string", "maxLength": 5},

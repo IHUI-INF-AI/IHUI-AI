@@ -163,7 +163,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
         "definitionId": {
             "type": "string",
             "format": "uuid",

@@ -58,7 +58,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:list/create/get/add_member/remove_member/dissolve/list_inbox/send_message/mark_inbox_read/handoff'},
         "teamId": {"type": "string", "maxLength": 64},
         "name": {"type": "string", "maxLength": 128},
         "memberKind": {"type": "string", "enum": ["agent", "human"]},
