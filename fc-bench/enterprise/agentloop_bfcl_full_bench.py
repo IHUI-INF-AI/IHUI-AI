@@ -111,6 +111,9 @@ SYSTEM_PROMPT = (
     "a slash, or '..' as file_name, source, or destination. To work in another "
     "directory, call cd first, then use the bare name. "
     "Use only the tools listed in this request; tool_search is not available here. "
+    "Minimize actions: do only what the current message asks for. Do not probe "
+    "state with extra status displays, repeated lookups, or exploratory ls/pwd/find "
+    "sweeps, and never repeat a call that already succeeded in this turn. "
     "For ticket systems, call ticket_login before create_ticket when the user gives "
     "credentials. Never write XML or <tool_call> text; emit tool calls only through "
     "the JSON function-calling interface."
@@ -120,7 +123,12 @@ SYSTEM_PROMPT = (
 _TOOL_DESC_NOTES: dict[str, str] = {
     "sort": " Returns only the sorted lines, not the original file content; call cat"
     " first when the user asks to see or reorganize the content.",
-    "diff": " Returns only the differences between the two files.",
+    "diff": (
+        " Compares two files in the current directory and returns only the "
+        "differences. Arguments are file names only; if the two files are in "
+        "another directory (for example a directory you just moved them to), "
+        "call cd into that directory before calling diff."
+    ),
 }
 
 
@@ -289,6 +297,8 @@ async def run_case(
     args: argparse.Namespace,
 ) -> dict[str, Any]:
     world = OfficialWorld(row)
+    # ThrottledLLM 只是并发节流壳;实际模型状态(models_seen/last_error)在 inner。
+    llm_state = getattr(llm, "inner", llm)
     loop = AgentLoopV2(
         llm,
         world.tools(),
@@ -334,8 +344,9 @@ async def run_case(
         calls: list[dict[str, Any]] = []
         error_text = ""
         final_text = ""
-        if hasattr(llm, "last_error"):
-            llm.last_error = ""
+        model_mark = len(getattr(llm_state, "models_seen", []) or [])
+        if hasattr(llm_state, "last_error"):
+            llm_state.last_error = ""
         try:
             result = await asyncio.wait_for(
                 loop.run(messages), timeout=args.turn_timeout
@@ -379,7 +390,7 @@ async def run_case(
         # 会被当成模型能力失败(第二轮 60 个空回合的真因)。LLM 客户端记下最后
         # 一次上游错误,这里把这类空回合明确标成 infra,不记进模型分。
         if not calls and not final_text:
-            llm_last_error = str(getattr(llm, "last_error", "") or "")
+            llm_last_error = str(getattr(llm_state, "last_error", "") or "")
             if llm_last_error:
                 error_text = error_text or llm_last_error
         call_strings = [
@@ -410,6 +421,8 @@ async def run_case(
                 "error": error_text,
                 "infra": _is_infra_error(error_text),
                 "checker": verdict if not ok else {"valid": True},
+                # 2026-12-14:本回合每次上游 200 的 model 字段(诊断回落污染用)。
+                "models": list(getattr(llm_state, "models_seen", []) or [])[model_mark:],
             }
         )
         if not ok:
@@ -444,6 +457,8 @@ async def run_case(
         "stopReason": stop_reason,
         "error": first_error,
         "rounds": rounds,
+        # 2026-12-14:整题所有上游 200 的实际 model 字段;出现非目标模型即回落污染。
+        "modelsSeen": list(getattr(llm_state, "models_seen", []) or []),
     }
 
 
@@ -502,26 +517,68 @@ async def amain(args: argparse.Namespace) -> int:
     out_path = Path(args.out) if args.out else BFCL_DIR / f"agentloop-bfcl-full-{int(time.time())}.json"
     partial_path = out_path.with_suffix(".partial.json")
 
-    for index, row in enumerate(cases, 1):
-        truth = answers.get(str(row.get("id"))) or []
-        case_result = await run_case(row, truth, llm, args)
-        results.append(case_result)
-        partial_path.write_text(
-            json.dumps(
-                {"done": len(results), "results": results},
-                ensure_ascii=False,
-                indent=2,
-                default=str,
-            ),
-            encoding="utf-8",
-        )
-        print(
-            f"{index}/{len(cases)} {case_result['id']} "
-            f"{case_result['passed']}/{case_result['turns']}"
-            + (" FULL" if case_result["full"] else "")
-            + (" ERR" if case_result.get("error") else ""),
-            flush=True,
-        )
+    if args.concurrency <= 1:
+        for index, row in enumerate(cases, 1):
+            truth = answers.get(str(row.get("id"))) or []
+            case_result = await run_case(row, truth, llm, args)
+            results.append(case_result)
+            partial_path.write_text(
+                json.dumps(
+                    {"done": len(results), "results": results},
+                    ensure_ascii=False,
+                    indent=2,
+                    default=str,
+                ),
+                encoding="utf-8",
+            )
+            print(
+                f"{index}/{len(cases)} {case_result['id']} "
+                f"{case_result['passed']}/{case_result['turns']}"
+                + (" FULL" if case_result["full"] else "")
+                + (" ERR" if case_result.get("error") else ""),
+                flush=True,
+            )
+    else:
+        sem = asyncio.Semaphore(args.concurrency)
+        io_lock = asyncio.Lock()
+        ordered: list[dict[str, Any] | None] = [None] * len(cases)
+
+        async def _one(idx: int, row: dict[str, Any]) -> None:
+            async with sem:
+                case_truth = answers.get(str(row.get("id"))) or []
+                try:
+                    case_result = await run_case(row, case_truth, llm, args)
+                except Exception as exc:  # noqa: BLE001
+                    case_result = {
+                        "id": row.get("id"),
+                        "passed": 0,
+                        "turns": len(row.get("question") or []),
+                        "full": False,
+                        "error": f"{type(exc).__name__}: {exc}",
+                        "rounds": [],
+                    }
+            ordered[idx] = case_result
+            async with io_lock:
+                snapshot = [item for item in ordered if item is not None]
+                partial_path.write_text(
+                    json.dumps(
+                        {"done": len(snapshot), "results": snapshot},
+                        ensure_ascii=False,
+                        indent=2,
+                        default=str,
+                    ),
+                    encoding="utf-8",
+                )
+                print(
+                    f"{len(snapshot)}/{len(cases)} {case_result['id']} "
+                    f"{case_result['passed']}/{case_result['turns']}"
+                    + (" FULL" if case_result.get("full") else "")
+                    + (" ERR" if case_result.get("error") else ""),
+                    flush=True,
+                )
+
+        await asyncio.gather(*[_one(i, row) for i, row in enumerate(cases)])
+        results = [item for item in ordered if item is not None]
 
     elapsed_ms = int((time.time() - started) * 1000)
     total_turns = sum(result["turns"] for result in results)
@@ -532,6 +589,22 @@ async def amain(args: argparse.Namespace) -> int:
     effective_results = [result for result in results if result.get("effective")]
     effective_passed = sum(result["passed"] for result in effective_results)
     effective_full = sum(1 for result in effective_results if result["full"])
+    # 2026-12-14:名义模型与实际响应模型分开记账,供报告区分目标模型分与回落分。
+    all_models = [
+        str(m)
+        for result in results
+        for m in (result.get("modelsSeen") or [])
+        if m
+    ]
+    model_counts = {m: all_models.count(m) for m in sorted(set(all_models))}
+    requested_base = str(args.model).split("/")[-1].strip().lower()
+    fallback_rounds = 0
+    for result in results:
+        for round_item in result.get("rounds") or []:
+            for actual in round_item.get("models") or []:
+                if str(actual).split("/")[-1].strip().lower() != requested_base:
+                    fallback_rounds += 1
+                    break
     payload = {
         "bench": "bfcl-multi-turn-base-agentloop-full",
         "model": args.model,
@@ -562,6 +635,8 @@ async def amain(args: argparse.Namespace) -> int:
             if effective_results
             else 0
         ),
+        "actualModelCounts": model_counts,
+        "fallbackRounds": fallback_rounds,
         "results": results,
     }
     out_path.write_text(
@@ -602,6 +677,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--enable-hooks", action="store_true")
     parser.add_argument("--disable-guidance", action="store_true")
     parser.add_argument("--force-first-tool", action="store_true")
+    # 2026-12-14:题间并发。World 每题独立,ThrottledLLM 只串行化发起时刻,
+    # 所以并发跑题安全;单题内部仍串行(回合有依赖)。
+    parser.add_argument("--concurrency", type=int, default=1)
     return parser
 
 

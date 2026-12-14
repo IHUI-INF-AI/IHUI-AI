@@ -288,6 +288,124 @@ asyncpg `select 1` 通过。此后网关返回的 429 才是真上游额度
 全部首回合空输出（非 infra，属模型不按工具面应答），故只登记为
 "备用供给存在"，不并入 GLM 口径。
 
+### 7.7 2026-12-14：近预算动作覆盖 + 交回用户续轮，实测净 +1 题
+
+- **近预算覆盖**：只在 `i >= max_iterations - 2` 时比对“用户原话动作族”与“已成功
+  工具集”，缺口工具必须在工具面可用；同一缺口只提示一次、整轮最多 3 次。
+  base_2 从 **0/5 → 5/5 FULL**；base_5 保持 **4/4 FULL**（早先“每批都提示”
+  版本把 base_5 打到 1/4，已废弃）。base_1 4/4、base_3 2/2 未受影响。
+- **交回用户续轮**：模型最后一轮写“Not completed / never executed / 请手动”并把
+  命令写给用户时，只延长一轮预算逼它自己执行。主循环原来是固定 `range` 上界，
+  改 `max_iterations` 不会延长循环，已改为动态上界。base_0 仍 3/4、base_9 仍
+  1/3：模型承认缺 `diff`/`mv` 但不调用，续轮也没补上；这条守卫还不是万能药。
+- **实际模型留痕**：评测器新增 `modelsSeen` / `actualModelCounts` /
+  `fallbackRounds`。今天名义 `spark-x2.6` 的多工具跑批里抓到
+  `agnes/agnes-3.0-flash`、`workbuddy/deepseek-v4-flash` 回落；网关同时报
+  `no_key_pool_candidates` / `account_pool_declined`。**因此旧 Spark 20 题
+  10/20 的读数作废，不能对外当 Spark 能力分。**
+- 可信口径仍只有 GLM-5.4：正式 114/200（57.00%）、有效 190 题 77.25%；
+  第三轮干净 86 题 61.63% / 回合 88.42%。新守卫预计把 20 题样本从 10/20
+  提到 11/20（55%），离 81 仍差 26 个百分点。
+
+### 7.8 2026-12-14 10:10：显式补步把 base_0 从 3/4 推到 4/4，并恢复出可用强模型
+
+- **新增 `explicit_plan.py`**：只补两类高置信尾步——比较（`cd + diff`）与
+  复制后改名（`cd + mv`），在近预算时编译成工具调用，不依赖模型“愿意动手”。
+  单测 10 例全绿；`AGENT_EXPLICIT_PLAN=off` 可关。
+- **base_0 实证**：`codearts/openpangu-2.1-pro`、max_iterations=12，旧 3/4；
+  新日志在 iteration=10 追加 `cd(temp)` 与
+  `diff(final_report.pdf, previous_report.pdf)`，final 回合
+  `cd, mv, cd, diff` 与标准答案一致，判 **4/4 FULL**。
+- **base_9 实证**：同一模型从 1/3 升到 **3/3 FULL**。turn 0 用
+  `build_navigate_plan` 追加 `cd(Documentation)`；turn 1 在近预算追加
+  `cd(Archives) + mv(FinalReport.txt → ArchivedFinalReport2024.txt)`。
+  turn 1 还验证了 `_repair_copy_rename_calls`：模型 `cp,cp,cp,mv` 的批次被
+  去重并在 `mv` 前补 `cd`，最终状态与标准答案一致。
+- **运行纪律**：评测进程被强杀会让上游账号的 3 个会话槽位卡在
+  `operation_in_progress`，表现为“前几次正常、后面全 45–60 秒超时”。
+  重启本地网关清不掉上游锁；必须等上游过期，且同一账号只跑一个评测进程。
+- **供给恢复**：Trae 两个健康账号 `79c4fa45`、`7ebe081f` 原被
+  `temp_unschedulable=true` 跳过；恢复后可稳定调用
+  `Doubao-Seed-2.1-Pro`、`DeepSeek-V4-Pro-Official`、`step-5-preview`。
+  `qwen3.8-max` 仍 `upstream 403`（模型无权限，不是账号欠费）。
+- 结论：57%→81% 的路线现在有两层真实抓手——框架补步 + 可用强模型；下一步用
+  Doubao-Seed-2.1-Pro 跑 20 题分层样本，验证是否同为 4/4 级收益，再上全量。
+
+## 7.9 2026-12-14 午间：六类确定性补步与供给断供
+
+本轮新增 `vehicle_plan.py` 与 `explicit_plan.py` 的移动改名/工单/读取/排序前读文件计划，
+主循环在“模型准备收尾但动作缺口仍在”和“空回恢复预算用尽”两个时点直接执行计划；
+`post_tweet` 会用 `sort` 回执的 `sorted_content` 回填正文，消息域按用户自报 `USR`
+编号补 `message_login`。
+
+验证：`test_vehicle_plan.py`、`test_explicit_plan.py`、`test_social_normalize.py`、
+`test_action_coverage.py`、`test_promise_intent.py` 共 **62 passed**；`py_compile` 与
+`ruff` 通过。
+
+离线反事实：GLM 全量 76 个失败回合里，明确缺动作 26 个，当前编译器可覆盖 5 个；
+其余 21 个卡在参数/状态精确性，另 50 个本来不缺动作。按此估算，框架补步只能把
+114/200 抬到约 **119/200（59.5%）**，与 81 线仍差约 21.5 个点。
+
+供给：GLM-5.4 的 zcode/z.ai 401、智谱 429、SiliconFlow 402、SwiftAPI 403
+（余额 ¥-0.001252）、OpenRouter 402；CodeArts pangu 两号均“积分已耗尽”
+（`TM.00001050`）；Trae Doubao 单请求可 200，连续跑批 503 后网关回落到
+`agnes`/`workbuddy` 弱模型。本轮没有可用的 GLM-5.4 全量重跑条件，分数保持旧读数。
+
+## 7.10 2026-12-14 下午：官方判分重放，删动作是负收益
+
+新增官方判分重放脚本（`.tmp/replay_trim_bfcl.py`）：不重跑模型，把已录得的
+GLM 调用直接送进官方 `multi_turn_checker`，逐步复核前缀状态。
+
+| 口径 | 整题通过 | 回合通过 | 重放回合 |
+|---|---:|---:|---:|
+| 原样重放 | 113/200 | 551 | 638 |
+| 套“删多余动作”规则 | 99/200 | 515 | 614 |
+
+结论：额外只读调用通常被官方判分容忍，删掉它们会把 ground-truth 需要的执行
+结果一起删掉，整题一次掉 14 题。`state_fidelity.trim_unrequested_calls` 已改为
+**不删除任何调用**，只保留接口；后续只做“补缺失动作 + 参数归一”。
+
+在同一重放里注入 `build_plan` 补步：18 个回合变绿，但其中 16 个原本就是绿回合，
+净增 2 个回合，整题仍 113。说明补步对旧轨迹的直接收益很小，必须等模型重跑。
+
+本轮单测（`test_state_fidelity` / `test_explicit_plan` / `test_vehicle_plan` /
+`test_social_normalize`）**48 passed**；`py_compile` 通过。
+
+供给现测：网关重启后单请求超时消失；`Doubao-Seed-2.1-Pro` 连续三次简单对话
+均 200 且模型字段一致，但 BFCL 整套工具提示下上游返回 200 空消息，不能作为
+评测主口径；`qwen3.8-max` 403；`glm-5.4`、`claude-opus-5-5`、`gpt-6.2` 等仍 503。
+最新真实全量读数保持 **114/200（57.00%）**，81 线未达到。
+
+## 7.11 2026-12-14 傍晚：框架保真度 199/200，瓶颈确认在模型侧
+
+用 ground-truth 驱动的假模型跑全 200 题（`.tmp/truth_fidelity.py`），把"模型选工具"
+与"框架执行工具"彻底分开量。假模型一次吐完该回合全部 GT 调用，其余照真实评测跑
+（`AgentLoopV2` + 官方 `OfficialWorld` + 官方 `multi_turn_checker`）。
+
+| 口径 | 整题 | 回合 |
+|---|---:|---:|
+| 首轮（缺陷未修） | 184/200（92.00%） | 697/734（94.96%） |
+| 修完 12 处自伤 | **199/200（99.50%）** | **733/734（99.86%）** |
+
+修掉的 12 处框架自伤（完整清单见深度分析 §11.16）：补步返回值类型不一致导致整轮
+`AttributeError`、`create_file` 误判"创建目录"、补步抢在模型前面插动作（4 步补成 9 步）、
+`trim_post_write_readonly` 误裁 `diff` 与 `cd`（7 题同因）、跨轮 sort 回执覆盖推文内容、
+"arrange to view" 被当排序、收件人 `USR` 编号被当自己补登录（5 题）、补 `cat` 用上一轮
+残留文件名、tags 未拆逗号等。
+
+**补步编译器 `AGENT_PLAN_COMPILER` 默认关闭**（登记在 `core/env_flags.DEFAULTS`）：
+对旧轨迹整题只 +1（113→114），对满分手回合是负收益，且会自我累加。实现与单测保留。
+
+**差距因此可量化为一句**：81 线 = 162/200，框架上限 = 199/200，GLM 真实 = 114/200
+⇒ 114→199 的 85 题全部是模型没发出 GT 那样的调用。
+
+单测 `test_state_fidelity` / `test_explicit_plan` / `test_vehicle_plan` /
+`test_social_normalize` / `test_action_coverage` / `test_promise_intent` **74 passed**。
+
+供给同日晚实测：`glm-5.4` 全通道 503/429/401；`DeepSeek-V4-Pro-Official` 短暂可用
+（6/6、12–20 秒）后打至 90 秒超时；`Doubao-Seed-2.1-Pro` 9 个号全 `rate limited`。
+今天拿不到新的真实全量读数，对外口径仍为 **114/200（57.00%）**。
+
 ## 8. 已知噪声与边界
 
 - 免费号池档会 429/503/Trae 1005（`plan=5` 并发上限）：第三轮 25 个污染题全部是这条

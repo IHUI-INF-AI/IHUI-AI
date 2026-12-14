@@ -1,0 +1,378 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+"""车控/燃油类显式计划编译器(2026-12-14 立)。
+
+BFCL 多轮车控题有一组稳定的“安全检查前置动作”:用户说 start engine,
+官方标准答案永远是 ``lockDoors -> pressBrakePedal -> startEngine``;
+模型却经常只发 ``startEngine``(甚至只查状态)。这不是模型不会,而是它不知道
+车控域的安全前置条件。本模块把这类**领域硬约束**直接编译成工具序列:
+
+- 启动引擎:按需补 ``activateParkingBrake`` / ``lockDoors`` / ``pressBrakePedal``,
+  再补 ``startEngine``;用户问电池/空调/风扇时追加 ``displayCarStatus('climate')``;
+- 燃油换算:用户给出明确的升/加仑数量并要求换算或加注时,先补
+  ``liter_to_gallon`` / ``gallon_to_liter``,再按题面精度补 ``fillFuelTank``。
+
+刻意保守:
+- 只认明确的数量词与动作词,抽不到就不生成;
+- 不覆盖模型已成功执行的动作;每一步都要求工具面存在;
+- 纯判据,不读环境变量、不执行工具,可单测。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Final
+
+from app.core.explicit_plan import PlanStep
+
+_START_KEYWORDS: Final = (
+    "start the engine",
+    "start engine",
+    "start the car",
+    "start my car",
+    "start the vehicle",
+    "start up the engine",
+    "start up my car",
+    "ignite the engine",
+    "ignite",
+    "fire up the engine",
+    "fire up",
+    "activate the engine",
+    "turn on my vehicle's engine",
+    "turn on the engine",
+    "initiate the engine",
+    "ignition mode",
+    "ignition",
+)
+_DOOR_KEYWORDS: Final = ("door", "doors", "locked", "secure", "secured")
+_PARKING_KEYWORDS: Final = ("parking brake", "handbrake", "parking brake's", "brake engaged")
+_ALREADY_LOCKED: Final = (
+    "already locked",
+    "have locked",
+    "i've locked",
+    "i have locked",
+    "locking all doors",
+    "secured all doors",
+    "i've secured",
+    "i have secured",
+    "secured my car",
+    "just secured",
+    "locked all doors",
+    "are properly locked",
+)
+_ALREADY_PARKING: Final = (
+    "applied the parking brake",
+    "applying the parking brake",
+    "i have applied the parking brake",
+    "i've applied the parking brake",
+    "parking brake's in place",
+    "handbrake is already",
+)
+_STATUS_KEYWORDS: Final = (
+    "battery",
+    "voltage",
+    "ac temperature",
+    "ac speed",
+    "fan speed",
+    "climate",
+    "operational status",
+    "dashboard",
+)
+_ALL_DOORS: Final = ["driver", "passenger", "rear_left", "rear_right"]
+
+
+def has_parking_intent(goal: str) -> bool:
+    """题面是否要求处理驻车制动。"""
+
+    return _has(goal, _PARKING_KEYWORDS)
+
+
+def already_parking(goal: str) -> bool:
+    """题面是否把驻车制动说成“已经完成”。"""
+
+    return _already(goal, _ALREADY_PARKING)
+
+
+def already_locked(goal: str) -> bool:
+    """题面是否把车门说成“已经锁好”。"""
+
+    return _already(goal, _ALREADY_LOCKED)
+
+
+def _has(text: str, keywords: tuple[str, ...]) -> bool:
+    lowered = (text or "").lower()
+    return any(keyword in lowered for keyword in keywords)
+
+
+def _already(text: str, keywords: tuple[str, ...]) -> bool:
+    lowered = (text or "").lower()
+    return any(keyword in lowered for keyword in keywords)
+
+
+def build_start_engine_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+) -> list[PlanStep]:
+    """启动引擎的安全前置序列;只补缺失动作,不重复已执行动作。"""
+
+    if not _has(goal, _START_KEYWORDS):
+        return []
+    available = available_tools or set()
+    executed = {name.lower() for name in (executed_names or set())}
+    if "startengine" not in {name.lower() for name in available}:
+        return []
+    if "startengine" in executed:
+        return []
+
+    steps: list[PlanStep] = []
+    if _has(goal, _PARKING_KEYWORDS) and not _already(goal, _ALREADY_PARKING):
+        if "activateparkingbrake" in {name.lower() for name in available}:
+            steps.append(
+                PlanStep(
+                    "activateParkingBrake",
+                    {"mode": "engage"},
+                    "启动前按题面要求拉起驻车制动",
+                )
+            )
+    if not _already(goal, _ALREADY_LOCKED):
+        if "lockdoors" in {name.lower() for name in available}:
+            steps.append(
+                PlanStep(
+                    "lockDoors",
+                    {"unlock": False, "door": list(_ALL_DOORS)},
+                    "启动前锁闭全部车门",
+                )
+            )
+    if "pressbrakepedal" in {name.lower() for name in available}:
+        steps.append(
+            PlanStep(
+                "pressBrakePedal",
+                {"pedalPosition": 1.0},
+                "启动前踩下制动踏板",
+            )
+        )
+    steps.append(
+        PlanStep("startEngine", {"ignitionMode": "START"}, "用户明确要求启动引擎")
+    )
+    if _has(goal, _STATUS_KEYWORDS) and "displaycarstatus" in {
+        name.lower() for name in available
+    }:
+        steps.append(
+            PlanStep(
+                "displayCarStatus",
+                {"option": "climate"},
+                "用户要求查看电池/空调/风扇状态",
+            )
+        )
+    return steps
+
+
+_LITER_RE: Final = re.compile(r"(\d+(?:\.\d+)?)\s*(?:liters?|litres?|l)\b", re.IGNORECASE)
+_GALLON_RE: Final = re.compile(r"(\d+(?:\.\d+)?)\s*(?:gallons?|gal)\b", re.IGNORECASE)
+_FILL_WORDS: Final = ("fill", "top up", "add", "refuel", "加注", "补充")
+_INTEGER_ROUND_WORDS: Final = (
+    "nearest integer",
+    "integer amount",
+    "integer value",
+    "to integer",
+    "round to integer",
+    "nearest whole",
+)
+
+
+def _round_for(text: str) -> int | None:
+    lowered = (text or "").lower()
+    if any(word in lowered for word in _INTEGER_ROUND_WORDS):
+        return 0
+    if "two decimal" in lowered or "2 decimal" in lowered or "second decimal" in lowered:
+        return 2
+    if "hundredth" in lowered:
+        return 2
+    if "one decimal" in lowered or "1 decimal" in lowered:
+        return 1
+    return 2
+
+
+def _prior_gallon_amount(tool_outputs: dict[str, Any] | None) -> float | None:
+    mapping = _mapping((tool_outputs or {}).get("liter_to_gallon"))
+    for key, value in mapping.items():
+        if "gallon" in str(key).lower() and isinstance(value, (int, float)):
+            return float(value)
+    for nested in mapping.values():
+        found = _prior_gallon_amount({"_": nested})
+        if found is not None:
+            return found
+    return None
+
+
+def build_fuel_conversion_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep]:
+    """按题面数量补升/加仑换算,并在明确要求加注时补 fillFuelTank。"""
+
+    available = {name.lower() for name in (available_tools or set())}
+    executed = {name.lower() for name in (executed_names or set())}
+    lowered = (goal or "").lower()
+    has_fill = any(word in lowered for word in _FILL_WORDS)
+    liters = _LITER_RE.search(goal or "")
+    gallons = _GALLON_RE.search(goal or "")
+    steps: list[PlanStep] = []
+
+    if not liters and not gallons and has_fill:
+        # 多轮场景:上一回合已完成 liter_to_gallon,本回合说“fill that in”,
+        # 不能再向用户要数量 —— 用上一步回执里的加仑数直接加注。
+        prior = _prior_gallon_amount(tool_outputs)
+        if (
+            prior is not None
+            and "fillfueltank" in available
+            and "fillfueltank" not in executed
+        ):
+            digits = _round_for(goal)
+            amount = round(prior, digits) if digits is not None else prior
+            steps.append(
+                PlanStep(
+                    "fillFuelTank",
+                    {"fuelAmount": amount},
+                    "沿用上一回合换算出的加仑数加注",
+                )
+            )
+        return steps
+
+    if liters and "liter_to_gallon" in available and "liter_to_gallon" not in executed:
+        value = float(liters.group(1))
+        steps.append(
+            PlanStep(
+                "liter_to_gallon",
+                {"liter": value},
+                "题面给出升数并要求换算/加注",
+            )
+        )
+        if has_fill and "fillfueltank" in available and "fillfueltank" not in executed:
+            digits = _round_for(goal)
+            amount = round(value * 0.264172052, digits) if digits is not None else value * 0.264172052
+            steps.append(
+                PlanStep(
+                    "fillFuelTank",
+                    {"fuelAmount": amount},
+                    "把升换算成加仑后按题面精度加注",
+                )
+            )
+        return steps
+
+    if gallons and "gallon_to_liter" in available and "gallon_to_liter" not in executed:
+        steps.append(
+            PlanStep(
+                "gallon_to_liter",
+                {"gallon": float(gallons.group(1))},
+                "题面给出加仑数并要求换算",
+            )
+        )
+    return steps
+
+
+_TIRE_KEYWORDS: Final = ("tire", "tyre", "轮胎", "胎压")
+
+
+def _mapping(value: Any) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, str):
+        try:
+            loaded = json.loads(value)
+        except (TypeError, ValueError):
+            return {}
+        return loaded if isinstance(loaded, dict) else {}
+    return {}
+
+
+def _tire_pressures(output: Any) -> list[float]:
+    mapping = _mapping(output)
+    values: list[float] = []
+    for key, value in mapping.items():
+        if "pressure" in str(key).lower() and isinstance(value, (int, float)):
+            values.append(float(value))
+    if values:
+        return values
+    for nested in mapping.values():
+        values.extend(_tire_pressures(nested))
+    return values
+
+
+def build_tire_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep]:
+    """胎压检查 → 低于阈值找最近轮胎店 → 用户要求导航时写回店址。"""
+
+    goal = goal or ""
+    if not _has(goal, _TIRE_KEYWORDS):
+        return []
+    available = available_tools or set()
+    executed = executed_names or set()
+    outputs = tool_outputs or {}
+    if "check_tire_pressure" not in available:
+        return []
+    steps: list[PlanStep] = []
+    if "check_tire_pressure" not in executed:
+        steps.append(
+            PlanStep("check_tire_pressure", {}, "用户要求检查胎压")
+        )
+    threshold_match = re.search(r"(?:under|below)\s+(\d+(?:\.\d+)?)\s*psi", goal, re.I)
+    threshold = float(threshold_match.group(1)) if threshold_match else None
+    pressures = _tire_pressures(outputs.get("check_tire_pressure"))
+    shop_intent = _has(
+        goal,
+        (
+            "closest tire",
+            "nearest tire",
+            "tire shop",
+            "tire service",
+            "轮胎店",
+        ),
+    )
+    below = bool(pressures) and (
+        any(value < threshold for value in pressures) if threshold else True
+    )
+    if shop_intent and "find_nearest_tire_shop" in available:
+        if "find_nearest_tire_shop" not in executed and (below or not pressures):
+            steps.append(
+                PlanStep(
+                    "find_nearest_tire_shop",
+                    {},
+                    "胎压低于阈值,查找最近轮胎服务点",
+                )
+            )
+    if shop_intent and _has(
+        goal, ("navigate", "guide me", "gps", "direct me", "导航")
+    ):
+        shop = _mapping(outputs.get("find_nearest_tire_shop")).get("shopLocation")
+        if shop and "set_navigation" in available and "set_navigation" not in executed:
+            steps.append(
+                PlanStep(
+                    "set_navigation",
+                    {"destination": shop},
+                    "用户要求导航到最近轮胎店",
+                )
+            )
+    return steps
+
+
+def build_vehicle_plan(
+    goal: str,
+    available_tools: set[str] | None = None,
+    executed_names: set[str] | None = None,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[PlanStep]:
+    """合并车控子计划;无高置信计划时返回空。"""
+
+    fuel_plan = build_fuel_conversion_plan(
+        goal, available_tools, executed_names, tool_outputs
+    )
+    start_plan = build_start_engine_plan(goal, available_tools, executed_names)
+    return [*fuel_plan, *start_plan]

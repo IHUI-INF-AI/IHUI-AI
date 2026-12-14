@@ -28,6 +28,12 @@ ON_WORDS = frozenset({"on", "1", "true", "yes"})
 #: 每个开关的默认值只在这里出现一次。键是 env 名，值是默认值字面量。
 DEFAULTS: dict[str, str] = {
     "AGENT_BUDGET_ENABLED": "true",
+    # 显式补步编译器(计划补步)总开关。2026-12-14 实测后默认关闭:
+    # 用 ground-truth 驱动假模型跑 BFCL 时,真值 4 步被框架补成 9 步
+    # (cd+diff 自我重复三轮),把满分手回合判成状态不匹配。补步对真实
+    # 模型的重放收益也只有整题 +1(113→114),却会抢模型活、自我累加。
+    # 保留实现与单测,需要 A/B 时置 on。
+    "AGENT_PLAN_COMPILER": "false",
 }
 
 

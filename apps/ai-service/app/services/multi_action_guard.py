@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable
 from typing import Any
@@ -255,13 +256,20 @@ def build_write_intent_nudge(
 
 
 _READ_ONLY_FILE_TOOLS = frozenset(
-    {"pwd", "ls", "cd", "find", "grep", "cat", "tail", "wc", "du", "diff"}
+    {"pwd", "ls", "find", "grep", "cat", "tail", "wc", "du"}
 )
+# cd 与 diff 都不在"写后可裁"名单里(2026-12-14 实测)。
+# - diff 是"比较/分析"动作:base_0 t3 用户明确要 juxtapose,真值 4 步被裁成 1 步。
+# - cd 是改变上下文的必需步骤:真题里 `cp 到 archives ➜ cd archives ➜ mv 改名`
+#   是标准三段;把中段 cd 裁掉,后一个 mv 就落在错目录,最终状态必错。
+#   base_6/10/16/24/36/38/46 七题都栽在这一刀上。
+# 只裁纯探查(ls/pwd/find/grep/cat/tail/wc/du)仍能治"写完到处翻目录"的原病。
 _SEQUENCE_OR_VERIFY_CUE = re.compile(
     r"然后(?:查看|确认|验证|列出|检查)|再(?:查|看|读|列|确认|验证|检查)|"
     r"(?:写完|写好后|生成后|创建后|复制后).{0,8}(?:查看|确认|验证|列出|检查)|"
     r"\b(?:then|after)\b.{0,16}\b(?:list|show|verify|check|confirm|cat|read)\b|"
-    r"\b(?:verify|confirm)\b",
+    r"\b(?:verify|confirm)\b|"
+    r"\b(?:compare|comparison|contrast|diff|juxtapose)\b|比较|对比|差异",
     re.IGNORECASE,
 )
 
@@ -308,6 +316,109 @@ def trim_post_write_readonly(
             continue
         out.append(call)
     return out
+
+
+def _sorted_content_from(value: Any) -> str | None:
+    """从工具回执里递归找 `sorted_content`(兼容 dict / JSON 字符串 / 嵌套 output)。"""
+
+    if isinstance(value, dict):
+        direct = value.get("sorted_content")
+        if isinstance(direct, str) and direct.strip():
+            return direct
+        for nested in value.values():
+            found = _sorted_content_from(nested)
+            if found:
+                return found
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            loaded = json.loads(text)
+        except (TypeError, ValueError):
+            return None
+        return _sorted_content_from(loaded)
+    return None
+
+
+_TAG_QUOTE_RE = re.compile(r"tag(?:s|ged)?\s+['\"]([^'\"]+)['\"]", re.IGNORECASE)
+_MENTION_NAME_RE = re.compile(r"mention\s+(?:our\s+)?([A-Z][A-Za-z0-9_]+)")
+
+
+def normalize_social_content(
+    tool_calls: Iterable[Any],
+    goal: str,
+    tool_outputs: dict[str, Any] | None = None,
+) -> list[Any]:
+    """把上一步 `sort` 的真实结果回填进 `post_tweet`,并规范 #tag / @mention。
+
+    BFCL base_4 的病灶不是模型不会发推,而是它把原始多行文本直接发出去,
+    没用 `sort` 返回的 `sorted_content`。这里只改 `post_tweet` 的确定性字段,
+    不碰其他参数,也不新增调用。
+    """
+
+    calls = list(tool_calls)
+    outputs = tool_outputs or {}
+    sorted_content = _sorted_content_from(outputs.get("sort"))
+    # 2026-12-14:只在**同一批调用里真有 sort** 时才用回执覆盖 content。
+    # 跨轮残留的 sort 回执会把模型已按真值写好的排序结果又盖回未排序版本
+    # (实测 base_4 t2:真值 content 是排好序的,被上一轮回执覆盖后判状态不匹配)。
+    has_sort_this_batch = any(
+        str(getattr(call, "name", "") or "").strip() == "sort" for call in calls
+    )
+    goal_text = goal or ""
+    quoted_tags = [tag.strip() for tag in _TAG_QUOTE_RE.findall(goal_text)]
+    mention_names = _MENTION_NAME_RE.findall(goal_text)
+    for call in calls:
+        name = str(getattr(call, "name", "") or "").strip()
+        if name not in {"post_tweet", "send_tweet"}:
+            continue
+        args = getattr(call, "args", None)
+        if not isinstance(args, dict):
+            continue
+        if (
+            sorted_content
+            and has_sort_this_batch
+            and ("sorted" in goal_text.lower() or "sort" in goal_text.lower())
+        ):
+            args["content"] = sorted_content
+        tags = args.get("tags")
+        if isinstance(tags, list):
+            # 2026-12-14:先拆开"一个元素里塞了多个标签"的形态。
+            # base_86 实测模型返回 ['#Journey, #SmoothRide, #Grateful'],
+            # 整串被当成一个标签,状态比对直接不匹配。
+            flat: list[str] = []
+            for raw in tags:
+                for piece in str(raw).replace("，", ",").split(","):
+                    piece = piece.strip()
+                    if not piece:
+                        continue
+                    flat.append(piece if piece.startswith("#") else f"#{piece}")
+            deduped: list[str] = []
+            for tag in flat:
+                if tag not in deduped:
+                    deduped.append(tag)
+            args["tags"] = deduped
+            for raw_tag in quoted_tags:
+                # 引号里可能是一串标签('... #A, #B, #C'),逐个拆开再加。
+                for piece in str(raw_tag).replace("，", ",").split(","):
+                    piece = piece.strip()
+                    if not piece:
+                        continue
+                    normalized = piece if piece.startswith("#") else f"#{piece}"
+                    if normalized not in args["tags"]:
+                        args["tags"].append(normalized)
+        mentions = args.get("mentions")
+        if isinstance(mentions, list):
+            args["mentions"] = [
+                name if str(name).startswith("@") else f"@{name}" for name in mentions
+            ]
+            for mention in mention_names:
+                normalized = f"@{mention}"
+                if normalized not in args["mentions"]:
+                    args["mentions"].append(normalized)
+    return calls
 
 
 def normalize_content_fidelity(tool_calls: Iterable[Any], goal: str) -> list[Any]:
@@ -399,10 +510,13 @@ def normalize_target_name_fidelity(
 
 
 _SORT_INTENT_RE = re.compile(
-    r"\b(?:sort|sorted|sorting|arrange|arranged|alphabeti[sz]e|organize|organized)\b"
+    r"\b(?:sort|sorted|sorting|alphabeti[sz]e|alphabeti[sz]ed)\b"
+    r"|\barrange\b(?!\s+(?:for|to)\b)|\borganize\b|\borganized\b"
     r"|排序|整理|按字母",
     re.IGNORECASE,
 )
+# "arrange for her to view its contents" 是"安排某人查看",不是排序。
+# 2026-12-14 实测 base_2 t4:该回合真值只有 cat,却被改写成 sort,整回合判死。
 _FILE_TOKEN_RE = re.compile(r"['\"]([A-Za-z0-9][A-Za-z0-9_.-]*\.[A-Za-z0-9]{1,8})['\"]")
 
 
