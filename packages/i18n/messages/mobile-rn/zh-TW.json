@@ -8536,40 +8536,18 @@
     "refunded": "已退款",
     "empty": "暫無收益記錄"
   },
-  "outboundScreen": {
-    "title": "AI 外呼",
-    "create": "新建外呼任務",
-    "name": "任務名稱",
-    "script": "話術腳本",
-    "phones": "號碼清單（逗號或換行分隔）",
-    "createAction": "建立任務",
-    "creating": "建立中…",
-    "total": "總呼叫",
-    "answered": "已接聽",
-    "failed": "失敗",
-    "start": "啟動",
-    "stop": "停止",
-    "stats": "統計",
-    "pending": "待呼叫",
-    "answerRate": "接通率",
-    "empty": "暫無外呼任務"
-  },
-  "tboxScreen": {
-    "title": "TBox 裝置",
-    "register": "註冊裝置",
-    "deviceNo": "裝置編號",
-    "deviceName": "裝置名稱",
-    "deviceType": "裝置類型（預設 tbox）",
-    "registerAction": "註冊",
-    "registering": "註冊中…",
-    "signal": "訊號",
-    "battery": "電量",
-    "commands": "指令記錄",
-    "noCommands": "暫無指令",
-    "empty": "暫無裝置",
-    "cmdReboot": "重新啟動",
-    "cmdLock": "鎖定",
-    "cmdUnlock": "解鎖",
-    "cmdUpgrade": "升級"
+  "forgotPassword": {
+    "description": "輸入註冊手機號，取得驗證碼後設定新密碼。",
+    "phone": "手機號",
+    "code": "驗證碼",
+    "sendCode": "取得驗證碼",
+    "sending": "傳送中…",
+    "codeSent": "驗證碼已傳送",
+    "sendFailed": "驗證碼傳送失敗",
+    "newPassword": "新密碼（至少 8 位）",
+    "resetAction": "重設密碼",
+    "resetting": "重設中…",
+    "resetSuccess": "密碼已重設，請用新密碼登入",
+    "resetFailed": "密碼重設失敗"
   }
 }

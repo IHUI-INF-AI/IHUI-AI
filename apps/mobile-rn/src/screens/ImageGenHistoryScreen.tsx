@@ -21,7 +21,6 @@ import { ImageGenHistoryScreen as SharedImageGenHistoryScreen } from '@ihui/rn-a
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -178,11 +177,7 @@ export function ImageGenHistoryScreen() {
       // ImageGenCreate 在小程序 route-map 无映射(app.config 无生图创建页)⇒ 静默不跳。
       // 与 ImageGenTemplates 同款(2026-11-01 收口):统一改走 WebView 承载 web /image-gen,
       // 小程序 webview 页按 host 白名单放行(域内 https),双端行为一致。
-      onCreate={() =>
-        navigation.navigate('WebView', {
-          url: `${WEB_BASE_URL}/image-gen`,
-        })
-      }
+      onCreate={() => navigation.navigate('ImageGenCreate')}
       colorScheme={resolvedTheme}
     />
   )

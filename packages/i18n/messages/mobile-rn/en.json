@@ -8574,5 +8574,19 @@
     "cmdLock": "Lock",
     "cmdUnlock": "Unlock",
     "cmdUpgrade": "Upgrade"
+  },
+  "forgotPassword": {
+    "description": "Enter your registered phone, get a code, then set a new password.",
+    "phone": "Phone number",
+    "code": "Verification code",
+    "sendCode": "Send code",
+    "sending": "Sending…",
+    "codeSent": "Code sent",
+    "sendFailed": "Failed to send code",
+    "newPassword": "New password (at least 8 characters)",
+    "resetAction": "Reset password",
+    "resetting": "Resetting…",
+    "resetSuccess": "Password reset. Please log in with the new password.",
+    "resetFailed": "Failed to reset password"
   }
 }

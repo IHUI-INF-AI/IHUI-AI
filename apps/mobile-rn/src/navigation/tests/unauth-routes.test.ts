@@ -4,8 +4,7 @@
 
 //
 // XUI-004 夹具:登录/注册页在未登录分支会 navigate 到 Privacy / Agreement /
-// ChangePhone / ChangePwd;这些路由必须注册在未登录栈里,否则点击即崩。
-// 改前必红:未登录分支只有 Login / Register / ChatTools,断言四路由缺失。
+// ChangePhone / ChangePwd / ForgotPassword;这些路由必须注册在未登录栈里,否则点击即崩。
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -23,12 +22,18 @@ export function unauthenticatedRouteNames(src: string): string[] {
 }
 
 describe('XUI-004 未登录分支路由注册', () => {
-  it('登录/注册可跳转的四条路由必须在未登录栈注册', () => {
+  it('登录/注册可跳转的路由必须在未登录栈注册', () => {
     const names = unauthenticatedRouteNames(readFileSync(SOURCE, 'utf8'))
     expect(names).toContain('Login')
     expect(names).toContain('Register')
     expect(names).toEqual(
-      expect.arrayContaining(['Privacy', 'Agreement', 'ChangePhone', 'ChangePwd']),
+      expect.arrayContaining([
+        'Privacy',
+        'Agreement',
+        'ChangePhone',
+        'ChangePwd',
+        'ForgotPassword',
+      ]),
     )
   })
 })

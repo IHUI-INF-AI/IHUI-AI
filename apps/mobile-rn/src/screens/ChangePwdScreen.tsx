@@ -14,7 +14,6 @@ import { ChangePwdScreen as SharedChangePwdScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -66,10 +65,7 @@ function ChangePwdScreen() {
 
   // XUI-068:旧密码想不起来时同样走 web 找回页,不要在本屏兜圈。
   const handleForgotOld = () => {
-    navigate('WebView', {
-      url: `${WEB_BASE_URL}/forgot-password`,
-      title: t('auth.forgotPassword'),
-    })
+    navigate('ForgotPassword')
   }
 
   return (

@@ -156,6 +156,7 @@ import DistributionCompanyScreen from '../screens/DistributionCompanyScreen'
 import { PrivacyScreen } from '../screens/PrivacyScreen'
 import { AgreementScreen } from '../screens/AgreementScreen'
 import { AboutScreen } from '../screens/AboutScreen'
+import { ForgotPasswordScreen } from '../screens/ForgotPasswordScreen'
 import { StatusScreen } from '../screens/StatusScreen'
 import { SignUpScreen } from '../screens/SignUpScreen'
 import { CirclePostScreen } from '../screens/CirclePostScreen'
@@ -401,7 +402,6 @@ import { PublishScreen } from '../screens/PublishScreen'
 import { WebViewScreen } from '../screens/WebViewScreen'
 // 手机→电脑远程控制入口(2026-12-05)
 import { RemoteScreen } from '../screens/RemoteScreen'
-import { ChatToolsScreen } from '../screens/ChatToolsScreen'
 import { ImageGenHistoryScreen } from '../screens/ImageGenHistoryScreen'
 import { ImageGenCreateScreen } from '../screens/ImageGenCreateScreen'
 // M3 第三批(2026-09-05):规范模板库 + 自媒体助手 + 上下文概览 + 文档转 Markdown
@@ -410,7 +410,6 @@ import { SelfMediaScreen } from '../screens/SelfMediaScreen'
 import { ContextScreen } from '../screens/ContextScreen'
 import { PdfToolsScreen } from '../screens/PdfToolsScreen'
 // M4.1(2026-08-26):Web 功能门户 + RAG 知识库 + 子智能体(双端功能矩阵 P0/P1 补齐)
-import { WebPortalScreen } from '../screens/WebPortalScreen'
 import { KnowledgeRagScreen } from '../screens/KnowledgeRagScreen'
 import { SubagentsScreen } from '../screens/SubagentsScreen'
 // 派发详情屏在此前一直是"有屏未挂"：SubagentsScreen 点卡片会 navigate 到这里，
@@ -590,6 +589,7 @@ export type RootStackParamList = {
   DeveloperWebhooks: undefined
   DeveloperNotifications: undefined
   DeveloperSettings: undefined
+  ForgotPassword: undefined
   DeveloperConversations: undefined
   ModelsPrompts: undefined
   EduAttendance: undefined
@@ -861,7 +861,9 @@ export type RootStackParamList = {
   // M3 并行批次(2026-08-26)
   Memory: undefined
   MemoryDetail: { id: string }
-  AiWorld: undefined
+  AiWorld:
+    | { tab?: 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark' }
+    | undefined
   Publish: undefined
   ImageGenHistory: undefined
   ImageGenCreate: undefined
@@ -875,9 +877,7 @@ export type RootStackParamList = {
   // 手机→电脑远程控制入口：原生设备列表，点进去用 WebView 承载 web /remote
   Remote: undefined
   // P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏(复用 web /chat,补齐工具能力)
-  ChatTools: undefined
   // M4.1(2026-08-26):Web 功能门户 + RAG 知识库 + 子智能体
-  WebPortal: undefined
   KnowledgeRag: undefined
   // SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐)
   Sag2: undefined
@@ -1273,6 +1273,7 @@ function RootNavigatorInner() {
               component={DeveloperNotificationsScreen}
             />
             <RootStack.Screen name="DeveloperSettings" component={DeveloperSettingsScreen} />
+            <RootStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <RootStack.Screen
               name="DeveloperConversations"
               component={DeveloperConversationsScreen}
@@ -1563,9 +1564,7 @@ function RootNavigatorInner() {
               options={{ title: '远程控制' }}
             />
             {/* P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏 */}
-            <RootStack.Screen name="ChatTools" component={ChatToolsScreen} />
             {/* M4.1(2026-08-26):Web 功能门户 + RAG 知识库 + 子智能体 */}
-            <RootStack.Screen name="WebPortal" component={WebPortalScreen} />
             <RootStack.Screen name="KnowledgeRag" component={KnowledgeRagScreen} />
             {/* SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐) */}
             <RootStack.Screen name="Sag2" component={Sag2Screen} />
@@ -1710,8 +1709,6 @@ function RootNavigatorInner() {
           <>
             <RootStack.Screen name="Login" component={LoginScreen} />
             <RootStack.Screen name="Register" component={RegisterScreen} />
-            {/* P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏(未登录时空态可达) */}
-            <RootStack.Screen name="ChatTools" component={ChatToolsScreen} />
             {/* XUI-004(2026-11-08):登录/注册页会跳转的法律与改密类路由,未登录分支必须同步注册,
                 否则 navigate 到未注册路由直接崩。 */}
             <RootStack.Screen name="Privacy" component={PrivacyScreen} />
@@ -1722,7 +1719,8 @@ function RootNavigatorInner() {
               options={{ title: '修改手机号' }}
             />
             <RootStack.Screen name="ChangePwd" component={ChangePwdScreen} />
-            {/* XUI-068:忘记密码改走 WebView(复用 web /forgot-password),未登录分支也要能打开 */}
+            {/* XUI-068:忘记密码已改原生 ForgotPassword 屏,未登录分支也要能打开 */}
+            <RootStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <RootStack.Screen name="WebView" component={WebViewScreen} />
           </>
         )}

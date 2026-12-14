@@ -20,7 +20,6 @@ import {
   ClipboardList,
   Clock,
   Coins,
-  Compass,
   Cpu,
   Crown,
   FileText,
@@ -144,7 +143,6 @@ type DrawerNavRouteName =
   | 'KnowledgeBaseList'
   | 'KnowledgeRag'
   | 'Sag2'
-  | 'ChatTools'
   | 'Memory'
   | 'Subagents'
   | 'Context'
@@ -152,7 +150,6 @@ type DrawerNavRouteName =
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
-  | 'WebPortal'
   | 'ApiSettings'
   | 'DevEnter'
   | 'ModelIncome'
@@ -586,12 +583,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         route: 'PersonalHub',
         target: { type: 'route', name: 'PersonalHub' },
       },
-      {
-        labelKey: 'menu.chatTools',
-        Icon: MessagesSquare,
-        route: 'ChatTools',
-        target: { type: 'route', name: 'ChatTools' },
-      },
       // 2026-10-21 第五批:web aiGroup 的 /checkin(签到助手,web 归 experimental 档)
       // 与 /agent-workbench(Agent 运行时调试台,web 归 experimental 档)
       {
@@ -820,12 +811,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Wrench,
         route: 'AiSkill',
         target: { type: 'route', name: 'AiSkill' },
-      },
-      {
-        labelKey: 'menu.webPortalCenter',
-        Icon: Compass,
-        route: 'WebPortal',
-        target: { type: 'route', name: 'WebPortal' },
       },
       // 2026-10-21 对齐 web ADVANCED_AI_TOOLS_CHILDREN 剩余四项
       // (/plan /registry /deep-research /computer-use;RN 四路由均可无参导航)

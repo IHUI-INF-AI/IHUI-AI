@@ -22,6 +22,7 @@
  *   R3 门户条目数 > 基线(基线落 scripts/data/web-rn-sync-contract-baseline.json) ⇒ 红
  *   R4 门户 × 原生屏 新增重叠(基线 nativeDuplicateRoutes 之外的新重复) ⇒ 红
  *   R5 被删的 web 页仍留在门户 / 台账里 ⇒ 红(仅 --staged 判本次索引面的删除)
+ *   R8 RN 源码里仍有 navigate('WebView') 指向本仓 web 片段的直连 ⇒ 红(外部链接/远控画面走基线豁免,带到期日)
  *
  * 判定面:默认 HEAD;`--staged` 判索引 blob(提交链用);`--worktree` 仅人工逃生舱。
  *
@@ -100,6 +101,35 @@ export function deletedRoutesFromNameStatus(text) {
   return { routes, unreadable }
 }
 
+/** RN 源码里 navigate('WebView') 直连 ${WEB_BASE_URL}/<path> 的路由键(仅本仓 web 片段)。 */
+export function collectDirectWebviewRoutes(face) {
+  const dir = 'apps/mobile-rn/src'
+  let files
+  try {
+    const out =
+      face === 'head'
+        ? git(['ls-tree', '-r', '--name-only', 'HEAD', '--', dir])
+        : git(['ls-files', '--cached', '--', dir])
+    files = out
+      .split(/\r?\n/)
+      .filter((f) => /(?:screens|components|navigation)\/.*\.(?:tsx|ts)$/.test(f))
+  } catch {
+    return { unreadable: true }
+  }
+  const routes = []
+  for (const rel of files) {
+    if (/__tests__|\.test\./.test(rel)) continue
+    const text = readFaceFile(face, rel)
+    if (!text || !text.includes("navigate('WebView'")) continue
+    const re = /\$\{WEB_BASE_URL\}\/+([^_`'"\s?]+)/g
+    for (const m of text.matchAll(re)) {
+      const route = normalizeRoute(m[1] ?? '')
+      if (route) routes.push(route)
+    }
+  }
+  return { routes: [...new Set(routes)] }
+}
+
 /**
  * 纯函数:五条规则一次判完。入参全部是现读集合,不做二次取数。
  * 返回 violations[];空数组 = 五条全过。
@@ -112,6 +142,7 @@ export function evaluateContract({
   mapRows = [],
   gapRoutes = [],
   staleMapRoutes = [],
+  directWebviewRoutes = [],
   baseline,
   deletedRoutes = [],
 } = {}) {
@@ -212,6 +243,30 @@ export function evaluateContract({
       staleMapRoutes.slice(0, 20),
     )
 
+  // R8:RN 源码里不许再新增 navigate('WebView') 直连本仓 web 片段。
+  // 外部链接(MIIT 查询)、远控画面等确需内嵌的,只能进基线 webviewAllowlist 且带到期日。
+  const wvAllow = new Map(
+    (baseline?.webviewAllowlist ?? []).map((x) => [normalizeRoute(x.route), x]),
+  )
+  const directNow = (directWebviewRoutes ?? []).map(normalizeRoute)
+  const newDirect = directNow.filter((r) => !wvAllow.has(r))
+  if (newDirect.length)
+    push(
+      'R8',
+      `新增 ${newDirect.length} 条 RN 直连 WebView 的本仓 web 片段 —— 必须改原生屏;外部/远控只能进基线豁免并带到期日`,
+      newDirect,
+    )
+  const expiredDirect = directNow.filter((r) => {
+    const a = wvAllow.get(r)
+    return a && a.until && Number.isFinite(Date.parse(a.until)) && Date.now() > Date.parse(a.until)
+  })
+  if (expiredDirect.length)
+    push(
+      'R8x',
+      `WebView 直连豁免已到期(${expiredDirect.join(', ')})—— 必须改原生或重新裁定`,
+      expiredDirect,
+    )
+
   return violations
 }
 
@@ -283,6 +338,9 @@ function run({ face = 'head', json = false, full = false } = {}) {
   }
 
   const webRouteSet = new Set(webRoutes.map((r) => normalizeRoute(r.route)))
+  const directWebview = collectDirectWebviewRoutes(face)
+  if (directWebview.unreadable) return undet('RN WebView 直连扫描取不到源码')
+  const directWebviewRoutes = (directWebview.routes ?? []).filter((r) => webRouteSet.has(r))
   // start 是 web 专属超级入口壳页(真实 page.tsx 存在,但路由收集按 redirect 壳剥掉);
   // 台账把它记 excluded 且理由已写明 web-only,不能按「陈旧键」误杀。
   const PAGE_ONLY_SHELLS = new Set(['start'])
@@ -299,6 +357,7 @@ function run({ face = 'head', json = false, full = false } = {}) {
     staleMapRoutes,
     baseline: baseline.data,
     deletedRoutes,
+    directWebviewRoutes,
   })
 
   const counts = {
@@ -320,13 +379,14 @@ function run({ face = 'head', json = false, full = false } = {}) {
     unmapped: (evaluated.unmapped ?? []).length,
     deletedRoutes: deletedRoutes.length,
     staleMapRows: staleMapRoutes.length,
+    directWebview: directWebviewRoutes.length,
   }
 
   const state = violations.length ? 'violated' : 'pass'
   say(
     `WEB-RN-SYNC face=${face} state=${state} web=${counts.webRoutes} portal=${counts.portalEntries}(基线${counts.portalBaseline}) ` +
       `重复队列=${counts.duplicateQueue}/${counts.knownDuplicateBudget} 缺口=${counts.gapQueue}/${counts.knownGapBudget} ` +
-      `死链=${counts.deadLinks} 未登记=${counts.unmapped} 本次删除=${counts.deletedRoutes} 陈旧台账=${counts.staleMapRows}`,
+      `死链=${counts.deadLinks} 未登记=${counts.unmapped} 本次删除=${counts.deletedRoutes} 陈旧台账=${counts.staleMapRows} 直连WebView=${counts.directWebview}`,
   )
 
   if (violations.length) {
@@ -452,6 +512,21 @@ function selfTest() {
   ok(
     'T13 台账指向不存在的路由被判红(R7)',
     evaluateContract({ ...clean, staleMapRoutes: ['gone-page'] }).some((v) => v.rule === 'R7'),
+  )
+  ok(
+    'T14 RN 直连 WebView 本仓片段被判红(R8)',
+    evaluateContract({ ...clean, directWebviewRoutes: ['some-page'] }).some((v) => v.rule === 'R8'),
+  )
+  ok(
+    'T15 WebView 直连豁免到期被判红(R8x)',
+    evaluateContract({
+      ...clean,
+      directWebviewRoutes: ['remote'],
+      baseline: {
+        ...clean.baseline,
+        webviewAllowlist: [{ route: 'remote', reason: '远控画面', until: '2000-01-01' }],
+      },
+    }).some((v) => v.rule === 'R8x'),
   )
   ok(
     'T11 基线形状坏 ⇒ 不判绿(R0)',

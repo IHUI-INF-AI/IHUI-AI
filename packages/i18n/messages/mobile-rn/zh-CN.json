@@ -8536,40 +8536,18 @@
     "refunded": "已退款",
     "empty": "暂无收益记录"
   },
-  "outboundScreen": {
-    "title": "AI 外呼",
-    "create": "新建外呼任务",
-    "name": "任务名称",
-    "script": "话术脚本",
-    "phones": "号码列表（逗号或换行分隔）",
-    "createAction": "创建任务",
-    "creating": "创建中…",
-    "total": "总呼叫",
-    "answered": "已接听",
-    "failed": "失败",
-    "start": "启动",
-    "stop": "停止",
-    "stats": "统计",
-    "pending": "待呼叫",
-    "answerRate": "接通率",
-    "empty": "暂无外呼任务"
-  },
-  "tboxScreen": {
-    "title": "TBox 设备",
-    "register": "注册设备",
-    "deviceNo": "设备编号",
-    "deviceName": "设备名称",
-    "deviceType": "设备类型（默认 tbox）",
-    "registerAction": "注册",
-    "registering": "注册中…",
-    "signal": "信号",
-    "battery": "电量",
-    "commands": "指令记录",
-    "noCommands": "暂无指令",
-    "empty": "暂无设备",
-    "cmdReboot": "重启",
-    "cmdLock": "锁定",
-    "cmdUnlock": "解锁",
-    "cmdUpgrade": "升级"
+  "forgotPassword": {
+    "description": "输入注册手机号，获取验证码后设置新密码。",
+    "phone": "手机号",
+    "code": "验证码",
+    "sendCode": "获取验证码",
+    "sending": "发送中…",
+    "codeSent": "验证码已发送",
+    "sendFailed": "验证码发送失败",
+    "newPassword": "新密码（至少 8 位）",
+    "resetAction": "重置密码",
+    "resetting": "重置中…",
+    "resetSuccess": "密码已重置，请用新密码登录",
+    "resetFailed": "密码重置失败"
   }
 }

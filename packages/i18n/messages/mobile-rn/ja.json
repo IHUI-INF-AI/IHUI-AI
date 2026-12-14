@@ -8574,5 +8574,19 @@
     "cmdLock": "ロック",
     "cmdUnlock": "ロック解除",
     "cmdUpgrade": "アップグレード"
+  },
+  "forgotPassword": {
+    "description": "登録済みの電話番号を入力し、認証コードを受け取って新しいパスワードを設定します。",
+    "phone": "電話番号",
+    "code": "認証コード",
+    "sendCode": "コードを送信",
+    "sending": "送信中…",
+    "codeSent": "コードを送信しました",
+    "sendFailed": "コードの送信に失敗しました",
+    "newPassword": "新しいパスワード（8文字以上）",
+    "resetAction": "パスワードを再設定",
+    "resetting": "再設定中…",
+    "resetSuccess": "パスワードを再設定しました。新しいパスワードでログインしてください。",
+    "resetFailed": "パスワードの再設定に失敗しました"
   }
 }

@@ -36,12 +36,12 @@ describe('「全部功能」页与路由', () => {
     expect(NAVIGATOR).toMatch(/name="ProfileAllFunctions"/)
   })
 
-  it('「OPC 公司」入口落到 Web /company，且不与既有「我的公司」撞名', () => {
+  it('「OPC 公司」入口落到原生 CompanyMain，且不与既有「我的公司」撞名', () => {
     expect(MENU).toMatch(/key: 'CompanyHub'/)
     expect(MENU).toMatch(/labelText: 'OPC 公司'/)
     expect(MENU).toMatch(/titleText: '公司'/)
     expect(SCREEN).toMatch(/key === 'CompanyHub'/)
-    expect(SCREEN).toMatch(/aizhs\.top\/company/)
+    expect(SCREEN).toMatch(/navigate\('Main', \{ screen: 'CompanyMain' \}\)/)
     expect(SCREEN).toMatch(/item\.labelText \?\? t\(item\.labelKey\)/)
     expect(SCREEN).toMatch(/section\.titleText \?\? t\(section\.titleKey\)/)
   })

@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 8d23fa8b5501782bfb3103aa932d605744a29157
-// inputsSha256: 063d8afbf12168ba9ee718299b5eb0ced8fda5ca98a59328134afa2785dd4f61
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e99ae94a8aa01547d1af32b9457a8287216d8adb467ca6505d8db0d1469c1894
+// sourceCommit: 412be0884f38e31831d6127142bcbcca3629a2e0
+// inputsSha256: 3cd680021ea2066f86d0c9b64af8980c3371d72a40c48571974e0d6cbde35f3f
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx ce0b67a290bf0bce84fab61c8ffcf320bb96d8101d392b4e4a49ba6db09cd448
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T00:44:56.386Z
+// generatedAt: 2026-12-14T01:04:27.722Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 377 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 376 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -99,6 +99,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'DeveloperWebhooks', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeveloperNotifications', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeveloperSettings', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'ForgotPassword', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeveloperConversations', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelsPrompts', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendance', tab: false, requiresParams: false, requiredParams: [] },
@@ -363,8 +364,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'PdfTools', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WebView', tab: false, requiresParams: true, requiredParams: ['url'] },
   { name: 'Remote', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ChatTools', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'WebPortal', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Sag2', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Subagents', tab: false, requiresParams: false, requiredParams: [] },
