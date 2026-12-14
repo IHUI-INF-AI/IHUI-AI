@@ -19,13 +19,8 @@ import {
   Label,
   SearchInput,
   Switch,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { ListPager, PageShell, AdminPageTitle } from '@/components/common'
@@ -263,6 +258,83 @@ export function BannerAdminPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const colCount = 5 + (hasPosition ? 1 : 0) + (showLinkColumn ? 1 : 0) + (showCreatedAt ? 1 : 0)
 
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: copy.colTitle,
+      render: (item) => <>{item.title}</>,
+    },
+    {
+      key: 'c2',
+      title: copy.colImage,
+      render: (item) => (
+        <>
+          {item.imageUrl ? (
+            <img
+              src={item.imageUrl}
+              alt={item.title || copy.colImage}
+              className={`${imageClassName} rounded object-cover`}
+            />
+          ) : (
+            <span className="text-muted-foreground">-</span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: copy.colSort,
+      render: (item) => <>{item.sort}</>,
+    },
+    {
+      key: 'c4',
+      title: copy.colStatus,
+      render: (item) => (
+        <>
+          <span
+            className={
+              item.status === 1
+                ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
+                : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground'
+            }
+          >
+            {item.status === 1 ? copy.enabled : copy.disabled}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: copy.colActions,
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex justify-end gap-1">
+            <HasPermi code={`ai:${permissionPrefix}:edit`}>
+              <Tooltip content={copy.edit}>
+                <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code={`ai:${permissionPrefix}:remove`}>
+              <Tooltip content={copy.delete}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between">
@@ -289,104 +361,19 @@ export function BannerAdminPage({
         wrapperClassName="w-full max-w-xs"
       />
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{copy.colTitle}</TableHead>
-              {hasPosition && <TableHead className="px-4 py-2.5">{copy.colPosition}</TableHead>}
-              <TableHead className="px-4 py-2.5">{copy.colImage}</TableHead>
-              {showLinkColumn && <TableHead className="px-4 py-2.5">{copy.colLink}</TableHead>}
-              <TableHead className="px-4 py-2.5">{copy.colSort}</TableHead>
-              <TableHead className="px-4 py-2.5">{copy.colStatus}</TableHead>
-              {showCreatedAt && <TableHead className="px-4 py-2.5">{copy.colCreatedAt}</TableHead>}
-              <TableHead className="px-4 py-2.5 text-right">{copy.colActions}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={colCount} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {copy.loading}
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={colCount} className="empty-state">
-                  <EmptyIcon className="empty-state-icon" />
-                  {copy.noData}
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((item) => (
-                <TableRow key={item.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{item.title}</TableCell>
-                  {hasPosition && (
-                    <TableCell className="px-4 py-2.5">{item.position || '-'}</TableCell>
-                  )}
-                  <TableCell className="px-4 py-2.5">
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title || copy.colImage}
-                        className={`${imageClassName} rounded object-cover`}
-                      />
-                    ) : (
-                      <span className="text-muted-foreground">-</span>
-                    )}
-                  </TableCell>
-                  {showLinkColumn && (
-                    <TableCell className="px-4 py-2.5 text-muted-foreground max-w-[200px] truncate">
-                      {item.linkUrl || '-'}
-                    </TableCell>
-                  )}
-                  <TableCell className="px-4 py-2.5">{item.sort}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={
-                        item.status === 1
-                          ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
-                          : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground'
-                      }
-                    >
-                      {item.status === 1 ? copy.enabled : copy.disabled}
-                    </span>
-                  </TableCell>
-                  {showCreatedAt && (
-                    <TableCell className="px-4 py-2.5 text-muted-foreground">
-                      {item.createdAt ? formatDateOnly(item.createdAt) : '-'}
-                    </TableCell>
-                  )}
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <HasPermi code={`ai:${permissionPrefix}:edit`}>
-                        <Tooltip content={copy.edit}>
-                          <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                      </HasPermi>
-                      <HasPermi code={`ai:${permissionPrefix}:remove`}>
-                        <Tooltip content={copy.delete}>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(item)}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                      </HasPermi>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof list)[number]>
+        columns={columns}
+        data={list}
+        rowKey={(item, index) => String(item.id ?? index)}
+        loading={isLoading}
+        emptyState={
+          <>
+            <EmptyIcon className="empty-state-icon" />
+            {copy.noData}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
 
       <ListPager
         summary={copy.total(total)}

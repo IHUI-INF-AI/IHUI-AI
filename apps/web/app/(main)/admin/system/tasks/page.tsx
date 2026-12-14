@@ -6,16 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  Loader2,
-  ListChecks,
-  Play,
-  Pause,
-  RotateCw,
-  Clock,
-  CheckCircle2,
-  XCircle,
-} from 'lucide-react'
+import { ListChecks, Play, Pause, RotateCw, Clock, CheckCircle2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
@@ -26,13 +17,8 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -106,6 +92,122 @@ export default function AdminSystemTasksPage() {
   const runningCount = list.filter((t) => t.status === 'running').length
   const failedCount = list.filter((t) => t.status === 'failed').length
 
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('tasks.table.name'),
+      render: (task) => (
+        <>
+          <div className="flex items-center gap-2">
+            {task.lastStatus === 'success' && (
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+            )}
+            {task.lastStatus === 'failed' && <XCircle className="h-3.5 w-3.5 text-red-500" />}
+            {task.name}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('tasks.table.type'),
+      render: (task) => (
+        <>
+          <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-label">
+            {TYPE_LABEL[task.type]}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('tasks.table.schedule'),
+      render: (task) => <>{task.schedule}</>,
+    },
+    {
+      key: 'c4',
+      title: t('tasks.table.status'),
+      render: (task) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+              STATUS_STYLE[task.status],
+            )}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+            {STATUS_LABEL[task.status]}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('tasks.table.lastRun'),
+      render: (task) => (
+        <>
+          {task.lastRunAt ? (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {formatDate(task.lastRunAt)}
+            </span>
+          ) : (
+            '-'
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: t('tasks.table.nextRun'),
+      render: (task) => <>{task.nextRunAt ? formatDate(task.nextRunAt) : '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('tasks.table.costTime'),
+      render: (task) => (
+        <>
+          {task.lastDuration !== null && task.lastDuration !== undefined
+            ? `${task.lastDuration}ms`
+            : '-'}
+        </>
+      ),
+    },
+    {
+      key: 'c8',
+      title: t('common.actions'),
+      align: 'right',
+      render: (task) => (
+        <>
+          <div className="flex justify-end gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={runMut.isPending}
+              onClick={() => runMut.mutate(task.id)}
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+              {t('tasks.actions.run')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={toggleMut.isPending}
+              onClick={() => toggleMut.mutate(task)}
+            >
+              {task.status === 'paused' ? (
+                <Play className="h-3.5 w-3.5" />
+              ) : (
+                <Pause className="h-3.5 w-3.5" />
+              )}
+              {task.status === 'paused' ? t('tasks.actions.start') : t('tasks.actions.pause')}
+            </Button>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
@@ -144,120 +246,14 @@ export default function AdminSystemTasksPage() {
         </Select>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-label uppercase">{t('tasks.table.name')}</TableHead>
-              <TableHead className="text-label uppercase">{t('tasks.table.type')}</TableHead>
-              <TableHead className="text-label uppercase">{t('tasks.table.schedule')}</TableHead>
-              <TableHead className="text-label uppercase">{t('tasks.table.status')}</TableHead>
-              <TableHead className="text-label uppercase">{t('tasks.table.lastRun')}</TableHead>
-              <TableHead className="text-label uppercase">{t('tasks.table.nextRun')}</TableHead>
-              <TableHead className="text-label uppercase">{t('tasks.table.costTime')}</TableHead>
-              <TableHead className="text-right text-label uppercase">
-                {t('common.actions')}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                  {t('tasks.noTasks')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((task) => (
-                <TableRow key={task.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      {task.lastStatus === 'success' && (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                      )}
-                      {task.lastStatus === 'failed' && (
-                        <XCircle className="h-3.5 w-3.5 text-red-500" />
-                      )}
-                      {task.name}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-label">
-                      {TYPE_LABEL[task.type]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="font-mono text-label text-muted-foreground">
-                    {task.schedule}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
-                        STATUS_STYLE[task.status],
-                      )}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {STATUS_LABEL[task.status]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {task.lastRunAt ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {formatDate(task.lastRunAt)}
-                      </span>
-                    ) : (
-                      '-'
-                    )}
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {task.nextRunAt ? formatDate(task.nextRunAt) : '-'}
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {task.lastDuration !== null && task.lastDuration !== undefined
-                      ? `${task.lastDuration}ms`
-                      : '-'}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={runMut.isPending}
-                        onClick={() => runMut.mutate(task.id)}
-                      >
-                        <RotateCw className="h-3.5 w-3.5" />
-                        {t('tasks.actions.run')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={toggleMut.isPending}
-                        onClick={() => toggleMut.mutate(task)}
-                      >
-                        {task.status === 'paused' ? (
-                          <Play className="h-3.5 w-3.5" />
-                        ) : (
-                          <Pause className="h-3.5 w-3.5" />
-                        )}
-                        {task.status === 'paused'
-                          ? t('tasks.actions.start')
-                          : t('tasks.actions.pause')}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof list)[number]>
+        columns={columns}
+        data={list}
+        rowKey={(task, index) => String(task.id ?? index)}
+        loading={isLoading}
+        emptyState={<>{t('tasks.noTasks')}</>}
+        rowClassName="hover:bg-muted/30"
+      />
     </AdminPageContainer>
   )
 }

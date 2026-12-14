@@ -4,17 +4,10 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, FileText } from 'lucide-react'
+import { Edit, Trash2, FileText } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import type { PlatformLog } from './types'
@@ -38,86 +31,97 @@ export function PlatformLogTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.course.platformLog')
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: 'ID',
+      render: (r) => <>{r.id}</>,
+    },
+    {
+      key: 'c2',
+      title: t('platformId'),
+      render: (r) => <>{r.platformId}</>,
+    },
+    {
+      key: 'c3',
+      title: t('courseId'),
+      render: (r) => <>{r.courseId}</>,
+    },
+    {
+      key: 'c4',
+      title: t('videoId'),
+      render: (r) => <>{r.videoId}</>,
+    },
+    {
+      key: 'c5',
+      title: t('typeLabel'),
+      render: (r) => <>{r.type}</>,
+    },
+    {
+      key: 'c6',
+      title: t('creator'),
+      render: (r) => <>{r.creator}</>,
+    },
+    {
+      key: 'c7',
+      title: t('sysCreator'),
+      render: (r) => <>{r.sysCreator}</>,
+    },
+    {
+      key: 'c8',
+      title: t('createdAt'),
+      render: (r) => <>{fmt(r.createdAt)}</>,
+    },
+    {
+      key: 'c9',
+      title: t('actions'),
+      align: 'right',
+      render: (r) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <HasPermi code={`${PERM}edit`}>
+              <Tooltip content={t('edit')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code={`${PERM}remove`}>
+              <Tooltip content={t('delete')}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDelete(r)}
+                    className="text-destructive hover:text-destructive"
+                    disabled={deletePending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">ID</TableHead>
-            <TableHead className="px-4 py-2.5">{t('platformId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('courseId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('videoId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('typeLabel')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('creator')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('sysCreator')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('createdAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('actions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={9} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={9} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={9} className="empty-state">
-                <FileText className="empty-state-icon" />
-                {t('empty')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((r) => (
-              <TableRow key={r.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5">{r.id}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.platformId}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.courseId}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.videoId}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.type}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.creator}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.sysCreator}</TableCell>
-                <TableCell className="px-4 py-2.5">{fmt(r.createdAt)}</TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <HasPermi code={`${PERM}edit`}>
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code={`${PERM}remove`}>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(r)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(r, index) => String(r.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <FileText className="empty-state-icon" />
+          {t('empty')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

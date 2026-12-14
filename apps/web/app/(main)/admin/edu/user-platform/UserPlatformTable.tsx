@@ -5,16 +5,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Edit, Trash2, Users } from 'lucide-react'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Users } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -39,101 +32,111 @@ export function UserPlatformTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.eduUserPlatform')
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colUserUuid')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPlatformId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colIdentityId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colUpdator')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={8} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Users className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((r) => (
-              <TableRow key={r.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5">{r.id}</TableCell>
-                <TableCell className="px-4 py-2.5 font-medium">{r.userUuid}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.platformId}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.identityId}</TableCell>
-                <TableCell className="px-4 py-2.5">{fmt(r.createdAt)}</TableCell>
-                <TableCell className="px-4 py-2.5">{r.updator ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                      r.status === 0
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                        : 'bg-muted text-muted-foreground',
-                    )}
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colId'),
+      render: (r) => <>{r.id}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colUserUuid'),
+      render: (r) => <>{r.userUuid}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colPlatformId'),
+      render: (r) => <>{r.platformId}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colIdentityId'),
+      render: (r) => <>{r.identityId}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colCreatedAt'),
+      render: (r) => <>{fmt(r.createdAt)}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colUpdator'),
+      render: (r) => <>{r.updator ?? '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colStatus'),
+      render: (r) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              r.status === 0
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                r.status === 0 ? 'bg-emerald-500' : 'bg-muted-foreground',
+              )}
+            />
+            {r.status === 0 ? t('statusNormal') : t('statusDisabled')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c8',
+      title: t('colActions'),
+      align: 'right',
+      render: (r) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <HasPermi code={`${PERM}edit`}>
+              <Tooltip content={t('edit')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code={`${PERM}remove`}>
+              <Tooltip content={t('delete')}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDelete(r)}
+                    className="text-destructive hover:text-destructive"
+                    disabled={deletePending}
                   >
-                    <span
-                      className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        r.status === 0 ? 'bg-emerald-500' : 'bg-muted-foreground',
-                      )}
-                    />
-                    {r.status === 0 ? t('statusNormal') : t('statusDisabled')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <HasPermi code={`${PERM}edit`}>
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code={`${PERM}remove`}>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(r)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(r, index) => String(r.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <Users className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

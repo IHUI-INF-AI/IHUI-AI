@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Ban, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { Ban, RotateCcw, Trash2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -17,6 +17,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   SearchInput,
   Table,
@@ -83,6 +84,119 @@ export default function AdminMemberBlacklistPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'member', 'blacklist'] }),
   })
 
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: '类型',
+      render: (b) => (
+        <>
+          <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-label">
+            {TYPE_LABEL[b.type]}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: '标识',
+      render: (b) => (
+        <>
+          {b.identifier}
+          {fingerprintVerdict(b).label ? (
+            <div className="mt-1 max-w-[260px] font-sans">
+              <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-700">
+                {fingerprintVerdict(b).label}
+              </span>
+              {fingerprintVerdict(b).note ? (
+                <p className="mt-0.5 text-size-badge leading-4 text-muted-foreground">
+                  {fingerprintVerdict(b).note}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '用户',
+      render: (b) => <>{b.user || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: '原因',
+      render: (b) => <>{b.reason}</>,
+    },
+    {
+      key: 'c5',
+      title: '状态',
+      render: (b) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+              b.status === 'active'
+                ? 'bg-red-500/10 text-red-600'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                b.status === 'active' ? 'bg-red-500' : 'bg-muted-foreground',
+              )}
+            />
+            {b.status === 'active' ? '封禁中' : '已解除'}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: '封禁时间',
+      render: (b) => <>{formatDate(b.createdAt)}</>,
+    },
+    {
+      key: 'c7',
+      title: '到期',
+      render: (b) => <>{b.expiresAt ? formatDate(b.expiresAt) : '永久'}</>,
+    },
+    {
+      key: 'c8',
+      title: '操作',
+      align: 'right',
+      render: (b) => (
+        <>
+          {b.status === 'active' && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={removeMut.isPending}
+              onClick={() => removeMut.mutate(b.id)}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              解除
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              void confirm({
+                title: '确认删除记录？',
+                variant: 'destructive',
+              }).then((ok) => {
+                if (ok) delMut.mutate(b.id)
+              })
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div>
@@ -114,117 +228,14 @@ export default function AdminMemberBlacklistPage() {
         </Select>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="text-label uppercase">类型</TableHead>
-              <TableHead className="text-label uppercase">标识</TableHead>
-              <TableHead className="text-label uppercase">用户</TableHead>
-              <TableHead className="text-label uppercase">原因</TableHead>
-              <TableHead className="text-label uppercase">状态</TableHead>
-              <TableHead className="text-label uppercase">封禁时间</TableHead>
-              <TableHead className="text-label uppercase">到期</TableHead>
-              <TableHead className="text-right text-label uppercase">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                  暂无黑名单记录
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((b) => (
-                <TableRow key={b.id}>
-                  <TableCell>
-                    <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-label">
-                      {TYPE_LABEL[b.type]}
-                    </span>
-                  </TableCell>
-                  <TableCell className="font-mono text-label">
-                    {b.identifier}
-                    {fingerprintVerdict(b).label ? (
-                      <div className="mt-1 max-w-[260px] font-sans">
-                        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-size-badge font-medium text-amber-700">
-                          {fingerprintVerdict(b).label}
-                        </span>
-                        {fingerprintVerdict(b).note ? (
-                          <p className="mt-0.5 text-size-badge leading-4 text-muted-foreground">
-                            {fingerprintVerdict(b).note}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{b.user || '-'}</TableCell>
-                  <TableCell className="max-w-[200px] break-words text-label text-muted-foreground">
-                    {b.reason}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
-                        b.status === 'active'
-                          ? 'bg-red-500/10 text-red-600'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          b.status === 'active' ? 'bg-red-500' : 'bg-muted-foreground',
-                        )}
-                      />
-                      {b.status === 'active' ? '封禁中' : '已解除'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {formatDate(b.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-label text-muted-foreground">
-                    {b.expiresAt ? formatDate(b.expiresAt) : '永久'}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {b.status === 'active' && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={removeMut.isPending}
-                        onClick={() => removeMut.mutate(b.id)}
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        解除
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        void confirm({
-                          title: '确认删除记录？',
-                          variant: 'destructive',
-                        }).then((ok) => {
-                          if (ok) delMut.mutate(b.id)
-                        })
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof list)[number]>
+        columns={columns}
+        data={list}
+        rowKey={(b, index) => String(b.id ?? index)}
+        loading={isLoading}
+        emptyState={<>暂无黑名单记录</>}
+        rowClassName="hover:bg-muted/30"
+      />
 
       <ConfirmDialogRenderer />
     </AdminPageContainer>

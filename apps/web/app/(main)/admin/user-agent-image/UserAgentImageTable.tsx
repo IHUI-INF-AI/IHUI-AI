@@ -4,16 +4,9 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, Image as ImageIcon } from 'lucide-react'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Image as ImageIcon } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import type { UserAgentImage } from './types'
@@ -26,87 +19,96 @@ interface Props {
 }
 
 export function UserAgentImageTable({ list, isLoading, onEdit, onDelete }: Props) {
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">用户UUID</TableHead>
-            <TableHead className="px-4 py-2.5">图片</TableHead>
-            <TableHead className="px-4 py-2.5">图片名称</TableHead>
-            <TableHead className="px-4 py-2.5">类型</TableHead>
-            <TableHead className="px-4 py-2.5">平台</TableHead>
-            <TableHead className="px-4 py-2.5">模型</TableHead>
-            <TableHead className="px-4 py-2.5">创建时间</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                加载中…
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <ImageIcon className="empty-state-icon" />
-                暂无数据
-              </TableCell>
-            </TableRow>
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: '用户UUID',
+      render: (item) => <>{item.userUuid || '-'}</>,
+    },
+    {
+      key: 'c2',
+      title: '图片',
+      render: (item) => (
+        <>
+          {item.imagePath ? (
+            <img src={item.imagePath} alt="Agent 形象" className="h-10 w-10 rounded object-cover" />
           ) : (
-            list.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-medium">{item.userUuid || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  {item.imagePath ? (
-                    <img
-                      src={item.imagePath}
-                      alt="Agent 形象"
-                      className="h-10 w-10 rounded object-cover"
-                    />
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">{item.imageName || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.type || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.platform || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.modelName || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">
-                  {item.createdAt || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <HasPermi code="ai:useragentimage:edit">
-                      <Tooltip content="编辑">
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code="ai:useragentimage:remove">
-                      <Tooltip content="删除">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
+            <span className="text-muted-foreground">-</span>
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '图片名称',
+      render: (item) => <>{item.imageName || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: '类型',
+      render: (item) => <>{item.type || '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: '平台',
+      render: (item) => <>{item.platform || '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: '模型',
+      render: (item) => <>{item.modelName || '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: '创建时间',
+      render: (item) => <>{item.createdAt || '-'}</>,
+    },
+    {
+      key: 'c8',
+      title: '操作',
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex justify-end gap-1">
+            <HasPermi code="ai:useragentimage:edit">
+              <Tooltip content="编辑">
+                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:useragentimage:remove">
+              <Tooltip content="删除">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <ImageIcon className="empty-state-icon" />
+          暂无数据
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

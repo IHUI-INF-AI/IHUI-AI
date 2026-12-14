@@ -6,15 +6,8 @@
 import { Trash2, Loader2, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isNotFound } from '@/lib/api-error'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Member } from './types'
@@ -65,71 +58,84 @@ export function MemberTable({ rows, isLoading, error, classId, onRemove, removeP
     )
   }
 
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colStudent'),
+      render: (m) => <>{m.userName ?? m.userId.slice(0, 8)}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colRole'),
+      render: (m) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              m.role === 'teacher'
+                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+            )}
+          >
+            {m.role === 'teacher' ? t('roleTeacher') : t('roleStudent')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('colJoinedAt'),
+      render: (m) => <>{m.joinedAt}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colStatus'),
+      render: (m) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              m.status === 'active'
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            {m.status === 'active' ? t('statusActive') : t('statusLeft')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('colActions'),
+      align: 'right',
+      render: (m) => (
+        <>
+          <Tooltip content={t('remove')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onRemove(m)}
+                className="text-destructive hover:text-destructive"
+                disabled={removePending}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colStudent')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colRole')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colJoinedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((m) => (
-            <TableRow key={m.id} className="hover:bg-muted/30">
-              <TableCell className="px-4 py-2.5 font-medium">
-                {m.userName ?? m.userId.slice(0, 8)}
-              </TableCell>
-              <TableCell className="px-4 py-2.5">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                    m.role === 'teacher'
-                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                      : 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-                  )}
-                >
-                  {m.role === 'teacher' ? t('roleTeacher') : t('roleStudent')}
-                </span>
-              </TableCell>
-              <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                {m.joinedAt}
-              </TableCell>
-              <TableCell className="px-4 py-2.5">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                    m.status === 'active'
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  {m.status === 'active' ? t('statusActive') : t('statusLeft')}
-                </span>
-              </TableCell>
-              <TableCell className="px-4 py-2.5 text-right">
-                <Tooltip content={t('remove')}>
-                  <span className="inline-flex">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onRemove(m)}
-                      className="text-destructive hover:text-destructive"
-                      disabled={removePending}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </span>
-                </Tooltip>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(m, index) => String(m.id ?? index)}
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

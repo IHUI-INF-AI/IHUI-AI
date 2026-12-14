@@ -5,18 +5,10 @@
 'use client'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Edit, Trash2, Loader2, BookOpen, Video, CreditCard } from 'lucide-react'
+import { Edit, Trash2, BookOpen, Video, CreditCard } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-  Checkbox,
-} from '@ihui/ui-react'
+import { Button, Checkbox } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 import { useTranslations } from 'next-intl'
@@ -51,145 +43,171 @@ export function CourseTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.course.index')
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-3 py-2.5 w-10">
-              <Checkbox checked={allChecked} onCheckedChange={onToggleAll} />
-            </TableHead>
-            <TableHead className="px-4 py-2.5">{t('colId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSubtitle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colContent')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colRemark')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colRemarkFile')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCover')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStage')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colLabel')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAudit')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreator')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <BookOpen className="empty-state-icon" />
-                {t('emptyCourses')}
-              </TableCell>
-            </TableRow>
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: '<Checkbox checked={allChecked} onCheckedChange={onToggleAll} />',
+      render: (r) => (
+        <>
+          <Checkbox checked={ids.includes(r.id)} onCheckedChange={() => onToggleOne(r.id)} />
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colId'),
+      render: (r) => <>{r.id}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colTitle'),
+      render: (r) => <>{r.title}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colSubtitle'),
+      render: (r) => <>{r.subtitle ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colContent'),
+      render: (r) => (
+        <>
+          <TruncatedText
+            value={r.content ?? '-'}
+            className="max-w-[120px] text-label text-muted-foreground"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: t('colRemark'),
+      render: (r) => (
+        <>
+          <TruncatedText
+            value={r.remark ?? '-'}
+            className="max-w-[120px] text-label text-muted-foreground"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c7',
+      title: t('colRemarkFile'),
+      render: (r) => <>{r.remarkFile ?? '-'}</>,
+    },
+    {
+      key: 'c8',
+      title: t('colCover'),
+      render: (r) => (
+        <>
+          {r.binding ? (
+            <Image
+              src={r.binding}
+              alt=""
+              width={40}
+              height={40}
+              className="h-10 w-10 rounded object-cover"
+            />
           ) : (
-            rows.map((r) => (
-              <TableRow key={r.id} className="hover:bg-muted/30">
-                <TableCell className="px-3 py-2.5">
-                  <Checkbox
-                    checked={ids.includes(r.id)}
-                    onCheckedChange={() => onToggleOne(r.id)}
-                  />
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                  {r.id}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 font-medium">{r.title}</TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.subtitle ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <TruncatedText
-                    value={r.content ?? '-'}
-                    className="max-w-[120px] text-label text-muted-foreground"
-                  />
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <TruncatedText
-                    value={r.remark ?? '-'}
-                    className="max-w-[120px] text-label text-muted-foreground"
-                  />
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.remarkFile ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  {r.binding ? (
-                    <Image
-                      src={r.binding}
-                      alt=""
-                      width={40}
-                      height={40}
-                      className="h-10 w-10 rounded object-cover"
-                    />
-                  ) : (
-                    '-'
-                  )}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span className={badgeCls(r.stage === 2)}>
-                    {t(STAGE_KEY[r.stage ?? 0] ?? 'stage.unknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.label ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span className={badgeCls(r.auditStatus === 4)}>
-                    {t(AUDIT_KEY[r.auditStatus ?? 0] ?? 'audit.unknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label">
-                  {r.nickname ?? r.creator ?? '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <HasPermi code={`${PERM}edit`}>
-                      <Tooltip content={t('editTitle')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code={`${PERM}remove`}>
-                      <Tooltip content={t('deleteTitle')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(r)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </HasPermi>
-                    <Button asChild variant="ghost" size="sm" title={t('videoManageTitle')}>
-                      <Link href={`/admin/edu/learn/recorded?courseId=${r.id}`}>
-                        <Video className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                    <Button asChild variant="ghost" size="sm" title={t('priceManageTitle')}>
-                      <Link href={`/admin/edu/course/pay?courseId=${r.id}`}>
-                        <CreditCard className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
+            '-'
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+    {
+      key: 'c9',
+      title: t('colStage'),
+      render: (r) => (
+        <>
+          <span className={badgeCls(r.stage === 2)}>
+            {t(STAGE_KEY[r.stage ?? 0] ?? 'stage.unknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c10',
+      title: t('colLabel'),
+      render: (r) => <>{r.label ?? '-'}</>,
+    },
+    {
+      key: 'c11',
+      title: t('colAudit'),
+      render: (r) => (
+        <>
+          <span className={badgeCls(r.auditStatus === 4)}>
+            {t(AUDIT_KEY[r.auditStatus ?? 0] ?? 'audit.unknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c12',
+      title: t('colCreator'),
+      render: (r) => <>{r.nickname ?? r.creator ?? '-'}</>,
+    },
+    {
+      key: 'c13',
+      title: t('colActions'),
+      align: 'right',
+      render: (r) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <HasPermi code={`${PERM}edit`}>
+              <Tooltip content={t('editTitle')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code={`${PERM}remove`}>
+              <Tooltip content={t('deleteTitle')}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDelete(r)}
+                    className="text-destructive hover:text-destructive"
+                    disabled={deletePending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+            <Button asChild variant="ghost" size="sm" title={t('videoManageTitle')}>
+              <Link href={`/admin/edu/learn/recorded?courseId=${r.id}`}>
+                <Video className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm" title={t('priceManageTitle')}>
+              <Link href={`/admin/edu/course/pay?courseId=${r.id}`}>
+                <CreditCard className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(r, index) => String(r.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <BookOpen className="empty-state-icon" />
+          {t('emptyCourses')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

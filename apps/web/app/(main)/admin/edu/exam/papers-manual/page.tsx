@@ -14,12 +14,6 @@ import { Loader2, ChevronLeft } from 'lucide-react'
 import { eduApi, selectClass } from '@/lib/edu'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Button,
   Select,
   SelectTrigger,
@@ -27,6 +21,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface Paper {
@@ -86,6 +81,42 @@ export default function EduExamPapersManualPage() {
     setSelected(next)
   }
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: t('colSelect'),
+      render: (q) => (
+        <>
+          <input
+            type="checkbox"
+            checked={selected.has(q.id)}
+            onChange={() => toggle(q.id)}
+            className="h-4 w-4"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colType'),
+      render: (q) => (
+        <>
+          <span className="rounded-md bg-muted px-2 py-0.5 text-label">{q.type}</span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('colTitle'),
+      render: (q) => <>{q.title}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colScore'),
+      render: (q) => <>{Number(q.score)}</>,
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div>
@@ -134,62 +165,14 @@ export default function EduExamPapersManualPage() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5 w-10">{t('colSelect')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colType')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colScore')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {!paperId ? (
-              <TableRow>
-                <TableCell colSpan={4} className="empty-state">
-                  {t('selectPaperFirst')}
-                </TableCell>
-              </TableRow>
-            ) : isLoading ? (
-              <TableRow>
-                <TableCell colSpan={4} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : (questions ?? []).length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="empty-state">
-                  {t('noQuestions')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              (questions ?? []).map((q) => (
-                <TableRow
-                  key={q.id}
-                  className="hover:bg-muted/30 cursor-pointer"
-                  onClick={() => toggle(q.id)}
-                >
-                  <TableCell className="px-4 py-2.5">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(q.id)}
-                      onChange={() => toggle(q.id)}
-                      className="h-4 w-4"
-                    />
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-label">{q.type}</span>
-                  </TableCell>
-                  <TableCell className="max-w-md break-words px-4 py-2.5">{q.title}</TableCell>
-                  <TableCell className="px-4 py-2.5">{Number(q.score)}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<any>
+        columns={columns}
+        data={questions ?? []}
+        rowKey={(q, index) => String(q.id ?? index)}
+        loading={isLoading}
+        emptyState={<>{t('noQuestions')}</>}
+        rowClassName="hover:bg-muted/30"
+      />
       <div className="text-body text-muted-foreground">
         {t('tipPrefix')}
         <Link href="/admin/edu/exam/questions" className="ml-1 text-primary hover:underline">

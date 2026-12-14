@@ -8,20 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-  Button,
-  Input,
-  Label,
-} from '@ihui/ui-react'
+import { Button, Input, Label } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Drawer } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -108,6 +99,60 @@ export default function AdminDistributionRulesPage() {
     setOpen(true)
   }
 
+  const columns: Column<(typeof items)[number]>[] = [
+    {
+      key: 'c1',
+      title: '规则名称',
+      render: (it) => <>{it.name}</>,
+    },
+    {
+      key: 'c2',
+      title: '等级',
+      render: (it) => <>{it.level ?? '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: '佣金比例',
+      align: 'right',
+      render: (it) => <>{fmtRate(it.rate)}</>,
+    },
+    {
+      key: 'c4',
+      title: '说明',
+      render: (it) => <>{it.description ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: '状态',
+      render: (it) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              it.status === 'disabled'
+                ? 'bg-muted text-muted-foreground'
+                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+            )}
+          >
+            {it.status === 'disabled' ? '已停用' : '启用中'}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: '操作',
+      align: 'right',
+      render: (it) => (
+        <>
+          <Button variant="ghost" size="sm" onClick={() => openEdit(it)}>
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <Link
@@ -138,66 +183,14 @@ export default function AdminDistributionRulesPage() {
       )}
 
       <div className="overflow-hidden rounded-lg border">
-        <Table className="admin-table">
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="px-4 py-2.5">规则名称</TableHead>
-              <TableHead className="px-4 py-2.5">等级</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">佣金比例</TableHead>
-              <TableHead className="px-4 py-2.5">说明</TableHead>
-              <TableHead className="px-4 py-2.5">状态</TableHead>
-              <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {listQ.isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="empty-state">
-                  暂无规则,点击"新增规则"创建
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((it) => (
-                <TableRow key={it.id}>
-                  <TableCell className="px-4 py-2.5 font-medium">{it.name}</TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {it.level ?? '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right font-medium text-primary">
-                    {fmtRate(it.rate)}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-muted-foreground">
-                    {it.description ?? '-'}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                        it.status === 'disabled'
-                          ? 'bg-muted text-muted-foreground'
-                          : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-                      )}
-                    >
-                      {it.status === 'disabled' ? '已停用' : '启用中'}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(it)}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+        <DataTable<(typeof items)[number]>
+          columns={columns}
+          data={items}
+          rowKey={(it, index) => String(it.id ?? index)}
+          loading={listQ.isLoading}
+          emptyState={<>暂无规则,点击"新增规则"创建</>}
+          rowClassName="hover:bg-muted/30"
+        />
       </div>
 
       <Drawer
