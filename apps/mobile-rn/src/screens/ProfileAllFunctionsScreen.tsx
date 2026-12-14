@@ -7,8 +7,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { PageShell, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { PageShell, SearchInput } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   BadgeCheck,
   BookOpen,
@@ -23,7 +23,6 @@ import {
   Megaphone,
   MessageCircle,
   Receipt,
-  Search,
   SearchX,
   Settings,
   Users,
@@ -118,21 +117,15 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.searchWrap}>
-          <View pointerEvents="none" style={styles.searchIcon}>
-            <Search size={16} color={tokens.text.medium} strokeWidth={1.8} />
-          </View>
-          <TextField
-            colorScheme={resolvedTheme}
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('profile.searchFunctions')}
-            placeholderTextColor={tokens.text.medium}
-            style={[styles.searchField, styles.searchFieldWithIcon]}
-            returnKeyType="search"
-            accessibilityLabel={t('profile.searchFunctions')}
-          />
-        </View>
+        {/* 搜索框走全仓唯一出口 SearchInput(与资讯/文章列表同形同高同描边);
+            此前这里是第二套:44 高 + stroke.strong 描边 + 绝对定位图标手搓。 */}
+        <SearchInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('profile.searchFunctions')}
+          accessibilityLabel={t('profile.searchFunctions')}
+          colorScheme={resolvedTheme}
+        />
 
         {visibleSections.length === 0 ? (
           <View style={styles.empty}>
@@ -231,28 +224,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingTop: rnSpacing.xs,
     gap: rnSpacing.md,
-  },
-  searchWrap: {
-    height: rnControlHeight.touch,
-  },
-  searchIcon: {
-    position: 'absolute',
-    left: 14,
-    top: 14,
-    zIndex: 1,
-  },
-  searchField: {
-    height: rnControlHeight.touch,
-    paddingHorizontal: rnSpacing['md-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    backgroundColor: tokens.surface.inputBg,
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
-  },
-  searchFieldWithIcon: {
-    paddingLeft: rnSpacing['4xl'],
   },
   section: {
     gap: rnSpacing.sm,

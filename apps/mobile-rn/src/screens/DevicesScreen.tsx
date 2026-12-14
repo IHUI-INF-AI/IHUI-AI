@@ -21,8 +21,8 @@ import { Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, MonitorSmartphone } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { DevicesScreen as SharedDevicesScreen } from '@ihui/rn-app/features/devices/DevicesScreen'
 import { appAlert } from '../components/BottomPops'
 import { useHostPorts } from '../host/use-host-ports'
@@ -33,17 +33,16 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
+// 卡片表面走唯一出口:此前这里手写「surface.card + 圆角 + 1px 描边」三件套(padding 14 / marginBottom 12
+// 也是裸值),正是 cardSurface 收编要清掉的那一型;入口卡是首屏首个动作,取 raised 的 default 描边档
+// (暗色下 subtle 白 8% 在近黑页底上几乎不可见)。
 const CARD_STYLE = {
   flexDirection: 'row' as const,
   alignItems: 'center' as const,
   gap: rnSpacing['sm-loose'],
-  marginBottom: 12,
-  padding: 14,
-  borderRadius: rnRadiusFor.panel,
-  borderWidth: 1,
-  // 暗色下 stroke.subtle(白 8%)在近黑页底上几乎不可见;入口卡是首屏首个动作,抬到 default 档
-  borderColor: tokens.stroke.default,
-  backgroundColor: tokens.surface.card,
+  marginBottom: rnSpacing.md,
+  padding: rnSpacing.md,
+  ...cardSurfaceRaised(tokens, 'default'),
 }
 
 export function DevicesScreen() {
