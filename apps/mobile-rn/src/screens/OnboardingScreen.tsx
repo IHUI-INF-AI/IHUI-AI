@@ -1,0 +1,151 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * OnboardingScreen — 原生新用户接入引导。
+ *
+ * Web `/onboarding` 是五步 checklist；App 内不再用 WebView 内嵌，改为原生卡片，
+ * 每一步直达对应原生屏，完成态只在本机记忆。
+ */
+
+import { useCallback, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { BackChevron } from '@ihui/rn-app'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+type Step = {
+  id: string
+  title: string
+  description: string
+  actionLabel: string
+  go: (navigation: NavigationProp) => void
+}
+
+const STEPS: Step[] = [
+  {
+    id: 'model',
+    title: '配置模型',
+    description: '填入你自己的模型 API Key，或直接使用平台内置渠道。',
+    actionLabel: '去设置',
+    go: (navigation) => navigation.navigate('ApiSettings'),
+  },
+  {
+    id: 'chat',
+    title: '发起首次对话',
+    description: '在主对话里说一句话，确认模型、计费与流式输出都正常。',
+    actionLabel: '去对话',
+    go: (navigation) => navigation.navigate('Main', { screen: 'AiMain' }),
+  },
+  {
+    id: 'agent',
+    title: '让 Agent 执行任务',
+    description: '创建一个智能体，交给它一件可验收的小事。',
+    actionLabel: '去智能体',
+    go: (navigation) => navigation.navigate('Agent'),
+  },
+  {
+    id: 'timeline',
+    title: '回放执行时间线',
+    description: '在智能体运行页查看每一步工具调用与结果。',
+    actionLabel: '去运行页',
+    go: (navigation) => navigation.navigate('AgentRuntime'),
+  },
+  {
+    id: 'cost',
+    title: '看懂成本与价表',
+    description: '核对模型单价、倍率和本次消耗，避免账单意外。',
+    actionLabel: '看价目表',
+    go: (navigation) => navigation.navigate('ModelsPricing'),
+  },
+  {
+    id: 'mcp',
+    title: '接入 MCP 能力',
+    description: '从 MCP 商店挑选工具，扩展智能体能做的事。',
+    actionLabel: '去 MCP 商店',
+    go: (navigation) => navigation.navigate('McpStore'),
+  },
+]
+
+export function OnboardingScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const tk = tokens
+  const [done, setDone] = useState<Record<string, boolean>>({})
+
+  const toggle = useCallback((id: string) => {
+    setDone((prev) => ({ ...prev, [id]: !prev[id] }))
+  }, [])
+
+  const completed = STEPS.filter((step) => done[step.id]).length
+
+  return (
+    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+      <View style={styles.head}>
+        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="新手指引" />
+        <Text style={[styles.title, { color: tk.text.primary }]}>新手指引</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          五步跑通从模型到 Agent 的完整链路（已完成 {completed}/{STEPS.length}）
+        </Text>
+      </View>
+      <ScrollView contentContainerStyle={styles.list}>
+        {STEPS.map((step, index) => {
+          const isDone = done[step.id] === true
+          return (
+            <Pressable
+              key={step.id}
+              onPress={() => toggle(step.id)}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: tk.surface.card,
+                  borderColor: isDone ? tk.stroke.selected : tk.stroke.subtle,
+                },
+              ]}
+            >
+              <View style={styles.cardHead}>
+                <Text style={[styles.index, { color: tk.text.secondary }]}>{index + 1}</Text>
+                <Text style={[styles.stepTitle, { color: tk.text.primary }]}>{step.title}</Text>
+                <Text style={[styles.state, { color: isDone ? tk.text.primary : tk.text.secondary }]}>
+                  {isDone ? '已完成' : '待完成'}
+                </Text>
+              </View>
+              <Text style={[styles.desc, { color: tk.text.secondary }]}>{step.description}</Text>
+              <Pressable
+                onPress={() => step.go(navigation)}
+                style={[styles.action, { borderColor: tk.stroke.default }]}
+              >
+                <Text style={[styles.actionText, { color: tk.text.primary }]}>{step.actionLabel}</Text>
+              </Pressable>
+            </Pressable>
+          )
+        })}
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
+  title: { fontSize: 22, fontWeight: '700' },
+  subtitle: { fontSize: 13 },
+  list: { paddingHorizontal: 16, paddingBottom: 32, gap: 10 },
+  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 8 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  index: { fontSize: 12, width: 18 },
+  stepTitle: { fontSize: 16, fontWeight: '600', flex: 1 },
+  state: { fontSize: 12 },
+  desc: { fontSize: 13, lineHeight: 20 },
+  action: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  actionText: { fontSize: 13, fontWeight: '600' },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

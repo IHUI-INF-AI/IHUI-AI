@@ -99,6 +99,7 @@ import DeveloperSettingsScreen from '../screens/DeveloperSettingsScreen'
 import DeveloperConversationsScreen from '../screens/DeveloperConversationsScreen'
 import ModelsPromptsScreen from '../screens/ModelsPromptsScreen'
 import { ModelsPricingScreen } from '../screens/ModelsPricingScreen'
+import { OnboardingScreen } from '../screens/OnboardingScreen'
 import EduAttendanceScreen from '../screens/EduAttendanceScreen'
 import EduMyAttendanceScreen from '../screens/EduMyAttendanceScreen'
 import EduAttendanceQrScreen, { EduAttendanceScanScreen } from '../screens/EduAttendanceQrScreen'
@@ -595,6 +596,7 @@ export type RootStackParamList = {
   DeveloperConversations: undefined
   ModelsPrompts: undefined
   ModelsPricing: undefined
+  Onboarding: undefined
   EduAttendance: undefined
   EduMyAttendance: undefined
   EduAttendanceQr: undefined
@@ -1284,6 +1286,7 @@ function RootNavigatorInner() {
             />
             <RootStack.Screen name="ModelsPrompts" component={ModelsPromptsScreen} />
             <RootStack.Screen name="ModelsPricing" component={ModelsPricingScreen} />
+            <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="EduAttendance" component={EduAttendanceScreen} />
             <RootStack.Screen name="EduMyAttendance" component={EduMyAttendanceScreen} />
             <RootStack.Screen name="EduAttendanceQr" component={EduAttendanceQrScreen} />
