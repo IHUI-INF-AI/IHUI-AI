@@ -24,8 +24,32 @@
     "reason": "NewsScreen 现为 MainTabs 的 NewsMain 子路由（动态 tab），深链必须写在 linking Main.screens 下，不能作为顶层屏。"
   },
   "/plaza": {
-    "screen": "__NESTED_MAIN_PLAZA__",
-    "reason": "web /plaza 是 AI 需求广场主入口，RN 实挂 MainTabs 的 PlazaMain（PlazaScreen）；basename 会误指顶层屏 Plaza，深链必须写在 linking Main.screens 下。"
+    "screen": "Plaza",
+    "reason": "2026-12-09 广场降为社区内二级页后 PlazaMain 已不在 MainTabs；/plaza 现由上屏 Plaza 承载（与手写段 Plaza: 'plaza' 同值），不再走嵌套 tab。"
+  },
+  "/company": {
+    "screen": "__NESTED_MAIN_COMPANY__",
+    "reason": "CompanyMainScreen 是 MainTabs 的 CompanyMain 子路由，不是 RootStack 屏；深链走手写段 Main.screens.CompanyMain='company'，生成器这里只做归属核对，不重复发顶层键。"
+  },
+  "/enterprise": {
+    "screen": "__NESTED_MAIN_COMPANY__",
+    "reason": "web /enterprise 与 /company 同屏（企业内容页），RN 由 MainTabs 的 CompanyMain 承载；同上走手写段深链。"
+  },
+  "/cloud-run": {
+    "screen": "CloudRun",
+    "reason": "basename CloudRunsScreen，RootStack 路由名是 CloudRun。"
+  },
+  "/developer/enterprise": {
+    "screen": "VipEnterprise",
+    "reason": "VipServiceScreen 一个文件导出三屏（VipCredits/VipEnterprise/VipRefund），basename 指不到具体屏；web 企业版页对应 VipEnterprise。"
+  },
+  "/vip/enterprise": {
+    "screen": "VipEnterprise",
+    "reason": "同上：企业版会员页 → VipEnterprise。"
+  },
+  "/vip/refund": {
+    "screen": "VipRefund",
+    "reason": "同上：退款页 → VipRefund。"
   },
   "/settings": {
     "screen": "Settings",

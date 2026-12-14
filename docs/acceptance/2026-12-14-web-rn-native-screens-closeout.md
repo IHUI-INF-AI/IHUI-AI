@@ -645,3 +645,19 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 - RN 全量单测：`289 passed (289)`。
 - 受影响六测（gen-apps-native / page-frame-layout / format-single-source / dup-helpers-single-source / screen-shared-coverage / session-expiry-navigation）：全绿。
 - `tsc -p apps/mobile-rn`：本批路径零错；其余 TS6133 均属他席在飞文件（工作区 ` M`），不在本批提交面。
+
+## 第 29 批补（2026-12-15）：跨端路由契约门转 PASS（真缺口 0 / rn-only 待审 0）
+
+**问题**：门 329 `check-cross-end-route-contract` 在 848 世界下 FAIL：`真缺口 5 = carrierGap 5`（m/master、master、memory/[id]、super-agent、vip/referral），且 `rn-only 87 屏待审`。根因是承载台账 280 行停留在旧世界，master/memory-detail/referral-center 三条共享屏没有承载行，台账也滞后于 registry。
+
+**处置**：
+- 重生成承载台账：`node scripts/check-web-mp-route-carriers.mjs --write-ledger` → 303 行（新增 23 条共享屏承载列，含上述三条 `verdict=carried`、`mirrored=true`），legal 台账同步 29 行；真缺口 5 → **0**。
+- 修正台账两行 rn 指向：`company/capabilities`、`company/departments/[dept]` 的 `rn` 原写共享屏路径（`packages/app/src/features/company/*Screen.tsx`），改为真实 RN 薄壳（`apps/mobile-rn/src/screens/CompanyCapabilitiesScreen.tsx`、`CompanyDepartmentScreen.tsx`）——否则契约门把共享屏路径当 RN 屏，裁决库拒收。
+- 深链生成器去掉 MainTabs 名称硬编码（`AiMain/PlazaMain/HomeMain/NewsMain/ProfileMain` 已漂移：PlazaMain 已降为社区二级页、CompanyMain 早已在册），改为从 `RootNavigator.tsx` 的 `<MainTabs.Screen name>` 现读；overrides 同步修正 `/plaza` 指向 `Plaza`，补 `/company`、`/enterprise`（嵌套 CompanyMain）、`/cloud-run`（CloudRun）、`/developer/enterprise`、`/vip/enterprise`（VipEnterprise）、`/vip/refund`（VipRefund）六条。深链覆盖 790/790 行 → 331 屏 + 458 alias，0 未解析。
+- rn-only 87 屏逐屏落裁决 `cross-end-rn-only-verdicts.jsonl`（42 → 129 行）：每条带真实路由清单与依据——Web 路由由该 RN 屏原生承载（aligned 行背书）、registry 无该屏三元组、小程序未登记同对象承载且小程序端停维护 ⇒ 小程序维度 not-applicable。rn-only 复核 138/138 已裁决、**0 屏待审**。
+
+**验证**：
+- `node scripts/check-cross-end-route-contract.mjs --check` → **PASS**：848 = rn-only 529 + mini-native 236 + web-only 58 + mini-native-own 15 + mini-native-direct 10；真缺口 0；rn-only 138/138 已裁决，0 待审。
+- `node scripts/generate-rn-linking.mjs --check` → 790/790 行、331 屏 + 458 alias、0 未解析（与契约 sha 对齐）。
+- 门 348 复跑：`state=pass web=848`，portal 0 / 缺口 0 / 死链 0 / 未登记 0 / 陈旧台账 0 / 直连 WebView 0。
+- RN 单测：`gen-apps-native` 125 passed、`linking-patterns-unique` 1 passed；全量 286/289 文件通过（另 3 文件 4 例为 `packages/app/src/components/PageFrame.tsx` 他席在飞改动所致，非本批面）。

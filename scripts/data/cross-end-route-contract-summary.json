@@ -1,25 +1,23 @@
 {
   "face": "worktree",
-  "webRoutes": 879,
-  "rnScreens": 378,
-  "miniPages": 352,
-  "registryEntries": 266,
-  "carrierLedgerRows": 281,
+  "webRoutes": 848,
+  "rnScreens": 454,
+  "miniPages": 351,
+  "registryEntries": 264,
+  "carrierLedgerRows": 303,
   "categories": {
-    "web-only": 494,
-    "mini-native": 192,
-    "mini-webview": 96,
-    "rn-only": 59,
+    "web-only": 58,
+    "rn-only": 529,
+    "mini-native": 236,
     "mini-native-direct": 10,
-    "mini-native-own": 15,
-    "gap-judged": 13
+    "mini-native-own": 15
   },
   "gaps": {
     "unclassified": 0,
     "carrierGap": 0,
     "miniRouteMissing": 0,
     "portalPageMissing": 0,
-    "gapJudged": 13,
+    "gapJudged": 0,
     "total": 0
   },
   "gapItems": {
@@ -27,37 +25,23 @@
     "carrierGap": [],
     "miniRouteMissing": [],
     "portalPageMissing": [],
-    "gapJudged": [
-      "company/capabilities",
-      "company/departments/[dept]",
-      "models/openclaw",
-      "openclaw",
-      "remote-terminal",
-      "skills/market/earnings",
-      "skills/market/purchases",
-      "tools/exchange-rates",
-      "tools/pdf/convert",
-      "vip/credits",
-      "vip/enterprise",
-      "vip/referral",
-      "vip/refund"
-    ]
+    "gapJudged": []
   },
   "review": {
-    "rnOnly": 59,
-    "rnOnlyScreens": 51,
-    "rnOnlyDecided": 51,
+    "rnOnly": 529,
+    "rnOnlyScreens": 138,
+    "rnOnlyDecided": 138,
     "rnOnlyNeedsReview": 0,
-    "rnOnlyPlatformDifference": 42,
+    "rnOnlyPlatformDifference": 128,
     "rnOnlyVerdicts": "scripts/data/cross-end-rn-only-verdicts.jsonl",
     "rnOnlyReview": "scripts/data/cross-end-route-contract-rn-only-review.json",
     "rnPending": 0,
     "miniNativeOwn": 15,
     "miniNativeDirect": 10,
-    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 51/51 屏已完成逐屏裁决（42 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
+    "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 138/138 屏已完成逐屏裁决（128 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "98ae979d1fd5d38c581c4477e59528572102962324111ca7580e89d1ea2d10ad",
-  "contractRows": 879,
+  "contractHash": "592ce2b4a2a190a1202bf0131bfe85767d64ed41de64ce7c967a1449a4cd41eb",
+  "contractRows": 848,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
     "scripts/data/web-mp-route-carrier-ledger.jsonl",

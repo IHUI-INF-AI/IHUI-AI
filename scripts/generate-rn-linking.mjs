@@ -75,8 +75,21 @@ function readScreenNames() {
   return names
 }
 
+/** MainTabs 的 tab 屏名同样取自 RootNavigator,不再手抄一份会漂移的清单。 */
+function mainTabNames() {
+  const text = readFileSync(NAV, 'utf8')
+  const names = new Set()
+  for (const m of text.matchAll(/<MainTabs\.Screen\s+name="([A-Za-z][A-Za-z0-9_]*)"/g))
+    names.add(m[1])
+  return names
+}
+
 function basenameToScreen(rnPath) {
-  return rnPath.split('/').pop().replace(/\.(tsx|ts)$/, '').replace(/Screen$/, '')
+  return rnPath
+    .split('/')
+    .pop()
+    .replace(/\.(tsx|ts)$/, '')
+    .replace(/Screen$/, '')
 }
 
 /** Web 路径 → react-navigation path pattern；只替换 [param] 段，不做猜测。 */
@@ -127,12 +140,17 @@ async function main() {
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
         .join('')
       const screenName = `${tab}Main`
-      const mainTabs = new Set(['AiMain', 'PlazaMain', 'HomeMain', 'NewsMain', 'ProfileMain'])
+      const mainTabs = mainTabNames()
       if (!mainTabs.has(screenName)) {
         unresolved.push({ webPath: row.webPath, rn: row.rn, guessedScreen: screenName })
         continue
       }
-      resolved.push({ webPath: row.webPath, screen: `Main/${screenName}`, nested: true, pattern: '' })
+      resolved.push({
+        webPath: row.webPath,
+        screen: `Main/${screenName}`,
+        nested: true,
+        pattern: '',
+      })
       continue
     }
     if (!screenNames.has(screen)) {
@@ -192,7 +210,9 @@ async function main() {
   const aliasMerged = overrideRows.filter(([, item]) => item.aliasOf).length
   const coveredRows = resolved.length + aliasMerged
   if (coveredRows !== rows.length) {
-    const detail = unresolved.map((item) => `${item.webPath} -> ${item.rn} (${item.guessedScreen})`).join('\n')
+    const detail = unresolved
+      .map((item) => `${item.webPath} -> ${item.rn} (${item.guessedScreen})`)
+      .join('\n')
     throw new Error(`coverage mismatch: ${coveredRows}/${rows.length}\nunresolved:\n${detail}`)
   }
   const screenCount = Object.keys(screens).length
@@ -230,7 +250,9 @@ async function main() {
   }
   lines.push('} as const', '')
   lines.push('// 编译期兜底：生成键必须真的是 RootStackParamList 的屏名。')
-  lines.push('export type LinkingScreenName = keyof typeof LINKING_SCREENS & keyof RootStackParamList')
+  lines.push(
+    'export type LinkingScreenName = keyof typeof LINKING_SCREENS & keyof RootStackParamList',
+  )
   lines.push('')
 
   // 统一走水印注入：可见横幅 + L3 隐形载荷 + 末尾归位行，与其他 .generated.ts 同构。
@@ -245,12 +267,15 @@ async function main() {
 
   if (mode === 'check') {
     if (formatted !== existing) {
-      console.error('[rn-linking] generated file is stale; run: node scripts/generate-rn-linking.mjs --write')
+      console.error(
+        '[rn-linking] generated file is stale; run: node scripts/generate-rn-linking.mjs --write',
+      )
       process.exit(1)
     }
     if (unresolved.length) {
       console.error(`[rn-linking] ${unresolved.length} 条契约行未能解析到 RootStack 屏:`)
-      for (const item of unresolved.slice(0, 10)) console.error(`  ${item.webPath} -> ${item.guessedScreen}`)
+      for (const item of unresolved.slice(0, 10))
+        console.error(`  ${item.webPath} -> ${item.guessedScreen}`)
       process.exit(1)
     }
     console.log(
