@@ -161,13 +161,6 @@ const MAPPINGS = [
       '2026-12-13 由 plan-rn-token-pairing 量得(R1):RN 亮档 rgba(212, 175, 106, 0.26) / 暗档 (同亮) 与源 --color-glow-gold-strong 在 :root/@theme 与 .dark 两个面各自同值;源侧与该值同色的档唯一(--color-glow-gold-strong)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
   },
   {
-    label: 'glass.bg ↔ --color-glass-bg',
-    rn: { light: ['rnLightTokens', 'glass', 'bg'], dark: ['rnDarkTokens', 'glass', 'bg'] },
-    css: { light: '--color-glass-bg', dark: '--color-glass-bg' },
-    basis:
-      '2026-12-06 由 plan-rn-token-pairing 量得(R2):RN 亮档 rgba(255,255,255,0.6) / 暗档 (同亮) 与源 --color-glass-bg 在 :root/@theme 与 .dark 两个面各自同值;同值候选 2 个(--color-glass-bg, --color-white-60),其中与 RN 档名同名的只有 --color-glass-bg(命名口径取守门自己的 deriveCssVarNames)。此前 RN 侧是手抄字面量 ⇒ web 改这一档 RN 不动(§4 派生态纪律)。',
-  },
-  {
     label: 'aiInputGlow.DEFAULT ↔ --color-ai-input-glow',
     rn: { light: ['rnLightTokens', 'aiInputGlow', 'DEFAULT'], dark: ['rnDarkTokens', 'aiInputGlow', 'DEFAULT'] },
     css: { light: '--color-ai-input-glow', dark: '--color-ai-input-glow' },
