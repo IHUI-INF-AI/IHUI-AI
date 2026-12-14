@@ -26,7 +26,6 @@ import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
-import { cardSurface } from '@ihui/ui-native'
   OTHER_SEGMENT,
   TREND_WINDOW_DAYS,
   buildAttendanceTrendSeries,
@@ -35,6 +34,7 @@ import { cardSurface } from '@ihui/ui-native'
   type AttendanceTrendSegment,
   type AttendanceTrendSegmentKey,
 } from './edu-attendance-stats'
+import { cardSurface } from '@ihui/ui-native'
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
 

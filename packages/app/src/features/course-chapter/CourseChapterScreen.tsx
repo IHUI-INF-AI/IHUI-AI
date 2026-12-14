@@ -12,12 +12,12 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import {
-import { cardSurface } from '@ihui/ui-native'
   EmptyState,
   ErrorState,
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 课程章节共享屏 — props 注入式跨端组件 */
 export type { CourseChapterItem, CourseChapterScreenProps }
