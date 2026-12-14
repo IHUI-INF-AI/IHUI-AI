@@ -2,7 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 // 对话流交代区(RN 端共享组件):引用来源 + 本轮上下文注入。
 //
@@ -13,7 +17,7 @@ import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tok
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, Zap } from 'lucide-react-native'
-import { rnLightTokens as tokens } from '@ihui/design-tokens'
+import { rnLightTokens as tokens, rnSpacing } from '@ihui/design-tokens'
 import { sendToolApprovalResponse } from '@ihui/api-client'
 import { useI18n } from '../i18n'
 import { rpx } from '../utils/rpx'
@@ -288,11 +292,11 @@ const disclosureStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rpx(8),
   },
   cardBody: {
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     paddingBottom: rpx(10),
     gap: rpx(6),
   },
@@ -301,7 +305,7 @@ const disclosureStyles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: rpx(6),
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(6),
   },
   tierLabel: {
@@ -316,11 +320,11 @@ const disclosureStyles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: rpx(8),
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(6),
   },
   approvalBtn: {
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rpx(6),
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,

@@ -13,7 +13,12 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Eraser, MessageSquarePlus, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import {
   removeAllAnnotations,
@@ -48,7 +53,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(6),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rpx(6),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
@@ -60,7 +65,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.brandAccent.deep,
-    paddingHorizontal: rpx(taroSpacing['2xs']),
+    paddingHorizontal: rnSpacing['2xs'],
   },
   badgeText: {
     fontSize: rnType.badge.size,
@@ -108,7 +113,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: rpx(56),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
@@ -120,7 +125,7 @@ const styles = StyleSheet.create({
     // 外观收编 R26:底色/高度/圆角取唯一档案(tertiary = 灰底轻操作),高度原 rpx(56)=28
     // 落在 mini 与 compact 之间,统一进 compact 档;调用方只留水平内边距。
     ...buttonAppearance(tokens, 'tertiary', 'compact'),
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
   },
   addBtnText: {
     fontSize: rnType.label.size,

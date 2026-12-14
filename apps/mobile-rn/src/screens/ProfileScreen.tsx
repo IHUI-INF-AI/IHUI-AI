@@ -25,7 +25,6 @@ import {
   rnRadius,
   rnType,
   rnCssLight,
-  taroSpacing,
   rnSpacing,
   rnControlHeight,
   FONT_WEIGHTS,
@@ -187,15 +186,19 @@ const REALNAME_BADGE_STATUS: Record<string, RealnameBadgeStatus | undefined> = {
  * 真机:滚到底时末几项仍被胶囊压住,实测差额不在呼吸量):
  *  · 胶囊几何占高 = TAB_BAR_HEIGHT 62 + TAB_BAR_GAP_TOP 6 + max(8, inset/2+4);
  *    tabBarScrollReserve 本身就等于「占高 + 16 呼吸」,与 TAB_BAR_FLOAT_RESERVE 同值 ⇒ 呼吸量没缺。
- *  · 真正的遮挡件是 TabBar 自带的 BottomFadeMask:渐变段高 90(2026-11-04 机主两次点名「太高」,
- *    160 → 120 → 90)、渐变段底边贴胶囊顶沿(本体自 2026-11-04 起继续铺到屏幕底,把胶囊下方的
- *    悬浮间距一并盖住)、顶部 22% 完全透明、55% 处已达 0.7 ⇒ 胶囊顶沿上方 0..70.2 依次压上
- *    1.0..0 的页面底色。末项底边若只高出胶囊顶沿 22(6 顶隙 + 16 呼吸),就落在 ≈0.91 不透明带里
- *    —— 观感正是「被压住」。
- *    该遮罩 2026-10-29 落地(同日加强),而预留定档于 10-16/18,从未把它计入。
- *  · 取值:末项底边须越过遮罩全透明起点 90×(1−22%) = 70.2,现有预留只给到 22 ⇒ 补 48
- *    (≥48.2,取 8 的倍数)。HomeScreen 的 dockHeight + 16 实测停在胶囊顶沿上方约 120 处,已越过
- *    这一档,且首页输入框另有 inputLayer 压在遮罩之上,不随本值联动。
+ *  · 真正的遮挡件是 TabBar 自带的 BottomFadeMask。2026-12-14 起分两种形态：
+ *    - 悬浮态(HomeScreen):渐变段高 90(2026-11-04 机主两次点名「太高」,160 → 120 → 90)、
+ *      底边贴胶囊顶沿、本体继续铺到屏幕底,顶部 22% 透明、55% 处 0.7 —— 胶囊顶沿上方
+ *      0..70.2 依次压上 1.0..0 的页面底色;
+ *    - 停靠态(本屏等主 Tab 屏,docked):16dp 实底 + 其上 `EDGE_FADE_HEIGHT_PX`
+ *      (24,来自 `@ihui/shared/ui/bottom-fade-spec`,与 Web `ScrollEdgeFades` 同一份),
+ *      过渡带共 40dp。
+ *    末项底边若只高出胶囊顶沿 22(6 顶隙 + 16 呼吸),在悬浮态落在 ≈0.91 不透明带里
+ *    —— 观感正是「被压住」;停靠态则仍落在 40dp 过渡带之上,不会被压。
+ *  · 取值:按更狠的悬浮态算,末项底边须越过遮罩全透明起点 90×(1−22%) = 70.2,
+ *    现有预留只给到 22 ⇒ 补 48(≥48.2,取 8 的倍数),停靠态的 40dp 过渡带一并覆盖。
+ *    HomeScreen 的 dockHeight + 16 实测停在胶囊顶沿上方约 120 处,已越过这一档,
+ *    且首页输入框另有 inputLayer 压在遮罩之上,不随本值联动。
  *  · 若 BottomFadeMask 的高度/透明带比例再变,本值须同步(它只有这一个消费点)。
  */
 const TAB_BAR_FADE_CLEARANCE_PX = 48
@@ -1770,7 +1773,7 @@ function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
                   <Play
                     size={24}
                     color={tokens.surface.light}
-                    style={{ marginLeft: rpx(taroSpacing.xs) }}
+                    style={{ marginLeft: rnSpacing.xs }}
                   />
                 </View>
               </Tappable>
@@ -1890,13 +1893,13 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
                 <Pause
                   size={16}
                   color={tokens.brand.foreground}
-                  style={{ marginLeft: rpx(taroSpacing['2xs']) }}
+                  style={{ marginLeft: rnSpacing['2xs'] }}
                 />
               ) : (
                 <Play
                   size={16}
                   color={tokens.brand.foreground}
-                  style={{ marginLeft: rpx(taroSpacing['2xs']) }}
+                  style={{ marginLeft: rnSpacing['2xs'] }}
                 />
               )}
             </Tappable>
@@ -2245,7 +2248,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     borderRadius: rnRadius.md,
   },
   accountActionGhost: {
@@ -2325,7 +2328,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: rpx(taroSpacing.xs),
+    paddingHorizontal: rnSpacing.xs,
     paddingVertical: rpx(8),
     borderRadius: rnRadius.lg,
     borderWidth: 1,
@@ -2419,7 +2422,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rpx(2),
     paddingVertical: rpx(4),
-    paddingLeft: rpx(taroSpacing.xs),
+    paddingLeft: rnSpacing.xs,
   },
   levelIntroText: {
     fontSize: rnType.caption.size,
@@ -2510,7 +2513,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rpx(2),
     paddingVertical: rpx(4),
-    paddingLeft: rpx(taroSpacing.xs),
+    paddingLeft: rnSpacing.xs,
   },
   creationToggleText: {
     fontSize: rnType.caption.size,
@@ -2609,7 +2612,7 @@ const styles = StyleSheet.create({
   videoPlayIconText: {
     fontSize: rnType.display.size,
     color: tokens.surface.light,
-    marginLeft: rpx(taroSpacing.xs),
+    marginLeft: rnSpacing.xs,
   },
   audioPlayer: {
     flexDirection: 'row',
@@ -2624,7 +2627,7 @@ const styles = StyleSheet.create({
   audioPlayIcon: {
     fontSize: rnType.title.size,
     color: tokens.brand.foreground,
-    marginLeft: rpx(taroSpacing['2xs']),
+    marginLeft: rnSpacing['2xs'],
   },
   audioProgressTrack: {
     flex: 1,
@@ -2670,7 +2673,7 @@ const styles = StyleSheet.create({
     right: 72,
     zIndex: 2,
     height: rnControlHeight.medium,
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     borderRadius: rnRadius.md,
     backgroundColor: rnCssLight.white18,
     alignItems: 'center',
@@ -2793,7 +2796,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: rpx(96),
-    paddingHorizontal: rpx(taroSpacing['2xl']),
+    paddingHorizontal: rnSpacing['2xl'],
     gap: rpx(24),
   },
   tabErrorText: {
@@ -2802,7 +2805,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   tabRetryBtn: {
-    paddingHorizontal: rpx(taroSpacing.xl),
+    paddingHorizontal: rnSpacing.xl,
     paddingVertical: rpx(16),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.DEFAULT,
@@ -2882,7 +2885,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(20),
     fontSize: rnType.body.size,
     color: tokens.text.primary,
@@ -2987,7 +2990,7 @@ const styles = StyleSheet.create({
   // ── 退订确认 Modal:容器/遮罩/标题栏已交 ListDialog,这里只留内容段 ──
   unsubscribeBody: {
     alignItems: 'center',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
   },
   unsubscribeIconWrap: {
     width: 48,
