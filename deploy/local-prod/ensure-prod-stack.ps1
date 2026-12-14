@@ -233,6 +233,17 @@ try {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} web ok (8801)" -f (Get-Date))
   }
 
+  # 暖场（2026-12-14）：公网唯一出口是本机 8801，而 /pricing 这类大页面冷态首字节
+  # 实测 13-14s、热态 4-5s；跨境回源一慢，Cloudflare 就出 502。每 5 分钟各打一次
+  # 首页与 /pricing 让渲染保持热态，成本两次 GET、失败静默，不参与任何判据。
+  if (Test-Port 8801) {
+    foreach ($warmPath in @('/', '/pricing')) {
+      try {
+        Invoke-WebRequest -Uri ("http://127.0.0.1:8801" + $warmPath) -TimeoutSec 8 -UseBasicParsing -SkipHttpErrorCheck -NoProxy > $null
+      } catch { }
+    }
+  }
+
   # ai-service（8803）：LLM 单点。缺了它问数/对话不会报错，只会静默回落成关键词检索，
   # 所以把它也纳入自愈，别让「功能好像做了但没效果」这种状态长期存在。
   Stop-DuplicateListeners 8803 '*--host 127.0.0.1*'
