@@ -161,7 +161,6 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  taroSpacing,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { KeyboardAware, Loading, log, Refreshable, Tappable } from '@ihui/ui-native'
@@ -2300,7 +2299,7 @@ const shellStyles = {
   //  与 ChatScreen 同源;原样式挂在 ScrollView 之后的普通流位置,会落到屏幕最底边) ──
   // ── 素材卡片行(对齐 Uniapp material-cards-wrap:卡片带标题 + 右上 × 移除,compact 风格) ──
   materialCardsWrap: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingBottom: rpx(8),
   } as const,
   materialCardsRow: {
@@ -2311,8 +2310,8 @@ const shellStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     maxWidth: rpx(460),
-    paddingLeft: rpx(taroSpacing['sm-loose']),
-    paddingRight: rpx(taroSpacing['2xs']),
+    paddingLeft: rnSpacing['sm-loose'],
+    paddingRight: rnSpacing['2xs'],
     paddingVertical: rpx(10),
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
@@ -2338,13 +2337,13 @@ const shellStyles = {
   materialSheetBar: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(12),
     backgroundColor: tokens.surface.card,
   } as const,
   // ── 素材详情弹窗:容器/标题栏/关闭钮已交 ListDialog,这里只留内容段 ──
   detailDialogBody: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(16),
     minHeight: 120,
   } as const,
@@ -2380,7 +2379,7 @@ const shellStyles = {
     color: tokens.text.secondary,
   } as const,
   detailDialogRetryBtn: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(12),
     borderRadius: rnRadius.md,
     backgroundColor: tokens.brand.cta,
@@ -2412,7 +2411,7 @@ const shellStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingBottom: rpx(16),
   } as const,
   modelModalTitle: {
@@ -2432,7 +2431,7 @@ const shellStyles = {
   } as const,
   modelModalHeading: {
     flex: 1,
-    paddingRight: rpx(taroSpacing.sm),
+    paddingRight: rnSpacing.sm,
   } as const,
   modelModalSubtitle: {
     fontSize: rnType.label.size,
@@ -2456,7 +2455,7 @@ const shellStyles = {
   } as const,
   modelModalTabContent: {
     gap: rpx(12),
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingBottom: rpx(16),
   } as const,
   modelModalTab: {
@@ -2468,7 +2467,7 @@ const shellStyles = {
     borderWidth: 1,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(12),
   } as const,
   modelModalTabActive: {
@@ -2498,9 +2497,9 @@ const shellStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(12),
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginBottom: rpx(16),
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     height: rpx(64),
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
@@ -2527,7 +2526,7 @@ const shellStyles = {
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
     paddingVertical: rpx(36),
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     alignItems: 'center',
     position: 'relative',
   } as const,
