@@ -96,14 +96,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 // 链扫描/体切分只此一份(出处见头注"同族复用的部分")—— 本文件禁止再写一遍括号配平。
 import { findFunctionBodies, findRawSqlWriteChains, findWriteChains } from './check-batch-write-count-honesty.mjs'
 // 带值旗标取值判死单源(G-322):--root/--max-sites 不再自写吞值副本。
@@ -344,17 +337,7 @@ export function listFace(root, face) {
 }
 
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 export function analyze(root, face, { strict = false, maxSites = 0 } = {}) {

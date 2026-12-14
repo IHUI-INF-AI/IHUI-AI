@@ -28,7 +28,7 @@
  */
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs';
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -152,12 +152,7 @@ function listFiles(face) {
 }
 
 function readFace(face, files) {
-  if (face === 'worktree') return new Map(files.map((f) => [f, readWorktreeFile(ROOT, f)]));
-  const specs = files.map((f) => (face === 'staged' ? `:${f}` : `HEAD:${f}`));
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 28 });
-  const m = new Map();
-  files.forEach((f, i) => m.set(f, got.get(specs[i]) ?? null));
-  return m;
+  return readFaceShared(ROOT, files, face, { timeout: GIT_TIMEOUT })
 }
 
 /** baseline=null ⇒ 全量档(无"之前",一切命中都问责);否则吃该文件 HEAD 自身计数棘轮 */

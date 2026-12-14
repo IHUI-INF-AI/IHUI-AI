@@ -38,7 +38,7 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // 判定面取材一律走共用层(2026-09-26 迁,守门 118 的 loose 档收口)。
 // 本门此前用 `existsSync(join(REPO,rel))` + `readFileSync` 按磁盘判:共享工作树常年滞后 HEAD,
 // 同一份 HEAD 代码会在"恒红"与"假绿"之间来回跳(口径同 70/77/83/98/101/113)。
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -309,17 +309,7 @@ export function listPresent(root, face) {
 
 /** 一次 `cat-file --batch` 预取整面;`read()` 对未预取路径不给内容(不偷偷补一次派生)。 */
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 /**

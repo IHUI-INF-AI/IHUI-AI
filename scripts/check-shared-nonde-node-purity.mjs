@@ -40,7 +40,7 @@
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -538,17 +538,7 @@ function listHostPaths(root, face) {
 }
 
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: GIT_MAX_BUFFER, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 export function analyze(root, face) {

@@ -69,14 +69,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskCommentsAndStrings, maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 // 带值旗标取值的唯一出口(G-322):`--root` 的"给了旗标就必须有值"判据不在此重写。
 import { requireFlagValue } from './lib/flag-value.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,禁止 process.cwd() 定根,禁止硬编码盘符) */
@@ -432,17 +425,7 @@ export function listFace(root, face) {
 
 /** 内容一律经 face-reader 的 catBatch(守门 118:引了层却自己 git show/读盘 = half-wired) */
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 /** 汇总判定:unreadable⇒2;strict 且有未判定⇒2;命中⇒1(全档零容忍);否则 0 */

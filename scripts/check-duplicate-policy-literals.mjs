@@ -38,14 +38,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-  FACE_LABEL,
-} from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined, FACE_LABEL, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -379,17 +372,7 @@ export function listFace(root, face) {
 
 /** 按面取正文:head=`HEAD:<p>` / staged=索引 blob / worktree=磁盘(仅人工)。 */
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 const EMPTY_NOTE =
@@ -476,7 +459,7 @@ export function decideExit({ reds, undetermined, strict, mode }) {
 
 /* ------------------------------------------------------------------ 输出 */
 
-function render(res) {
+function render(res, strict, mode) {
   const lines = []
   lines.push(
     `判定面=${FACE_LABEL[res.face]}${res.fellBack ? '(暂存集为空/无源码 ⇒ 回退 HEAD 全量,已如实点名)' : ''} ` +
@@ -715,7 +698,7 @@ async function main() {
   if (json) {
     process.stdout.write(JSON.stringify({ ...res, rc, skip: SELF_SKIP }, null, 2) + '\n')
   } else {
-    console.log(render(res))
+    console.log(render(res, strict, res.fellBack ? 'full' : res.face))
     if (strict && res.undetermined.length) console.log('  (--strict:有未判定 ⇒ 拒绝出具合格证,exit 2)')
   }
   process.exit(rc)

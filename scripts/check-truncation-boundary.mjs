@@ -43,7 +43,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings, maskComments } from './lib/code-mask.mjs'
-import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined, FACE_LABEL } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined, FACE_LABEL, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -452,17 +452,7 @@ export function changedInIndex(root) {
 }
 
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 export function analyze(root, face, opts = {}) {

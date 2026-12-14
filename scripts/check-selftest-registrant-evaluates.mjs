@@ -113,14 +113,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 import { flagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -665,17 +658,7 @@ export function listScopeFiles(root, face) {
 
 /** 取材:全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 仅人工(经 face-reader,不散写 git)。 */
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 export function analyze(root, face) {
@@ -1188,7 +1171,6 @@ function selfTest() {
     if (r.red[0].caseLines.join() !== '8') return `用例行应 8,实得 ${r.red[0].caseLines}`
     return true
   })
-
 
   // R-EXIST 的构造面自测(成对):本地自造 ⇒ 点名;共用出口的用法 ⇒ 不点名(证明它不是恒报)。
   t('R-EXIST) 本地自造登记器 ⇒ 逐条点名且给出唯一出路(判绿的那一档同样要点名)', () => {

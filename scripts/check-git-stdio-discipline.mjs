@@ -120,14 +120,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // ⚠️ 本门**不**自己写 `execFileSync('git', …)`:本机派生面 EBUSY 病灶正是"不写 stdio 的派生",
 // 而本门自己就是那道判据 —— 自己踩一遍会让门在真仓上间歇性失明(本仓对"判据自身被 env 收口"的
 // 要求见 face-reader 头注第 2 条:stdio[0] 设错时 git **不报错**,只是每个对象都"取不到")。
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -1074,17 +1067,7 @@ export function listScoped(root, face) {
  * worktree 面按盘面逐个读。
  */
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 /**

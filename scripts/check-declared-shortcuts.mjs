@@ -45,7 +45,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 现口径同 70/77/83/98/101/113:**全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 只作人工
 // 逃生舱**;两面旗同给 ⇒ exit 2;该面取不到输入 ⇒ exit 2「无法判定」;枚举到 0 个候选 ⇒ 判死。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -533,17 +533,7 @@ export function listSources(root = ROOT, face = 'worktree') {
 
 /** 一次 `cat-file --batch` 预取整面;未预取的路径一律判"取不到",不在这里偷偷补一次派生。 */
 export function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 export function scanSources(opts = {}) {
