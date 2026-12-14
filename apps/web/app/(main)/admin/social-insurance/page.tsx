@@ -36,6 +36,7 @@ import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { Badge, Card, Empty, btnGhost, field, td, th } from '../hr-lifecycle/ui'
 import { AdminTable } from '@/components/common'
+import { UnitPackageCard } from './unit-package-card'
 
 const BASE = '/api/social-insurance'
 const PERM = 'hr:payroll:manage'
@@ -426,6 +427,13 @@ export default function SocialInsurancePage() {
                 ))}
               </ul>
             </div>
+          )}
+
+          {isUnitInsured && (
+            <UnitPackageCard
+              defaultPeriod={thisMonth()}
+              region={summary?.profile?.regionName ?? null}
+            />
           )}
 
           <Card title="参保档案" actions={<Save className="h-4 w-4 text-muted-foreground" />}>
