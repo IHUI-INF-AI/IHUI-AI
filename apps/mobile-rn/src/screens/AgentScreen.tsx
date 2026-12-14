@@ -84,6 +84,7 @@ import {
   rnType,
   taroSpacing,
   rnRadiusFor,
+  rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
@@ -969,9 +970,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: rpx(12),
-    paddingHorizontal: rpx(taroSpacing.sm),
-    paddingVertical: rpx(10),
+    marginTop: rnSpacing.md,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['sm-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
   },
@@ -1011,7 +1012,7 @@ const styles = StyleSheet.create({
   trackOverlay: { flex: 1, backgroundColor: rnCssLight.black50 },
   trackContent: {
     backgroundColor: tokens.surface.card,
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacingFor.pagePadX,
     // paddingTop 由组件内联注入 `insets.top + TRACK_PADDING_V`(见弹层处注释)
     paddingBottom: TRACK_PADDING_V,
     borderBottomLeftRadius: rnRadius.xl,

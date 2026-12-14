@@ -16,6 +16,7 @@ import {
   rnGeometry,
   rnRadiusFor,
   rnSpacing,
+  rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
@@ -68,8 +69,6 @@ export interface ChatActionBarProps {
 /** 动作按钮高度 44(块 4 契约固定档) */
 /** 图标钮 44×44(块 4 契约固定档) */
 const CONTROL_BOX = 44
-/** 底部动作条外边距 12(块 4 契约固定档) */
-const BAR_MARGIN = 12
 const MODEL_BAR_HEIGHT = 28
 const IMAGE_PREVIEW_SIZE = 48
 const IMAGE_REMOVE_SIZE = 16
@@ -325,7 +324,7 @@ export function ChatActionBar({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: {
-      paddingHorizontal: BAR_MARGIN,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing['xs-loose'],
       rowGap: rnSpacing.md,
       backgroundColor: tk.surface.bg,

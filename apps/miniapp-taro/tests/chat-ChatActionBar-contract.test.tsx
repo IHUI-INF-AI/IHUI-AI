@@ -96,7 +96,16 @@ vi.mock('@ihui/ui-native', () => {
       },
       props.children as React.ReactNode,
     )
-  return { Tappable }
+  return {
+    Tappable,
+    // ChatActionBar 用 <AppImage> 渲染附件缩略图,本册按 `<img` 计数,替身必须落到 img 标签
+    AppImage: (props: Record<string, unknown>) =>
+      React.createElement('img', {
+        src: ((props.source as { uri?: string } | undefined)?.uri ?? '') as string,
+      }),
+    // 真实现是 (tokens, tone, size) => 样式对象;本册只判结构,给空对象即可
+    buttonAppearance: () => ({}),
+  }
 })
 
 import {

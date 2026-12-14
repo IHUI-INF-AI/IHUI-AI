@@ -23,7 +23,7 @@ import {
 } from '@ihui/shared/ui/scroll-jump-spec'
 import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from '@ihui/shared/chat'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnCssLight } from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -340,28 +340,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     modelText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    list: { flex: 1, paddingHorizontal: rnSpacing.md },
-    listContent: { paddingVertical: rnSpacing.md },
-    listGap: { height: 10 },
-    msgEnd: { alignItems: 'flex-end' },
-    msgStart: { alignItems: 'flex-start' },
-    bubble: {
-      maxWidth: '80%',
-      borderRadius: rnRadius['2xl'], // 原 15,R1 吸附至 2xl(16)
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['sm-loose'],
-    },
-    bubbleUser: { backgroundColor: tk.surface.muted, borderRadius: rnRadius.xl },
-    bubbleAi: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    bubbleText: {
-      fontSize: rnType.title.size,
-      lineHeight: rnType.strong.lineHeight,
-      color: tk.text.primary,
-    },
     errorWrap: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
     pickerOverlay: { flex: 1, backgroundColor: rnCssLight.black20 },
