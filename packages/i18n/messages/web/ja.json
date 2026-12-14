@@ -20201,48 +20201,7 @@
     "navChannels": "チャネル",
     "navAvailable": "利用可能チャネル",
     "navTrajectory": "呼び出し履歴",
-    "navApiDocs": "API ドキュメント",
-    "openclaw": {
-      "title": "OpenClaw",
-      "subtitle": "自分のサーバーにワンクリックでデプロイできるモデルゲートウェイ",
-      "hero": {
-        "title": "OpenClaw ゲートウェイ",
-        "desc": "OpenClaw を自分のサーバーにデプロイし、複数のモデルを 1 つのエンドポイントにまとめて、必要に応じて拡張できます。通信もコストも自分の管理下に置けます。",
-        "deploy": "今すぐデプロイ",
-        "docs": "ドキュメントを見る"
-      },
-      "featuresTitle": "主な機能",
-      "stepsTitle": "4 ステップで導入",
-      "cli": {
-        "title": "コマンドライン"
-      },
-      "features": {
-        "oneClick": "ワンクリックデプロイ",
-        "multiModel": "複数モデルを 1 つに集約",
-        "loadBalance": "自動ロードバランシング",
-        "cache": "レスポンスキャッシュ",
-        "monitor": "使用量の監視",
-        "scale": "柔軟なスケーリング"
-      },
-      "steps": {
-        "0": {
-          "title": "CLI をインストール",
-          "desc": "1 行のコマンドで OpenClaw CLI をインストールできます。"
-        },
-        "1": {
-          "title": "ログイン",
-          "desc": "プラットフォームのトークンでログインすると、利用可能なモデルを自動で取得します。"
-        },
-        "2": {
-          "title": "モデルをデプロイ",
-          "desc": "モデルとリージョンを選び、コマンド 1 つでデプロイします。"
-        },
-        "3": {
-          "title": "アプリに接続",
-          "desc": "ゲートウェイの URL をアプリに設定すれば、すぐに呼び出せます。"
-        }
-      }
-    }
+    "navApiDocs": "API ドキュメント"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 先月",

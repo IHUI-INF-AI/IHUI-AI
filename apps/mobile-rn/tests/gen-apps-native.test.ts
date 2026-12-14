@@ -1308,3 +1308,68 @@ describe('下载中心原生屏（第 15 批）', () => {
     expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('DownloadHub')")
   })
 })
+
+describe('OpenClaw 网关原生屏（第 16 批）', () => {
+  const HOST = read('src/screens/OpenClawScreen.tsx')
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/models/OpenClawScreen.tsx'),
+    'utf8',
+  )
+  const STRUCT = readFileSync(join(ROOT, '../../packages/shared/src/data/models/index.ts'), 'utf8')
+  const WEB_PAGE = readFileSync(
+    join(ROOT, '../../apps/web/app/(main)/models/openclaw/page.tsx'),
+    'utf8',
+  )
+
+  it('路由已注册，端壳只用原生出口（不内嵌网页）', () => {
+    expect(NAV).toContain('OpenClaw: undefined')
+    expect(NAV).toContain('name="OpenClaw" component={OpenClawScreen}')
+    expect(HOST).toContain('openExternal')
+    expect(HOST).not.toContain('<WebView')
+    // 一键部署走 App 内原生导航，不把用户丢去网页
+    expect(HOST).toContain("navigation.navigate('LlmSettings')")
+  })
+
+  it('结构与 web 页逐项同源（6 能力 / 4 步 / 3 条命令）', () => {
+    const webFeatures = [...WEB_PAGE.matchAll(/'openclaw\.features\.([a-zA-Z]+)'/g)].map((m) => m[1])
+    const sharedFeatures = [...STRUCT.matchAll(/^ {2}'([a-zA-Z]+)',$/gm)].map((m) => m[1])
+    expect(new Set(sharedFeatures)).toEqual(new Set(webFeatures))
+    expect(sharedFeatures.length).toBe(6)
+    expect([...STRUCT.matchAll(/idx: '[0-3]'/g)].length).toBe(4)
+    for (const numeral of ['01', '02', '03', '04']) expect(STRUCT).toContain(`'${numeral}'`)
+    // 命令示例逐行一致：web 页里的三条命令必须原样出现在共享常量里
+    for (const cmd of [
+      'curl -fsSL https://openclaw.io/install | sh',
+      'openclaw login --token sk-ihui-xxxxx',
+      'openclaw deploy --model gpt-4o --region cn-east-1',
+    ]) {
+      expect(WEB_PAGE).toContain(cmd)
+      expect(STRUCT).toContain(cmd)
+    }
+  })
+
+  it('文案已从 web 词包下沉 shared 词包（五语言同源）', () => {
+    for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const web = JSON.parse(
+        readFileSync(join(ROOT, `../../packages/i18n/messages/web/${lang}.json`), 'utf8'),
+      )
+      const shared = JSON.parse(
+        readFileSync(join(ROOT, `../../packages/i18n/messages/shared/${lang}.json`), 'utf8'),
+      )
+      expect(web.models?.openclaw, lang).toBeUndefined()
+      expect(shared.models?.openclaw?.title, lang).toBeTruthy()
+      expect(shared.models?.openclaw?.hero?.deploy, lang).toBeTruthy()
+      expect(Object.keys(shared.models?.openclaw?.steps ?? {}).length, lang).toBe(4)
+    }
+  })
+
+  it('共享屏取键不指向 web 独有命名空间', () => {
+    expect(SHARED).toContain("t('models.openclaw.title')")
+    expect(SHARED).toContain("t('models.openclaw.stepsTitle')")
+    expect(SHARED).toContain('OPENCLAW_CLI_LINES')
+  })
+
+  it('关于页有 OpenClaw 入口', () => {
+    expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('OpenClaw')")
+  })
+})

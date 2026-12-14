@@ -7054,5 +7054,48 @@
     "empty": "暂时没有可下载的内容",
     "noAssets": "这一端暂未上架安装包",
     "openLink": "打开下载地址"
+  },
+  "models": {
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "一键部署到自有服务器的模型网关",
+      "hero": {
+        "title": "OpenClaw 网关",
+        "desc": "把 OpenClaw 部署到自己的服务器，统一接入多家模型，按需扩容，流量与费用都在自己手里。",
+        "deploy": "一键部署",
+        "docs": "查看文档"
+      },
+      "featuresTitle": "核心能力",
+      "stepsTitle": "四步接入",
+      "cli": {
+        "title": "命令行"
+      },
+      "features": {
+        "oneClick": "一键部署",
+        "multiModel": "多模型统一接入",
+        "loadBalance": "自动负载均衡",
+        "cache": "响应缓存",
+        "monitor": "用量监控",
+        "scale": "弹性扩容"
+      },
+      "steps": {
+        "0": {
+          "title": "安装 CLI",
+          "desc": "一行命令装好 OpenClaw 命令行工具。"
+        },
+        "1": {
+          "title": "登录",
+          "desc": "用平台令牌登录，自动拉取可用模型。"
+        },
+        "2": {
+          "title": "部署模型",
+          "desc": "选择模型与区域，一条命令完成部署。"
+        },
+        "3": {
+          "title": "接入业务",
+          "desc": "把网关地址填进业务，即可开始调用。"
+        }
+      }
+    }
   }
 }

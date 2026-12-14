@@ -125,6 +125,12 @@ export function AboutScreen() {
       label: t('nav.downloadTitle'),
       onPress: () => onNavigate('DownloadHub'),
     },
+    // 2026-12-14 第四批：OpenClaw 网关介绍页（对齐 web /models/openclaw）。
+    {
+      id: 'openclaw',
+      label: t('models.openclaw.title'),
+      onPress: () => onNavigate('OpenClaw'),
+    },
   ]
 
   return (

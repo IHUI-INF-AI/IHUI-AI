@@ -230,3 +230,33 @@ App「我的 → 关于」→ 官网栏目 → 免费 AI / 订阅简报 / 安卓
 ### 入口
 
 App「我的 → 关于」→ 官网栏目 → 下载客户端；也可从侧栏相关入口进入。
+
+## 追加批次（同日第 16 批，OpenClaw 网关页原生化）
+
+### 做了什么
+
+`/models/openclaw`（OpenClaw 模型网关介绍页）从 `excluded` 改判 `aligned`，App 端有了原生「OpenClaw 网关」屏。
+
+- **文案整体下沉**：web 词包 `models.openclaw` 整块（标题、副标题、首屏卡、能力 6 条、四步接入 4 条、命令行标题、两个按钮）× 五语言，文本级搬到 shared 词包 `models.openclaw`（shared 新建 `models` 命名空间）。web 取词行为不变（键路径未动，shared 打底 + 端内覆盖），App 直接拿到同一批文案；web 词包 `models` 仍留 56 键给其他模型页。
+- **结构单一真相源**：新 `packages/shared/src/data/models`，能力键 6 条（一键部署 / 多模型统一接入 / 自动负载均衡 / 响应缓存 / 用量监控 / 弹性扩容）、四步接入（01–04，下标 0–3 对应词包）、命令行示例 6 行（3 条注释 + 3 条命令）。测试把 web 页的能力键与三条命令逐字比对，两边不一致即红。
+- **RN 屏 + 端壳 + 路由**：`packages/app/src/features/models/OpenClawScreen.tsx`（页头导语 + 首屏卡两个按钮 + 能力清单 + 四步卡片 + 等宽命令行块）；`apps/mobile-rn/src/screens/OpenClawScreen.tsx` 薄壳给两个出口；`RootNavigator` 注册 `OpenClaw`；关于页官网栏目追加「OpenClaw」入口。
+- **两个出口都不内嵌网页**：一键部署 → App 内原生「模型设置」（`LlmSettings`）；查看文档 → 系统浏览器打开 web 的 `/docs/models`（文档是说明页，不是 App 业务页，且该路由在 web 侧真实存在，不留死链）。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0 未登记=0 死链=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 753 / gap 0 / 未映射 0 / 重复键 0`，`static` 48→49，`direct 597 / indirect 107 / static 49 / missing 0`
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **99 passed**（新增 5 组：路由与原生出口、结构与 web 逐项同源、五语言词条已下沉、共享屏取键不指向 web 独有命名空间、关于页入口）
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn --noEmit` → 本批文件 0 错（`LlmSettings` 的 `pressedStyle`、`SupportScreen` 的 `primaryBtn`、`App.tsx` 的 `GlassLensBackdrop` 均为其他在飞改动）
+- `npx eslint`（本批 6 个源文件）→ 0 错
+- `node scripts/check-i18n-parity.mjs` / `check-i18n-messages-exist.mjs` → 通过
+- `node scripts/check-watermark-coverage.mjs --worktree` → exit 0
+- 台账 880 行 = **753 aligned / 127 excluded / 0 gap**
+
+### AI 增量
+
+用户问「OpenClaw 是什么、能不能部署到自己的服务器、怎么接入、命令行怎么敲」，App 内可原生回答，能力清单、四步接入、命令示例与网页同一份结构、同一批文案；想问细节时可一键跳到系统浏览器的文档页，想看自己的模型配置时直接进原生模型设置，不必在 App 里开一个网页。
+
+### 入口
+
+App「我的 → 关于」→ 官网栏目 → OpenClaw。

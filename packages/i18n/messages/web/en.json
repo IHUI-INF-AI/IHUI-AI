@@ -20181,48 +20181,7 @@
     "navChannels": "Channels",
     "navAvailable": "Available Channels",
     "navTrajectory": "Call Trajectory",
-    "navApiDocs": "API Docs",
-    "openclaw": {
-      "title": "OpenClaw",
-      "subtitle": "A model gateway you deploy to your own server in one click",
-      "hero": {
-        "title": "OpenClaw gateway",
-        "desc": "Deploy OpenClaw on your own server, connect multiple model providers behind one endpoint, scale on demand, and keep traffic and cost under your control.",
-        "deploy": "Deploy now",
-        "docs": "Read the docs"
-      },
-      "featuresTitle": "What you get",
-      "stepsTitle": "Get started in four steps",
-      "cli": {
-        "title": "Command line"
-      },
-      "features": {
-        "oneClick": "One-click deploy",
-        "multiModel": "Many models, one endpoint",
-        "loadBalance": "Automatic load balancing",
-        "cache": "Response caching",
-        "monitor": "Usage monitoring",
-        "scale": "Elastic scaling"
-      },
-      "steps": {
-        "0": {
-          "title": "Install the CLI",
-          "desc": "One command installs the OpenClaw CLI."
-        },
-        "1": {
-          "title": "Sign in",
-          "desc": "Sign in with your platform token to pull available models."
-        },
-        "2": {
-          "title": "Deploy a model",
-          "desc": "Pick a model and region, deploy with a single command."
-        },
-        "3": {
-          "title": "Connect your app",
-          "desc": "Point your app at the gateway URL and start calling."
-        }
-      }
-    }
+    "navApiDocs": "API Docs"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs last month",

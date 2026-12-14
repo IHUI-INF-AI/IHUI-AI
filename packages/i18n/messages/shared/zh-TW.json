@@ -7054,5 +7054,48 @@
     "empty": "暫時沒有可下載的內容",
     "noAssets": "這一端暫未上架安裝包",
     "openLink": "開啟下載網址"
+  },
+  "models": {
+    "openclaw": {
+      "title": "OpenClaw",
+      "subtitle": "一鍵部署到自有伺服器的模型閘道",
+      "hero": {
+        "title": "OpenClaw 閘道",
+        "desc": "把 OpenClaw 部署到自己的伺服器，統一接入多家模型，依需求擴容，流量與費用都在自己手裡。",
+        "deploy": "一鍵部署",
+        "docs": "查看文件"
+      },
+      "featuresTitle": "核心能力",
+      "stepsTitle": "四步接入",
+      "cli": {
+        "title": "命令列"
+      },
+      "features": {
+        "oneClick": "一鍵部署",
+        "multiModel": "多模型統一接入",
+        "loadBalance": "自動負載平衡",
+        "cache": "回應快取",
+        "monitor": "用量監控",
+        "scale": "彈性擴容"
+      },
+      "steps": {
+        "0": {
+          "title": "安裝 CLI",
+          "desc": "一行指令裝好 OpenClaw 命令列工具。"
+        },
+        "1": {
+          "title": "登入",
+          "desc": "用平臺權杖登入，自動取得可用模型。"
+        },
+        "2": {
+          "title": "部署模型",
+          "desc": "選擇模型與區域，一條指令完成部署。"
+        },
+        "3": {
+          "title": "接入業務",
+          "desc": "把閘道位址填進業務，即可開始呼叫。"
+        }
+      }
+    }
   }
 }
