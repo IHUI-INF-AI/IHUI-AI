@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: ba4792175c128aa0e5e5e55c86ec42abe0ebe338
-// inputsSha256: 6cd4ac84d906040c3ba26d897f6186606dabfce408d67076b95862e685012206
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 154786b14ee0daeee9672727f182e6289da819d86287c4b02db759ab7b797797
-// input: apps/mobile-rn/src/navigation/linking.ts c09bf17c5b70b1e3d580c7f5601d88375e2f00b7ede916fc945faa3b1f474bf9
+// sourceCommit: 178dc08686222d49885d4027a298dcee6afd7134
+// inputsSha256: cca8d3fd445500a3623c3f0b1c28f2f91f4eb7533890dd2b1e051e9630ec2da4
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 85e5da37f6022dbe9dceb854c9fdbbf37d5b0d8092678c9a880969303b8c407c
+// input: apps/mobile-rn/src/navigation/linking.ts 4bf23ec61eb06452d46a73e70a1e49cf1bed5dcf3e579d48e1f7bca4444aed00
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T19:42:49.986Z
+// generatedAt: 2026-12-14T23:11:44.998Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 446 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 438 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -50,7 +50,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'CourseFilter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LiveList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Coupon', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PointsMall', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointsRecord', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'TaskCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CheckIn', tab: false, requiresParams: false, requiredParams: [] },
@@ -66,7 +65,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RealNameAuth', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'IdentityVerify', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecuritySettings', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'SecurityAudit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SettingsActivity', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MemberSettings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MemberDashboard', tab: false, requiresParams: false, requiredParams: [] },
@@ -76,8 +74,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'MasterTasks', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterApprovals', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MasterArtifacts', tab: false, requiresParams: true, requiredParams: ['sessionId'] },
-  { name: 'EduDashboard', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EduNotes', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Devices', tab: false, requiresParams: false, requiredParams: [] },
@@ -264,7 +260,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Affiliates', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'FreeAi', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Newsletter', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PlayBeta', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExpertPacks', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExpertPackDetail', tab: false, requiresParams: true, requiredParams: ['slug'] },
   { name: 'DownloadHub', tab: false, requiresParams: false, requiredParams: [] },
@@ -448,9 +443,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'TeamMemory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentRuntime', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeepResearch', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Patrol', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Resources', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'SelfHealing', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Workspace', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ConversationImport', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CourseDetail', tab: false, requiresParams: true, requiredParams: ['id'] },

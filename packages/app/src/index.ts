@@ -84,12 +84,6 @@ export type {
   SettingsThemeOption,
   SettingsThemeSectionProps,
 } from './features/settings/SettingsScreen'
-export { SecurityAuditScreen, auditTypeOf } from './features/security-audit/SecurityAuditScreen'
-export type {
-  SecurityAuditItem,
-  SecurityAuditScreenProps,
-  SecurityAuditType,
-} from './features/security-audit/SecurityAuditScreen'
 export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
 export type {
   MemberPrefs,
@@ -103,16 +97,6 @@ export type {
 } from './features/member-dashboard/MemberDashboardScreen'
 export { MyAgentsScreen } from './features/my-agents/MyAgentsScreen'
 export type { MyAgentRow, MyAgentsScreenProps } from './features/my-agents/MyAgentsScreen'
-export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
-// 教育域笔记列表(2026-12-15):web `/edu/notes` 与 RN EduNotes 屏同渲染本屏 —— 端壳
-// apps/mobile-rn/src/screens/EduNotesScreen.tsx 与 web 承载器都只做取数/防抖/日期格式化。
-export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
-export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
-export type {
-  EduDashboardData,
-  EduDashboardScreenProps,
-  EduRecentCourse,
-} from './features/edu-dashboard/EduDashboardScreen'
 export { FeedbackScreen } from './features/feedback/FeedbackScreen'
 export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
 export { FeedbackDetailScreen } from './features/feedback-detail/FeedbackDetailScreen'
@@ -225,7 +209,6 @@ export { SettingsAccountScreen } from './features/settings-account/SettingsAccou
 export { LiveListScreen } from './features/live-list/LiveListScreen'
 export { CouponScreen } from './features/coupon/CouponScreen'
 export { RankingScreen } from './features/ranking/RankingScreen'
-export { PointsMallScreen } from './features/points-mall/PointsMallScreen'
 export { ExamScreen } from './features/exam/ExamScreen'
 export { VipScreen } from './features/vip/VipScreen'
 export { LoginScreen } from './features/login/LoginScreen'
@@ -780,8 +763,6 @@ export type {
   RankingRange,
   RankingItem,
   RankingScreenProps,
-  PointsMallItem,
-  PointsMallScreenProps,
   ExamStatus,
   ExamItem,
   ExamScreenProps,
@@ -1626,8 +1607,8 @@ export type { SponsorScreenProps } from './features/marketing/SponsorScreen'
 export { AffiliatesScreen } from './features/marketing/AffiliatesScreen'
 export type { AffiliatesScreenProps } from './features/marketing/AffiliatesScreen'
 
-// 官网增长三页(2026-12-14):web /free-ai /newsletter /play-beta 的原生承载。
-// 结构数据在 @ihui/shared/data/free-ai,文案在 shared 词包的 freeAi/newsletter/playBeta 命名空间。
+// 官网增长两页(2026-12-14;play-beta 已于 2026-12-15 随 web 页下线):web /free-ai /newsletter 的原生承载。
+// 结构数据在 @ihui/shared/data/free-ai,文案在 shared 词包的 freeAi/newsletter 命名空间。
 export { FreeAiScreen } from './features/growth/FreeAiScreen'
 export type { FreeAiScreenProps } from './features/growth/FreeAiScreen'
 export {
@@ -1640,8 +1621,6 @@ export type {
   NewsletterScreenProps,
   NewsletterSubscribeInput,
 } from './features/growth/NewsletterScreen'
-export { PlayBetaScreen, PLAY_BETA_TESTING_URL } from './features/growth/PlayBetaScreen'
-export type { PlayBetaScreenProps, PlayBetaSubmitInput } from './features/growth/PlayBetaScreen'
 
 // 生态专家包两屏(2026-12-14):web /ecosystem/expert-packs 与 /[slug] 的原生承载。
 // 结构数据在 @ihui/shared/data/ecosystem,文案在 shared 词包的 ecosystem 命名空间。

@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Award, Gift, ListChecks, ShoppingBag, Stamp } from 'lucide-react-native'
+import { Award, Gift, ListChecks, Stamp } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -118,7 +118,6 @@ export interface PointsScreenProps {
   onRetryHistory?: () => void
   /** 传 undefined ⇒ 隐藏"加载更多" */
   onLoadMoreHistory?: () => void
-  onOpenMall: () => void
   onOpenTasks: () => void
   onOpenRules: () => void
   onBack: () => void
@@ -151,7 +150,6 @@ export function PointsScreen({
   history,
   onRetryHistory,
   onLoadMoreHistory,
-  onOpenMall,
   onOpenTasks,
   onOpenRules,
   onBack,
@@ -314,16 +312,6 @@ export function PointsScreen({
             ) : null}
 
             <View style={styles.entryRow}>
-              <Button
-                variant="ghost"
-                size="md"
-                style={styles.entryBtn}
-                onPress={onOpenMall}
-                accessibilityLabel={t('points.mallTitle')}
-              >
-                <ShoppingBag size={16} color={tk.text.primary} />
-                <Text style={styles.entryText}>{t('points.mallTitle')}</Text>
-              </Button>
               <Button
                 variant="ghost"
                 size="md"

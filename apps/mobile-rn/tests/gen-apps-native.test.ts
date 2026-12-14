@@ -1177,17 +1177,16 @@ describe('官网营销四页原生承载（web /products /services /sponsor /res
   })
 })
 
-describe('增长/生态五页原生屏（第 14 批）', () => {
+describe('增长/生态四页原生屏（第 14 批）', () => {
   const HOSTS = {
     freeAi: read('src/screens/FreeAiScreen.tsx'),
     newsletter: read('src/screens/NewsletterScreen.tsx'),
-    playBeta: read('src/screens/PlayBetaScreen.tsx'),
     expertPacks: read('src/screens/ExpertPacksScreen.tsx'),
     expertPackDetail: read('src/screens/ExpertPackDetailScreen.tsx'),
   }
 
   it('五屏路由全部注册', () => {
-    for (const route of ['FreeAi', 'Newsletter', 'PlayBeta', 'ExpertPacks']) {
+    for (const route of ['FreeAi', 'Newsletter', 'ExpertPacks']) {
       expect(NAV, route).toContain(`${route}: undefined`)
     }
     expect(NAV).toContain('ExpertPackDetail: { slug: string }')
@@ -1229,10 +1228,6 @@ describe('增长/生态五页原生屏（第 14 批）', () => {
         join(ROOT, '../../apps/web/app/(main)/newsletter/NewsletterContent.tsx'),
         'utf8',
       ),
-      playBeta: readFileSync(
-        join(ROOT, '../../apps/web/app/(main)/play-beta/PlayBetaContent.tsx'),
-        'utf8',
-      ),
       packs: readFileSync(
         join(ROOT, '../../apps/web/src/components/ecosystem/expert-packs.ts'),
         'utf8',
@@ -1240,7 +1235,6 @@ describe('增长/生态五页原生屏（第 14 批）', () => {
     }
     expect(web.freeAi).toContain("from '@ihui/shared/data/free-ai'")
     expect(web.newsletter).toContain("from '@ihui/shared/data/growth'")
-    expect(web.playBeta).toContain("from '@ihui/shared/data/growth'")
     expect(web.packs).toContain("from '@ihui/shared/data/ecosystem'")
     // 地址常量不许在 web 组件里回潮
     expect(web.freeAi).not.toContain("'https://ollama.com'")
@@ -1249,7 +1243,7 @@ describe('增长/生态五页原生屏（第 14 批）', () => {
 
   it('关于页把这五屏接进原生入口', () => {
     const ABOUT = read('src/screens/AboutScreen.tsx')
-    for (const route of ['FreeAi', 'Newsletter', 'PlayBeta', 'ExpertPacks']) {
+    for (const route of ['FreeAi', 'Newsletter', 'ExpertPacks']) {
       expect(ABOUT, route).toContain(`onNavigate('${route}')`)
     }
   })
@@ -1532,14 +1526,14 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(65)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(805)
-    expect(DATA).toContain('total: 870')
-    expect(DATA).toContain('native: 805')
-    expect(DATA).toContain('desktop: 65')
+    expect(ledgerExcluded.length).toBe(58)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(790)
+    expect(DATA).toContain('total: 848')
+    expect(DATA).toContain('native: 790')
+    expect(DATA).toContain('desktop: 58')
   })
 
-  it('十类归类都出现，路径映射补齐 admin 前缀与根页', () => {
+  it('八类归类都出现，路径映射补齐 admin 前缀与根页', () => {
     const kinds = [...DATA.matchAll(/kind: '([a-z-]+)'/g)].map((m) => m[1])
     for (const kind of [
       'detail-page',
@@ -1547,8 +1541,6 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
       'desktop-console',
       'desktop-float',
       'desktop-remote',
-      'ops-console',
-      'internal-demo',
       'oauth-redirect',
       'admin-guard',
       'seo-shell',
@@ -1584,7 +1576,7 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
       ].sort()
     }
     const base = keysOf('zh-CN')
-    expect(base.length).toBe(26)
+    expect(base.length).toBe(22)
     for (const lang of ['zh-TW', 'en', 'ja', 'ko']) expect(keysOf(lang)).toEqual(base)
   })
 })

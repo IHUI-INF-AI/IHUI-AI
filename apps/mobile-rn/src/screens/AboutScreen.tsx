@@ -110,11 +110,6 @@ export function AboutScreen() {
       onPress: () => onNavigate('Newsletter'),
     },
     {
-      id: 'play-beta',
-      label: t('playBeta.hero.title'),
-      onPress: () => onNavigate('PlayBeta'),
-    },
-    {
       id: 'expert-packs',
       label: t('ecosystem.bundlesSection'),
       onPress: () => onNavigate('ExpertPacks'),

@@ -8893,8 +8893,6 @@
       "desktop-console": "桌面配置台",
       "desktop-float": "桌面浮窗",
       "desktop-remote": "桌面遠控與終端",
-      "ops-console": "維運與測試台",
-      "internal-demo": "內部示範頁",
       "oauth-redirect": "第三方登入跳轉",
       "admin-guard": "權限跳板頁",
       "seo-shell": "站點入口殼"
@@ -8905,8 +8903,6 @@
       "desktop-console": "圖表、表格編排與批次寫入只在桌面端；同一份資料在 App 的列表裡能看。",
       "desktop-float": "Electron 懸浮窗與子母畫面監看依賴桌面視窗，手機端沒有宿主視窗。",
       "desktop-remote": "WebRTC 工作階段與本機終端需要桌面環境，只在桌面端承載。",
-      "ops-console": "部署進度、介面除錯與重置工具供維運在桌面使用。",
-      "internal-demo": "共享畫面示範與設計系統範例是內部參考，不面向 App 使用者。",
       "oauth-redirect": "瀏覽器回跳後一段腳本就跳走，沒有可瀏覽介面；App 走原生登入通道。",
       "admin-guard": "未授權時的一次性提示頁，本身沒有業務資料。",
       "seo-shell": "SEO 落地殼與語言分發入口，App 首頁有等價入口。"

@@ -404,12 +404,6 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         target: { type: 'route', name: 'Coupon' },
       },
       {
-        labelKey: 'menu.pointsMall',
-        Icon: Star,
-        route: 'PointsMall',
-        target: { type: 'route', name: 'PointsMall' },
-      },
-      {
         labelKey: 'menu.taskCenter',
         Icon: ListChecks,
         route: 'TaskCenter',

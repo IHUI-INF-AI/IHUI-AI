@@ -11,8 +11,8 @@
  *
  * 解析失败(空串/非法时间)一律回退原值,避免把 `Invalid Date` 渲染到用户脸上。
  *
- * 现状说明:仓内 `automation/AutomationCard`、`UserInfoCard`、`AutomationsScreen`、
- * `PatrolScreen` 仍各自保留同名实现(同一件事写了四份)。把它们一起迁到本文件属于独立票,
+ * 现状说明:仓内 `automation/AutomationCard`、`UserInfoCard`、`AutomationsScreen`
+ * 仍各自保留同名实现(同一件事写了三份;巡检屏已于 2026-12-15 随 web 页下线)。把它们一起迁到本文件属于独立票,
  * 本次只在活动链路引入本文件、不搬别人的家,避免把一次页面修复扩散成跨屏回归。
  */
 import { getCurrentLocale } from '../i18n'

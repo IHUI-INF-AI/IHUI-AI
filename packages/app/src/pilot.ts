@@ -46,12 +46,6 @@ export {
 export type { ExamResultReviewItem } from './types'
 export type { AnnouncementDetailItem } from './types'
 // web 收编规模化第一批(2026-11-07):安全审计 / Token 用量 / 应用权限三屏
-export { SecurityAuditScreen, auditTypeOf } from './features/security-audit/SecurityAuditScreen'
-export type {
-  SecurityAuditItem,
-  SecurityAuditScreenProps,
-  SecurityAuditType,
-} from './features/security-audit/SecurityAuditScreen'
 export { UsageScreen, formatTokens, usageBarWidth } from './features/usage/UsageScreen'
 export type {
   UsageBreakdownRow,
@@ -281,8 +275,6 @@ export type {
 } from './features/member-dashboard/MemberDashboardScreen'
 
 // web 收编第三十七批(2026-12-07):教育域笔记列表 —— 搜索 + 卡片网格 + 单条删除。
-export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
-export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
 
 // web 收编第三十六批(2026-12-07):会员通知/隐私偏好 —— 切换即保存的开关组。
 export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
@@ -339,11 +331,6 @@ export type {
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
-export type {
-  EduDashboardData,
-  EduDashboardScreenProps,
-} from './features/edu-dashboard/EduDashboardScreen'
 
 export { AccountPoolScreen } from './features/account-pool/AccountPoolScreen'
 export type {
@@ -364,16 +351,6 @@ export type {
   WrongQuestionsScreenProps,
 } from './features/wrong-questions/WrongQuestionsScreen'
 
-export { PatrolScreen } from './features/patrol/PatrolScreen'
-export type {
-  PatrolTaskView,
-  PatrolRunView,
-  PatrolFormValues,
-  PatrolConfirmOptions,
-  PatrolScreenProps,
-  PatrolType,
-  PatrolStatus,
-} from './features/patrol/PatrolScreen'
 
 export { GroupsScreen } from './features/groups/GroupsScreen'
 export type {

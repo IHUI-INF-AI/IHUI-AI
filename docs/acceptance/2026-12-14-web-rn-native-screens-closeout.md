@@ -617,3 +617,31 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 **全量单测**：`289 passed (289)`。
 **三值同源**：`a16dcc07c`。
 **台账**：869 行 = aligned 805 + excluded 64；WebView 门户 0 条。
+
+
+## 第 28 批补（2026-12-15）：七张孤儿屏随 web 页同批删除
+
+**触发**：并发批次 `77e6da1b5` 下线 web 页（edu dashboard/exam/notes、points 商城/签到/任务、patrol、self-healing、security-audit、play-beta 等），只删 web 未删 RN ⇒ 七张 RN 屏成孤儿（web 已无对应页）。按 AGENTS §0c「一个 web 页面 = 一张 RN 原生屏；web 删除时 RN 同批删除」本次连根摘除。
+
+**删除的七屏（端壳 + 共享屏）**：
+- PlayBeta（web /play-beta 已删）
+- PointsMall（web /points/mall 已删；共享 PointsScreen 的商城按钮与 onOpenMall 入参同批摘除）
+- SecurityAudit（web /security-audit 已删；安全中心入口行摘除）
+- SelfHealing（web /self-healing 已删；抽屉入口摘除）
+- Patrol（web /patrol 已删；抽屉入口摘除）
+- EduDashboard（web /edu/dashboard 已删；个人中心学习分区入口摘除）
+- EduNotes（web /edu/notes 已删；个人中心学习分区入口摘除；student/notes 学生笔记页仍在，不受影响）
+
+**同批收口**：RootNavigator 路由/参数/导入 21 行、App.tsx surface 表 2 键、drawer-nav 2 项、domain-hub 1 项、profileMenuData 3 项、AboutScreen play-beta 入口、packages/app 导出（index/pilot/types）、growth 导出、linking.ts 4 条、linking.screens.generated 重生成（225 屏 + 41 alias）、ui-routes.generated 重生成（Screen 443 = RootStack 438 + Tab 5）、跨端路由契约删 4 行（/edu/dashboard、/patrol、/security-audit、/self-healing）。
+
+**同时收口**：
+- 站点承载清单对齐 HEAD 台账真值 848 行：summary 870/805/65 → **848/790/58**；EXCLUDED 裁掉 7 条已下线键，补 `admin/tax-session`；归类由十类收为八类（ops-console/internal-demo 已无成员，类型/词条/断言同步）。
+- `gen-apps-native` 断言改 58/790/848；五语言 siteCoverage 词条 26 → 22。
+- 修复 HEAD 悬空引用：RootNavigator 的 `AgentStepRecorder` 路由（屏已随 `7947f1ac4` 删除）、`packages/app/src/index.ts` 的 `vip-trader` 导出（目录不在树）。
+- 12 个 RN 测试的 `lucide-react-native` mock 补 `Inbox`/`TriangleAlert`（889c11159 把空态/错误态默认图标换成真图标库后整包 mock 缺两枚）。
+
+**验证**：
+- 门 348 三面：`--head` / `--staged` / `--worktree` 均 `state=pass web=848`，portal 0 / 缺口 0 / 死链 0 / 未登记 0 / 陈旧台账 0 / 直连 WebView 0。
+- RN 全量单测：`289 passed (289)`。
+- 受影响六测（gen-apps-native / page-frame-layout / format-single-source / dup-helpers-single-source / screen-shared-coverage / session-expiry-navigation）：全绿。
+- `tsc -p apps/mobile-rn`：本批路径零错；其余 TS6133 均属他席在飞文件（工作区 ` M`），不在本批提交面。

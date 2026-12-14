@@ -5,7 +5,6 @@
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { AppIcon } from '@ihui/types'
 import {
-  Award,
   Receipt,
   ScanLine,
   Undo2,
@@ -23,7 +22,6 @@ import {
   Scale,
   Ticket,
   Tag,
-  ShoppingBag,
   ShoppingCart,
   TrendingUp,
   BookOpen,
@@ -167,7 +165,6 @@ export const MENU_SECTIONS: MenuSection[] = [
     titleKey: 'menu.sectionPoints',
     items: [
       { key: 'Points', labelKey: 'points.title', icon: Trophy, viaParent: true },
-      { key: 'PointsMall', labelKey: 'menu.pointsMall', icon: ShoppingBag, viaParent: true },
       { key: 'PointsRecord', labelKey: 'menu.pointsRecord', icon: TrendingUp, viaParent: true },
       { key: 'PointRule', labelKey: 'menu.pointRule', icon: BookOpen, viaParent: true },
       { key: 'PointHistory', labelKey: 'menu.pointHistory', icon: Files, viaParent: true },
@@ -201,10 +198,6 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'StudyRecord', labelKey: 'menu.studyRecord', icon: BookOpen, viaParent: true },
       { key: 'StudyPlan', labelKey: 'menu.studyPlan', icon: CalendarCheck, viaParent: true },
       { key: 'StudyProgress', labelKey: 'menu.studyProgress', icon: TrendingUp, viaParent: true },
-      { key: 'EduDashboard', labelKey: 'eduDashboard.title', icon: Award, viaParent: true },
-      // 教育域笔记列表(2026-12-15):web `/edu/notes` 的原生承载屏 EduNotes 与它同渲染共享屏,
-      // 此前 web 页已在、App 无屏无入口,本条把它挂进学习分区(死屏判据要求有屏必有点得到的入口)。
-      { key: 'EduNotes', labelKey: 'eduNotesPage.title', icon: FileText, viaParent: true },
       // 成绩管理/趋势屏此前只有深链可达(2026-11-29 补入口):教育看板之外给一条 App 内稳定路径
       { key: 'EduGrades', labelKey: 'eduGrades.pageTitle', icon: ClipboardList, viaParent: true },
       { key: 'EduHomeworkManagement', labelKey: 'eduHomeworkManagement.title', labelText: '作业管理', icon: FileText },

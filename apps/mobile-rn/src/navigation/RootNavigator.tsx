@@ -60,7 +60,6 @@ import { BankCardScreen } from '../screens/BankCardScreen'
 import { RealNameAuthScreen } from '../screens/RealNameAuthScreen'
 import { IdentityVerifyScreen } from '../screens/IdentityVerifyScreen'
 import { SecuritySettingsScreen } from '../screens/SecuritySettingsScreen'
-import { SecurityAuditScreen } from '../screens/SecurityAuditScreen'
 import { SettingsActivityScreen } from '../screens/SettingsActivityScreen'
 import { MemberSettingsScreen } from '../screens/MemberSettingsScreen'
 import { MemberDashboardScreen } from '../screens/MemberDashboardScreen'
@@ -71,8 +70,6 @@ import { MasterTasksScreen } from '../screens/MasterTasksScreen'
 import { MasterApprovalsScreen } from '../screens/MasterApprovalsScreen'
 import { MasterArtifactsScreen } from '../screens/MasterArtifactsScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
-import { EduDashboardScreen } from '../screens/EduDashboardScreen'
-import { EduNotesScreen } from '../screens/EduNotesScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
 import ApiKeysScreen from '../screens/ApiKeysScreen'
 // G1 设备管理 + E1 待决策收件箱(2026-10-30 立,用户面两屏)
@@ -247,7 +244,6 @@ import { SponsorScreen } from '../screens/SponsorScreen'
 import { AffiliatesScreen } from '../screens/AffiliatesScreen'
 import { FreeAiScreen } from '../screens/FreeAiScreen'
 import { NewsletterScreen } from '../screens/NewsletterScreen'
-import { PlayBetaScreen } from '../screens/PlayBetaScreen'
 import { ExpertPacksScreen } from '../screens/ExpertPacksScreen'
 import { ExpertPackDetailScreen } from '../screens/ExpertPackDetailScreen'
 import { DownloadHubScreen } from '../screens/DownloadHubScreen'
@@ -298,7 +294,6 @@ import { AgentPlanProgressScreen } from '../screens/AgentPlanProgressScreen'
 import { ScheduleTasksScreen } from '../screens/ScheduleTasksScreen'
 import { HrSelfServiceScreen } from '../screens/HrSelfServiceScreen'
 import { CouponScreen } from '../screens/CouponScreen'
-import { PointsMallScreen } from '../screens/PointsMallScreen'
 import { PointsRecordScreen } from '../screens/PointsRecordScreen'
 import { TaskCenterScreen } from '../screens/TaskCenterScreen'
 import { CheckInScreen } from '../screens/CheckInScreen'
@@ -490,9 +485,7 @@ import { TeamKnowledgeScreen } from '../screens/TeamKnowledgeScreen'
 import { TeamMemoryScreen } from '../screens/TeamMemoryScreen'
 import { AgentRuntimeScreen } from '../screens/AgentRuntimeScreen'
 import { DeepResearchScreen } from '../screens/DeepResearchScreen'
-import { PatrolScreen } from '../screens/PatrolScreen'
 import { ResourcesScreen } from '../screens/ResourcesScreen'
-import { SelfHealingScreen } from '../screens/SelfHealingScreen'
 import { WorkspaceScreen } from '../screens/WorkspaceScreen'
 // D28 多端同步(2026-09-21):外部会话导入(对应 web 端 /settings/import 会话导入 Tab)
 import { ConversationImportScreen } from '../screens/ConversationImportScreen'
@@ -608,7 +601,6 @@ export type RootStackParamList = {
   CourseFilter: undefined
   LiveList: undefined
   Coupon: undefined
-  PointsMall: undefined
   PointsRecord: undefined
   TaskCenter: undefined
   CheckIn: undefined
@@ -624,7 +616,6 @@ export type RootStackParamList = {
   RealNameAuth: undefined
   IdentityVerify: undefined
   SecuritySettings: undefined
-  SecurityAudit: undefined
   SettingsActivity: undefined
   MemberSettings: undefined
   MemberDashboard: undefined
@@ -638,8 +629,6 @@ export type RootStackParamList = {
   /** 这次总管对话真正落盘的产物（2026-12-09 立） */
   MasterArtifacts: { sessionId: string }
   PersonalHub: undefined
-  EduDashboard: undefined
-  EduNotes: undefined
   SecurityCenter: undefined
   ApiKeys: undefined
   /** G1 跨设备互联用户面:设备列表/配对码/委派会话/任务状态 */
@@ -829,7 +818,6 @@ export type RootStackParamList = {
   /** 订阅简报（对齐 web /newsletter；表单在端内真能提交）。 */
   Newsletter: undefined
   /** Beta 内测报名（对齐 web /play-beta）。 */
-  PlayBeta: undefined
   /** 专家包列表（对齐 web /ecosystem/expert-packs）。 */
   ExpertPacks: undefined
   /** 专家包详情（对齐 web /ecosystem/expert-packs/[slug]；认不出的 slug 渲染"未找到"态）。 */
@@ -1075,9 +1063,7 @@ export type RootStackParamList = {
   TeamMemory: undefined
   AgentRuntime: undefined
   DeepResearch: undefined
-  Patrol: undefined
   Resources: undefined
-  SelfHealing: undefined
   Workspace: undefined
   // P0(2026-09-04):讲师列表/详情(镜像 miniapp pages/teacher/*,课程交易链路)
   TeacherList: undefined
@@ -1389,7 +1375,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="CourseFilter" component={CourseFilterScreen} />
             <RootStack.Screen name="LiveList" component={LiveListScreen} />
             <RootStack.Screen name="Coupon" component={CouponScreen} />
-            <RootStack.Screen name="PointsMall" component={PointsMallScreen} />
             <RootStack.Screen name="PointsRecord" component={PointsRecordScreen} />
             <RootStack.Screen name="TaskCenter" component={TaskCenterScreen} />
             <RootStack.Screen name="CheckIn" component={CheckInScreen} />
@@ -1405,7 +1390,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="RealNameAuth" component={RealNameAuthScreen} />
             <RootStack.Screen name="IdentityVerify" component={IdentityVerifyScreen} />
             <RootStack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
-            <RootStack.Screen name="SecurityAudit" component={SecurityAuditScreen} />
             <RootStack.Screen name="SettingsActivity" component={SettingsActivityScreen} />
             <RootStack.Screen name="MemberSettings" component={MemberSettingsScreen} />
             <RootStack.Screen name="MemberDashboard" component={MemberDashboardScreen} />
@@ -1431,8 +1415,6 @@ function RootNavigatorInner() {
               component={MasterArtifactsScreen}
               options={{ headerShown: false }}
             />
-            <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />
-            <RootStack.Screen name="EduNotes" component={EduNotesScreen} />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
             <RootStack.Screen name="ApiKeys" component={ApiKeysScreen} />
             <RootStack.Screen name="Devices" component={DevicesScreen} />
@@ -1623,7 +1605,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Affiliates" component={AffiliatesScreen} />
             <RootStack.Screen name="FreeAi" component={FreeAiScreen} />
             <RootStack.Screen name="Newsletter" component={NewsletterScreen} />
-            <RootStack.Screen name="PlayBeta" component={PlayBetaScreen} />
             <RootStack.Screen name="ExpertPacks" component={ExpertPacksScreen} />
             <RootStack.Screen name="ExpertPackDetail" component={ExpertPackDetailScreen} />
             <RootStack.Screen name="DownloadHub" component={DownloadHubScreen} />
@@ -1844,9 +1825,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="TeamMemory" component={TeamMemoryScreen} />
             <RootStack.Screen name="AgentRuntime" component={AgentRuntimeScreen} />
             <RootStack.Screen name="DeepResearch" component={DeepResearchScreen} />
-            <RootStack.Screen name="Patrol" component={PatrolScreen} />
             <RootStack.Screen name="Resources" component={ResourcesScreen} />
-            <RootStack.Screen name="SelfHealing" component={SelfHealingScreen} />
             <RootStack.Screen name="Workspace" component={WorkspaceScreen} />
             {/* D28 多端同步(2026-09-21):外部会话导入(设置页入口) */}
             <RootStack.Screen name="ConversationImport" component={ConversationImportScreen} />

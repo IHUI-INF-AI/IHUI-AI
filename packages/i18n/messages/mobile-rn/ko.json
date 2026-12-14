@@ -8893,8 +8893,6 @@
       "desktop-console": "데스크톱 콘솔",
       "desktop-float": "데스크톱 플로팅 창",
       "desktop-remote": "원격 제어와 터미널",
-      "ops-console": "운영·테스트 콘솔",
-      "internal-demo": "내부 데모",
       "oauth-redirect": "외부 로그인 이동",
       "admin-guard": "권한 안내",
       "seo-shell": "사이트 진입 셸"
@@ -8905,8 +8903,6 @@
       "desktop-console": "차트, 표 구성, 일괄 쓰기는 데스크톱 전용입니다. 같은 데이터는 앱 목록에서 볼 수 있습니다.",
       "desktop-float": "Electron 플로팅 창과 화면 속 화면 모니터링은 데스크톱 창 호스트가 필요합니다.",
       "desktop-remote": "WebRTC 세션과 로컬 터미널은 데스크톱 환경이 필요합니다.",
-      "ops-console": "배포 진행, API 디버깅, 초기화 도구는 운영 담당이 데스크톱에서 쓰는 것입니다.",
-      "internal-demo": "공유 화면 데모와 디자인 시스템 예시는 내부 참고용이라 앱 사용자 대상이 아닙니다.",
       "oauth-redirect": "브라우저에서 돌아온 직후 스크립트로 이동해 볼 수 있는 화면이 없습니다. 앱은 네이티브 로그인을 씁니다.",
       "admin-guard": "권한이 없을 때 한 번 보여 주는 안내라 업무 데이터가 없습니다.",
       "seo-shell": "SEO 진입 셸과 언어 분기입니다. 앱 홈이 같은 역할을 합니다."

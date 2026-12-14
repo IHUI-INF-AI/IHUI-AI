@@ -5,7 +5,7 @@
 /**
  * growth 族共享的「按词包前缀逐条读列表」工具。
  *
- * 立因(2026-12-14 现读):NewsletterScreen 与 PlayBetaScreen 各自手写了一份逐字相同的
+ * 立因(2026-12-14 现读;PlayBeta 屏已于 2026-12-15 随 web 页下线):NewsletterScreen 与 PlayBetaScreen 曾各自手写了一份逐字相同的
  * `readList`(8 行),`dup-defs-exact` 的「重复定义基线 = 0」判红。词包列表约定是
  * `prefix.0`、`prefix.1`… 连续编号,读不到(返回键名本身)或取空即视为列表结束,
  * 上限 20 条防脏数据死循环。两屏以后一律 import 本文件,禁止再复制第二份。

@@ -54,6 +54,8 @@ vi.mock('lucide-react-native', () => {
   }
   const icons = Object.fromEntries(
     [
+      'Inbox',
+      'TriangleAlert',
       'UserCheck',
       'UserPlus',
       'Users',

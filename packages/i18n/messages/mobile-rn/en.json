@@ -8893,8 +8893,6 @@
       "desktop-console": "Desktop consoles",
       "desktop-float": "Desktop floating windows",
       "desktop-remote": "Remote control and terminal",
-      "ops-console": "Ops and test consoles",
-      "internal-demo": "Internal demos",
       "oauth-redirect": "Third-party sign-in hops",
       "admin-guard": "Permission gates",
       "seo-shell": "Site entry shell"
@@ -8905,8 +8903,6 @@
       "desktop-console": "Charts, table composition and bulk writes are desktop only; the same data is readable in app lists.",
       "desktop-float": "Electron floating windows and picture-in-picture monitoring need a desktop window host.",
       "desktop-remote": "WebRTC sessions and local terminals need a desktop environment.",
-      "ops-console": "Deploy progress, API debugging and reset tools are for operators on desktop.",
-      "internal-demo": "Shared-screen demos and design-system samples are internal references, not for app users.",
       "oauth-redirect": "These redirect right after the browser returns, so there is no page to browse; the app uses native sign-in.",
       "admin-guard": "A one-off notice shown when access is denied, with no business data.",
       "seo-shell": "The SEO landing shell and locale dispatcher; the app home is the equivalent entry."

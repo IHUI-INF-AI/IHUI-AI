@@ -73,6 +73,10 @@ vi.mock('lucide-react-native', () => ({
   Moon: () => createElement('i', null),
   RefreshCw: () => createElement('i', null),
   Sun: () => createElement('i', null),
+  // 2026-12-15:ScreenStates 空态/错误态默认图标改真图标库(Inbox/TriangleAlert),
+  // 整包 mock 缺一枚就在渲染期抛「No export is defined」——补进同一张名单。
+  Inbox: () => createElement('i', { 'data-icon': 'inbox' }),
+  TriangleAlert: () => createElement('i', { 'data-icon': 'triangle-alert' }),
 }))
 // 输入框是共享组件(单源),这里只替成受控 DOM input —— 判据在请求链,不在它身上
 vi.mock('@ihui/rn-app', async () => {

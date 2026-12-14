@@ -393,6 +393,7 @@ export const ADMIN_DESKTOP_ONLY: readonly string[] = [
   'site-map',
   'skill-market',
   'system/login-logs',
+  'tax-session',
   'tool/gen',
   'unauthorized',
 ]

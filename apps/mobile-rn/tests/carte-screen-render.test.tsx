@@ -48,6 +48,8 @@ vi.mock('lucide-react-native', () => {
     return MockIcon
   }
   return {
+    Inbox: icon('inbox'),
+    TriangleAlert: icon('triangle-alert'),
     Users: icon('users'),
     ChevronLeft: icon('chevron-left'),
     Check: icon('check'),

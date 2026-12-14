@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=ef34224c7c737d1873c83e93c3596c7c7d1485b39eb62f06848c7664f2088249 navigator=e01d381ede173ec90e762a079a0f72e62fd1717434f863760f9cf491800ebaa8 overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
+// inputSha256: contract=4e3ccdc257dea2627ab8b0ac34cf2bd49b10627d0c83c4d0394668dc230fd74c navigator=85e5da37f6022dbe9dceb854c9fdbbf37d5b0d8092678c9a880969303b8c407c overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -48,13 +48,11 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AskDetail: 'asks/:id',
   AskEdit: 'asks/edit/:id',
   AskList: { path: 'asks', alias: ['student/my-asks'] },
-  Assets: 'assets',
   Automations: 'automations',
   BankCard: 'wallet/bank-cards',
   BusinessCard: 'business-card',
   BusinessCardEdit: 'business-card/edit',
   BusinessLicense: 'business-license',
-  CapabilityMarket: 'capability-market',
   Carte: 'carte',
   CertDetail: 'certificate/:id',
   CertList: 'student/certificates',
@@ -68,7 +66,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   CircleMember: 'student/my-circles',
   CirclePost: 'circles/post',
   Community: 'community',
-  CompanyCapabilities: 'company/capabilities',
   ConnectedAccounts: 'settings/connected-accounts',
   Connectors: { path: 'connectors', alias: ['ecosystem/connectors/:key'] },
   Context: { path: 'context', alias: ['context/compression', 'context/mentions'] },
@@ -103,7 +100,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   EduChildMeals: 'edu/parent/children/:childId/meals',
   EduChildSchedule: 'edu/parent/children/:childId/courses',
   EduChildStudyPlans: 'edu/parent/children/:childId/study-plans',
-  EduDashboard: 'edu/dashboard',
   EduEnrollment: 'edu/edu-management/enrollment',
   EduFinance: 'edu/edu-management/finance',
   EduGrades: 'edu/edu-management/grades',
@@ -182,7 +178,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   OfflineRecords: 'student/offline-records',
   Order: { path: 'orders', alias: ['settings/billing'] },
   OrderDetail: 'orders/:id',
-  Patrol: 'patrol',
   Payment: { path: 'payment', alias: ['learn/payment/confirm', 'payment/checkout'] },
   PdfTools: 'tools/pdf',
   PdfToolsHub: { path: 'tools/pdf/merge', alias: ['tools/pdf/split', 'tools/pdf/watermark'] },
@@ -210,9 +205,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Sag2: 'sag2',
   Search: 'search',
   SearchHistory: 'search/history',
-  SecurityAudit: 'security-audit',
   SecurityCenter: { path: 'settings/security-log', alias: ['settings/authorizations'] },
-  SelfHealing: 'self-healing',
   Settings: 'settings',
   SignUp: 'user/sign-up',
   Spec: { path: 'spec/generate', alias: ['spec/:id'] },

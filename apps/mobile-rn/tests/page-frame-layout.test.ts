@@ -111,8 +111,8 @@ describe('统一页头布局', () => {
       0,
     )
     // 标准形态已配置化成 title/subtitle/onBack/actions;保留的是图标标题、右侧动作、
-    // 条件页头等真正需要自定义节点的页面。新收编的 EduNotes 自带一条自定义页头，故从 140 抬到 141；除此之外只许继续下降，不许回弹到 269。
-    expect(headerCalls).toBeLessThanOrEqual(141)
+    // 条件页头等真正需要自定义节点的页面。EduNotes 随 web 页下线后基准回到 140;除此之外只许继续下降，不许回弹到 269。
+    expect(headerCalls).toBeLessThanOrEqual(140)
 
     const directImports = normalized.filter((file) =>
       /import\s*\{[^}]*Glass(?:Screen|Header|HeaderSurface)[^}]*\}\s*from/.test(read(file)),
@@ -155,7 +155,6 @@ describe('统一页头布局', () => {
         'packages/app/src/features/login/LoginScreen.tsx',
         'packages/app/src/features/master/MasterApprovalsScreen.tsx',
         'packages/app/src/features/master/MasterTasksScreen.tsx',
-        'packages/app/src/features/patrol/PatrolScreen.tsx',
         'packages/app/src/features/plaza/PlazaScreen.tsx',
         'packages/app/src/features/privacy/PrivacyScreen.tsx',
         'packages/app/src/features/profile/ProfileScreen.tsx',

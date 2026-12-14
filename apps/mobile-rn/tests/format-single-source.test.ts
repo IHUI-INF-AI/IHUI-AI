@@ -102,11 +102,6 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
   it('时间到分的四屏包装已收敛到 formatDateTimeYmdHm,兜底符各自保留', () => {
     const cases: Array<[string, string, string]> = [
       ['features/ai-world/AiWorldDetailScreen.tsx', 'formatDateTimeYmdHm(iso)', 'iso: string'],
-      [
-        'features/patrol/PatrolScreen.tsx',
-        "formatDateTimeYmdHm(value, '—')",
-        'value: string | null | undefined',
-      ],
     ]
     for (const [rel, call, argType] of cases) {
       const src = readApp(rel)
@@ -119,14 +114,6 @@ describe('卡片金额 / 数字缩写 / 单一出口', () => {
       const src = readFileSync(resolve(RN_SRC, rel), 'utf8')
       expect(src, rel).not.toMatch(/function formatDateTime\s*\(/)
       expect(src, rel).toContain('formatDateTimeYmdHm(')
-    }
-    // 2026-12-13 端内巡逻屏已收成宿主壳(渲染与格式化都在共享屏 features/patrol/PatrolScreen.tsx,
-    // 上面 cases 已钉住那份实现) ⇒ 壳这一层只守"不得再自己写一份"。
-    {
-      const src = readFileSync(resolve(RN_SRC, 'screens/PatrolScreen.tsx'), 'utf8')
-      expect(src, 'screens/PatrolScreen.tsx 壳里又出现本地 formatDateTime').not.toMatch(
-        /function formatDateTime\s*\(/,
-      )
     }
     expect(formatDateTimeYmdHm('2026-12-13T10:05:00+08:00')).toBe('2026-12-13 10:05')
     expect(formatDateTimeYmdHm(null)).toBe('-')

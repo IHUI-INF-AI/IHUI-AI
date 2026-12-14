@@ -275,8 +275,6 @@ type DrawerNavRouteName =
   | 'MoreCourse'
   | 'StudyIndex'
   | 'Search'
-  | 'SelfHealing'
-  | 'Patrol'
   | 'Cart'
   | 'RefundHistory'
   | 'AIMultimodal'
@@ -1338,18 +1336,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Tag,
         route: 'IcpRecord',
         target: { type: 'route', name: 'IcpRecord' },
-      },
-      {
-        labelKey: 'selfHealing.title',
-        Icon: Zap,
-        route: 'SelfHealing',
-        target: { type: 'route', name: 'SelfHealing' },
-      },
-      {
-        labelKey: 'patrol.title',
-        Icon: ScanLine,
-        route: 'Patrol',
-        target: { type: 'route', name: 'Patrol' },
       },
       // 人事部考勤已于 2026-12-08 升为「更多」第一行(与 web hrGroup 同形),
       // 不再在「服务与支持」组里重复一次。

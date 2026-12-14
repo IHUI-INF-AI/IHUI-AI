@@ -87,6 +87,8 @@ vi.mock('lucide-react-native', () => {
   }
   return Object.fromEntries(
     [
+      'Inbox',
+      'TriangleAlert',
       'BookOpen',
       'ChevronRight',
       // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标

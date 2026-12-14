@@ -509,12 +509,6 @@ export default function SecurityCenterScreen() {
           <ChevronRight size={16} color={tokens.text.secondary} />
         </Tappable>
 
-        <Tappable style={styles.linkRow} onPress={() => navigation.navigate('SecurityAudit')}>
-          <ShieldCheck size={16} color={tokens.text.secondary} />
-          <Text style={styles.linkText}>{t('securityAudit.title')}</Text>
-          <ChevronRight size={16} color={tokens.text.secondary} />
-        </Tappable>
-
         {!twoFactor?.enabled && !setup ? (
           <View style={styles.footerNote}>
             <ShieldOff size={14} color={tokens.text.secondary} />

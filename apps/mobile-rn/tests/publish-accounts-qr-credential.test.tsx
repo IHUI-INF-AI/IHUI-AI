@@ -45,7 +45,7 @@ vi.mock('../src/components/BottomPops', async (importOriginal) => {
 vi.mock('@react-navigation/native', () => ({ useNavigation: () => ({ goBack: vi.fn() }) }))
 vi.mock('lucide-react-native', () => {
   const icon = () => createElement('i')
-  return { X: icon, QrCode: icon, Trash2: icon, AlertCircle: icon }
+  return { X: icon, QrCode: icon, Trash2: icon, AlertCircle: icon, Inbox: icon, TriangleAlert: icon }
 })
 // 页头两件套不是本屏判据;替身做掉,免得为它们各自的图标具名清单兜圈子
 // (漏一枚就是"Element type is invalid"整屏渲染失败 —— 那是夹具的洞,不是被测面的洞)。

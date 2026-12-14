@@ -268,7 +268,6 @@ export default function PointsScreen() {
       onLoadMoreHistory={() =>
         void loadHistory(Math.floor(historyRows.length / HISTORY_PAGE_SIZE) + 1, true)
       }
-      onOpenMall={() => navigation.navigate('PointsMall')}
       onOpenTasks={() => navigation.navigate('TaskCenter')}
       onOpenRules={() => navigation.navigate('PointRule')}
       onBack={() => navigation.goBack()}

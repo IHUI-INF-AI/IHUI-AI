@@ -7,7 +7,6 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { formatRating } from '../../../packages/app/src/features/cards/card-rating'
 import { statusText } from '../../../packages/app/src/features/distribution-order-list/distribution-order-status'
-import { TYPE_OPTIONS } from '../../../packages/app/src/features/patrol/patrol-types'
 import { formatDetailValue, mapMyCreationItem, strField } from '../src/lib/creation-item'
 import { formatPercent } from '../src/lib/percent'
 import { readNumber } from '../src/lib/read-number'
@@ -151,28 +150,6 @@ describe('我的创作三件套单一实现', () => {
   })
 })
 
-describe('巡逻类型全集单一实现', () => {
-  it('六种类型、顺序与表单一致', () => {
-    expect(TYPE_OPTIONS).toEqual(['ci', 'dependency', 'log', 'deadlink', 'workspace', 'custom'])
-  })
-
-  it('共享屏与端内屏都不得再各自定义', () => {
-    const pairs = [
-      ['packages/app/src/features/patrol/PatrolScreen.tsx', "from './patrol-types'"],
-      // 2026-12-13 端内巡逻屏已收成宿主壳,巡逻类型/表单枚举经共享屏 re-export 进来
-      // (壳里只剩数据编排与 NavBar),所以"接上共用实现"的落点从 patrol-types 上移到共享屏模块。
-      [
-        'apps/mobile-rn/src/screens/PatrolScreen.tsx',
-        "from '@ihui/rn-app/features/patrol/PatrolScreen'",
-      ],
-    ] as const
-    for (const [f, imp] of pairs) {
-      const src = read(f)
-      expect(src, `${f} 又抄了一份 TYPE_OPTIONS`).not.toContain('const TYPE_OPTIONS')
-      expect(src, `${f} 没接上共用实现`).toContain(imp)
-    }
-  })
-})
 
 describe('分佣订单状态文案单一实现', () => {
   it('数字码与英文枚举都认', () => {

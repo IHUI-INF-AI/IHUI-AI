@@ -44,6 +44,9 @@ vi.mock('../src/components/NavBar', () => ({
 }))
 vi.mock('lucide-react-native', () => {
   const icons = {
+    // ScreenStates 空态/错误态默认图标(真图标库)
+    Inbox: () => null,
+    TriangleAlert: () => null,
     Search: () => null,
     X: () => null,
     // @ihui/rn-app 替身转发真 SettingsScreen,模块求值即取这五个图标

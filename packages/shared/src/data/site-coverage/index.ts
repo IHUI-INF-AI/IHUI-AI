@@ -15,8 +15,6 @@ export type SiteCoverageKind =
   | 'desktop-console'
   | 'desktop-float'
   | 'desktop-remote'
-  | 'ops-console'
-  | 'internal-demo'
   | 'oauth-redirect'
   | 'admin-guard'
   | 'seo-shell'
@@ -34,8 +32,6 @@ export const SITE_COVERAGE_KINDS: readonly SiteCoverageKind[] = [
   'desktop-console',
   'desktop-float',
   'desktop-remote',
-  'ops-console',
-  'internal-demo',
   'oauth-redirect',
   'admin-guard',
   'seo-shell',
@@ -215,10 +211,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     kind: 'detail-page',
   },
   {
-    web: 'shared-pilot',
-    kind: 'internal-demo',
-  },
-  {
     web: 'apple/callback',
     kind: 'oauth-redirect',
   },
@@ -267,30 +259,6 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     kind: 'oauth-redirect',
   },
   {
-    web: 'api-test',
-    kind: 'ops-console',
-  },
-  {
-    web: 'boot-status',
-    kind: 'ops-console',
-  },
-  {
-    web: 'e2e-harness/markdown-stream',
-    kind: 'ops-console',
-  },
-  {
-    web: 'qoder-reset',
-    kind: 'ops-console',
-  },
-  {
-    web: 'task-receiver',
-    kind: 'ops-console',
-  },
-  {
-    web: 'workbuddy-reset',
-    kind: 'ops-console',
-  },
-  {
     web: '(root)',
     kind: 'seo-shell',
   },
@@ -301,12 +269,16 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
     web: 'traders',
     kind: 'desktop-console',
   },
+  {
+    web: 'admin/tax-session',
+    kind: 'desktop-console',
+  },
 ]
 
 /** 台账读数镜像（total / 有原生屏 / 只在桌面端），单测与台账逐值比对 */
 export const SITE_COVERAGE_SUMMARY = {
-  total: 870,
-  native: 805,
-  desktop: 65,
+  total: 848,
+  native: 790,
+  desktop: 58,
 } as const
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
