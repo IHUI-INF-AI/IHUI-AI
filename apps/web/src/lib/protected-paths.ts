@@ -17,7 +17,6 @@ const PROTECTED_PATHS = [
   '/admin',
   '/edu/edu-management',
   // 内部调试工具：未登录不应看到请求构造器与 Agent 运行轨迹入口。
-  '/api-test',
   '/agent-step-recorder',
 ] as const
 
