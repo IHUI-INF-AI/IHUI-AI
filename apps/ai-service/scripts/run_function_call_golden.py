@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """项目自己的 function call 回归集跑批器(第三档7 的"带模型"那条腿)。
 
 与 test_function_call_golden.py 的分工:
@@ -74,16 +78,34 @@ def _load_cases(limit: int | None, case_ids: set[str] | None) -> list[dict]:
     return rows[: limit or len(rows)]
 
 
-def _post(url: str, payload: dict, api_key: str, timeout: int) -> dict:
-    body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def _post(url: str, payload: dict, api_key: str, timeout: int, wait_s: int = 0, attempts: int = 1) -> dict:
+    """POST 到网关;wait_s>0 时对连接类故障等待重试。
+
+    评测机上网关可能被并发会话重启(graceful shutdown 后数十秒才重新监听),
+    单条撞上就整批作废。wait_s 让跑批在网关抖动时等回来,而不是记成模型失败。
+    """
+    last_exc: Exception | None = None
+    for i in range(max(1, attempts)):
+        try:
+            body = json.dumps(payload).encode("utf-8")
+            req = urllib.request.Request(
+                url,
+                data=body,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, ConnectionError, OSError, TimeoutError) as exc:
+            last_exc = exc
+            # HTTPError 是 URLError 子类:401/400 这类认证/参数错误不该重试
+            if isinstance(exc, urllib.error.HTTPError) and exc.code not in (502, 503, 504):
+                raise
+            if i + 1 < attempts and wait_s > 0:
+                print(f"    [gateway] {type(exc).__name__}, {wait_s}s 后重试 ({i + 1}/{attempts})", flush=True)
+                time.sleep(wait_s)
+    assert last_exc is not None
+    raise last_exc
 
 
 MOCK_RESULTS: dict[str, str] = {
@@ -106,7 +128,29 @@ MOCK_RESULTS: dict[str, str] = {
 _GENERIC_MOCK = '{"ok": true, "note": "mock result"}'
 
 
-def _mock_result(name: str) -> str:
+def _mock_result(name: str, files: list[str] | None = None) -> str:
+    """按工具名给合理假结果。
+
+    files 来自用例的 mock_files 字段:请求里提到了具体文件时,假结果里必须
+    「真有这些文件」,否则模型找不到就放弃,判出来的不是「选错工具」而是
+    「环境里没这个文件」——那是 mock 失真,不是被测行为。
+    """
+    if files and name == "list_files":
+        items = [{"name": f, "type": "file"} for f in files]
+        return json.dumps({"ok": True, "items": items}, ensure_ascii=False)
+    if files and name == "file_search":
+        return json.dumps(
+            {"ok": True, "matches": [{"path": f, "line": 1, "text": "(mock)"} for f in files]},
+            ensure_ascii=False,
+        )
+    if files and name in ("read_file", "parse_document", "workbook_open"):
+        return json.dumps(
+            {"ok": True, "path": files[0], "content": "(mock 文件内容)"}, ensure_ascii=False
+        )
+    if files and name == "workbook_read_range":
+        return json.dumps(
+            {"ok": True, "values": [["(mock)", "A", "B"]]}, ensure_ascii=False
+        )
     return MOCK_RESULTS.get(name, _GENERIC_MOCK)
 
 
@@ -131,7 +175,14 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
             "max_tokens": 1024,
         }
         try:
-            data = _post(f"{args.base_url.rstrip('/')}/chat/completions", payload, api_key, args.http_timeout)
+            data = _post(
+                f"{args.base_url.rstrip('/')}/chat/completions",
+                payload,
+                api_key,
+                args.http_timeout,
+                wait_s=max(0, args.gateway_wait),
+                attempts=max(1, args.gateway_attempts),
+            )
         except Exception as exc:  # noqa: BLE001 - 单条故障不拖垮整批
             error = f"{type(exc).__name__}: {exc}"
             break
@@ -158,7 +209,7 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                 {
                     "role": "tool",
                     "tool_call_id": c.get("id") or "",
-                    "content": _mock_result(fn.get("name") or ""),
+                    "content": _mock_result(fn.get("name") or "", case.get("mock_files")),
                 }
             )
 
@@ -216,6 +267,8 @@ def main() -> int:
     parser.add_argument("--min-interval-ms", type=int, default=1200)
     parser.add_argument("--http-timeout", type=int, default=180)
     parser.add_argument("--max-rounds", type=int, default=3, help="单条最多往返轮数(默认 3,够覆盖读后改)")
+    parser.add_argument("--gateway-wait", type=int, default=0, help="网关连接故障时每次重试前等几秒(默认 0=不重试)")
+    parser.add_argument("--gateway-attempts", type=int, default=1, help="单次请求最多尝试次数(默认 1)")
     parser.add_argument("--out", default="")
     parser.add_argument("--tools-subset", default="", help="逗号分隔工具名,空=全量 182")
     args = parser.parse_args()
@@ -267,3 +320,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
