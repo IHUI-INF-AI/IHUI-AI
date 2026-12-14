@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle, ArrowUpRight } from 'lucide-react'
 import { listBrowserCheckpointAttention, type BrowserCheckpointAttention } from '@ihui/api-client'
 
-import { isTauri, openAiPipWindow } from '@/lib/tauri-bridge'
+import { isTauri } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { Button } from '@ihui/ui-react'
@@ -111,19 +111,8 @@ export function BrowserCheckpointNotice() {
   const onHandle = useCallback(() => {
     const first = rows[0]
     if (!first) return
-    // 桌面端优先开原生独立画中画：和 TRAE 一样，点一下就从聊天里把
-    // 正在等待的浏览器监看窗拉出来，不再先展开右侧工作面。
-    if (isTauri() && token) {
-      void openAiPipWindow(first.session_id, token).catch(() => {
-        // 原生窗创建失败时退回停靠监看，保证这一步仍然可处理。
-        openPipSession(
-          first.session_id,
-          first.url || 'about:blank',
-          first.title || first.goal || first.checkpoint.label,
-        )
-      })
-      return
-    }
+    // 2026-12-15 五入口收编:桌面端与 web 同一口径 —— 直接在工作面开只读监看 tab。
+    // (此前桌面端会开一个置顶画中画窗,与 TRAE 对齐;现在统一收进工作区。)
     openPipSession(
       first.session_id,
       first.url || 'about:blank',
