@@ -112,13 +112,13 @@ describe('票85④ / ConnectivityBanner 四档', () => {
     expect(hostClass).toContain('justify-center')
   })
 
-  it('面是顶部标签栏同款液态玻璃:glass-bg 底 + 24px 模糊 + 12px 圆角 + 细描边 + 同档投影', () => {
+  it('面是不透明卡片底:bg-card + 12px 圆角 + 细描边 + 同档投影(2026-12-14 纯色化)', () => {
     const el = bannerOf('slow', 'slow-response')
     const cls = el?.getAttribute('class') ?? ''
-    // 半透明玻璃底走 token 单一源(亮 0.6 白 / 暗 0.6 深灰),不再是 toast 语义实底
-    expect(el?.getAttribute('style') ?? '').toContain('--color-glass-bg')
-    // 24px 背景模糊(tailwind xl 档 = 24px,与小程序/RN 顶栏 TAB_BAR_GLASS_BLUR_PX 同值)
-    expect(cls).toContain('backdrop-blur-xl')
+    // 不透明卡片底,不再是半透明玻璃 token,也不再有背景模糊
+    expect(cls).toContain('bg-card')
+    expect(cls).not.toContain('backdrop-blur')
+    expect(el?.getAttribute('style') ?? '').not.toContain('--color-glass-bg')
     expect(cls).toContain('rounded-xl')
     expect(cls).toContain('border-stroke-default')
     expect(cls).toContain('shadow-elevation-lg')
@@ -147,7 +147,7 @@ describe('票85④ / ConnectivityBanner 四档', () => {
       ['unconfirmed', 'probe-target-unreachable'],
     ] as const) {
       const el = bannerOf(kind, reason)
-      expect(el?.getAttribute('style') ?? '').toContain('--color-glass-bg')
+      expect(el?.getAttribute('class') ?? '').toContain('bg-card')
     }
   })
 })

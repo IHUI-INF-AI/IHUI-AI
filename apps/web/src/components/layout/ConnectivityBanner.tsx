@@ -8,10 +8,9 @@
 // 覆盖层固定在顶部居中(80px)、宽度上限 80%、从顶部滑下。
 // **不占文档流**:出现/消失都不推动下方页面容器(旧实现是 <main> 里的流内横条,一出现整块下移)。
 //
-// 材质(2026-12-06 用户二次定档):**与顶部标签栏同一套液态玻璃** —— 取 tokens 的
-// `--color-glass-bg`(亮 0.6 白 / 暗 0.6 深灰)+ 24px 背景模糊(小程序顶栏/底栏同档
-// `TAB_BAR_GLASS_BLUR_PX`)+ 同款 12px 圆角、stroke-default 细描边、elevation-lg 投影。
-// 半透明玻璃底上原来的「语义实底 + 白字」不可读,故差异改落在**图标语义色**
+// 材质(2026-12-14 李总叫停液态玻璃,全项目转纯色):**不透明 `--color-card` 实底**
+// (暗档自动翻深)+ 同款 12px 圆角、stroke-default 细描边、elevation-lg 投影;
+// 不再做背景模糊、不再取半透明玻璃底。差异仍落在**图标语义色**
 // (断网红 / 慢网琥珀 / 未判定中性),文字统一 text-foreground,暗档由 token 自动翻转。
 //
 // 判据唯一真源仍是共享层 `bannerKindFor`(经 useConnectivity 透传),本组件不重判。
@@ -62,8 +61,7 @@ export function ConnectivityBanner() {
         aria-live="polite"
         data-testid="connectivity-banner"
         data-kind={banner}
-        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-stroke-default px-4 py-2.5 text-body text-foreground shadow-elevation-lg backdrop-blur-xl"
-        style={{ backgroundColor: 'var(--color-glass-bg)' }}
+        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-stroke-default px-4 py-2.5 text-body text-foreground shadow-elevation-lg bg-card"
       >
         <Icon
           className="h-[18px] w-[18px] shrink-0"
