@@ -983,7 +983,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '教育中心',
       },
       {
-        href: '/admin/learn/chapters',
+        href: '/admin/edu/course/chapters',
         labelKey: 'dashboard',
         icon: BookOpen,
         dynamicLabel: '学习管理',

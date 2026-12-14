@@ -158,6 +158,14 @@ const legacyExactPaths = [
   '/user/security',
   '/vip/credits',
   '/wallet',
+  '/api-test',
+  '/boot-status',
+  '/bi-dashboard',
+  '/cost-dashboard',
+  '/self-healing',
+  '/patrol',
+  '/security-audit',
+  '/play-beta',
 ] as const
 
 const legacyRedirectShellPaths = [
