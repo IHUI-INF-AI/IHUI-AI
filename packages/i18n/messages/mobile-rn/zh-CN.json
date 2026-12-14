@@ -4909,6 +4909,14 @@
     "loginRequired": "登录后即可使用 AI 对话与全部工具(MCP 商店、连接器、技能面板等)",
     "loginButton": "去登录"
   },
+  "settingsActivity": {
+    "title": "账户活动",
+    "empty": "暂无安全日志",
+    "success": "成功",
+    "failed": "失败",
+    "ip": "IP",
+    "device": "设备"
+  },
   "securityAudit": {
     "title": "安全审计",
     "empty": "暂无审计记录",

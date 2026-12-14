@@ -4909,6 +4909,14 @@
     "loginRequired": "ログインすると AI チャットと全ツール（MCP ストア、コネクター、スキルパネル等）が利用できます",
     "loginButton": "ログイン"
   },
+  "settingsActivity": {
+    "title": "アカウントアクティビティ",
+    "empty": "セキュリティログなし",
+    "success": "成功",
+    "failed": "失敗",
+    "ip": "IP",
+    "device": "デバイス"
+  },
   "securityAudit": {
     "title": "セキュリティ監査",
     "empty": "監査記録なし",

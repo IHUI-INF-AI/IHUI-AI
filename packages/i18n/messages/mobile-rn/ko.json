@@ -4909,6 +4909,14 @@
     "loginRequired": "로그인하면 AI 채팅과 모든 도구(MCP 스토어, 커넥터, 스킬 패널 등)를 사용할 수 있습니다",
     "loginButton": "로그인"
   },
+  "settingsActivity": {
+    "title": "계정 활동",
+    "empty": "보안 로그 없음",
+    "success": "성공",
+    "failed": "실패",
+    "ip": "IP",
+    "device": "기기"
+  },
   "securityAudit": {
     "title": "보안 감사",
     "empty": "감사 기록 없음",

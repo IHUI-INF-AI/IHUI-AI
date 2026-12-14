@@ -61,6 +61,7 @@ import { RealNameAuthScreen } from '../screens/RealNameAuthScreen'
 import { IdentityVerifyScreen } from '../screens/IdentityVerifyScreen'
 import { SecuritySettingsScreen } from '../screens/SecuritySettingsScreen'
 import { SecurityAuditScreen } from '../screens/SecurityAuditScreen'
+import { SettingsActivityScreen } from '../screens/SettingsActivityScreen'
 import { MemberSettingsScreen } from '../screens/MemberSettingsScreen'
 import { MemberDashboardScreen } from '../screens/MemberDashboardScreen'
 import { MyAgentsScreen } from '../screens/MyAgentsScreen'
@@ -551,6 +552,7 @@ export type RootStackParamList = {
   IdentityVerify: undefined
   SecuritySettings: undefined
   SecurityAudit: undefined
+  SettingsActivity: undefined
   MemberSettings: undefined
   MemberDashboard: undefined
   MyAgents: undefined
@@ -1222,6 +1224,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="IdentityVerify" component={IdentityVerifyScreen} />
             <RootStack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
             <RootStack.Screen name="SecurityAudit" component={SecurityAuditScreen} />
+            <RootStack.Screen name="SettingsActivity" component={SettingsActivityScreen} />
             <RootStack.Screen name="MemberSettings" component={MemberSettingsScreen} />
             <RootStack.Screen name="MemberDashboard" component={MemberDashboardScreen} />
             <RootStack.Screen name="PersonalHub" component={PersonalHubScreen} />

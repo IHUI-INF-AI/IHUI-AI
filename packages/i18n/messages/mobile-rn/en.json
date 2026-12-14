@@ -4909,6 +4909,14 @@
     "loginRequired": "Sign in to use AI chat and all tools (MCP store, connectors, skill panel, etc.)",
     "loginButton": "Sign in"
   },
+  "settingsActivity": {
+    "title": "Account activity",
+    "empty": "No security logs",
+    "success": "Success",
+    "failed": "Failed",
+    "ip": "IP",
+    "device": "Device"
+  },
   "securityAudit": {
     "title": "Security Audit",
     "empty": "No audit records",
