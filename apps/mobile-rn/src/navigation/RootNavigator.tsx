@@ -132,6 +132,10 @@ import { McpProjectsScreen } from '../screens/McpProjectsScreen'
 import { AgentTimelineScreen } from '../screens/AgentTimelineScreen'
 import { AgentStepRecorderScreen } from '../screens/AgentStepRecorderScreen'
 import { ModelsEvalScreen } from '../screens/ModelsEvalScreen'
+import { AgentKanbanScreen } from '../screens/AgentKanbanScreen'
+import { AgentCanvasScreen } from '../screens/AgentCanvasScreen'
+import { IhuiCapabilitiesScreen } from '../screens/IhuiCapabilitiesScreen'
+import { ReaCapabilitiesScreen } from '../screens/ReaCapabilitiesScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -666,6 +670,10 @@ export type RootStackParamList = {
   AgentTimeline: undefined
   AgentStepRecorder: undefined
   ModelsEval: undefined
+  AgentKanban: undefined
+  AgentCanvas: undefined
+  IhuiCapabilities: undefined
+  ReaCapabilities: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1391,6 +1399,10 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AgentTimeline" component={AgentTimelineScreen} />
             <RootStack.Screen name="AgentStepRecorder" component={AgentStepRecorderScreen} />
             <RootStack.Screen name="ModelsEval" component={ModelsEvalScreen} />
+            <RootStack.Screen name="AgentKanban" component={AgentKanbanScreen} />
+            <RootStack.Screen name="AgentCanvas" component={AgentCanvasScreen} />
+            <RootStack.Screen name="IhuiCapabilities" component={IhuiCapabilitiesScreen} />
+            <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

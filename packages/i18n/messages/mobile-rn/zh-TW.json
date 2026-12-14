@@ -8590,5 +8590,17 @@
     "resetting": "重設中…",
     "resetSuccess": "密碼已重設，請用新密碼登入",
     "resetFailed": "密碼重設失敗"
+  },
+  "agentKanban": {
+    "title": "Agent 看板"
+  },
+  "agentCanvas": {
+    "title": "畫布執行"
+  },
+  "ihuiCapabilities": {
+    "title": "IHUI 能力矩陣"
+  },
+  "reaCapabilities": {
+    "title": "REA 能力清單"
   }
 }

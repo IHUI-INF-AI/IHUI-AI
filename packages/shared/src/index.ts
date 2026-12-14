@@ -96,6 +96,8 @@ export * from './chat'
 // 已随 `./utils` 的 barrel 覆盖 —— web 侧栏、D176 交接标题、api 生成与入库四处同一份规则。
 // G3 Beyond-Coding 泛化:统一 Artifact 交付物体系(纯类型+校验+渲染,跨端单一真相源)
 export * from './artifact'
+// 能力矩阵文字数据(由 scripts/gen-capability-docs.mjs 从 Web 端唯一源派生,供 RN 原生屏只读)
+export * from './data/capability-docs'
 export * from './constants'
 export * from './navigation/sidebar-nav'
 export * from './navigation/primary-nav'

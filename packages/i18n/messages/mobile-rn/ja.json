@@ -8629,5 +8629,17 @@
     "resetting": "再設定中…",
     "resetSuccess": "パスワードを再設定しました。新しいパスワードでログインしてください。",
     "resetFailed": "パスワードの再設定に失敗しました"
+  },
+  "agentKanban": {
+    "title": "Agent ボード"
+  },
+  "agentCanvas": {
+    "title": "キャンバス実行"
+  },
+  "ihuiCapabilities": {
+    "title": "IHUI 能力マトリクス"
+  },
+  "reaCapabilities": {
+    "title": "REA 能力一覧"
   }
 }

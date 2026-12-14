@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 033f37df901c62b80ea10299acadc23315a19688
-// inputsSha256: 23818076fb4ffe47e5e4c6f1f898f2fcd478239b2524a3adf2f7f9e9d7e6fd9d
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 6cc37a916a7c09b0cff1f8368e443defd3eddc66d0b95c897c5ef3fec25b9810
+// sourceCommit: b2b9ba9f9f959b86b7ddb11cbd32fc3f90977aba
+// inputsSha256: 17932b45718bd0d9e2e045aad95cdc87b2689840eb2f71f90ba7830bce099b06
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d6ed1e2505b31ddb1e987e65ac06e89bad0b44673e40015cc8320668467c8a8b
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T07:42:01.534Z
+// generatedAt: 2026-12-14T07:51:58.517Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 415 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 419 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -142,6 +142,10 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'AgentTimeline', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentStepRecorder', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelsEval', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AgentKanban', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AgentCanvas', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'IhuiCapabilities', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'ReaCapabilities', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },

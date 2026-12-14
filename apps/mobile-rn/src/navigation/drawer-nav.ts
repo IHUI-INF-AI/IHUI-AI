@@ -85,6 +85,9 @@ import {
   Wrench,
   Zap,
   Newspaper,
+  SquareKanban,
+  BadgeCheck,
+  Radar,
 } from 'lucide-react-native'
 import {
   DOMAIN_HUBS,
@@ -155,6 +158,10 @@ type DrawerNavRouteName =
   | 'AgentTimeline'
   | 'AgentStepRecorder'
   | 'ModelsEval'
+  | 'AgentKanban'
+  | 'AgentCanvas'
+  | 'IhuiCapabilities'
+  | 'ReaCapabilities'
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
@@ -894,6 +901,30 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: BarChart3,
         route: 'ModelsEval',
         target: { type: 'route', name: 'ModelsEval' },
+      },
+      {
+        labelKey: 'agentKanban.title',
+        Icon: SquareKanban,
+        route: 'AgentKanban',
+        target: { type: 'route', name: 'AgentKanban' },
+      },
+      {
+        labelKey: 'agentCanvas.title',
+        Icon: Workflow,
+        route: 'AgentCanvas',
+        target: { type: 'route', name: 'AgentCanvas' },
+      },
+      {
+        labelKey: 'ihuiCapabilities.title',
+        Icon: BadgeCheck,
+        route: 'IhuiCapabilities',
+        target: { type: 'route', name: 'IhuiCapabilities' },
+      },
+      {
+        labelKey: 'reaCapabilities.title',
+        Icon: Radar,
+        route: 'ReaCapabilities',
+        target: { type: 'route', name: 'ReaCapabilities' },
       },
     ],
   },

@@ -8629,5 +8629,17 @@
     "resetting": "Resetting…",
     "resetSuccess": "Password reset. Please log in with the new password.",
     "resetFailed": "Failed to reset password"
+  },
+  "agentKanban": {
+    "title": "Agent Board"
+  },
+  "agentCanvas": {
+    "title": "Canvas Run"
+  },
+  "ihuiCapabilities": {
+    "title": "IHUI Capabilities"
+  },
+  "reaCapabilities": {
+    "title": "REA Capabilities"
   }
 }

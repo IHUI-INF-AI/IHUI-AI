@@ -5,6 +5,7 @@
 //
 // 生成式应用与资产原生屏：钉住同源接口、路由注册、以及「不内嵌 Web 工作区」。
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -408,6 +409,47 @@ describe('企业应用凭据原生屏', () => {
     expect(SCREEN).not.toContain('WEB_BASE_URL')
     expect(NAV).toContain('TenantApps: undefined')
     expect(NAV).toContain('component={TenantAppsScreen}')
+  })
+})
+
+describe('看板 / 画布 / 能力矩阵原生屏', () => {
+  it('Agent 看板走同源 REST 并支持状态流转', () => {
+    const s = read('src/screens/AgentKanbanScreen.tsx')
+    expect(s).toContain('/api/agents/kanban/tasks')
+    expect(s).toContain('/transition')
+    expect(s).toContain("'in_progress'")
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('AgentKanban: undefined')
+    expect(NAV).toContain('name="AgentKanban" component={AgentKanbanScreen}')
+  })
+
+  it('画布运行提交 DAG 到 /api/agent-canvas/run 并跳任务进度', () => {
+    const s = read('src/screens/AgentCanvasScreen.tsx')
+    expect(s).toContain('/api/agent-canvas/run')
+    expect(s).toContain('parseDag')
+    expect(s).toContain("navigate('AgentPlanProgress')")
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('AgentCanvas: undefined')
+  })
+
+  it('两个能力清单屏读共享派生数据，不内嵌 Web', () => {
+    for (const file of ['src/screens/IhuiCapabilitiesScreen.tsx', 'src/screens/ReaCapabilitiesScreen.tsx']) {
+      const s = read(file)
+      expect(s).toContain('CapabilityDocList')
+      expect(s).toContain("from '@ihui/shared'")
+      expect(s).not.toContain('WEB_BASE_URL')
+    }
+    expect(NAV).toContain('IhuiCapabilities: undefined')
+    expect(NAV).toContain('ReaCapabilities: undefined')
+  })
+
+  it('共享能力数据与 Web 唯一源不漂移', () => {
+    const out = execFileSync(
+      process.execPath,
+      ['--import', 'tsx', join(ROOT, '../../scripts/gen-capability-docs.mjs'), '--check'],
+      { encoding: 'utf8', timeout: 120_000 },
+    )
+    expect(out).toContain('[gen-capability-docs] 一致')
   })
 })
 

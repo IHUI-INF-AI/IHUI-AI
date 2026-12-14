@@ -8590,5 +8590,17 @@
     "resetting": "重置中…",
     "resetSuccess": "密码已重置，请用新密码登录",
     "resetFailed": "密码重置失败"
+  },
+  "agentKanban": {
+    "title": "Agent 看板"
+  },
+  "agentCanvas": {
+    "title": "画布运行"
+  },
+  "ihuiCapabilities": {
+    "title": "IHUI 能力矩阵"
+  },
+  "reaCapabilities": {
+    "title": "REA 能力清单"
   }
 }

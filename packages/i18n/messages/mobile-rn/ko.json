@@ -8590,5 +8590,17 @@
     "resetting": "재설정 중…",
     "resetSuccess": "비밀번호가 재설정되었습니다. 새 비밀번호로 로그인하세요.",
     "resetFailed": "비밀번호 재설정 실패"
+  },
+  "agentKanban": {
+    "title": "Agent 보드"
+  },
+  "agentCanvas": {
+    "title": "캔버스 실행"
+  },
+  "ihuiCapabilities": {
+    "title": "IHUI 역량 매트릭스"
+  },
+  "reaCapabilities": {
+    "title": "REA 역량 목록"
   }
 }
