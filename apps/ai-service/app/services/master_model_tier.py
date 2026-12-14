@@ -54,7 +54,13 @@ def _strong_model() -> str | None:
 
 
 def _fast_model() -> str | None:
-    """快档（`LITELLM_FALLBACK_MODEL`）。"""
+    """快档（`LITELLM_FALLBACK_MODEL`）。
+
+    2026-12-14 实测：这个值必须是「真的能出结果的腿」。上一版是
+    `nvidia/nemotron-3.5-bolt-e4b`，选快档后总管直接 404（NVIDIA 侧回
+    `DEGRADED function cannot be invoked`），用户看到的是「LLM 摘要失败」。
+    已换成实测可用的小模型；再换值时先直连渠道打一次 chat/completions 验活。
+    """
     try:
         from ..core.config import settings
 
