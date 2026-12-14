@@ -118,9 +118,8 @@ export default function JobLogPage() {
         isLoading={log.isLoading}
         selected={log.selected}
         sort={log.sort}
-        onToggleAll={log.toggleAll}
-        onToggleOne={log.toggleOne}
-        onSort={log.handleSort}
+        onSelectionChange={log.setSelected}
+        onSortChange={(next) => log.handleSort(next.col)}
         onDetail={setDetail}
       />
 

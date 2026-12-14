@@ -60,6 +60,8 @@ export interface LogListResult<T> {
   selected: Set<string>
   toggleAll: () => void
   toggleOne: (id: string) => void
+  /** 整批替换选中集(表格受控选中用);批量操作仍读 selected 与 delMut */
+  setSelected: (ids: string[]) => void
   delMut: ReturnType<typeof useBatchMutation>
   cleanMut: ReturnType<typeof useMutation<unknown, Error, void>>
   /** 导出用:全量条数 + 当前检索条件 */
@@ -163,6 +165,7 @@ export function useLogList<T>(options: UseLogListOptions): LogListResult<T> {
     selected,
     toggleAll,
     toggleOne,
+    setSelected: (ids: string[]) => setSelected(new Set(ids)),
     delMut,
     cleanMut,
     buildExportUrl,

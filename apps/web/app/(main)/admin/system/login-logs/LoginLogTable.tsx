@@ -1,15 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Checkbox } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
-import { TruncatedText, AdminTable } from '@/components/common'
-import { th } from './helpers'
+import { TruncatedText } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import type { LoginLog } from './types'
 import { formatDate } from '@/lib/date-utils'
 
@@ -18,9 +13,8 @@ interface Props {
   isLoading: boolean
   selected: Set<string>
   sort: { col: string; dir: 'asc' | 'desc' }
-  onToggleAll: () => void
-  onToggleOne: (id: string) => void
-  onSort: (col: string) => void
+  onSelectionChange: (ids: string[]) => void
+  onSortChange: (next: { col: string; dir: 'asc' | 'desc' }) => void
 }
 
 export function LoginLogTable({
@@ -28,82 +22,82 @@ export function LoginLogTable({
   isLoading,
   selected,
   sort,
-  onToggleAll,
-  onToggleOne,
-  onSort,
+  onSelectionChange,
+  onSortChange,
 }: Props) {
   const t = useTranslations('admin.system')
+
+  const columns: Column<LoginLog>[] = [
+    {
+      key: 'id',
+      title: 'ID',
+      render: (l) => <span className="text-label text-muted-foreground">{l.id}</span>,
+    },
+    {
+      key: 'userUuid',
+      title: t('loginLogs.table.user'),
+      render: (l) => <span className="font-medium">{l.userUuid}</span>,
+    },
+    {
+      key: 'loginType',
+      title: t('loginLogs.table.type'),
+      render: (l) => <span className="text-muted-foreground">{l.loginType}</span>,
+    },
+    {
+      key: 'platform',
+      title: t('loginLogs.table.platform'),
+      render: (l) => <span className="text-muted-foreground">{l.platform}</span>,
+    },
+    { key: 'ip', title: 'IP', render: (l) => <span className="font-mono text-label">{l.ip}</span> },
+    {
+      key: 'location',
+      title: t('loginLogs.table.location'),
+      render: (l) => <span className="text-muted-foreground">{l.location}</span>,
+    },
+    {
+      key: 'userAgent',
+      title: 'UA',
+      render: (l) => (
+        <span className="block text-label text-muted-foreground">
+          <TruncatedText value={l.userAgent} className="max-w-[200px]" />
+        </span>
+      ),
+    },
+    {
+      key: 'loginTime',
+      title: t('loginLogs.table.loginTime'),
+      sortable: true,
+      render: (l) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">
+          {l.loginTime ? formatDate(l.loginTime) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'message',
+      title: t('loginLogs.table.message'),
+      render: (l) => (
+        <span className="block text-label text-muted-foreground">
+          <TruncatedText value={l.message} className="max-w-[200px]" />
+        </span>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className="w-10 px-4 py-2.5">
-              <Checkbox
-                checked={list.length > 0 && selected.size === list.length}
-                onCheckedChange={onToggleAll}
-              />
-            </th>
-            <th className={th}>ID</th>
-            <th className={th}>{t('loginLogs.table.user')}</th>
-            <th className={th}>{t('loginLogs.table.type')}</th>
-            <th className={th}>{t('loginLogs.table.platform')}</th>
-            <th className={th}>IP</th>
-            <th className={th}>{t('loginLogs.table.location')}</th>
-            <th className={th}>UA</th>
-            <th
-              className={cn(th, 'cursor-pointer select-none')}
-              onClick={() => onSort('loginTime')}
-            >
-              {t('loginLogs.table.loginTime')}{' '}
-              {sort.col === 'loginTime' && (sort.dir === 'desc' ? '↓' : '↑')}
-            </th>
-            <th className={th}>{t('loginLogs.table.message')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={10} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={10} className="empty-state">
-                {t('common.noData')}
-              </td>
-            </tr>
-          ) : (
-            list.map((l) => (
-              <tr key={l.id} className="transition-colors hover:bg-muted/30">
-                <td className="px-4 py-2.5">
-                  <Checkbox
-                    checked={selected.has(l.id)}
-                    onCheckedChange={() => onToggleOne(l.id)}
-                  />
-                </td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">{l.id}</td>
-                <td className="px-4 py-2.5 font-medium">{l.userUuid}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{l.loginType}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{l.platform}</td>
-                <td className="px-4 py-2.5 font-mono text-label">{l.ip}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{l.location}</td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">
-                  <TruncatedText value={l.userAgent} className="max-w-[200px]" />
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                  {l.loginTime ? formatDate(l.loginTime) : '-'}
-                </td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">
-                  <TruncatedText value={l.message} className="max-w-[200px]" />
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(l) => l.id}
+      loading={isLoading}
+      selectable
+      selectedKeys={[...selected]}
+      onSelectionChange={(keys) => onSelectionChange(keys.map(String))}
+      sort={sort.col ? { key: sort.col, dir: sort.dir } : null}
+      onSortChange={(next) =>
+        onSortChange(next ? { col: next.key, dir: next.dir } : { col: sort.col, dir: 'asc' })
+      }
+      emptyState={t('common.noData')}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
