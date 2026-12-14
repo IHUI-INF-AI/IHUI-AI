@@ -72,14 +72,6 @@ const VERDICT_META: Record<
   },
 }
 
-const FILTERS: Array<{ key: HealthVerdict | 'all'; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'critical', label: '需处置' },
-  { key: 'watch', label: '留意' },
-  { key: 'idle', label: '未参战' },
-  { key: 'healthy', label: '正常' },
-]
-
 function timeText(value: string | null): string {
   if (!value) return ''
   const date = new Date(value)
@@ -175,7 +167,9 @@ export function MasterHealthBoard({
         </div>
       </div>
 
-      {/* 四档数字既是概览也是筛选器：看到红点直接点，不用再找一遍。 */}
+      {/* 四档数字块本身就是筛选器：点一下只看这一档，再点一下回到全部。
+          原先它下面还压着一行同样内容的「全部/需处置/留意/未参战/正常」，
+          右栏本来就窄，两套筛选器并列纯属占地方，也让人不知道该点哪一排。 */}
       <div className="grid shrink-0 grid-cols-4 gap-1.5 px-3 pb-2">
         {tiles.map((tile) => {
           const meta = VERDICT_META[tile.key]
@@ -187,7 +181,11 @@ export function MasterHealthBoard({
               type="button"
               onClick={() => setFilter(active ? 'all' : tile.key)}
               aria-pressed={active}
-              aria-label={`只看${meta.label}的智能体，共 ${tile.value ?? '未取到'} 个`}
+              aria-label={
+                active
+                  ? `${meta.label} ${tile.value ?? '未取到'} 个，再点一次看全部`
+                  : `只看${meta.label}的智能体，共 ${tile.value ?? '未取到'} 个`
+              }
               className={cn(
                 'flex flex-col items-start gap-0.5 rounded-lg px-2 py-1.5 text-left transition hover:opacity-90',
                 meta.soft,
@@ -207,23 +205,21 @@ export function MasterHealthBoard({
       </div>
 
       <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
-        {FILTERS.map((item) => (
+        <span className="text-size-badge leading-4 text-master-ink-faint">
+          {filter === 'all'
+            ? '全员都在这里，点任意一档可只看那一档'
+            : `只看「${VERDICT_META[filter].label}」· 共 ${visible.length} 只`}
+        </span>
+        {filter === 'all' ? null : (
           <Button
-            key={item.key}
             variant="ghost"
             size="2xs"
-            onClick={() => setFilter(item.key)}
-            aria-pressed={filter === item.key}
-            className={cn(
-              'px-1.5 text-size-caption',
-              filter === item.key
-                ? 'bg-master-soft text-master-ink'
-                : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',
-            )}
+            onClick={() => setFilter('all')}
+            className="px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
           >
-            {item.label}
+            看全部
           </Button>
-        ))}
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
@@ -315,14 +311,15 @@ export function MasterHealthBoard({
                         <span className="line-clamp-1">{row.reason}</span>
                       </div>
                     ) : null}
-                    {/* 体检行只看结论，失败原文走统一红条：同一段报错在履历、
-                        任务行、详情都是这套清洗（去内部 id + 脏布尔人话化）。 */}
-                    <MasterRunErrorNotice
-                      message={row.verdict === 'critical' ? lastError : null}
-                      lines={2}
-                      className="mt-1"
-                    />
                   </TapTarget>
+                  {/* 失败原文放在点击区**外面**：一是红条是整段话，塞进按钮里属于
+                      非法嵌套（p 不能是 button 的子元素）；二是想读报错的人不该
+                      点一下就跳去总管——那是把「看」当成「派」。 */}
+                  <MasterRunErrorNotice
+                    message={row.verdict === 'critical' ? lastError : null}
+                    lines={2}
+                    className="mx-2 mt-1"
+                  />
                 </li>
               )
             })}

@@ -2,8 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { MasterHealthBoard } from '../MasterHealthBoard'
@@ -64,6 +64,10 @@ beforeEach(() => {
   openMaster.mockClear()
 })
 
+// 同一文件里多次 render 若不清理，上一屏的按钮会留在 body 上，
+// 「只看需处置」这类同档按钮就会重名，断言全是假的重复。
+afterEach(() => cleanup())
+
 describe('MasterHealthBoard', () => {
   it('需处置那一行的失败原文走统一清洗：不留英文布尔、不留内部编号', () => {
     healthState.rows = [
@@ -114,6 +118,42 @@ describe('MasterHealthBoard', () => {
     const sent = String(enqueue.mock.calls[0]?.[0] ?? '')
     expect(sent).toContain('调试助手')
     expect(sent).toContain('最近 10 次里失败 6 次')
+  })
+
+  it('失败红条在点击区外面：读报错不会误触「派给总管」', async () => {
+    healthState.rows = [
+      row({ verdict: 'critical', reason: '最近 10 次里失败 6 次', lastErrorMessage: '模型调用超时（120s）' }),
+    ]
+    healthState.counts = { agents: 1, healthy: 0, watch: 0, critical: 1, idle: 0 }
+
+    const { container } = render(<MasterHealthBoard onClose={() => {}} />)
+    // 红条是 <p>，按钮里不能嵌块级元素；真嵌了这里会查得到。
+    expect(container.querySelector('button p')).toBeNull()
+
+    const notice = screen.getByText(/模型调用超时/)
+    await userEvent.click(notice)
+    expect(enqueue).not.toHaveBeenCalled()
+  })
+
+  it('四档数字块自带筛选：点「需处置」只剩那一档，再点「看全部」恢复', async () => {
+    healthState.rows = [
+      row({ definitionId: 'a', displayName: '红的', verdict: 'critical', reason: '失败 6 次' }),
+      row({ definitionId: 'b', displayName: '绿的', verdict: 'healthy', reason: '一切正常' }),
+    ]
+    healthState.counts = { agents: 2, healthy: 1, watch: 0, critical: 1, idle: 0 }
+
+    render(<MasterHealthBoard onClose={() => {}} />)
+    expect(screen.getByText('红的')).toBeTruthy()
+    expect(screen.getByText('绿的')).toBeTruthy()
+
+    await userEvent.click(
+      screen.getAllByRole('button', { name: /只看需处置的智能体/ })[0],
+    )
+    expect(screen.getByText('红的')).toBeTruthy()
+    expect(screen.queryByText('绿的')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: '看全部' }))
+    expect(screen.getByText('绿的')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
