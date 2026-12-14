@@ -15,49 +15,34 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Cloud, Cpu, ExternalLink, KeyRound, Rocket, ShieldCheck } from 'lucide-react'
+import { FREE_AI_PATHS, type FreeAiIconName } from '@ihui/shared/data/free-ai'
 
 import { FreeTokenRadar } from './FreeTokenRadar'
 import { FreeTokenCards } from './FreeTokenCards'
 
 interface PathCard {
-  icon: 'cloud' | 'cpu'
+  icon: FreeAiIconName
   titleKey: string
   descKey: string
-  steps: string[]
+  steps: readonly string[]
   linkUrl: string
   linkLabelKey: string
   afterKey: string
 }
 
-const CARDS: PathCard[] = [
-  {
-    icon: 'cloud',
-    titleKey: 'card1Title',
-    descKey: 'card1Desc',
-    steps: ['card1Step1', 'card1Step2', 'card1Step3'],
-    linkUrl: 'https://cloud.siliconflow.cn',
-    linkLabelKey: 'card1Link',
-    afterKey: 'afterFillKey',
-  },
-  {
-    icon: 'cloud',
-    titleKey: 'card2Title',
-    descKey: 'card2Desc',
-    steps: ['card2Step1', 'card2Step2', 'card2Step3'],
-    linkUrl: 'https://console.groq.com',
-    linkLabelKey: 'card2Link',
-    afterKey: 'afterFillKey',
-  },
-  {
-    icon: 'cpu',
-    titleKey: 'card3Title',
-    descKey: 'card3Desc',
-    steps: ['card3Step1', 'card3Step2'],
-    linkUrl: 'https://ollama.com',
-    linkLabelKey: 'card3Link',
-    afterKey: 'afterLocal',
-  },
-]
+/**
+ * 三条路径的清单已下沉 `@ihui/shared/data/free-ai`（App 端同屏同源），这里只做字段改名：
+ * 共享层叫 `stepKeys`，本组件历史上叫 `steps`，为不牵动下面整段 JSX 保持原名。
+ */
+const CARDS: PathCard[] = FREE_AI_PATHS.map((p) => ({
+  icon: p.icon,
+  titleKey: p.titleKey,
+  descKey: p.descKey,
+  steps: p.stepKeys,
+  linkUrl: p.linkUrl,
+  linkLabelKey: p.linkLabelKey,
+  afterKey: p.afterKey,
+}))
 
 export function FreeAiContent() {
   const t = useTranslations('freeAi')

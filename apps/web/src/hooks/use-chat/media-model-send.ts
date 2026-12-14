@@ -102,7 +102,7 @@ export function unavailableReason(kind: MediaModelKind, model: string): string |
   const bare = bareModelId(model)
   if (kind === 'image') {
     if (IMAGE_CHANNEL_PREFIXES.some((p) => bare.startsWith(p))) return null
-    return `图像模型「${model}」当前没有接通的生成通道(能真出图的只有智汇AI 生图系列)。请选用「图像」分组里的智汇AI 生图模型。`
+    return `图像模型「${model}」当前没有接通的生成通道(能真出图的只有生图系列)。请选用「图像」分组里的生图模型。`
   }
   if (kind === 'video') {
     if (bare.startsWith(VIDEO_CHANNEL_PREFIX)) return null

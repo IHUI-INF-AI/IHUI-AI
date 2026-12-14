@@ -69,12 +69,18 @@ function listTsx(dir: string, acc: string[] = []): string[] {
 /** 端内所有 JSX 消费点:从 @ihui/ui-react 引该组件且真的写了 `<Component` */
 function sharedConsumers(component: string): Array<{ file: string; block: string }> {
   const out: Array<{ file: string; block: string }> = []
+  // 本项目 import 语句不带分号，`import[^;]*` 会跨多行把别的导入块也吞进来，
+  // 于是页面自己从 '@/components/data/DataTable' 引同名组件时会被误判成 ui-react 消费点。
+  // 这里只认真正的具名导入：import { …, DataTable, … } from '@ihui/ui-react'。
+  const importRe = new RegExp(
+    `import\\s*\\{[^}]*\\b${component}\\b[^}]*\\}\\s*from\\s*'@ihui/ui-react'`,
+  )
   for (const abs of [
     ...listTsx(join(ROOT, 'apps/web/src')),
     ...listTsx(join(ROOT, 'apps/web/app')),
   ]) {
     const src = readFileSync(abs, 'utf8')
-    if (!new RegExp(`import[^;]*\\b${component}\\b[^;]*from '@ihui/ui-react'`).test(src)) continue
+    if (!importRe.test(src)) continue
     // JSX 标签起始必须是 `<Component ` / `<Component>` —— 否则会误命中 `<DataTableColumn…>` 这类类型实参
     const m = new RegExp(`\\n[ \\t]*<${component}[\\s/>]`).exec(src)
     if (!m) continue

@@ -12,6 +12,7 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { Activity, ChevronDown, ChevronRight, GitBranchPlus } from 'lucide-react-native'
 import { Text, View, type ViewStyle } from 'react-native'
 import {
+  humanizeRunError,
   isMasterRunActive,
   masterStatusLabel,
   masterStatusTone,
@@ -101,7 +102,7 @@ export function MasterTaskCard({
 
       {run.errorMessage ? (
         <Text style={styles.errorLine} numberOfLines={2}>
-          {stripInternalIds(run.errorMessage)}
+          {stripInternalIds(humanizeRunError(run.errorMessage))}
         </Text>
       ) : null}
       {controlError?.runId === run.id ? (

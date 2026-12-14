@@ -106,7 +106,7 @@ App → 内容域 hub →「AI 用例」→ 15 条用例目录 → 点任意用�
 
 ### 剩余 excluded 口径
 
-台账 138 条 `excluded` 每行都带具体理由与 `reviewBy` 复核期，构成是：后台运营/审核/统计明细页 97（属桌面运营后台，App 侧已有 `AdminConsoleScreen` 承载后台目录与主页段，明细表不做触屏搬运）、OAuth / 回调 / SSO 8、官网营销与浮窗件约 33（含 `design` 桌面设计器、`remote` 远控 WebRTC 画面）。其中「官网营销页要不要在 App 里做独立屏」属产品口径，未获明确要求前不擅自造空壳屏。
+台账 134 条 `excluded` 每行都带具体理由与 `reviewBy` 复核期，构成是：后台运营/审核/统计明细页 97（属桌面运营后台，App 侧已有 `AdminConsoleScreen` 承载后台目录与主页段，明细表不做触屏搬运）、OAuth / 回调 / SSO 8、官网营销与浮窗件约 29（含 `design` 桌面设计器、`remote` 远控 WebRTC 画面）。其中四个营销内容页（`/products` `/services` `/sponsor` `/resources/affiliates`）已在本日第 13 批做成原生屏，不再计入。
 
 ## 追加批次（同日，我的公司两页原生化）
 
@@ -138,3 +138,64 @@ App → 内容域 hub →「AI 用例」→ 15 条用例目录 → 点任意用�
 
 App 底栏「我的公司」→ 部门卡进原生部门详情（或「全公司能力库」按钮进检索屏）→ 能力卡展开页面 → 点页面名用系统浏览器打开；部门详情内可原地切部门、可跳「全部页面」回能力库并预选该部门。
 
+## 追加批次（同日第 13 批，官网营销四页原生化）
+
+### 做了什么
+
+`/products`（数字产品商店）、`/services`（专业服务）、`/sponsor`（赞助）、`/resources/affiliates`（推荐 AI 工具）四页从 `excluded` 改判 `aligned`。这四页此前被判定「营销落地页、面向搜索引擎、不是 App 用户功能」，本次按李总「每个 web 页都要有 RN 原生屏」的要求一并消化。
+
+- **词包整体下沉（关键动作，零翻译成本）**：`products` / `services` / `sponsor` / `affiliates` 四个命名空间从 `packages/i18n/messages/web/*.json` 迁到 `packages/i18n/messages/shared/*.json`（五语言，每语言 456 行）。web 与 RN 本来就都按「shared 打底 + 端内覆盖」深合并词包，迁移后 web 取词行为完全不变，RN 则直接拿得到这 503 条文案——**没有新增任何一条翻译**。web 词包侧是文本级切除（非整体重排），web 其余 615 个顶层命名空间逐字节未动。
+- **结构数据下沉**：新建 `packages/shared/src/data/marketing/catalogs.ts`，把四页里散写的清单收成一份：`MARKETING_PRODUCTS`（6 卡、含热门标记）、`MARKETING_SERVICE_CARDS`（4 卡）、`MARKETING_SERVICE_PROOF`（120+/86+/98%）、`MARKETING_SERVICE_FAQ_COUNT`、`MARKETING_SPONSOR_REASONS`（4 条）、`MARKETING_SPONSOR_TIERS`（5 档）、`MARKETING_AFFILIATES`（10 条官方入口地址）、`MARKETING_KOFI_URL` / `MARKETING_PAYPAL_URL`、`marketingMailto()`。图标用 `MarketingIconName` 字符串联合表达，共享层不引任何一端的图标库。
+- **web 四页改为与 RN 同源**：`ProductsContent` / `ServicesContent` / `SponsorContent` / `AffiliatesContent` 不再自持卡片常量，改从共享数据派生 + `apps/web/src/lib/marketing-icons.ts` 做 `iconName → lucide-react` 映射。PayPal 的 `business` 参数（真实收款账号）原样搬家并加注释「只搬家不改写」。
+- **RN 四屏 + 端壳 + 路由**：`packages/app/src/features/marketing/{ProductsScreen,ServicesScreen,SponsorScreen,AffiliatesScreen}.tsx` 四张共享屏，配 `marketing-styles.ts`（颜色/间距/圆角全走设计令牌）与 `marketing-icons.ts`（`iconName → lucide-react-native`）；`apps/mobile-rn/src/screens/` 四个薄壳注入主题、取词与「打开外部链接」；`RootNavigator` 注册 `Products` / `Services` / `Sponsor` / `Affiliates` 四条路由。
+- **入口**：关于页（`/about`）新增「官网栏目」区块（`about.marketingTitle`，五语言），四条入口直达四个原生屏——App 用户看官网内容不必先跳浏览器。
+- **边界说明**：`/services` 的询价表单要填 8 个字段并提交工单（`POST /api/service-inquiry`），App 侧保留为跳转 web 询价页；`/sponsor` 的加密货币收款区块依赖二维码与剪贴板，仅留 web。这两处是刻意的出口分工，不是漏做。
+
+### 验证证据（现读）
+
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **85 passed**（新增 6 组：共享数据形状与「不引图标库」、四命名空间确实已从 web 词包消失且五语言都在 shared、四屏不内嵌 WebView 且不写死中文、图标键集覆盖 23 个图标名、四条路由与关于页四入口齐备、web 四页已改同源并禁止地址常量回潮）
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn|apps/web --noEmit` → shared / app **0 错**；mobile-rn 仅 1 条存量（`GlassSkiaLiquid.tsx` 的 `RefObject` 未导出，HEAD 即红）；web 仅剩他席在飞的 `admin/gen-ui/components/table-import-panel.tsx` 4 条语法错
+- `npx eslint`（本批 24 个文件）→ 0 错
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `已对齐 746 / 已豁免 134 / gap 0 · 未映射 web 路由 0 · 重复 web 键 0 · 入口级缺口 0`，`static` 由 43 升到 47
+- 台账 880 行 = **746 aligned / 134 excluded / 0 gap**（本批 4 行 excluded → aligned，rn 字段填端壳路径）
+
+### AI 增量
+
+四个营销页的内容（产品价目、服务档位、赞助等级、工具清单）现在是 App 内可直接读的结构化事实：用户问「数字产品商店有什么、多少钱」「私有化部署多少钱」「推荐哪些 AI 工具」，智能体读的是与网页同一份 `MARKETING_*` 数据，不会出现网页六张卡、手机三张卡；购买/咨询入口还能顺着 `marketingMailto` 直接把邮件窗口递到手上。
+
+### 入口
+
+App「我的 → 关于」→「官网栏目」→ 数字产品商店 / 专业服务 / 赞助 / 推荐 AI 工具；四屏内点购买/咨询走系统邮件，点服务台或官方入口走系统浏览器。
+
+
+## 追加批次（同日第 14 批，官网增长与生态五页原生化）
+
+### 做了什么
+
+`/free-ai`（免费 AI 入口）、`/newsletter`（订阅简报）、`/play-beta`（安卓 Beta 报名）、`/ecosystem/expert-packs`（生态专家包列表）、`/ecosystem/expert-packs/[slug]`（专家包详情）五条 web 页从 `excluded` 改判 `aligned`。这批不涉及新的界面写法，全部是把「只存在于网页的内容」搬到共享层，让 App 与网页读同一份。
+
+- **词包第二次整体下沉（零翻译成本）**：`freeAi`(105 叶子) / `newsletter`(34) / `playBeta`(29) / `ecosystem`(51) 共 222 个叶子键 × 五语言，从 `packages/i18n/messages/web/*.json` 迁到 `packages/i18n/messages/shared/*.json`。web 顶层命名空间 615→611，shared 178→182，五语言逐键深比对一致。
+- **结构数据下沉三份**：`packages/shared/src/data/free-ai`（三条免费模型入口路径卡）、`packages/shared/src/data/growth`（订阅兴趣标签 7 条、推荐阅读 3 篇、Beta 测试链接、Beta 三步、Beta 常见问题 3 条）、`packages/shared/src/data/ecosystem`（五个生态市场含 `rnRoute` 与 `hasDetail`、两个专家包、详情页 href 生成与 `findExpertPack`）。`packages/shared/package.json` 的 exports 93→96。
+- **RN 五屏 + 五端壳 + 五路由**：`packages/app/src/features/growth/{FreeAiScreen,NewsletterScreen,PlayBetaScreen}.tsx` 与 `features/ecosystem/{ExpertPacksScreen,ExpertPackDetailScreen}.tsx`；`apps/mobile-rn/src/screens/` 五个薄壳注入取词、主题、跳转与外链；`RootNavigator` 注册 `FreeAi` / `Newsletter` / `PlayBeta` / `ExpertPacks` / `ExpertPackDetail: { slug }`。
+- **生态计数走原生接口**：新增 `apps/mobile-rn/src/hooks/useEcosystemCounts.ts`，并行调 `listAiSkills` / `getMcpStore` / `getCapabilities` / `getConnectors` / `fetchMarketSkills` 五个端点，各自独立「加载中 / 拿到数字 / 取数失败」三态——失败不冒充 0，文案分别落 `ecosystem.countPending` 与 `countFailed`。
+- **市场跳转全走原生**：端壳里按 `market.rnRoute` 收窄到 `AiSkill` / `McpStore` / `CapabilityMarket` / `SkillMarketList` / `Connectors` 五条原生路由，只有该市场没有原生路由（空串）才回落系统浏览器——不是「默认开网页，能原生才原生」。
+- **web 四组件改为同源**：`FreeAiContent` / `NewsletterContent` / `PlayBetaContent` / `apps/web/src/components/ecosystem/expert-packs.ts` 不再自持卡片与地址常量，改从共享数据派生，web 侧只保留图标映射与 href 拼接。
+- **入口**：App「我的 → 关于」的官网栏目再追加四条（免费 AI、订阅简报、安卓 Beta、生态专家包）。
+
+### 验证证据（现读）
+
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **90 passed**（新增 5 组：五路由注册、五个端壳都渲染共享屏且不内嵌 WebView、生态计数走五端点三态、web 四组件已改同源且地址常量不回潮、关于页四入口齐备）
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn --noEmit` → 三包 **0 错**；`apps/web` 本批 4 个文件 **0 错**（web 全量 145 条为其他在飞改动与存量，HEAD 即红）
+- `npx eslint`（本批 20 个源文件）→ **0 错**；`prettier` 24 个文件已格式化
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 751 / 751 去重`、`excluded 129（逐条）+ 段级 0`、`verified 751 · pending 0 · gap 0`、`未映射 web 路由 0`、`重复 web 键 0`、`入口级缺口 0`，`static` 47→48、`direct` 597、`indirect 106`
+- 台账 880 行 = **751 aligned / 129 excluded / 0 gap**（本批 5 行 excluded → aligned）
+
+### AI 增量
+
+免费模型怎么接、订阅简报有哪些兴趣方向、安卓 Beta 怎么报名、生态专家包里到底装了什么——这些原来只有网页上能读到的结构化事实，现在 App 内是同源可读的：智能体回答「Ollama 本地跑要不要钱」「专家包里的内容创作者包包含哪些技能」时，读的是与网页一模一样的 `FREE_AI_PATHS` / `EXPERT_PACKS`，不会出现两端说法分叉；推荐阅读与外链还能直接递到手上。
+
+### 入口
+
+App「我的 → 关于」→ 官网栏目 → 免费 AI / 订阅简报 / 安卓 Beta / 生态专家包；专家包列表点进任一包进详情，详情里的市场入口走原生能力页（AI 技能、MCP 商店、能力市场、技能市场、连接器）。

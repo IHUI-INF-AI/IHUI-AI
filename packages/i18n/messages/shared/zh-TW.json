@@ -6250,5 +6250,744 @@
   },
   "success": {
     "copied": "已複製"
+  },
+  "products": {
+    "allStatus": "全部狀態",
+    "buyNow": "立即購買",
+    "buySubject": "購買",
+    "cards": {
+      "1": {
+        "desc": "200+ 精選 prompts,覆蓋 20 個高頻場景,可直接導入 IHUI AI 平臺。",
+        "feature1": "200+ 精選 prompts",
+        "feature2": "覆蓋 20 個場景",
+        "feature3": "JSON + Markdown 格式,立即下載",
+        "price": "¥99",
+        "title": "AI Agent 提示詞庫"
+      },
+      "2": {
+        "desc": "10 個企業級 Agent 模板(客服/銷售/HR/數據分析/代碼審查),開箱即用。",
+        "feature1": "10 個企業級 Agent 模板",
+        "feature2": "含 LangGraph 完整代碼 + MCP 工具集成",
+        "feature3": "一年免費更新",
+        "price": "¥299",
+        "title": "企業 Agent 模板包"
+      },
+      "3": {
+        "desc": "PDF + 視頻教程,涵蓋 Docker / K8s / 裸機部署全流程。",
+        "feature1": "PDF + 視頻教程",
+        "feature2": "涵蓋 Docker / K8s / 裸機部署",
+        "feature3": "性能調優 + 安全加固",
+        "price": "¥49",
+        "title": "IHUI-AI 部署指南 Pro"
+      },
+      "4": {
+        "desc": "IHUI-AI 全部源碼 + 企業定製模塊,私有部署授權。",
+        "feature1": "全部源碼 + 企業定製模塊",
+        "feature2": "私有部署授權(Apache 2.0 + 商業增強)",
+        "feature3": "一年技術支持",
+        "price": "¥4,999",
+        "title": "企業級源碼包"
+      },
+      "5": {
+        "desc": "12 小時視頻 + 實操項目,系統掌握 AI 工程核心技能。",
+        "feature1": "12 小時視頻 + 實操項目",
+        "feature2": "涵蓋 LangGraph / MCP / RAG / 多租戶",
+        "feature3": "完成證書",
+        "price": "¥999",
+        "title": "AI 工程師認證課程"
+      },
+      "6": {
+        "desc": "單個 Agent 定製開發,含需求確認與修改。",
+        "feature1": "單個 Agent 定製開發",
+        "feature2": "1 輪需求確認 + 1 輪修改",
+        "feature3": "5 工時",
+        "price": "¥1,999 起",
+        "title": "定製 Agent 開發服務"
+      }
+    },
+    "confirmDelete": "確定刪除該商品?",
+    "create": "新增商品",
+    "ctaButton": "聯系商務諮詢",
+    "ctaDesc": "企業批量採購多個產品享階梯折扣,聯系我們獲取定製方案。",
+    "ctaTitle": "批量購買享專屬優惠",
+    "deleteTooltip": "刪除",
+    "dialog": {
+      "cancel": "取消",
+      "category": "商品分類",
+      "categoryPlaceholder": "請選擇分類",
+      "createTitle": "新增商品",
+      "denomination": "面值(積分)",
+      "denominationOperate": "營運積分",
+      "denominationOperatePlaceholder": "請輸入營運積分",
+      "denominationPlaceholder": "請輸入積分面值",
+      "denominationVip": "VIP積分",
+      "denominationVipPlaceholder": "請輸入VIP積分",
+      "desc": "商品簡介",
+      "descPlaceholder": "請輸入商品簡介",
+      "description": "商品描述",
+      "editTitle": "編輯商品",
+      "images": "商品圖片",
+      "name": "商品名稱",
+      "namePlaceholder": "請輸入商品名稱",
+      "price": "價格(元)",
+      "sales": "銷量",
+      "save": "儲存",
+      "stock": "庫存",
+      "type": "商品類型",
+      "typePlaceholder": "請選擇類型"
+    },
+    "editTooltip": "編輯",
+    "export": {
+      "category": "商品分類",
+      "denomination": "面值(積分)",
+      "denominationOperate": "營運積分",
+      "denominationVip": "VIP積分",
+      "desc": "簡介",
+      "id": "ID",
+      "name": "商品名稱",
+      "price": "價格",
+      "sales": "銷量",
+      "status": "狀態",
+      "stock": "庫存",
+      "type": "商品類型"
+    },
+    "exportFilename": "商品列表_{date}",
+    "heroBadge": "數字產品",
+    "heroSubtitle": "精選 AI 開發數字產品:提示詞庫、Agent 模板、部署指南、源碼包、認證課程、定製開發,即買即用。",
+    "heroTitle": "數字產品商店",
+    "loading": "載入中...",
+    "next": "下一頁",
+    "noData": "暫無資料",
+    "popular": "熱門",
+    "prev": "上一頁",
+    "reset": "重設",
+    "searchCategory": "商品分類",
+    "searchName": "商品名稱",
+    "searchType": "商品類型",
+    "status": {
+      "disabled": "下架",
+      "enabled": "上架",
+      "offline": "已下架",
+      "online": "已上架"
+    },
+    "statusPlaceholder": "請選擇狀態",
+    "subtitle": "管理商品上下架、庫存與價格",
+    "table": {
+      "action": "操作",
+      "actions": "操作",
+      "category": "商品分類",
+      "denomination": "面值(積分)",
+      "denominationOperate": "營運積分",
+      "denominationVip": "VIP積分",
+      "id": "ID",
+      "images": "圖片",
+      "name": "名稱",
+      "price": "價格",
+      "product": "商品",
+      "sales": "銷量",
+      "status": "狀態",
+      "stock": "庫存",
+      "type": "商品類型",
+      "updatedAt": "更新時間"
+    },
+    "title": "商品管理",
+    "toast": {
+      "createFailed": "建立失敗",
+      "createSuccess": "建立成功",
+      "created": "建立成功",
+      "deleteFailed": "刪除失敗",
+      "deleteSuccess": "刪除成功",
+      "deleted": "刪除成功",
+      "updateFailed": "更新失敗",
+      "updateSuccess": "更新成功",
+      "updated": "更新成功"
+    },
+    "toggleOffline": "下架",
+    "toggleOnline": "上架",
+    "total": "共 {total} 條 第 {page}/{totalPages} 頁",
+    "validation": {
+      "categoryRequired": "請選擇商品分類",
+      "denominationInvalid": "面額格式不正確",
+      "denominationOperateInvalid": "面額/操作格式不正確",
+      "denominationVipInvalid": "面額/VIP 格式不正確",
+      "imageRequired": "請上傳圖片",
+      "nameRequired": "請輸入商品名稱",
+      "priceInvalid": "價格格式不正確",
+      "priceRequired": "請輸入價格",
+      "salesInvalid": "銷量必須為非負整數",
+      "stockInvalid": "庫存必須為非負整數",
+      "typeRequired": "請選擇商品類型"
+    }
+  },
+  "services": {
+    "cards": {
+      "consulting": {
+        "desc": "架構諮詢 / 技術選型 / 代碼 review",
+        "features": [
+          "視訊會議 / 遠端桌面",
+          "2 小時起",
+          "故障排查",
+          "增值稅發票",
+          "回應 SLA 24h"
+        ],
+        "price": "¥999",
+        "title": "技術諮詢",
+        "unit": "/小時"
+      },
+      "custom": {
+        "desc": "基於 IHUI-AI 定製企業專屬功能",
+        "features": [
+          "業務整合 / Agent 開發",
+          "UI 客製 / API 擴展",
+          "80 工時(約 2 週)",
+          "3 個月保固",
+          "原始碼 + 部署文件"
+        ],
+        "price": "¥19,999",
+        "title": "定製開發",
+        "unit": "起"
+      },
+      "deployment": {
+        "desc": "源碼部署到您的服務器",
+        "features": [
+          "PostgreSQL + Redis 設定",
+          "8 端建置",
+          "2 小時線上培訓",
+          "30 天電子郵件支援",
+          "3-5 工作日交付"
+        ],
+        "price": "¥4,999",
+        "title": "私有化部署",
+        "unit": "/次"
+      },
+      "training": {
+        "desc": "1 天線下 / 2 天線上深度培訓",
+        "features": [
+          "架構原理 + 部署實操",
+          "二次開發 + Agent 設計",
+          "核心維護者授課",
+          "20 人上限",
+          "影片 + PPT + 實操環境"
+        ],
+        "price": "¥9,999",
+        "title": "企業培訓工作坊",
+        "unit": "/場"
+      }
+    },
+    "enterpriseInquiry": {
+      "contactEmail": "郵箱",
+      "contactPhone": "電話",
+      "sidebar": {
+        "salesDesc": "專屬顧問 1 對 1 服務,幫您匹配最佳方案",
+        "salesTitle": "銷售顧問",
+        "sla": "工作時間內 2 小時響應,非工作時間 24 小時響應",
+        "slaTitle": "響應 SLA",
+        "workHours": "週一至週五 9:00-18:00",
+        "workHoursTitle": "工作時間"
+      },
+      "subtitle": "填寫下方表單,我們的銷售顧問將在 24 小時內聯系您",
+      "title": "企業詢價"
+    },
+    "faq": {
+      "items": [
+        {
+          "a": "支援微信付款、支付寶、對公轉帳、Stripe(海外)。客製開發分期付款:50% 啟動 + 30% 中期 + 20% 驗收。",
+          "q": "如何付款？"
+        },
+        {
+          "a": "可以開具增值稅普通發票 / 專用發票。請在詢價表單中備註開票資訊。",
+          "q": "可以開發票嗎？"
+        },
+        {
+          "a": "諮詢類服務按小時計費,已消費不退款。部署/培訓服務未啟動可全額退款,啟動後按已消費工時扣除。",
+          "q": "退款政策？"
+        },
+        {
+          "a": "私有化部署 3-5 工作日,培訓 1-2 週預約,客製開發按工時估算(80 工時約 2 週)。",
+          "q": "交付週期？"
+        },
+        {
+          "a": "私有化部署含 30 天電子郵件支援,客製開發含 3 個月保固,諮詢類按小時計費無固定售後。",
+          "q": "售後支援？"
+        },
+        {
+          "a": "客製開發原始碼歸客戶所有,可申請版權轉讓。IHUI-AI 核心程式碼 Apache 2.0 開源。",
+          "q": "原始碼歸屬？"
+        }
+      ],
+      "title": "常見問題"
+    },
+    "hero": {
+      "cta": "立即諮詢",
+      "subtitle": "從源碼部署到定製開發,IHUI AI 團隊提供全棧 AI 解決方案",
+      "title": "專業服務"
+    },
+    "inquiry": {
+      "budgets": {
+        "20kTo50k": "¥20,000 - ¥50,000",
+        "5kTo20k": "¥5,000 - ¥20,000",
+        "over50k": "¥50,000 以上",
+        "under5k": "¥5,000 以下"
+      },
+      "errors": {
+        "agreeRequired": "請同意服務條款",
+        "budgetRequired": "請選擇預算範圍",
+        "descriptionRequired": "請描述您的需求",
+        "descriptionTooShort": "需求描述至少 50 字",
+        "emailInvalid": "郵箱格式不正確",
+        "emailRequired": "請輸入郵箱",
+        "nameRequired": "請輸入姓名",
+        "serviceTypeRequired": "請選擇服務類型",
+        "submitFailed": "提交失敗,請稍後重試",
+        "timelineRequired": "請選擇期望交付時間"
+      },
+      "fields": {
+        "agreeTerms": "我已閱讀並同意《隱私政策》和《服務協議》",
+        "budget": "預算範圍",
+        "company": "公司",
+        "companyPlaceholder": "公司名稱(可選)",
+        "description": "需求描述",
+        "descriptionPlaceholder": "請詳細描述您的需求(至少 50 字)...",
+        "email": "郵箱",
+        "emailPlaceholder": "you@example.com",
+        "name": "姓名",
+        "namePlaceholder": "您的姓名",
+        "phone": "電話",
+        "phonePlaceholder": "138-xxxx-xxxx(可選)",
+        "serviceType": "服務類型",
+        "submit": "提交詢價",
+        "submitting": "提交中...",
+        "timeline": "期望交付時間"
+      },
+      "serviceTypes": {
+        "consulting": "技術諮詢(¥999/小時)",
+        "custom": "定製開發(¥19,999 起)",
+        "deployment": "私有化部署(¥4,999)",
+        "other": "其他",
+        "training": "企業培訓(¥9,999)"
+      },
+      "subtitle": "填寫下方表單,我們將在 24 小時內聯系您",
+      "success": {
+        "contact": "或直接聯系我們:",
+        "message": "我們將在 24 小時內通過郵件聯系您。",
+        "title": "提交成功！"
+      },
+      "timelines": {
+        "flexible": "不緊急",
+        "month": "1 個月內",
+        "urgent": "1 周內"
+      },
+      "title": "立即諮詢"
+    },
+    "socialProof": {
+      "clients": "客戶數量",
+      "deployments": "部署案例",
+      "satisfaction": "平均滿意度",
+      "title": "已服務客戶"
+    },
+    "title": "服務"
+  },
+  "sponsor": {
+    "becomeSponsor": "成為贊助者",
+    "heroBadge": "贊助開源",
+    "heroButton": "成為贊助者",
+    "heroSubtitle": "您的贊助支持 IHUI AI 持續開源、迭代與社區運營,讓全棧 AI 操作系統惠及更多開發者與企業。",
+    "heroTitle": "贊助 IHUI AI",
+    "onlineDesc": "通過 PayPal 或 Ko-fi 快速支持我們 — 安全便捷,無需注冊。",
+    "onlineTitle": "在線捐贈",
+    "reasonCommunityDesc": "維持 Discord/微信群、Issue 響應、文檔維護。",
+    "reasonCommunityTitle": "運營社區",
+    "reasonFastDesc": "讓團隊全職投入,更快發布新功能與模型適配。",
+    "reasonFastTitle": "加速迭代",
+    "reasonIndependenceDesc": "不依賴單一投資,保持產品獨立性與中立性。",
+    "reasonIndependenceTitle": "獨立自主",
+    "reasonOpenDesc": "支持核心代碼 Apache 2.0 永久開源,人人可用。",
+    "reasonOpenTitle": "保持開源",
+    "sponsorsDesc": "感謝以下贊助者對 IHUI AI 的支持。",
+    "sponsorsEmpty": "成為首位贊助者,您的名字將顯示在這裡。",
+    "sponsorsTitle": "現有贊助者",
+    "tiers": {
+      "bronze": {
+        "feature1": "README 致謝",
+        "feature2": "Discord/微信會員群",
+        "feature3": "提前訪問新功能",
+        "name": "Bronze",
+        "price": "¥99/月"
+      },
+      "diamond": {
+        "feature1": "半天線下工作坊",
+        "feature2": "定製 Agent 開發(5 工時/月)",
+        "feature3": "戰略合作伙伴標識",
+        "name": "Diamond",
+        "price": "¥9,999/月"
+      },
+      "gold": {
+        "feature1": "Silver 全部權益",
+        "feature2": "季度技術分享會",
+        "feature3": "Logo 顯示在 README",
+        "name": "Gold",
+        "price": "¥999/月"
+      },
+      "platinum": {
+        "feature1": "Gold 全部權益",
+        "feature2": "1 對 1 月度諮詢(1 小時)",
+        "feature3": "優先新功能投票權",
+        "name": "Platinum",
+        "price": "¥2,999/月"
+      },
+      "silver": {
+        "feature1": "Bronze 全部權益",
+        "feature2": "月度開發進度報告",
+        "feature3": "優先 Issue 響應(48h)",
+        "name": "Silver",
+        "price": "¥299/月"
+      }
+    },
+    "tiersTitle": "贊助等級",
+    "whyTitle": "為什麼贊助 IHUI AI",
+    "title": "贊助"
+  },
+  "affiliates": {
+    "cards": {
+      "1": {
+        "desc": "GPT-4 / GPT-4o 等頂級大模型 API,行業標桿。",
+        "name": "OpenAI API",
+        "reason": "推薦注冊可賺 $5 額度。"
+      },
+      "2": {
+        "desc": "Claude 3.5 Sonnet,長文本與代碼能力出色。",
+        "name": "Anthropic Claude",
+        "reason": "推薦注冊享試用額度。"
+      },
+      "3": {
+        "desc": "Gemini Pro / Flash,多模態與長上下文領先。",
+        "name": "Google Gemini",
+        "reason": "新用戶 $300 試用金。"
+      },
+      "4": {
+        "desc": "Next.js 官方部署平臺,前端應用首選。",
+        "name": "Vercel",
+        "reason": "推薦注冊得 $100 額度。"
+      },
+      "5": {
+        "desc": "後端應用一鍵部署,支持多種語言與數據庫。",
+        "name": "Railway",
+        "reason": "推薦注冊享試用額度。"
+      },
+      "6": {
+        "desc": "PostgreSQL 託管 + Auth + Storage,開源 Firebase 替代。",
+        "name": "Supabase",
+        "reason": "推薦注冊享免費額度。"
+      },
+      "7": {
+        "desc": "託管向量數據庫,RAG 檢索性能優秀。",
+        "name": "Pinecone",
+        "reason": "推薦注冊享免費額度。"
+      },
+      "8": {
+        "desc": "LangChain 官方監控與調試平臺,LLM 應用可觀測性。",
+        "name": "LangSmith",
+        "reason": "推薦注冊享試用額度。"
+      },
+      "9": {
+        "desc": "AI 代碼編輯器,內置 GPT-4/Claude,編程效率倍增。",
+        "name": "Cursor",
+        "reason": "推薦注冊享試用 Pro。"
+      },
+      "10": {
+        "desc": "GitHub 官方 AI 編程助手,IDE 集成體驗佳。",
+        "name": "GitHub Copilot",
+        "reason": "推薦注冊享試用。"
+      }
+    },
+    "disclosure": "以上鏈接為 affiliate 推薦鏈接,您通過這些鏈接注冊不會增加額外費用,但我們可以獲得少量傭金,用於支持 IHUI AI 項目持續開發。感謝您的支持!",
+    "heroBadge": "推薦資源",
+    "heroSubtitle": "精選 10 個 AI 開發必備工具,通過推薦鏈接注冊享專屬優惠,同時支持 IHUI AI 持續開發。",
+    "heroTitle": "推薦 AI 工具",
+    "reasonLabel": " 推薦理由",
+    "signup": "立即注冊"
+  },
+  "freeAi": {
+    "heroBadge": "零成本上手",
+    "heroTitle": "10 分鐘免費開始使用 AI",
+    "heroSub": "不需要付費 API Key。三選一:國內雲免費檔、海外 Groq、或完全離線的本地模型。完成任一條即可開始對話。",
+    "card1Title": "國內雲免費檔(推薦)",
+    "card1Desc": "矽基流動 / 智譜等平臺提供免費模型額度,註冊即送,無需綁卡。",
+    "card1Step1": "開啟官網,手機號或郵箱註冊",
+    "card1Step2": "在控制台「API 金鑰」頁新建金鑰並複製",
+    "card1Step3": "回到本平臺,貼到模型設定裡",
+    "card1Link": "開啟 siliconflow.cn",
+    "card2Title": "海外 Groq(免費高速)",
+    "card2Desc": "Groq 提供免費額度的極速推理,適合有國際網路環境的使用者。",
+    "card2Step1": "開啟 console.groq.com 註冊登入",
+    "card2Step2": "API Keys 頁建立金鑰並複製",
+    "card2Step3": "貼到模型設定裡,選 Groq 模型",
+    "card2Link": "開啟 console.groq.com",
+    "card3Title": "本地 OLLAMA(完全離線)",
+    "card3Desc": "桌面端使用者可執行本地開源模型,資料不出本機,零 API 成本。",
+    "card3Step1": "從 ollama.com 下載安裝,拉取 qwen2.5-coder 等模型",
+    "card3Step2": "桌面端設定裡啟用本地引擎",
+    "card3Link": "開啟 ollama.com",
+    "afterFillKey": "拿到金鑰後到",
+    "afterLocal": "安裝後到桌面端",
+    "goSettings": "模型設定",
+    "securityNote": "金鑰僅保存在你自己的帳戶配置中,用於直連對應服務商;平臺不會把你的金鑰用於其他用途。請勿在公開場合分享金鑰。",
+    "startChat": "設定完成,開始對話",
+    "radarBadge": "免費額度雷達",
+    "radarTitle": "今天能免費拿的 AI 額度",
+    "radarSub": "只收錄官方信源的免費額度，每項都留著官方頁原話，活動失效自動下架；不接第三方成品資料。",
+    "radarToday": "今日可折算",
+    "radarActive": "上架條目",
+    "radarUnpriced": "折不出金額",
+    "radarMonth": "本月已領",
+    "radarUnitItem": "項",
+    "radarEndedGroup": "已結束",
+    "radarEndedTag": "已結束",
+    "radarUnverified": "未核實",
+    "radarRefreshAt": "下次重新整理",
+    "radarFilterAll": "全部",
+    "radarFilterOnce": "一次性",
+    "radarFilterDaily": "每日",
+    "radarFilterWeekly": "每週",
+    "radarFilterMonthly": "每月",
+    "radarEmptyTitle": "雷達正在掃描",
+    "radarEmptyDesc": "官方信源裡暫時沒有能上架的額度。下一輪掃描跑完會自動冒出來,不用等太久。",
+    "radarRetry": "重新整理",
+    "radarLoginHint": "登入後能看到你領過哪些、卡冊亮到幾級。",
+    "radarHowTo": "怎麼領",
+    "radarThreshold": "門檻",
+    "radarDeadline": "截止",
+    "radarVerifiedAt": "核實於",
+    "radarQuote": "官方原話",
+    "radarGoClaim": "去官方頁領",
+    "radarMarkClaimed": "標記為已領",
+    "radarRevoke": "撤銷",
+    "radarAmountUnpriced": "原文額度",
+    "radarApprox": "約",
+    "radarCadenceOnce": "一次性新人福利",
+    "radarCadenceDaily": "每日可領",
+    "radarCadenceWeekly": "每週可領",
+    "radarCadenceMonthly": "每月可領",
+    "radarClaimFailed": "操作失敗，稍後再試",
+    "cardsTitle": "我的額度卡冊",
+    "cardsSub": "領一次點亮一張,累積次數升級;活動結束的那張會蓋絕版章,留在冊子裡當紀念。",
+    "cardsEmpty": "還沒點亮任何一張。上面挑一個領,回來就多一張卡。",
+    "cardsStatTotal": "共 {n} 張",
+    "cardsStatRainbow": "閃 {n}",
+    "cardsStatGold": "金 {n}",
+    "cardsStatBlue": "藍 {n}",
+    "cardsStatEnded": "絕版 {n}",
+    "cardsStreak": "已領 {n} 次",
+    "claimAgentOpen": "讓 AI 幫我領",
+    "claimAgentTitle": "讓 AI 幫你去領",
+    "claimAgentOpening": "正在開啟官方頁…",
+    "claimAgentRunning": "正在替你點…",
+    "claimAgentStep": "第 {done}/{total} 步",
+    "claimAgentNeedsLogin": "需要你先登入",
+    "claimAgentNeedsLoginHint": "在彈出的視窗裡掃碼或驗證碼登入，登入完它會自己往下走。",
+    "claimAgentNeedsHuman": "需要你親自做一步",
+    "claimAgentNeedsHumanHint": "驗證碼、實名、綁卡這類只能你來做，做完點下面的「繼續」。",
+    "claimAgentResume": "我已經處理好了，繼續",
+    "claimAgentResuming": "已通知它繼續，頁面正在往下走…",
+    "claimAgentSuccess": "領好了，已記進你的卡冊",
+    "claimAgentFailed": "這次沒走完",
+    "claimAgentFailedHint": "視窗可能被關掉了，或頁面改版後配方失效。點下面「改為手動去領」自己領一次。",
+    "claimAgentGoManual": "改為手動去領",
+    "claimAgentBgNote": "關掉這個面板不影響它繼續跑，視窗還在。",
+    "claimAgentCloseNote": "這次已經結束，可以關掉了。",
+    "claimAgentClose": "關掉",
+    "cardsEndedStamp": "絕版",
+    "levelPaper": "未點亮",
+    "levelLit": "已點亮",
+    "levelBlue": "藍卡",
+    "levelGold": "金卡",
+    "levelRainbow": "閃卡",
+    "radarReportOpen": "提報一條羊毛",
+    "radarReportTitle": "提報一條羊毛",
+    "radarReportDesc": "報一條你看到的免費額度，核實通過後會自動出現在列表裡。只收廠商自己的頁面，社群貼文和第三方彙整站不收。",
+    "radarReportUrlPlaceholder": "活動頁連結（https://…）",
+    "radarReportProviderPlaceholder": "廠商名（可不填）",
+    "radarReportNotePlaceholder": "補充說明（可不填），例如在哪個頁面看到的",
+    "radarReportSubmit": "提交",
+    "radarReportFailed": "提交失敗，稍後再試",
+    "radarOpenClient": "打開客戶端去領",
+    "radarClientMissing": "沒反應？去下載客戶端",
+    "radarClientMissingNoLink": "沒喚起？到官網下載頁看看"
+  },
+  "newsletter": {
+    "articles": {
+      "a1": {
+        "title": "AI 工程實戰:從 0 到 1 構建企業 AI 助手"
+      },
+      "a2": {
+        "title": "Agent 開發完全指南:LangGraph + MCP 協議"
+      },
+      "a3": {
+        "title": "RAG 實戰:多租戶知識庫隔離設計"
+      }
+    },
+    "benefits": {
+      "items": [
+        "每週 AI 工程實戰案例",
+        "新功能提前體驗",
+        "獨家 prompt 模板",
+        "行業趨勢分析",
+        "社區活動通知"
+      ],
+      "title": "訂閱福利"
+    },
+    "errors": {
+      "emailExists": "該郵箱已訂閱",
+      "generic": "訂閱失敗,請稍後重試",
+      "invalidEmail": "郵箱格式不正確"
+    },
+    "form": {
+      "email": "郵箱",
+      "interests": "興趣標簽(可多選)",
+      "privacyLink": "隱私政策",
+      "privacyPrefix": "我已閱讀並同意",
+      "submit": "立即訂閱",
+      "submitting": "訂閱中...",
+      "tags": {
+        "agent": "Agent 開發",
+        "aiEng": "AI 工程",
+        "business": "商業化",
+        "devops": "部署運維",
+        "mcp": "MCP",
+        "multiTenant": "多租戶",
+        "rag": "RAG"
+      }
+    },
+    "hero": {
+      "badge": "IHUI AI 周報",
+      "subscriberPrefix": "已有",
+      "subscriberSuffix": "位開發者訂閱",
+      "subtitle": "每週收到 AI 工程、Agent 開發、RAG、MCP 實戰案例,8,392+ 開發者已訂閱",
+      "title": "訂閱 IHUI AI 周報"
+    },
+    "success": {
+      "desc": "請檢查您的郵箱確認訂閱。下一期周報將於週五發送。",
+      "recommended": "推薦閱讀",
+      "title": "訂閱成功!"
+    },
+    "title": "訂閱簡報"
+  },
+  "playBeta": {
+    "errors": {
+      "invalidEmail": "郵件格式無效",
+      "generic": "發生錯誤"
+    },
+    "hero": {
+      "badge": "Beta 版",
+      "title": "搶先體驗 Beta",
+      "subtitle": "加入測試，助力產品完善"
+    },
+    "success": {
+      "title": "成功加入",
+      "desc": "歡迎加入 Beta 測試！"
+    },
+    "join": {
+      "title": "如何加入",
+      "desc": "填寫郵件以獲取 Beta 測試資格",
+      "button": "前往頁面",
+      "hint": "限受邀用戶"
+    },
+    "why": {
+      "title": "為什麼參與",
+      "items": [
+        "完全在本機執行，資料不離開本機",
+        "多模型自由切換，無鎖定",
+        "開源可自架，按需擴充"
+      ]
+    },
+    "form": {
+      "email": "郵件地址",
+      "emailPlaceholder": "請輸入您的郵件",
+      "privacyRequired": "同意隱私政策",
+      "privacyPrefix": "我已閱讀並同意",
+      "privacyLink": "隱私政策",
+      "submitting": "提交中…",
+      "submit": "加入測試"
+    },
+    "faq": {
+      "title": "常見問題",
+      "q1": "什麼是 Beta 測試？",
+      "a1": "在正式發佈前試用新版本，體驗最新能力並把問題回饋給我們。",
+      "q2": "加入測試後如何安裝？",
+      "a2": "收到邀請郵件後，透過郵件中的 Play 商店測試連結即可安裝測試版。",
+      "q3": "測試版的資料會保留嗎？",
+      "a3": "測試期間資料正常保存；如需回到正式版，請先匯出重要資料。"
+    }
+  },
+  "ecosystem": {
+    "packMembers": "包含 {count} 個市場",
+    "skillsSection": "技能市場",
+    "emptySkills": "暫無可展示的技能條目",
+    "skillInstalls": "{count} 次安裝",
+    "connectorsSection": "連接器授權",
+    "connectorsHint": "查看已接入連接器的授權狀態與可讀取範圍;設定與同步仍在連接器頁完成",
+    "emptyConnectors": "尚未接入連接器,先到連接器頁新增",
+    "connectorAuthDetail": "授權詳情",
+    "countPending": "統計中",
+    "countFailed": "統計暫不可用",
+    "expertPackFooterHint": "專家包不新增能力,只把既有市場按工作流程串成一條路徑",
+    "packNotFound": "找不到該專家包",
+    "packsListLink": "檢視全部專家包",
+    "packStepsHint": "依序走通本包內的每個市場",
+    "entrySample": "先看一條",
+    "backToEcosystem": "生態統一入口",
+    "connectorNotFound": "找不到該連接器,或設定已被刪除",
+    "connectorAuthReadonlyHint": "本頁僅供檢視;要修改金鑰、同步或刪除,請到連接器頁",
+    "connectorAuthStateTitle": "授權狀態",
+    "connectorAuthConfigLabel": "憑證",
+    "connectorAuthEnableLabel": "啟用狀態",
+    "installedAt": "接入時間",
+    "lastErrorLabel": "最近錯誤",
+    "connectorAuthScopeTitle": "可讀取範圍",
+    "capDocList": "文件列表",
+    "capFetchDoc": "單篇正文",
+    "capSupported": "支援",
+    "capUnsupported": "不支援",
+    "connectorNoDocs": "尚未同步到文件",
+    "manageConnectors": "到連接器頁設定與同步",
+    "title": "生態",
+    "description": "原先並列的多個能力市場入口收斂為一頁:技能、MCP、能力、連接器市場與專家包組合,都在這裡直達。",
+    "marketsSection": "能力市場",
+    "bundlesSection": "專家包",
+    "bundlesHint": "按專家工作流組合多個市場的能å,點擊標籤直達對應頁面",
+    "cards": {
+      "aiSkills": {
+        "title": "AI 技能",
+        "desc": "為智能體掛載 AI 技能,擴展對話與任務能å"
+      },
+      "mcpStore": {
+        "title": "MCP 商店",
+        "desc": "瀏覽內置 MCP Server 目錄,一鍵註冊接入"
+      },
+      "capabilityMarket": {
+        "title": "能力市場",
+        "desc": "啟用平臺自研 MCP 能力(工具/資源/提示詞)"
+      },
+      "skillsMarket": {
+        "title": "Skill 市場",
+        "desc": "自進化技能市場:安裝、評分與訂閱"
+      },
+      "connectors": {
+        "title": "連接器",
+        "desc": "接入語雀、飛書、企微、釘釘等中文文檔源"
+      }
+    },
+    "bundles": {
+      "contentCreator": {
+        "title": "內容創作專家包",
+        "desc": "寫作與發布工作流的組合入口:AI 技能、Skill 市場與連接器"
+      },
+      "developerExtension": {
+        "title": "開發者擴展包",
+        "desc": "工具擴展工作流的組合入口:MCP 商店註冊與平臺能å啟用"
+      }
+    },
+    "contentCreator": "內容創作者",
+    "developerExtension": "開發者擴充"
   }
 }

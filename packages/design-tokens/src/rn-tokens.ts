@@ -157,7 +157,7 @@ export const rnTokens = {
   },
   text: {
     primary: '#0A0A0A',
-    secondary: '#666666',
+    secondary: '#595959',
     tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',
@@ -393,7 +393,7 @@ export const rnLightTokens: RnThemeTokens = {
   },
   text: {
     primary: '#0A0A0A',
-    secondary: '#666666',
+    secondary: '#595959',
     tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',

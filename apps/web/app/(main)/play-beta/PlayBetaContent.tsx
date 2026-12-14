@@ -9,19 +9,16 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Smartphone, CheckCircle2, Loader2, ExternalLink } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label, Checkbox } from '@ihui/ui-react'
+import {
+  PLAY_BETA_FAQ as FAQ,
+  PLAY_BETA_SUCCESS_STEPS as STEPS,
+  PLAY_BETA_TESTING_URL,
+} from '@ihui/shared/data/growth'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
 
-const PLAY_TESTING_URL = 'https://play.google.com/apps/testing/zh.ai.sq'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-const STEPS = ['success.step1', 'success.step2', 'success.step3'] as const
-const FAQ = [
-  { qKey: 'faq.q1', aKey: 'faq.a1' },
-  { qKey: 'faq.q2', aKey: 'faq.a2' },
-  { qKey: 'faq.q3', aKey: 'faq.a3' },
-] as const
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -47,7 +44,12 @@ export function PlayBetaContent(): React.JSX.Element {
     const r = await fetchApi<{ registered: boolean }>('/api/play-testers/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, locale, agreedPrivacy: agreed, website: honeypot }),
+      body: JSON.stringify({
+        email,
+        locale,
+        agreedPrivacy: agreed,
+        website: honeypot,
+      }),
     })
     if (r.success) {
       setStatus('success')
@@ -92,7 +94,7 @@ export function PlayBetaContent(): React.JSX.Element {
                     >
                       {idx + 1}
                     </span>
-                    <span>{t(key)}</span>
+                    <span>{t(`success.${key}`)}</span>
                   </li>
                 ))}
               </ol>
@@ -104,7 +106,7 @@ export function PlayBetaContent(): React.JSX.Element {
               <h2 className="section-title-sm text-foreground">{t('join.title')}</h2>
               <p className="page-subtitle">{t('join.desc')}</p>
               <Button asChild className="mt-3 w-full">
-                <a href={PLAY_TESTING_URL} target="_blank" rel="noopener noreferrer">
+                <a href={PLAY_BETA_TESTING_URL} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="mr-1 h-4 w-4" />
                   {t('join.button')}
                 </a>
@@ -203,9 +205,9 @@ export function PlayBetaContent(): React.JSX.Element {
           <h2 className="mb-3 section-title-sm text-foreground">{t('faq.title')}</h2>
           <div className="space-y-3">
             {FAQ.map((item) => (
-              <div key={item.qKey}>
-                <h3 className="text-body font-medium text-foreground">{t(item.qKey)}</h3>
-                <p className="page-subtitle">{t(item.aKey)}</p>
+              <div key={item.q}>
+                <h3 className="text-body font-medium text-foreground">{t(`faq.${item.q}`)}</h3>
+                <p className="page-subtitle">{t(`faq.${item.a}`)}</p>
               </div>
             ))}
           </div>

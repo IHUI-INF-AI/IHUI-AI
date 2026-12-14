@@ -7,9 +7,13 @@ import { Platform, StyleSheet, View } from 'react-native'
 import { nativeGlassTarget } from '../theme/native-glass'
 import { NativeGlassSurface } from './NativeGlassSurface'
 import { GlassBarLighting } from './GlassBarLighting'
+import { GlassSkiaLiquid } from './GlassSkiaLiquid'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { withAlpha } from '@ihui/design-tokens'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
+
+/** 诊断开关：只允许本文件内的第一次渲染打印（见下方 console.warn，验完即删）。 */
+let glassDiagLogged = false
 
 /**
  * 共享屏页头的 RN 真玻璃背景(2026-12-06)。
@@ -35,6 +39,15 @@ export function GlassHeaderBackdrop({
   // 系统亮色 + App 内暗色时,顶栏成了压在黑页上的一张浅色卡。这里与底栏同一口径:
   // 按 App 内生效主题取 surface.dark / surface.light,明暗两档同源。
   const scheme = currentRnTheme()
+  /**
+   * 一次性诊断（保留到本轮暗档验收通过即删）：真机上把「顶栏取到的档」与
+   * 「Body 实际读到的 tokens 值」并排打出来，用来钉死顶亮/底暗的分裂点。
+   * 只打第一次，避免每帧刷屏。
+   */
+  if (!glassDiagLogged) {
+    glassDiagLogged = true
+    console.warn('[glass-diag]', scheme, tokens.surface.bg, tokens.surface.card, tokens.text?.primary)
+  }
   const glassTint = scheme === 'dark' ? tokens.surface.dark : tokens.surface.light
   const solidGlass = withAlpha(glassTint, 0.985)
   // expo-blur 的 Android 模糊只在 BlurView 首次挂载时解析 blurTarget;
@@ -105,6 +118,12 @@ export function GlassHeaderBackdrop({
             { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.16 : 0.06) },
           ]}
         />
+        {/* 2026-12-14 真折射层(李总「你这现在也不像」):Skia 取正文真实像素,
+            SkSL 按圆角矩形 SDF 算法线、把背景按法线位移采样、RGB 分通道做色散、
+            边缘按菲涅尔加权 —— 这是真玻璃的三件事,叠色永远做不出来。
+            有像素时它以 alpha=1 盖住上面那两层;拿不到像素时它渲染 null,
+            上面的 BlurView 继续兜底,不会露出可读的字。 */}
+        <GlassSkiaLiquid blurTarget={blurTarget} radius={borderRadius} />
         <GlassBarLighting radius={borderRadius} />
       </View>
     )

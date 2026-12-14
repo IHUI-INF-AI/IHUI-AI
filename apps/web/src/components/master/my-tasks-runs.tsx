@@ -5,6 +5,7 @@ import { Activity, Loader2, Settings2 } from 'lucide-react'
 
 import { masterStatusStyle, stripInternalIds } from './master-utils'
 import { MasterButton } from './master-button'
+import { humanizeError } from './master-failure-brief'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   buildRunFollowupText,
@@ -127,7 +128,9 @@ export function AgentRunRow({
             )}
             {run.artifactCount > 0 && <span>· {run.artifactCount} 个产物</span>}
             {run.errorMessage && (
-              <span className="text-master-red">· {stripInternalIds(run.errorMessage)}</span>
+              <span className="text-master-red">
+                · {stripInternalIds(humanizeError(run.errorMessage))}
+              </span>
             )}
             <TooltipProvider>
               <Tooltip content={run.id}>

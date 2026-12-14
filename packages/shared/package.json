@@ -453,6 +453,16 @@
       "import": "./src/data/capability-docs.ts",
       "default": "./src/data/capability-docs.ts"
     },
+    "./data/marketing": {
+      "types": "./src/data/marketing/index.ts",
+      "import": "./src/data/marketing/index.ts",
+      "default": "./src/data/marketing/index.ts"
+    },
+    "./data/marketing/*": {
+      "types": "./src/data/marketing/*.ts",
+      "import": "./src/data/marketing/*.ts",
+      "default": "./src/data/marketing/*.ts"
+    },
     "./data/use-cases": {
       "types": "./src/data/use-cases/index.ts",
       "import": "./src/data/use-cases/index.ts",
@@ -462,7 +472,10 @@
       "types": "./src/data/use-cases/*.ts",
       "import": "./src/data/use-cases/*.ts",
       "default": "./src/data/use-cases/*.ts"
-    }
+    },
+    "./data/free-ai": "./src/data/free-ai/index.ts",
+    "./data/ecosystem": "./src/data/ecosystem/index.ts",
+    "./data/growth": "./src/data/growth/index.ts"
   },
   "scripts": {
     "build": "tsc",

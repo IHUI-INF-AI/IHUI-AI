@@ -17,6 +17,9 @@ import {
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
+import { MasterReviewFailureButton } from './master-review-failure-button'
+import { humanizeError } from './master-failure-brief'
+import { agentLabel } from './my-tasks-labels'
 import { Button } from '@ihui/ui-react'
 
 export function RunDetailDialog({
@@ -69,7 +72,7 @@ export function RunDetailDialog({
               <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
                 {masterStatusLabel(run.status)}
               </span>
-              <span>{run.metadata?.leadAgent || run.definitionName || '智能体'}</span>
+              <span>{agentLabel(run.metadata?.leadAgent || run.definitionName)}</span>
               <span>· {run.mode}</span>
             </div>
           </div>
@@ -101,9 +104,12 @@ export function RunDetailDialog({
 
         {run.errorMessage && (
           <div className="mt-3 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-label leading-5 text-master-red">
-            {stripInternalIds(run.errorMessage)}
+            {stripInternalIds(humanizeError(run.errorMessage))}
           </div>
         )}
+
+        {/* 与 Web 站内那一份同一出口：报错旁边就地给「让总管查原因」。 */}
+        <MasterReviewFailureButton run={run} onDone={onClose} className="mt-1.5" />
 
         <div className="mt-4">
           <p className="text-size-label font-medium text-master-ink-muted">执行明细</p>

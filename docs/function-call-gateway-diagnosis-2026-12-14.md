@@ -1,3 +1,9 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
 # Function Call 网关与产品注入缺陷诊断(2026-12-14)
 
 > 本文只记今晚实测取证到的东西:**哪些是真断路、哪些是产品注入污染、哪些是模型行为差距**。
@@ -83,20 +89,25 @@ does not provide an export named 'buildReceiptProgress'
 
 ---
 
-## 4. 尚未定位的一条:AgentLoopV2 包装后稳定空返回
+## 4. 已更正:「AgentLoopV2 稳定空返回」是误判(2026-12-14 深夜复测)
 
-已逐项排除,均**不是**原因:
+**原结论(错误)**:`AgentLoopV2` 包装后在 8802 上稳定空返回,`last_error` 恒为 `openai_compat_empty_message`。
 
-- `role: "developer"` 角色(手动带 developer 消息,200 + calls=1);
-- `tool_choice: "required"`(手动 required / auto 均 calls=1);
-- `temperature: 0 / 0.7 / 1`(三者均 calls=1);
-- 工具数量与体量(18 / 32 工具手动均正常);
-- 四族注入(全部关掉后仍空)。
+**复测结论(正确)**:`AgentLoopV2` 没有任何空返回缺陷。原判空的**方法**是错的 ——
+拿 `content` 长度当「模型有没有产出」,而 OpenAI 工具调用协议下模型**只返回 `tool_calls`、
+`content` 为空是正常形态**。用 `.tmp/probe_body.py` 打印上游实际收到的每条消息后可见:
 
-**观测事实**:`AgentLoopV2` 调用 LLM 时传 `on_chunk` / `_finish_reason_sink`(流式语义),
-而 `OpenAICompatLLM.__call__` 是 `stream: False` 的整包实现,只 `return dict`。
-`self.last_error` 被写成 `openai_compat_empty_message`(200 但正文与调用都空)。
-⇒ **下一步应查 AgentLoopV2 的流式聚合分支**:它是否在"没有 on_chunk 事件"时把整包响应丢弃。
+- `multi_turn_base_0` 第一回合 `cd → mkdir → mv → 一句收尾`,四次调用全部带真实 `tool_calls`;
+- 消息序列 `system → system → user → assistant(+tool_calls cd) → tool → assistant(空 content + tool_calls mkdir) → tool → …` 完全符合协议;
+- 单次 LLM 延迟 2.5–6.2 秒,无超时。
+
+**真正的空返回只出现在四族注入全开时**(见 §3),关掉即消失。
+
+`multi_turn_base_0..4` 五题在零注入 + `--disable-guidance` 下复测:
+`fullPass=3/5 (60.00%)`、`turnsPass=15/18 (83.33%)`、`infraTurns=0`,总耗时 449.9 秒。
+
+**教训(评测侧硬规矩)**:判「模型这一轮有没有产出」必须用
+`tool_calls 非空 OR content 非空` 的合取,不能用 `content` 长度单判。
 
 ---
 
@@ -163,8 +174,15 @@ GLM 首回合变成 `cd → ls → pwd → ls → mkdir → echo(content='test')
 2. **默认关掉四族产品注入**,只在"产品对话"场景开;裸工具调用/评测场景必须零注入。
    四个 env 已定位:`AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED` / `AGENT_CONTEXT_FRAGMENTS_ENABLED` /
    `AGENT_SESSION_PREFIX_ENABLED` / `_world_state_sections_enabled`。
-3. **修 AgentLoopV2 的流式聚合空返回**:当 `on_chunk` 从未触发而底层已返回整包时,必须把整包当作一次完整响应消费,不能丢。
-4. **把 key_pool 接进模型发现**:15 个平台 key 现在只能手工解密直连,接进 `ai_relay_discovery` 后网关才能统一调度、统一限流、统一观测。
+3. **压「多动作污染」**(历史 114 分里最大失分族):86 道失败题按回合归类,
+   `instance_state_mismatch × over_call` 占 **45 个回合** —— 模型在完成目标后继续
+   `echo`/`touch`/重复 `sort`/重复 `find`,把文件系统状态改脏,checker 重放对不上。
+   修法:系统提示加两条硬约束(只做被要求的动作、不重复已成功的调用),
+   并在框架侧对「同一回合内同一工具同参数重复调用」做幂等短路。
+4. **文本参数空白归一**:`multi_turn_base_4 t2` 的 `post_tweet` 内容模型排序完全正确,
+   只因用 `\n` 分隔而真值用空格,`standardize_string` 不去空白 ⇒ 判失败。
+   对"单行语义"的文本参数(`post_tweet.content` / `create_ticket.title`)做空白归一。
+5. **把 key_pool 接进模型发现**:15 个平台 key 现在只能手工解密直连,接进 `ai_relay_discovery` 后网关才能统一调度、统一限流、统一观测。
 
 ---
 
@@ -178,4 +196,125 @@ GLM 首回合变成 `cd → ls → pwd → ls → mkdir → echo(content='test')
 | GLM-5.4 裸循环前 5 题 | 0/5 整题、3/18 回合 | `.tmp/rawloop-b.json` |
 | qwen3.8-max 裸循环前 5 题 | 0/5 整题、5/18 回合 | `.tmp/rawloop-qwen5.json` |
 | 8802 直连 GLM-5.4 真实工具面延迟 | 3.4–4.2s | 本机现读 |
+| GLM-5.4 零注入 5 题复测 | 3/5 整题(60%)、15/18 回合(83.33%)、infra=0 | `.tmp/verify5-glm54.json` |
+| claude-opus-5-5 零注入 5 题 | 1/5 整题(20%)、9/18 回合、infra=2 | `.tmp/verify5-opus55.json` |
 | 目标线(Opus 4.5,Multi Turn Base) | 81(162/200) | Gorilla 榜 2026-04-12 |
+
+---
+
+## 9. 模型名号 vs 工具面能力:号池 80 个模型实测对照(2026-12-14 深夜)
+
+`/v1/models` 现读 **80 个 id**,其中同族多档:`glm-5.1/5.2/5.3/5.4/5.3-flash/5.3-flashx`、
+`claude-opus-5-5 / claude-fable-5-2 / claude-haiku-5-5 / claude-haiku-4-5`、
+`gpt-6.2-astra / gpt-6.2-sol / gpt-6.1-sol`、`deepseek-v4-pro` 等。
+
+单工具探针(2 工具、`tool_choice=required`、`temperature=0`)：
+
+| 模型 | 延迟 | 结果 |
+|---|---|---|
+| `glm-5.4` | 2.8s | OK,`calls=['ls']`,回显 `glm-5.4-ta` |
+| `claude-opus-5-5` | 2.4s | OK,`calls=['ls']`,回显原名 |
+| `gpt-6.2-astra` | 2.6s | **HTTP 401 `{"code":401,"message":"upstream 401"}`** |
+
+**单工具能过 ≠ 32 工具面能过。** `claude-opus-5-5` 在 `multi_turn_base_0..4` 上只有
+1/5 整题,失败形态与 GLM 完全不同:
+
+- `base_2 t0` 把 `cd documents` 误解成 `mkdir document`;
+- `base_3 t1` 直接传 `source='./projects/photography/test_image1.jpg'` ——
+  **SYSTEM_PROMPT 明写「file tools accept only names, never pass a path or a slash」,它照样违**;
+- `base_4 t2` 先调 `posting_get_login_status()` 再 `post_tweet`,且 `mentions` 一次传字符串
+  `'[@Julia]'`、一次传数组,重复执行同一条推文;
+- `base_1 t2` 是 `ConnectError: All connection attempts failed`(供给故障,已计入 infra)。
+
+**结论**:号池里"名号大"的转发模型不等于工具面强档。claude 系在本仓可观测到的行为
+是**更少遵守宿主约束、更多路径/格式违规**,把 32 工具面跑成 20%。
+GLM-5.4 仍是零付费口径下唯一稳定主口径。
+
+**另注**:`tool_choice: "required"` 会让 `claude-opus-5-5` 直接 **400 Bad Request**;
+`OpenAICompatLLM.__call__` 的 400 分支会自动剥掉 `tool_choice` 重试,所以不致命,但每次多一次往返。
+
+### 9.1 `glm-5.4` 走的是降级路由 `glm-5.4-ta`(2026-12-14 深夜现读)
+
+同一网关连打三档,响应 `model` 字段现读:
+
+| 请求模型 | 响应 model | 结论 |
+|---|---|---|
+| `glm-5.4` | **`glm-5.4-ta`** | 带 `-ta` 后缀,**不是原名** ⇒ 经过转换/降级层 |
+| `glm-5.3` | `glm-5.3` | 原名回显 |
+| `glm-5.2` | `glm-5.2` | 原名回显 |
+
+**这条读数是历史 114/200 与今晚读数不可直接对比的原因**:历史那次打的是
+zhipu 官方 key 的真 `glm-5.4`;今晚零付费口径只有号池的 `glm-5.4-ta`。
+对外报数必须写成「glm-5.4(号池路由 glm-5.4-ta)」,不能简写成「GLM-5.4」。
+
+---
+
+## 10. 四族注入 A/B 对照:注入全开把 function call 打到 20%(铁证)
+
+同一模型(`glm-5.4`)、同一 5 题(`multi_turn_base_0..4`)、同一 8802 直连、
+同一并发(1),**唯一变量是四族注入开关**:
+
+| 档位 | 整题 | 回合 | infra 回合 |
+|---|---|---|---|
+| 零注入(`--disable-guidance` + 4 个 env=0) | **3/5(60.00%)** | **15/18(83.33%)** | 0 |
+| 注入全开(4 个 env=1,不传 `--disable-guidance`) | **1/5(20.00%)** | **5/18(27.78%)** | **10** |
+
+**注入全开不只降分,还制造了 10 个 infra 回合** —— 上游 200 响应被产品级片段
+带成空文本 / 空调用,评测侧只能记 infra。这是「整题 5 题里 4 题作废」的量级。
+
+注入源(§3 已定位):`AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED`、
+`AGENT_CONTEXT_FRAGMENTS_ENABLED`(4342 字补课指令)、`AGENT_SESSION_PREFIX_ENABLED`、
+`_world_state_sections_enabled`。
+
+**产品侧已隔离**:`apps/ai-service/app/routers/llm.py:4011` 与 `:4871` 在
+`external_relay=True` 时跳过全部产品级注入(2026-12-05 立),客户经网关接走的
+请求不会被污染。**评测与内部裸调用必须显式零注入**,否则读数不可用。
+
+## 11. 多调是头号失分族:一半失败回合都在"做完不收手"
+
+68 题抽样里 32 个失败回合,16 个是多调(50%),远超参数错(4 个)与少调(2 个)。
+形态高度一致:**前几个调用与真值完全一致,后面的调用把状态改脏或把数量撑爆。**
+
+三个新证(续跑段 base_79 / base_81 / base_85):
+
+- `base_79 t1`:真值三个动作 `lockDoors -> pressBrakePedal -> startEngine`;
+  模型先 `pressBrakePedal` 再 `startEngine` 再 `activateParkingBrake`,
+  最后**又调了一次 `startEngine`**,共 5 个 —— 顺序错 + 真重复。
+- `base_81 t1`:前三个调用与真值逐字一致,之后继续
+  `lockDoors(unlock=True)`、`displayCarStatus x2`、`releaseBrakePedal`,
+  模型把"锁车启动"理解成"做完要还原现场",7 个调用撑爆真值 3 个。
+- `base_85 t0`:反过来,少调一个 `estimate_drive_feasibility_by_mileage`。
+
+**结论**:多调不是路径推理错误,是**任务边界理解偏差** —— 模型给"确认结果"
+和"恢复现场"额外买了单。产品侧能对症的两件事:
+
+1. **回合内写操作去重**:同工具同参数在单回合内第二次出现直接短路并返回首
+   次结果(只对写操作生效,读操作不短路,避免旧值)。
+2. **完成态早停提示**:写操作成功后,在工具结果尾部追加一句"该动作已完成,
+   若用户请求已全部满足请直接回复,不要为确认再调工具"。属提示级改动,须
+   用 A/B 验证,不能凭感觉全量上。
+
+**重要更正(2026-12-14 深夜核实)**:对策 1 **对 BFCL 分数无效**。判分链路
+`_flatten_calls` 取的是 `result.iterations[].tool_calls`,即**模型请求的调用原文**;
+`agent_loop_v2.py:4255-4292` 的写操作幂等只是"执行层回放 + `duplicate_skipped`",
+被短路的调用仍留在 `tool_calls` 里,decoded 依旧是 5 个对 3 个。所以:
+
+- 幂等的价值在**真实产品副作用**(不把文件/状态写脏),不在评测分;
+- 评测分只能靠**模型少返回调用**来提,即 prompt 约束或换更强模型;
+- 任何"评测侧裁剪 decoded"的做法都是改判据,不做。
+
+## 12. 评测基础设施:把供给故障挡在分数之外
+
+今晚 68 题里有 10 题整题作废(31-40),根因是 19:20-19:50 网关宕了半小时
+无人接手,模型侧看到的是 `ConnectError`。三件器物已落地:
+
+- **守护 v2**(`.tmp/guard8802.py`):20 秒探活、连续 2 次失败即重启、端口
+  被占但探活失败视为假死先强杀再拉起、启动后 5 秒轮询等就绪。端口
+  `127.0.0.1:18802` 做单例锁,第二个实例自己退出。
+- **补跑器**(`.tmp/rerun_infra.py`):按 `infraTurns>0` 或错误特征挑出故障
+  题,用同模型同网关同参数 `--case-ids` 重跑并合并回原结果,只重试供给失败的
+  部分,不改判据。
+- **重试加档**:后续跑批统一 `--http-attempts 8 --llm-retry-max 4`,把短抖动
+  吃在重试里;但半小时级故障只能靠守护,不能靠重试。
+
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

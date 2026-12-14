@@ -1963,6 +1963,8 @@ export default function RemotePage() {
   // 控制端设备列表：3 秒一轮，展示同账号下正在待命的电脑。
   const [devices, setDevices] = React.useState<OnlineDevice[]>([])
   const [devicesKnown, setDevicesKnown] = React.useState(false)
+  // 最近一次拉设备列表失败（限流/断网/未登录）：此时"没有在线电脑"只是没拿到，不是真的没有
+  const [devicesError, setDevicesError] = React.useState(false)
   // 远程开机：记住曾经在线过的设备（含 MAC），关机后仍能从这里发唤醒包
   const [knownDevices, setKnownDevices] = React.useState<KnownDevice[]>([])
   const [wakeMsg, setWakeMsg] = React.useState('')
@@ -1988,10 +1990,22 @@ export default function RemotePage() {
   }, [knownDevices])
   React.useEffect(() => {
     let alive = true
+    // 2026-12-14：原来固定 3 秒硬拉一次设备列表，被接口限流时页面只会一直写
+    // 「请求过于频繁，请稍后再试」（多标签页 + 多设备一起轮询时尤其明显）。
+    // 改成失败即指数退避（3→6→12→24→30 秒封顶），成功一次立刻回到 3 秒；
+    // 页面切到后台就不拉，回到前台立即补一次。
+    let delay = 3000
+    let timer = 0
     const pull = async () => {
+      if (document.hidden) {
+        delay = 3000
+        schedule()
+        return
+      }
       try {
         const res = await fetchApi<OnlineDevice[]>('/remote/devices')
         if (!alive) return
+        delay = 3000
         if (res.success) {
           const list = Array.isArray(res.data) ? res.data : []
           setDevices(list)
@@ -2015,15 +2029,30 @@ export default function RemotePage() {
           }
         }
         setDevicesKnown(true)
+        setDevicesError(false)
       } catch {
-        // 未登录或网络抖动：保留上一轮结果，不清空卡片
+        // 未登录、网络抖动或被限流：保留上一轮结果，不清空卡片，下次拉取往后推
+        setDevicesError(true)
+        delay = Math.min(delay * 2, 30000)
       }
+      schedule()
     }
+    const schedule = () => {
+      if (!alive) return
+      timer = window.setTimeout(() => void pull(), delay)
+    }
+    const onVisible = () => {
+      if (document.hidden) return
+      window.clearTimeout(timer)
+      delay = 3000
+      schedule()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     void pull()
-    const timer = window.setInterval(pull, 3000)
     return () => {
       alive = false
-      window.clearInterval(timer)
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
@@ -2345,10 +2374,16 @@ export default function RemotePage() {
         <div className="font-[weight:inherit] rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span>
-              账号下还没有在线的电脑。在电脑上打开智汇AI
-              桌面端并登录，这里就会出现一台可点开的设备。
+              {devicesError
+                ? '暂时没拿到在线设备列表（网络不稳或请求太频繁），稍等自动重试即可；这不代表账号下没有设备。'
+                : '账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。'}
             </span>
-            <AiAssistButton ctx={{ channel: 'list', errorCode: 'remote.no_devices' }} />
+            <AiAssistButton
+              ctx={{
+                channel: 'list',
+                errorCode: devicesError ? 'remote.devices_unavailable' : 'remote.no_devices',
+              }}
+            />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span>对方屏幕上有连接码时，不登录也能直接连过去：</span>

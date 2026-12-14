@@ -158,6 +158,29 @@ export function stripInternalIds(value: string): string {
     .trim()
 }
 
+const BOOL_TAIL = /([:：])\s*(true|false)\s*$/i
+const BOOL_ONLY = /^(true|false)$/i
+const BOOL_REASON = '上游只回了失败标记、没给具体原因'
+
+/**
+ * 把运行失败原因里的人话化（2026-12-14，全端共用唯一实现）。
+ *
+ * 病灶：上游模型有时只回 `error=true` 不给详情，编排侧早先直接把布尔拼进文案，
+ * 库里就留下了「子智能体没有产出结果：True」。编排侧已改，但**历史记录不会重写**，
+ * 每一条旧任务、每一端都会把英文布尔摆到用户面前。
+ *
+ * 只在展示层清洗，不动库字段；Web、RN 与共享屏都从这一处取，
+ * 否则同一条失败记录在三个端会是三种说法。
+ */
+export function humanizeRunError(value?: string | null): string {
+  const one = String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!one) return '当时没有留下报错信息'
+  if (BOOL_ONLY.test(one)) return BOOL_REASON
+  return one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
+}
+
 /** 智能体展示名：优先中文展示名，其次中文原名的回退，不显示英文 slug。 */
 export function readableAgentName(
   displayName?: string | null,

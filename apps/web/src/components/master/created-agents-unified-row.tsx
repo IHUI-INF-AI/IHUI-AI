@@ -9,6 +9,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useState } from 'react'
 import {
   Copy,
   Eye,
@@ -23,12 +24,13 @@ import {
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
 import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem } from './master-types'
-import { Checkbox } from '@ihui/ui-react'
+import { Checkbox, TapTarget } from '@ihui/ui-react'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
 export function UnifiedAgentRow({
@@ -42,6 +44,8 @@ export function UnifiedAgentRow({
   pick?: { checked: boolean; onToggle: () => void }
 }) {
   const reg = ctx.defById.get(item.id)
+  /** 点名字看履历（2026-12-14）：这只最近跑过什么、卡在哪。 */
+  const [briefOpen, setBriefOpen] = useState(false)
   // 已接调度的工作台智能体，其定义详情会随统一清单一起补进来；
   // 这里直接用同一份详情开对话，不必让用户再回到上面注册表分组找同一个智能体。
   const linkedDefinition = item.definitionId ? ctx.defById.get(item.definitionId) : undefined
@@ -78,9 +82,14 @@ export function UnifiedAgentRow({
           ) : null}
           <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-size-label font-semibold text-master-ink">
+            <TapTarget
+              type="button"
+              onClick={() => setBriefOpen(true)}
+              aria-label={`看「${label.title}」的履历`}
+              className="truncate rounded-sm text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
+            >
               {label.title}
-            </span>
+            </TapTarget>
             {isMaster && (
               <span
                 data-testid="master-self-badge"
@@ -303,6 +312,9 @@ export function UnifiedAgentRow({
           )}
         </div>
       )}
+      {briefOpen ? (
+        <MasterAgentBriefDrawer item={item} ctx={ctx} onClose={() => setBriefOpen(false)} />
+      ) : null}
     </li>
   )
 }

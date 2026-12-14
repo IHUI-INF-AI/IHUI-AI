@@ -5,29 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import {
-  FileText,
-  Package,
-  BookOpen,
-  Code2,
-  GraduationCap,
-  Wrench,
-  Check,
-  ShoppingBag,
-  Sparkles,
-} from 'lucide-react'
+import { Check, ShoppingBag, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, Badge } from '@ihui/ui-react'
+import { MARKETING_PRODUCTS, marketingMailto } from '@ihui/shared/data/marketing'
+import { marketingIcon } from '@/lib/marketing-icons'
 import { PageShell } from '@/components/common'
-
-const PRODUCTS = [
-  { id: 1, icon: FileText, popular: false },
-  { id: 2, icon: Package, popular: true },
-  { id: 3, icon: BookOpen, popular: false },
-  { id: 4, icon: Code2, popular: false },
-  { id: 5, icon: GraduationCap, popular: false },
-  { id: 6, icon: Wrench, popular: false },
-] as const
 
 export function ProductsContent(): React.JSX.Element {
   const t = useTranslations('products')
@@ -50,11 +33,10 @@ export function ProductsContent(): React.JSX.Element {
 
       {/* Product cards */}
       <section className="mt-12 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-        {PRODUCTS.map(({ id, icon: Icon, popular }) => {
+        {MARKETING_PRODUCTS.map(({ id, iconName, popular }) => {
+          const Icon = marketingIcon(iconName)
           const title = t(`cards.${id}.title`)
-          const mailto = `mailto:lizong@aizhs.top?subject=${encodeURIComponent(
-            `${t('buySubject')} ${title}`,
-          )}`
+          const mailto = marketingMailto(`${t('buySubject')} ${title}`)
           return (
             <Card key={id} className="relative flex flex-col p-3">
               {popular && <Badge className="absolute right-4 top-4">{t('popular')}</Badge>}
@@ -87,17 +69,13 @@ export function ProductsContent(): React.JSX.Element {
       {/* CTA */}
       <section className="mt-16 rounded-2xl border bg-primary/5 p-3 text-center">
         <Sparkles className="mx-auto h-10 w-10 text-primary" />
-        <h2 className="mt-4 page-heading">
-          {t('ctaTitle')}
-        </h2>
+        <h2 className="mt-4 page-heading">{t('ctaTitle')}</h2>
         <p className="mx-auto mt-2 max-w-xl text-body text-muted-foreground min-[768px]:text-base">
           {t('ctaDesc')}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" asChild>
-            <a href={`mailto:lizong@aizhs.top?subject=${encodeURIComponent(t('ctaButton'))}`}>
-              {t('ctaButton')}
-            </a>
+            <a href={marketingMailto(t('ctaButton'))}>{t('ctaButton')}</a>
           </Button>
         </div>
       </section>
