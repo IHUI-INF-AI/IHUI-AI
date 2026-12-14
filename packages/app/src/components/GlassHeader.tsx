@@ -34,8 +34,8 @@ interface GlassHeaderTextProps {
 }
 
 /** 页头圆角/高度/留白常量(名字沿用历史,当前为纯色模式)。 */
-export const GLASS_HEADER_INSET_PX = 10
-export const GLASS_HEADER_HEIGHT_PX = 56
+export const HEADER_INSET_PX = 10
+export const HEADER_HEIGHT_PX = 56
 
 export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
@@ -269,7 +269,7 @@ export function GlassHeader({
   footer,
   borderRadius,
   colorScheme,
-  inset = GLASS_HEADER_INSET_PX,
+  inset = HEADER_INSET_PX,
   ...rest
 }: GlassHeaderProps) {
   const systemScheme = useAppColorScheme()
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   host: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: GLASS_HEADER_HEIGHT_PX,
+    minHeight: HEADER_HEIGHT_PX,
     // 页头横线与页面内容/输入区/胶囊同一条垂直边线(2026-12-14 改判):
     // 此前写 rnSpacing.lg(16),而内容区主流写 10 ⇒ 每个页面标题比正文左边缘多 6dp。
     // 现统一引用页面留白角色,改档只改 spacing.ts 一处。

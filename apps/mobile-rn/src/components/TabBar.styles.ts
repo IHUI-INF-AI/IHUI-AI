@@ -14,9 +14,9 @@ import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
-  GLASS_BAR_CLIP,
-  GLASS_BAR_SURFACE,
-} from '../theme/glass-bar-surface'
+  BAR_CLIP,
+  BAR_SURFACE,
+} from '../theme/bar-surface'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
   TAB_BAR_FONT_SIZE_PX,
@@ -129,7 +129,7 @@ export function tabBarDockSpacer(
 
 /*
  * 2026-12-14 李总「本项目彻底不用液态玻璃了」:模糊半径常量已随材质一并摘除,
- * 顶栏与底栏现在共用 `theme/glass-bar-surface.ts` 的不透明 `surface.card` 停靠面。
+ * 顶栏与底栏现在共用 `theme/bar-surface.ts` 的不透明 `surface.card` 停靠面。
  */
 
 export const tabBarStyles = {
@@ -152,10 +152,10 @@ export const tabBarStyles = {
     bottom: 0,
   } satisfies ViewStyle,
 
-  /** 纯色胶囊外框:圆角 + 卡面底色,与顶栏同一枚面(theme/glass-bar-surface.ts)。 */
+  /** 纯色胶囊外框:圆角 + 卡面底色,与顶栏同一枚面(theme/bar-surface.ts)。 */
   container: {
     height: TAB_BAR_HEIGHT,
-    ...GLASS_BAR_SURFACE,
+    ...BAR_SURFACE,
   } satisfies ViewStyle,
 
   /** 内容裁剪层:圆角内裁图标行。 */
@@ -164,7 +164,7 @@ export const tabBarStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    ...GLASS_BAR_CLIP,
+    ...BAR_CLIP,
   } satisfies ViewStyle,
 
   item: {

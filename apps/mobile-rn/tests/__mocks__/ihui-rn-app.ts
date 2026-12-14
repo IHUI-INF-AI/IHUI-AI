@@ -10,8 +10,8 @@ import { BookmarkScreen as SharedBookmarkScreen } from '../../../../packages/app
 import type { BookmarkScreenProps } from '../../../../packages/types/src/app-engagement'
 
 /** 页头几何常量:与 packages/app/src/components/GlassHeader.tsx 同值,替身只供布局断言。 */
-export const GLASS_HEADER_HEIGHT_PX = 56
-export const GLASS_HEADER_INSET_PX = 10
+export const HEADER_HEIGHT_PX = 56
+export const HEADER_INSET_PX = 10
 
 /** NavChrome 已改用共享玻璃壳;替身缺这个出口时会被渲染成 undefined 元素。 */
 export function GlassHeaderSurface({ children }: { children?: ReactNode }) {

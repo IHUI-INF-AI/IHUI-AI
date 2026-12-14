@@ -603,8 +603,8 @@ export type { GlassScreenProps } from './components'
 export { GlassPage } from './components'
 export type { GlassPageProps } from './components'
 export {
-  GLASS_HEADER_HEIGHT_PX,
-  GLASS_HEADER_INSET_PX,
+  HEADER_HEIGHT_PX,
+  HEADER_INSET_PX,
   GlassHeader,
   GlassHeaderSurface,
 } from './components'
@@ -1697,4 +1697,7 @@ export type {
 // 数据在 @ihui/shared/data/site-coverage(镜像台账 excluded 行),单测两侧比对。
 export { SiteCoverageScreen, webPathOf } from './features/site-coverage/SiteCoverageScreen'
 export type { SiteCoverageScreenProps } from './features/site-coverage/SiteCoverageScreen'
+// 全部功能目录(2026-12-14):把「有原生屏但没入口」的功能统一挂到可见列表,数据在 @ihui/shared/data/function-catalog。
+export { FunctionCatalogScreen } from './features/function-catalog/FunctionCatalogScreen'
+export type { FunctionCatalogScreenProps } from './features/function-catalog/FunctionCatalogScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

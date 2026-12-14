@@ -24,8 +24,8 @@ export { GlassPage } from './GlassPage'
 export type { GlassPageProps } from './GlassPage'
 
 export {
-  GLASS_HEADER_HEIGHT_PX,
-  GLASS_HEADER_INSET_PX,
+  HEADER_HEIGHT_PX,
+  HEADER_INSET_PX,
   GlassHeader,
   GlassHeaderSurface,
 } from './GlassHeader'

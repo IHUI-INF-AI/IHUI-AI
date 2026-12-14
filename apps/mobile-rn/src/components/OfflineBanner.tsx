@@ -20,7 +20,7 @@ import { rnRadiusFor } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { tokens as tk } from '../theme/active-tokens'
-import { GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { BAR_SURFACE } from '../theme/bar-surface'
 import { useAppFrameWidth } from './Carousel'
 import {
   FADE_IN_DURATION_MS,
@@ -38,7 +38,7 @@ import {
  * 它是常驻状态提示(不是自动消失的 toast):档位非 none 就一直在场,恢复 none 即移除。
  *
  * 材质(2026-12-06 用户二次定档):**与顶部标签栏同一套液态玻璃** —— 直接 spread
- * `theme/glass-bar-surface` 的 `GLASS_BAR_SURFACE`(顶栏 NavChrome 与底栏 TabBar 共用同一枚面),
+ * `theme/bar-surface` 的 `BAR_SURFACE`(顶栏 NavChrome 与底栏 TabBar 共用同一枚面),
  * 端内不再出现第二份玻璃字面量。三档差异改落在**图标语义色**(断网红 / 慢网琥珀 / 未判定中性),
  * 文字统一主文字色:半透明玻璃底上原来的「语义实底 + 白字」不可读。
  *
@@ -137,7 +137,7 @@ function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: Banne
       pointerEvents="none"
       style={[
         styles.container,
-        GLASS_BAR_SURFACE,
+        BAR_SURFACE,
         {
           maxWidth: anim.maxWidth,
           opacity: anim.opacity,

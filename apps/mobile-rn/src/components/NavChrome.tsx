@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { GLASS_HEADER_HEIGHT_PX, GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
+import { HEADER_HEIGHT_PX, HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
 import { currentRnTheme } from '../theme/active-tokens'
 
 /**
@@ -18,7 +18,7 @@ import { currentRnTheme } from '../theme/active-tokens'
  * 2026-12-06:玻璃壳高度与共享 `<GlassHeader>` 统一为 56,行内容 44 在壳内
  * 垂直居中;本常量随壳高改为 56 + 6。
  */
-export const NAV_CHROME_OVERLAY_HEIGHT = GLASS_HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
+export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
 
 /**
  * 顶栏承载件 —— 全端唯一实现。
@@ -68,11 +68,11 @@ export function NavChrome({
 
 const styles = StyleSheet.create({
   surface: {
-    minHeight: GLASS_HEADER_HEIGHT_PX,
+    minHeight: HEADER_HEIGHT_PX,
     justifyContent: 'center',
   },
   wrap: {
-    marginHorizontal: GLASS_HEADER_INSET_PX,
+    marginHorizontal: HEADER_INSET_PX,
     // 与共享 `<GlassHeader>` 同顶线:状态栏下直接起玻璃壳,不再留 6dp 顶隙。
     // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` 仍保留 56 + 6,多出的 6 作正文让位。
     marginTop: 0,
