@@ -51,7 +51,14 @@ interface DataTableProps<T> {
   /** 行附加样式，如 cursor-pointer */
   rowClassName?: string | ((row: T, index: number) => string | undefined) | ((row: T, index: number) => string | undefined)
   /** 行级 DOM 属性（data-*、title、aria-* 等），按行计算 */
-  rowProps?: (row: T, index: number) => React.HTMLAttributes<HTMLTableRowElement>
+  // 2026-12-15:显式声明 data-* 索引签名。React.HTMLAttributes 是弱类型（全可选），
+  // 只返回 { 'data-testid': ... } 这类 data 属性时 TS 的弱类型检测会判「没有共同属性」
+  // 而拒收（org-governance 五处表格实测）。补上 data-* 通道既保留原约束，又让
+  // 纯 data 属性的返回可赋值，且展开到 <tr> 依然合法。
+  rowProps?: (
+    row: T,
+    index: number,
+  ) => React.HTMLAttributes<HTMLTableRowElement> & { [dataAttr: `data-${string}`]: string | undefined }
   className?: string
   /**
    * 受控排序（服务端排序）。传入即视为受控：组件不再本地排序，
