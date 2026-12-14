@@ -13377,296 +13377,162 @@
       "slashDiff": {
         "label": "Session changes",
         "description": "Review files the AI changed in this conversation",
-        "keywords": [
-          "diff",
-          "changes",
-          "review"
-        ]
+        "keywords": ["diff", "changes", "review"]
       },
       "slashStatus": {
         "label": "Session status",
         "description": "Show model, context usage, permission mode and spend",
-        "keywords": [
-          "status",
-          "状态",
-          "context"
-        ]
+        "keywords": ["status", "状态", "context"]
       },
       "slashModel": {
         "label": "Switch model",
         "description": "Open the model selector",
-        "keywords": [
-          "model",
-          "模型",
-          "switch"
-        ]
+        "keywords": ["model", "模型", "switch"]
       },
       "slashMcp": {
         "label": "MCP marketplace",
         "description": "Open the MCP server marketplace",
-        "keywords": [
-          "mcp",
-          "插件",
-          "marketplace"
-        ]
+        "keywords": ["mcp", "插件", "marketplace"]
       },
       "slashCompact": {
         "label": "Compact context",
         "description": "Compact this conversation's history to free context window",
-        "keywords": [
-          "compact",
-          "压缩",
-          "context"
-        ]
+        "keywords": ["compact", "压缩", "context"]
       },
       "steerPrompt": {
         "label": "Steer prompt",
         "description": "Inject the current input as guidance into the running answer",
-        "keywords": [
-          "guide",
-          "interrupt",
-          "steer"
-        ]
+        "keywords": ["guide", "interrupt", "steer"]
       },
       "queuePrompt": {
         "label": "Queue prompt",
         "description": "Queue the current input; it sends automatically after the current answer finishes",
-        "keywords": [
-          "queue",
-          "排队",
-          "queue"
-        ]
+        "keywords": ["queue", "排队", "queue"]
       },
       "agent": {
         "description": "Manage and dispatch AI agents",
-        "keywords": [
-          "agent",
-          "调度",
-          "agent"
-        ],
+        "keywords": ["agent", "调度", "agent"],
         "label": "AI Agents"
       },
       "browser": {
         "description": "Browse the web inside the workspace",
-        "keywords": [
-          "browser",
-          "网页",
-          "browser"
-        ],
+        "keywords": ["browser", "网页", "browser"],
         "label": "Built-in Browser"
       },
       "capabilityMarket": {
         "description": "Discover and install capability packs",
-        "keywords": [
-          "capability",
-          "市场",
-          "插件",
-          "market"
-        ],
+        "keywords": ["capability", "市场", "插件", "market"],
         "label": "Capability Market"
       },
       "codeChanges": {
         "description": "Review workspace code changes",
-        "keywords": [
-          "code",
-          "变更",
-          "改动",
-          "diff"
-        ],
+        "keywords": ["code", "变更", "改动", "diff"],
         "label": "Code Changes"
       },
       "connectors": {
         "description": "Manage external service connections",
-        "keywords": [
-          "connect",
-          "external service",
-          "connector"
-        ],
+        "keywords": ["connect", "external service", "connector"],
         "label": "Connectors"
       },
       "document": {
         "description": "Edit workspace documents",
-        "keywords": [
-          "document",
-          "编辑",
-          "doc"
-        ],
+        "keywords": ["document", "编辑", "doc"],
         "label": "Documents"
       },
       "editor": {
         "description": "Open the code editor",
-        "keywords": [
-          "editor",
-          "code",
-          "code"
-        ],
+        "keywords": ["editor", "code", "code"],
         "label": "Editor"
       },
       "mcp": {
         "description": "Manage MCP servers and tools",
-        "keywords": [
-          "MCP",
-          "server",
-          "tools"
-        ],
+        "keywords": ["MCP", "server", "tools"],
         "label": "MCP Manager"
       },
       "mcpStore": {
         "description": "Browse and install MCP services",
-        "keywords": [
-          "MCP",
-          "广场",
-          "market",
-          "store"
-        ],
+        "keywords": ["MCP", "广场", "market", "store"],
         "label": "MCP Store"
       },
       "modeAsk": {
         "description": "Switch to Ask mode with tools disabled",
-        "keywords": [
-          "Q&A",
-          "ask",
-          "mode"
-        ],
+        "keywords": ["Q&A", "ask", "mode"],
         "label": "Ask mode"
       },
       "modeBuild": {
         "description": "Let the AI build and modify directly",
-        "keywords": [
-          "build",
-          "模式",
-          "build"
-        ],
+        "keywords": ["build", "模式", "build"],
         "label": "Build Mode"
       },
       "modePlan": {
         "description": "Plan first, then execute",
-        "keywords": [
-          "plan",
-          "计划",
-          "plan"
-        ],
+        "keywords": ["plan", "计划", "plan"],
         "label": "Plan Mode"
       },
       "modeReview": {
         "description": "Review and assess existing code",
-        "keywords": [
-          "review",
-          "评审",
-          "review"
-        ],
+        "keywords": ["review", "评审", "review"],
         "label": "Review Mode"
       },
       "modeSpec": {
         "description": "Generate implementations from specs",
-        "keywords": [
-          "spec",
-          "spec",
-          "mode"
-        ],
+        "keywords": ["spec", "spec", "mode"],
         "label": "Spec Mode"
       },
       "skill": {
         "description": "Manage and invoke AI skills",
-        "keywords": [
-          "Skill",
-          "Capability",
-          "capability"
-        ],
+        "keywords": ["Skill", "Capability", "capability"],
         "label": "Skills"
       },
       "terminal": {
         "description": "Open the integrated terminal",
-        "keywords": [
-          "Terminal",
-          "Command Line",
-          "shell"
-        ],
+        "keywords": ["Terminal", "Command Line", "shell"],
         "label": "Terminal"
       },
       "ai-world": {
         "description": "Explore the world of AI applications",
-        "keywords": [
-          "AI",
-          "World",
-          "Apps"
-        ],
+        "keywords": ["AI", "World", "Apps"],
         "label": "AI World"
       },
       "chat": {
         "description": "Start a conversation with AI assistant",
-        "keywords": [
-          "Chat",
-          "Conversation",
-          "AI",
-          "chat"
-        ],
+        "keywords": ["Chat", "Conversation", "AI", "chat"],
         "label": "AI Chat"
       },
       "drama": {
         "description": "AI-generated short dramas",
-        "keywords": [
-          "Drama",
-          "Video",
-          "AI",
-          "drama"
-        ],
+        "keywords": ["Drama", "Video", "AI", "drama"],
         "label": "AI Drama"
       },
       "profile": {
         "description": "Manage your profile and settings",
-        "keywords": [
-          "Profile",
-          "Settings",
-          "settings"
-        ],
+        "keywords": ["Profile", "Settings", "settings"],
         "label": "Profile"
       },
       "search": {
         "description": "Global content search",
-        "keywords": [
-          "Search",
-          "Find",
-          "search"
-        ],
+        "keywords": ["Search", "Find", "search"],
         "label": "Search"
       },
       "settings": {
         "description": "System preferences and configuration",
-        "keywords": [
-          "Settings",
-          "Preferences",
-          "config"
-        ],
+        "keywords": ["Settings", "Preferences", "config"],
         "label": "Settings"
       },
       "skillsMarket": {
         "description": "Browse and install self-evolving skills",
-        "keywords": [
-          "Skill",
-          "Market",
-          "market",
-          "marketplace"
-        ],
+        "keywords": ["Skill", "Market", "market", "marketplace"],
         "label": "Skill Market"
       },
       "automations": {
         "label": "Scheduled automations",
         "description": "View and manage agent automations that run on a schedule",
-        "keywords": [
-          "automation",
-          "schedule",
-          "cron"
-        ]
+        "keywords": ["automation", "schedule", "cron"]
       },
       "imageGen": {
         "label": "AI image generation",
         "description": "Generate images from a text description",
-        "keywords": [
-          "image",
-          "generate",
-          "draw"
-        ]
+        "keywords": ["image", "generate", "draw"]
       }
     },
     "keyboardHint": "↑↓ Navigate · Enter Execute",
@@ -16462,37 +16328,25 @@
       "quadrants": [
         {
           "description": "Simple decision + simple execution, rapid deployment",
-          "examples": [
-            "Q&A",
-            "Process Automation"
-          ],
+          "examples": ["Q&A", "Process Automation"],
           "tag": "Q1",
           "title": "Efficient Assistant"
         },
         {
           "description": "Complex decision + simple execution, deep analysis",
-          "examples": [
-            "Data Analysis",
-            "Decision Support"
-          ],
+          "examples": ["Data Analysis", "Decision Support"],
           "tag": "Q2",
           "title": "Smart Advisor"
         },
         {
           "description": "Simple decision + complex execution, cross-system tasks",
-          "examples": [
-            "Scheduling",
-            "Approvals"
-          ],
+          "examples": ["Scheduling", "Approvals"],
           "tag": "Q3",
           "title": "Execution Expert"
         },
         {
           "description": "Complex decision + complex execution, multi-agent collaboration",
-          "examples": [
-            "Marketing",
-            "Multi-Agent"
-          ],
+          "examples": ["Marketing", "Multi-Agent"],
           "tag": "Q4",
           "title": "All-Rounder"
         }
@@ -16626,31 +16480,19 @@
       "items": [
         {
           "description": "Offline courses and communities for decision-makers",
-          "features": [
-            "Systematic Courses",
-            "Exploration",
-            "Support"
-          ],
+          "features": ["Systematic Courses", "Exploration", "Support"],
           "tag": "MODULE 01",
           "title": "Local Community"
         },
         {
           "description": "Convenient online platform for information and support",
-          "features": [
-            "Exchange Platform",
-            "Sharing",
-            "Resources"
-          ],
+          "features": ["Exchange Platform", "Sharing", "Resources"],
           "tag": "MODULE 02",
           "title": "Online Community"
         },
         {
           "description": "Professional AI models and consulting services",
-          "features": [
-            "LLMs",
-            "Agents",
-            "Consulting"
-          ],
+          "features": ["LLMs", "Agents", "Consulting"],
           "tag": "MODULE 03",
           "title": "AI Services"
         }
@@ -17094,8 +16936,8 @@
     "semanticTerminalDesc": "Inject recent terminal output",
     "semanticDocsDesc": "Inject CLAUDE.md/AGENTS.md/README.md",
     "fileSearchPlaceholder": "Search files…",
-      "agentSearchPlaceholder": "Search agents…",
-      "resultSearchPlaceholder": "Search results…",
+    "agentSearchPlaceholder": "Search agents…",
+    "resultSearchPlaceholder": "Search results…",
     "noMatch": "No matching files",
     "clearAriaLabel": "Clear search",
     "hintSelect": "Select",
@@ -19639,15 +19481,7 @@
       "title": "Top 5 Pages",
       "visitsHeader": "Visits"
     },
-    "weekdays": [
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat",
-      "Sun"
-    ]
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   },
   "models": {
     "relay": {
@@ -21128,90 +20962,6 @@
     "developerWebhooks": "Webhooks",
     "distribution": "Distribution",
     "docs": "Docs",
-    "downloadAndroidApk": "Android APK",
-    "downloadAndroidDesc": "Android native installer",
-    "downloadAndroidInstallGuide": "After downloading the APK, tap it in your file manager to install (enable 'Allow unknown sources' if prompted).",
-    "downloadAndroidSysReq": "Android 8.0 (API 26) or later",
-    "downloadAssets": "Download assets",
-    "downloadAvailable": "Available",
-    "downloadBack": "Back",
-    "downloadCli": "CLI Tool",
-    "downloadCliDesc": "One-click terminal, scriptable",
-    "downloadCliInstallGuide": "Install the @ihui/cli package globally via npm, then run the ihui command in your terminal to start the CLI tool.",
-    "downloadCliSysReq": "Node.js 20.10 or later",
-    "downloadCliUsageHint": "After install, run",
-    "downloadClient": "Download App",
-    "downloadComingSoon": "Coming soon",
-    "downloadComingSoonHint": "The {platform} client is under active development. Please look forward to it. You can use the Web version to experience all features in the meantime.",
-    "downloadComingSoonTitle": "{platform} coming soon",
-    "downloadCopied": "Copied",
-    "downloadCopy": "Copy",
-    "downloadDesktop": "Desktop",
-    "downloadDesktopDesc": "Windows / macOS / Linux supported",
-    "downloadDesktopInstallGuide": "Download the .exe or .msi installer, double-click and follow the wizard. Launch IHUI AI from the Start menu after install.",
-    "downloadDesktopReleaseNotes": "Tauri 2.x desktop client (version shown at top of page)",
-    "downloadDesktopSysReq": "Windows 10/11 x64, 4GB RAM, 500MB disk space",
-    "downloadDocs": "View docs",
-    "downloadExtension": "Browser Extension",
-    "downloadExtensionDesc": "Chrome / Edge / Firefox supported",
-    "downloadExtensionInstallGuide": "Download and unzip the ZIP, enable 'Developer mode' on the browser extensions page, then click 'Load unpacked' and select the unzipped folder.",
-    "downloadExtensionStep1": "Download and unzip the ZIP file",
-    "downloadExtensionStep2": "Open Chrome/Edge and go to chrome://extensions",
-    "downloadExtensionStep3": "Turn on 'Developer mode' in the top right",
-    "downloadExtensionStep4": "Click 'Load unpacked' and select the unzipped folder",
-    "downloadExtensionSysReq": "Chrome 100+ / Edge 100+ / Firefox 100+",
-    "downloadGithubReleases": "GitHub Releases",
-    "downloadIOS": "iOS App",
-    "downloadIOSDesc": "iPhone / iPad anytime",
-    "downloadIOSInstallGuide": "Once published on the App Store, the download button will redirect to the App Store install page.",
-    "downloadIOSSysReq": "iOS 14.0 or later",
-    "downloadInstallGuide": "Install guide",
-    "downloadMiniDesc": "Scan QR, open and use",
-    "downloadMobile": "Mobile Web",
-    "downloadMobileDesc": "H5 mobile, scan to use",
-    "downloadMobileInstallGuide": "The Mobile RN client is built from source. See the README in the apps/mobile-rn directory of the GitHub repo to compile it yourself.",
-    "downloadMobileSysReq": "iOS 14+ / Android 8+, React Native 0.76+ runtime",
-    "downloadNow": "Download now",
-    "downloadSystemRequirements": "System requirements",
-    "downloadTitle": "Download App",
-    "downloadUseWeb": "Use Web version",
-    "downloadWeb": "Web",
-    "downloadWebDesc": "Access directly in browser, no install",
-    "downloadWebInstallGuide": "Just visit the home page — no install needed. Add to home screen as a PWA for app-like experience.",
-    "downloadWebSysReq": "Any modern browser (Chrome 90+ / Edge 90+ / Firefox 88+ / Safari 14+)",
-    "downloadWechatInstallGuide": "Scan the QR code with WeChat to open the mini-program — no install required.",
-    "downloadWechatMiniApp": "WeChat Mini App",
-    "downloadWechatSysReq": "WeChat 8.0 or later",
-    "downloadWinBadge": "Normal",
-    "downloadWinDialogApp": "App: IHUI AI Installer",
-    "downloadWinDialogBody": "Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.",
-    "downloadWinDialogDontRun": "Don't run",
-    "downloadWinDialogMore": "More info",
-    "downloadWinDialogPublisher": "Publisher: Unknown publisher",
-    "downloadWinDialogRun": "Run anyway",
-    "downloadWinDialogTitle": "Windows protected your PC",
-    "downloadWinGuideEyebrow": "First run on Windows",
-    "downloadWinGuideIntro": "The installer doesn't carry a commercial code-signing certificate yet, so Windows flags it as an unknown publisher once. It's not an error or a virus warning — three clicks below and you're through.",
-    "downloadWinGuideTime": "About 10 seconds",
-    "downloadWinGuideTitle": "Windows will stop the installer once on first run",
-    "downloadWinMockCaption": "Illustration only — your Windows version may look slightly different",
-    "downloadWinNotice": "Windows shows an “Unknown publisher” warning once. Click “More info → Run anyway” to continue.",
-    "downloadWinNoticeCta": "See the steps",
-    "downloadWinNoticeLead": "Windows first-run heads-up: ",
-    "downloadWinSafety": "We will never ask you to disable SmartScreen, edit the registry, or uninstall your antivirus. If a “guide” tells you to, stop installing.",
-    "downloadWinScope": "This prompt only appears on Windows. macOS and Linux installers are unaffected.",
-    "downloadWinStep1Desc": "It's a routine SmartScreen check. Don't click “Don't run” and don't just close it.",
-    "downloadWinStep1Title": "Double-click the installer and you'll see this blue window",
-    "downloadWinStep2Desc": "The link is small, at the lower-left corner. “Run anyway” appears only after you click it.",
-    "downloadWinStep2Title": "Click “More info” at the bottom left",
-    "downloadWinStep3Desc": "The installer opens next. If Windows asks again whether to allow changes, click “Yes”.",
-    "downloadWinStep3Title": "Click “Run anyway” at the bottom right",
-    "downloadWinTrust1": "The installer comes straight from this project's official release channel, not a third-party drive",
-    "downloadWinTrust2": "The download URL and version are public, so you can compare them at any time",
-    "downloadWinTrust3": "All source code is public on GitHub; the installer script can be audited line by line",
-    "downloadWinTrustTitle": "Why it's safe to continue",
-    "downloadWinWhyBody": "Windows shows SmartScreen once for new apps that have no commercial code-signing certificate and little download history. A certificate proves who published the app, not that the code is safe. We put the budget into features and open-source auditability instead.",
-    "downloadWinWhyTitle": "Why does Windows flag it?",
     "drama": "Drama",
     "edu": "Education",
     "eduAiA2a": "A2A Agents",

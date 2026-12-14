@@ -84,12 +84,15 @@ describe('GenAppViewScreen 生成式应用原生浏览', () => {
   })
 
   it('路由已注册且参数齐备', () => {
-    expect(NAV).toContain(
-      'GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }',
-    )
-    expect(NAV).toContain(
-      'GenAppData: { appId: string; collectionKey: string; title?: string; collectionName?: string }',
-    )
+    // 参数类型可能被 prettier 折成多行，按字段断言而不钉整行字面量
+    for (const field of ['appId?: string', 'code?: string', 'title?: string', 'pagePath?: string']) {
+      expect(NAV).toContain(field)
+    }
+    expect(NAV).toContain('GenAppView:')
+    expect(NAV).toContain('GenAppData:')
+    for (const field of ['collectionKey: string', 'collectionName?: string']) {
+      expect(NAV).toContain(field)
+    }
     expect(NAV).toContain('GenAppSettings: { appId: string; title?: string }')
     expect(NAV).toContain('name="GenAppView" component={GenAppViewScreen}')
     expect(NAV).toContain('name="GenAppData" component={GenAppDataScreen}')
@@ -1251,5 +1254,57 @@ describe('增长/生态五页原生屏（第 14 批）', () => {
     for (const route of ['FreeAi', 'Newsletter', 'PlayBeta', 'ExpertPacks']) {
       expect(ABOUT, route).toContain(`onNavigate('${route}')`)
     }
+  })
+})
+
+describe('下载中心原生屏（第 15 批）', () => {
+  const HOST = read('src/screens/DownloadHubScreen.tsx')
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/download/DownloadHubScreen.tsx'),
+    'utf8',
+  )
+  const CATALOG = readFileSync(
+    join(ROOT, '../../packages/shared/src/data/download/index.ts'),
+    'utf8',
+  )
+
+  it('路由已注册且端壳读 web 运行期出口（不内嵌网页）', () => {
+    expect(NAV).toContain('DownloadHub: undefined')
+    expect(NAV).toContain('name="DownloadHub" component={DownloadHubScreen}')
+    expect(HOST).toContain('/downloads.json')
+    expect(HOST).toContain('openExternal')
+    expect(HOST).not.toContain('<WebView')
+    // 失败态要给重试，不能把取不到数画成"没有可下载"
+    expect(HOST).toContain("setState('failed')")
+    expect(SHARED).toContain("t('downloadHub.loadFailed')")
+    expect(SHARED).toContain("t('downloadHub.retry')")
+  })
+
+  it('共享端清单与 web DOWNLOADS 键集一致（同一件事只有一份键表）', () => {
+    const WEB_LIST = readFileSync(join(ROOT, '../../apps/web/src/lib/downloads.tsx'), 'utf8')
+    const webKeys = [...WEB_LIST.matchAll(/platform:\s*'([a-z-]+)'/g)].map((m) => m[1])
+    const sharedKeys = [...CATALOG.matchAll(/key:\s*'([a-z-]+)',/g)].map((m) => m[1])
+    expect(new Set(sharedKeys)).toEqual(new Set(webKeys))
+    expect(sharedKeys.length).toBe(8)
+  })
+
+  it('下载文案已从 web 词包下沉 shared 词包（五语言同源）', () => {
+    for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const web = JSON.parse(
+        readFileSync(join(ROOT, `../../packages/i18n/messages/web/${lang}.json`), 'utf8'),
+      )
+      const shared = JSON.parse(
+        readFileSync(join(ROOT, `../../packages/i18n/messages/shared/${lang}.json`), 'utf8'),
+      )
+      const webDownloadKeys = Object.keys(web.nav ?? {}).filter((k) => /^download/i.test(k))
+      expect(webDownloadKeys.length, lang).toBe(0)
+      expect(shared.nav?.downloadTitle, lang).toBeTruthy()
+      expect(shared.nav?.downloadDesktopSysReq, lang).toBeTruthy()
+      expect(shared.downloadHub?.loadFailed, lang).toBeTruthy()
+    }
+  })
+
+  it('关于页有下载中心入口', () => {
+    expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('DownloadHub')")
   })
 })

@@ -199,3 +199,34 @@ App「我的 → 关于」→「官网栏目」→ 数字产品商店 / 专业�
 ### 入口
 
 App「我的 → 关于」→ 官网栏目 → 免费 AI / 订阅简报 / 安卓 Beta / 生态专家包；专家包列表点进任一包进详情，详情里的市场入口走原生能力页（AI 技能、MCP 商店、能力市场、技能市场、连接器）。
+
+## 追加批次（同日第 15 批，下载中心原生化）
+
+### 做了什么
+
+`/download/[platform]`（8 端下载详情页）从 `excluded` 改判 `aligned`，App 端有了原生「下载中心」屏。
+
+- **文案整体下沉**：web 词包 `nav` 下 84 个 `download*` 键（平台名、一句话说明、系统要求、安装指南、Windows 首次运行提示等）× 五语言，文本级搬迁到 shared 词包 `nav`。web 取词行为不变（shared 打底 + 端内覆盖），App 直接拿到同一批文案。另新增 shared `downloadHub` 命名空间 6 键（读取中 / 取不到可重试 / 重试 / 无内容 / 该端未上架 / 打开下载地址）。
+- **端清单单一真相源**：新 `packages/shared/src/data/download`，8 端键（web / desktop / ios / android-apk / mobile / wechat-miniapp / extension / cli）+ 文案键 + 图标名，键集由 web `DOWNLOADS` 钉住（测试逐端比对，两边不一致即红）。
+- **版本与安装包读运行期真值**：App 直接读 web 已有的 `/downloads.json` 出口（live / snapshot / unavailable 三态原样透出），不另造一份版本号；取不到出口时显式落「取不到，可重试」，不把失败画成「没有可下载」。
+- **RN 屏 + 端壳 + 路由**：`packages/app/src/features/download/DownloadHubScreen.tsx`（8 张平台卡，点开看版本 / 发布日期 / 系统要求 / 安装指南 / 安装包直链）；`apps/mobile-rn/src/screens/DownloadHubScreen.tsx` 薄壳负责取数与打开外链；`RootNavigator` 注册 `DownloadHub`；关于页官网栏目追加「下载客户端」入口。
+- **边界**：站内相对路径（`/downloads/desktop/*.exe`）在端壳拼成绝对地址后交系统浏览器下载，App 内不内嵌网页。
+
+### 验证证据（现读）
+
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **94 passed**（新增 4 组：路由与取数出口、失败态可重试、共享端清单与 web 键集一致、五语言词条已下沉）
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn --noEmit` → 本批文件 0 错（`SupportScreen` 的 `primaryBtn` 与 `App.tsx` 的 `GlassLensBackdrop` 为其他在飞改动）
+- `npx eslint`（本批 8 个源文件）→ 0 错
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 未登记=0 死链=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 752 / excluded 128 / gap 0 / 未映射 0 / 重复键 0`，`indirect` 106→107
+- `node scripts/check-watermark-coverage.mjs --worktree` → exit 0
+- `node scripts/check-i18n-parity.mjs` / `check-i18n-messages-exist.mjs` → 通过
+- 台账 880 行 = **752 aligned / 128 excluded / 0 gap**
+
+### AI 增量
+
+用户问「桌面版装哪个包、多大、什么系统能装」「浏览器插件怎么装」「命令行怎么安」，App 内可直接答，且答案与网页读同一条 `/downloads.json` 真值出口——版本号、发布日期、安装包文件名不会两端不一致。
+
+### 入口
+
+App「我的 → 关于」→ 官网栏目 → 下载客户端；也可从侧栏相关入口进入。

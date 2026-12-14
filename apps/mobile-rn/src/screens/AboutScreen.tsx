@@ -119,6 +119,12 @@ export function AboutScreen() {
       label: t('ecosystem.bundlesSection'),
       onPress: () => onNavigate('ExpertPacks'),
     },
+    // 2026-12-14 第三批：下载中心（桌面版/扩展/CLI 安装包直链，读 /downloads.json 运行期出口）。
+    {
+      id: 'download-hub',
+      label: t('nav.downloadTitle'),
+      onPress: () => onNavigate('DownloadHub'),
+    },
   ]
 
   return (

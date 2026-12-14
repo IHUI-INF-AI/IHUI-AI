@@ -251,6 +251,7 @@ import { NewsletterScreen } from '../screens/NewsletterScreen'
 import { PlayBetaScreen } from '../screens/PlayBetaScreen'
 import { ExpertPacksScreen } from '../screens/ExpertPacksScreen'
 import { ExpertPackDetailScreen } from '../screens/ExpertPackDetailScreen'
+import { DownloadHubScreen } from '../screens/DownloadHubScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -831,6 +832,8 @@ export type RootStackParamList = {
   ExpertPacks: undefined
   /** 专家包详情（对齐 web /ecosystem/expert-packs/[slug]；认不出的 slug 渲染"未找到"态）。 */
   ExpertPackDetail: { slug: string }
+  /** 下载中心（对齐 web /download/[platform]；版本与安装包读 /downloads.json 运行期出口）。 */
+  DownloadHub: undefined
   AgreementByType: { type: string }
   LegalDoc:
     | {
@@ -1615,6 +1618,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PlayBeta" component={PlayBetaScreen} />
             <RootStack.Screen name="ExpertPacks" component={ExpertPacksScreen} />
             <RootStack.Screen name="ExpertPackDetail" component={ExpertPackDetailScreen} />
+            <RootStack.Screen name="DownloadHub" component={DownloadHubScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

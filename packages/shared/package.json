@@ -475,7 +475,8 @@
     },
     "./data/free-ai": "./src/data/free-ai/index.ts",
     "./data/ecosystem": "./src/data/ecosystem/index.ts",
-    "./data/growth": "./src/data/growth/index.ts"
+    "./data/growth": "./src/data/growth/index.ts",
+    "./data/download": "./src/data/download/index.ts"
   },
   "scripts": {
     "build": "tsc",

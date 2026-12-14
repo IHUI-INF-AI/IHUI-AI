@@ -1577,7 +1577,91 @@
     "messagesViewAll": "查看全部",
     "downloadNotLaunchedTitle": "{platform} 下载未开始",
     "downloadNotLaunchedHint": "{platform} 平台的下载尚未发布，敬请期待。",
-    "downloadAvailablePlatforms": "可用平台"
+    "downloadAvailablePlatforms": "可用平台",
+    "downloadAndroidApk": "Android APK",
+    "downloadAndroidDesc": "Android 原生安装包",
+    "downloadAndroidInstallGuide": "下载 APK 文件后,在文件管理器中点击安装(需开启'允许未知来源'设置)。",
+    "downloadAndroidSysReq": "Android 8.0 (API 26) 或更高版本",
+    "downloadAssets": "下载资源",
+    "downloadAvailable": "已发布",
+    "downloadBack": "返回",
+    "downloadCli": "命令行工具",
+    "downloadCliDesc": "终端一键调用,脚本化集成",
+    "downloadCliInstallGuide": "通过 npm 全局安装 ihui-cli 包,安装后在终端运行 ihui 命令启动 CLI 工具。",
+    "downloadCliSysReq": "Node.js 20.10 或更高版本",
+    "downloadCliUsageHint": "安装完成后运行",
+    "downloadClient": "下载客户端",
+    "downloadComingSoon": "即将上线",
+    "downloadComingSoonHint": "{platform} 客户端正紧锣密鼓开发中,敬请期待。可先使用 Web 版体验完整功能。",
+    "downloadComingSoonTitle": "{platform} 即将上线",
+    "downloadCopied": "已复制",
+    "downloadCopy": "复制",
+    "downloadDesktop": "桌面客户端",
+    "downloadDesktopDesc": "Windows / macOS / Linux 全平台支持",
+    "downloadDesktopInstallGuide": "下载 .exe 或 .msi 安装包,双击运行按提示完成安装。安装后从开始菜单启动 IHUI AI。",
+    "downloadDesktopReleaseNotes": "Tauri 2.x 桌面客户端,版本号见页面顶部",
+    "downloadDesktopSysReq": "Windows 10/11 x64,4GB RAM,500MB 磁盘空间",
+    "downloadDocs": "查看文档",
+    "downloadExtension": "浏览器插件",
+    "downloadExtensionDesc": "Chrome / Edge / Firefox 全支持",
+    "downloadExtensionInstallGuide": "下载 ZIP 文件后解压,在浏览器扩展页面开启'开发者模式',点击'加载已解压的扩展程序'选择解压目录。",
+    "downloadExtensionStep1": "下载并解压 ZIP 文件",
+    "downloadExtensionStep2": "打开 Chrome/Edge,进入 chrome://extensions 页面",
+    "downloadExtensionStep3": "右上角开启'开发者模式'开关",
+    "downloadExtensionStep4": "点击'加载已解压的扩展程序',选择解压后的目录",
+    "downloadExtensionSysReq": "Chrome 100+ / Edge 100+ / Firefox 100+",
+    "downloadGithubReleases": "GitHub Releases",
+    "downloadIOS": "iOS App",
+    "downloadIOSDesc": "iPhone / iPad 随时使用",
+    "downloadIOSInstallGuide": "App Store 上架后,点击下载按钮将跳转 App Store 安装页。",
+    "downloadIOSSysReq": "iOS 14.0 或更高版本",
+    "downloadInstallGuide": "安装指南",
+    "downloadMiniDesc": "微信扫码,即开即用",
+    "downloadMobile": "移动端 H5",
+    "downloadMobileDesc": "H5 移动端,扫码即用",
+    "downloadMobileInstallGuide": "Mobile RN 客户端走源码构建,请参考 GitHub 仓库 apps/mobile-rn 目录的 README 自行编译。",
+    "downloadMobileSysReq": "iOS 14+ / Android 8+,React Native 0.76+ 运行时",
+    "downloadNow": "立即下载",
+    "downloadSystemRequirements": "系统要求",
+    "downloadTitle": "下载客户端",
+    "downloadUseWeb": "使用 Web 版",
+    "downloadWeb": "Web 版",
+    "downloadWebDesc": "浏览器直接访问,无需安装",
+    "downloadWebInstallGuide": "直接访问首页即可使用,无需安装。建议添加到主屏幕作为 PWA 应用。",
+    "downloadWebSysReq": "任何现代浏览器(Chrome 90+ / Edge 90+ / Firefox 88+ / Safari 14+)",
+    "downloadWechatInstallGuide": "微信扫码即可打开小程序,无需安装。",
+    "downloadWechatMiniApp": "微信小程序",
+    "downloadWechatSysReq": "微信 8.0 或更高版本",
+    "downloadWinBadge": "正常现象",
+    "downloadWinDialogApp": "应用：智汇AI 安装程序",
+    "downloadWinDialogBody": "Microsoft Defender SmartScreen 阻止了未识别的应用启动。运行此应用可能会导致你的电脑存在风险。",
+    "downloadWinDialogDontRun": "不运行",
+    "downloadWinDialogMore": "更多信息",
+    "downloadWinDialogPublisher": "发布者：未知发布者",
+    "downloadWinDialogRun": "仍要运行",
+    "downloadWinDialogTitle": "Windows 已保护你的电脑",
+    "downloadWinGuideEyebrow": "Windows 首次运行",
+    "downloadWinGuideIntro": "安装包还没有商业代码签名证书，Windows 会把新程序先标成「未知发布者」并弹一次提醒。这不是报错，也不是病毒，按下面三步点过去就能装。",
+    "downloadWinGuideTime": "约 10 秒",
+    "downloadWinGuideTitle": "下载后第一次运行，Windows 会先拦一下",
+    "downloadWinMockCaption": "弹窗示意图 · 以你的 Windows 版本为准",
+    "downloadWinNotice": "Windows 会弹一次「未知发布者」，点「更多信息 → 仍要运行」即可继续。",
+    "downloadWinNoticeCta": "看图文步骤",
+    "downloadWinNoticeLead": "Windows 版首次运行提示：",
+    "downloadWinSafety": "我们不会让你关闭 SmartScreen、改注册表或卸载杀毒软件。遇到这种「教程」，请立刻停止安装。",
+    "downloadWinScope": "这个提示只出现在 Windows；macOS 和 Linux 安装包不受影响。",
+    "downloadWinStep1Desc": "这是 SmartScreen 的例行提醒，不要点「不运行」，也不用直接关掉。",
+    "downloadWinStep1Title": "双击安装包，先看到这个蓝色窗口",
+    "downloadWinStep2Desc": "这行字很小，在弹窗左下角。点完才会出现「仍要运行」。",
+    "downloadWinStep2Title": "点左下角的「更多信息」",
+    "downloadWinStep3Desc": "安装向导会接着打开；如果系统再问一次是否允许更改，点「是」。",
+    "downloadWinStep3Title": "点右下角的「仍要运行」",
+    "downloadWinTrust1": "安装包直接来自本项目的官方发布渠道，不经第三方网盘",
+    "downloadWinTrust2": "下载地址与版本号公开可查，发现异常可以随时对照",
+    "downloadWinTrust3": "全部源码公开在 GitHub，安装器脚本也能逐行审计",
+    "downloadWinTrustTitle": "为什么可以放心点",
+    "downloadWinWhyBody": "Windows 对没有商业代码签名证书、下载量还少的新程序，默认先弹一次 SmartScreen。证书只能证明发布者身份，不等于代码安全；我们把成本放在功能和开源可审计上。",
+    "downloadWinWhyTitle": "为什么会被拦？"
   },
   "routes": {
     "aboutUs": "关于我们",
@@ -4969,12 +5053,7 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": [
-      "帮我写一首诗",
-      "解释量子力学",
-      "写一段代码",
-      "翻译这段话"
-    ],
+    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -5149,20 +5228,8 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": [
-        "一只可爱的猫咪",
-        "日落山景",
-        "未来城市",
-        "抽象艺术"
-      ],
-      "styles": [
-        "写实",
-        "动漫",
-        "油画",
-        "水彩",
-        "3D",
-        "像素"
-      ]
+      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
+      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -6423,13 +6490,7 @@
     "cards": {
       "consulting": {
         "desc": "架构咨询 / 技术选型 / 代码 review",
-        "features": [
-          "视频会议 / 远程桌面",
-          "2 小时起",
-          "故障排查",
-          "增值税发票",
-          "响应 SLA 24h"
-        ],
+        "features": ["视频会议 / 远程桌面", "2 小时起", "故障排查", "增值税发票", "响应 SLA 24h"],
         "price": "¥999",
         "title": "技术咨询",
         "unit": "/小时"
@@ -6894,11 +6955,7 @@
     },
     "why": {
       "title": "为什么参与",
-      "items": [
-        "完全本地运行，数据不离开本机",
-        "多模型自由切换，无锁定",
-        "开源可自托管，按需扩展"
-      ]
+      "items": ["完全本地运行，数据不离开本机", "多模型自由切换，无锁定", "开源可自托管，按需扩展"]
     },
     "form": {
       "email": "邮箱地址",
@@ -6989,5 +7046,13 @@
     },
     "contentCreator": "内容创作者",
     "developerExtension": "开发者扩展"
+  },
+  "downloadHub": {
+    "loading": "正在读取下载信息",
+    "loadFailed": "下载信息暂时取不到，请稍后重试",
+    "retry": "重试",
+    "empty": "暂时没有可下载的内容",
+    "noAssets": "这一端暂未上架安装包",
+    "openLink": "打开下载地址"
   }
 }
