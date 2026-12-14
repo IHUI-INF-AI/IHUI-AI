@@ -15,12 +15,38 @@
 import type { OfficialStep } from './step-runner.js'
 
 export const JOB_TYPE_LABELS: Record<string, string> = {
-  declaration: '申报',
-  payment: '缴款',
+  salary: '年度缴费工资申报',
+  personnel: '参保人员增减',
+  declaration: '单位社保申报',
+  payment: '费款缴款',
   proof: '开具完税/缴费证明',
+  records: '申报与缴费记录',
+  agreement: '三方协议',
+  statistics: '查询统计',
+  project: '工程项目与多单位',
+  transfer: '数据导入导出',
+  personal: '个人灵活就业/居民缴费',
 }
 
 export const TAX_PORTAL_ENTRY = 'https://etax.chinatax.gov.cn/'
+
+/** 每份脚本都要能独立跑:先回到官方入口,确认已登录,再进具体模块 */
+function portalPreamble(): OfficialStep[] {
+  return [
+    { type: 'goto', url: TAX_PORTAL_ENTRY },
+    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
+    { type: 'assertText', expression: 'document.body.innerText', expect: '登录' },
+  ]
+}
+
+/** 查询类事项没有受理编号,取一段页面摘要作为官方结果 */
+function summaryStep(): OfficialStep {
+  return {
+    type: 'extract',
+    name: 'summary',
+    expression: "document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)",
+  }
+}
 
 function declarationDraft(): OfficialStep[] {
   return [
@@ -47,6 +73,8 @@ function declarationDraft(): OfficialStep[] {
 
 function paymentDraft(): OfficialStep[] {
   return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '社保费' },
     { type: 'clickText', text: '费款缴纳' },
     {
       type: 'waitFor',
@@ -79,6 +107,7 @@ function paymentDraft(): OfficialStep[] {
 
 function proofDraft(): OfficialStep[] {
   return [
+    ...portalPreamble(),
     { type: 'clickText', text: '证明开具' },
     { type: 'clickText', text: '开具税收完税证明' },
     {
@@ -94,6 +123,73 @@ function proofDraft(): OfficialStep[] {
     },
     { type: 'fetchFile', name: 'certificate', url: '${certificateUrl}' },
   ]
+}
+
+function salaryDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '缴费工资申报' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('缴费工资')", timeoutMs: 30000 },
+    { type: 'clickText', text: '单位职工缴费工资申报' },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+function personnelDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '参保人员' },
+    { type: 'clickText', text: '人员增减' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('新增')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+/** 查询类:进入指定菜单、确认页面已切换,再取回页面摘要 */
+function queryDraft(menu: string, anchor: string): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '社保费' },
+    { type: 'clickText', text: menu },
+    { type: 'waitFor', expression: `document.body.innerText.includes('${anchor}')`, timeoutMs: 30000 },
+    summaryStep(),
+  ]
+}
+
+function recordsDraft(): OfficialStep[] {
+  return queryDraft('申报查询', '申报日期')
+}
+
+function agreementDraft(): OfficialStep[] {
+  return queryDraft('三方协议', '协议状态')
+}
+
+function statisticsDraft(): OfficialStep[] {
+  return queryDraft('查询统计', '统计')
+}
+
+function projectDraft(): OfficialStep[] {
+  return queryDraft('工程项目', '工程项目')
+}
+
+function transferDraft(): OfficialStep[] {
+  return queryDraft('数据导入', '导入')
+}
+
+function personalDraft(): OfficialStep[] {
+  return queryDraft('灵活就业人员社保费', '缴费')
 }
 
 export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note: string } {
@@ -113,6 +209,42 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
     return {
       steps: proofDraft(),
       note: '初稿：从官方页面下载完税/缴费证明 PDF，本系统只保存官方文件、不生成凭证。',
+    }
+  }
+  if (jobType === 'salary') {
+    return {
+      steps: salaryDraft(),
+      note: '初稿：年度缴费工资申报，按“缴费工资申报—单位职工缴费工资申报”路径编写，需校准。',
+    }
+  }
+  if (jobType === 'personnel') {
+    return {
+      steps: personnelDraft(),
+      note: '初稿：参保人员增减，按“参保人员—人员增减”路径编写；增减名单需先在人员主档维护，需校准。',
+    }
+  }
+  if (jobType === 'records') {
+    return { steps: recordsDraft(), note: '查询类：进入申报查询读取官方记录摘要，只读不办，需校准菜单文字。' }
+  }
+  if (jobType === 'agreement') {
+    return { steps: agreementDraft(), note: '查询类：读取三方协议与协议状态，只读不办（签约仍需税局侧操作），需校准。' }
+  }
+  if (jobType === 'statistics') {
+    return { steps: statisticsDraft(), note: '查询类：读取查询统计结果摘要，只读不办，需校准。' }
+  }
+  if (jobType === 'project') {
+    return {
+      steps: projectDraft(),
+      note: '查询类：工程项目工伤保险费等按项目参保的入口，只读；多单位切换以税局登录单位为准。',
+    }
+  }
+  if (jobType === 'transfer') {
+    return { steps: transferDraft(), note: '工具类：官方数据导入入口，导入模板需从官方下载，本系统只打开入口并读取结果。' }
+  }
+  if (jobType === 'personal') {
+    return {
+      steps: personalDraft(),
+      note: '个人业务：灵活就业/居民缴费需以个人身份登录电子税务局，单位登录态下无法办理。',
     }
   }
   return { steps: [], note: '未知业务类型' }
