@@ -353,7 +353,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             type="button"
             onClick={toggleNav}
             className={cn(
-              'sticky top-0 z-10 flex w-full items-center gap-2 bg-card px-3 py-2.5 text-left text-size-caption font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground',
+              'sticky top-0 z-10 flex w-full items-center gap-2 bg-card px-3 py-2.5 text-left text-size-caption font-medium text-muted-foreground transition-colors hover:text-foreground',
               !navOpen && 'justify-center px-0',
             )}
           >

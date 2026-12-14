@@ -218,7 +218,7 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
       <section
         className={cn(
           // 与左侧智能体库同一张玻璃脸（2026-12-14 收口）：半透明 + 背景模糊 + 一点投影。
-          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface/85 shadow-elevation-sm backdrop-blur-md',
+          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface shadow-elevation-sm',
           className,
         )}
         aria-label="总管动态"
