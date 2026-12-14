@@ -370,6 +370,11 @@ function ModelOptionRow({
           <span className="min-w-0 flex-1 truncate font-medium">
             {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
+          {active && (
+            <span className="inline-flex shrink-0 items-center rounded-md bg-primary/10 px-1 py-px text-size-badge font-medium leading-tight text-primary">
+              {t('modelSelected')}
+            </span>
+          )}
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
               为什么点不了,而不是点完才吃 429。2026-11-18 晚些取消"未验证"这一档:
               无证据的行由服务端直接不返回,页面不再摆"没探测过"的模型。 */}

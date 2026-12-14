@@ -1076,6 +1076,7 @@
     "modelDetailHide": "收起模型详情",
     "modelDetailTitle": "模型详情",
     "modelDetailEmpty": "暂无能力信息",
+    "modelSelected": "当前",
     "capPriceHint": "实际单价，模型对比以此为准",
     "duplicatePendingTitle": "待处理的重复项",
     "duplicatePendingDesc": "以下项目存在重复，请处理后继续",
