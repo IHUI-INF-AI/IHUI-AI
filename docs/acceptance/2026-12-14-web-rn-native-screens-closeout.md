@@ -451,3 +451,29 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 用户（尤其新用户）不必再靠记忆或别人发链接找功能：设置 → 全部功能，一屏看全 53 个原生功能，输入两个字就能过滤。对我们是把"没入口"从一次性人工核查变成了常驻判据 —— 下一个人注册路由忘了挂入口，CI 直接点名那条路由。
 
 制度已同批写进 `AGENTS.md §0c`「有屏必有点得到的入口（强制）」：三张清单分工、判据口径（必须含 `.ts`、必须排除三个生成文件）与单一真相源路径全部点名，不靠口头约定。
+
+---
+
+## 第 24 批：纯色化收尾与 RN 单测真红归零（2026-12-14 23:5x）
+
+本批不是新功能，是三笔债的清偿：① 李总当日「彻底不用液态玻璃、设置纯色」定案后，`bar-surface` 已改纯色而三条消费断言仍按玻璃时代写；② 台账 HEAD 版落后于实现（还留着已删 `start` 页与已清 `attendance` 残余缺口），与「Web 删除必须同批删台账」直接冲突；③ 上一轮我向李总报的「39 条单测红全部来自并行会话」是**错误读数**——成因是我在仓库根用 `npx vitest run --root apps/mobile-rn`，让 `process.cwd()` 停在仓库根，所有用 `cwd` 拼路径的测试全部 ENOENT 假红。正确跑法是 `cd apps/mobile-rn; npx vitest run`，当时的真实基线是 **2421/2426 通过、5 条真红**。
+
+### 修了什么
+
+- **台账同源（两笔）**：先把工作区新版台账（`+546/-159`，含 0 gap / 0 门户）入库，清掉 `start` 旧行与 `attendance` 残余缺口；再把 8 条**已下线 web 路由**的台账行同批删除：`wallet`、`token-value`、`edu-points`、`vip/credits`（被 `/assets` 一页取代，`d5b8e5921`/`7adc9af40`）、`distribution/withdraw`、`distribution/withdraw/records`（统一走钱包提现，`0e3ddc3e3`）、`design-system`、`tools/pdf/convert`（占位页下线，`ffd8421ec`）。映射由新增的 `assets` 行（→ `AssetsScreen.tsx` 原生屏）与钱包提现行承接，RN 侧功能未丢。
+- **顺带纠正我自己的误判**：第 23 批那笔「补提交两个漏跟踪 web 页面」是错的——`95de8f2aa` 已决定真删 design-system 与 pdf-convert，我补提交造成回潮，他席 `ffd8421ec` 又清了一次。本批把工作区残留的空壳目录一并删除。
+- **纯色化断言收尾**：`offline-banner-grades` 的底色判据从不透明的 `tk.glass.bg` 改为 `BAR_SURFACE.backgroundColor`（与顶栏/底栏同一枚停靠面），测试名去掉「液态玻璃」——token 改值不再破测试，只有「横幅脱离停靠面」才红；`site-coverage` 清单随台账删 `design-system` 一条、summary 改 `total 872 / native 809 / desktop 63`；`gen-apps-native` 的读数断言同步。
+- **token 替身补齐**：`edu-attendance-screens` 的 `getTokens` 替身缺 `stroke.default` 与 `error.onBg`（22:44 描边角色收口后被动作区/出码屏使用），20 条用例在 `StyleSheet.create` 顶层就崩，补两档后 21/21 通过。
+- **依赖补齐（环境侧）**：`pnpm install` 曾被我中途中断，`node_modules` 出现三类残缺：`lucide-react-native`/`expo-media-library` 软链缺失、`react-native@0.86.2_@babel+_d1ef7c67…` 变体包目录被删导致后续每次 install 都在 ENOENT 处崩、`.pnpm` 留下 9 个 `*_tmp_*` 残留。修法：用健康变体 junction 补回残缺目录 → install 一次通过（1m52s）→ 清 tmp 残留。这是环境修复，不入库。
+- **回潮垃圾清理**：`tests/glass-bar-surface.test.ts`、`tests/glass-header-coverage.test.ts` 是未跟踪的玻璃时代旧文件（HEAD 只有改名后的纯色 `bar-surface.test.ts`），断言 BlurView/受光层等已不存在的实现，删除。
+
+### 验证证据（现读）
+
+- `cd apps/mobile-rn; npx vitest run` → **289 文件全过 / 2432 用例全过，0 红**（359s）。
+- `npx tsc --noEmit -p packages/shared`、`-p apps/mobile-rn`、`-p packages/app` → 三包 0 错。
+- `node scripts/check-web-rn-sync-contract.mjs`（HEAD 面）→ `state=pass portal=0 缺口=0 死链=0 未登记=0 陈旧台账=0 直连WebView=0`。
+- `node scripts/check-web-rn-screen-parity.mjs`（HEAD 面）→ `residualGaps=0 unmapped=0 gap=0 contradicted=0`；`rot=5` 全部指向他席 23:37~23:49 正在新增的 web 页面（`points`、`points/mall`、`points/sign-in`、`points/tasks`、`capabilities`），这些页面未提交，且 `points/page.tsx` 依赖的 6 个组件（PointsSummary / PointsTransactionList / PointsLeaderboard / tabs/* / helpers / types）尚未创建，属半成品，不能替提交。
+
+### AI 增量
+
+App 内「站点承载说明」屏的清单此后与台账同源同数：台账删一条、清单必须同批删一条，单测双向比对（键集 + 读数），任一边漂移即红。用户看到的是「哪些网页为什么没有手机界面」永远与实际路由一致，不会出现指向已删页面的说明。
