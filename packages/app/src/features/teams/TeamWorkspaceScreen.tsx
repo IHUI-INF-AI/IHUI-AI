@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { GlassPage } from '../../components/GlassPage'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -226,7 +227,13 @@ export function TeamWorkspaceScreen({
             {membersLoading ? (
               <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
             ) : members.length === 0 ? (
-              <Text style={styles.emptyText}>{t('teamsPage.noMembers')}</Text>
+              <EmptyState
+                bare
+                title={t('teamsPage.noMembers')}
+                bareSize="body"
+                bareTone="medium"
+                barePadding="none"
+              />
             ) : (
               members.map((m) => (
                 <View key={m.id} style={styles.rowCard}>
@@ -311,7 +318,13 @@ export function TeamWorkspaceScreen({
             {invitationsLoading ? (
               <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
             ) : invitations.length === 0 ? (
-              <Text style={styles.emptyText}>{t('teamsPage.noInvitations')}</Text>
+              <EmptyState
+                bare
+                title={t('teamsPage.noInvitations')}
+                bareSize="body"
+                bareTone="medium"
+                barePadding="none"
+              />
             ) : (
               invitations.map((inv) => (
                 <View key={inv.id} style={styles.rowCard}>
@@ -568,6 +581,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
     retryBtn: {
       ...buttonAppearance(tk, 'primary', 'touch'),

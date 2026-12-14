@@ -16,6 +16,7 @@ import {
 } from './instance-status'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -189,7 +190,13 @@ export function WorkflowInstanceDetailScreen({
             <Text style={styles.sectionTitle}>{t('workflowsPage.tasks')}</Text>
           </View>
           {tasks.length === 0 ? (
-            <Text style={styles.emptyText}>{t('workflowsPage.noTasks')}</Text>
+            <EmptyState
+              bare
+              title={t('workflowsPage.noTasks')}
+              bareSize="body"
+              bareTone="secondary"
+              barePadding="none"
+            />
           ) : (
             tasks.map((task) => {
               const open = Boolean(openTasks[task.id])
@@ -262,7 +269,13 @@ export function WorkflowInstanceDetailScreen({
             ))}
           </View>
           {filteredLogs.length === 0 ? (
-            <Text style={styles.emptyText}>{t('workflowsPage.noLogs')}</Text>
+            <EmptyState
+              bare
+              title={t('workflowsPage.noLogs')}
+              bareSize="body"
+              bareTone="secondary"
+              barePadding="none"
+            />
           ) : (
             filteredLogs.map((l) => (
               <View key={l.id} style={styles.logRow}>
@@ -332,7 +345,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    // emptyText 已收编到共享 EmptyState bare 档(2026-12-14:body/secondary,卡片内零内边距)。
     taskBox: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
