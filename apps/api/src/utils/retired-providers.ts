@@ -41,10 +41,15 @@ export const RETIRED_PROVIDER_PREFIXES = ['stepfun/'] as const
  * 末位兜底链(上游不可用时的最后防线)。
  *
  * 每一档都在解析时过退役守卫 —— 写死多档是允许的(那正是"上游全挂时还能发出去"的
- * 兜底),但**任何一档都不得是退役 provider**。取用理由:
- * agnes/agnes-3.0-flash 是当前代免费档(2026-11-22 实测 /chat/completions 200);
- * agnes/agnes-2.5-flash 在 2026-11-27 本机实测仍可 200,且已在 ai-service 的 fallback_router
- * 里作为 agnes-3.0 的第一备胎。
+ * 兜底),但**任何一档都不得是退役 provider**。取用理由(每档都出自 2026-12-15 号池实测):
+ * mimo-v2.6-flash 1.6s 200(带 tools 也通),号池当前最稳的轻量档;
+ * glm-5.3-flash 3.0s 200(带 tools 也通),与主力 glm 同族、走同一路由栈;
+ * pollinations/openai-fast 见下文第三档说明(慢但能出)。
+ *
+ * 2026-12-15 移除 agnes 两档:BFCL 评测期间兜底链整段熔断 —— agnes/agnes-3.0-flash 与
+ * agnes/agnes-2.5-flash 同测均 503 `fetch failed`,主通道(glm-5.4/5.3 的 trae/workbuddy
+ * 通道)偶发 5xx 时降级到它们 ⇒ 整回合 infra 报错(12 题实验吃掉 12–16 个回合)。
+ * 兜底链的每一档必须定期按实测现值替换,注释里的日期就是保鲜期。
  *
  * 2026-11-27:曾移除 pollinations/openai-fast —— 生成式 UI 真模型 E2E 实测它返回
  * `MODEL_NOT_CONFIGURED`(422),主模型 429 时降级链会直接 502;换成实测可用的 2.5。
@@ -64,8 +69,8 @@ export const RETIRED_PROVIDER_PREFIXES = ['stepfun/'] as const
  * 对账测试只钉退役前缀清单,不钉这条链的内容。谁改这一侧只按本侧可用性面取舍。
  */
 export const LAST_RESORT_MODEL_CHAIN = [
-  'agnes/agnes-3.0-flash',
-  'agnes/agnes-2.5-flash',
+  'mimo-v2.6-flash',
+  'glm-5.3-flash',
   'pollinations/openai-fast',
 ] as const
 
