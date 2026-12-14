@@ -579,7 +579,7 @@
     "uploadAvatar": "上传头像"
   },
   "about": {
-    "ctaDesc": "注册即得 1000 积分,全模型免费试用,无需信用卡。",
+    "ctaDesc": "注册即得每天 100 点,全模型免费试用,无需信用卡。",
     "ctaPrimary": "免费注册",
     "ctaSecondary": "查看文档",
     "ctaTitle": "30 分钟开始你的 AI 之旅",
@@ -617,7 +617,7 @@
     "valueCrossTitle": "六端同源",
     "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署,服务多家上市公司。",
     "valueEnterpriseTitle": "企业级安全",
-    "valueFreeDesc": "每月 1000 积分,全模型可用,六端同发。Pro 版 ¥49/月起,企业版支持私有化。",
+    "valueFreeDesc": "免费版每天 100 点,六端与 API 基础访问都包含;创作者版 ¥69/月起(体验月 ¥19.9),专业版 ¥199/月起,企业版支持私有化。",
     "valueFreeTitle": "个人版永久免费",
     "valueOpenDesc": "Apache 2.0 协议,核心代码公开,商业可用,Self-host 零成本。",
     "valueOpenTitle": "完全开源",
@@ -17036,7 +17036,7 @@
     "q5Question": "\"六端同源\"是什么意思?",
     "q6Answer": "三种方式:① OpenAPI 3.1 REST API(SDK 覆盖 TypeScript/Python/Go);② Webhook 事件订阅;③ MCP 工具协议(你的内部系统可以发布为 MCP Server,被智汇 AI 的 Agent 调用)。企业版还支持 SSO/SAML 2.0/OIDC 单点登录。",
     "q6Question": "怎么和已有的业务系统集成?",
-    "q7Answer": "是的,个人版永久免费:每月 1000 积分、所有模型、所有 6 个客户端、API 访问全部包含。Pro 版 ¥49/月(10000 积分 + 优先级队列),Team 版 ¥299/月/user(共享积分池 + 审计日志),企业版定制(私有化 + SLA)。",
+    "q7Answer": "是的,个人版永久免费:每天 100 点、所有 6 个客户端、API 基础访问都包含。创作者版 ¥69/月起(体验月 ¥19.9),专业版 ¥199/月起,企业版支持私有化与 SLA。",
     "q7Question": "个人版是免费的吗?",
     "q8Answer": "积分按模型调用计费,不同模型消耗不同(详见定价页)。充值积分 7 天内未使用可全额退款,已使用部分按比例退;订阅版未使用月份按比例退。具体见退款政策页。",
     "q8Question": "积分怎么算?能退款吗?",
@@ -19243,7 +19243,7 @@
     "pricing": {
       "basic": {
         "description": "适合个人开发者和小团队",
-        "feature1": "每月 10000 积分",
+        "feature1": "按档位发放点数",
         "feature2": "所有 AI 模型",
         "feature3": "Web + 桌面端",
         "feature4": "社区支持",
@@ -22456,7 +22456,7 @@
       "free": {
         "cta": "立即开始",
         "features": [
-          "每月 1000 积分",
+          "每天 100 点",
           "所有 AI 模型",
           "所有 6 个客户端",
           "API 访问",
@@ -22467,7 +22467,7 @@
       "pro": {
         "cta": "升级到 Pro",
         "features": [
-          "每月 10000 积分",
+          "每月点数按档位发放",
           "优先级队列",
           "高级模型(GPT-4o/Claude Opus)",
           "团队协作(5 席位)",
