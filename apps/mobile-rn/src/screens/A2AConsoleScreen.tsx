@@ -240,7 +240,7 @@ export function A2AConsoleScreen() {
               { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
-            <Text style={{ color: tk.success.DEFAULT }}>{notice}</Text>
+            <Text style={{ color: tk.success.deepText }}>{notice}</Text>
           </View>
         ) : null}
 

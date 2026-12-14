@@ -323,7 +323,7 @@ export function TenantAppsScreen() {
             ]}
           >
             <Text
-              style={{ color: message.type === 'error' ? tk.danger.DEFAULT : tk.success.DEFAULT }}
+              style={{ color: message.type === 'error' ? tk.danger.DEFAULT : tk.success.deepText }}
             >
               {message.text}
             </Text>

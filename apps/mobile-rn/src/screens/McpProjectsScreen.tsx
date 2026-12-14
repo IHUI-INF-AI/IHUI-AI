@@ -204,7 +204,7 @@ export function McpProjectsScreen() {
                     <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                       {server.name}
                     </Text>
-                    <Text style={{ color: connected ? tk.success.DEFAULT : tk.text.tertiary }}>
+                    <Text style={{ color: connected ? tk.success.deepText : tk.text.tertiary }}>
                       {connected ? '已连接' : '未连接'}
                     </Text>
                   </View>

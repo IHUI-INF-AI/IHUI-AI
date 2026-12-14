@@ -159,7 +159,7 @@ export function AiOrchestrationScreen() {
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>运行状态</Text>
                 <Text
                   style={{
-                    color: dashboard.status.running ? tk.success.DEFAULT : tk.danger.DEFAULT,
+                    color: dashboard.status.running ? tk.success.deepText : tk.danger.DEFAULT,
                   }}
                 >
                   {dashboard.status.running ? '运行中' : '已停止'}
@@ -194,9 +194,9 @@ export function AiOrchestrationScreen() {
                     style={{
                       color:
                         value.health === 'healthy'
-                          ? tk.success.DEFAULT
+                          ? tk.success.deepText
                           : value.health === 'degraded'
-                            ? tk.warning.DEFAULT
+                            ? tk.warning.amberText
                             : tk.text.secondary,
                     }}
                   >
@@ -219,7 +219,7 @@ export function AiOrchestrationScreen() {
               {dashboard.playbooks.map((playbook) => (
                 <View key={playbook.id} style={styles.row}>
                   <Text style={{ color: tk.text.primary }}>{playbook.name}</Text>
-                  <Text style={{ color: playbook.enabled ? tk.success.DEFAULT : tk.text.tertiary }}>
+                  <Text style={{ color: playbook.enabled ? tk.success.deepText : tk.text.tertiary }}>
                     {playbook.enabled ? '启用' : '停用'}
                   </Text>
                 </View>

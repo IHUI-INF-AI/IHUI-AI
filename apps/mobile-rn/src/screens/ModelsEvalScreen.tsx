@@ -135,9 +135,9 @@ export function ModelsEvalScreen() {
             const score = Number(run.avg_score ?? 0)
             const tone =
               score >= 0.8
-                ? tk.success.DEFAULT
+                ? tk.success.deepText
                 : score >= 0.5
-                  ? tk.warning.DEFAULT
+                  ? tk.warning.amberText
                   : tk.danger.DEFAULT
             return (
               <View key={run.id} style={styles.item}>
