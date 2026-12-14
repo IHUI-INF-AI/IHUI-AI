@@ -13,7 +13,8 @@ import { Smartphone, Loader2, Check } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface DeviceConfig {
   id: string
@@ -35,8 +36,6 @@ const STATUS_STYLE: Record<DeviceConfig['status'], { bg: string; text: string; l
   pending: { bg: 'bg-muted', text: 'text-muted-foreground', label: 'Pending' },
 }
 
-const th = 'px-4 py-2.5 font-medium'
-
 export default function MobileAdapterPage() {
   const t = useTranslations('adminTools')
   const tc = useTranslations('common')
@@ -53,6 +52,30 @@ export default function MobileAdapterPage() {
   })
 
   const devicesList = devices ?? []
+
+  const columns: Column<DeviceConfig>[] = [
+    { key: 'model', title: t('mobile.colModel'), render: (d) => <span className="font-medium">{d.model}</span> },
+    {
+      key: 'resolution',
+      title: t('mobile.colResolution'),
+      render: (d) => <span className="font-mono text-label text-muted-foreground">{d.resolution}</span>,
+    },
+    { key: 'dpr', title: 'DPR', render: (d) => `${d.dpr}x` },
+    {
+      key: 'status',
+      title: t('mobile.colStatus'),
+      render: (d) => {
+        const st = STATUS_STYLE[d.status]
+        return (
+          <span
+            className={cn('inline-flex rounded-md px-2 py-0.5 text-label font-medium', st.bg, st.text)}
+          >
+            {st.label}
+          </span>
+        )
+      },
+    },
+  ]
 
   const setModeMut = useMutation({
     mutationFn: async (mode: string) => {
@@ -92,43 +115,11 @@ export default function MobileAdapterPage() {
               {t('mobile.noData')}
             </div>
           ) : (
-            <div className="table-shell">
-              <AdminTable className="w-full text-body">
-                <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                  <tr>
-                    <th className={th}>{t('mobile.colModel')}</th>
-                    <th className={th}>{t('mobile.colResolution')}</th>
-                    <th className={th}>DPR</th>
-                    <th className={th}>{t('mobile.colStatus')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {devicesList.map((d) => {
-                    const st = STATUS_STYLE[d.status]
-                    return (
-                      <tr key={d.id} className="transition-colors hover:bg-muted/30">
-                        <td className="px-4 py-2.5 font-medium">{d.model}</td>
-                        <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                          {d.resolution}
-                        </td>
-                        <td className="px-4 py-2.5">{d.dpr}x</td>
-                        <td className="px-4 py-2.5">
-                          <span
-                            className={cn(
-                              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                              st.bg,
-                              st.text,
-                            )}
-                          >
-                            {st.label}
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </AdminTable>
-            </div>
+          <DataTable
+            columns={columns}
+            data={devicesList}
+            rowKey={(d) => d.id}
+          />
           )}
         </div>
 

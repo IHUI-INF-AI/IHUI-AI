@@ -17,8 +17,8 @@ import { BadgeCheck, Boxes, Coins, Layers, Loader2, RefreshCw } from 'lucide-rea
 import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, SelectableChip, Button } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminTable } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface PriceEntry {
   model: string
@@ -57,6 +57,26 @@ export default function ModelPricingPage() {
       : tab === 'providers'
         ? Object.entries(data?.providers ?? {}).map(([model, p]) => ({ model, ...p }))
         : Object.entries(data?.overrides ?? {}).map(([model, p]) => ({ model, ...p }))
+
+  const columns: Column<PriceEntry>[] = [
+    {
+      key: 'model',
+      title: t('name'),
+      render: (row) => <span className="font-mono text-label">{row.model}</span>,
+    },
+    {
+      key: 'input',
+      title: t('inputPrice'),
+      align: 'right',
+      render: (row) => fmtPrice(row.input),
+    },
+    {
+      key: 'output',
+      title: t('outputPrice'),
+      align: 'right',
+      render: (row) => fmtPrice(row.output),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -154,33 +174,12 @@ export default function ModelPricingPage() {
               ))}
             </div>
 
-            <div className="overflow-hidden rounded-xl border">
-              <AdminTable className="w-full text-body">
-                <thead>
-                  <tr className="bg-muted/50 text-left text-label text-muted-foreground">
-                    <th className="px-4 py-2 font-medium">{t('name')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t('inputPrice')}</th>
-                    <th className="px-4 py-2 text-right font-medium">{t('outputPrice')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.model} className="hover:bg-muted/30">
-                      <td className="px-4 py-2 font-mono text-label">{row.model}</td>
-                      <td className="px-4 py-2 text-right">{fmtPrice(row.input)}</td>
-                      <td className="px-4 py-2 text-right">{fmtPrice(row.output)}</td>
-                    </tr>
-                  ))}
-                  {rows.length === 0 && (
-                    <tr>
-                      <td colSpan={3} className="empty-state">
-                        {t('empty')}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </AdminTable>
-            </div>
+            <DataTable
+              columns={columns}
+              data={rows}
+              rowKey={(row) => row.model}
+              emptyState={<span className="text-muted-foreground">{t('empty')}</span>}
+            />
             <p className="text-label text-muted-foreground">{t('unitNote')}</p>
           </>
         )}
