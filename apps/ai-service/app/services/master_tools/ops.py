@@ -182,6 +182,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         },
         "mode": {
             "type": "string",
+            "description": "协作模式:single 单跑、parallel 并行、pipeline 流水线、debate 辩论、vote 投票、critique 互评、decomposed 拆解、hierarchical 分层、team 团队、recursive 递归",
             "enum": [
                 "single",
                 "parallel",
@@ -319,13 +320,14 @@ INPUT_SCHEMA: dict[str, Any] = {
                 "但不建 run、不落账本、不调模型。大任务先预演给用户看，确认后再真派。"
             ),
         },
-        "delivery": {"type": "string", "enum": ["auto", "steer", "queue", "continue"]},
+        "delivery": {"type": "string", "description": "投递方式:auto 自动、steer 插话、queue 排队、continue 续跑", "enum": ["auto", "steer", "queue", "continue"]},
         "reason": {"type": "string", "maxLength": 500},
         "includeEvents": {"type": "boolean", "default": False},
         "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
         "cursor": {"type": "string"},
         "runStatus": {
             "type": "string",
+            "description": "运行状态过滤:queued 排队、running 运行中、paused 暂停、succeeded 成功、failed 失败、canceled 取消、timeout 超时、blocked 阻塞",
             "enum": ["queued", "running", "paused", "succeeded", "failed", "canceled", "timeout", "blocked"],
         },
         "afterSeq": {"type": "integer", "minimum": 0},

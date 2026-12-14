@@ -16208,7 +16208,7 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "area": {"type": "string", "enum": ["viewport", "fullpage", "element"], "default": "viewport"},
+                "area": {"type": "string", "description": "截图范围:viewport 当前可视区、fullpage 整页、element 指定元素", "enum": ["viewport", "fullpage", "element"], "default": "viewport"},
                 "selector": {"type": "string", "description": "area='element' 时的 CSS 选择器"},
             },
         },
@@ -16225,7 +16225,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "selector": {"type": "string", "description": "CSS 选择器"},
-                "button": {"type": "string", "enum": ["left", "right", "middle"], "default": "left"},
+                "button": {"type": "string", "description": "鼠标键:left 左键、right 右键、middle 中键", "enum": ["left", "right", "middle"], "default": "left"},
                 "count": {"type": "integer", "default": 1},
             },
             "required": ["selector"],
@@ -16286,7 +16286,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "url": {"description": "目标 URL(含协议头)", "type": "string"},
-                "waitUntil": {"type": "string", "enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"], "default": "load"},
+                "waitUntil": {"type": "string", "description": "导航等待条件:load 等 load 事件、domcontentloaded 等 DOM 就绪、networkidle0 等无网络连接、networkidle2 等至多 2 个连接", "enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"], "default": "load"},
                 "timeout": {"type": "integer", "default": 30000},
             },
             "required": ["url"],
@@ -16299,7 +16299,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "selector": {"description": "等待元素的 CSS 选择器", "type": "string"},
-                "state": {"type": "string", "enum": ["attached", "detached", "visible", "hidden"], "default": "visible"},
+                "state": {"type": "string", "description": "等待目标状态:attached 挂到 DOM、detached 移除、visible 可见、hidden 隐藏", "enum": ["attached", "detached", "visible", "hidden"], "default": "visible"},
                 "timeout": {"type": "integer", "default": 30000},
             },
             "required": ["selector"],
@@ -16468,7 +16468,7 @@ _TOOLS: list[MCPTool] = [
                 "session_id": {"type": "string", "description": "浏览器会话 id(Browser Hub)"},
                 "level": {
                     "type": "string",
-                    "enum": ["all", "error", "warning", "info", "log", "debug"],
+                    "description": "过滤级别:all 全部、error 错误、warning 警告、info 信息、log 日志、debug 调试", "enum": ["all", "error", "warning", "info", "log", "debug"],
                     "default": "all",
                 },
                 "limit": {"type": "integer", "default": 50, "description": "最多返回条数(上限 200)"},
@@ -16556,7 +16556,7 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "x": {"description": "点击位置的绝对横坐标(像素)", "type": "number"},
                 "y": {"description": "点击位置的绝对纵坐标(像素)", "type": "number"},
-                "button": {"type": "string", "enum": ["left", "right", "middle"], "default": "left"},
+                "button": {"type": "string", "description": "鼠标键:left 左键、right 右键、middle 中键", "enum": ["left", "right", "middle"], "default": "left"},
                 "count": {"type": "integer", "default": 1},
             },
             "required": ["x", "y"],
@@ -16617,7 +16617,7 @@ _TOOLS: list[MCPTool] = [
         description="读取电脑剪贴板内容(文本/图片)。何时用:从其他应用搬运内容进来;不要用:读文件内容(用 read_file)",
         input_schema={
             "type": "object",
-            "properties": {"format": {"type": "string", "enum": ["text", "image"], "default": "text"}},
+            "properties": {"format": {"type": "string", "description": "剪贴板内容类型:text 文本、image 图片", "enum": ["text", "image"], "default": "text"}},
         },
     ),
     MCPTool(
@@ -16627,7 +16627,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "content": {"type": "string", "description": "文本内容或 base64 image dataURL"},
-                "format": {"type": "string", "enum": ["text", "image"], "default": "text"},
+                "format": {"type": "string", "description": "写入类型:text 文本、image 图片", "enum": ["text", "image"], "default": "text"},
             },
             "required": ["content"],
         },
@@ -17092,7 +17092,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "provider": {
                     "type": "string",
-                    "enum": ["agnes", "kling", "jimeng"],
+                    "description": "图片模型来源:agnes、kling、jimeng", "enum": ["agnes", "kling", "jimeng"],
                     "default": "agnes",
                 },
                 "model": {
@@ -17385,6 +17385,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "focus": {
                     "type": "string",
+                    "description": "审查侧重:security 安全、performance 性能、readability 可读性、all 全面",
                     "enum": ["security", "performance", "readability", "all"],
                     "default": "all",
                 },
@@ -17475,7 +17476,7 @@ _TOOLS: list[MCPTool] = [
                 "prompt": {"type": "string", "description": "任务提示词(必填)"},
                 "schedule": {
                     "type": "string",
-                    "enum": ["once", "recurring"],
+                    "description": "调度类型:once 一次性、recurring 周期性", "enum": ["once", "recurring"],
                     "default": "once",
                 },
                 "run_at": {"type": "string", "description": "ISO 时间戳(schedule=once 时必填)"},

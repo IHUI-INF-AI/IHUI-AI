@@ -60,3 +60,20 @@ def test_required_params_exist_and_have_description():
                 missing_desc.append(f"{t.name}.{pn}")
     assert missing_prop == [], f"required 参数不在 properties 里: {missing_prop}"
     assert missing_desc == [], f"必填参数缺 description: {missing_desc}"
+
+
+def test_enum_params_have_description():
+    """枚举参数必须有 description 说明每个取值含义(2026-12-15 补)。
+
+    枚举是模型最容易猜错的参数类型:只给 ["a","b","c"] 不给解释,模型只能按字面猜。
+    本轮实测 22 个枚举参数无描述(含 review_pr.focus 的 security 档在 handler 支持、
+    schema 却漏登,模型根本选不到该档),已全部补齐。
+    """
+    missing: list[str] = []
+    for t in _TOOLS:
+        props = (t.input_schema or {}).get("properties") or {}
+        for pn, pv in props.items():
+            if isinstance(pv, dict) and pv.get("enum"):
+                if not (pv.get("description") or "").strip():
+                    missing.append(f"{t.name}.{pn}")
+    assert missing == [], f"枚举参数缺 description: {missing}"

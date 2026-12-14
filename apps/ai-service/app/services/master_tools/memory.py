@@ -77,6 +77,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "query": {"type": "string", "maxLength": 500},
         "scope": {
             "type": "string",
+            "description": "记忆作用域:user 用户、team 团队、project 项目、agent 智能体",
             "enum": ["user", "team", "project", "agent"],
             "default": "user",
         },
@@ -97,6 +98,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         },
         "kind": {
             "type": "string",
+            "description": "记忆类型:preference 偏好、fact 事实、event 事件、skill 技能、relationship 关系、decision 决策、convention 约定、pitfall 坑、fingerprint 指纹",
             "enum": [
                 "preference",
                 "fact",
