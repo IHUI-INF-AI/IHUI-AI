@@ -2,7 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnMotion,
+  rnMotionSpring,
+} from '@ihui/design-tokens'
 import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
@@ -11,7 +20,7 @@ import {
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
 import { useAiAskAvailable } from './use-ai-ask'
 
@@ -49,13 +58,13 @@ function Shimmer({ colorScheme, style }: { colorScheme: Scheme; style?: object }
       Animated.sequence([
         Animated.timing(v, {
           toValue: 1,
-          duration: 900,
+          duration: rnMotion.breathe,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
         Animated.timing(v, {
           toValue: 0,
-          duration: 900,
+          duration: rnMotion.breathe,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
@@ -238,7 +247,7 @@ export function EmptyState({
   useEffect(() => {
     Animated.timing(enter, {
       toValue: 1,
-      duration: 240,
+      duration: rnMotion.base,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start()
@@ -259,7 +268,9 @@ export function EmptyState({
       return (
         <View style={[styles.stateBareIconBox, padStyle]} testID={testID}>
           {icon}
-          <Text style={[styles.stateBareText, styles.stateBareTextFlat, bareOverride]}>{title}</Text>
+          <Text style={[styles.stateBareText, styles.stateBareTextFlat, bareOverride]}>
+            {title}
+          </Text>
         </View>
       )
     }
@@ -280,14 +291,24 @@ export function EmptyState({
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
       {desc ? <Text style={styles.stateDesc}>{desc}</Text> : null}
       {actionLabel && onAction ? (
-        <Tappable style={styles.stateBtn} onPress={onAction} accessibilityRole="button">
+        <Button
+          variant="default"
+          className="h-auto px-0"
+          style={styles.stateBtn}
+          onPress={onAction}
+        >
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
-        </Tappable>
+        </Button>
       ) : null}
       {askSlot ? (
-        <Tappable style={styles.stateGhostBtn} onPress={askSlot.handler} accessibilityRole="button">
+        <Button
+          variant="outline"
+          className="h-auto px-0"
+          style={styles.stateGhostBtn}
+          onPress={askSlot.handler}
+        >
           <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </Animated.View>
   )
@@ -334,7 +355,7 @@ export function ErrorState({
   useEffect(() => {
     Animated.timing(enter, {
       toValue: 1,
-      duration: 240,
+      duration: rnMotion.base,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start()
@@ -349,14 +370,19 @@ export function ErrorState({
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
       {onRetry ? (
-        <Tappable style={styles.stateBtn} onPress={onRetry} accessibilityRole="button">
+        <Button variant="default" className="h-auto px-0" style={styles.stateBtn} onPress={onRetry}>
           <Text style={styles.stateBtnText}>{retryLabel}</Text>
-        </Tappable>
+        </Button>
       ) : null}
       {askSlot ? (
-        <Tappable style={styles.stateGhostBtn} onPress={askSlot.handler} accessibilityRole="button">
+        <Button
+          variant="outline"
+          className="h-auto px-0"
+          style={styles.stateGhostBtn}
+          onPress={askSlot.handler}
+        >
           <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </Animated.View>
   )
@@ -390,11 +416,11 @@ export function PressableCard({
   const scale = useRef(new Animated.Value(1)).current
 
   const pressIn = () => {
-    Animated.spring(scale, { toValue: 0.975, useNativeDriver: true, speed: 50 }).start()
+    Animated.spring(scale, { toValue: 0.975, useNativeDriver: true, speed: rnMotionSpring.press }).start()
     if (haptics) haptics()
   }
   const pressOut = () => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 50 }).start()
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: rnMotionSpring.press }).start()
   }
 
   return (

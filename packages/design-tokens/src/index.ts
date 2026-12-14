@@ -139,6 +139,17 @@ export type { IconButtonSize, IconButtonTierName } from './icon-button.js'
 // 或直接用 ui-react 的 TapTarget(无外观可点层)。
 export { FOCUS_RING_CLASS } from './focus-ring.js'
 
+// RN 动效档位唯一真相源(2026-12-14 立):此前 duration 十三种值散写(162/180/200/240/260/
+// 280/300/350/360/400/600/800/900),同一件事在不同屏七个速度。取现有真实中位数归并成六档,
+// 弹簧张力两档。web 侧仍走 tokens.css 的 --animate-* 与 transition 档,本表只服务 RN/共享包。
+export {
+  MOTION_STEPS,
+  MOTION_SPRING,
+  rnMotion,
+  rnMotionSpring,
+} from './motion.js'
+export type { RnMotionStep } from './motion.js'
+
 // 生成的文档(PDF/Email/落地页)配色唯一真相源。
 export {
   DOC_BG,

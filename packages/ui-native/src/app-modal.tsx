@@ -26,6 +26,7 @@
  * 需要与原文件逐字一致时显式传布尔,迁移时以原值为准。
  */
 import { useEffect, useRef, type ReactNode } from 'react'
+import { rnMotion } from '@ihui/design-tokens'
 import { Animated, Modal, Platform } from './rn'
 import { pushSameWindowModal, removeSameWindowModal, updateSameWindowModal } from './modal-overlay-host'
 
@@ -145,7 +146,7 @@ function SameWindowLayer({
       keyRef.current = pushSameWindowModal(node, onRequestClose)
       if (fade) {
         opacity.setValue(0)
-        Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start()
+        Animated.timing(opacity, { toValue: 1, duration: rnMotion.fast, useNativeDriver: true }).start()
       }
     } else {
       updateSameWindowModal(keyRef.current, node)

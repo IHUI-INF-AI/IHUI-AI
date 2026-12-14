@@ -5,7 +5,7 @@
 import { useEffect, useRef } from 'react'
 import { Animated, Pressable } from './rn'
 import { useAppColorScheme } from './color-scheme'
-import { cn } from '@ihui/design-tokens'
+import { cn, rnMotion } from '@ihui/design-tokens'
 import {
   SWITCH_DEFAULT_SIZE,
   SWITCH_THUMB_RADIUS_TIER,
@@ -65,7 +65,7 @@ export function Switch({
   useEffect(() => {
     Animated.timing(translate, {
       toValue: checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0,
-      duration: 200,
+      duration: rnMotion.fast,
       useNativeDriver: true,
     }).start()
   }, [checked, size, translate])
