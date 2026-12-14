@@ -13,7 +13,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     rechargeBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     withdrawBtn: {
       ...buttonAppearance(tk, 'secondary', 'touch'),
@@ -351,7 +351,7 @@ function createStyles(tk: AppThemeTokens) {
     withdrawBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
+      color: buttonForeground(tk, 'secondary'),
     },
     flowsSection: { marginTop: rnSpacing['2xl'], gap: rnSpacing.sm },
     flowsTitle: {
@@ -393,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
     loginBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     moreBtn: {
       ...buttonAppearance(tk, 'outline', 'medium'),
