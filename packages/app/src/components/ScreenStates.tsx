@@ -525,7 +525,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.medium,
       textAlign: 'center',
-      lineHeight: 19,
+      lineHeight: rnType.bodySm.lineHeight,
     },
     stateBtn: {
       marginTop: rnSpacing['xs-loose'],

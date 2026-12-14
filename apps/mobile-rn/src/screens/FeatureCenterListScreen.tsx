@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   tag: { fontSize: rnType.caption.size },
   linkRow: { flexDirection: 'row', gap: rnSpacing.lg },
   link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingHorizontal: rnSpacing['2xl'] },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingHorizontal: rnSpacing['2xl'] },
   retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

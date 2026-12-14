@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: rnSpacing['2xl'] },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingTop: rnSpacing['2xl'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   refresh: { alignItems: 'center', paddingVertical: rnSpacing['sm-loose'] },
 })

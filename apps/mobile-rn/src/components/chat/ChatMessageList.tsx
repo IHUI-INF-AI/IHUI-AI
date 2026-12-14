@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
-    lineHeight: 21,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.error.onBg,
   },
   msgErrorRetry: {

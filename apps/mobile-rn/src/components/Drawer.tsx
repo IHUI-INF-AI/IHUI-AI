@@ -461,7 +461,7 @@ function SwipeableConversationItem({
                   fontSize: rnType.body.size,
                   fontWeight: FONT_WEIGHTS.medium,
                   includeFontPadding: false,
-                  lineHeight: 21,
+                  lineHeight: rnType.body.lineHeight,
                 }}
               >
                 {item.title}

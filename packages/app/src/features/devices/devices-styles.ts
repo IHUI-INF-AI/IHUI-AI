@@ -56,7 +56,7 @@ export function createStyles(tokens: AppThemeTokens) {
     hint: {
       fontSize: rnType.bodySm.size,
       color: tokens.text.secondary,
-      lineHeight: 19,
+      lineHeight: rnType.bodySm.lineHeight,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,

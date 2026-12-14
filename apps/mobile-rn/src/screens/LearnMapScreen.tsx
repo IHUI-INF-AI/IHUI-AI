@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
-  cardDesc: { fontSize: rnType.bodySm.size, lineHeight: 19, color: tokens.text.secondary },
+  cardDesc: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tokens.text.secondary },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
   expandBox: {

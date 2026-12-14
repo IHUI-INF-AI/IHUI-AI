@@ -80,7 +80,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     author: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     time: { fontSize: rnType.caption.size, color: tk.text.medium },
     postTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
-    postContent: { fontSize: rnType.bodySm.size, lineHeight: 19, color: tk.text.secondary },
+    postContent: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     imgRow: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
     postImg: {
       width: 100,
