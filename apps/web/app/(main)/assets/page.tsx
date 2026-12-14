@@ -21,6 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import WalletPage from '@/features/assets/views/wallet'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { buildAssetCards, type AssetCardId, type AssetSnapshot } from '@/lib/asset-summary'
@@ -48,8 +49,8 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-type AssetTab = 'overview'
-const ASSET_TABS: readonly AssetTab[] = ['overview']
+type AssetTab = 'overview' | 'wallet'
+const ASSET_TABS: readonly AssetTab[] = ['overview', 'wallet']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
@@ -59,10 +60,14 @@ export default function AssetsPage() {
   const [loading, setLoading] = React.useState(false)
 
   const tabs = React.useMemo(
-    () => [{ key: 'overview', label: tn('assets') }] as const satisfies ReadonlyArray<{
-      key: AssetTab
-      label: string
-    }>,
+    () =>
+      [
+        { key: 'overview', label: tn('assets') },
+        { key: 'wallet', label: tn('walletNav') },
+      ] as const satisfies ReadonlyArray<{
+        key: AssetTab
+        label: string
+      }>,
     [tn],
   )
 
@@ -171,23 +176,26 @@ export default function AssetsPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-display font-semibold tracking-tight">资产</h1>
-          <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-            账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
-            {loading ? ' 正在刷新…' : null}
-          </p>
-        </div>
-        <Button variant="outline"
-          type="button"
-          onClick={exportSummary}
-          className="font-[weight:inherit] border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
-        >
-          <Download className="h-4 w-4" />
-          导出清单
-        </Button>
-      </header>
+      {tab === 'overview' ? (
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-display font-semibold tracking-tight">资产</h1>
+            <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
+              账号、任务、素材、知识、记忆、收益 —— 你在这个平台攒下的东西,都在这。
+              {loading ? ' 正在刷新…' : null}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={exportSummary}
+            className="font-[weight:inherit] border-border text-muted-foreground hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-body"
+          >
+            <Download className="h-4 w-4" />
+            导出清单
+          </Button>
+        </header>
+      ) : null}
 
       <div
         role="tablist"
@@ -250,7 +258,9 @@ export default function AssetsPage() {
             素材/知识/记忆的逐条导出在各自页面内完成。
           </p>
         </>
-      ) : null}
+      ) : (
+        <WalletPage />
+      )}
     </div>
   )
 }
