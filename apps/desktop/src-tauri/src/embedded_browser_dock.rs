@@ -236,6 +236,18 @@ struct DockState {
     /// 建窗成功、add_child 失败的半成品不会进 tabs，如果只按 tabs 收尾，
     /// 它就会永远留在最上层，把已有真页面整块盖黑（用户反复看到的"黑屏/重复停靠窗"）。
     hosts: Vec<u64>,
+    /// 弹窗式新窗口：`(url, opener 标签 id)`。前端调 new_tab 时按 url 认领。
+    ///
+    /// 2026-12-14 立（根治"政务/银行 SSO 登录成功却回到未登录"）：多合一登录页靠
+    /// `window.opener.postMessage(code)` 把授权码交回发起页；停靠标签是**独立顶层
+    /// webview**，`window.opener` 天生是 null，消息发给了空气，主标签拿不到 code，
+    /// 于是 SSO 侧明明登录成功、业务侧永远未登录。这里记下谁是 opener，
+    /// 在新标签里注入代理 opener，把消息/导航转回发起标签（真实弹窗语义）。
+    pending_openers: Vec<(String, u64)>,
+    /// 已建立的 opener 关系：子标签 -> 发起标签。
+    openers: HashMap<u64, u64>,
+    /// 子标签 -> 父页给它的窗口 key（父页按 key 找到自己那个假子窗对象）。
+    child_keys: HashMap<u64, String>,
 }
 
 /// 停靠浏览器会话。所有标签都是 main 窗口的子 webview；`open=false` 只表示
@@ -1906,6 +1918,379 @@ pub fn embedded_browser_dock_print(app: AppHandle) -> Result<(), String> {
 /// 的 onKeyDown 根本收不到。这里在 controller 的 AcceleratorKeyPressed 上拦截
 /// Ctrl+F / Ctrl+加减0 / Ctrl+T/W/Tab，转成主窗事件，由停靠面板执行同一套动作。
 /// 不在这里直接调导航/缩放：事件回调线程不是命令线程，转给前端最稳。
+/// 每个停靠标签都装的页面补丁（2026-12-14 真机根治"登录成功仍显示未登录"）。
+///
+/// 真实浏览器里 `window.open()` 返回一个可用窗口对象；税局/银行多合一登录页在
+/// 打开 SSO 页后，靠这个返回值判断"弹窗开成功了"，成功才走弹窗回收授权码的路径
+/// （`opener.postMessage` / `opener.location = redirect` / 自关）。
+///
+/// 停靠标签是顶层 webview，WebView2 在我们 `SetHandled(true)` 后把 window.open 的
+/// 返回值变成 null ⇒ 页面认定"被拦截" ⇒ 立刻 fallback 成 `location.href`，把**当前
+/// 标签**顶去 SSO。SSO 页于是变成一个没人接应的孤立页面：票写进去了，但没人回传
+/// 授权码，业务会话永远建不起来 —— 用户看到的就是"验证码都过了，还是未登录"。
+///
+/// 这里给 window.open 一个假子窗对象（不返回 null），并接住页面发给它的动作，
+/// 由宿主把这些动作真实派发到我们新建的标签上，语义与真实弹窗一致。
+const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
+  try {
+    if (window.__ihuiWindowShim) { return; }
+    window.__ihuiWindowShim = 1;
+  } catch (e) { return; }
+  function post(o) {
+    try { window.chrome.webview.postMessage(JSON.stringify(o)); } catch (e) {}
+  }
+  window.__ihuiSeq = window.__ihuiSeq || 0;
+  var children = {};
+  // 相对地址按当前页解析：window.open('/a/b','_self') 必须落在本站绝对地址上。
+  function absUrl(x) {
+    try { return new URL(String(x), location.href).href; } catch (e) { return String(x); }
+  }
+  window.open = function(url, name, features) {
+    var u = String(url == null ? 'about:blank' : url);
+    var abs = absUrl(u);
+    var nm = String(name == null ? '' : name).toLowerCase();
+    // 与 Chrome 一致：_self/_top/_parent 是当前标签内导航，不新开窗口，返回当前 window。
+    if (nm === '_self' || nm === '_top' || nm === '_parent') {
+      try { location.href = abs; } catch (e) {}
+      return window;
+    }
+    window.__ihuiSeq += 1;
+    var key = 'k' + window.__ihuiSeq + '-' + Date.now().toString(36);
+    var loc = {
+      href: abs,
+      toString: function(){ return abs; },
+      valueOf: function(){ return abs; },
+      assign: function(x){ post({ __ihuiChildCmd: 1, key: key, cmd: 'nav', url: String(x) }); },
+      replace: function(x){ post({ __ihuiChildCmd: 1, key: key, cmd: 'nav', url: String(x) }); },
+      reload: function(){ post({ __ihuiChildCmd: 1, key: key, cmd: 'reload' }); }
+    };
+    var child = {
+      closed: false, name: name || '', opener: window, parent: window,
+      focus: function(){}, blur: function(){},
+      postMessage: function(msg, origin){
+        post({ __ihuiChildCmd: 1, key: key, cmd: 'msg',
+               msg: typeof msg === 'string' ? msg : JSON.stringify(msg),
+               origin: origin || '*' });
+      },
+      close: function(){ child.closed = true; post({ __ihuiChildCmd: 1, key: key, cmd: 'close' }); },
+      document: null
+    };
+    child.window = child; child.self = child; child.top = child;
+    try {
+      Object.defineProperty(child, 'location', {
+        get: function(){ return loc; },
+        set: function(v){ post({ __ihuiChildCmd: 1, key: key, cmd: 'nav', url: String(v) }); },
+        configurable: true
+      });
+    } catch (e) { child.location = loc; }
+    children[key] = child;
+    window.__ihuiChildren = children;
+    post({ __ihuiOpen: 1, key: key, url: abs, name: name || '' });
+    return child;
+  };
+  // 子标签把授权码/导航意图回传时，宿主会调到这里，按真实弹窗派发 message 事件。
+  window.__ihuiChildPostMessage = function(key, msg, origin) {
+    var c = children[key];
+    if (!c) { return false; }
+    try {
+      var ev = new MessageEvent('message', { data: msg, origin: origin || '', source: c });
+      if (typeof window.onmessage === 'function') {
+        try { window.onmessage.call(window, ev); } catch (e) {}
+      }
+      window.dispatchEvent(ev);
+    } catch (e) {}
+    return true;
+  };
+})();"#;
+
+/// 接住注入脚本从子标签发回的 opener 消息，转给发起标签执行（真实弹窗语义）。
+#[cfg(target_os = "windows")]
+fn install_dock_opener_channel(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    tab_id: u64,
+) {
+    use webview2_com::WebMessageReceivedEventHandler;
+    use windows::core::PWSTR;
+
+    let app_msg = app.clone();
+    let handler = WebMessageReceivedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut raw = PWSTR::null();
+        if unsafe { args.TryGetWebMessageAsString(&mut raw) }.is_err() {
+            return Ok(());
+        }
+        let text = unsafe { raw.to_string() }.unwrap_or_default();
+        let Ok(v) = serde_json::from_str::<Value>(&text) else {
+            return Ok(());
+        };
+
+        // ① 父页调 window.open：宿主真的开一个标签，并绑定 opener/key 关系。
+        if v.get("__ihuiOpen").and_then(|x| x.as_u64()) == Some(1) {
+            let url = v
+                .get("url")
+                .and_then(|x| x.as_str())
+                .unwrap_or("about:blank")
+                .to_string();
+            let key = v
+                .get("key")
+                .and_then(|x| x.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let parent = tab_id;
+            let app2 = app_msg.clone();
+            tauri::async_runtime::spawn(async move {
+                match new_popup_tab(&app2, url.clone(), parent, key) {
+                    Ok(child) => log::info!(
+                        "[embedded-browser-dock] window.open → 标签 {child}（opener={parent}）{url}"
+                    ),
+                    Err(e) => log::warn!(
+                        "[embedded-browser-dock] window.open 开标签失败 opener={parent} url={url}: {e}"
+                    ),
+                }
+            });
+            return Ok(());
+        }
+
+        // ② 父页对那个假子窗下指令（改地址/发消息/关窗）：派发到真实子标签。
+        if v.get("__ihuiChildCmd").and_then(|x| x.as_u64()) == Some(1) {
+            let key = v
+                .get("key")
+                .and_then(|x| x.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let cmd = v
+                .get("cmd")
+                .and_then(|x| x.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let child_id = {
+                let s = state(&app_msg);
+                s.child_keys
+                    .iter()
+                    .find(|(_, k)| k.as_str() == key)
+                    .map(|(id, _)| *id)
+            };
+            let Some(child_id) = child_id else {
+                return Ok(());
+            };
+            let Some(child) = app_msg.get_webview(&tab_label(child_id)) else {
+                return Ok(());
+            };
+            match cmd.as_str() {
+                "nav" => {
+                    let u = v.get("url").and_then(|x| x.as_str()).unwrap_or_default();
+                    if !u.is_empty() {
+                        let _ = child.eval(format!("location.href = {}", js_string(u)));
+                    }
+                }
+                "reload" => {
+                    let _ = child.eval("location.reload()");
+                }
+                "msg" => {
+                    let m = v.get("msg").and_then(|x| x.as_str()).unwrap_or_default();
+                    let o = v.get("origin").and_then(|x| x.as_str()).unwrap_or("*");
+                    let _ = child.eval(format!(
+                        "window.postMessage({}, {})",
+                        js_string(m),
+                        js_string(o)
+                    ));
+                }
+                "close" => {
+                    let app2 = app_msg.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(wv) = app2.get_webview(&tab_label(child_id)) {
+                            let _ = wv.close();
+                        }
+                    });
+                    let _ = app_msg.emit_to(
+                        "main",
+                        "embedded-browser://dock-close-tab",
+                        json!({ "id": child_id }),
+                    );
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+
+        // ③ 子页把授权码/导航意图回传给父页。
+        if v.get("__ihuiOpener").and_then(|x| x.as_u64()) != Some(1) {
+            return Ok(());
+        }
+        let kind = v
+            .get("kind")
+            .and_then(|x| x.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let payload = v
+            .get("payload")
+            .and_then(|x| x.as_str())
+            .unwrap_or_default()
+            .to_string();
+        let origin = v
+            .get("origin")
+            .and_then(|x| x.as_str())
+            .unwrap_or("*")
+            .to_string();
+        let (opener_id, child_key) = {
+            let s = state(&app_msg);
+            (
+                s.openers.get(&tab_id).copied(),
+                s.child_keys.get(&tab_id).cloned().unwrap_or_default(),
+            )
+        };
+        let Some(opener_id) = opener_id else {
+            return Ok(());
+        };
+        let Some(opener) = app_msg.get_webview(&tab_label(opener_id)) else {
+            return Ok(());
+        };
+        match kind.as_str() {
+            "msg" => {
+                // 优先走假子窗对象派发（页面里 source 才是它认识的那个窗）；
+                // 没有补丁（老页面）时退回普通 postMessage。
+                let _ = opener.eval(format!(
+                    "(function(){{var k={};var m={};var o={};var ok=false;\
+                     try{{ok=typeof window.__ihuiChildPostMessage==='function'&&window.__ihuiChildPostMessage(k,m,o);}}catch(e){{}}\
+                     if(!ok){{try{{window.postMessage(m,o);}}catch(e){{}}}}}})()",
+                    js_string(&child_key),
+                    js_string(&payload),
+                    js_string(&origin)
+                ));
+                log::info!(
+                    "[embedded-browser-dock] 子页回传消息 tab={tab_id} → opener={opener_id} key={child_key}"
+                );
+            }
+            "nav" => {
+                let _ = opener.eval(format!(
+                    "(function(){{ var u = {}; if (u) location.href = u; }})()",
+                    js_string(&payload)
+                ));
+                log::info!(
+                    "[embedded-browser-dock] 子页回传导航 tab={tab_id} → opener={opener_id}: {payload}"
+                );
+            }
+            "reload" => {
+                let _ = opener.eval("location.reload()");
+            }
+            "close" => {
+                // 登录页自己 window.close()：宿主统一收尾并同步标签栏，不留残壳。
+                let app2 = app_msg.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Some(wv) = app2.get_webview(&tab_label(tab_id)) {
+                        let _ = wv.close();
+                    }
+                });
+                let _ = app_msg.emit_to(
+                    "main",
+                    "embedded-browser://dock-close-tab",
+                    json!({ "id": tab_id }),
+                );
+            }
+            _ => {}
+        }
+        Ok(())
+    }));
+    let mut token = 0i64;
+    let _ = unsafe { core.add_WebMessageReceived(&handler, &mut token) };
+}
+
+/// 停靠标签的 opener 代理脚本（2026-12-14 根治"SSO 登录成功仍显示未登录"）。
+///
+/// 真实浏览器里 `window.open()` 出来的窗口有 `window.opener`；政务/银行多合一登录页
+/// 正是靠 `opener.postMessage(code)`（或改 `opener.location`）把授权码交回发起页。
+/// 停靠标签是独立顶层 webview，`window.opener` 恒为 null，消息发给了空气 —— 于是
+/// SSO 侧认证成功、主标签永远拿不到业务会话。这里给弹窗式子标签装一个代理 opener，
+/// 把 postMessage / 导航 / 自关全部转回发起标签，语义与真实弹窗一致。
+const OPENER_PROXY_JS: &str = r#"(function(){
+  try {
+    if (window.__ihuiOpenerBridge) { return; }
+    window.__ihuiOpenerBridge = 1;
+  } catch (e) { return; }
+  var OPEN_URL = __OPEN_URL__;
+  function send(kind, payload, origin) {
+    try {
+      window.chrome.webview.postMessage(JSON.stringify({
+        __ihuiOpener: 1,
+        kind: kind,
+        payload: payload == null ? "" : String(payload),
+        origin: origin || "*"
+      }));
+    } catch (e) {}
+  }
+  var loc = {
+    href: OPEN_URL,
+    origin: (function(){ try { return new URL(OPEN_URL).origin; } catch (e) { return ""; } })(),
+    toString: function(){ return OPEN_URL; },
+    valueOf: function(){ return OPEN_URL; },
+    assign: function(u){ send("nav", u); },
+    replace: function(u){ send("nav", u); },
+    reload: function(){ send("reload"); }
+  };
+  var openerProxy = { closed: false, blur: function(){}, focus: function(){} };
+  try {
+    Object.defineProperty(openerProxy, "postMessage", {
+      value: function(msg, origin){ send("msg", typeof msg === "string" ? msg : JSON.stringify(msg), origin); },
+      configurable: true
+    });
+    Object.defineProperty(openerProxy, "close", {
+      value: function(){ send("close"); }, configurable: true
+    });
+    Object.defineProperty(openerProxy, "location", {
+      get: function(){ return loc; },
+      set: function(v){ send("nav", v); },
+      configurable: true
+    });
+  } catch (e) {}
+  try {
+    Object.defineProperty(window, "opener", {
+      get: function(){ return openerProxy; },
+      set: function(){},
+      configurable: true
+    });
+  } catch (e) {
+    try { window.opener = openerProxy; } catch (e2) {}
+  }
+  // 登录页常以 window.close() 结束自己：交给宿主关标签，避免留下残壳。
+  try {
+    Object.defineProperty(window, "close", {
+      value: function(){ send("close"); },
+      configurable: true
+    });
+  } catch (e) {}
+})();"#;
+
+/// 把宿主 SQL/JSON 字符串安全塞进脚本：走 serde_json 转义，杜绝引号注入。
+fn js_string(value: &str) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
+}
+
+/// 给某个弹窗式标签注入代理 opener（每次导航后都要重注入，SPA 重载会丢）。
+fn inject_opener_proxy(app: &AppHandle, id: u64) {
+    let opener_id = {
+        let s = state(app);
+        s.openers.get(&id).copied()
+    };
+    let Some(opener_id) = opener_id else {
+        return;
+    };
+    let open_url = app
+        .get_webview(&tab_label(opener_id))
+        .and_then(|w| w.url().ok())
+        .map(|u| u.to_string())
+        .unwrap_or_default();
+    let Some(wv) = app.get_webview(&tab_label(id)) else {
+        return;
+    };
+    let script = OPENER_PROXY_JS.replace("__OPEN_URL__", &js_string(&open_url));
+    if let Err(e) = wv.eval(&script) {
+        log::warn!("[embedded-browser-dock] 注入 opener 代理失败 tab={id}: {e}");
+    }
+}
+
 #[cfg(target_os = "windows")]
 fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
     use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
@@ -1967,6 +2352,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
         };
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
+        install_dock_opener_channel(&app, &core, tab_id);
         let app_new = app.clone();
         let new_window_handler =
             NewWindowRequestedEventHandler::create(Box::new(move |_sender, args| {
@@ -1979,11 +2365,31 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
                 if uri.is_empty() {
                     return Ok(());
                 }
-                let _ = app_new.emit_to(
-                    "main",
-                    "embedded-browser://dock-new-window",
-                    json!({ "url": uri }),
-                );
+                // 记住"谁开的这个窗口"：新标签建好后要给它注入代理 opener。
+                {
+                    let mut s = state(&app_new);
+                    s.pending_openers.retain(|(u, _)| u != &uri);
+                    s.pending_openers.push((uri.clone(), tab_id));
+                    if s.pending_openers.len() > 16 {
+                        s.pending_openers.remove(0);
+                    }
+                }
+                // 不再交给前端去建标签：前端遇到同站点标签会"复用导航"，弹窗关系就丢了。
+                // 这里由宿主自己建标签（异步，绕开 COM 回调线程不能 add_child 的限制），
+                // 建完立刻绑定 opener。标签栏由 new_tab 内部的 tabs 事件同步。
+                let app_spawn = app_new.clone();
+                let uri_spawn = uri.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = new_tab(&app_spawn, Some(uri_spawn.clone())) {
+                        log::warn!(
+                            "[embedded-browser-dock] 弹窗开标签失败 opener={tab_id} url={uri_spawn}: {e}"
+                        );
+                    } else {
+                        log::info!(
+                            "[embedded-browser-dock] 弹窗已开为标签 opener={tab_id} url={uri_spawn}"
+                        );
+                    }
+                });
                 let _ = unsafe { args.SetHandled(true) };
                 Ok(())
             }));
@@ -2048,6 +2454,9 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
         .initialization_script(pick_script(&token))
+        // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
+        // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
+        .initialization_script(PAGE_WINDOW_SHIM_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 let _ = app_nav.emit_to(
@@ -2083,6 +2492,15 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                 );
             }
             update_tab(&app, id, Some(url.clone()), None);
+            // 弹窗式标签：每次导航都补一次代理 opener。
+            // 登录页拿到 code 后要么整页跳走、要么在 SPA 内切路由，自定义属性会被清掉；
+            // 只在建标签时注入一次，第 2 次导航起就又会退化成 opener=null。
+            if matches!(
+                payload.event(),
+                PageLoadEvent::Started | PageLoadEvent::Finished
+            ) {
+                inject_opener_proxy(&app, id);
+            }
             // 2026-12-10 真机事故兜底:标签 profile 的 HTTP 缓存损坏时,解析器会永远
             // 卡在 <script src> 上(readyState 恒为 loading、整页白、刷新无效),而
             // 网络本身是通的。这里在导航开始时挂一个 12 秒探针:仍 loading 且正文为空
@@ -2480,6 +2898,12 @@ pub fn state_json(app: &AppHandle) -> Value {
         .active
         .and_then(|id| s.tabs.iter().find(|t| t.id == id))
         .map(|t| t.url.clone());
+    // 弹窗 opener 关系一并回给控制面：SSO 登录排查时要能直接看出"谁是弹窗、谁开的"。
+    let openers = s
+        .openers
+        .iter()
+        .map(|(k, v)| json!({ "tab": k, "opener": v }))
+        .collect::<Vec<_>>();
     json!({
         "open": s.open,
         "url": url,
@@ -2487,6 +2911,8 @@ pub fn state_json(app: &AppHandle) -> Value {
         "active": s.active,
         "degraded": false,
         "docked": true,
+        "openers": openers,
+        "pendingOpeners": s.pending_openers.len(),
     })
 }
 
@@ -2548,8 +2974,26 @@ pub fn home_active(app: &AppHandle) -> Result<(), String> {
 }
 
 pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
+    let (value, _id) = new_tab_with_id(app, url)?;
+    Ok(value)
+}
+
+/// 页面 `window.open` 出来的弹窗标签：建标签，并把 opener / 窗口 key 绑上。
+fn new_popup_tab(app: &AppHandle, url: String, parent: u64, key: String) -> Result<u64, String> {
+    let (_value, id) = new_tab_with_id(app, Some(url))?;
+    {
+        let mut s = state(app);
+        s.openers.insert(id, parent);
+        s.child_keys.insert(id, key);
+    }
+    inject_opener_proxy(app, id);
+    Ok(id)
+}
+
+fn new_tab_with_id(app: &AppHandle, url: Option<String>) -> Result<(Value, u64), String> {
     let target = url.clone().unwrap_or_else(|| DOCK_HOME.to_string());
-    if !crate::embedded_browser::is_browsable_url(&target) {
+    // about:blank 是页面先开空白窗再写地址的常见套路，必须放行（随后由父页下发的导航指令接手）。
+    if target != "about:blank" && !crate::embedded_browser::is_browsable_url(&target) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
     let parsed: Url = target
@@ -2559,7 +3003,46 @@ pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
     let was_open = is_open(app);
     let _guard = opening(app);
     let rect = clamp_rect(rect_of(app), app);
+    // 弹窗式子窗口：认领"谁开的我"（先按完整地址，再按同站点兜底），建好后装代理 opener。
+    let opener_id = {
+        let mut s = state(app);
+        let idx = s
+            .pending_openers
+            .iter()
+            .position(|(u, _)| u == &target)
+            .or_else(|| {
+                let host = Url::parse(&target)
+                    .ok()
+                    .and_then(|u| u.host_str().map(|h| h.to_string()));
+                host.and_then(|h| {
+                    s.pending_openers.iter().position(|(u, _)| {
+                        Url::parse(u)
+                            .ok()
+                            .and_then(|p| p.host_str().map(|x| x == h))
+                            .unwrap_or(false)
+                    })
+                })
+            })
+            // 弹窗几乎不会并发：只剩一条待认领时直接归给它，避免前端规范化过的
+            // 地址（去 hash、补斜杠）与事件里的原始 url 对不上而丢 opener。
+            .or_else(|| {
+                if s.pending_openers.len() == 1 {
+                    Some(0)
+                } else {
+                    None
+                }
+            });
+        idx.map(|i| s.pending_openers.remove(i).1)
+    };
     let id = create_tab(app, parsed, rect)?;
+    if let Some(opener_id) = opener_id {
+        {
+            let mut s = state(app);
+            s.openers.insert(id, opener_id);
+        }
+        inject_opener_proxy(app, id);
+        log::info!("[embedded-browser-dock] 新标签 {id} 绑定 opener={opener_id} url={target}");
+    }
     {
         let mut s = state(app);
         s.open = true;
@@ -2571,7 +3054,7 @@ pub fn new_tab(app: &AppHandle, url: Option<String>) -> Result<Value, String> {
     if !was_open {
         emit_open_request(app, &target);
     }
-    Ok(state_json(app))
+    Ok((state_json(app), id))
 }
 
 pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
@@ -2595,6 +3078,8 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     let next = {
         let mut s = state(app);
         s.tabs.retain(|t| t.id != id);
+        s.openers.remove(&id);
+        s.child_keys.remove(&id);
         if s.active == Some(id) {
             s.active = s.tabs.last().map(|t| t.id);
         }
@@ -2855,7 +3340,10 @@ pub fn embedded_browser_dock_measured(
     debug: Option<String>,
 ) -> Result<(), String> {
     if let Some(d) = debug.as_deref() {
-        log::info!("[embedded-browser-dock] 实测明细 {}", d);
+        // 前端每秒上报一次几何，明细只在真出现偏差时才有价值；
+        // 无条件 info 会每秒两行刷爆滚动日志（早期 40KB 一份、几十秒就滚掉，
+        // 真故障的上下文全被冲走），这里降到 debug。
+        log::debug!("[embedded-browser-dock] 实测明细 {}", d);
     }
     // 宿位不可见（工作区折叠/收起）：把原生页全部隐藏，并清掉记忆的矩形，
     // 这样工作区重新展开后第一份有效测量一定会重新落位并显示。
@@ -2887,7 +3375,14 @@ pub fn embedded_browser_dock_measured(
             if let Ok(mut c) = DOCK_CALIB.lock() {
                 *c = Some((dx, dy, dw, dh));
             }
-            log::info!(
+            // 偏差恒为 0 属正常态（每秒都在校准），只有真出现偏差才值得留 info。
+            let aligned = dx == 0.0 && dy == 0.0 && dw == 0.0 && dh == 0.0;
+            log::log!(
+                if aligned {
+                    log::Level::Debug
+                } else {
+                    log::Level::Info
+                },
                 "[embedded-browser-dock] 边界校准 上报={}x{}@{},{} 真值={}x{}@{},{} 偏差={},{},{},{}",
                 rep.width,
                 rep.height,
