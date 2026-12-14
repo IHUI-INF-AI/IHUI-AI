@@ -440,3 +440,17 @@ infra 归零后,这 4 道"差 1 回合"的题**全部仍未通过**,失败形态
 - 评测线:全量 200 题 134/200 = 67.0 分(回合 600/734 = 81.74%),glm-5.4 零注入,与 Opus 4.5 官方 81 分线差 14 分,差距已证明全在模型(prompt 补丁 A/B 净效果为零、opus55 零注入对照无显著更强,详见 §13);
 - 产品线:五项已装车核实 + 三项新补(工具描述零违例、单轮调用数收敛提示、项目自己的回归集与跑批器),均为模型无关的结构性改进,下次换更强模型时这些护栏照样生效;
 - 回归基线:glm-5.4 在项目自己的 12 条场景上 12/12,后续任何改动都可以用同一条命令复跑对比。
+
+### 14.3 枚举参数描述补齐(2026-12-15 追加)
+
+第一档1 的深入面:enum 是模型最容易猜错的参数类型 —— 只给 `["a","b","c"]` 不给解释,模型只能按字面猜。摸底发现 **22 个枚举参数无 description**:
+
+- 浏览器/电脑类 8 个:`browser_screenshot.area`(3 档)、`browser_click_element.button`、`browser_navigate.waitUntil`(4 档)、`browser_wait_for_element.state`(4 档)、`browser_console_messages.level`(6 档)、`computer_mouse_click.button`、`computer_clipboard_get/set.format`;
+- 总管类 11 个:`agent_ops.mode`(10 档)、`agent_ops.delivery`(4 档)、`agent_ops.runStatus`(8 档)、`agent_registry.scope/status`、`agent_teams.memberKind/role/toMemberKind/fromMemberKind`、`master_memory.scope`(4 档)、`master_memory.kind`(9 档);
+- 其余:`image_generation.provider`、`schedule_task.schedule`、`review_pr.focus`。
+
+已全部补齐中英对照含义(如「协作模式:single 单跑、parallel 并行、pipeline 流水线…」)。
+
+**顺带修了一个真缺陷**:`review_pr.focus` 的 handler 支持 `security` 档,但 schema 的 enum 漏登了它 —— 模型根本选不到安全审查档。同批修正。
+
+新增 `test_enum_params_have_description` 防回潮(枚举参数必须有 description),描述质量测试 5 条全绿,ruff 0。
