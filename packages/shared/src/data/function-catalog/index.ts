@@ -287,6 +287,12 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
   // 开发者
   // 2026-12-15:能力矩阵屏此前只注册了路由、无任何入口（gen-apps-native 死屏判红）。
   {
+    route: 'VipTrader',
+    labelKey: 'functionCatalog.vipTrader',
+    group: 'trade',
+    keywords: '操盘手 vip trader 权益',
+  },
+  {
     route: 'IhuiCapabilities',
     labelKey: 'functionCatalog.ihuiCapabilities',
     group: 'developer',
