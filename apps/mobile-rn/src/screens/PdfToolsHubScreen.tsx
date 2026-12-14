@@ -46,6 +46,8 @@ export function PdfToolsHubScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const params = route.params as { tab?: PdfToolTab } | undefined
+  // 旧链接可能还带 ?tab=convert;该入口已下线,回落到合并页而不是留一屏空白。
+  const initialTab = params?.tab === 'split' || params?.tab === 'watermark' ? params.tab : 'merge'
 
   const onPickFiles = useCallback(
     async (opts: { multiple: boolean }): Promise<PdfPickedFile[]> => {
@@ -87,9 +89,6 @@ export function PdfToolsHubScreen() {
   const onProcess = useCallback(
     async (tab: PdfToolTab, payload: PdfProcessPayload): Promise<PdfProcessOutcome> => {
       try {
-        // convert 段是说明位（后端只有 GET /api/tools/pdf/convert 元数据，无转换实现）：
-        // 不提交、不冒充成功，直接回 ok=false 让共享屏落同一条提示。
-        if (tab === 'convert') return { ok: false }
         const res =
           tab === 'merge'
             ? await processPdfMerge({ fileIds: payload.fileIds ?? [] })
@@ -127,7 +126,7 @@ export function PdfToolsHubScreen() {
     <SharedPdfToolsHubScreen
       t={t}
       colorScheme={resolvedTheme}
-      initialTab={params?.tab ?? 'merge'}
+      initialTab={initialTab}
       onBack={() => navigation.goBack()}
       onPickFiles={onPickFiles}
       onProcess={onProcess}
