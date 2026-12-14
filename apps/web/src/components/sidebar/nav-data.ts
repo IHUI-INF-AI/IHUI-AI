@@ -438,13 +438,11 @@ export const TRADE_HUB_ITEMS: NavItem[] = [
   // 2026-08-09 moved from edu-ai/fund-data:基金数据(基金列表/详情/净值)
   { href: '/fund-data', labelKey: 'fundData', icon: PieChart },
   { href: '/vip', labelKey: 'vip', icon: Crown, quick: true },
-  { href: '/wallet', labelKey: 'wallet', icon: Wallet, quick: true },
+  { href: '/assets', labelKey: 'assets', icon: Wallet, quick: true },
   { href: '/payment', labelKey: 'payment', icon: CreditCard },
   { href: '/orders', labelKey: 'orders', icon: ShoppingBag, quick: true },
   { href: '/invoices', labelKey: 'invoices', icon: Receipt },
   { href: '/activities', labelKey: 'activities', icon: Gift },
-  { href: '/points', labelKey: 'points', icon: Star },
-  { href: '/edu-points', labelKey: 'eduPoints', icon: Award },
   { href: '/oauth/my-authorized', labelKey: 'oauthMyAuthorized', icon: KeyRound },
   // /member 15 项整合(原 /member/layout.tsx 页面级菜单栏)
   ...MEMBER_ITEMS,

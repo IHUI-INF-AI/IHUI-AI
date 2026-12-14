@@ -1,11 +1,11 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
 import Link from 'next/link'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import {
   ArrowUpRight,
   Brain,
@@ -14,8 +14,10 @@ import {
   Image as ImageIcon,
   KeyRound,
   ListChecks,
+  Loader2,
   Wallet,
 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -48,10 +50,73 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
+function TabLoading() {
+  return (
+    <div className="text-muted-foreground flex items-center justify-center py-16">
+      <Loader2 className="h-5 w-5 animate-spin" />
+    </div>
+  )
+}
+
+const WalletView = dynamic(() => import('../wallet/page'), { ssr: false, loading: () => <TabLoading /> })
+const PointsView = dynamic(() => import('../points/page'), { ssr: false, loading: () => <TabLoading /> })
+const EduPointsView = dynamic(() => import('../edu-points/page'), {
+  ssr: false,
+  loading: () => <TabLoading />,
+})
+const TokenValueView = dynamic(() => import('../token-value/page'), {
+  ssr: false,
+  loading: () => <TabLoading />,
+})
+const CreditsView = dynamic(() => import('../vip/credits/page'), {
+  ssr: false,
+  loading: () => <TabLoading />,
+})
+
+type AssetTab = 'overview' | 'wallet' | 'points' | 'edu-points' | 'token-value' | 'credits'
+const ASSET_TABS: readonly AssetTab[] = [
+  'overview',
+  'wallet',
+  'points',
+  'edu-points',
+  'token-value',
+  'credits',
+]
+
 export default function AssetsPage() {
+  const tn = useTranslations('nav')
+  const tv = useTranslations('tokenValue')
+  const tvip = useTranslations('vip')
   const { allow } = useAuthGate()
+  const [tab, setTab] = React.useState<AssetTab>('overview')
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
   const [loading, setLoading] = React.useState(false)
+
+  const tabs = React.useMemo(
+    () =>
+      [
+        { key: 'overview', label: tn('assets') },
+        { key: 'wallet', label: tn('wallet') },
+        { key: 'points', label: tn('points') },
+        { key: 'edu-points', label: tn('eduPoints') },
+        { key: 'token-value', label: tv('title') },
+        { key: 'credits', label: tvip('creditsTitle') },
+      ] as const satisfies ReadonlyArray<{ key: AssetTab; label: string }>,
+    [tn, tv, tvip],
+  )
+
+  const selectTab = React.useCallback((next: AssetTab) => {
+    setTab(next)
+    const url = new URL(window.location.href)
+    if (next === 'overview') url.searchParams.delete('tab')
+    else url.searchParams.set('tab', next)
+    window.history.replaceState(null, '', url.toString())
+  }, [])
+
+  React.useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('tab')
+    if (raw && (ASSET_TABS as readonly string[]).includes(raw)) setTab(raw as AssetTab)
+  }, [])
 
   React.useEffect(() => {
     if (!allow) return
@@ -163,44 +228,76 @@ export default function AssetsPage() {
         </Button>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((card) => {
-          const Icon = ICONS[card.id]
-          return (
-            <Link key={card.id} href={card.href} className="group">
-              <Card className="hover:border-border h-full transition-colors">
-                <CardContent className="p-5 min-[640px]:p-5">
-                  <div className="text-muted-foreground flex items-center justify-between">
-                    <span className="font-[weight:inherit] inline-flex items-center gap-2 text-body">
-                      <Icon className="h-4 w-4" />
-                      {card.title}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" />
-                  </div>
-                  <div
-                    className={
-                      card.tone === 'unknown'
-                        ? 'text-muted-foreground mt-3 text-3xl font-semibold tabular-nums'
-                        : 'mt-3 text-3xl font-semibold tabular-nums'
-                    }
-                  >
-                    {card.value}
-                  </div>
-                  <div className="font-[weight:inherit] text-muted-foreground mt-1.5 text-label">
-                    {card.hint}
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          )
-        })}
+      <div
+        role="tablist"
+        aria-label={tn('assets')}
+        className="mb-6 flex gap-2 overflow-x-auto pb-1"
+      >
+        {tabs.map((item) => (
+          <Button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.key}
+            variant={tab === item.key ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => selectTab(item.key)}
+            className="shrink-0"
+          >
+            {item.label}
+          </Button>
+        ))}
       </div>
 
-      <p className="font-[weight:inherit] text-muted-foreground mt-6 text-label">
-        数字来自各域接口的实时读数;显示「—」表示该接口本次没取到,不代表你没有。
-        素材/知识/记忆的逐条导出在各自页面内完成。
-      </p>
+      {tab === 'overview' ? (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {cards.map((card) => {
+              const Icon = ICONS[card.id]
+              return (
+                <Link key={card.id} href={card.href} className="group">
+                  <Card className="hover:border-border h-full transition-colors">
+                    <CardContent className="p-5 min-[640px]:p-5">
+                      <div className="text-muted-foreground flex items-center justify-between">
+                        <span className="font-[weight:inherit] inline-flex items-center gap-2 text-body">
+                          <Icon className="h-4 w-4" />
+                          {card.title}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 opacity-0 transition-opacity group-hover:opacity-100" />
+                      </div>
+                      <div
+                        className={
+                          card.tone === 'unknown'
+                            ? 'text-muted-foreground mt-3 text-3xl font-semibold tabular-nums'
+                            : 'mt-3 text-3xl font-semibold tabular-nums'
+                        }
+                      >
+                        {card.value}
+                      </div>
+                      <div className="font-[weight:inherit] text-muted-foreground mt-1.5 text-label">
+                        {card.hint}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+
+          <p className="font-[weight:inherit] text-muted-foreground mt-6 text-label">
+            数字来自各域接口的实时读数;显示「—」表示该接口本次没取到,不代表你没有。
+            素材/知识/记忆的逐条导出在各自页面内完成。
+          </p>
+        </>
+      ) : (
+        <React.Suspense fallback={<TabLoading />}>
+          {tab === 'wallet' ? <WalletView /> : null}
+          {tab === 'points' ? <PointsView /> : null}
+          {tab === 'edu-points' ? <EduPointsView /> : null}
+          {tab === 'token-value' ? <TokenValueView /> : null}
+          {tab === 'credits' ? <CreditsView /> : null}
+        </React.Suspense>
+      )}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
