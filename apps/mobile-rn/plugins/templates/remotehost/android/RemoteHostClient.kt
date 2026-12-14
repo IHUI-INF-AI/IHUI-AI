@@ -11,6 +11,7 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
+import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
@@ -201,7 +202,12 @@ class RemoteHostClient(
     socket.send(obj.toString())
   }
 
-  /** 告诉控制端编码参数与 avcC，控制端据此 configure 解码器。 */
+  /**
+   * 告诉控制端编码参数与 avcC，控制端据此 configure 解码器。
+   *
+   * caps 是这台被控端"能做哪些事"的自描述：控制端据此决定会话面板里哪些功能可以点，
+   * 而不是让用户点下去等一个错误。新增能力时在这里追加，老控制端不认识会忽略。
+   */
   fun sendReady(codec: String, avcCBase64: String) {
     val socket = ws ?: return
     if (!open) return
@@ -209,6 +215,21 @@ class RemoteHostClient(
       .put("type", "ready")
       .put("codec", codec)
       .put("description", avcCBase64)
+      .put(
+        "caps",
+        JSONArray(
+          listOf(
+            "screen", // 屏幕推流
+            "touch", // 触摸/滑动注入
+            "keys", // 文字与按键注入（无障碍）
+            "clipboard", // 剪贴板双向
+            "term", // 命令执行
+            "file", // 文件上下行
+            "audio", // 被控端声音回传
+            "monitors", // 显示器列表
+          )
+        )
+      )
     socket.send(json.toString())
   }
 

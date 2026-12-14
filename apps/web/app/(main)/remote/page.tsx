@@ -63,6 +63,8 @@ export default function RemotePage() {
   const [quality, setQuality] = React.useState<QualityKey>('smooth')
   const [monitor, setMonitor] = React.useState(0)
   const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
+  // 被控端自报的能力表（ready.caps）。空数组 = 旧版被控端没报，按"全都试"处理，不藏按钮。
+  const [caps, setCaps] = React.useState<string[]>([])
   const [clipboardOn, setClipboardOn] = React.useState(false)
   const [audioOn, setAudioOn] = React.useState(false)
   const [transfer, setTransfer] = React.useState<{
@@ -808,6 +810,8 @@ export default function RemotePage() {
         // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
         lastFrameAtRef.current = Date.now()
         retryCountRef.current = 0
+        // 被控端能力自描述：本机支持哪些远端能力，按它决定面板里哪些按钮可用
+        if (Array.isArray(msg.caps)) setCaps((msg.caps as unknown[]).map(String))
         const codec = String(msg.codec ?? 'avc1.42E01E')
         if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
           // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
@@ -2222,6 +2226,7 @@ export default function RemotePage() {
             latency={latency}
             monitors={monitors}
             monitor={monitor}
+            caps={caps}
             privacyOn={privacyOn}
             transfer={transfer}
             downloadPath={downloadPath}

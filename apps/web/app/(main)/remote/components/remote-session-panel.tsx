@@ -32,6 +32,8 @@ interface RemoteSessionPanelProps {
   latency: number | null
   monitors: MonitorInfo[]
   monitor: number
+  /** 被控端自报能力（ready.caps）。空数组 = 旧版被控端没报，按"全都试"处理。 */
+  caps: string[]
   privacyOn: boolean
   transfer: TransferProgress | null
   downloadPath: string
@@ -54,6 +56,7 @@ export function RemoteSessionPanel({
   latency,
   monitors,
   monitor,
+  caps,
   privacyOn,
   transfer,
   downloadPath,
@@ -66,6 +69,8 @@ export function RemoteSessionPanel({
   onDownloadFile,
 }: RemoteSessionPanelProps) {
   if (!menu) return null
+  // 老被控端不报 caps，一律放行（保持原来的"点了才知道"），新版按自报能力收窄
+  const can = (key: string) => caps.length === 0 || caps.includes(key)
 
   return (
     <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-xl border border-white/20 bg-black/80 p-3 text-white shadow-elevation-lg backdrop-blur">
@@ -159,9 +164,10 @@ export function RemoteSessionPanel({
           <button
             type="button"
             onClick={onTogglePrivacy}
+            disabled={!can('privacy')}
             aria-pressed={privacyOn}
             className={
-              'inline-flex h-9 items-center justify-between gap-2 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+              'inline-flex h-9 items-center justify-between gap-2 rounded-md border px-2.5 text-body hover:bg-white/10 disabled:opacity-40 ' +
               (privacyOn ? 'border-white bg-white/20' : 'border-white/25')
             }
           >
@@ -169,12 +175,16 @@ export function RemoteSessionPanel({
               {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
               隐私屏
             </span>
-            <span className="text-label text-white/60">{privacyOn ? '已开启' : '关闭'}</span>
+            <span className="text-label text-white/60">
+              {!can('privacy') ? '手机端不支持' : privacyOn ? '已开启' : '关闭'}
+            </span>
           </button>
           <div className="flex flex-col gap-1.5">
             <span className="text-label text-white/70">显示器（共 {monitors.length || 1} 块）</span>
             <div className="flex flex-wrap gap-1.5">
-              {monitors.length > 0 ? (
+              {!can('monitors') ? (
+                <span className="text-label text-white/50">这台被控端不支持切换显示器（旧版）</span>
+              ) : monitors.length > 0 ? (
                 monitors.map((m) => (
                   <button
                     key={m.index}
@@ -191,19 +201,18 @@ export function RemoteSessionPanel({
                   </button>
                 ))
               ) : (
-                <span className="text-label text-white/50">
-                  被控端还没回显示器列表（旧版被控端只有主屏）
-                </span>
+                <span className="text-label text-white/50">被控端还没回显示器列表（旧版被控端只有主屏）</span>
               )}
             </div>
           </div>
           <button
             type="button"
             onClick={onPushClipboard}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-white/25 text-body hover:bg-white/10"
+            disabled={!can('clipboard')}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-white/25 text-body hover:bg-white/10 disabled:opacity-40"
           >
             <Clipboard className="h-4 w-4" />
-            本机剪贴板发到电脑
+            {can('clipboard') ? '本机剪贴板发到电脑' : '这台被控端不支持剪贴板'}
           </button>
         </div>
       )}
