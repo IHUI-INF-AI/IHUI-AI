@@ -42,10 +42,9 @@ import {
 } from 'react-native'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { badgeBox, Loading, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
-  MODEL_LIST_BADGE_FONT_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
   MODEL_LIST_CHECK_BOX_PX,
   MODEL_LIST_CHECK_GLYPH_PX,
@@ -53,7 +52,6 @@ import {
   MODEL_LIST_EMPTY_FONT_PX,
   MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
-  MODEL_LIST_PRICE_BADGE_FONT_PX,
   MODEL_LIST_SECTION_HEADER_FONT_PX,
 } from '@ihui/shared/ui/model-list-spec'
 
@@ -506,11 +504,10 @@ const styles = StyleSheet.create({
     backgroundColor: RANK_GOLD_BG,
   },
   rankBadgeText: {
+    ...badgeTextStyle,
     // 徽章字号/内衬/左距自 2026-09-27 起经 @ihui/shared/ui/model-list-spec 两端同吃:
     // 小程序同一位原为 rankone.png / mian_label.png 位图,已按"择优=矢量优先 + 徽章禁位图"
     // (AGENTS §4)换成与本端同形的文字徽章 —— 这不再是单侧媒介差,而是同一元素的同一组档。
-    fontSize: MODEL_LIST_BADGE_FONT_PX,
-    fontWeight: FONT_WEIGHTS.bold,
     color: RANK_GOLD_TEXT,
     lineHeight: rnType.badge.lineHeight,
   },
@@ -520,8 +517,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.danger.DEFAULT,
   },
   newBadgeText: {
-    fontSize: MODEL_LIST_BADGE_FONT_PX,
-    fontWeight: FONT_WEIGHTS.bold,
+    ...badgeTextStyle,
     color: tokens.surface.light,
     lineHeight: rnType.badge.lineHeight,
   },
@@ -530,7 +526,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.success.lighter,
   },
   freeBadgeText: {
-    fontSize: MODEL_LIST_PRICE_BADGE_FONT_PX,
+    ...badgeTextStyle,
     color: tokens.success.deepText,
   },
   paidBadge: {
@@ -538,7 +534,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.warning.amberLight,
   },
   paidBadgeText: {
-    fontSize: MODEL_LIST_PRICE_BADGE_FONT_PX,
+    ...badgeTextStyle,
     color: tokens.warning.amberText,
   },
   check: {
