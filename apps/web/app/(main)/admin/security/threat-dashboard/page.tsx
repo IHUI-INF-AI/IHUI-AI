@@ -18,8 +18,9 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchThreatDashboard, scoreClass, scoreBgClass, formatTime } from './helpers'
-import type { ThreatDashboardData } from './types'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import type { RecentBlock, ThreatDashboardData, WatchedIp } from './types'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const FB: ThreatDashboardData = {
   totalChecks: 0,
@@ -41,6 +42,70 @@ export default function ThreatDashboardPage() {
   const d = data ?? FB
   const nf = new Intl.NumberFormat('zh-CN')
   const hasData = d.watchedIps.length > 0 || d.recentBlocks.length > 0
+
+  const scoreCell = (score: number) => (
+    <div className="flex items-center justify-end gap-2">
+      <div className="h-1.5 w-12 overflow-hidden rounded-xs bg-muted/40">
+        <div
+          className={cn('h-full rounded', scoreBgClass(score))}
+          style={{ width: `${Math.min(100, score)}%` }}
+        />
+      </div>
+      <span className={cn('font-semibold tabular-nums', scoreClass(score))}>{score}</span>
+    </div>
+  )
+
+  const watchedColumns: Column<WatchedIp>[] = [
+    { key: 'ip', title: t('colIp'), render: (it) => <span className="font-mono text-label">{it.ip}</span> },
+    { key: 'score', title: t('colScore'), align: 'right', render: (it) => scoreCell(it.score) },
+    {
+      key: 'reasons',
+      title: t('colReasons'),
+      render: (it) => (
+        <div className="flex flex-wrap gap-1">
+          {it.reasons.map((r) => (
+            <Badge key={r} variant="secondary" className="text-label">
+              {r}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      key: 'lastSeen',
+      title: t('colLastSeen'),
+      align: 'right',
+      render: (it) => (
+        <span className="text-label text-muted-foreground tabular-nums">
+          {formatTime(it.lastSeen)}
+        </span>
+      ),
+    },
+  ]
+
+  const blockColumns: Column<RecentBlock>[] = [
+    { key: 'ip', title: t('colIp'), render: (it) => <span className="font-mono text-label">{it.ip}</span> },
+    { key: 'score', title: t('colScore'), align: 'right', render: (it) => scoreCell(it.score) },
+    {
+      key: 'duration',
+      title: t('colDuration'),
+      render: (it) => (
+        <Badge variant="outline" className="text-label">
+          {it.duration}
+        </Badge>
+      ),
+    },
+    {
+      key: 'timestamp',
+      title: t('colTimestamp'),
+      align: 'right',
+      render: (it) => (
+        <span className="text-label text-muted-foreground tabular-nums">
+          {formatTime(it.timestamp)}
+        </span>
+      ),
+    },
+  ]
 
   const stats = [
     {
@@ -126,52 +191,12 @@ export default function ThreatDashboardPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="min-[640px]:p-3 p-3 pt-0">
-                <div className="overflow-x-auto">
-                  <AdminTable className="w-full text-body">
-                    <thead>
-                      <tr className="bg-muted/40 text-left text-label text-muted-foreground">
-                        <th className="px-3 py-2 font-medium">{t('colIp')}</th>
-                        <th className="px-3 py-2 text-right font-medium">{t('colScore')}</th>
-                        <th className="px-3 py-2 font-medium">{t('colReasons')}</th>
-                        <th className="px-3 py-2 text-right font-medium">{t('colLastSeen')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.watchedIps.map((it, i) => (
-                        <tr key={it.ip} className={cn(i % 2 === 1 && 'bg-muted/20')}>
-                          <td className="px-3 py-2 font-mono text-label">{it.ip}</td>
-                          <td className="px-3 py-2 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <div className="h-1.5 w-12 overflow-hidden rounded-xs bg-muted/40">
-                                <div
-                                  className={cn('h-full rounded', scoreBgClass(it.score))}
-                                  style={{ width: `${Math.min(100, it.score)}%` }}
-                                />
-                              </div>
-                              <span
-                                className={cn('font-semibold tabular-nums', scoreClass(it.score))}
-                              >
-                                {it.score}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-2">
-                            <div className="flex flex-wrap gap-1">
-                              {it.reasons.map((r) => (
-                                <Badge key={r} variant="secondary" className="text-label">
-                                  {r}
-                                </Badge>
-                              ))}
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 text-right text-label text-muted-foreground tabular-nums">
-                            {formatTime(it.lastSeen)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </AdminTable>
-                </div>
+                <DataTable
+                  columns={watchedColumns}
+                  data={d.watchedIps}
+                  rowKey={(it) => it.ip}
+                  rowClassName={(_it, i) => (i % 2 === 1 ? 'bg-muted/20' : undefined)}
+                />
               </CardContent>
             </Card>
           )}
@@ -188,51 +213,12 @@ export default function ThreatDashboardPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="min-[640px]:p-3 p-3 pt-0">
-                <div className="overflow-x-auto">
-                  <AdminTable className="w-full text-body">
-                    <thead>
-                      <tr className="bg-muted/40 text-left text-label text-muted-foreground">
-                        <th className="px-3 py-2 font-medium">{t('colIp')}</th>
-                        <th className="px-3 py-2 text-right font-medium">{t('colScore')}</th>
-                        <th className="px-3 py-2 font-medium">{t('colDuration')}</th>
-                        <th className="px-3 py-2 text-right font-medium">{t('colTimestamp')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {d.recentBlocks.map((it, i) => (
-                        <tr
-                          key={`${it.ip}-${it.timestamp}`}
-                          className={cn(i % 2 === 1 && 'bg-muted/20')}
-                        >
-                          <td className="px-3 py-2 font-mono text-label">{it.ip}</td>
-                          <td className="px-3 py-2 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <div className="h-1.5 w-12 overflow-hidden rounded-xs bg-muted/40">
-                                <div
-                                  className={cn('h-full rounded', scoreBgClass(it.score))}
-                                  style={{ width: `${Math.min(100, it.score)}%` }}
-                                />
-                              </div>
-                              <span
-                                className={cn('font-semibold tabular-nums', scoreClass(it.score))}
-                              >
-                                {it.score}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-2">
-                            <Badge variant="outline" className="text-label">
-                              {it.duration}
-                            </Badge>
-                          </td>
-                          <td className="px-3 py-2 text-right text-label text-muted-foreground tabular-nums">
-                            {formatTime(it.timestamp)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </AdminTable>
-                </div>
+                <DataTable
+                  columns={blockColumns}
+                  data={d.recentBlocks}
+                  rowKey={(it) => `${it.ip}-${it.timestamp}`}
+                  rowClassName={(_it, i) => (i % 2 === 1 ? 'bg-muted/20' : undefined)}
+                />
               </CardContent>
             </Card>
           )}
