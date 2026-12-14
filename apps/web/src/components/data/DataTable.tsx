@@ -50,6 +50,8 @@ interface DataTableProps<T> {
   onRowClick?: (row: T) => void
   /** 行附加样式，如 cursor-pointer */
   rowClassName?: string | ((row: T, index: number) => string | undefined) | ((row: T, index: number) => string | undefined)
+  /** 行级 DOM 属性（data-*、title、aria-* 等），按行计算 */
+  rowProps?: (row: T, index: number) => React.HTMLAttributes<HTMLTableRowElement>
   className?: string
   /**
    * 受控排序（服务端排序）。传入即视为受控：组件不再本地排序，
@@ -99,6 +101,7 @@ function DataTableImpl<T>({
   errorState,
   onRowClick,
   rowClassName,
+  rowProps,
   className,
   sort,
   onSortChange,
@@ -274,6 +277,7 @@ function DataTableImpl<T>({
                 return (
                   <React.Fragment key={key}>
                     <tr
+                      {...(rowProps ? rowProps(row, index) : {})}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={cn('transition-colors hover:bg-muted/30', rowClass)}
                     >

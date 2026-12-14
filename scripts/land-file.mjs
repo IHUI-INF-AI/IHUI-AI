@@ -29,6 +29,18 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, renameSync, rmSync, existsSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { acquireSync, releaseSync } from './git-write-lock.mjs'
+
+// 2026-12-15 接线：本脚本最后一步是原子替 refs/heads/main，与 guardian-pacemaker 拉起的
+// mainline-sync / git-sync-converge 以及 git-guardian 直接竞争同一把 ref 锁。实测曾出现
+// 连续十余次 "unable to update local ref"。入库统一走写锁，拿不到就等（默认 90 秒）。
+try {
+  acquireSync('land-file', { waitMs: 150_000 })
+} catch (e) {
+  console.error(`[land-file] ${e.message}`)
+  process.exit(2)
+}
+process.on('exit', () => releaseSync())
 
 const argv = process.argv.slice(2)
 const msgIdx = argv.indexOf('-m')
