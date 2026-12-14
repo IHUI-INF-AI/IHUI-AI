@@ -341,7 +341,9 @@ export default function ImagePreviewModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.92)',
+    // 全屏看图取 surface.dark 档(随主题的不透明深色画布),不再写死 rgba 当第二份真相;
+    // 判据与 ChatScreen.imagePreviewOverlay 同一条。
+    backgroundColor: tokens.surface.dark,
   },
   closeBtn: {
     position: 'absolute',

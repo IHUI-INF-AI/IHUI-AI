@@ -513,7 +513,8 @@ function createStyles(tk: AppThemeTokens) {
     image: { width: 160, height: 120, borderRadius: rnRadius.md },
     fullscreen: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.92)',
+      // 全屏看图取 surface.dark(随主题的不透明深色画布),不写死 rgba 第二份真相
+      backgroundColor: tk.surface.dark,
       alignItems: 'center',
       justifyContent: 'center',
     },
