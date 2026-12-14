@@ -96,7 +96,7 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -474,31 +474,11 @@ export function inScope(p) {
 }
 
 function listFacePaths(face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], ROOT, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], ROOT, {
-      timeout: GIT_TIMEOUT,
-    })
-      .split('\0')
-      .filter(Boolean)
-  return gitRaw(['ls-files', '-z'], ROOT, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
+  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
 }
 
 function readFace(paths, face) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 /** 与守门 135 同一条兜底:文档类提交结构上没有射程内文件 ⇒ 回退全量,不判"无法判定"(否则恒挡)。 */

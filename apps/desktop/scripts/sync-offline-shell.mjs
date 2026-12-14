@@ -190,7 +190,24 @@ async function main() {
     const compact = await capture(page, { width: 1024, height: 567, compact: true })
     const wide = await capture(page, { width: 1440, height: 900, compact: false })
 
-    if (!wide.hasDockedAi) throw new Error('1440 宽格外壳未找到真实 AI 面板')
+    if (!wide.hasDockedAi) {
+      // 2026-12-15 真跑记录:这条报错原来只有一句「未找到真实 AI 面板」,看的人无从下手。
+      // 真跑一次的结论写在这里,下次谁碰到直接照方抓药:
+      //   · 线上首页的 AI 面板默认是**关闭**态(width:0),`[data-testid="ai-panel-root"]`
+      //     整棵树不渲染,只剩一个没有 testid 的 2px 手柄(`aria-label="拖动调整宽度"`)。
+      //     2026-11-30 那次抓取成功时 `meta.json` 记的 wideMainRect.x=646(面板停靠),
+      //     说明默认态在那之后变了 —— 所以这不是脚本选择器写错,而是前置状态没满足。
+      //   · GlobalShell 里 `<AISidePanel />` 是无条件挂载的(AI_ENTRY_EXEMPT_PATHS 只豁免
+      //     /login、/browser-pip、/company-float;LIGHT_SHELL_PATHS 只有 /edu-ai/marking),
+      //     所以首页拿不到只可能是"面板收着"或"线上部署版本落后于本仓"。
+      //   · 处置顺序:① 换一个 AI 面板默认展开的 URL(IHUI_OFFLINE_SHELL_URL=…);
+      //     ② 确认线上部署版本含本仓 GlobalShell;③ 顺手把上面两种原因补进 meta.json 便于复盘。
+      throw new Error(
+        '1440 宽格外壳未找到真实 AI 面板:线上该页的 AI 面板处于关闭态(整棵树卸载,只剩无 testid 的手柄),' +
+          '或线上部署版本落后于本仓(GlobalShell 无条件挂载 AISidePanel)。' +
+          '处置:换一个面板默认展开的页面再抓(IHUI_OFFLINE_SHELL_URL=...),或先部署最新 web 产物。',
+      )
+    }
 
     const cssParts = []
     for (const href of cssHrefs) {

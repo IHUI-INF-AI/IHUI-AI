@@ -83,7 +83,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
 
 const GIT_TIMEOUT = 180_000
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -272,7 +272,6 @@ export function landingVerdict({ src, code, from, to, refsScratch, depth = 0 }) 
   return { ok: true, why: '实参落在 ihui-scratch 夹具根内' }
 }
 
-
 /** 按字符下标反查行号(遮罩是等长的,所以行号与原文一致 —— 这是用等长遮罩的全部理由)。 */
 function lineOf(text, index) {
   let line = 1
@@ -350,7 +349,6 @@ export function scanFixtureText(text, path = '') {
   for (const h of collect(commentless, IN_REPO_RE)) notices.push({ ...h, kind: 'N1' })
   return { hits: hits.sort((a, b) => a.line - b.line), notices, wired: WIRED_RE.test(commentless) }
 }
-
 
 function inScope(p) {
   if (!/\.mjs$/.test(p)) return false
@@ -433,28 +431,11 @@ function todayIso(now = new Date()) {
 }
 
 function listFacePaths(face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], ROOT, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], ROOT, {
-      timeout: GIT_TIMEOUT,
-    })
-      .split('\0')
-      .filter(Boolean)
-  return gitRaw(['ls-files', '-z'], ROOT, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
+  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
 }
 
 function readFace(paths, face) {
-  if (!paths.length) return new Map()
-  if (face === 'worktree') {
-    return new Map(paths.map((p) => [p, readWorktreeFile(ROOT, p)]))
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  return new Map(paths.map((p, i) => [p, got.get(specs[i]) ?? null]))
+  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 /**
