@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * 圆角溢出守门 — 防止"父容器有 rounded-* + 无 overflow-hidden + 子元素 bg-* + 无 rounded-* + 贴边无 margin"
@@ -49,7 +48,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
-import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, stagedAddedLines } from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 
 const ROOT = process.cwd()
@@ -291,49 +290,7 @@ function collectFiles(dir, result = []) {
  * 从 git diff --cached -U0 输出中提取每个文件的新增行(+ 开头)及其行号。
  */
 function getStagedAddedLines() {
-  const result = new Map()
-  let output
-  try {
-    output = gitRaw(['diff', '--cached', '-U0', '--diff-filter=ACM', '--no-color'], ROOT, {
-      maxBuffer: 50 * 1024 * 1024,
-    })
-  } catch {
-    return result
-  }
-  if (!output) return result
-
-  let curFile = null
-  let curLine = 0
-  for (const raw of output.split('\n')) {
-    if (raw.startsWith('+++ b/')) {
-      const m = raw.match(/^\+\+\+\s+b\/(.+)$/)
-      curFile = m ? join(ROOT, m[1]) : null
-      curLine = 0
-      continue
-    }
-    if (raw.startsWith('diff --git')) {
-      curFile = null
-      curLine = 0
-      continue
-    }
-    if (raw.startsWith('@@')) {
-      const m = raw.match(/@@\s+-\d+(?:,\d+)?\s+\+(\d+)(?:,(\d+))?\s+@@/)
-      curLine = m ? parseInt(m[1], 10) : 0
-      continue
-    }
-    if (curFile && curLine > 0) {
-      if (raw.startsWith('+') && !raw.startsWith('+++')) {
-        if (!result.has(curFile)) result.set(curFile, new Set())
-        result.get(curFile).add(curLine)
-        curLine++
-      } else if (raw.startsWith('-') && !raw.startsWith('---')) {
-        // 删除行,不推进 curLine
-      } else {
-        curLine++
-      }
-    }
-  }
-  return result
+  return stagedAddedLines(ROOT)
 }
 
 function getStagedFiles() {

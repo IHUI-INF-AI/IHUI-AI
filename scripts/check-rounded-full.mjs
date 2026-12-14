@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * 容器圆角守门 — 防止新增 rounded-full / rounded-pill / 9999px / 50% 用于容器。
@@ -42,7 +41,7 @@ import {
   scopeDimTexts,
 } from './lib/box-geometry.mjs'
 import { radiusLookup, radiusPxInLine } from './lib/radius-tokens.mjs'
-import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, stagedAddedLines } from './lib/face-reader.mjs'
 import {
   cacheEnabled,
   captureStdout,
@@ -163,7 +162,6 @@ function isExempt(line, file, allLines, idx) {
       void hasExemptMarker
     }
   }
-
 
   // 豁免 1: <img> / AvatarImage / next/image 上的 rounded-full(头像图片本身)
   if (/<img\b[^>]*\brounded-full\b/.test(trimmed)) return true
@@ -337,53 +335,7 @@ function isCssExempt(lines, idx, file) {
 
 // collectFiles 已随全量档枚举迁到 git ls-tree HEAD 后失去调用方,故删除(不留 _ 前缀糊 lint)。
 function getStagedAddedLines() {
-  const result = new Map()
-  let output
-  try {
-    // 派生统一走取材层(G-54):编码 / 显式 stdio / windowsHide / maxBuffer / timeout 由 gitRaw 提供。
-    output = gitRaw(['diff', '--cached', '-U0', '--diff-filter=ACM', '--no-color'], ROOT, {
-      maxBuffer: 50 * 1024 * 1024,
-    })
-  } catch {
-    return result
-  }
-  if (!output) return result
-
-  let curFile = null
-  let curLine = 0
-  for (const raw of output.split('\n')) {
-    // 修复:`+++ b/path` 是 diff 输出中的独立行(紧跟 `diff --git` 后),
-    // 必须单独判断;原来错误地放在 `diff --git` 块内匹配导致 curFile 始终为 null。
-    if (raw.startsWith('+++ b/')) {
-      const m = raw.match(/^\+\+\+\s+b\/(.+)$/)
-      curFile = m ? join(ROOT, m[1]) : null
-      curLine = 0
-      continue
-    }
-    if (raw.startsWith('diff --git')) {
-      // `diff --git a/x b/x` 行仅作分隔符,文件路径在下一行 `+++ b/` 上
-      curFile = null
-      curLine = 0
-      continue
-    }
-    if (raw.startsWith('@@')) {
-      const m = raw.match(/@@\s+-\d+(?:,\d+)?\s+\+(\d+)(?:,(\d+))?\s+@@/)
-      curLine = m ? parseInt(m[1], 10) : 0
-      continue
-    }
-    if (curFile && curLine > 0) {
-      if (raw.startsWith('+') && !raw.startsWith('+++')) {
-        if (!result.has(curFile)) result.set(curFile, new Set())
-        result.get(curFile).add(curLine)
-        curLine++
-      } else if (raw.startsWith('-') && !raw.startsWith('---')) {
-        // 删除行,不推进 curLine
-      } else {
-        curLine++
-      }
-    }
-  }
-  return result
+  return stagedAddedLines(ROOT)
 }
 
 function getStagedFiles() {

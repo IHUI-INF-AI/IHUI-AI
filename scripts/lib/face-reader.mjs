@@ -2020,6 +2020,62 @@ export function listFacePathsFor(root, face, { timeout = 120000 } = {}) {
   return gitRaw(['ls-files', '-z'], root, { timeout }).split('\0').filter(Boolean)
 }
 
+/**
+ * 解析 `git diff --cached -U0` 输出：返回「文件绝对路径 → 该文件在索引面新增的行号集合」。
+ *
+ * 抽出来的起因：check-rounded-full / check-rounded-overflow / check-native-title-tooltip /
+ * check-tailwind-class-conflict 四个门各写一份（928 / 894 字符同体），差异只有注释与
+ * maxBuffer（前者 50MB、后两者用默认 64MB，结果等价）。这是「按行号判本次新增」这类门
+ * 共用的底座，行号算错会让整道门指向错行。
+ */
+export function stagedAddedLines(root, { maxBuffer } = {}) {
+  const result = new Map()
+  let output
+  try {
+    output = gitRaw(
+      ['diff', '--cached', '-U0', '--diff-filter=ACM', '--no-color'],
+      root,
+      maxBuffer ? { maxBuffer } : {},
+    )
+  } catch {
+    return result
+  }
+  if (!output) return result
+
+  let curFile = null
+  let curLine = 0
+  for (const raw of output.split('\n')) {
+    if (raw.startsWith('+++ b/')) {
+      const m = raw.match(/^\+\+\+\s+b\/(.+)$/)
+      curFile = m ? path.join(root, m[1]) : null
+      curLine = 0
+      continue
+    }
+    if (raw.startsWith('diff --git')) {
+      curFile = null
+      curLine = 0
+      continue
+    }
+    if (raw.startsWith('@@')) {
+      const m = raw.match(/@@\s+-\d+(?:,\d+)?\s+\+(\d+)(?:,(\d+))?\s+@@/)
+      curLine = m ? parseInt(m[1], 10) : 0
+      continue
+    }
+    if (curFile && curLine > 0) {
+      if (raw.startsWith('+') && !raw.startsWith('+++')) {
+        if (!result.has(curFile)) result.set(curFile, new Set())
+        result.get(curFile).add(curLine)
+        curLine++
+      } else if (raw.startsWith('-') && !raw.startsWith('---')) {
+        // 删除行，不推进 curLine
+      } else {
+        curLine++
+      }
+    }
+  }
+  return result
+}
+
 export const __test__ = {
   egressFallbackPlan,
   GIT_EGRESS_NETWORK_VERBS,
