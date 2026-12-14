@@ -16,10 +16,19 @@
  */
 import { useAuthStore } from '@/stores/auth'
 
-/** 当前是否具备可轮询的登录态；模块级调用安全（zustand getState 不依赖 React）。 */
+/**
+ * 当前是否具备可轮询的登录态；模块级调用安全（zustand getState 不依赖 React）。
+ *
+ * 2026-12-15 修（实测）：此前还要求 `state.token` 非空，但本应用的访问凭证住在
+ * httpOnly cookie（`auth_token`）里，store 只在少数登录路径把 token 放进内存，
+ * 刷新一次就没了 —— 实测已登录用户的持久化是 `{isAuthenticated: true, token: null}`，
+ * 于是这个守卫对**所有刷新后的会话**都判「未登录」：全员体检一直写「正在给全员体检…」、
+ * 待确认角标不刷新、总管脉动不发车，且都是静默的（一条请求都不发，网络面板里查不到）。
+ * 游客的 `isAuthenticated` 就是 false，只判它照样挡得住当初那批 401 洪泛。
+ */
 export function isPollingLoggedIn(): boolean {
   const state = useAuthStore.getState()
-  return Boolean(state?.isAuthenticated && state?.token)
+  return Boolean(state?.isAuthenticated)
 }
 
 /**
@@ -28,8 +37,8 @@ export function isPollingLoggedIn(): boolean {
  */
 export function onPollingAuthChange(cb: (loggedIn: boolean) => void): () => void {
   return useAuthStore.subscribe((state, prev) => {
-    const now = Boolean(state?.isAuthenticated && state?.token)
-    const before = Boolean(prev?.isAuthenticated && prev?.token)
+    const now = Boolean(state?.isAuthenticated)
+    const before = Boolean(prev?.isAuthenticated)
     if (now !== before) cb(now)
   })
 }
