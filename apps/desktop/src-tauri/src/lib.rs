@@ -6899,7 +6899,8 @@ pub fn run() {
         if let Some(proxy) = auto_refresh::system_proxy_url() {
             args.push_str(" --proxy-server=");
             args.push_str(&proxy);
-            args.push_str(" --proxy-bypass-list=localhost;127.0.0.1");
+            args.push_str(" --proxy-bypass-list=");
+            args.push_str(embedded_browser::PROXY_BYPASS_LIST);
         }
         std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", args);
     }

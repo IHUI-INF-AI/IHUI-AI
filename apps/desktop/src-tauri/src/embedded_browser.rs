@@ -263,12 +263,17 @@ pub fn browser_args() -> String {
     // 子 webview**;主窗由 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 走同一条路
     // (见 lib.rs run() 顶部)。只在系统代理启用时追加,未启用保持原参数不变;
     // 子 webview 共用独立 profile,参数一致,不会触发 0x8007139F。
+    //
+    // 2026-12-14(G-118):系统代理端口可能已死(软件换端口/退出但 WinINET 残留),
+    // 由 `system_proxy_url` 探活后给结论;国内政务域一律进绕过表直连,见
+    // [`PROXY_BYPASS_LIST`]。
     let mut args = WEBVIEW2_BROWSER_ARGS.to_string();
     if !args.contains("--proxy-server") {
         if let Some(proxy) = crate::auto_refresh::system_proxy_url() {
             args.push_str(" --proxy-server=");
             args.push_str(&proxy);
-            args.push_str(" --proxy-bypass-list=localhost;127.0.0.1");
+            args.push_str(" --proxy-bypass-list=");
+            args.push_str(PROXY_BYPASS_LIST);
         }
     }
     match webview_debug_port() {
@@ -276,6 +281,14 @@ pub fn browser_args() -> String {
         None => args,
     }
 }
+
+/// 代理绕过表:loopback 之外,把**国内政务/税务/社保/银行**整域直连。
+///
+/// 这些站点全在国内,走代理只会把链路拉长;更关键的是税局 SSO 的授权码
+/// 回调(`/mhzx/api/mh/tpass/code`)与验证码接口对链路抖动零容忍,代理一抖
+/// 就表现为"验证码请求失败 / 登录后会话失效"。`*.gov.cn` 已覆盖
+/// `etax.jilin.chinatax.gov.cn`、`tpass.jilin.chinatax.gov.cn` 等全部税局域。
+pub const PROXY_BYPASS_LIST: &str = "localhost;127.0.0.1;::1;*.gov.cn;*.chinatax.gov.cn;*.gov;*.edu.cn;*.12333.gov.cn;*.chinatax.com.cn";
 
 /// 调试口取值:环境变量优先,其次 `%LOCALAPPDATA%\com.ihui.desktop\webview-debug-port.txt`。
 ///

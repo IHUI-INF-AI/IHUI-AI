@@ -1287,10 +1287,71 @@ pub(crate) fn system_proxy_url() -> Option<String> {
     if parsed.is_empty() {
         return None;
     }
-    if parsed.starts_with("http://") || parsed.starts_with("https://") {
-        Some(parsed)
+    let url = if parsed.starts_with("http://") || parsed.starts_with("https://") {
+        parsed
     } else {
-        Some(format!("http://{parsed}"))
+        format!("http://{parsed}")
+    };
+    // 2026-12-14(G-118 根治"内置浏览器全部请求失败"):WinINET 里的 ProxyServer
+    // 是**上次**写进去的值,代理软件换端口/退出后它不会自动清 —— 之前直接把死端口
+    // 写进 WebView2 的 --proxy-server,表现为整页 ERR_PROXY_CONNECTION_FAILED、
+    // 税局登录验证码"请求失败"、SSO 回调拿不到授权码。这里先探活,探不通就沿
+    // 常见本地代理端口找一个活的;全都不通返回 None ⇒ 上层不加代理参数,浏览器直连。
+    if port_reachable(&host_port_of(&url)) {
+        return Some(url);
+    }
+    for cand in LOCAL_PROXY_CANDIDATES {
+        let c = host_port_of(cand);
+        if c != host_port_of(&url) && port_reachable(&c) {
+            return Some(format!("http://{c}"));
+        }
+    }
+    None
+}
+
+/// 本机常见代理端口(Clash / Verge / v2rayN / sing-box 默认值)。
+#[cfg(windows)]
+const LOCAL_PROXY_CANDIDATES: [&str; 6] = [
+    "127.0.0.1:7890",
+    "127.0.0.1:7895",
+    "127.0.0.1:7897",
+    "127.0.0.1:7891",
+    "127.0.0.1:10809",
+    "127.0.0.1:1080",
+];
+
+/// 去掉 scheme 与尾斜杠,留 `host:port` 供 TCP 探活。
+#[cfg(windows)]
+fn host_port_of(proxy: &str) -> String {
+    let s = proxy
+        .trim()
+        .trim_start_matches("http://")
+        .trim_start_matches("https://")
+        .trim_start_matches("socks5://")
+        .trim_start_matches("socks5h://");
+    s.trim_end_matches('/').to_string()
+}
+
+/// `host:port` 是否能在 300ms 内建立 TCP 连接。代理端口是本地回环,
+/// 300ms 足够;超时按不可达处理,避免启动时被死端口拖慢。
+#[cfg(windows)]
+fn port_reachable(host_port: &str) -> bool {
+    use std::net::{TcpStream, ToSocketAddrs};
+    use std::time::Duration;
+    if host_port.is_empty() {
+        return false;
+    }
+    let addr = if host_port.contains(':') {
+        host_port.to_string()
+    } else {
+        format!("{host_port}:80")
+    };
+    match addr.to_socket_addrs() {
+        Ok(mut it) => match it.next() {
+            Some(sa) => TcpStream::connect_timeout(&sa, Duration::from_millis(300)).is_ok(),
+            None => false,
+        },
+        Err(_) => false,
     }
 }
 
