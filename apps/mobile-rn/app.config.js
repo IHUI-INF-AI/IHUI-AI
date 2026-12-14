@@ -266,6 +266,11 @@ module.exports = ({ config }) => {
       ],
       // Gradle 内存:android/ 不入仓,1G 默认堆在 CI 两档 ABI 构建后会 OOM(2026-11-29 实测)。
       './plugins/withGradleMemory.cjs',
+      // R8 压缩与资源收缩(2026-12-15):android/ 不入仓,直改 build.gradle 的 minify 开关与
+      // proguard-rules.pro 会在下次 prebuild 被洗回默认 ⇒ 由插件写 gradle.properties 两个开关
+      // 并按 PROGUARD 常量重放规则(反射/JNI/RN/Expo 六类 keep + 华为可选类 -dontwarn)。
+      // 实测 30000092:APK 117.6MB→108MB,真机 2411DRN47C 启动无 FATAL。
+      './plugins/withReleaseR8.cjs',
       // 共享包变更触发重打 JS bundle:createBundle*JsAndAssets 只跟踪 apps/mobile-rn 自身,
       // 改 packages/* 会命中 UP-TO-DATE 复用旧 bundle(2026-12-10 真机实证「我的」页整块缺失)。
       './plugins/withBundleInputs.cjs',
