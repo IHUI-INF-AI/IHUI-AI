@@ -67,7 +67,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -608,17 +608,7 @@ function stagedRnChanged(prefix) {
 }
 
 function readFace(paths, face) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 /** 现读共享包所在的目录(包名 → 仓内路径),不把 `packages/app` 写死成第二份真相 */

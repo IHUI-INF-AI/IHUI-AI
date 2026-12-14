@@ -1979,6 +1979,47 @@ export function hideComments(src) {
  * **不得**在测试里再抄一份动词表/正则/判序 —— 两处算同一件事必漂移)。
  * 命名导出与此处指向**同一批函数对象**,不是副本。
  */
+/**
+ * 按被审面批量读内容：返回 路径 → 文本（或 null = 该面不存在）。
+ *
+ * 抽出来的起因：81 个 check-*.mjs 各自写一份 5 行的 readFace（逻辑逐字相同），
+ * 底下的 catBatch / readWorktreeFile / ROOT / GIT_TIMEOUT 本来就来自本文件 ——
+ * 缺的只是这一层组合。判据实现散在门外，任何一处漂移都会让门假绿。
+ */
+export function readFace(root, paths, face, { timeout = 120000 } = {}) {
+  const map = new Map()
+  if (!paths.length) return map
+  if (face === 'worktree') {
+    for (const p of paths) map.set(p, readWorktreeFile(root, p))
+    return map
+  }
+  const rev = face === 'staged' ? '' : 'HEAD'
+  const specs = paths.map((p) => `${rev}:${p}`)
+  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout })
+  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
+  return map
+}
+
+/**
+ * 按被审面列出文件清单。必须与 readFace 同源同面：清单取自 A 面、内容读自 B 面，
+ * 就是拿旧清单查新内容（AGENTS.md 守门取材面纪律）。
+ */
+export function listFacePathsFor(root, face, { timeout = 120000 } = {}) {
+  if (face === 'head')
+    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout })
+      .split('\0')
+      .filter(Boolean)
+  if (face === 'staged')
+    return gitRaw(
+      ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
+      root,
+      { timeout },
+    )
+      .split('\0')
+      .filter(Boolean)
+  return gitRaw(['ls-files', '-z'], root, { timeout }).split('\0').filter(Boolean)
+}
+
 export const __test__ = {
   egressFallbackPlan,
   GIT_EGRESS_NETWORK_VERBS,

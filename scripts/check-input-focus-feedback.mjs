@@ -113,7 +113,7 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, readWorktreeFile, selectFace, gitRaw } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile, selectFace, gitRaw, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
 // 遮罩/分词只有一份:两面(注释抹掉 / 注释+串都抹掉)与串区间全部出自这一层,本门不自带词法器。
 import { maskFaces } from './lib/radius-roles.mjs'
 // 属性区 → 键/类名的取用一律走 jsx-scope 那一份(证据窗的语义只许有一把尺子,§0.6)
@@ -1086,31 +1086,11 @@ export function judgeText(rel, text) {
 // ─── 取材:清单与内容同面同轮 ────────────────────────────────────────────
 
 function listFacePaths(face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], ROOT, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], ROOT, {
-      timeout: GIT_TIMEOUT,
-    })
-      .split('\0')
-      .filter(Boolean)
-  return gitRaw(['ls-files', '-z'], ROOT, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
+  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
 }
 
 function readFace(paths, face) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  const rev = face === 'staged' ? '' : 'HEAD'
-  const specs = paths.map((p) => `${rev}:${p}`)
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  for (let i = 0; i < paths.length; i++) map.set(paths[i], got.get(specs[i]) ?? null)
-  return map
+  return readFaceShared(ROOT, paths, face, { timeout: GIT_TIMEOUT })
 }
 
 export function analyze(face) {
