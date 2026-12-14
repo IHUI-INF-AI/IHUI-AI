@@ -59,6 +59,7 @@ export const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/chapters', label: '课程章节' },
   { href: '/admin/edu/course/categories', label: '课程分类' },
   { href: '/admin/edu/learn/signup-batch', label: '报名批次' },
+  { href: '/admin/edu/learn/signup-batchlesson', label: '批量报名(课次)' },
   { href: '/admin/edu/learn/topics', label: '专题分类' },
 ]
 
@@ -140,6 +141,33 @@ export const SECURITY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/security/threat-dashboard', label: '威胁看板' },
 ]
 
+/** 授权中心:授权应用、授权令牌、授权审计统一入口。 */
+export const OAUTH_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/oauth/apps', label: '授权应用' },
+  { href: '/admin/oauth/tokens', label: '授权令牌' },
+  { href: '/admin/oauth/audit', label: '授权审计' },
+]
+
+/** 监控中心:面板、实时监控、告警、转化漏斗统一入口。 */
+export const MONITOR_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/monitor/panels', label: '监控面板' },
+  { href: '/admin/monitor/dashboard', label: '实时监控' },
+  { href: '/admin/monitor/alerts', label: '告警' },
+  { href: '/admin/monitor/funnel', label: '转化漏斗' },
+]
+
+/** 定时任务:任务列表与执行日志统一入口。 */
+export const SCHEDULE_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/schedule', label: '定时任务' },
+  { href: '/admin/schedule/logs', label: '执行日志' },
+]
+
+/** 税务:税务管理与电子税务局会话托管统一入口。 */
+export const TAX_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/tax', label: '税务管理' },
+  { href: '/admin/tax-session', label: '会话托管' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -159,6 +187,10 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   REPORTS_TABS,
   MEMBER_TABS,
   SECURITY_TABS,
+  OAUTH_TABS,
+  MONITOR_TABS,
+  SCHEDULE_TABS,
+  TAX_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
