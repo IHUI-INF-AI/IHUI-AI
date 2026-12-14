@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

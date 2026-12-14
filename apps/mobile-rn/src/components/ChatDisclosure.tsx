@@ -324,7 +324,7 @@ const disclosureStyles = StyleSheet.create({
     paddingVertical: rpx(6),
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
   },
   approvalText: { fontSize: rnType.caption.size, color: tokens.text.primary },

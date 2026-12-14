@@ -88,7 +88,7 @@ export function ColorfulLoader({
             height: size,
             borderRadius: size / 2,
             borderWidth: colorfuleLoaderRingBorderPx(size),
-            borderColor: tokens.border.light,
+            borderColor: tokens.stroke.default,
             borderTopColor: tokens.brandAccent.deep,
           },
           { transform: [{ rotate: spin }, { scale }] },

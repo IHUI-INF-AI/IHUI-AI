@@ -2252,12 +2252,12 @@ const styles = StyleSheet.create({
   },
   accountActionGhost: {
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: 'transparent',
   },
   accountActionOutline: {
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.card,
   },
   accountActionPrimary: {
@@ -2298,7 +2298,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(18),
     borderRadius: rnRadius.lg,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   remoteIcon: {
@@ -2331,7 +2331,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(8),
     borderRadius: rnRadius.lg,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   quickItem: {
@@ -2636,7 +2636,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.border.light,
+    backgroundColor: tokens.stroke.default,
     justifyContent: 'center',
     overflow: 'hidden',
   },
@@ -2761,7 +2761,7 @@ const styles = StyleSheet.create({
   sharePopupSaveBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',
@@ -2884,7 +2884,7 @@ const styles = StyleSheet.create({
   },
   editProfileInput: {
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(20),
@@ -2905,7 +2905,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tokens.surface.bg,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',
@@ -3018,7 +3018,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: tokens.surface.bg,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadius.md,
     paddingVertical: rpx(24),
     alignItems: 'center',

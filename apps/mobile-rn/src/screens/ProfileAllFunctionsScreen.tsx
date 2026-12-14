@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['md-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
     color: tokens.text.primary,

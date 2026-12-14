@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     borderRadius: BUTTON_RADIUS,
     backgroundColor: tokens.brand.cta,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
     // 投影:弹层内行动按钮 → 档位 md(原 2/.1/6 + elevation 3)

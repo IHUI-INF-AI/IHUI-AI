@@ -524,7 +524,7 @@ const shellStyles = {
     height: 200,
     borderRadius: rnRadiusFor.panel,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',

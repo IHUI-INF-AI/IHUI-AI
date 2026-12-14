@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     marginHorizontal: rnSpacing['sm-loose'],
   },
   avatarPlaceholder: {
-    backgroundColor: tokens.border.light,
+    backgroundColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   },

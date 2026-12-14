@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     // 角色档 control(图标按钮)→ sm(4)
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
     // 角色档 popover(贴锚点的轻量浮层,不是弹窗体也不是卡片)→ md(6)
     borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
     zIndex: 10,
     // 投影:语音输入浮条 → 档位 md(原 4/.12/8 + elevation 4)

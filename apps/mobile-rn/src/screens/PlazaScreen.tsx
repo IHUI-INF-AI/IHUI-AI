@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
   },
-  identityBtnOutline: { borderColor: tokens.border.light, backgroundColor: tokens.surface.card },
+  identityBtnOutline: { borderColor: tokens.stroke.default, backgroundColor: tokens.surface.card },
   identityBtnPrimary: {
     borderColor: tokens.brandAccent.deep,
     backgroundColor: tokens.brand.cta,

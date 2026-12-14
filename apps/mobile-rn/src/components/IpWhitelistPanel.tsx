@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.sm),
     borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   ip: {
     flex: 1,

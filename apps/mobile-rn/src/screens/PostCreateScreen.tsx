@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.card,
   },
   pickBtnPressed: {

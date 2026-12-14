@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
   },
   cancelText: { fontSize: rnType.body.size, color: tokens.text.primary },
   successButton: {

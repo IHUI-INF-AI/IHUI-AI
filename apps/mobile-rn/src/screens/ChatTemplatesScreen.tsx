@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     color: tokens.text.primary,
     fontSize: rnType.strong.size,
     backgroundColor: tokens.surface.inputBg,
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     // 边界。按四层契约 L1「区域容器不铺色,靠间距/描边分区」改为透明 + 单层描边,明暗两档都能
     // 读出这块内容区的范围。(注:注释里不回写被禁的令牌字面量 —— 本门按正则扫块文本,注释也会命中。)
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   sheetContent: {
     fontSize: rnType.bodySm.size,
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   secondaryButton: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
   },
   secondaryButtonText: {
     fontSize: rnType.strong.size,

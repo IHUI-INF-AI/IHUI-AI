@@ -944,14 +944,14 @@ const styles = StyleSheet.create({
   thumbDoc: {
     backgroundColor: tokens.surface.muted,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   },
   thumbMedia: {
     backgroundColor: tokens.surface.muted,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   thumbImage: {
     width: '100%',
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
   },
   thumbCloseIcon: {
     fontSize: INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
@@ -1122,7 +1122,7 @@ const styles = StyleSheet.create({
   fieldShellRecording: {
     alignItems: 'center',
     backgroundColor: tokens.surface.muted,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
   },
   // 大输入框聚焦:描边只在 fieldShell 上画一次,聚焦态描边仍取 field 灰(与 web
   // --color-input 同值),只叠双层紫辉光;inputFocusTransparent 让位 ——

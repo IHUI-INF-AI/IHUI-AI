@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: 2,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     marginVertical: 2.5,
     paddingHorizontal: rnSpacing.xs,
   },

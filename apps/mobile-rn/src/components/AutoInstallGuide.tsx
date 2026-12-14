@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     // 投影:主行动按钮(小控件)→ 档位 sm
     ...ELEVATION_STEPS.sm,
   },

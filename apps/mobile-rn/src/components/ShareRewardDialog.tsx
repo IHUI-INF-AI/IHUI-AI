@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control, // 角色档 control=md(6px)(守门 150;存量 IntroducePopup.xl 有锚点赦免,新代码必须走档)
     backgroundColor: tokens.brand.cta,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     // 投影:弹窗主按钮 → 档位 md(原 2/.1/6 + elevation 3)
     ...ELEVATION_STEPS.md,
   } as ViewStyle,
