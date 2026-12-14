@@ -319,11 +319,15 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,
     overflow: 'hidden',
+    // 展开的子项卡片相对父组标题左缩进 16dp:此前父子同 x(都在 14dp 内边距上),
+    // 「OPC 公司」这类子项和「公司」组标题左对齐,看不出谁是谁的下级。
+    marginLeft: rnSpacing.lg,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
+    // 与 sectionHeader 同为 56(原 48):子项比父组矮 8,展开后整列像缩水。
+    minHeight: 56,
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['sm-loose'],
     gap: rnSpacing.md,
