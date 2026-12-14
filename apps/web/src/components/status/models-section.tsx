@@ -11,8 +11,8 @@ import { useTranslations } from 'next-intl'
 import { Cpu } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { getPublicStatusModels } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
+import { StatusBadge, type ServiceStatus } from '@/components/status/status-badge'
 
 /**
  * 状态页「模型可用性」区块（客户端组件）
@@ -44,8 +44,6 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
  *   的正确性不依赖本组件的渲染条数，故截断渲染不影响判定。
  */
 
-type ServiceStatus = 'operational' | 'degraded' | 'outage'
-
 export interface StatusModelItem {
   modelId: string
   displayName: string | null
@@ -76,24 +74,6 @@ function formatPercent(rate: number): string {
 
 function formatLatency(ms: number): string {
   return ms > 0 ? `${ms}ms` : '—'
-}
-
-function StatusBadge({ status }: { status: ServiceStatus }) {
-  const styles: Record<ServiceStatus, string> = {
-    operational: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    outage: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  }
-  const labels: Record<ServiceStatus, string> = {
-    operational: '正常运行',
-    degraded: '性能降级',
-    outage: '服务中断',
-  }
-  return (
-    <span className={cn('rounded-md px-2 py-0.5 text-label font-medium', styles[status])}>
-      {labels[status]}
-    </span>
-  )
 }
 
 /** api-client 已解信封,载荷形如 { models: [...] };逐条校验后再落到 state。 */
