@@ -108,18 +108,20 @@ export function GlassModalSurface({
           {renderBackdrop({ cornerRadius, colorScheme: dark ? 'dark' : 'light' })}
         </View>
       ) : null}
-      {/* 受光层:顶部内高光 + 底部暗边,贴合圆角;没有它玻璃就没有厚度 */}
+      {/* 受光层:顶部内高光 + 底部暗边,贴合圆角;没有它玻璃就没有厚度。
+          2026-12-14 真机验收:1px 亮线在 1080p 屏上几乎读不出来,顶缘加粗到 1.5px,
+          底缘暗边亮档加深到 0.1 —— 只改「厚度」不动材质,颜色仍走玻璃令牌单一源 */}
       <View
         pointerEvents="none"
         style={[
           ABSOLUTE_FILL,
           {
             borderRadius: cornerRadius,
-            borderTopWidth: 1,
+            borderTopWidth: 1.5,
             // 顶部高光取单一源令牌(--color-glass-highlight 派生),不在这里写第二份色值
             borderTopColor: tk.glass.highlight,
             borderBottomWidth: 1,
-            borderBottomColor: withAlpha('#000000', dark ? 0.35 : 0.06),
+            borderBottomColor: withAlpha('#000000', dark ? 0.35 : 0.1),
           },
         ]}
       />
