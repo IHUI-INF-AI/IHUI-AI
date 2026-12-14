@@ -982,12 +982,6 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: School,
         dynamicLabel: '教育中心',
       },
-      {
-        href: '/admin/edu/course/chapters',
-        labelKey: 'dashboard',
-        icon: BookOpen,
-        dynamicLabel: '学习管理',
-      },
       { href: '/admin/edu/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
       {
         href: '/admin/edu/certificate',
