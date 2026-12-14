@@ -1988,10 +1988,22 @@ export default function RemotePage() {
   }, [knownDevices])
   React.useEffect(() => {
     let alive = true
+    // 2026-12-14：原来固定 3 秒硬拉一次设备列表，被接口限流时页面只会一直写
+    // 「请求过于频繁，请稍后再试」（多标签页 + 多设备一起轮询时尤其明显）。
+    // 改成失败即指数退避（3→6→12→24→30 秒封顶），成功一次立刻回到 3 秒；
+    // 页面切到后台就不拉，回到前台立即补一次。
+    let delay = 3000
+    let timer = 0
     const pull = async () => {
+      if (document.hidden) {
+        delay = 3000
+        schedule()
+        return
+      }
       try {
         const res = await fetchApi<OnlineDevice[]>('/remote/devices')
         if (!alive) return
+        delay = 3000
         if (res.success) {
           const list = Array.isArray(res.data) ? res.data : []
           setDevices(list)
@@ -2016,14 +2028,27 @@ export default function RemotePage() {
         }
         setDevicesKnown(true)
       } catch {
-        // 未登录或网络抖动：保留上一轮结果，不清空卡片
+        // 未登录、网络抖动或被限流：保留上一轮结果，不清空卡片，下次拉取往后推
+        delay = Math.min(delay * 2, 30000)
       }
+      schedule()
     }
+    const schedule = () => {
+      if (!alive) return
+      timer = window.setTimeout(() => void pull(), delay)
+    }
+    const onVisible = () => {
+      if (document.hidden) return
+      window.clearTimeout(timer)
+      delay = 3000
+      schedule()
+    }
+    document.addEventListener('visibilitychange', onVisible)
     void pull()
-    const timer = window.setInterval(pull, 3000)
     return () => {
       alive = false
-      window.clearInterval(timer)
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
