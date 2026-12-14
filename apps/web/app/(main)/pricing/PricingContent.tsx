@@ -337,7 +337,13 @@ export function PricingContent(): React.JSX.Element {
                     </span>
                   )}
 
-                  <ul className="mt-5 flex-1 min-w-0 space-y-2 text-body">
+                  {/* 2026-12-14：结果承诺置顶（与 /vip 详情页同一口径）。用户先要知道
+                      这一档「能交付什么」，再看点数/并发这些过程指标。 */}
+                  {catalogProduct?.promise && (
+                    <p className="mt-3 text-body font-medium text-foreground">{catalogProduct.promise}</p>
+                  )}
+
+                  <ul className="mt-4 flex-1 min-w-0 space-y-2 text-body">
                     {catalogRows.map((row) => (
                       <li key={row.key} className="flex flex-wrap items-start gap-x-1.5 gap-y-0.5">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
@@ -403,6 +409,15 @@ export function PricingContent(): React.JSX.Element {
 
       <Guarantee />
 
+      {/* 2026-12-14：授权口径落成文字。此前「商用授权」只出现在权益文案里，
+          没有任何条款页可点；用户付费后无处可查，出纠纷双方都没依据。 */}
+      <p className="mt-6 text-center text-label text-muted-foreground">
+        想知道产出的内容能不能商用？
+        <Link href="/vip/license" className="mx-1 text-brand underline underline-offset-2">
+          查看授权与使用范围说明
+        </Link>
+      </p>
+
       <section className="mt-14 rounded-lg border border-stroke-selected bg-cta/5 p-3 text-center">
         <h2 className="text-heading font-bold tracking-tight text-foreground min-[768px]:text-display">
           {t('trialTitle')}
@@ -412,6 +427,20 @@ export function PricingContent(): React.JSX.Element {
           <Link href="/sso/register">
             <Sparkles className="mr-1 h-4 w-4" />
             {t('trialCta')}
+          </Link>
+        </Button>
+      </section>
+
+      {/* 2026-12-14：结果型入口（李总要求"按结果卖"）。内容代做包不开放自助付款：
+          人工排期、每月限 5 席，先沟通档期与交付清单，确认后再付款。 */}
+      <section className="mt-6 rounded-lg border border-stroke-default p-4 text-center">
+        <p className="text-body text-muted-foreground">
+          不想自己动手写，只想每月拿到 30 条口播稿、50 张封面、10 条切片？
+        </p>
+        <Button asChild variant="outline" className="mt-3">
+          <Link href="/vip/enterprise?intent=content">
+            <Sparkles className="mr-1 h-4 w-4" />
+            了解内容代做包（先看结果，再付款）
           </Link>
         </Button>
       </section>

@@ -8,7 +8,7 @@
 
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Building2, Loader2, MailCheck, Server } from 'lucide-react'
+import { Building2, Loader2, MailCheck, Server, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { apiOrThrow } from '@/lib/api'
@@ -20,7 +20,7 @@ interface LeadReceipt {
   id: string
 }
 
-type LeadIntent = 'diagnosis' | 'quote' | 'delivery' | 'private'
+type LeadIntent = 'diagnosis' | 'quote' | 'delivery' | 'private' | 'content'
 
 /** 线索来源按意图区分，台账里一眼看出是诊断线索还是直接要报价。 */
 const LEAD_SOURCE: Record<LeadIntent, string> = {
@@ -28,6 +28,7 @@ const LEAD_SOURCE: Record<LeadIntent, string> = {
   quote: 'web_enterprise_quote',
   delivery: 'web_enterprise_delivery',
   private: 'web_enterprise_private_deploy',
+  content: 'web_enterprise_content_pack',
 }
 
 const INTENT_LABEL: Record<LeadIntent, string> = {
@@ -35,6 +36,7 @@ const INTENT_LABEL: Record<LeadIntent, string> = {
   quote: '直接要席位报价',
   delivery: '私有知识库 + 交付',
   private: '私有化部署（数据不出门）',
+  content: '要结果：内容代做包',
 }
 
 const INTENT_SUBMIT: Record<LeadIntent, string> = {
@@ -42,6 +44,7 @@ const INTENT_SUBMIT: Record<LeadIntent, string> = {
   quote: '提交需求，等报价',
   delivery: '提交交付需求',
   private: '咨询私有化部署授权',
+  content: '提交需求，确认档期与交付清单',
 }
 
 /**
@@ -54,7 +57,15 @@ export default function VipEnterprisePage() {
   const [contactWay, setContactWay] = useState('')
   const [seats, setSeats] = useState('')
   const [needs, setNeeds] = useState('')
-  const [intent, setIntent] = useState<LeadIntent>('diagnosis')
+  const [intent, setIntent] = useState<LeadIntent>(() => {
+    // 2026-12-14：支持从定价页「内容代做包」入口直达对应意图（?intent=content）。
+    // 只在浏览器端解析，SSR 回默认值，避开 useSearchParams 的 CSR bailout。
+    if (typeof window === 'undefined') return 'diagnosis'
+    const raw = new URLSearchParams(window.location.search).get('intent')
+    return raw === 'content' || raw === 'private' || raw === 'quote' || raw === 'delivery'
+      ? raw
+      : 'diagnosis'
+  })
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -82,6 +93,9 @@ export default function VipEnterprisePage() {
   const enterpriseProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'enterprise_annual')
   const proAnnualProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'pro_annual')
   const privateProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'private_deploy')
+  // 2026-12-14：结果型商品（内容代做包）走询价，价格/交付清单全取货架单源。
+  const contentPackProduct = MONETIZATION_PRODUCTS.find((p) => p.id === 'content_pack')
+  const contentPackMonthlyYuan = (contentPackProduct?.priceCents ?? 29900) / 100
   const enterpriseYearYuan = (enterpriseProduct?.priceCents ?? 1980000) / 100
   const privateYearYuan = (privateProduct?.priceCents ?? 398000) / 100
   const enterprisePoints = Number(enterpriseProduct?.pointsIncluded ?? 360000)
@@ -97,13 +111,17 @@ export default function VipEnterprisePage() {
         ? '诊断预约已收到'
         : intent === 'private'
           ? '私有化部署咨询已收到'
-          : '已收到您的企业版需求'
+          : intent === 'content'
+            ? '内容代做包需求已收到'
+            : '已收到您的企业版需求'
     const successDesc =
       intent === 'diagnosis'
         ? '我们会在一个工作日内联系您约 30 分钟线上诊断，不收费、不签合同。'
         : intent === 'private'
           ? '我们会在一个工作日内联系您，确认服务器环境与部署方式；确认清单后再付款，不先付。'
-          : '我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。'
+          : intent === 'content'
+            ? '我们会在一个工作日内联系您，确认这个月的档期与交付清单（30 条口播稿、50 张封面、10 条切片）；确认无误后再付款。'
+            : '我们会在一个工作日内联系您，按您的团队规模给出席位方案与报价。'
     return (
       <PageShell className="mx-auto w-full max-w-2xl space-y-4">
         <Card>
@@ -167,6 +185,29 @@ export default function VipEnterprisePage() {
             <li>· 数据保障：账号数据每日备份，合同期内可随时导出</li>
             <li>· 验收标准：签约后 10 个工作日内完成知识库上线与首批 3 个场景跑通</li>
           </ul>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-2 py-5">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-brand" />
+            <span className="section-title">
+              内容代做包 · ¥{contentPackMonthlyYuan.toLocaleString('zh-CN')} / 月（先看结果，再付款）
+            </span>
+          </div>
+          <div className="font-[weight:inherit] text-body text-text-secondary">
+            不卖点数，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。
+            每月限 5 席，先确认档期与交付清单，确认后再付款。
+          </div>
+          <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
+            {(contentPackProduct?.deliverables ?? []).map((d) => (
+              <li key={d}>· {d}</li>
+            ))}
+          </ul>
+          <div className="font-[weight:inherit] text-label text-text-medium">
+            适合没时间自己写、要先看到结果的老板与商家；下面意图选「要结果：内容代做包」即可。
+          </div>
         </CardContent>
       </Card>
 
