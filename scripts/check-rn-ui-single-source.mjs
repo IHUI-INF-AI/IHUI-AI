@@ -393,6 +393,15 @@ const RULES = [
     count: countHandRolledButtonBlocks,
     fix: '按钮容器一律展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因',
   },
+  // R27:手搓搜索框(2026-12-15 立)。同一件"搜索"在端内有第二套外壳:44 高 + stroke.strong 描边 +
+  // 自己绝对定位放大镜,与 SearchInput(40 高 / stroke.default / 内置放大镜清除语音)不同形不同档。
+  // 存量 15 文件按 HEAD 逐文件差值棘轮只拦新增,新文件一律从 0 起判。
+  {
+    id: 'R27',
+    label: '手搓搜索框(TextField/TextInput + 搜索语义 placeholder,未经 SearchInput)',
+    count: countHandRolledSearchField,
+    fix: '搜索框一律用 @ihui/rn-app 的 SearchInput(value / onChangeText / placeholder / onSubmit / colorScheme);需要额外尾随入口时给 SearchInput 加能力 prop,不要在屏内自建第二套搜索井',
+  },
 ]
 
 /**
@@ -500,6 +509,40 @@ function countHandRolledButtonBlocks(text, rel, original) {
       key = null
     }
     if (key) body.push(line)
+  }
+  return n
+}
+
+/**
+ * R27 专用计数:手搓搜索框 —— 「搜索」这件事的第二套外壳。
+ *
+ * 唯一出口 = packages/app/src/components/SearchInput.tsx(40 高 / control 圆角 / stroke.default 描边 /
+ * 内置放大镜与清除 / 聚焦品牌色 / 可选语音切换)。实测端内有 15 个文件仍用
+ * `TextField`+`placeholder` 手搓搜索框,形态各异:44 高 + stroke.strong 描边 + 绝对定位图标、
+ * 或自带清除按钮却与 SearchInput 不同色(2026-12-15 全部功能页收编时逐屏核对)。
+ *
+ * 判据只认"搜索语义的 placeholder":值里含`搜索`或`search`/`Search`,且同文件出现
+ * `TextField`/`TextInput` 组件、又没走 `SearchInput`。**不认**普通输入框(placeholder 是
+ * "请输入名称"之类) —— 那些属 R4 裸 TextInput 档,不是本档。
+ *
+ * 整体放行:已 import `SearchInput` 的文件(说明搜索框已走出口,残留的 TextField 是别的输入)、
+ * SearchInput/SearchBar 本体、测试文件。
+ * 存量按 HEAD 逐文件差值棘轮只拦新增(首版基线 15 处)。
+ */
+const R27_PLACEHOLDER = /\bplaceholder\s*=\s*(\{[^}]*\}|"[^"]*"|'[^']*'|`[^`]*`)/g
+const R27_SEARCH_WORD = /搜索|[Ss]earch/
+
+function countHandRolledSearchField(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/\/(SearchInput|SearchBar|search-input)\.(tsx|ts)$/i.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  if (/SearchInput/.test(mask)) return 0
+  if (!/\b(?:TextField|TextInput)\b/.test(mask)) return 0
+  let n = 0
+  let m
+  R27_PLACEHOLDER.lastIndex = 0
+  while ((m = R27_PLACEHOLDER.exec(mask))) {
+    if (R27_SEARCH_WORD.test(m[1])) n += 1
   }
   return n
 }

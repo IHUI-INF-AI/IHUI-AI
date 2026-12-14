@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-14T13:46:20.794Z",
-  "fileCount": 1296,
+  "generatedAt": "2026-12-14T22:55:43.649Z",
+  "fileCount": 1300,
   "rules": [
     {
       "id": "R1",
@@ -133,13 +133,18 @@
       "id": "R26",
       "label": "手写按钮外观块(底色 + 高度 + 圆角三件套,未经 buttonAppearance)",
       "fix": "按钮容器一律展开 @ihui/ui-native 的 buttonAppearance(tk, variant, size):变体只有 primary / secondary / tertiary / ghost / outline / danger,尺寸取 rnControlHeight 的 mini / compact / regular / medium / touch;方形图标钮与状态叠加(Pressed/Disabled/Active/Hover/Face)不在此档,原文件行内留痕 button-exempt: 原因"
+    },
+    {
+      "id": "R27",
+      "label": "手搓搜索框(TextField/TextInput + 搜索语义 placeholder,未经 SearchInput)",
+      "fix": "搜索框一律用 @ihui/rn-app 的 SearchInput(value / onChangeText / placeholder / onSubmit / colorScheme);需要额外尾随入口时给 SearchInput 加能力 prop,不要在屏内自建第二套搜索井"
     }
   ],
   "totals": {
     "R1": 0,
     "R2": 0,
     "R3": 0,
-    "R4": 2,
+    "R4": 0,
     "R5": 0,
     "R6": 0,
     "R7": 0,
@@ -154,23 +159,21 @@
     "R16": 0,
     "R17": 0,
     "R18": 0,
-    "R19": 2,
+    "R19": 0,
     "R20": 0,
     "R21": 0,
     "R22": 0,
     "R23": 0,
     "R24": 0,
     "R25": 0,
-    "R26": 26
+    "R26": 0,
+    "R27": 32
   },
   "files": {
     "R1": {},
     "R2": {},
     "R3": {},
-    "R4": {
-      "packages/app/src/features/growth/NewsletterScreen.tsx": 1,
-      "packages/app/src/features/growth/PlayBetaScreen.tsx": 1
-    },
+    "R4": {},
     "R5": {},
     "R6": {},
     "R7": {},
@@ -185,35 +188,47 @@
     "R16": {},
     "R17": {},
     "R18": {},
-    "R19": {
-      "apps/mobile-rn/src/screens/EduAttendanceScreen.tsx": 2
-    },
+    "R19": {},
     "R20": {},
     "R21": {},
     "R22": {},
     "R23": {},
     "R24": {},
     "R25": {},
-    "R26": {
-      "apps/mobile-rn/src/components/LoginPopUp.tsx": 5,
-      "apps/mobile-rn/src/components/NavBar.tsx": 1,
-      "apps/mobile-rn/src/components/chat/SelectionAnnotationBar.tsx": 1,
-      "apps/mobile-rn/src/components/update-card-styles.ts": 3,
-      "apps/mobile-rn/src/screens/OnDeviceModelScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/ProfileScreen.tsx": 1,
-      "packages/app/src/features/business-card/BusinessCardScreen.tsx": 1,
-      "packages/app/src/features/login/LoginScreen.tsx": 1,
-      "packages/app/src/features/master/master-approvals-styles.ts": 1,
-      "packages/app/src/features/register/RegisterScreen.tsx": 1,
-      "packages/app/src/features/settings/SettingsScreen.tsx": 1,
-      "packages/app/src/features/skills-market/SkillMarketPurchasesScreen.tsx": 1,
+    "R26": {},
+    "R27": {
+      "apps/mobile-rn/src/components/CapabilityDocList.tsx": 1,
+      "apps/mobile-rn/src/components/ModelPickerList.tsx": 1,
+      "apps/mobile-rn/src/components/chat/ChatSearchModal.tsx": 1,
+      "apps/mobile-rn/src/components/chat/VoiceNote.tsx": 1,
+      "apps/mobile-rn/src/screens/AppSquareScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/CapabilityMarketScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/DeepResearchScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/FundDataScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/KnowledgeRagScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/PluginMarketScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/ResourcesScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx": 1,
+      "apps/mobile-rn/src/screens/TopicListScreen.tsx": 1,
+      "packages/app/src/features/agent-market/AgentMarketScreen.tsx": 1,
+      "packages/app/src/features/ai-assistant/AiAssistantScreen.tsx": 1,
+      "packages/app/src/features/ai-group/AiGroupScreen.tsx": 1,
+      "packages/app/src/features/ai-world/AiWorldScreen.tsx": 1,
+      "packages/app/src/features/community-home/CommunityHomeScreen.tsx": 1,
+      "packages/app/src/features/community/LettersScreen.tsx": 1,
+      "packages/app/src/features/course-enroll/CourseEnrollScreen.tsx": 1,
+      "packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx": 1,
+      "packages/app/src/features/lecturer-list/LecturerListScreen.tsx": 1,
+      "packages/app/src/features/lecturer/LecturerListScreen.tsx": 1,
+      "packages/app/src/features/memory/MemoryScreen.tsx": 1,
+      "packages/app/src/features/model-record/ModelRecordScreen.tsx": 1,
+      "packages/app/src/features/notes/QuickNotesScreen.tsx": 1,
+      "packages/app/src/features/order/OrderScreen.tsx": 1,
+      "packages/app/src/features/skills-market/SkillMarketListScreen.tsx": 1,
       "packages/app/src/features/study-publish/StudyPublishScreen.tsx": 1,
-      "packages/app/src/features/support/support-styles.ts": 1,
-      "packages/app/src/features/team-detail/TeamDetailScreen.tsx": 1,
-      "packages/app/src/features/video-player/VideoPlayerScreen.tsx": 1,
-      "packages/app/src/features/vip-benefit/VipBenefitScreen.tsx": 1,
-      "packages/app/src/features/vip/VipLevelsSection.tsx": 2,
-      "packages/app/src/features/vip/VipScreen.tsx": 1
+      "packages/app/src/features/team/TeamScreen.tsx": 1
     }
   }
 }
