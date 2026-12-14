@@ -24,7 +24,8 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { LogDetailDialog } from './LogDetailDialog'
 
@@ -119,13 +120,114 @@ export default function AdminRelayLogsPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   const numFmt = new Intl.NumberFormat(locale)
   const statsRows = statsData?.rows ?? []
   const totalCalls = statsRows.reduce((s, r) => s + r.callCount, 0)
   const totalTokens = statsRows.reduce((s, r) => s + r.totalTokens, 0)
   const totalCostCents = statsRows.reduce((s, r) => s + r.totalCostCents, 0)
+
+  const statsColumns: Column<StatsRow>[] = [
+    { key: 'groupKey', title: '分组', render: (r) => <span className="font-medium">{r.groupKey}</span> },
+    { key: 'callCount', title: '调用', align: 'right', render: (r) => <span className="tabular-nums">{numFmt.format(r.callCount)}</span> },
+    { key: 'totalTokens', title: 'Tokens', align: 'right', render: (r) => <span className="tabular-nums">{numFmt.format(r.totalTokens)}</span> },
+    {
+      key: 'successCount',
+      title: '成功',
+      align: 'right',
+      render: (r) => (
+        <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
+          {numFmt.format(r.successCount)}
+        </span>
+      ),
+    },
+    {
+      key: 'errorCount',
+      title: '失败',
+      align: 'right',
+      render: (r) => (
+        <span className="tabular-nums text-red-600 dark:text-red-400">
+          {numFmt.format(r.errorCount)}
+        </span>
+      ),
+    },
+    { key: 'avgLatencyMs', title: '均延迟(ms)', align: 'right', render: (r) => <span className="tabular-nums">{numFmt.format(r.avgLatencyMs)}</span> },
+    { key: 'totalCostCents', title: '成本(¥)', align: 'right', render: (r) => <span className="tabular-nums">{(r.totalCostCents / 100).toFixed(4)}</span> },
+  ]
+
+  const columns: Column<LogRow>[] = [
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (l) => (
+        <span className="text-label text-muted-foreground">{fmt.format(new Date(l.createdAt))}</span>
+      ),
+    },
+    {
+      key: 'user',
+      title: '用户',
+      render: (l) => (
+        <div>
+          <div className="text-label">{l.username ?? l.userId.slice(0, 8)}</div>
+          {l.email && <div className="text-size-badge text-muted-foreground">{l.email}</div>}
+        </div>
+      ),
+    },
+    { key: 'model', title: '模型', render: (l) => <span className="text-label">{l.model}</span> },
+    {
+      key: 'tokens',
+      title: 'Tokens',
+      align: 'right',
+      render: (l) => (
+        <div className="text-label tabular-nums">
+          {numFmt.format(l.totalTokens)}
+          <div className="text-size-badge text-muted-foreground">
+            {l.promptTokens}/{l.completionTokens}
+          </div>
+        </div>
+      ),
+    },
+    { key: 'latencyMs', title: '延迟(ms)', align: 'right', render: (l) => <span className="text-label tabular-nums">{l.latencyMs}</span> },
+    {
+      key: 'status',
+      title: '状态',
+      render: (l) => (
+        <span
+          className={`rounded-md px-2 py-0.5 text-label ${
+            l.status === 'success'
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'bg-red-500/10 text-red-600 dark:text-red-400'
+          }`}
+        >
+          {l.status === 'success' ? '成功' : '错误'}
+        </span>
+      ),
+    },
+    {
+      key: 'errorMessage',
+      title: '错误',
+      render: (l) => (
+        <span className="text-label text-red-600 dark:text-red-400">{l.errorMessage ?? '-'}</span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (l) => (
+        <div className="flex items-center justify-end">
+          <Tooltip content="查看单条详情">
+            <span className="inline-flex">
+              <Button size="icon-2xs" variant="ghost" onClick={() => setDetailId(l.id)}>
+                <Eye className="h-4 w-4" />
+                <span className="sr-only">查看该条请求详情</span>
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -240,9 +342,9 @@ export default function AdminRelayLogsPage() {
         />
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center justify-between bg-muted/50 px-3 py-2">
-          <span className="text-label font-medium uppercase text-muted-foreground">聚合统计</span>
+      <section className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="text-label font-medium uppercase text-muted-foreground">聚合统计</h3>
           <Select value={groupBy} onValueChange={(v) => setGroupBy(v as 'model' | 'day' | 'user')}>
             <SelectTrigger className={selectClass} aria-label="分组">
               <SelectValue />
@@ -254,165 +356,30 @@ export default function AdminRelayLogsPage() {
             </SelectContent>
           </Select>
         </div>
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">分组</th>
-                <th className="px-3 py-2 text-right">调用</th>
-                <th className="px-3 py-2 text-right">Tokens</th>
-                <th className="px-3 py-2 text-right">成功</th>
-                <th className="px-3 py-2 text-right">失败</th>
-                <th className="px-3 py-2 text-right">均延迟(ms)</th>
-                <th className="px-3 py-2 text-right">成本(¥)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {statsLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <tr key={`ss-${i}`}>
-                    <td colSpan={7} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : statsRows.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                    暂无数据
-                  </td>
-                </tr>
-              ) : (
-                statsRows.map((r) => (
-                  <tr key={r.groupKey}>
-                    <td className="px-3 py-2 font-medium">{r.groupKey}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {numFmt.format(r.callCount)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {numFmt.format(r.totalTokens)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
-                      {numFmt.format(r.successCount)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums text-red-600 dark:text-red-400">
-                      {numFmt.format(r.errorCount)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {numFmt.format(r.avgLatencyMs)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {(r.totalCostCents / 100).toFixed(4)}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
+        <DataTable
+          columns={statsColumns}
+          data={statsRows}
+          rowKey={(r) => r.groupKey}
+          loading={statsLoading}
+          loadingRows={3}
+          emptyState={<span className="text-muted-foreground">暂无数据</span>}
+          maxHeight={360}
+        />
+      </section>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="bg-muted/50 px-3 py-2 text-label font-medium uppercase text-muted-foreground">
-          调用明细
-        </div>
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="text-label uppercase text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 text-left">时间</th>
-                <th className="px-3 py-2 text-left">用户</th>
-                <th className="px-3 py-2 text-left">模型</th>
-                <th className="px-3 py-2 text-right">Tokens</th>
-                <th className="px-3 py-2 text-right">延迟(ms)</th>
-                <th className="px-3 py-2 text-left">状态</th>
-                <th className="px-3 py-2 text-left">错误</th>
-                <th className="px-3 py-2 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td colSpan={8} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : list.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无数据
-                  </td>
-                </tr>
-              ) : (
-                list.map((l) => (
-                  <tr key={l.id}>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
-                      {fmt.format(new Date(l.createdAt))}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="text-label">{l.username ?? l.userId.slice(0, 8)}</div>
-                      {l.email && (
-                        <div className="text-size-badge text-muted-foreground">{l.email}</div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-label">{l.model}</td>
-                    <td className="px-3 py-2 text-right text-label tabular-nums">
-                      {numFmt.format(l.totalTokens)}
-                      <div className="text-size-badge text-muted-foreground">
-                        {l.promptTokens}/{l.completionTokens}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right text-label tabular-nums">{l.latencyMs}</td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-label ${
-                          l.status === 'success'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-red-500/10 text-red-600 dark:text-red-400'
-                        }`}
-                      >
-                        {l.status === 'success' ? '成功' : '错误'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-label text-red-600 dark:text-red-400">
-                      {l.errorMessage ?? '-'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end">
-                        <Tooltip content="查看单条详情">
-                          <span className="inline-flex">
-                            <Button
-                              size="icon-2xs"
-                              variant="ghost"
-                              onClick={() => setDetailId(l.id)}
-                            >
-                              <Eye className="h-4 w-4" />
-                              <span className="sr-only">查看该条请求详情</span>
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
-      />
+      <section className="space-y-2">
+        <h3 className="text-label font-medium uppercase text-muted-foreground">调用明细</h3>
+        <DataTable
+          columns={columns}
+          data={list}
+          rowKey={(l) => l.id}
+          loading={isLoading}
+          loadingRows={8}
+          emptyState={<span className="text-muted-foreground">暂无数据</span>}
+          pagination={{ page, pageSize: PAGE_SIZE, total }}
+          onPageChange={setPage}
+        />
+      </section>
 
       <LogDetailDialog logId={detailId} onOpenChange={(open) => !open && setDetailId(null)} />
     </AdminPageContainer>
