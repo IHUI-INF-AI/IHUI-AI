@@ -4853,7 +4853,13 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           why: '主模型免费额度限制 ⇒ 不计日预算、不计票连败',
         })
         // 2026-12-09:兜底不再是单条写死腿,而是号池里其余可用腿依次再试(≤4 条);读不到就退回静态兜底。
-        const tries = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 4 })
+        // 2026-12-14 收口:配额受限的换腿先认闸门里的实测免费腿,只它们都耗尽才回到旧池取法。
+        const gateQuotaLegs = Array.isArray(gates.sessionFallbackModels)
+          ? gates.sessionFallbackModels.map((m) => String(m)).filter((m) => m && m !== usedModel)
+          : []
+        const tries = gateQuotaLegs.length
+          ? gateQuotaLegs.slice(0, 8)
+          : poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 4 })
         for (const fallbackModel of tries) {
           // 只有“真成功”才停;一条腿 error / 空转 / 非配额失败都不能代表整个号池不可用。
           // 2026-12-14 Q39 实证:person-qwen4-max 10 秒报错,旧逻辑 quota=false 直接 break,
@@ -4911,7 +4917,15 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         res.exitCode === 1 &&
         String(res.stopReason ?? '') !== 'max_iterations'
       ) {
-        const [altLeg] = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 1 })
+        // 2026-12-14(实证):兜底队列此前从号池缓存/Prometheus 现取,实测换到的全是死腿
+        // (deepseek-v4-pro 401、aion-3.0 503 无成本价…)。闸门里给了 sessionFallbackModels
+        // 就先走它,只放当日逐条实测过的免费腿;没配才回到旧池取法(零回归)。
+        const gateAltLegs = Array.isArray(gates.sessionFallbackModels)
+          ? gates.sessionFallbackModels.map((m) => String(m)).filter((m) => m && m !== usedModel)
+          : []
+        const [altLeg] = gateAltLegs.length
+          ? gateAltLegs.slice(0, 1)
+          : poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 1 })
         if (altLeg && altLeg !== usedModel) {
           console.error(`⏳ 首选腿 ${usedModel} 派发失败(${res.action})⇒ 换 ${altLeg} 再试一次`)
           res = dispatchSession(gates, ticket, false, altLeg, sessionToken)
@@ -5081,8 +5095,14 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         // 2026-12-09:整班零写入先别收口 —— 同一条命令换一个零成本模型再试一次。
         // 立据:闸门注记里 agnes-3.0-flash 实测肯动手、2.5-flash 连班 20 次写类 0 次;
         // 只记一行 session-no-write 等于把"模型不肯动手"算成"票没产出"。
+        // 2026-12-14 收口:同 `altLegs` —— 闸门给了实测免费腿就只用它,不再让号池死腿顶上来白烧一班。
+        const gateNoWriteLegs = Array.isArray(gates.sessionFallbackModels)
+          ? gates.sessionFallbackModels.map((m) => String(m)).filter(Boolean)
+          : []
         const fallbacks = !dryRun
-          ? poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 3 })
+          ? gateNoWriteLegs.length
+            ? gateNoWriteLegs.filter((m) => m !== usedModel).slice(0, 3)
+            : poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 3 })
           : []
         if (fallbacks.length) {
           let picked = null
