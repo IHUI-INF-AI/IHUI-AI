@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -221,9 +221,19 @@ function Invoke-Cycle {
     if (Test-Lock) { W 'lock 被他人持有，本轮跳过'; return }
     Set-Lock
     try {
-        & $Git -C $Repo fetch origin main --quiet 2>&1 | Out-Null
+        # 2026-12-15: 用 ls-remote 取代 fetch。fetch 会写 refs/remotes/origin/main，
+        # 与本机并发的 IHUI-GIT-GUARD / GUARD-PACEMAKER / mainline-sync 抢 ref 锁，
+        # 是把 index.lock / refs lock 拖进 DeletePending 幽灵态的直接放大器。
+        # ls-remote 是纯只读查询：不写 refs、不碰 index、不产生任何锁。
+        # 语义等价——$origin 原本只用于「本地与 origin 是否分叉」这一行日志，不参与部署判据
+        # （真正门槛是 $head -eq $deployed）。
         $head = Get-Head
-        $origin = (& $Git -C $Repo rev-parse origin/main).Trim()
+        $origin = ''
+        try {
+            $lsOut = (& $Git -C $Repo ls-remote origin refs/heads/main 2>$null) -join ''
+            if ($lsOut -match '^([0-9a-f]{40})') { $origin = $Matches[1] }
+        } catch { }
+        if (-not $origin) { $origin = $head }
         $deployed = Get-Marker
         W ("head=$head origin=$origin deployed=$deployed")
         if ($head -eq $deployed) { W ("空闲：HEAD 已上线 " + $head.Substring(0,8)); return }
@@ -256,7 +266,10 @@ function Invoke-Cycle {
         Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
         $bid = (Get-Content (Join-Path $Repo 'apps\web\.next-deploy\BUILD_ID') -Raw).Trim()
         # 2026-12-09: 构建产物必须含关键路由，缺页不换位（防止线上 404 复发）
-        $mustRoutes = @('server\app\(main)\vip\refund','server\app\(main)\vip\credits')
+        # 2026-12-14 更新:账户资产域真删真并 —— 旧 vip\credits / vip\refund 已被 /assets 取代并从路由表删除
+        # （旧地址直接 404 可接受，见当日页面治理口径）。旧清单仍在拦 credits，会让**任何**上线都被判
+        # 「关键路由缺失」而永久卡住，故改为现存且真正关键的入口：/pricing /chat /assets /vip。
+        $mustRoutes = @('server\app\(main)\pricing','server\app\(main)\chat','server\app\(main)\assets','server\app\(main)\vip')
         $missing = @()
         foreach ($mr in $mustRoutes) { if (-not (Test-Path -LiteralPath (Join-Path $Repo ("apps\web\.next-deploy\" + $mr)))) { $missing += $mr } }
         if ($missing.Count -gt 0) { W ("关键路由缺失，保留线上版本不动: " + ($missing -join '; ')); return }
@@ -270,8 +283,26 @@ function Invoke-Cycle {
 }
 
 W '=== 自更新闭环启动 ==='
-if ($Once) { Invoke-Cycle; W '单次模式结束'; exit 0 }
+if ($Once) {
+    # 桌面壁纸自愈（单次模式同样装配一次）：无桌面/非 Windows 自动跳过
+    try {
+        $ensure = Join-Path $Repo 'scripts\desktop\wallboard-wallpaper\ensure-wallpaper.ps1'
+        if (Test-Path -LiteralPath $ensure) {
+            & $Pwsh -NoProfile -ExecutionPolicy Bypass -File $ensure -Quiet 2>&1 | Out-Null
+        }
+    } catch { W ('wallpaper ensure 异常: ' + $_.Exception.Message) }
+    Invoke-Cycle
+    W '单次模式结束'; exit 0
+}
 while ($true) {
+    # 桌面壁纸自愈先于部署执行：确保计划任务存在并在用户会话拉起壁纸（无桌面/非 Windows 自动跳过）。
+    # 迁移新电脑后无需任何手动脚本：服务恢复运行即自动装配、登录即自动挂载。
+    try {
+        $ensure = Join-Path $Repo 'scripts\desktop\wallboard-wallpaper\ensure-wallpaper.ps1'
+        if (Test-Path -LiteralPath $ensure) {
+            & $Pwsh -NoProfile -ExecutionPolicy Bypass -File $ensure -Quiet 2>&1 | Out-Null
+        }
+    } catch { W ('wallpaper ensure 异常: ' + $_.Exception.Message) }
     Invoke-Cycle
     Start-Sleep -Seconds $IntervalSeconds
 }
