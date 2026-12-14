@@ -57,14 +57,6 @@ const SEED_TOOLS: SeedTool[] = [
     sortOrder: 30,
   },
   {
-    name: 'Markdown 转 PDF',
-    description: '把 Markdown 文稿渲染导出为排好版的 PDF。',
-    category: 'efficiency',
-    icon: 'file-text',
-    url: '/tools/pdf/convert',
-    sortOrder: 40,
-  },
-  {
     name: 'AI 语音转写',
     description: '上传音频,由大模型转写为文字稿(会议/访谈/口播稿整理)。',
     category: 'ai',

@@ -161,9 +161,9 @@ export const PROMOTIONS: readonly Icon[] = [
 //   (weixin://contacts/profile/<wxid> 在新版 PC 微信已失效),改用复制 + 引导最稳。
 //   原 footer-icon-3.png 是 2534×2534 全空白色块 → 弃用。
 export const QRS: readonly Qr[] = [
-  { src: '/footer/erweima/footer-icon-2.png', altKey: 'officialApp' },
+  { src: '/footer/erweima/footer-icon-2-480.webp', altKey: 'officialApp' },
   {
-    src: '/footer/erweima/wechat-vx.png?v=20261021',
+    src: '/footer/erweima/wechat-vx-480.webp?v=20261021',
     altKey: 'officialWechat',
     action: 'copy',
     copyValue: 'ok502319984',
@@ -171,7 +171,7 @@ export const QRS: readonly Qr[] = [
   },
   // 2026-07-20 新增:企微社区群二维码(源图来自用户桌面 微信图片_20260720200339_23_530.jpg)
   // hover 弹窗在 SiteFooter QrItem 实现(放大到 ~240px 让用户扫码)
-  { src: '/footer/erweima/community-group.jpg', altKey: 'communityGroup' },
+  { src: '/footer/erweima/community-group-480.webp', altKey: 'communityGroup' },
 ]
 
 // 跑马灯专用:模型 + 推广平台拼接(24 张无缝循环)
@@ -195,17 +195,17 @@ export const SCHOOL_BRANDS: readonly {
 }[] = [
   { nameKey: 'bbxLogo', src: '/brands/bbx.svg' },
   // brand4.svg 在架构变更中丢失,跳过
-  { nameKey: 'zhipu', src: '/brands/zhipu.png' },
-  { nameKey: 'brand8', src: '/brands/brand8.png' },
-  { nameKey: 'ali', src: '/brands/ali.png?v=20261021' },
+  { nameKey: 'zhipu', src: '/brands/zhipu-160.webp' },
+  { nameKey: 'brand8', src: '/brands/brand8-160.webp' },
+  { nameKey: 'ali', src: '/brands/ali-160.webp?v=20261021' },
   { nameKey: 'baidu', src: '/brands/baidu.svg' },
-  { nameKey: 'dbsfdx', src: '/brands/dbsfdx.png?v=20261021' },
-  { nameKey: 'gork', src: '/brands/gork.png', darkInvert: true },
+  { nameKey: 'dbsfdx', src: '/brands/dbsfdx-160.webp?v=20261021' },
+  { nameKey: 'gork', src: '/brands/gork-160.webp', darkInvert: true },
   { nameKey: 'huawei', src: '/brands/huawei.svg' },
-  { nameKey: 'jldx', src: '/brands/jldx.png' },
-  { nameKey: 'openai', src: '/brands/openai.png', darkInvert: true },
-  { nameKey: 'tencent', src: '/brands/tencent.png' },
-  { nameKey: 'yuanbaoxiang', src: '/brands/ybx.png' },
-  { nameKey: 'yushu', src: '/brands/yushu.png?v=20261021', darkInvert: true },
+  { nameKey: 'jldx', src: '/brands/jldx-160.webp' },
+  { nameKey: 'openai', src: '/brands/openai-160.webp', darkInvert: true },
+  { nameKey: 'tencent', src: '/brands/tencent-160.webp' },
+  { nameKey: 'yuanbaoxiang', src: '/brands/ybx-160.webp' },
+  { nameKey: 'yushu', src: '/brands/yushu-160.webp?v=20261021', darkInvert: true },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

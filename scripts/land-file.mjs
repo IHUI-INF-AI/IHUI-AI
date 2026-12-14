@@ -38,6 +38,7 @@ if (msgIdx < 0 || msgIdx === argv.length - 1) {
 }
 const message = argv[msgIdx + 1]
 const del = argv.includes('--delete')
+const noGuard = argv.includes('--no-guard')
 
 // ── --from <src> <dest> ────────────────────────────────────────────────────────
 const fromPairs = []
@@ -146,6 +147,38 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       }
     }
     const tree = g2(['write-tree'])
+    // 2026-12-14 立(实证):commit-tree 不跑 git 钩子 —— 这条「写即入库」的捷径此前是
+    // **闸门盲区**。当日两枚实证:①`WebPortalScreen.tsx` 裸 `Linking.openURL` 被并发腿的
+    // 陈旧树写回 HEAD,单源守门 R18 判 1 却没人拦;②根目录错拼目录 `.iihui-agent/` 进树后
+    // 只在自治代提交那侧被判红。凡走 land-file 的提交都得先过同一批"最便宜的两道"。
+    // 口径:只跑与"入库面"直接相关的两道(UI 单源 + 根目录整洁),全量 28 门留给自治代提交;
+    // 失败即中止,**不落半成品**;确需紧急绕过用 `--no-guard`(会在 stderr 留一行审计)。
+    if (!noGuard) {
+      const guards = [
+        ['scripts/check-rn-ui-single-source.mjs', 'RN 端 UI 单源'],
+        ['scripts/check-root-dir-clean.mjs', '根目录整洁'],
+      ]
+      for (const [script, label] of guards) {
+        try {
+          execFileSync(process.execPath, [script, '--staged'], {
+            cwd: CWD,
+            env,
+            encoding: 'utf8',
+            stdio: 'pipe',
+            maxBuffer: 32 * 1024 * 1024,
+            windowsHide: true,
+          })
+        } catch (e) {
+          console.error(`❌ ${label}守门拦下本次入库(${script} --staged):`)
+          console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
+          console.error(String(e.stderr ?? '').trim())
+          console.error('处置:按上文改到全绿;确属迁移/存量挪位则对齐基线并在提交说明写清意图。')
+          process.exit(1)
+        }
+      }
+    } else {
+      console.error('⚠ --no-guard:本次入库跳过 UI 单源/根目录守门(审计可见)')
+    }
     const commit = g2(['commit-tree', tree, '-p', parent, '-m', message])
     // CAS:确认 HEAD 还是 we 读到的父提交,否则重来(并发腿推进了)
     if (git(['rev-parse', 'HEAD']) !== parent) {
@@ -157,6 +190,20 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
     writeFileSync(tmp, commit + '\n', 'utf8')
     renameSync(tmp, refPath)
     const ok = git(['rev-parse', 'HEAD']) === commit
+    // 2026-12-14 立(实证):同步腿会把本地 main 重置到 origin 线,本次会话前落的一串提交
+    // 在历史里已不是 HEAD 祖先(`merge-base --is-ancestor` 返回 1),只剩对象库里的悬空。
+    // 故每次入库同时把 `autonomy-local` 推到同一点 —— 这条 ref 同步腿不碰,是本地唯一
+    // 能证明"这枚确实落过"的持久面;之后可从这里 cherry-pick 回去。
+    if (ok) {
+      try {
+        const bak = join(gitDir, 'refs', 'heads', 'autonomy-local')
+        const bakTmp = join(gitDir, `autonomy-local.land-${process.pid}-${Date.now()}`)
+        writeFileSync(bakTmp, commit + '\n', 'utf8')
+        renameSync(bakTmp, bak)
+      } catch (err) {
+        console.error(`备份 ref 未更新(不影响入库): ${String(err.message ?? err).slice(0, 120)}`)
+      }
+    }
     // 入库成功后把 --from 的内容回写工作树:并发腿可能已把目标文件抹成旧版,
     // 不回写就会出现「HEAD 是对的、工作树是旧的」这种两把尺子。
     if (ok) {

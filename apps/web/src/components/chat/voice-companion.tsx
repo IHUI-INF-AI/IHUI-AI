@@ -215,18 +215,23 @@ export function VoiceCompanion({
     }
   }, [voiceId])
 
-  // 拉取 VoiceInput 内部 recording/micError 到 store(RAF 轮询,避免 render 期读 ref)
+  // 拉取 VoiceInput 内部 recording/micError 到 store。
+  // 2026-12-14 性能：原实现用 requestAnimationFrame 每帧轮询，等于在**每个挂了输入区的页面**
+  // 上常驻一个 60fps 回调（实测首页静置时 rAF 稳定 60/s，栈全指向本循环），浏览器永远进不了
+  // 空闲帧；而它读的两个状态（是否在录音、麦克风错误）只在开始/结束/报错时变化，不需要逐帧精度。
+  // 改成 200ms 定时轮询 + 页面隐藏时跳过：publish 内部做相等判断，值没变就零渲染零通知。
   React.useEffect(() => {
-    let raf = 0
-    const tick = () => {
+    const store = getVoiceStore(voiceId)
+    const sync = () => {
       const handle = voiceRef.current
-      if (handle) {
-        getVoiceStore(voiceId).publish({ recording: handle.recording, micError: handle.micError })
-      }
-      raf = requestAnimationFrame(tick)
+      if (handle) store.publish({ recording: handle.recording, micError: handle.micError })
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    sync()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'hidden') return
+      sync()
+    }, 200)
+    return () => window.clearInterval(timer)
   }, [voiceId])
 
   // 同步两个 toggle 的 localStorage 状态(跨组件事件 + storage 事件)
