@@ -151,6 +151,7 @@ import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
   Button,
   buttonAppearance,
+  cardSurface,
   AppImage,
   FadeSlideIn,
   PressScale,
@@ -2390,11 +2391,10 @@ const styles = StyleSheet.create({
   },
   /** 会员权益折叠卡:标题行与「等级介绍」并列,展开内容不再单独长出一张卡 */
   membershipCard: {
+    // 2026-12-14 收编:卡面三件套取 cardSurface(卡底 + 卡片圆角,静息无描边);
+    // 原「borderWidth:1 + borderColor:'transparent'」是隐形边,删掉不改变观感。
+    ...cardSurface(tokens),
     padding: rpx(28),
-    borderRadius: rnRadius.lg,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
     gap: rpx(20),
   },
   membershipHeader: {
@@ -2540,12 +2540,9 @@ const styles = StyleSheet.create({
     height: 12,
   },
   contentItem: {
-    // 原 Uniapp border-radius:20rpx(≈10px)→ 档位 lg(8px);padding:28rpx(≈14px) border:1px #EEEEEE
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.card,
+    // 2026-12-14 收编:卡面取 cardSurface;原「borderRadius lg + 透明边」由它统一。
+    ...cardSurface(tokens),
     padding: rpx(28),
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
   contentHeader: {
     flexDirection: 'row',
@@ -2944,8 +2941,8 @@ const styles = StyleSheet.create({
     marginBottom: rpx(32),
   },
   levelIntroItem: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角)。
+    ...cardSurface(tokens),
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rpx(8),
     marginBottom: rpx(20),

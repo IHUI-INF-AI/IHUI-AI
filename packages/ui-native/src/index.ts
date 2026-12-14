@@ -42,6 +42,12 @@ export {
   type ButtonSize,
   type ButtonVariant,
 } from './button-appearance'
+export {
+  CARD_PADDING,
+  cardSurface,
+  cardSurfaceRaised,
+  type CardSurfaceTokens,
+} from './card-appearance'
 export { Input, type InputProps } from './input'
 export {
   Card,
