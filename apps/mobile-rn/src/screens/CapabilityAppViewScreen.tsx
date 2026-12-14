@@ -11,7 +11,7 @@
 
 import { useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import { Loading, AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Loading, AppImage, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -149,7 +149,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'callout':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           {block.title ? <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(block.title)}</Text> : null}
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{str(block.text)}</Text>
         </View>
@@ -165,7 +165,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
     case 'keyValue':
     case 'stat':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           {itemsOf(block.items).map((item, i) => (
             <View key={`${key}-${i}`} style={styles.row}>
               <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(item.label)}</Text>
@@ -176,7 +176,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'progress':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.label)}</Text>
           <View style={[styles.track, { backgroundColor: tk.surface.muted }]}>
             <View
@@ -193,7 +193,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'list':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           {itemsOf(block.items).map((item, i) => (
             <Text key={`${key}-${i}`} style={[styles.bodyText, { color: tk.text.primary }]}>
               {`${block.ordered ? `${i + 1}. ` : '• '}${str(item) || str(item.label)}`}
@@ -203,7 +203,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'table':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           {itemsOf(block.rows).map((row, i) => (
             <View key={`${key}-${i}`} style={styles.row}>
               {Object.entries(row).map(([field, value]) => (
@@ -217,7 +217,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'code':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           <Text style={[styles.code, { color: tk.text.primary }]}>{str(block.code)}</Text>
         </View>
       )
@@ -262,7 +262,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     default:
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, cardSurfaceRaised(tk, 'subtle')]}>
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>
             暂不支持在 App 内渲染的区块：{block.kind}
           </Text>
@@ -281,7 +281,9 @@ const styles = StyleSheet.create({
   bodyText: { fontSize: rnType.body.size, lineHeight: 21 },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.label.size },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.subtle 描边)由 cardSurfaceRaised 统一,
+  // 7 处调用不再各自重复内联色值;这里只留内边距与间距。
+  card: { padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
