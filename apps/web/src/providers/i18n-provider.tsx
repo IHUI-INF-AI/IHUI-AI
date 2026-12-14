@@ -6,6 +6,7 @@
 
 import { NextIntlClientProvider } from 'next-intl'
 import type { AbstractIntlMessages } from 'next-intl'
+import { mergeNamespace } from '@/i18n/merge-namespace'
 
 /**
  * 客户端 I18n Provider(2026-07-27 立,修复语言切换功能失效)。
@@ -231,22 +232,74 @@ export function I18nProvider({
 
   // 2026-12-14 词库切片自愈：全路由裁剪后首屏只带本页需要的命名空间，
   // 万一机械扫描的映射漏了某个 ns，next-intl 会抛 MISSING_MESSAGE（界面短暂显示
-  // 「文案暂不可用」）。这里只兜底一次：收到 MISSING_MESSAGE 且词库不完整时异步拉整本替换，
-  // 不阻塞首屏、不重复拉取（hydrateFullRef 保证只做一次）。
+  // 「文案暂不可用」）。
+  // 2026-12-15 收紧：旧实现直接 import 整本词库（生产实测 970KB 解码 / 302KB br）——
+  // 缺一个键就把 1MB 词库拖回首屏。现在先按缺键的**顶层命名空间**向
+  // `/i18n-messages?ns=` 要定向补丁（几 KB，合并进已持有词库），
+  // 补丁拿不到才回落整本；整本最多一次（hydrateFullRef 兜住）。
   const hydrateFullRef = useRef(false)
+  const nsPatchPendingRef = useRef<Set<string> | null>(null)
+  const nsPatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const flushNsPatch = () => {
+    if (nsPatchTimerRef.current) return
+    nsPatchTimerRef.current = setTimeout(() => {
+      nsPatchTimerRef.current = null
+      const pending = nsPatchPendingRef.current
+      nsPatchPendingRef.current = null
+      const ns = Array.from(pending ?? [])
+        .filter(Boolean)
+        .slice(0, 12)
+      if (ns.length === 0) return
+      const fallbackFull = () => {
+        if (hydrateFullRef.current) return
+        const load = LOADERS[locale]
+        if (!load) return
+        hydrateFullRef.current = true
+        load()
+          .then((m) => {
+            setMessages(m)
+            setLoadedLocale(locale)
+          })
+          .catch(() => {})
+      }
+      fetch(
+        `/i18n-messages?locale=${encodeURIComponent(locale)}&ns=${encodeURIComponent(ns.join(','))}`,
+        { credentials: 'same-origin' },
+      )
+        .then((res) =>
+          res.ok ? (res.json() as Promise<{ messages: AbstractIntlMessages | null }>) : null,
+        )
+        .then((data) => {
+          const patch = data?.messages
+          if (patch && Object.keys(patch).length > 0) {
+            setMessages((prev) => {
+              const next: AbstractIntlMessages = { ...prev }
+              for (const [k, v] of Object.entries(patch)) {
+                // 定向补丁与已有命名空间并集（同名分片在 shared/web 两本里各占一半）
+                next[k] = mergeNamespace(next[k], v) as AbstractIntlMessages[keyof AbstractIntlMessages]
+              }
+              return next
+            })
+            return
+          }
+          fallbackFull()
+        })
+        .catch(() => fallbackFull())
+    }, 60)
+  }
+
   const handleError = (error: { code?: string; message?: string }) => {
     reportI18nError(error)
-    if (messagesComplete || hydrateFullRef.current) return
+    if (messagesComplete) return
     if (String(error.code ?? '') !== 'MISSING_MESSAGE') return
-    const load = LOADERS[locale]
-    if (!load) return
-    hydrateFullRef.current = true
-    load()
-      .then((m) => {
-        setMessages(m)
-        setLoadedLocale(locale)
-      })
-      .catch(() => {})
+    if (!LOADERS[locale]) return
+    // next-intl 的报错形如 "MISSING_MESSAGE: ns.key (zh-CN)"，取顶层命名空间
+    const ns = /([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+/.exec(String(error.message ?? ''))?.[1]
+    if (!ns) return
+    if (!nsPatchPendingRef.current) nsPatchPendingRef.current = new Set<string>()
+    nsPatchPendingRef.current.add(ns)
+    flushNsPatch()
   }
 
   return (

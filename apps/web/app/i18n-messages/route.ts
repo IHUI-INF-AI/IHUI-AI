@@ -21,6 +21,7 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
+import type { AbstractIntlMessages } from 'next-intl'
 import { sliceNavMessages } from '@/i18n/route-messages'
 import { loadLocaleMessages } from '@/i18n/locale-messages.server'
 import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from '@/lib/locale-cookie'
@@ -37,6 +38,30 @@ export async function GET(req: NextRequest) {
   if (!bundle) {
     return NextResponse.json({ messages: null }, { status: 404 })
   }
+
+  // 2026-12-15 定向补丁：客户端命中 MISSING_MESSAGE 时只点名缺键的顶层命名空间，
+  // 这里只回这几个命名空间（取自 shared+web 合并本），彻底替代"缺一个键就拉整本 1MB"。
+  const nsParam = params.get('ns')
+  if (nsParam) {
+    const keys = Array.from(
+      new Set(
+        nsParam
+          .split(',')
+          .map((k) => k.trim())
+          .filter((k) => /^[A-Za-z0-9_-]{1,64}$/.test(k)),
+      ),
+    ).slice(0, 12)
+    const picked: AbstractIntlMessages = {}
+    for (const key of keys) {
+      const value = bundle.full[key]
+      if (value !== undefined) picked[key] = value
+    }
+    return NextResponse.json(
+      { messages: picked, complete: false },
+      { headers: { 'cache-control': 'private, max-age=300' } },
+    )
+  }
+
   const sliced = sliceNavMessages(path, bundle.full)
   if (!sliced) {
     return NextResponse.json({ messages: null, complete: false })
