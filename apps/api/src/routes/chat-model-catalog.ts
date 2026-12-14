@@ -294,6 +294,21 @@ const CHAT_CATALOG_POOL_BUDGET_MS = 6_000
 const CHAT_CATALOG_POOL_COOLDOWN_MS = 60_000
 let chatCatalogPoolCooldownUntil = 0
 
+// 平台目录最近一次成功快照(2026-12-15 立)。
+// ai-service 一重启/重载,平台腿就会短暂 fetch failed;此时若只返回号池行,
+// 选择器会突然丢掉 caps_verified/capabilities,同一模型的能力徽章时有时无。
+// 保留最近一次成功目录 10 分钟,平台腿失败时用它兜底,宁可短暂显示上次实测结果,
+// 也不让用户看到"能力凭空消失"。
+const CHAT_CATALOG_PLATFORM_CACHE_MS = 10 * 60_000
+let chatCatalogPlatformCache: unknown[] = []
+let chatCatalogPlatformCacheAt = 0
+
+/** 测试隔离用:清掉进程级平台目录快照,避免上一个用例的成功结果被下一个失败用例复用。 */
+export function resetChatModelCatalogPlatformCacheForTest(): void {
+  chatCatalogPlatformCache = []
+  chatCatalogPlatformCacheAt = 0
+}
+
 async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -363,6 +378,11 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
         )
       } else {
         payload = platform.payload
+        const models = Array.isArray(payload.models) ? payload.models : []
+        if (models.length > 0) {
+          chatCatalogPlatformCache = models
+          chatCatalogPlatformCacheAt = Date.now()
+        }
       }
     } catch (e) {
       platformOk = false
@@ -375,8 +395,22 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     } catch {
       admin = false
     }
-    const rawModels =
-      platformOk && Array.isArray(payload.models) ? (payload.models as unknown[]) : []
+    const cachedPlatformFresh =
+      chatCatalogPlatformCache.length > 0 &&
+      Date.now() - chatCatalogPlatformCacheAt < CHAT_CATALOG_PLATFORM_CACHE_MS
+    const platformModels =
+      platformOk && Array.isArray(payload.models) && payload.models.length > 0
+        ? (payload.models as unknown[])
+        : cachedPlatformFresh
+          ? chatCatalogPlatformCache
+          : []
+    if (!platformOk && cachedPlatformFresh) {
+      platformOk = true
+      request.log.warn(
+        '[chat-model-catalog] 平台模型目录不可用,回退最近一次成功快照(仍带实测能力字段)',
+      )
+    }
+    const rawModels = platformModels
     // 积分倍率补全要查库,同样给 1.5s 硬预算;失败就按原目录返回,不能把目录拖到路由超时。
     let withPoints: unknown = rawModels
     try {

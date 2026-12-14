@@ -70,10 +70,14 @@ vi.mock('../llm-models.js', () => ({
   isRestrictedModel: (id: string) => id.startsWith('stepfun/'),
 }))
 
-import { chatModelCatalogRoutes } from '../chat-model-catalog.js'
+import {
+  chatModelCatalogRoutes,
+  resetChatModelCatalogPlatformCacheForTest,
+} from '../chat-model-catalog.js'
 
 let app: FastifyInstance
 beforeEach(async () => {
+  resetChatModelCatalogPlatformCacheForTest()
   hoisted.admin = false
   hoisted.poolError = false
   hoisted.poolOpts = null
@@ -90,7 +94,12 @@ describe('GET /api/chat/models', () => {
   it('平台行与号池行按模型名聚成一行,routes 展开两腿通道', async () => {
     hoisted.upstreamModels = [
       { id: 'stepfun/step-3.7-flash', name: 'Step 3.7', provider: 'stepfun' },
-      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek', public_name: 'DeepSeek V4' },
+      {
+        id: 'deepseek/deepseek-v4-flash',
+        name: 'DeepSeek V4',
+        provider: 'deepseek',
+        public_name: 'DeepSeek V4',
+      },
     ]
     hoisted.poolItems = [
       {
@@ -247,7 +256,12 @@ describe('GET /api/chat/models', () => {
 
   it('平台腿判死保留给平台通道,同模型的号池通道仍可选中', async () => {
     hoisted.upstreamModels = [
-      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek', public_name: 'DeepSeek V4' },
+      {
+        id: 'deepseek/deepseek-v4-flash',
+        name: 'DeepSeek V4',
+        provider: 'deepseek',
+        public_name: 'DeepSeek V4',
+      },
     ]
     hoisted.upstreamUnavailable = [{ id: 'deepseek/deepseek-v4-flash', reason: 'quota' }]
     hoisted.poolItems = [
@@ -301,6 +315,42 @@ describe('GET /api/chat/models', () => {
     expect(body.data.default).toBe('workbuddy/hy4flash-free')
   })
 
+  it('平台目录短暂失败时回退最近一次成功快照,实测能力字段不消失', async () => {
+    hoisted.upstreamModels = [
+      {
+        id: 'swiftapi/glm-5.4',
+        name: 'glm-5.4',
+        provider: 'swiftapi',
+        caps_verified: {
+          stream: true,
+          tools: true,
+          context: { ok: true, tokens: 16000 },
+        },
+        capabilities: { vision: true, reasoning: true, tools: true, fim: false },
+      },
+    ]
+    const first = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    const firstBody = first.json() as {
+      data: { models: Array<Record<string, unknown>> }
+    }
+    expect(firstBody.data.models[0]?.caps_verified).toMatchObject({ stream: true })
+
+    // 模拟 ai-service 重启窗口:平台腿失败,但最近成功快照仍在 10 分钟有效期内。
+    hoisted.upstreamError = true
+    const second = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    const secondBody = second.json() as {
+      data: { models: Array<Record<string, unknown>> }
+    }
+    const row = secondBody.data.models[0]
+    expect(row?.channel).toBe('platform')
+    expect(row?.caps_verified).toEqual({
+      stream: true,
+      tools: true,
+      context: { ok: true, tokens: 16000 },
+    })
+    expect(row?.capabilities).toEqual({ vision: true, reasoning: true, tools: true, fim: false })
+  })
+
   it('普通用户保留原始模型名，只隐藏上游供应商字段', async () => {
     hoisted.upstreamModels = [
       { id: 'auto', name: 'Auto', provider: 'ihui' },
@@ -319,11 +369,7 @@ describe('GET /api/chat/models', () => {
     const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
     expect(res.statusCode).toBe(200)
     const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
-    expect(body.data.models.map((m) => m.name)).toEqual([
-      'Auto',
-      'Default Model',
-      'Legacy Alias',
-    ])
+    expect(body.data.models.map((m) => m.name)).toEqual(['Auto', 'Default Model', 'Legacy Alias'])
     expect(body.data.models.every((m) => m.provider === 'zhihui')).toBe(true)
   })
 })
