@@ -21,7 +21,15 @@ import { inferVendor } from '@/components/ai/vendor-infer'
 // 显示前过共享层的纯文本净化(与生成侧/侧栏同一份规则)。
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
 import type { ChatAttachmentInput } from '@ihui/types'
-import { isTransientTemplateError, BrandIconDeferred } from './ai-side-panel.helpers'
+import {
+  BrandIconDeferred,
+  EnvInfoRounded,
+  GUEST_DOCS_FLOAT_STYLE,
+  PanelRightRounded,
+  findPanelScrollContainer,
+  isPublicDocsRoute,
+  isTransientTemplateError,
+} from './ai-side-panel.helpers'
 import {
   Maximize2,
   Minimize2,
@@ -46,7 +54,6 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
 import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
 import { Button, TapTarget } from '@ihui/ui-react'
-import { rnRadius } from '@ihui/design-tokens'
 import { toast } from '@/components/common'
 import {
   isDocumentPictureInPictureSupported,
@@ -375,107 +382,6 @@ const FLOAT_RESIZE_HANDLES: ReadonlyArray<{
   },
 ]
 
-/** 自定义"工作展示区"图标(对齐设计稿):大圆角面板 + 短竖线,竖线两端不贴外框
- *  left=false 竖线在右侧(工作区展开状态);left=true 竖线在左侧(工作区收起状态) */
-function PanelRightRounded({
-  left = false,
-  ...props
-}: React.SVGProps<SVGSVGElement> & { left?: boolean }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect width="18" height="18" x="3" y="3" rx={rnRadius.md} />
-      <path d={left ? 'M7.5 8v8' : 'M16.5 8v8'} />
-    </svg>
-  )
-}
-
-/** 自定义"环境信息"图标:大圆角面板 + 菜单三条横线,选中切换为打勾 */
-function EnvInfoRounded({
-  checked = false,
-  ...props
-}: React.SVGProps<SVGSVGElement> & { checked?: boolean }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      {...props}
-    >
-      <rect width="18" height="18" x="3" y="3" rx={rnRadius.md} />
-      {checked ? (
-        <path d="M8 12.5l2.5 2.5 5.5-6" />
-      ) : (
-        <>
-          <path d="M8 8h8" />
-          <path d="M8 12h8" />
-          <path d="M8 16h8" />
-        </>
-      )}
-    </svg>
-  )
-}
-
-/**
- * 公开文档路由判定(2026-11-03 立,S5 票:游客在手机上看文档正文被面板整屏抢占)。
- * `/docs` 的精确条目住在 `src/lib/login-dialog-trigger.ts` 的 PUBLIC_PATHS(游客可达白名单,
- * 与 proxy 对齐的那一份);文档子页(`/docs/api`、`/docs/manual` …)由 `app/(main)/docs/**` 提供,
- * 白名单按精确路径匹配不含子页 ⇒ 此处只按 `/docs` 前缀补齐"文档站"这一族。
- * 返回值仅作面板形态的输入,不落任何 store ⇒ 不构成第二份显示状态真相源。
- */
-const PUBLIC_DOCS_PREFIX = '/docs'
-/**
- * 游客公开文档页的面板形态:保留 `fixed inset-0` 类名(DevTools/E2E/globals.css 的
- * `.ai-panel-root.fixed.inset-0 > aside` 安全区规则都靠它),只用 inline `top` 把盒子
- * 下移到视口下沿 ⇒ 文档占首屏主体、面板成为底部抽屉。类名一个字未动,可整体回退。
- */
-const GUEST_DOCS_FLOAT_STYLE: React.CSSProperties = { top: '52%' }
-function isPublicDocsRoute(pathname: string | null | undefined): boolean {
-  if (!pathname) return false
-  const pathOnly = pathname.split('?')[0]?.split('#')[0] ?? ''
-  return pathOnly === PUBLIC_DOCS_PREFIX || pathOnly.startsWith(`${PUBLIC_DOCS_PREFIX}/`)
-}
-
-/**
- * 找出面板里"真正在滚"的元素(消息列表/历史区的滚动容器)。
- * 为什么不写死选择器:消息流承载件在 D73 窗格化后有多种分支,依赖内部 class/testid
- * 会让本功能随下游改版静默失效。这里按「能滚 + 溢出量最大」取,与实现解耦。
- * 只在最小化/关闭/重开的用户动作里调用(非渲染路径),O(n) 扫描可忽略。
- */
-function findPanelScrollContainer(root: HTMLElement | null): HTMLElement | null {
-  if (!root) return null
-  let best: HTMLElement | null = null
-  let bestRange = 0
-  for (const el of root.querySelectorAll<HTMLElement>('*')) {
-    const range = el.scrollHeight - el.clientHeight
-    if (range <= 8) continue
-    const { overflowY } = window.getComputedStyle(el)
-    if (overflowY !== 'auto' && overflowY !== 'scroll') continue
-    if (range > bestRange) {
-      best = el
-      bestRange = range
-    }
-  }
-  return best
-}
 
 /** 层栈 id(见 @/lib/overlay-stack):Esc 关闭 AI 面板时只在栈顶消费,避免抢走内层弹窗的 Esc */
 const AI_PANEL_CLOSE_OVERLAY_ID = 'ai-side-panel-close'
