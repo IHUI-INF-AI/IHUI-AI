@@ -14,6 +14,7 @@ import {
   Coins,
   CreditCard,
   Crown,
+  Database,
   FileText,
   GraduationCap,
   Hash,
@@ -199,6 +200,20 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         Icon: ClipboardList,
         route: 'EduTeacherStudyPlan',
         target: { type: 'route', name: 'EduTeacherStudyPlan' },
+      },
+      {
+        // web /edu/edu-management/procurement(食堂采购记账,edu:manage)
+        labelKey: 'eduCanteenProcurement.title',
+        Icon: Receipt,
+        route: 'EduCanteenProcurement',
+        target: { type: 'route', name: 'EduCanteenProcurement' },
+      },
+      {
+        // web /edu/edu-management/history(飞书历史数据归一化,edu:manage)
+        labelKey: 'eduHistory.title',
+        Icon: Database,
+        route: 'EduHistory',
+        target: { type: 'route', name: 'EduHistory' },
       },
       {
         // web /edu/progress(学习进度)
@@ -428,9 +443,16 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
       },
       // 2026-10-21 第五批:web TRADE_HUB_ITEMS 另有 3 项此前漏挂
       {
-        // web /earnings(收益)
-        labelKey: 'income.title',
+        // web /earnings(挣钱中心:BYOK 抽成 + 引流 + 转化漏斗)
+        labelKey: 'earningsHub.title',
         Icon: CircleDollarSign,
+        route: 'EarningsHub',
+        target: { type: 'route', name: 'EarningsHub' },
+      },
+      {
+        // 分销佣金收益明细(与 /earnings 的 BYOK 收益不是同一本账)
+        labelKey: 'income.title',
+        Icon: Coins,
         route: 'Income',
         target: { type: 'route', name: 'Income' },
       },

@@ -2110,6 +2110,9 @@
     "colJoinedAt": "参加日時",
     "colLevel": "レベル"
   },
+  "earningsHub": {
+    "title": "収益センター"
+  },
   "earnCommission": {
     "pendingSettlement": "未精算",
     "inviteTitle": "招待コード",
@@ -7598,6 +7601,12 @@
     "scoreRateStat": "得点率 {percentage}%",
     "examCountStat": "{count} 回の試験",
     "subtitleAnon": "生徒の成績推移と弱点"
+  },
+  "eduCanteenProcurement": {
+    "title": "食堂購買"
+  },
+  "eduHistory": {
+    "title": "Feishu 履歴"
   },
   "eduTeacherStudyPlan": {
     "title": "学習プラン",

@@ -121,6 +121,9 @@ import { SubagentDispatchCreateScreen } from '../screens/SubagentDispatchCreateS
 import { PublishAiDraftScreen } from '../screens/PublishAiDraftScreen'
 import { LearnTopicsScreen } from '../screens/LearnTopicsScreen'
 import { EduHomeworkManagementScreen } from '../screens/EduHomeworkManagementScreen'
+import { EduCanteenProcurementScreen } from '../screens/EduCanteenProcurementScreen'
+import { EduHistoryScreen } from '../screens/EduHistoryScreen'
+import { EarningsHubScreen } from '../screens/EarningsHubScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -644,6 +647,9 @@ export type RootStackParamList = {
   PublishAiDraft: undefined
   LearnTopics: undefined
   EduHomeworkManagement: undefined
+  EduCanteenProcurement: undefined
+  EduHistory: undefined
+  EarningsHub: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1358,6 +1364,9 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PublishAiDraft" component={PublishAiDraftScreen} />
             <RootStack.Screen name="LearnTopics" component={LearnTopicsScreen} />
             <RootStack.Screen name="EduHomeworkManagement" component={EduHomeworkManagementScreen} />
+            <RootStack.Screen name="EduCanteenProcurement" component={EduCanteenProcurementScreen} />
+            <RootStack.Screen name="EduHistory" component={EduHistoryScreen} />
+            <RootStack.Screen name="EarningsHub" component={EarningsHubScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />
