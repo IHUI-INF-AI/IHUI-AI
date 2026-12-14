@@ -23101,6 +23101,7 @@
     "desktopAutostartDesc": "システムへのログイン時に本アプリを自動的に起動します",
     "desktopAutostartOn": "自動起動を有効にしました",
     "desktopAutostartOff": "自動起動を無効にしました",
+    "desktopAutostartFailed": "スタートアップ設定を変更できませんでした。システムの権限を確認してから再試行してください。",
     "desktopTrayPromoteTitle": "トレイアイコンを常時表示",
     "desktopTrayPromoteDesc": "トレイアイコンをタスクバーに固定し、右下の非表示領域に入れないようにします（Windows 11）。無効にした後に元へ戻すには、システムの「タスクバー・その他アイコン」からドラッグし直してください",
     "desktopTrayPromoteOn": "トレイアイコンはタスクバーに常時表示されています",

@@ -47,6 +47,7 @@ export function DesktopSettingsCard() {
     appInfo,
     isMaximized,
     autostartEnabled,
+    autostartBusy,
     trayAlwaysVisible,
     loading,
     desktopPrefs,
@@ -140,10 +141,17 @@ export function DesktopSettingsCard() {
             title={t('desktopAutostartTitle')}
             desc={t('desktopAutostartDesc')}
             checked={autostartEnabled}
-            disabled={loading}
-            onCheckedChange={(checked) => {
-              void toggleAutostart()
-              toast.success(checked ? t('desktopAutostartOn') : t('desktopAutostartOff'))
+            disabled={loading || autostartBusy}
+            onCheckedChange={() => {
+              // 提示语只认宿主回读的真实状态:失败(旧客户端无此命令/注册表被拒)必须说失败,
+              // 不能"点了就报已启用"——2026-12-14 立。
+              void toggleAutostart().then((actual) => {
+                if (actual === null) {
+                  toast.error(t('desktopAutostartFailed'))
+                  return
+                }
+                toast.success(actual ? t('desktopAutostartOn') : t('desktopAutostartOff'))
+              })
             }}
           />
 

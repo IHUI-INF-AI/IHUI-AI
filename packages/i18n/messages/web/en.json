@@ -23291,6 +23291,7 @@
     "desktopAutostartDesc": "Start the app automatically when you sign in to your system",
     "desktopAutostartOn": "Launch at startup enabled",
     "desktopAutostartOff": "Launch at startup disabled",
+    "desktopAutostartFailed": "Couldn't change the startup setting. Check system permissions, then try again.",
     "desktopTrayPromoteTitle": "Keep the tray icon visible",
     "desktopTrayPromoteDesc": "Pin the tray icon to the taskbar instead of tucking it into the overflow area at the bottom right (Windows 11). If you turn this off and want it back, drag it out again from the system's \"Taskbar corner overflow\" list",
     "desktopTrayPromoteOn": "Tray icon is pinned to the taskbar",
