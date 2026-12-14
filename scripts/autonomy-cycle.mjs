@@ -47,10 +47,49 @@ const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
 // 2026-12-14 立：gitee 凭据自愈器。凭据丢了/换机/被清理，环自己把 .env 的 GITEE_TOKEN
 // 重新落到 ~/.git-credentials（LF 行尾）再重试一次，不再靠人记。
 const GITEE_HEAL = join(ROOT, 'scripts', 'gitee-credential-heal.mjs')
+// 2026-12-14 立：人能找到的出口。复用本机 Alertmanager，不新造第二套通知栈。
+const NOTIFY = join(ROOT, 'scripts', 'notify-alertmanager.mjs')
 
 /** 交付判据：ok 或 delivered 任一为真即算落地。合并提交形态下远端 sha 恒不等于本地，
  *  ok 永远是 false，只有 delivered 能表达"代码已经进去了"；全环统一用这一个口径。 */
 const isDelivered = (d) => d?.json?.ok === true || d?.json?.delivered === true
+
+/**
+ * 2026-12-14 立：连续降级到顶必须能找到人。
+ *
+ * 旧状态：`degradedExceeded` 只写进 `.ihui-agent/state/autonomy-cycle.jsonl`，而那份台账
+ * 只有人会主动去读 —— "连着 12 轮推不上去"等于静默。自治环最危险的失效形态不是报错，
+ * 是**安静地不再交付**：每轮都 exit 0、每轮都留一条降级，没人发现直到某天要看代码。
+ *
+ * 出口复用已有告警栈（Alertmanager :9093），不新造通知渠道：发一条带 endsAt 的告警，
+ * 由 Alertmanager 自己按既有路由寄给 ALERT_EMAIL_TO。同 alertname+component 的实例在
+ * Alertmanager 侧按标签集去重，不会每轮刷一封。
+ *
+ * 只对"真实降级到顶"发信：网络抖动一两次不该打扰人（这也是生产告警只发真实故障的口径）。
+ */
+function raiseDegradedAlert({ streak, code, limit }) {
+  const r = spawnSync(
+    NODE,
+    [
+      NOTIFY,
+      '--name', 'AutonomyPushDegraded',
+      '--severity', 'warning',
+      '--component', 'autonomy-cycle',
+      '--label', `code=${code ?? 'unknown'}`,
+      '--summary', `自治环连续降级 ${streak} 轮（上限 ${limit}）`,
+      '--description',
+      `推送腿连续 ${streak} 轮没能把代码送到任一远端（末次 code=${code}）。` +
+        '原量是"至少一端已交付、只差另一条腿"，现在已越过上限，按真故障处理：' +
+        '先看 node scripts/push-dual.mjs --json 的 pending，再看 gitee 凭据 node scripts/gitee-credential-heal.mjs。',
+    ],
+    { encoding: 'utf8', timeout: 10_000, windowsHide: true },
+  )
+  return {
+    ok: r.status === 0,
+    status: r.status,
+    tail: `${String(r.stdout ?? '')}${String(r.stderr ?? '')}`.slice(-300),
+  }
+}
 // 降级交付的连续计数：连续这么多轮"只有一个远端收到"就不再当抖动，升级成真故障。
 const DEGRADED_FILE = join(STATE, 'push-degraded.json')
 const DEGRADED_LIMIT = 12
@@ -172,6 +211,7 @@ function selfTest() {
   }
   assert('七段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI, POST_HEALTH].every((p) => existsSync(p)))
   assert('gitee 凭据自愈器在位', existsSync(GITEE_HEAL))
+  assert('告警投递器在位', existsSync(NOTIFY))
   assert('同步收敛器在位', existsSync(SYNC_CONVERGE))
   assert('多行 JSON 可解析', parseJsonOutput('{\n  "ok": true\n}')?.ok === true)
   assert('单行末尾 JSON 可回退', parseJsonOutput('log\n{"ok":true}')?.ok === true)
@@ -324,7 +364,20 @@ function main() {
         const d = bumpDegraded(rec.pushBehind ?? 'origin-pending')
         rec.degraded = { streak: d.streak, code: rec.pushBehind ?? 'origin-pending', limit: DEGRADED_LIMIT }
         degradedOk = d.streak < DEGRADED_LIMIT
-        if (!degradedOk) rec.degradedExceeded = d.streak
+        if (!degradedOk) {
+          rec.degradedExceeded = d.streak
+          // 越限就是真故障，发一次；之后每满一个上限再发一次，既不沉默也不刷屏。
+          if (d.streak === DEGRADED_LIMIT || d.streak % DEGRADED_LIMIT === 0) {
+            rec.degradedAlert = raiseDegradedAlert({
+              streak: d.streak,
+              code: rec.pushBehind ?? 'origin-pending',
+              limit: DEGRADED_LIMIT,
+            })
+            console.log(
+              `⚠ 连续降级越限(${d.streak}/${DEGRADED_LIMIT}) ⇒ 告警投递 ${rec.degradedAlert.ok ? '成功' : '失败'}`,
+            )
+          }
+        }
       } else if (allDelivered || (dual.rc === 0 && dual.json?.ok === true)) {
         clearDegraded()
         degradedOk = true
