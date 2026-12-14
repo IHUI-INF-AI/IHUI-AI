@@ -83,7 +83,9 @@ def is_legacy_model(model_id: str) -> bool:
 #: SwiftAPI(x5m5x)按量套餐是整组买断:李总要求上游账号里实测可用的模型全部
 #: 可选,不能被全站"前沿两代"策略按 id 判旧后静默摘掉。豁免只覆盖该上游的
 #: 两个 provider,其他厂商的旧代收窄口径不变。
-_FRONTIER_EXEMPT_PROVIDERS = frozenset({"swiftapi", "swiftapi_gpt"})
+_FRONTIER_EXEMPT_PROVIDERS = frozenset(
+    {"swiftapi", "swiftapi_gpt", "swiftapi_foreign", "swiftapi_claude", "swiftapi_image"}
+)
 
 
 def filter_frontier(models: list[dict[str, Any]]) -> list[dict[str, Any]]:

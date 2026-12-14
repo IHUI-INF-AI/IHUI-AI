@@ -91,6 +91,10 @@ export interface ChatModelCatalogItem {
   routes?: ChatModelRoute[]
   /** 接入通道数 */
   route_count?: number
+  /** 2026-12-14:普通用户品牌名(ai-service 由 relay_display_name 透出) */
+  public_name?: string
+  /** 普通用户统一智汇AI品牌行:前端据此隐藏上游图标,只显示平台标识 */
+  public_brand?: boolean
   [key: string]: unknown
 }
 
@@ -262,26 +266,55 @@ const CHAT_CATALOG_POOL_BUDGET_MS = 6_000
 const CHAT_CATALOG_POOL_COOLDOWN_MS = 60_000
 let chatCatalogPoolCooldownUntil = 0
 
-async function withDeadline<T>(
-  task: Promise<T>,
-  budgetMs: number,
-  label: string,
-): Promise<T> {
+async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     return await Promise.race([
       task,
       new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error(`${label}超时(${budgetMs}ms)`)),
-          budgetMs,
-        )
+        timer = setTimeout(() => reject(new Error(`${label}超时(${budgetMs}ms)`)), budgetMs)
         timer.unref?.()
       }),
     ])
   } finally {
     if (timer) clearTimeout(timer)
   }
+}
+
+/** 2026-12-14:未进 DB 品牌表的历史自营档(Agnes),普通用户同样只显示智汇AI名。 */
+const PUBLIC_BRAND_FALLBACK: ReadonlyArray<readonly [RegExp, string]> = [
+  [/agnes-image-2\.5-flash$/i, '智汇AI 生图 经典'],
+  [/agnes-image-2\.1-flash$/i, '智汇AI 生图 轻享'],
+  [/agnes-3\.0-flash$/i, '智汇AI 对话 3.0'],
+  [/agnes-2\.5-flash$/i, '智汇AI 对话 2.5'],
+  [/agnes-video-2\.5-flash$/i, '智汇AI 视频 2.5'],
+]
+
+function fallbackPublicBrand(id: string): string | undefined {
+  for (const [re, name] of PUBLIC_BRAND_FALLBACK) if (re.test(id)) return name
+  return undefined
+}
+
+/** 统一白标:未登记品牌名的平台/运营池模型,普通用户也只看到智汇AI能力档。 */
+const PUBLIC_BRAND_FAMILY: ReadonlyArray<readonly [RegExp, string]> = [
+  [/image|imagen|seedream|flux|recraft|dall-?e/i, '生图'],
+  [/video|sora|kling|seedance|veo|runway/i, '视频'],
+  [/code|coder|deepseek/i, '推理'],
+  [/kimi|moonshot|long/i, '长文'],
+  [/minimax|mimo|hunyuan|hy\d/i, '创作'],
+  [/qwen|glm|gpt|claude|grok|gemini|llama/i, '通用'],
+]
+
+function genericPublicName(id: string): string | undefined {
+  let h = 0
+  for (let i = 0; i < id.length; i += 1) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0
+  const code = (h % 1296).toString(36).toUpperCase().padStart(2, '0')
+  for (const [re, family] of PUBLIC_BRAND_FAMILY) {
+    if (re.test(id)) return `智汇AI ${family} ${code}`
+  }
+  // 2026-12-14:上游模型名形如 auto/dmodel/default、@cf/ibm-granite 等,
+  // 不命中任何能力族也必须白标;否则普通用户仍会看到上游原始模型名。
+  return `智汇AI 通用 ${code}`
 }
 
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
@@ -355,11 +388,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     // 积分倍率补全要查库,同样给 1.5s 硬预算;失败就按原目录返回,不能把目录拖到路由超时。
     let withPoints: unknown = rawModels
     try {
-      withPoints = await withDeadline(
-        attachPointsMultiplier(rawModels),
-        1_500,
-        '积分倍率补全',
-      )
+      withPoints = await withDeadline(attachPointsMultiplier(rawModels), 1_500, '积分倍率补全')
     } catch (e) {
       request.log.warn(e, '[chat-model-catalog] 积分倍率补全超时,本次按原目录返回')
     }
@@ -398,11 +427,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       // splitScopes=true:同一模型在个人池与运营池都有号时各出一条带 poolScope 的路线,
       // 目录聚合成一行,选择器的切换键才有真实的两档可选面。
       if (!poolTask) throw new Error('号池模型目录处于超时冷却期')
-      const poolRows = await withDeadline(
-        poolTask,
-        CHAT_CATALOG_POOL_BUDGET_MS,
-        '号池模型目录',
-      )
+      const poolRows = await withDeadline(poolTask, CHAT_CATALOG_POOL_BUDGET_MS, '号池模型目录')
       const enriched = attachPoolReasoningEfforts(poolRows)
       for (const item of enriched) {
         if (!item?.id) continue
@@ -424,6 +449,30 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const models = aggregateCatalog(rawRoutes)
+    // 2026-12-14:普通用户只看到「智汇AI」自有品牌名,不暴露上游供应商/模型名;
+    // 管理员保留真实 display_name/provider 用于运维核对。个人号池是用户自己的
+    // BYOK 资产,保留原名;平台腿与运营池一律白标。
+    const usedPublicNames = new Map<string, number>()
+    const visibleModels = admin
+      ? models
+      : models.map((model) => {
+          if (model.channel === 'pool' && model.poolScope === 'personal') return model
+          const baseName =
+            asString(model.public_name) ??
+            fallbackPublicBrand(model.id) ??
+            genericPublicName(model.id)
+          if (!baseName) return model
+          // 兜底短码按 id 哈希生成,不同 id 可能撞名;同一次响应内追加序号保证可区分。
+          const seen = usedPublicNames.get(baseName) ?? 0
+          usedPublicNames.set(baseName, seen + 1)
+          const publicName = seen === 0 ? baseName : `${baseName} ${seen + 1}`
+          return {
+            ...model,
+            name: publicName,
+            provider: 'zhihui',
+            public_brand: true,
+          }
+        })
     try {
       // 目录响应与发送判定共用这份通道快照:用户选中后立刻发送时不必再跑一遍号池清单。
       // 记全部号池路线(含被平台行聚合进去的),发送端才能按 poolScope 跨端口选号。
@@ -472,7 +521,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
 
     return reply.send(
       success({
-        models,
+        models: visibleModels,
         unavailable,
         default: defaultModel,
         stub_mode: payload.stub_mode === true,

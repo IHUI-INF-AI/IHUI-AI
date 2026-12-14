@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 
 /**
  * 动态模型列表 + OpenAI 官方参数面板(共享)。
@@ -89,26 +90,74 @@ export function useVendorModels(
   return { models, isDynamic: dynamic.length > 0, isLoading }
 }
 
+/**
+ * 生图模型清单(2026-12-14):从统一目录 /api/chat/models 拉图片档,
+ * 只保留真有生成通道的(`isExecutableMediaModel`),展示名优先用后端下发的
+ * 智汇AI 品牌名(普通用户看不到上游名);接口失败才回落到内置清单。
+ */
+export function usePublicImageModels(fallback: ReadonlyArray<{ value: string; label: string }>): {
+  options: Array<{ value: string; label: string }>
+  isDynamic: boolean
+  isLoading: boolean
+} {
+  const { data, isLoading } = useQuery({
+    queryKey: ['public-image-models'],
+    queryFn: async () => {
+      const res = await fetchApi<{ models?: Array<Record<string, unknown>> }>('/api/chat/models')
+      if (!res.success) throw new Error(res.error)
+      return res.data
+    },
+    staleTime: 60_000,
+    retry: 1,
+  })
+  return React.useMemo(() => {
+    const rows = Array.isArray(data?.models) ? data.models : []
+    const seen = new Set<string>()
+    const options: Array<{ value: string; label: string }> = []
+    for (const row of rows) {
+      const id = typeof row.id === 'string' ? row.id : ''
+      const name = typeof row.name === 'string' ? row.name : id
+      if (!id) continue
+      const bare = bareMediaModelId(id)
+      if (!isExecutableMediaModel(bare, 'image')) continue
+      if (!(bare.startsWith('gpt-image-') || bare.startsWith('agnes-image-'))) continue
+      if (seen.has(bare)) continue
+      seen.add(bare)
+      options.push({ value: id, label: name || bare })
+    }
+    if (options.length > 0) return { options, isDynamic: true, isLoading }
+    return { options: fallback.map((m) => ({ ...m })), isDynamic: false, isLoading }
+  }, [data, fallback, isLoading])
+}
+
 /** 模型下拉(动态全量 + fallback 静态),value 失效时自动回退到第一项 */
 export function ModelSelect({
   models,
+  options,
   value,
   onChange,
   isDynamic,
   isLoading,
 }: {
-  models: string[]
+  models?: string[]
+  /** 带展示名的选项(优先于 models);普通用户品牌化模型用它显示「智汇AI …」 */
+  options?: ReadonlyArray<{ value: string; label: string }>
   value: string
   onChange: (v: string) => void
   isDynamic: boolean
   isLoading: boolean
 }) {
   const t = useTranslations('aiGeneration')
+  const items = React.useMemo(
+    () =>
+      options && options.length > 0 ? options : (models ?? []).map((m) => ({ value: m, label: m })),
+    [models, options],
+  )
   React.useEffect(() => {
-    const first = models[0]
-    if (first && !models.includes(value)) onChange(first)
+    const first = items[0]?.value
+    if (first && !items.some((i) => i.value === value)) onChange(first)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [models])
+  }, [items])
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -123,9 +172,9 @@ export function ModelSelect({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {models.map((m) => (
-            <SelectItem key={m} value={m}>
-              {m}
+          {items.map((m) => (
+            <SelectItem key={m.value} value={m.value}>
+              {m.label}
             </SelectItem>
           ))}
         </SelectContent>

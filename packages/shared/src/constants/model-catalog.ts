@@ -177,7 +177,12 @@ export function isSelectableChatModel(
  *  agnes 是当下唯一"不用新 key 就能真出图/出片"的 provider(见 apps/api 的
  *  ai-vendors/_shared.ts VENDORS.agnes + proxy-llm.ts 的 /agnes/image、proxy-media.ts 的
  *  /agnes/video)。新增通道时必须同笔把前缀登记到这里,否则新通道会在选择器里被藏掉。 */
-export const MEDIA_GENERATION_ID_PREFIXES: readonly string[] = ['agnes-image-', 'agnes-video-']
+export const MEDIA_GENERATION_ID_PREFIXES: readonly string[] = [
+  'agnes-image-',
+  'agnes-video-',
+  // 2026-12-14:SwiftAPI(x5m5x)GPT Image 生图档,后端已接 /v1/images/generations。
+  'gpt-image-',
+]
 
 /** 有 agnes 前缀但真实调用必然失败的档(2026-11-23 立)。
  *

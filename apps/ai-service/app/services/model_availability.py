@@ -125,6 +125,10 @@ _MODEL_PREFIX_TO_PROVIDER: list[tuple[str, str]] = [
     # 缺这两条会判成"未知 provider"而整族从 /llm/models 过滤掉(选中也调不通)。
     ("swiftapi/", "swiftapi"),
     ("swiftapi_gpt/", "swiftapi_gpt"),
+    # 2026-12-14:外模按量 / Claude 福利 / 生图三组独立前缀(各自一把 key,分组互斥)
+    ("swiftapi_foreign/", "swiftapi_foreign"),
+    ("swiftapi_claude/", "swiftapi_claude"),
+    ("swiftapi_image/", "swiftapi_image"),
     # === Cloudflare Workers AI(@cf/ 前缀)===
     ("@cf/", "cloudflare_workers_ai"),
     ("cloudflare/", "cloudflare_workers_ai"),

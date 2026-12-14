@@ -332,8 +332,9 @@ function ModelOptionRow({
 }) {
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
-  const iconVendor =
-    modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined)
+  const iconVendor = opt.publicBrand
+    ? undefined
+    : (modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined))
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -364,7 +365,7 @@ function ModelOptionRow({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="truncate font-medium">
-            {platformIconFallback ? opt.label : publicModelLabel(opt.label)}
+            {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
               为什么点不了,而不是点完才吃 429。2026-11-18 晚些取消"未验证"这一档:
@@ -816,6 +817,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         modelKey: m.model_key ?? `${m.channel ?? 'platform'}|${m.id.toLowerCase()}`,
         bareModel: route.bare_model ?? m.bare_model,
         provider: route.provider || m.provider,
+        publicBrand: m.public_brand === true,
         accountCount: route.account_count ?? m.account_count,
         label,
         vendor: route.provider || m.provider || inferVendor(m.id),
@@ -1129,7 +1131,9 @@ export function ModelSelector({
   )
   // 普通用户触发器也只露模型品牌图标;平台图标只在管理员视图里作为兜底。
   const currentIconVendor = current
-    ? (modelBrandOf(current) ?? (isAdmin ? current.vendor : undefined))
+    ? current.publicBrand
+      ? undefined
+      : (modelBrandOf(current) ?? (isAdmin ? current.vendor : undefined))
     : undefined
   // 2026-11-11 用户要求:auto 模式下 trigger 显示「当前对话实际用的模型」而非「自动」——
   // auto 是路由模式没有固定名字,但对话里已经跑过一轮,真实模型由宿主(autoResolvedModel)传入,
@@ -1142,7 +1146,9 @@ export function ModelSelector({
     if (opt) {
       return {
         label: opt.label,
-        vendor: modelBrandOf(opt) ?? (isAdmin ? opt.vendor : undefined),
+        vendor: opt.publicBrand
+          ? undefined
+          : (modelBrandOf(opt) ?? (isAdmin ? opt.vendor : undefined)),
         iconUrl: opt.iconUrl,
       }
     }

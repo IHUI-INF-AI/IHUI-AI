@@ -33,18 +33,10 @@ export const SUB_TABS: Partial<Record<GenerationType, Array<{ value: string; lab
       { value: 'code', labelKey: 'tabCode' },
     ],
     image: [
-      { value: 'generic', labelKey: 'tabGeneric' },
-      { value: 'qwen', labelKey: 'tabQwen' },
-      { value: 'doubao', labelKey: 'tabDoubao' },
-      { value: 'jimeng', labelKey: 'tabJimeng' },
-      { value: 'gemini', labelKey: 'tabGeminiImage' },
-      { value: 'zhipu', labelKey: 'tabZhipuImage' },
-      { value: 'ideogram', labelKey: 'tabIdeogram' },
-      { value: 'recraft', labelKey: 'tabRecraft' },
-      { value: 'fal', labelKey: 'tabFal' },
-      { value: 'freepik', labelKey: 'tabFreepik' },
-      { value: 'agnes', labelKey: 'tabAgnes' },
-      { value: 'edit', labelKey: 'tabEdit' },
+      // 2026-12-14:普通用户只看到统一「智汇AI 生图」入口;上游厂商(通义/豆包/即梦/
+      // Gemini/智谱/Ideogram/Recraft/fal/Freepik/Agnes)一律不出现在前台。
+      // 具体模型由 ImageGenAgnes 的 ModelSelect 从 /api/chat/models 动态拉取并白标。
+      { value: 'agnes', labelKey: 'agnesImageTitle' },
     ],
     video: [
       { value: 'generic', labelKey: 'tabGeneric' },

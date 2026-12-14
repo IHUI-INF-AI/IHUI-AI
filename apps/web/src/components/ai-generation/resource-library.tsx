@@ -63,9 +63,15 @@ export function ResourceLibrary({ type }: ResourceLibraryProps) {
     queryKey: ['aigc-records', activeType],
     queryFn: async () => {
       const query = activeType !== 'all' ? `?type=${activeType}` : ''
-      const res = await fetchApi<AigcRecord[]>(`/api/ai/aigc/records${query}`)
+      const res = await fetchApi<AigcRecord[] | { list?: AigcRecord[] }>(
+        `/api/ai/aigc/records${query}`,
+      )
       if (!res.success) throw new Error(res.error)
-      return res.data
+      // 2026-12-14:接口已改成分页对象 { list, total, page, pageSize };
+      // 旧页面仍按数组消费,直接把对象塞进 filtered.slice 会整页崩(生图页打不开)。
+      const data = res.data
+      if (Array.isArray(data)) return data
+      return Array.isArray(data?.list) ? data.list : []
     },
   })
 

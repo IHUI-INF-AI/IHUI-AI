@@ -20,7 +20,7 @@ import { PageShell } from '@/components/common'
 export default function AiGenerationPageClient() {
   const [type, setType] = React.useState<GenerationType>('auto')
   const [autoMode, setAutoMode] = React.useState('text')
-  const [imageMode, setImageMode] = React.useState('generic')
+  const [imageMode, setImageMode] = React.useState('agnes')
   const [videoMode, setVideoMode] = React.useState('generic')
   const [musicMode, setMusicMode] = React.useState('generic')
   const [model3DMode, setModel3DMode] = React.useState('generic')

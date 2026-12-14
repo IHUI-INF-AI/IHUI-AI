@@ -48,6 +48,10 @@ export interface SelectorUnavailable {
 
 /** /llm/models 动态拉取返回的模型项(带积分倍数,后端非标准格式直接解析) */
 export interface SelectorModel extends LlmModel {
+  /** 2026-12-14:普通用户品牌名;存在时只展示它,不展示上游真实名 */
+  public_name?: string
+  /** 普通用户统一智汇AI品牌行(隐藏上游图标) */
+  public_brand?: boolean
   /** 积分消耗倍数(0=免费/1=经济/3=标准/10=高级/30=旗舰,后端 free_provider_registry 推断) */
   points_multiplier?: number
   /** 连通性探测状态(2026-11-11 立):down 已被后端过滤,不会出现。

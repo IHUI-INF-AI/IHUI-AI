@@ -27,11 +27,22 @@ import {
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { toMediaImageUrl } from '@/lib/media-proxy'
-import { ModelSelect, NumImagesSelect, useVendorModels } from './vendor-models'
+import { bareMediaModelId } from '@ihui/shared'
+import { ModelSelect, NumImagesSelect, usePublicImageModels } from './vendor-models'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
-// Agnes 生图模型 fallback(动态拉取失败时使用):agnes-image-2.5-flash(最新,默认)/ 2.1(2026-10-10 实测仅存这 2 个)
-const MODELS = ['agnes-image-2.5-flash', 'agnes-image-2.1-flash'] as const
+// 生图模型 fallback(动态目录失败时使用):GPT Image 六档(2026-12-14 实测)
+// + Agnes 两档(历史通道保留可用)。标签必须是智汇AI 品牌名,不能露上游名。
+const MODELS = [
+  { value: 'gpt-image-2.5', label: '智汇AI 生图 2.5' },
+  { value: 'gpt-image-2.6-flare', label: '智汇AI 生图 2.6 光影版' },
+  { value: 'gpt-image-2.5-flare', label: '智汇AI 生图 2.5 光影版' },
+  { value: 'gpt-image-2.5-sunburst', label: '智汇AI 生图 2.5 光芒版' },
+  { value: 'gpt-image-2', label: '智汇AI 生图 2.0' },
+  { value: 'gpt-image-2.6-sunburst', label: '智汇AI 生图 2.6 光芒版' },
+  { value: 'agnes-image-2.5-flash', label: '智汇AI 生图 经典' },
+  { value: 'agnes-image-2.1-flash', label: '智汇AI 生图 轻享' },
+] as const
 // Agnes 官方推荐 size 档位(1K/2K/3K/4K)
 const SIZES = ['1K', '2K', '3K', '4K'] as const
 // Agnes 支持的宽高比
@@ -43,14 +54,12 @@ const TEXTAREA_CLS =
 export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
   const t = useTranslations('aiGeneration')
   const [prompt, setPrompt] = React.useState('')
-  const [model, setModel] = React.useState<string>(MODELS[0])
+  const [model, setModel] = React.useState<string>(MODELS[0].value)
   const [size, setSize] = React.useState<string>(SIZES[0])
   const [ratio, setRatio] = React.useState<string>(RATIOS[0])
   const [numImages, setNumImages] = React.useState<string>('1')
   const [taskId, setTaskId] = React.useState<string | null>(null)
-  const { models, isDynamic, isLoading } = useVendorModels('agnes', MODELS, (id) =>
-    id.startsWith('agnes-image-'),
-  )
+  const { options: modelOptions, isDynamic, isLoading } = usePublicImageModels(MODELS)
 
   const mutation = useMutation({
     mutationFn: async (payload: {
@@ -60,7 +69,11 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
       ratio: string
       n?: number
     }) => {
-      const res = await fetchApi<{ taskId: string; status: string }>('/api/ai/agnes/image', {
+      // 2026-12-14:GPT Image 走 SwiftAPI 通道,Agnes 仍走原端点。
+      const endpoint = bareMediaModelId(payload.model).startsWith('gpt-image-')
+        ? '/api/ai/swiftapi/image'
+        : '/api/ai/agnes/image'
+      const res = await fetchApi<{ taskId: string; status: string }>(endpoint, {
         method: 'POST',
         body: JSON.stringify(payload),
       })
@@ -140,7 +153,7 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
           />
         </div>
         <ModelSelect
-          models={models}
+          options={modelOptions}
           value={model}
           onChange={setModel}
           isDynamic={isDynamic}

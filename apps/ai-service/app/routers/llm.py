@@ -4281,7 +4281,7 @@ async def build_model_catalog() -> list[dict[str, Any]]:
             # 2026-09-08:v4 优先带 m.metadata(富元数据);迁移未应用时
             # (列不存在)降级为旧查询,保证模型列表不被单列缺失拖垮
             _base_sql = (
-                """SELECT m.model_id, m.display_name, m.context_length, c.provider_code,
+                """SELECT m.model_id, m.display_name, m.relay_display_name, m.context_length, c.provider_code,
                           m.release_date, m.tags, m.points_multiplier{extra}
                    FROM ai_model_config_models m
                    JOIN ai_model_config c ON m.config_id = c.id
@@ -4348,6 +4348,12 @@ async def build_model_catalog() -> list[dict[str, Any]]:
                 # SwiftAPI GPT 福利组(fr-api):与国模分组互斥,单独 provider 防串路。
                 mid = mid if mid.startswith("swiftapi_gpt/") else f"swiftapi_gpt/{mid}"
                 entry_provider = "swiftapi_gpt"
+            elif provider_code in ("swiftapi_foreign", "swiftapi_claude", "swiftapi_image"):
+                # 2026-12-14:外模按量 / Claude 福利 / 生图三组,各自独立 key。
+                # 统一加各自前缀,调用侧按前缀取对应配置行。
+                prefix = f"{provider_code}/"
+                mid = mid if mid.startswith(prefix) else f"{prefix}{mid}"
+                entry_provider = provider_code
             # 以规范化后的 mid 作为去重键(seen 在遍历 DB 行时持续累加,保证全局唯一,
             # 修复 DB 内部重复,如 stepfun 18 条=9 个唯一 id)
             # DB 基底条目:倍率原样透传 DB(坏值/缺失不写字段,后段 list_models
@@ -4363,6 +4369,10 @@ async def build_model_catalog() -> list[dict[str, Any]]:
                 _entry["name"] = r["display_name"]
             else:
                 _entry["name"] = mid
+            # 2026-12-14:普通用户品牌名(relay_display_name)。admin 侧仍用真实
+            # display_name/provider;API 层按角色选择 name,未配置时回落真实名。
+            if r["relay_display_name"]:
+                _entry["public_name"] = r["relay_display_name"]
             if r["context_length"]:
                 _entry["context_length"] = r["context_length"]
             # 积分倍率唯一来源 = DB points_multiplier(后台可编辑)。

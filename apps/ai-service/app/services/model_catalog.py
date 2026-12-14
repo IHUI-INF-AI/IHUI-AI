@@ -165,6 +165,15 @@ FAMILY_COMPARABLE_CATEGORIES = CONVERSATIONAL_CATEGORIES | MODALITY_CATEGORIES
 #: 第 3 个及更早的版本 → legacy(选择器不展示,对外目录摘除,库内自动退役)。
 FRONTIER_KEEP_GENERATIONS = 2
 
+#: 2026-12-14:外模按量 / Claude 福利 / 生图 / GPT 福利 / 国模按量都是
+#: SwiftAPI(x5m5x)整组买断的独立商品:同一账号下逐条买到的不同厂商/不同代模型,
+#: 不是同一模型家族的版本链。按家族代次压缩会把已实测可用的条目判成 legacy
+#: 并从选择器摘掉。这里按供应商整组豁免代次比较与自动退役。
+SWIFTAPI_EXEMPT_PROVIDERS = frozenset(
+    {"swiftapi", "swiftapi_gpt", "swiftapi_foreign", "swiftapi_claude", "swiftapi_image"}
+)
+FAMILY_COMPARISON_EXEMPT_PROVIDERS = SWIFTAPI_EXEMPT_PROVIDERS
+
 #: release_date 早于 N 天 → legacy
 LEGACY_RELEASE_DAYS = 365
 
@@ -1017,6 +1026,9 @@ def annotate_models(
         if cls.category not in FAMILY_COMPARABLE_CATEGORIES:
             continue
         if not cls.generation:
+            continue
+        provider = str(models[idx].get("provider") or "").strip().lower()
+        if provider in FAMILY_COMPARISON_EXEMPT_PROVIDERS:
             continue
         by_family.setdefault(cls.family, []).append(idx)
 

@@ -102,4 +102,17 @@ def test_successor_prefers_same_category_and_enabled() -> None:
     by_id = {p.model_id: p for p in plans}
     assert by_id["acme-5.1-pro"].successor_id == "acme-5.2-pro"
     assert by_id["acme-5.1-image"].successor_id == "acme-5.3-image"
+
+
+def test_swiftapi_groups_are_exempt_from_retirement() -> None:
+    """SwiftAPI 整组买断:同一账号下不同代模型都是商品,不能被两代制自动退役。"""
+    rows = [
+        _row(1, "acme-5.3", provider="swiftapi_foreign"),
+        _row(2, "acme-5.2", provider="swiftapi_foreign"),
+        _row(3, "acme-5.1", provider="swiftapi_foreign"),
+        _row(4, "acme-5.3", config_id=2, provider="swiftapi_image"),
+        _row(5, "acme-5.2", config_id=2, provider="swiftapi_image"),
+        _row(6, "acme-5.1", config_id=2, provider="swiftapi_image"),
+    ]
+    assert plan_legacy_retirements(rows) == []
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

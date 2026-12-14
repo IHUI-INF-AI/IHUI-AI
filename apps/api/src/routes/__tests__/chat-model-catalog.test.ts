@@ -141,11 +141,14 @@ describe('GET /api/chat/models', () => {
       'deepseek/deepseek-v4-flash',
       'workbuddy/hy4flash-free',
     ])
-    expect(hoisted.poolOpts).toEqual({ includeOpsPool: true, splitScopes: true })
+    expect(hoisted.poolOpts).toEqual({ includeOpsPool: true, splitScopes: true, fast: true })
 
     const deepseek = body.data.models[0]!
     expect(deepseek.channel).toBe('platform')
-    expect(deepseek.name).toBe('DeepSeek V4')
+    // 2026-12-14:普通用户只看到统一智汇AI品牌名,不暴露上游 DeepSeek 名。
+    expect(String(deepseek.name)).toMatch(/^智汇AI /)
+    expect(deepseek.provider).toBe('zhihui')
+    expect(deepseek.public_brand).toBe(true)
     expect(deepseek.model_key).toBe('|deepseek-v4-flash')
     // 顶层发送值是平台句柄,裸名跟平台通道一致;号池通道自己保留真实上游名
     expect(deepseek.bare_model).toBe('deepseek-v4-flash')

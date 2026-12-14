@@ -34,6 +34,7 @@ import {
 } from '../../services/ai-points-billing.js'
 import { recordAiCost } from '../../plugins/ai-cost.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import { generateSwiftApiImage } from '../../services/swiftapi-image.js'
 import { bareMediaModelId } from '@ihui/shared'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 
@@ -395,6 +396,49 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
       recordUsage(request.userId!, 'agnes')
       await chargePointsForCall(request, body.model ?? '', data, request.id)
       return reply.send(success(data))
+    },
+  )
+
+  // 2026-12-14:SwiftAPI GPT Image 文生图(OpenAI images 协议)。
+  // 与 /agnes/image 并行:前端按模型家族选端点;计费/任务落库口径完全一致。
+  server.post(
+    '/swiftapi/image',
+    {
+      schema: buildSchema({
+        summary: '智汇AI 生图(GPT Image)',
+        description:
+          '代理调用 SwiftAPI /v1/images/generations(GPT Image 家族),' +
+          '支持 gpt-image-2 / 2.5 / 2.5-flare / 2.5-sunburst / 2.6-sunburst / 2.6-flare。',
+        tags: ['AI', 'SwiftAPI'],
+        body: agnesImageBody,
+      }),
+    },
+    async (request, reply) => {
+      const body = agnesImageBody.parse(request.body)
+      const prompt = body.prompt?.trim()
+      if (!prompt) return reply.status(400).send(error(400, 'prompt 不能为空'))
+      const bareModel = bareMediaModelId(body.model) || 'gpt-image-2.5'
+      const billingUnits = body.n ?? 1
+      if (!(await ensureMediaPointsBalance(request, reply, bareModel, 'image', billingUnits)))
+        return
+      let raw: unknown
+      try {
+        raw = await generateSwiftApiImage({
+          model: bareModel,
+          prompt,
+          size: body.size,
+          ratio: body.ratio,
+          n: billingUnits,
+        })
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
+        return reply.status(502).send(error(502, msg.slice(0, 300)))
+      }
+      const task = createTask(request.userId!, 'swiftapi_image', 'image', raw)
+      task.status = 'succeeded'
+      recordUsage(request.userId!, 'swiftapi_image')
+      await chargeMediaPoints(request, bareModel, 'image', billingUnits, task.taskId)
+      return reply.send(success({ taskId: task.taskId, status: task.status, raw }))
     },
   )
 

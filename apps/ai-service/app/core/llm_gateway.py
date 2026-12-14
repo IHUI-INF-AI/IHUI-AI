@@ -428,6 +428,10 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 调用时 _resolve_from_db 按 provider_code 取对应配置行的 key/base。
     "swiftapi/": "swiftapi",
     "swiftapi_gpt/": "swiftapi_gpt",
+    # 2026-12-14:外模按量 / Claude 福利 / 生图分组,各自独立 key,不能共用前缀
+    "swiftapi_foreign/": "swiftapi_foreign",
+    "swiftapi_claude/": "swiftapi_claude",
+    "swiftapi_image/": "swiftapi_image",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则

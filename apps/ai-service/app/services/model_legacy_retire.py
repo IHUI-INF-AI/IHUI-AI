@@ -39,6 +39,7 @@ from typing import Any
 
 from .model_catalog import (
     FAMILY_COMPARABLE_CATEGORIES,
+    SWIFTAPI_EXEMPT_PROVIDERS,
     _version_sort_key,
     _version_tuple,
     classify_model,
@@ -134,6 +135,10 @@ def plan_legacy_retirements(rows: list[Any]) -> list[LegacyRetirePlan]:
             continue
         model_id = str(row.get("model_id") or "")
         provider = str(row.get("provider_code") or "")
+        # 2026-12-14:SwiftAPI 整组买断的模型不参与"两代制"自动退役——
+        # 上游仍在售、实测可用的旧代档也是用户买到的商品,不能静默摘掉。
+        if provider in SWIFTAPI_EXEMPT_PROVIDERS:
+            continue
         tags = list(row.get("tags") or [])
         cls = classify_model(model_id, provider=provider, tags=tags)
         if cls.category not in FAMILY_COMPARABLE_CATEGORIES:

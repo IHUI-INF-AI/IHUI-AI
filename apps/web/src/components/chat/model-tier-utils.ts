@@ -50,6 +50,8 @@ export interface ModelOption {
   poolScope?: 'personal' | 'ops'
   /** 上游真实厂商/协议名(与展示 vendor 区分) */
   provider?: string
+  /** 普通用户统一智汇AI品牌行:隐藏上游图标,只显示平台标识 */
+  publicBrand?: boolean
   /** 上游裸模型名(无 <平台>/ 前缀),跨端口选号用 */
   bareModel?: string
   /** 本行真实接入路线(聚合行由 groupModelRoutes 写入) */

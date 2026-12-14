@@ -38,7 +38,7 @@ const SPEECH_ID_RE =
 const OCR_ID_RE = /(^|[/_.-])(ocr|paddleocr|tesseract)([/_.-]|$)/i
 
 /** 已接通生成通道的裸模型名前缀(图像/视频各自一条,对应后端 agnes 两个端点)。 */
-const IMAGE_CHANNEL_PREFIX = 'agnes-image-'
+const IMAGE_CHANNEL_PREFIXES = ['agnes-image-', 'gpt-image-']
 const VIDEO_CHANNEL_PREFIX = 'agnes-video-'
 
 /** 取裸模型名(去掉 provider 前缀),用于通道前缀判定。 */
@@ -101,8 +101,8 @@ const VIDEO_POLL_MAX_TRIES = 40
 export function unavailableReason(kind: MediaModelKind, model: string): string | null {
   const bare = bareModelId(model)
   if (kind === 'image') {
-    if (bare.startsWith(IMAGE_CHANNEL_PREFIX)) return null
-    return `图像模型「${model}」当前没有接通的生成通道(能真出图的只有 Agnes 系列)。请选用「图像」分组里的 agnes-image-2.5-flash。`
+    if (IMAGE_CHANNEL_PREFIXES.some((p) => bare.startsWith(p))) return null
+    return `图像模型「${model}」当前没有接通的生成通道(能真出图的只有智汇AI 生图系列)。请选用「图像」分组里的智汇AI 生图模型。`
   }
   if (kind === 'video') {
     if (bare.startsWith(VIDEO_CHANNEL_PREFIX)) return null

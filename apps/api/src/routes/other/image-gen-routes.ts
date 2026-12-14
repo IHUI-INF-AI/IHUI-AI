@@ -17,6 +17,7 @@ import { parsePagination } from './_shared.js'
 import { callVendor, recordUsage, VENDORS } from '../ai-vendors/_shared.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
 import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
+import { generateSwiftApiImage, isSwiftApiImageModel } from '../../services/swiftapi-image.js'
 
 /** Agnes 图像端点支持的尺寸档(1K/2K/3K/4K);其余形态(如 1024x1024)不透传,避免上游 400。 */
 const AGNES_SIZE_TIERS = new Set(['1K', '2K', '3K', '4K'])
@@ -164,7 +165,7 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
           .send(
             error(
               400,
-              `图像模型「${requestedModel}」当前没有接通的生成通道;可用: agnes-image-2.5-flash / agnes-image-2.1-flash`,
+              `图像模型「${requestedModel}」当前没有接通的生成通道;可用: 智汇AI 生图 2.5 / 2.0 / 2.5 Pro / 2.6 Pro`,
             ),
           )
       }
@@ -173,33 +174,50 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
       // 显式给了 imageUrl 的请求(不真生成)不预检、不扣费 —— 没有上游消耗。
       if (!(await ensureMediaPointsBalance(request, reply, model, 'image', 1))) return
       const size = body.data.size?.trim()
-      const payload = {
-        model,
-        prompt: content,
-        ...(size && AGNES_SIZE_TIERS.has(size) ? { size } : {}),
+      if (isSwiftApiImageModel(model)) {
+        // 2026-12-14:SwiftAPI GPT Image 通道(与 Agnes 并列,key/网关从 DB 现读)
+        let raw: unknown
+        try {
+          raw = await generateSwiftApiImage({ model, prompt: content, size })
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
+          return reply.status(502).send(error(502, msg.slice(0, 300)))
+        }
+        const generatedSwift = pickGeneratedImageUrl(raw)
+        if (!generatedSwift) {
+          return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
+        }
+        imageUrl = generatedSwift
+        recordUsage(request.userId!, 'swiftapi_image')
+      } else {
+        const payload = {
+          model,
+          prompt: content,
+          ...(size && AGNES_SIZE_TIERS.has(size) ? { size } : {}),
+        }
+        const raw = await callVendor(
+          'agnes',
+          `${VENDORS.agnes!.baseUrl}/images/generations`,
+          reply,
+          { method: 'POST', body: JSON.stringify(payload) },
+          90_000,
+        )
+        if (raw === null) return
+        const upstreamError = (raw as { error?: { message?: string } | string }).error
+        if (upstreamError) {
+          const msg =
+            typeof upstreamError === 'string'
+              ? upstreamError
+              : upstreamError.message || JSON.stringify(upstreamError)
+          return reply.status(502).send(error(502, `图像生成失败: ${msg.slice(0, 300)}`))
+        }
+        const generated = pickGeneratedImageUrl(raw)
+        if (!generated) {
+          return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
+        }
+        imageUrl = generated
+        recordUsage(request.userId!, 'agnes')
       }
-      const raw = await callVendor(
-        'agnes',
-        `${VENDORS.agnes!.baseUrl}/images/generations`,
-        reply,
-        { method: 'POST', body: JSON.stringify(payload) },
-        90_000,
-      )
-      if (raw === null) return
-      const upstreamError = (raw as { error?: { message?: string } | string }).error
-      if (upstreamError) {
-        const msg =
-          typeof upstreamError === 'string'
-            ? upstreamError
-            : upstreamError.message || JSON.stringify(upstreamError)
-        return reply.status(502).send(error(502, `图像生成失败: ${msg.slice(0, 300)}`))
-      }
-      const generated = pickGeneratedImageUrl(raw)
-      if (!generated) {
-        return reply.status(502).send(error(502, '图像生成失败: 上游未返回可渲染的图片地址'))
-      }
-      imageUrl = generated
-      recordUsage(request.userId!, 'agnes')
     }
 
     const [item] = await db
