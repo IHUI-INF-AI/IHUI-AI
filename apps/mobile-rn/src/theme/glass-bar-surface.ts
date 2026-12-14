@@ -39,11 +39,13 @@ const glassBlurLayer: ViewStyle =
  * 三者合起来在白底上也能读出"一块厚玻璃",且不会画出卡片轮廓。
  */
 export const GLASS_BAR_SURFACE: ViewStyle = {
-  // 2026-12-11 与顶栏同口径回归液态玻璃(李总报「样式都丢了」):暗色页上
-  // `tokens.glass.bg`(黑 0.6)会把底栏压到比 #242424 页底更暗(#191919),
-  // 「玻璃」读成"一块更黑的面"。暗色档改取亮介质白 12%,让停靠条从页底浮起;
-  // 亮色档沿用 tokens.glass.bg(白 0.6),与设计 token 同源。
-  backgroundColor: currentRnTheme() === 'dark' ? withAlpha('#FFFFFF', 0.12) : tk.glass.bg,
+  // 2026-12-14 第七轮与顶栏同源(李总「要跟首页都一致」):
+  // 暗档底栏原取白 12%,在 #242424 页底上叠出 #3A3A3A,比顶栏亮一大截 ——
+  // 顶栏是真模糊 + tint="dark" 的深玻璃,底栏是浅灰板,两块材质对不上。
+  // 现在底栏的面层只保留**极淡的一层**(暗档白 3%、亮档 6%),亮度交给 BlurView 的
+  // tint 自己定,与顶栏走同一条路径;面层不再替玻璃"上色"。
+  backgroundColor:
+    currentRnTheme() === 'dark' ? withAlpha('#FFFFFF', 0.03) : tk.glass.bg,
   borderRadius: rnRadiusFor.panel,
   ...glassBlurLayer,
 }
@@ -76,7 +78,7 @@ export const GLASS_FLOAT_SHADOW: ViewStyle = {
  * 只负责把高饱和横幅压成可读的浅灰,不再染色;原生分支的 tint 已直接取 `surface.light`,
  * 两分支同源中性,顶底也同色。暗色档保持中性黑 42%(原本就是中性)。
  */
-export const GLASS_TAB_SCRIM_DARK = 'rgba(26,26,26,0.42)'
+export const GLASS_TAB_SCRIM_DARK = 'rgba(0,0,0,0.12)'
 export const GLASS_TAB_SCRIM_LIGHT = 'rgba(247,248,249,0.55)'
 
 /**

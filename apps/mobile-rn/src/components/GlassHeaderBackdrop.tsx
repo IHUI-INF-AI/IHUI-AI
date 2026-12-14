@@ -77,7 +77,15 @@ export function GlassHeaderBackdrop({
   // 退化成**白雾叠加**(intensity 越高越白),暗档越糊越亮 —— 这与「玻璃」正好相反。
   // 因此暗档不再走 BlurView,改用静态深玻璃(深面 tint + 受光层):
   // 顶栏与页底同暗、正文白字对比度回到 WCAG 可读;亮档仍保留真模糊。
-  const androidBlur = Platform.OS === 'android' && targetReady && scheme === 'light'
+  // 2026-12-14 第七轮(根因落地):暗档也走真模糊,靠 `tint="dark"` 解决发白。
+  // 前两轮的结论都是错的:
+  // - 第五轮「暗档 intensity 46 + 黑 scrim」仍发白 —— 因为 tint 还是 'default',
+  //   expo-blur 在 Android 的 dimezis 实现里 'default' 恒叠一层白;
+  // - 第六轮退回静态介质 —— 真机(29777781)滚动时正文白字**原样穿过顶栏**,
+  //   既没糊也没折射,是最脏的一档。
+  // 正确组合 = 真模糊 + `tint="dark"`(叠黑不叠白) + 低黑 scrim 兜底。
+  // 这样正文以模糊色块透上来(透),暗档亮度由 tint 自己压住(不发白)。
+  const androidBlur = Platform.OS === 'android' && targetReady
   if (androidBlur) {
     return (
       <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
@@ -90,24 +98,29 @@ export function GlassHeaderBackdrop({
           style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.08) }]}
         />
         <BlurView
-          intensity={92}
-          // 2026-12-14 去白雾:浅色档原用 tint="light"(upstream 会往糊层里掺白),
-          // 实拍是一块发白的雾面,读成磨砂塑料而不是玻璃。改 'default' 后
-          // 只做高斯模糊、不掺色,底下内容的真实颜色才能透上来;
-          // 需要的那点冷调由下面那层 tint 单独给,浓度可控。
-          tint="default"
+          intensity={scheme === 'dark' ? 74 : 92}
+          // 2026-12-14 第七轮:暗档改 `tint="dark"`。
+          // expo-blur 在 Android 的 dimezis 实现里,'default' / 'light' 都会往糊层里
+          // 掺白(暗档实拍直接变 #A8A8A8 浅灰板),只有 'dark' 叠的是黑 ——
+          // 同一份高斯模糊,暗档走 'dark' 才能既糊住正文又不抬高亮度。
+          tint={scheme === 'dark' ? 'dark' : 'default'}
           blurMethod="dimezisBlurView"
           blurTarget={blurTarget as RefObject<View | null>}
           style={StyleSheet.absoluteFill}
         />
         {/* 与底栏同一枚冷调 tint：模糊层只负责糊，颜色由这层定，顶底才同色。
-            2026-12-14 第三轮:0.18→0.06。0.18 的整面灰会把 lens/rim 那圈边压平,
-            玻璃又回到"均匀薄膜";真玻璃中间几乎是空的。 */}
+            暗档这里只兜一点底(0.12 黑):tint="dark" 已经把亮度压住了,
+            scrim 再重就会把模糊色块也吃掉,玻璃又“不透”。 */}
         <View
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, 0.06) },
+            {
+              backgroundColor:
+                scheme === 'dark'
+                  ? 'rgba(0,0,0,0.12)'
+                  : withAlpha(glassTint, 0.06),
+            },
           ]}
         />
         {/* 2026-12-14 真折射层已撤:Skia 原生模块在当前 APK 原生栈里不可用,
@@ -132,10 +145,16 @@ export function GlassHeaderBackdrop({
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            // 2026-12-14 厚度轮:tint 从 0.42/0.5 降到 0.28/0.34。
-            // 0.42 的实白把页面底色完全压在下面,读数就是「浅灰塑料片」;
-            // 降下来后页面底色能透上来,玻璃才像玻璃,文字仍由顶层内容自己保证对比度。
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.34 : 0.28) },
+            // 2026-12-14 第四轮:此前暗档介质取 `surface.dark` 34%,
+            // 在 #242424 页底上叠出来是 #0C0C0C —— 比页底还暗一大截,
+            // 上层受光再亮也被这层深底吃掉,顶栏读成一块均匀深灰板。
+            // 与底栏(白 12%)改成完全同源:玻璃是「从页底浮起来的一层亮介质」,
+            // 不是「压在页面上的一块暗片」。亮档同口径取白。
+            {
+              backgroundColor: scheme === 'dark'
+                ? withAlpha('#FFFFFF', 0.12)
+                : withAlpha(glassTint, 0.24),
+            },
           ]}
         />
         <GlassBarLighting radius={borderRadius} />

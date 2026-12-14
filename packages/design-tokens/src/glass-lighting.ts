@@ -177,14 +177,16 @@ export const GLASS_LIGHTING = {
     ],
   } satisfies GlassLightTheme,
   dark: {
+    // 2026-12-14 第四轮(暗档补光):上一轮把面光收到 0,暗档上玻璃整块读成均匀深灰,
+    // 李总要的「左上阳光射入、右下射出」在暗色页上完全看不见。
+    // 暗档不是把光调没,而是把光**限定在两个角** —— 面光仍是 0,光斑与弧光提亮。
     tint: [
-      { offset: 0, opacity: 0.06 },
-      { offset: 0.55, opacity: 0.03 },
+      { offset: 0, opacity: 0 },
       { offset: 1, opacity: 0 },
     ],
     sheen: [
-      { offset: 0, opacity: 0.14 },
-      { offset: 0.45, opacity: 0.05 },
+      { offset: 0, opacity: 0.18 },
+      { offset: 0.45, opacity: 0.06 },
       { offset: 1, opacity: 0 },
     ],
     bottomShade: [
@@ -193,19 +195,19 @@ export const GLASS_LIGHTING = {
       { offset: 1, opacity: 0.2 },
     ],
     bloom: {
-      radiusRatio: 0.22,
+      radiusRatio: 0.3,
       stops: [
-        { offset: 0, opacity: 0.3 },
-        { offset: 0.35, opacity: 0.1 },
-        { offset: 0.7, opacity: 0.02 },
+        { offset: 0, opacity: 0.48 },
+        { offset: 0.35, opacity: 0.17 },
+        { offset: 0.7, opacity: 0.03 },
         { offset: 1, opacity: 0 },
       ],
     },
     exit: {
-      radiusRatio: 0.16,
+      radiusRatio: 0.22,
       stops: [
-        { offset: 0, opacity: 0.2 },
-        { offset: 0.5, opacity: 0.05 },
+        { offset: 0, opacity: 0.34 },
+        { offset: 0.5, opacity: 0.09 },
         { offset: 1, opacity: 0 },
       ],
     },
@@ -227,15 +229,15 @@ export const GLASS_LIGHTING = {
     },
     rimTopLeft: [
       { offset: 0, opacity: 0 },
-      { offset: 0.12, opacity: 0.45 },
-      { offset: 0.42, opacity: 0.82 },
-      { offset: 0.78, opacity: 0.2 },
+      { offset: 0.12, opacity: 0.55 },
+      { offset: 0.42, opacity: 0.95 },
+      { offset: 0.78, opacity: 0.24 },
       { offset: 1, opacity: 0 },
     ],
     rimBottomRight: [
       { offset: 0, opacity: 0 },
-      { offset: 0.22, opacity: 0.34 },
-      { offset: 0.62, opacity: 0.09 },
+      { offset: 0.22, opacity: 0.52 },
+      { offset: 0.62, opacity: 0.12 },
       { offset: 1, opacity: 0 },
     ],
     lensOuter: [
@@ -244,9 +246,9 @@ export const GLASS_LIGHTING = {
       { offset: 1, opacity: 0.34 },
     ],
     lensInner: [
-      { offset: 0, opacity: 0.6 },
-      { offset: 0.4, opacity: 0.26 },
-      { offset: 0.75, opacity: 0.06 },
+      { offset: 0, opacity: 0.8 },
+      { offset: 0.4, opacity: 0.34 },
+      { offset: 0.75, opacity: 0.08 },
       { offset: 1, opacity: 0 },
     ],
   } satisfies GlassLightTheme,

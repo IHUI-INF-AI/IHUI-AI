@@ -400,10 +400,12 @@ export default function TabBar({
                 <BlurView
                   // 2026-12-14 与顶栏同批提档(74→92 / 68→85):顶栏加强后底栏还是旧强度,
                   // 两块玻璃一厚一薄,观感对不上。
-                  intensity={resolvedTheme === 'dark' ? 85 : 92}
-                  // 与顶栏同批去白雾:浅色档 tint="light" 会掺白,整块读成磨砂塑料;
-                  // 'default' 只糊不掺色,页底真实色透上来,冷调由下面那层 scrim 单独给。
-                  tint="default"
+                  intensity={resolvedTheme === 'dark' ? 74 : 92}
+                  // 2026-12-14 第七轮与顶栏同批:暗档必须 tint="dark"。
+                  // expo-blur 的 Android dimezis 实现里 'default' / 'light' 都会往糊层掺白,
+                  // 暗档实测直接变浅灰板;只有 'dark' 叠黑,才能既糊住内容又不抬亮度。
+                  // 顶底现在走同一个 (intensity, tint) 组合,两块玻璃才是同一块材质。
+                  tint={resolvedTheme === 'dark' ? 'dark' : 'default'}
                   blurMethod={androidBlur ? 'dimezisBlurView' : undefined}
                   blurTarget={blurTarget}
                   style={tabBarStyleSheet.blurFill}

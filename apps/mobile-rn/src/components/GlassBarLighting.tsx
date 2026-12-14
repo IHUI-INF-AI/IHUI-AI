@@ -7,8 +7,6 @@ import { StyleSheet, View } from 'react-native'
 import Svg, {
   ClipPath,
   Defs,
-  FeGaussianBlur,
-  Filter,
   G,
   LinearGradient,
   Path,
@@ -95,8 +93,6 @@ export function GlassBarLighting({
   const dispMagentaId = `glass-disp-magenta-${uid}`
   const glowId = `glass-glow-${uid}`
   const clipId = `glass-clip-${uid}`
-  const softEdgeId = `glass-soft-edge-${uid}`
-  const softWideId = `glass-soft-wide-${uid}`
 
   if (pressOnly) {
     if (!pressGlow) return null
@@ -142,6 +138,27 @@ export function GlassBarLighting({
   // 真机拿不到真 backdrop 时,这三样是液态玻璃唯一读得出来的特征。
   const lens = GLASS_LIGHTING.lens
   const showLens = rim > lens.innerInset + lens.innerWidth + 1
+  // 2026-12-14 第五轮「一圈一圈」的正解:亮边**不对称**。
+  // 上一轮把亮带做成整圈 Rect —— 亮度均匀分布,四边一样亮,读出来还是一圈线,
+  // 只是把硬线换成了柔线。真玻璃受的是**单向光**:迎光的左上两边亮,
+  // 背光的右下两边只剩极薄的反射,底边几乎全暗(靠外部环境反射)。
+  // 所以亮带只画「左边下半 + 左上圆角 + 顶边左段」,其余用暗收口。
+  const brightEdgePath =
+    `M 0 ${size.h * 0.62} L 0 ${rim} A ${rim} ${rim} 0 0 1 ${rim} 0 ` +
+    `L ${size.w * 0.62} 0`
+  // 内缩一档的同形边(内壁反光):直角边各自内缩 inset,圆角半径同步减 inset
+  const ins = lens.innerInset
+  const rimIn = Math.max(rim - ins, 0)
+  const innerW = Math.max(size.w - ins * 2, 1)
+  const innerH = Math.max(size.h - ins * 2, 1)
+  const innerEdgePath =
+    `M ${ins} ${ins + innerH * 0.62} L ${ins} ${ins + rimIn} ` +
+    `A ${rimIn} ${rimIn} 0 0 1 ${ins + rimIn} ${ins} ` +
+    `L ${ins + innerW * 0.62} ${ins}`
+  // 背光边:顶边右段 + 右上圆角 + 右边上半,极淡(只给轮廓一点存在感)
+  const dimEdgePath =
+    `M ${size.w * 0.62} 0 L ${size.w - rim} 0 A ${rim} ${rim} 0 0 1 ${size.w} ${rim} ` +
+    `L ${size.w} ${size.h * 0.45}`
 
   return (
     <View
@@ -258,18 +275,12 @@ export function GlassBarLighting({
               <ClipPath id={clipId}>
                 <Rect x={0} y={0} width="100%" height="100%" rx={radius ?? 0} ry={radius ?? 0} />
               </ClipPath>
-              {/* 2026-12-14 李总「这一圈一圈的描边是干嘛的 那么硬」:
-                  此前 lens 用四圈同心圆角矩形描边(青/品红/暗收口/亮内壁)叠出玻璃边,
-                  四条都是硬描边,边缘有明确起止,读成"贴了四根线"。
-                  真玻璃的边是**光影往内衰减的连续带**,没有边界。
-                  这里把四条硬线全删,换成「一条细线 + 高斯模糊」:线本身几乎看不见,
-                  糊开后才是从边缘往外散开的光。 */}
-              <Filter id={softEdgeId} x="-8%" y="-40%" width="116%" height="180%">
-                <FeGaussianBlur stdDeviation="2.4" />
-              </Filter>
-              <Filter id={softWideId} x="-8%" y="-40%" width="116%" height="180%">
-                <FeGaussianBlur stdDeviation="5" />
-              </Filter>
+              {/* 2026-12-14 第六轮:SVG Filter 撤掉。
+                  真机实拍(29777780)证明 react-native-svg 的 FeGaussianBlur 对**开放 Path**
+                  是按包围盒糊的 —— 一条 L 形的边把整块面糊成一整片白,顶栏直接变成浅灰板。
+                  这比"硬描边"更糟。改成**三层描边叠加**模拟高斯衰减:
+                  最宽最淡往外散、最细最深在中心,肉眼看就是一条没有起止的柔光带,
+                  而实现完全落在 stroke 上,不存在任何 filter 单元。 */}
             </Defs>
             <G clipPath={`url(#${clipId})`}>
               <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
@@ -283,9 +294,13 @@ export function GlassBarLighting({
               {/* 圆角弧高光:与整面光同组裁剪;高光线沿圆角弧的切线走,不再有顶边/左边的横竖亮线 */}
               {showRim ? (
                 <>
-                  {/* 圆角弧光也过一遍模糊:弧本身是实心填充,边缘同样硬 */}
-                  <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} filter={`url(#${softEdgeId})`} />
-                  <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} filter={`url(#${softEdgeId})`} />
+                  {/* 圆角弧光:同样用双层叠加替代 SVG Filter ——
+                      一层加厚低透明度当"外散",一层原宽当"核心",
+                      弧本身的两端渐隐仍由 gradient 负责。 */}
+                  <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} opacity={0.3} transform={`translate(${-rimW * 0.5} ${-rimW * 0.5}) scale(1.04)`} />
+                  <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} />
+                  <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} opacity={0.22} />
+                  <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} />
                 </>
               ) : null}
               {/* 透镜边(2026-12-14 第二轮,去硬线):原来四圈同心描边全删。
@@ -294,45 +309,25 @@ export function GlassBarLighting({
                   三条都没有明确起止,读出来是从边往内衰减的光,不是线。 */}
               {showLens ? (
                 <>
-                  <Rect
-                    x={0.6}
-                    y={0.6}
-                    width={Math.max(size.w - 1.2, 0)}
-                    height={Math.max(size.h - 1.2, 0)}
-                    rx={Math.max(rim - 0.6, 0)}
-                    ry={Math.max(rim - 0.6, 0)}
-                    fill="none"
-                    stroke="#FFFFFF"
-                    strokeOpacity={dark ? 0.34 : 0.46}
-                    strokeWidth={1}
-                    filter={`url(#${softEdgeId})`}
-                  />
-                  <Rect
-                    x={lens.innerInset}
-                    y={lens.innerInset}
-                    width={Math.max(size.w - lens.innerInset * 2, 0)}
-                    height={Math.max(size.h - lens.innerInset * 2, 0)}
-                    rx={Math.max(rim - lens.innerInset, 0)}
-                    ry={Math.max(rim - lens.innerInset, 0)}
-                    fill="none"
-                    stroke="#FFFFFF"
-                    strokeOpacity={dark ? 0.14 : 0.2}
-                    strokeWidth={1}
-                    filter={`url(#${softEdgeId})`}
-                  />
-                  <Rect
-                    x={0.6}
-                    y={0.6}
-                    width={Math.max(size.w - 1.2, 0)}
-                    height={Math.max(size.h - 1.2, 0)}
-                    rx={Math.max(rim - 0.6, 0)}
-                    ry={Math.max(rim - 0.6, 0)}
-                    fill="none"
-                    stroke={lens.dispersionMagenta}
-                    strokeOpacity={lens.dispersionOpacity * 0.38}
-                    strokeWidth={1}
-                    filter={`url(#${softWideId})`}
-                  />
+                  {/* 迎光亮带(左上两段):阳光斜射进来的那条边。
+                      三层描边叠成柔光带 —— 外侧最宽最淡、中心最细最亮,
+                      衰减是连续的三档而不是一条等宽线,所以读不出"描边"。 */}
+                  <Path d={brightEdgePath} fill="none" stroke="#FFFFFF" strokeOpacity={(dark ? 0.75 : 0.9) * 0.12} strokeWidth={9.6} strokeLinecap="round" />
+                  <Path d={brightEdgePath} fill="none" stroke="#FFFFFF" strokeOpacity={(dark ? 0.75 : 0.9) * 0.28} strokeWidth={4.8} strokeLinecap="round" />
+                  <Path d={brightEdgePath} fill="none" stroke="#FFFFFF" strokeOpacity={dark ? 0.75 : 0.9} strokeWidth={1.6} strokeLinecap="round" />
+                  {/* 内壁反光:同一条迎光边缩进 5dp 再画一遍,更淡更细,
+                      两条之间那道暗缝就是玻璃的壁厚。 */}
+                  <Path d={innerEdgePath} fill="none" stroke="#FFFFFF" strokeOpacity={(dark ? 0.34 : 0.46) * 0.12} strokeWidth={6} strokeLinecap="round" />
+                  <Path d={innerEdgePath} fill="none" stroke="#FFFFFF" strokeOpacity={dark ? 0.34 : 0.46} strokeWidth={1.2} strokeLinecap="round" />
+                  {/* 背光边(右上两段):不画亮,只留一点点轮廓存在感,
+                      让玻璃的另半边不至于完全消失。 */}
+                  <Path d={dimEdgePath} fill="none" stroke="#FFFFFF" strokeOpacity={dark ? 0.16 : 0.24} strokeWidth={1.2} strokeLinecap="round" />
+                  {/* 底缘暗边:玻璃压在页面上的那条接触暗线(厚度)。 */}
+                  <Path d={`M 0 ${size.h - 0.6} L ${size.w} ${size.h - 0.6}`} fill="none" stroke="#000000" strokeOpacity={(dark ? 0.34 : 0.16) * 0.2} strokeWidth={6} />
+                  <Path d={`M 0 ${size.h - 0.6} L ${size.w} ${size.h - 0.6}`} fill="none" stroke="#000000" strokeOpacity={dark ? 0.34 : 0.16} strokeWidth={1.6} />
+                  {/* 色散:沿迎光边掺一丝品红,极淡,只让边缘"分一点色"。 */}
+                  <Path d={brightEdgePath} fill="none" stroke={lens.dispersionMagenta} strokeOpacity={lens.dispersionOpacity * 0.18} strokeWidth={8} strokeLinecap="round" />
+                  <Path d={brightEdgePath} fill="none" stroke={lens.dispersionMagenta} strokeOpacity={lens.dispersionOpacity * 0.42} strokeWidth={2.4} strokeLinecap="round" />
                 </>
               ) : null}
             </G>
