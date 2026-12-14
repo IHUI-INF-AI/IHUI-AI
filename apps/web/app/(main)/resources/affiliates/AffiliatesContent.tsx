@@ -5,37 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Bot,
-  Brain,
-  Sparkles,
-  Cloud,
-  Server,
-  Database,
-  Boxes,
-  Activity,
-  MousePointerClick,
-  Code,
-  ExternalLink,
-  Wrench,
-} from 'lucide-react'
+import { ExternalLink, Wrench } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card } from '@ihui/ui-react'
+import { MARKETING_AFFILIATES } from '@ihui/shared/data/marketing'
+import { marketingIcon } from '@/lib/marketing-icons'
 import { PageShell } from '@/components/common'
-
-// 10 个推荐资源:只给各平台官方入口,不挂未获授权的返佣参数(ref=ihui-ai 之类)
-const AFFILIATES = [
-  { id: 1, icon: Bot, url: 'https://openai.com/' },
-  { id: 2, icon: Brain, url: 'https://anthropic.com/' },
-  { id: 3, icon: Sparkles, url: 'https://ai.google/' },
-  { id: 4, icon: Cloud, url: 'https://vercel.com/' },
-  { id: 5, icon: Server, url: 'https://railway.app/' },
-  { id: 6, icon: Database, url: 'https://supabase.com/' },
-  { id: 7, icon: Boxes, url: 'https://pinecone.io/' },
-  { id: 8, icon: Activity, url: 'https://smith.langchain.com/' },
-  { id: 9, icon: MousePointerClick, url: 'https://cursor.com/' },
-  { id: 10, icon: Code, url: 'https://github.com/features/copilot/' },
-] as const
 
 export function AffiliatesContent(): React.JSX.Element {
   const t = useTranslations('affiliates')
@@ -58,28 +33,31 @@ export function AffiliatesContent(): React.JSX.Element {
 
       {/* Affiliate cards */}
       <section className="mt-12 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-        {AFFILIATES.map(({ id, icon: Icon, url }) => (
-          <Card key={id} className="flex flex-col p-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                <Icon className="h-5 w-5 text-primary" />
+        {MARKETING_AFFILIATES.map(({ id, iconName, url }) => {
+          const Icon = marketingIcon(iconName)
+          return (
+            <Card key={id} className="flex flex-col p-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+                  <Icon className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="section-title">{t(`cards.${id}.name`)}</h3>
               </div>
-              <h3 className="section-title">{t(`cards.${id}.name`)}</h3>
-            </div>
-            <p className="mt-3 text-body text-muted-foreground">{t(`cards.${id}.desc`)}</p>
-            <p className="mt-3 text-label leading-relaxed text-muted-foreground">
-              {t('reasonLabel')}:{t(`cards.${id}.reason`)}
-            </p>
-            <div className="mt-6 flex flex-1 items-end">
-              <Button asChild className="w-full" variant="outline">
-                <a href={url} target="_blank" rel="nofollow sponsored noopener noreferrer">
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  {t('signup')}
-                </a>
-              </Button>
-            </div>
-          </Card>
-        ))}
+              <p className="mt-3 text-body text-muted-foreground">{t(`cards.${id}.desc`)}</p>
+              <p className="mt-3 text-label leading-relaxed text-muted-foreground">
+                {t('reasonLabel')}:{t(`cards.${id}.reason`)}
+              </p>
+              <div className="mt-6 flex flex-1 items-end">
+                <Button asChild className="w-full" variant="outline">
+                  <a href={url} target="_blank" rel="nofollow sponsored noopener noreferrer">
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    {t('signup')}
+                  </a>
+                </Button>
+              </div>
+            </Card>
+          )
+        })}
       </section>
 
       {/* Disclosure */}

@@ -1012,3 +1012,166 @@ describe('我的公司原生承载（web /company/capabilities + /company/depart
     expect(MAIN).toContain("navigation.navigate('CompanyCapabilities')")
   })
 })
+
+describe('官网营销四页原生承载（web /products /services /sponsor /resources/affiliates）', () => {
+  const SHARED_CATALOGS = readFileSync(
+    join(ROOT, '../../packages/shared/src/data/marketing/catalogs.ts'),
+    'utf8',
+  )
+  const SCREENS = {
+    products: readFileSync(
+      join(ROOT, '../../packages/app/src/features/marketing/ProductsScreen.tsx'),
+      'utf8',
+    ),
+    services: readFileSync(
+      join(ROOT, '../../packages/app/src/features/marketing/ServicesScreen.tsx'),
+      'utf8',
+    ),
+    sponsor: readFileSync(
+      join(ROOT, '../../packages/app/src/features/marketing/SponsorScreen.tsx'),
+      'utf8',
+    ),
+    affiliates: readFileSync(
+      join(ROOT, '../../packages/app/src/features/marketing/AffiliatesScreen.tsx'),
+      'utf8',
+    ),
+  }
+  const ICONS = readFileSync(
+    join(ROOT, '../../packages/app/src/features/marketing/marketing-icons.ts'),
+    'utf8',
+  )
+  const HOSTS = {
+    products: read('src/screens/ProductsScreen.tsx'),
+    services: read('src/screens/ServicesScreen.tsx'),
+    sponsor: read('src/screens/SponsorScreen.tsx'),
+    affiliates: read('src/screens/AffiliatesScreen.tsx'),
+  }
+  const ABOUT_HOST = read('src/screens/AboutScreen.tsx')
+  const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
+  const webMessages = LOCALES.map((loc) =>
+    JSON.parse(readFileSync(join(ROOT, '../../packages/i18n/messages/web', `${loc}.json`), 'utf8')),
+  )
+  const sharedMessages = LOCALES.map((loc) =>
+    JSON.parse(
+      readFileSync(join(ROOT, '../../packages/i18n/messages/shared', `${loc}.json`), 'utf8'),
+    ),
+  )
+
+  it('结构数据下沉 @ihui/shared/data/marketing，且不引任何端内图标库', () => {
+    expect(SHARED_CATALOGS).toContain('export const MARKETING_PRODUCTS')
+    expect(SHARED_CATALOGS).toContain('export const MARKETING_SERVICE_CARDS')
+    expect(SHARED_CATALOGS).toContain('export const MARKETING_SERVICE_PROOF')
+    expect(SHARED_CATALOGS).toContain('export const MARKETING_SPONSOR_REASONS')
+    expect(SHARED_CATALOGS).toContain('export const MARKETING_SPONSOR_TIERS')
+    expect(SHARED_CATALOGS).toContain('export const MARKETING_AFFILIATES')
+    expect(SHARED_CATALOGS).toContain('export function marketingMailto')
+    // 共享数据层不许引图标组件（图标由各端按 iconName 映射）
+    expect(SHARED_CATALOGS).not.toContain("from 'lucide")
+    expect(SHARED_CATALOGS).not.toContain("from '@/")
+    // PayPal 收款账号必须原样保留（不能"顺手统一邮箱"）
+    expect(SHARED_CATALOGS).toContain('ok502319984@gmail.com')
+  })
+
+  it('四个营销命名空间已从 web 词包整体下移到 shared 词包（五语言同一份）', () => {
+    for (const ns of ['products', 'services', 'sponsor', 'affiliates']) {
+      for (const web of webMessages) expect(web[ns]).toBeUndefined()
+      for (const shared of sharedMessages) expect(shared[ns]).toBeDefined()
+    }
+    // 抽查每端都有真实文案，不是空壳对象
+    expect(sharedMessages[0].products.heroTitle).toBeTruthy()
+    expect(sharedMessages[2].services.hero.title).toBeTruthy()
+    expect(sharedMessages[1].sponsor.tiersTitle).toBeTruthy()
+    expect(sharedMessages[4].affiliates.signup).toBeTruthy()
+  })
+
+  it('四屏都从共享数据取数、文案走词包，且不内嵌 web 页', () => {
+    for (const [name, src] of Object.entries(SCREENS)) {
+      expect(src, name).toContain("from '@ihui/shared/data/marketing'")
+      expect(src, name).not.toContain('WebView')
+      expect(src, name).not.toContain('WEB_BASE_URL')
+      expect(src, name).not.toContain("from 'lucide-react'") // 必须是 -native 版本
+      // 文案不许硬编码中文：每屏都应含对应命名空间取词
+      expect(src, name).toContain(`t('${name === 'affiliates' ? 'affiliates' : name}.`)
+    }
+    expect(SCREENS.products).toContain('MARKETING_PRODUCTS')
+    expect(SCREENS.services).toContain('MARKETING_SERVICE_CARDS')
+    expect(SCREENS.sponsor).toContain('MARKETING_SPONSOR_TIERS')
+    expect(SCREENS.affiliates).toContain('MARKETING_AFFILIATES')
+  })
+
+  it('图标映射键集覆盖 shared 的全部图标名', () => {
+    for (const icon of [
+      'FileText',
+      'Package',
+      'BookOpen',
+      'Code2',
+      'GraduationCap',
+      'Wrench',
+      'Server',
+      'Phone',
+      'Heart',
+      'Sparkles',
+      'Users',
+      'Rocket',
+      'Code',
+      'Medal',
+      'Gem',
+      'Trophy',
+      'Bot',
+      'Brain',
+      'Cloud',
+      'Database',
+      'Boxes',
+      'Activity',
+      'MousePointerClick',
+    ]) {
+      expect(ICONS, icon).toContain(icon)
+      expect(SHARED_CATALOGS, icon).toContain(`'${icon}'`)
+    }
+  })
+
+  it('路由与入口齐备：RootNavigator 注册四屏，关于页给四入口', () => {
+    for (const route of ['Products', 'Services', 'Sponsor', 'Affiliates']) {
+      expect(NAV).toContain(`${route}: undefined`)
+      expect(NAV).toContain(`<RootStack.Screen name="${route}" component={${route}Screen} />`)
+    }
+    for (const [name, src] of Object.entries(HOSTS)) {
+      expect(src, name).toContain('openExternal')
+      expect(src, name).toContain('colorScheme={resolvedTheme}')
+    }
+    // 关于页把四个原生屏接入 marketingEntries（App 用户不先跳浏览器）
+    expect(ABOUT_HOST).toContain('marketingEntries')
+    for (const route of ['Products', 'Services', 'Sponsor', 'Affiliates']) {
+      expect(ABOUT_HOST).toContain(`onNavigate('${route}')`)
+    }
+  })
+
+  it('web 四页改为与 RN 同源取数（不再各写一份卡片常量）', () => {
+    const webPages = {
+      products: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/products/ProductsContent.tsx'),
+        'utf8',
+      ),
+      services: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/services/ServicesContent.tsx'),
+        'utf8',
+      ),
+      sponsor: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/sponsor/SponsorContent.tsx'),
+        'utf8',
+      ),
+      affiliates: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/resources/affiliates/AffiliatesContent.tsx'),
+        'utf8',
+      ),
+    }
+    for (const [name, src] of Object.entries(webPages)) {
+      expect(src, name).toContain("from '@ihui/shared/data/marketing'")
+      expect(src, name).toContain('marketingIcon(')
+    }
+    // 原先写死在 web 组件里的地址常量不许回潮
+    expect(webPages.sponsor).not.toContain("'https://ko-fi.com/ihuiai'")
+    expect(webPages.affiliates).not.toContain("'https://openai.com/'")
+    expect(webPages.products).not.toContain('mailto:lizong@aizhs.top?subject=')
+  })
+})

@@ -6250,5 +6250,461 @@
   },
   "success": {
     "copied": "복사됨"
+  },
+  "products": {
+    "allStatus": "모든 상태",
+    "buyNow": "바로 구매",
+    "buySubject": "구매",
+    "cards": {
+      "1": {
+        "desc": "200개 이상의 엄선된 prompts, 20가지 주요 시나리오를 커버하며, IHUI AI 플랫폼에 바로 가져올 수 있습니다",
+        "feature1": "200개 이상의 엄선된 prompts",
+        "feature2": "20가지 시나리오 커버",
+        "feature3": "JSON + Markdown 형식, 즉시 다운로드",
+        "price": "₩99",
+        "title": "AI Agent 프롬프트 라이브러리"
+      },
+      "2": {
+        "desc": "10개의 엔터프라이즈급 Agent 템플릿 (고객 지원 / 영업 / HR / 데이터 분석 / 코드 리뷰), 즉시 사용 가능",
+        "feature1": "10개의 엔터프라이즈급 Agent 템플릿",
+        "feature2": "LangGraph 전체 코드 + MCP 도구 통합 포함",
+        "feature3": "1년 무료 업데이트",
+        "price": "₩299",
+        "title": "엔터프라이즈 Agent 템플릿 패키지"
+      },
+      "3": {
+        "desc": "PDF + 비디오 튜토리얼, Docker / K8s / 베어메탈 배포 전 과정을 다룹니다",
+        "feature1": "PDF + 비디오 튜토리얼",
+        "feature2": "Docker / K8s / 베어메탈 배포 커버",
+        "feature3": "성능 튜닝 + 보안 강화",
+        "price": "₩49",
+        "title": "IHUI-AI 배포 가이드 Pro"
+      },
+      "4": {
+        "desc": "IHUI-AI 전체 소스 코드 + 엔터프라이즈 맞춤 모듈, 프라이빗 배포 라이선스",
+        "feature1": "전체 소스 코드 + 엔터프라이즈 맞춤 모듈",
+        "feature2": "프라이빗 배포 라이선스 (Apache 2.0 + 상업용 강화)",
+        "feature3": "1년 기술 지원",
+        "price": "₩4,999",
+        "title": "엔터프라이즈급 소스 코드 패키지"
+      },
+      "5": {
+        "desc": "12시간 비디오 + 실습 프로젝트, AI 엔지니어링 핵심 기술을 체계적으로 습득",
+        "feature1": "12시간 비디오 + 실습 프로젝트",
+        "feature2": "LangGraph / MCP / RAG / 다중 테넌트 커버",
+        "feature3": "수료증",
+        "price": "₩999",
+        "title": "AI 엔지니어 인증 과정"
+      },
+      "6": {
+        "desc": "단일 Agent 맞춤 개발, 요구사항 확인 및 수정 포함",
+        "feature1": "단일 Agent 맞춤 개발",
+        "feature2": "요구사항 1회 확인 + 수정 1회",
+        "feature3": "5공수",
+        "price": "₩1,999부터",
+        "title": "맞춤형 Agent 개발 서비스"
+      }
+    },
+    "confirmDelete": "이 상품을 삭제하시겠습니까?",
+    "create": "상품 생성",
+    "ctaButton": "비즈니스 상담 문의",
+    "ctaDesc": "엔터프라이즈 대량 구매 시 단계별 할인 혜택을 받을 수 있으며, 문의하여 맞춤 견적을 받으세요",
+    "ctaTitle": "대량 구매 시 전용 할인",
+    "deleteTooltip": "삭제",
+    "dialog": {
+      "cancel": "취소",
+      "category": "상품 카테고리",
+      "categoryPlaceholder": "카테고리 선택",
+      "createTitle": "상품 생성",
+      "denomination": "액면가(포인트)",
+      "denominationOperate": "운영 포인트",
+      "denominationOperatePlaceholder": "운영 포인트 입력",
+      "denominationPlaceholder": "포인트 액면가 입력",
+      "denominationVip": "VIP 포인트",
+      "denominationVipPlaceholder": "VIP 포인트 입력",
+      "desc": "상품 요약",
+      "descPlaceholder": "상품 요약 입력",
+      "description": "상품 설명",
+      "editTitle": "상품 편집",
+      "images": "상품 이미지",
+      "name": "상품 이름",
+      "namePlaceholder": "상품 이름 입력",
+      "price": "가격(원)",
+      "sales": "판매량",
+      "save": "저장",
+      "stock": "재고",
+      "type": "상품 타입",
+      "typePlaceholder": "타입 선택"
+    },
+    "editTooltip": "편집",
+    "export": {
+      "category": "상품 카테고리",
+      "denomination": "액면가(포인트)",
+      "denominationOperate": "운영 포인트",
+      "denominationVip": "VIP 포인트",
+      "desc": "요약",
+      "id": "ID",
+      "name": "상품 이름",
+      "price": "가격",
+      "sales": "판매량",
+      "status": "상태",
+      "stock": "재고",
+      "type": "상품 타입"
+    },
+    "exportFilename": "products_{date}",
+    "heroBadge": "디지털 제품",
+    "heroSubtitle": "엄선된 AI 개발 디지털 제품: 프롬프트 라이브러리, Agent 템플릿, 배포 가이드, 소스 코드 패키지, 인증 과정, 맞춤형 개발을 바로 사용 가능합니다",
+    "heroTitle": "디지털 제품 스토어",
+    "loading": "로딩 중...",
+    "next": "다음",
+    "noData": "데이터 없음",
+    "popular": "인기",
+    "prev": "이전",
+    "reset": "초기화",
+    "searchCategory": "상품 카테고리",
+    "searchName": "상품 이름",
+    "searchType": "상품 타입",
+    "status": {
+      "disabled": "비활성",
+      "enabled": "활성",
+      "offline": "내림",
+      "online": "게시 중"
+    },
+    "statusPlaceholder": "상태 선택",
+    "subtitle": "상품 등록, 재고 및 가격 관리",
+    "table": {
+      "action": "작업",
+      "actions": "작업",
+      "category": "상품 카테고리",
+      "denomination": "액면가(포인트)",
+      "denominationOperate": "운영 포인트",
+      "denominationVip": "VIP 포인트",
+      "id": "ID",
+      "images": "이미지",
+      "name": "이름",
+      "price": "가격",
+      "product": "상품",
+      "sales": "판매량",
+      "status": "상태",
+      "stock": "재고",
+      "type": "상품 타입",
+      "updatedAt": "업데이트 시간"
+    },
+    "title": "상품 관리",
+    "toast": {
+      "createFailed": "생성 실패",
+      "createSuccess": "생성되었습니다",
+      "created": "생성되었습니다",
+      "deleteFailed": "삭제 실패",
+      "deleteSuccess": "삭제되었습니다",
+      "deleted": "삭제되었습니다",
+      "updateFailed": "업데이트 실패",
+      "updateSuccess": "업데이트되었습니다",
+      "updated": "업데이트되었습니다"
+    },
+    "toggleOffline": "내리기",
+    "toggleOnline": "게시",
+    "total": "총 {total}개 | {page}/{totalPages} 페이지",
+    "validation": {
+      "categoryRequired": "카테고리를 선택하세요",
+      "denominationInvalid": "액면 형식이 잘못됨",
+      "denominationOperateInvalid": "액면/조작 형식이 잘못됨",
+      "denominationVipInvalid": "액면/VIP 형식이 잘못됨",
+      "imageRequired": "이미지를 업로드하세요",
+      "nameRequired": "상품 이름을 입력하세요",
+      "priceInvalid": "가격 형식이 잘못되었습니다",
+      "priceRequired": "가격을 입력하세요",
+      "salesInvalid": "판매량은 0 이상의 정수여야 합니다",
+      "stockInvalid": "재고는 0 이상의 정수여야 합니다",
+      "typeRequired": "타입을 선택하세요"
+    }
+  },
+  "services": {
+    "cards": {
+      "consulting": {
+        "desc": "아키텍처 상담 / 기술 선정 / 코드 리뷰",
+        "features": [
+          "화상회의 / 원격데스크톱",
+          "2시간부터",
+          "장애 조사",
+          "부가세세금계산서",
+          "응답 SLA 24h"
+        ],
+        "price": "¥999",
+        "title": "기술 상담",
+        "unit": "/시간"
+      },
+      "custom": {
+        "desc": "IHUI-AI 기반으로 기업 전용 기능 맞춤 개발",
+        "features": [
+          "비즈니스 통합 / Agent 개발",
+          "UI 맞춤 / API 확장",
+          "80공시(약 2주)",
+          "3개월 보증",
+          "소스 + 배포 문서"
+        ],
+        "price": "¥19,999",
+        "title": "맞춤 개발",
+        "unit": "부터"
+      },
+      "deployment": {
+        "desc": "소스를 서버에 배포",
+        "features": [
+          "PostgreSQL + Redis 설정",
+          "8플랫폼 빌드",
+          "2시간 온라인 교육",
+          "30일 이메일 지원",
+          "3-5영업일 납품"
+        ],
+        "price": "¥4,999",
+        "title": "프라이빗 배포",
+        "unit": "/회"
+      },
+      "training": {
+        "desc": "1일 대면 / 2일 온라인 심화 교육",
+        "features": [
+          "아키텍처 원리 + 배포 실습",
+          "2차 개발 + Agent 설계",
+          "핵심 메인테이너 강의",
+          "20명 제한",
+          "동영상 + PPT + 실습 환경"
+        ],
+        "price": "¥9,999",
+        "title": "기업 교육 워크숍",
+        "unit": "/회"
+      }
+    },
+    "enterpriseInquiry": {
+      "contactEmail": "이메일",
+      "contactPhone": "전화",
+      "sidebar": {
+        "salesDesc": "전담 컨설턴트가 1:1로 최적의 플랜을 매칭해 드립니다",
+        "salesTitle": "영업 컨설턴트",
+        "sla": "업무 시간 내 2시간 응답, 비업무시간 24시간 응답",
+        "slaTitle": "응답 SLA",
+        "workHours": "월요일~금요일 9:00-18:00",
+        "workHoursTitle": "업무 시간"
+      },
+      "subtitle": "아래 양식을 작성하시면 영업 컨설턴트가 24시간 이내에 연락드립니다",
+      "title": "기업 문의"
+    },
+    "faq": {
+      "items": [
+        {
+          "a": "WeChat Pay, Alipay, 법인계좌이체, Stripe(해외)를 지원합니다. 맞춤 개발 분할결제:50% 시작 + 30% 중간 + 20% 검수.",
+          "q": "결제 방법은?"
+        },
+        {
+          "a": "부가세 일반세금계산서 / 전용세금계산서를 발행할 수 있습니다. 문의 양식에 발행 정보를 기재해 주세요.",
+          "q": "세금계산서 발행 가능?"
+        },
+        {
+          "a": "상담형 서비스는 시간제 과금, 소비분은 환불 불가. 배포/교육 서비스는 미시작 시 전액 환불, 시작 후에는 소비된 공시를 공제합니다.",
+          "q": "환불 정책?"
+        },
+        {
+          "a": "프라이빗 배포 3-5영업일, 교육 1-2주 예약, 맞춤 개발은 공시로 산정(80공시 약 2주).",
+          "q": "납기 일정?"
+        },
+        {
+          "a": "프라이빗 배포는 30일 이메일 지원, 맞춤 개발은 3개월 보증, 상담형은 시간제로 고정 사후지원 없음.",
+          "q": "사후 지원?"
+        },
+        {
+          "a": "맞춤 개발 소스는 고객 소유, 저작권 양도 신청 가능. IHUI-AI 핵심 코드는 Apache 2.0 오픈소스.",
+          "q": "소스 귀속?"
+        }
+      ],
+      "title": "자주 묻는 질문"
+    },
+    "hero": {
+      "cta": "지금 상담",
+      "subtitle": "소스 배포부터 맞춤 개발까지, IHUI AI 팀이 풀스택 AI 솔루션을 제공합니다",
+      "title": "전문 서비스"
+    },
+    "inquiry": {
+      "budgets": {
+        "20kTo50k": "¥20,000 - ¥50,000",
+        "5kTo20k": "¥5,000 - ¥20,000",
+        "over50k": "¥50,000 이상",
+        "under5k": "¥5,000 이하"
+      },
+      "errors": {
+        "agreeRequired": "서비스 약관에 동의해 주세요",
+        "budgetRequired": "예산 범위를 선택해 주세요",
+        "descriptionRequired": "요구사항을 작성해 주세요",
+        "descriptionTooShort": "요구사항 설명은 최소 50자입니다",
+        "emailInvalid": "이메일 형식이 올바르지 않습니다",
+        "emailRequired": "이메일을 입력해 주세요",
+        "nameRequired": "이름을 입력해 주세요",
+        "serviceTypeRequired": "서비스 유형을 선택해 주세요",
+        "submitFailed": "제출 실패, 잠시 후 다시 시도해 주세요",
+        "timelineRequired": "희망 납기를 선택해 주세요"
+      },
+      "fields": {
+        "agreeTerms": "《개인정보처리방침》과《서비스 약관》을 읽고 동의합니다",
+        "budget": "예산 범위",
+        "company": "회사",
+        "companyPlaceholder": "회사명(선택)",
+        "description": "요구사항 설명",
+        "descriptionPlaceholder": "요구사항을 자세히 작성해 주세요(최소 50자)...",
+        "email": "이메일",
+        "emailPlaceholder": "you@example.com",
+        "name": "이름",
+        "namePlaceholder": "이름",
+        "phone": "전화",
+        "phonePlaceholder": "010-xxxx-xxxx(선택)",
+        "serviceType": "서비스 유형",
+        "submit": "문의 제출",
+        "submitting": "제출 중...",
+        "timeline": "희망 납기"
+      },
+      "serviceTypes": {
+        "consulting": "기술 상담(¥999/시간)",
+        "custom": "맞춤 개발(¥19,999부터)",
+        "deployment": "프라이빗 배포(¥4,999)",
+        "other": "기타",
+        "training": "기업 교육(¥9,999)"
+      },
+      "subtitle": "아래 양식을 작성하시면 24시간 이내에 연락드립니다",
+      "success": {
+        "contact": "또는 직접 문의:",
+        "message": "24시간 이내에 이메일로 연락드립니다.",
+        "title": "제출 성공!"
+      },
+      "timelines": {
+        "flexible": "급하지 않음",
+        "month": "1개월 이내",
+        "urgent": "1주 이내"
+      },
+      "title": "지금 상담"
+    },
+    "socialProof": {
+      "clients": "고객 수",
+      "deployments": "배포 사례",
+      "satisfaction": "평균 만족도",
+      "title": "서비스 제공 고객"
+    },
+    "title": "봉사"
+  },
+  "sponsor": {
+    "becomeSponsor": "후원자가 되기",
+    "heroBadge": "오픈소스 후원",
+    "heroButton": "후원자가 되기",
+    "heroSubtitle": "회원님의 후원은 IHUI AI의 지속적인 오픈소스 공개, 반복 개선 및 커뮤니티 운영을 지원하여 풀스택 AI 운영 체제를 더 많은 개발자와 기업에 제공합니다",
+    "heroTitle": "IHUI AI 후원하기",
+    "onlineDesc": "PayPal 또는 Ko-fi를 통해 빠르고 안전하게 후원하세요 — 가입 없이 간편합니다",
+    "onlineTitle": "온라인 기부",
+    "reasonCommunityDesc": "Discord / WeChat 그룹 유지, Issue 응답, 문서 관리",
+    "reasonCommunityTitle": "커뮤니티 운영",
+    "reasonFastDesc": "팀이 전담으로 투입되어 새로운 기능과 모델 어댑터를 더 빠르게 출시",
+    "reasonFastTitle": "반복 개선 가속화",
+    "reasonIndependenceDesc": "단일 투자에 의존하지 않으며, 제품의 독립성과 중립성 유지",
+    "reasonIndependenceTitle": "독립성 유지",
+    "reasonOpenDesc": "핵심 코드를 Apache 2.0으로 영구 오픈소스 공개하여 누구나 사용할 수 있도록 지원",
+    "reasonOpenTitle": "오픈소스 유지",
+    "sponsorsDesc": "IHUI AI를 지원해 주신 다음 후원자들께 감사드립니다",
+    "sponsorsEmpty": "최초 후원자가 되어 회원님의 이름을 여기에 표시해 보세요",
+    "sponsorsTitle": "현재 후원자",
+    "tiers": {
+      "bronze": {
+        "feature1": "README 감사의 말",
+        "feature2": "Discord / WeChat 멤버십 그룹",
+        "feature3": "신규 기능 선제 접근",
+        "name": "Bronze",
+        "price": "₩99/월"
+      },
+      "diamond": {
+        "feature1": "오프라인 반일 워크숍",
+        "feature2": "맞춤형 Agent 개발 (월 5공수)",
+        "feature3": "전략적 파트너 마크",
+        "name": "Diamond",
+        "price": "₩9,999/월"
+      },
+      "gold": {
+        "feature1": "Silver 등급의 모든 혜택",
+        "feature2": "분기별 기술 공유 미팅",
+        "feature3": "README에 로고 표시",
+        "name": "Gold",
+        "price": "₩999/월"
+      },
+      "platinum": {
+        "feature1": "Gold 등급의 모든 혜택",
+        "feature2": "1:1 월간 컨설팅 (1시간)",
+        "feature3": "신규 기능 우선 투표권",
+        "name": "Platinum",
+        "price": "₩2,999/월"
+      },
+      "silver": {
+        "feature1": "Bronze 등급의 모든 혜택",
+        "feature2": "월간 개발 진행 보고서",
+        "feature3": "우선 Issue 응답 (48시간)",
+        "name": "Silver",
+        "price": "₩299/월"
+      }
+    },
+    "tiersTitle": "후원 등급",
+    "whyTitle": "왜 IHUI AI를 후원해야 할까요",
+    "title": "후원"
+  },
+  "affiliates": {
+    "cards": {
+      "1": {
+        "desc": "GPT-4 / GPT-4o 등 최고급 LLM API, 업계 표준",
+        "name": "OpenAI API",
+        "reason": "추천 가입 시 $5 크레딧 적립"
+      },
+      "2": {
+        "desc": "Claude 3.5 Sonnet, 긴 텍스트와 코드 능력이 우수합니다",
+        "name": "Anthropic Claude",
+        "reason": "추천 가입 시 크레딧 제공"
+      },
+      "3": {
+        "desc": "Gemini Pro / Flash, 멀티모달과 긴 컨텍스트에서 리딩",
+        "name": "Google Gemini",
+        "reason": "신규 사용자 $300 크레딧"
+      },
+      "4": {
+        "desc": "Next.js 공식 배포 플랫폼, 프론트엔드 애플리케이션의 첫 번째 선택",
+        "name": "Vercel",
+        "reason": "추천 가입 시 $100 크레딧"
+      },
+      "5": {
+        "desc": "백엔드 애플리케이션 원클릭 배포, 다양한 언어와 데이터베이스 지원",
+        "name": "Railway",
+        "reason": "추천 가입 시 크레딧 제공"
+      },
+      "6": {
+        "desc": "PostgreSQL 호스팅 + Auth + Storage, 오픈소스 Firebase 대체",
+        "name": "Supabase",
+        "reason": "추천 가입 시 무료 크레딧 제공"
+      },
+      "7": {
+        "desc": "호스팅 벡터 데이터베이스, RAG 검색 성능이 우수합니다",
+        "name": "Pinecone",
+        "reason": "추천 가입 시 무료 크레딧 제공"
+      },
+      "8": {
+        "desc": "LangChain 공식 모니터링 및 디버깅 플랫폼, LLM 애플리케이션 옵저버빌리티",
+        "name": "LangSmith",
+        "reason": "추천 가입 시 크레딧 제공"
+      },
+      "9": {
+        "desc": "AI 코드 에디터, 내장 GPT-4 / Claude, 프로그래밍 효율 두 배 증가",
+        "name": "Cursor",
+        "reason": "추천 가입 시 Pro 체험 제공"
+      },
+      "10": {
+        "desc": "GitHub 공식 AI 프로그래밍 어시스턴트, IDE 통합 경험이 우수",
+        "name": "GitHub Copilot",
+        "reason": "추천 가입 시 체험 제공"
+      }
+    },
+    "disclosure": "위의 링크는 affiliate 추천 링크로, 이 링크를 통해 가입하셔도 추가 비용은 발생하지 않지만, IHUI AI 프로젝트의 지속적 개발을 위해 소정의 수수료를 받을 수 있습니다. 회원님의 지원에 감사드립니다!",
+    "heroBadge": "추천 리소스",
+    "heroSubtitle": "엄선된 AI 개발 필수 도구 10가지, 추천 링크로 가입하면 전용 할인을 받으실 수 있으며, 동시에 IHUI AI의 지속적 개발을 지원합니다",
+    "heroTitle": "추천 AI 도구",
+    "reasonLabel": " 추천 사유",
+    "signup": "바로 가입"
   }
 }

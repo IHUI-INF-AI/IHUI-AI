@@ -453,6 +453,16 @@
       "import": "./src/data/capability-docs.ts",
       "default": "./src/data/capability-docs.ts"
     },
+    "./data/marketing": {
+      "types": "./src/data/marketing/index.ts",
+      "import": "./src/data/marketing/index.ts",
+      "default": "./src/data/marketing/index.ts"
+    },
+    "./data/marketing/*": {
+      "types": "./src/data/marketing/*.ts",
+      "import": "./src/data/marketing/*.ts",
+      "default": "./src/data/marketing/*.ts"
+    },
     "./data/use-cases": {
       "types": "./src/data/use-cases/index.ts",
       "import": "./src/data/use-cases/index.ts",

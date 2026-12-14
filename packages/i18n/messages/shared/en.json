@@ -6250,5 +6250,461 @@
   },
   "success": {
     "copied": "Copied"
+  },
+  "products": {
+    "allStatus": "All Status",
+    "buyNow": "Buy Now",
+    "buySubject": "Purchase",
+    "cards": {
+      "1": {
+        "desc": "200+ curated prompts covering 20 high-frequency scenarios, importable directly into IHUI AI.",
+        "feature1": "200+ curated prompts",
+        "feature2": "Covers 20 scenarios",
+        "feature3": "JSON + Markdown format, instant download",
+        "price": "¥99",
+        "title": "AI Agent Prompt Library"
+      },
+      "2": {
+        "desc": "10 enterprise-grade Agent templates (customer service/sales/HR/data analysis/code review), ready to use.",
+        "feature1": "10 enterprise-grade Agent templates",
+        "feature2": "Includes full LangGraph code + MCP tool integration",
+        "feature3": "One year of free updates",
+        "price": "¥299",
+        "title": "Enterprise Agent Template Pack"
+      },
+      "3": {
+        "desc": "PDF + video tutorials covering Docker / K8s / bare metal deployment.",
+        "feature1": "PDF + video tutorials",
+        "feature2": "Covers Docker / K8s / bare metal deployment",
+        "feature3": "Performance tuning + security hardening",
+        "price": "¥49",
+        "title": "IHUI-AI Deployment Guide Pro"
+      },
+      "4": {
+        "desc": "Full IHUI-AI source code + enterprise custom modules, private deployment license.",
+        "feature1": "Full source code + enterprise custom modules",
+        "feature2": "Private deployment license (Apache 2.0 + commercial enhancement)",
+        "feature3": "One year of technical support",
+        "price": "¥4,999",
+        "title": "Enterprise Source Code Package"
+      },
+      "5": {
+        "desc": "12 hours of video + hands-on projects, systematically master core AI engineering skills.",
+        "feature1": "12 hours of video + hands-on projects",
+        "feature2": "Covers LangGraph / MCP / RAG / multi-tenancy",
+        "feature3": "Completion certificate",
+        "price": "¥999",
+        "title": "AI Engineer Certification Course"
+      },
+      "6": {
+        "desc": "Single Agent custom development, includes requirement confirmation and revision.",
+        "feature1": "Single Agent custom development",
+        "feature2": "1 round requirement confirmation + 1 round revision",
+        "feature3": "5 work hours",
+        "price": "From ¥1,999",
+        "title": "Custom Agent Development Service"
+      }
+    },
+    "confirmDelete": "Are you sure you want to delete this product?",
+    "create": "Create Product",
+    "ctaButton": "Contact Sales",
+    "ctaDesc": "Enterprises purchasing multiple products enjoy tiered discounts. Contact us for a custom plan.",
+    "ctaTitle": "Bulk Purchase Discounts",
+    "deleteTooltip": "Delete",
+    "dialog": {
+      "cancel": "Cancel",
+      "category": "Product Category",
+      "categoryPlaceholder": "Please select a category",
+      "createTitle": "Create Product",
+      "denomination": "Denomination (Points)",
+      "denominationOperate": "Operation Points",
+      "denominationOperatePlaceholder": "Enter operation points",
+      "denominationPlaceholder": "Enter points denomination",
+      "denominationVip": "VIP Points",
+      "denominationVipPlaceholder": "Enter VIP points",
+      "desc": "Product Summary",
+      "descPlaceholder": "Enter product summary",
+      "description": "Product Description",
+      "editTitle": "Edit Product",
+      "images": "Product Images",
+      "name": "Product Name",
+      "namePlaceholder": "Enter product name",
+      "price": "Price (¥)",
+      "sales": "Sales",
+      "save": "Save",
+      "stock": "Stock",
+      "type": "Product Type",
+      "typePlaceholder": "Please select a type"
+    },
+    "editTooltip": "Edit",
+    "export": {
+      "category": "Product Category",
+      "denomination": "Denomination (Points)",
+      "denominationOperate": "Operation Points",
+      "denominationVip": "VIP Points",
+      "desc": "Summary",
+      "id": "ID",
+      "name": "Product Name",
+      "price": "Price",
+      "sales": "Sales",
+      "status": "Status",
+      "stock": "Stock",
+      "type": "Product Type"
+    },
+    "exportFilename": "products_{date}",
+    "heroBadge": "Digital Products",
+    "heroSubtitle": "Curated AI development digital products: prompt library, Agent templates, deployment guide, source code package, certification course, custom development. Buy and use instantly.",
+    "heroTitle": "Digital Products Store",
+    "loading": "Loading...",
+    "next": "Next",
+    "noData": "No data available",
+    "popular": "Popular",
+    "prev": "Previous",
+    "reset": "Reset",
+    "searchCategory": "Product Category",
+    "searchName": "Product Name",
+    "searchType": "Product Type",
+    "status": {
+      "disabled": "Disabled",
+      "enabled": "Enabled",
+      "offline": "Offline",
+      "online": "Online"
+    },
+    "statusPlaceholder": "Please select status",
+    "subtitle": "Manage product listings, stock and pricing",
+    "table": {
+      "action": "Action",
+      "actions": "Actions",
+      "category": "Product Category",
+      "denomination": "Denomination (Points)",
+      "denominationOperate": "Operation Points",
+      "denominationVip": "VIP Points",
+      "id": "ID",
+      "images": "Images",
+      "name": "Name",
+      "price": "Price",
+      "product": "Product",
+      "sales": "Sales",
+      "status": "Status",
+      "stock": "Stock",
+      "type": "Product Type",
+      "updatedAt": "Updated At"
+    },
+    "title": "Product Management",
+    "toast": {
+      "createFailed": "Create failed",
+      "createSuccess": "Created",
+      "created": "Created successfully",
+      "deleteFailed": "Delete failed",
+      "deleteSuccess": "Deleted",
+      "deleted": "Deleted successfully",
+      "updateFailed": "Update failed",
+      "updateSuccess": "Updated",
+      "updated": "Updated successfully"
+    },
+    "toggleOffline": "Unpublish",
+    "toggleOnline": "Publish",
+    "total": "Total {total} | Page {page} of {totalPages}",
+    "validation": {
+      "categoryRequired": "Please select a category",
+      "denominationInvalid": "Invalid denomination",
+      "denominationOperateInvalid": "Invalid denomination/operate",
+      "denominationVipInvalid": "Invalid denomination/VIP",
+      "imageRequired": "Image is required",
+      "nameRequired": "Please enter product name",
+      "priceInvalid": "Invalid price format",
+      "priceRequired": "Price is required",
+      "salesInvalid": "Sales must be a non-negative integer",
+      "stockInvalid": "Stock must be a non-negative integer",
+      "typeRequired": "Please select a type"
+    }
+  },
+  "services": {
+    "cards": {
+      "consulting": {
+        "desc": "Architecture consulting / tech selection / code review",
+        "features": [
+          "Video/Remote Desktop",
+          "Min. 2 Hours",
+          "Troubleshooting",
+          "VAT Invoices",
+          "24h Response SLA"
+        ],
+        "price": "¥999",
+        "title": "Technical Consulting",
+        "unit": "/hour"
+      },
+      "custom": {
+        "desc": "Build enterprise-specific features on IHUI-AI",
+        "features": [
+          "Business Integration/Agent Development",
+          "UI Customization/API Extension",
+          "80 Man-hours (~2 Weeks)",
+          "3-Month Warranty",
+          "Source Code + Deployment Docs"
+        ],
+        "price": "¥19,999",
+        "title": "Custom Development",
+        "unit": "starting"
+      },
+      "deployment": {
+        "desc": "Deploy source code to your server",
+        "features": [
+          "PostgreSQL + Redis Config",
+          "8-End Build",
+          "2-Hour Online Training",
+          "30-Day Email Support",
+          "3-5 Business Day Delivery"
+        ],
+        "price": "¥4,999",
+        "title": "Private Deployment",
+        "unit": "/project"
+      },
+      "training": {
+        "desc": "1-day on-site / 2-day online intensive training",
+        "features": [
+          "Architecture principles + deployment hands-on",
+          "Secondary development + Agent design",
+          "Taught by core maintainers",
+          "Up to 20 attendees",
+          "Videos + slides + hands-on environment"
+        ],
+        "price": "¥9,999",
+        "title": "Enterprise Training Workshop",
+        "unit": "/session"
+      }
+    },
+    "enterpriseInquiry": {
+      "contactEmail": "Email",
+      "contactPhone": "Phone",
+      "sidebar": {
+        "salesDesc": "Dedicated 1-on-1 consultant to help match the best plan",
+        "salesTitle": "Sales Consultant",
+        "sla": "2-hour response during working hours, 24-hour response off-hours",
+        "slaTitle": "Response SLA",
+        "workHours": "Mon-Fri 9:00-18:00",
+        "workHoursTitle": "Working Hours"
+      },
+      "subtitle": "Fill out the form below and our sales consultant will contact you within 24 hours",
+      "title": "Enterprise Inquiry"
+    },
+    "faq": {
+      "items": [
+        {
+          "q": "How do I pay?",
+          "a": "We accept WeChat Pay, Alipay, corporate transfer and Stripe (overseas). Custom development is billed in stages: 50% to start, 30% mid-project, 20% on acceptance."
+        },
+        {
+          "q": "Can I get an invoice?",
+          "a": "Yes — standard or VAT-specific invoices. Add your billing details in the inquiry form."
+        },
+        {
+          "q": "What is the refund policy?",
+          "a": "Consulting is billed hourly and non-refundable once consumed. Deployment/training is fully refundable before work starts; after start, consumed hours are deducted."
+        },
+        {
+          "q": "What is the delivery timeline?",
+          "a": "Private deployment takes 3–5 business days; training is booked 1–2 weeks ahead; custom development is estimated by hours (80 hours ≈ 2 weeks)."
+        },
+        {
+          "q": "What after-sales support is included?",
+          "a": "Private deployment includes 30 days of email support; custom development includes a 3-month warranty; consulting is billed hourly with no fixed after-sales term."
+        },
+        {
+          "q": "Who owns the source code?",
+          "a": "Custom development source code belongs to the customer, with copyright transfer available on request. IHUI-AI core code is open source under Apache 2.0."
+        }
+      ],
+      "title": "FAQ"
+    },
+    "hero": {
+      "cta": "Inquire Now",
+      "subtitle": "From source deployment to custom development, the IHUI AI team provides full-stack AI solutions",
+      "title": "Professional Services"
+    },
+    "inquiry": {
+      "budgets": {
+        "20kTo50k": "¥20,000 - ¥50,000",
+        "5kTo20k": "¥5,000 - ¥20,000",
+        "over50k": "Over ¥50,000",
+        "under5k": "Under ¥5,000"
+      },
+      "errors": {
+        "agreeRequired": "Please agree to the terms",
+        "budgetRequired": "Please select a budget range",
+        "descriptionRequired": "Please describe your needs",
+        "descriptionTooShort": "Description must be at least 50 characters",
+        "emailInvalid": "Invalid email format",
+        "emailRequired": "Please enter your email",
+        "nameRequired": "Please enter your name",
+        "serviceTypeRequired": "Please select a service type",
+        "submitFailed": "Submission failed, please try again later",
+        "timelineRequired": "Please select expected delivery time"
+      },
+      "fields": {
+        "agreeTerms": "I have read and agree to the Privacy Policy and Service Agreement",
+        "budget": "Budget Range",
+        "company": "Company",
+        "companyPlaceholder": "Company name (optional)",
+        "description": "Requirements",
+        "descriptionPlaceholder": "Describe your needs in detail (at least 50 characters)...",
+        "email": "Email",
+        "emailPlaceholder": "you@example.com",
+        "name": "Name",
+        "namePlaceholder": "Your name",
+        "phone": "Phone",
+        "phonePlaceholder": "138-xxxx-xxxx (optional)",
+        "serviceType": "Service Type",
+        "submit": "Submit Inquiry",
+        "submitting": "Submitting...",
+        "timeline": "Expected Delivery"
+      },
+      "serviceTypes": {
+        "consulting": "Technical Consulting (¥999/hour)",
+        "custom": "Custom Development (¥19,999+)",
+        "deployment": "Private Deployment (¥4,999)",
+        "other": "Other",
+        "training": "Enterprise Training (¥9,999)"
+      },
+      "subtitle": "Fill out the form below and we will contact you within 24 hours",
+      "success": {
+        "contact": "Or contact us directly:",
+        "message": "We will contact you via email within 24 hours.",
+        "title": "Submitted Successfully!"
+      },
+      "timelines": {
+        "flexible": "Not urgent",
+        "month": "Within 1 month",
+        "urgent": "Within 1 week"
+      },
+      "title": "Inquire Now"
+    },
+    "socialProof": {
+      "clients": "Clients",
+      "deployments": "Deployments",
+      "satisfaction": "Avg. Satisfaction",
+      "title": "Clients Served"
+    },
+    "title": "Services"
+  },
+  "sponsor": {
+    "becomeSponsor": "Become a Sponsor",
+    "heroBadge": "Sponsor Open Source",
+    "heroButton": "Become a Sponsor",
+    "heroSubtitle": "Your sponsorship supports IHUI AI's continued open-source development, iteration, and community operations, bringing the full-stack AI OS to more developers and enterprises.",
+    "heroTitle": "Sponsor IHUI AI",
+    "onlineDesc": "Support us via PayPal or Ko-fi — quick, secure, no signup needed.",
+    "onlineTitle": "Donate Online",
+    "reasonCommunityDesc": "Maintain Discord/WeChat groups, Issue responses, and documentation.",
+    "reasonCommunityTitle": "Run the Community",
+    "reasonFastDesc": "Enable the team to work full-time, releasing new features and model integrations faster.",
+    "reasonFastTitle": "Accelerate Iteration",
+    "reasonIndependenceDesc": "No reliance on single investors, preserving product independence and neutrality.",
+    "reasonIndependenceTitle": "Stay Independent",
+    "reasonOpenDesc": "Support core code under Apache 2.0, permanently open source, available to all.",
+    "reasonOpenTitle": "Stay Open Source",
+    "sponsorsDesc": "Thanks to the following sponsors for supporting IHUI AI.",
+    "sponsorsEmpty": "Be the first sponsor, your name will be shown here.",
+    "sponsorsTitle": "Current Sponsors",
+    "tiers": {
+      "bronze": {
+        "feature1": "README acknowledgment",
+        "feature2": "Discord/WeChat member group",
+        "feature3": "Early access to new features",
+        "name": "Bronze",
+        "price": "¥99/mo"
+      },
+      "diamond": {
+        "feature1": "Half-day offline workshop",
+        "feature2": "Custom Agent development (5 hours/mo)",
+        "feature3": "Strategic partner badge",
+        "name": "Diamond",
+        "price": "¥9,999/mo"
+      },
+      "gold": {
+        "feature1": "All Silver benefits",
+        "feature2": "Quarterly tech sharing sessions",
+        "feature3": "Logo displayed in README",
+        "name": "Gold",
+        "price": "¥999/mo"
+      },
+      "platinum": {
+        "feature1": "All Gold benefits",
+        "feature2": "1-on-1 monthly consultation (1 hour)",
+        "feature3": "Priority new feature voting rights",
+        "name": "Platinum",
+        "price": "¥2,999/mo"
+      },
+      "silver": {
+        "feature1": "All Bronze benefits",
+        "feature2": "Monthly development progress report",
+        "feature3": "Priority Issue response (48h)",
+        "name": "Silver",
+        "price": "¥299/mo"
+      }
+    },
+    "tiersTitle": "Sponsorship Tiers",
+    "whyTitle": "Why Sponsor IHUI AI",
+    "title": "Sponsor"
+  },
+  "affiliates": {
+    "cards": {
+      "1": {
+        "desc": "GPT-4 / GPT-4o top-tier LLM APIs, industry benchmark.",
+        "name": "OpenAI API",
+        "reason": "Referral sign-up earns $5 credit."
+      },
+      "2": {
+        "desc": "Claude 3.5 Sonnet, excellent at long context and code.",
+        "name": "Anthropic Claude",
+        "reason": "Referral sign-up offers trial credit."
+      },
+      "3": {
+        "desc": "Gemini Pro / Flash, leading in multimodal and long context.",
+        "name": "Google Gemini",
+        "reason": "New users get $300 trial credit."
+      },
+      "4": {
+        "desc": "Official Next.js deployment platform, top choice for frontend apps.",
+        "name": "Vercel",
+        "reason": "Referral sign-up earns $100 credit."
+      },
+      "5": {
+        "desc": "One-click backend deployment, supports multiple languages and databases.",
+        "name": "Railway",
+        "reason": "Referral sign-up offers trial credit."
+      },
+      "6": {
+        "desc": "PostgreSQL hosting + Auth + Storage, open-source Firebase alternative.",
+        "name": "Supabase",
+        "reason": "Referral sign-up offers free tier."
+      },
+      "7": {
+        "desc": "Managed vector database, excellent RAG retrieval performance.",
+        "name": "Pinecone",
+        "reason": "Referral sign-up offers free tier."
+      },
+      "8": {
+        "desc": "LangChain official monitoring and debugging platform, LLM app observability.",
+        "name": "LangSmith",
+        "reason": "Referral sign-up offers trial credit."
+      },
+      "9": {
+        "desc": "AI code editor with built-in GPT-4/Claude, doubles coding efficiency.",
+        "name": "Cursor",
+        "reason": "Referral sign-up offers Pro trial."
+      },
+      "10": {
+        "desc": "GitHub official AI coding assistant, great IDE integration.",
+        "name": "GitHub Copilot",
+        "reason": "Referral sign-up offers trial."
+      }
+    },
+    "disclosure": "The above links are affiliate referral links. Signing up through them does not cost you extra, but we may earn a small commission that supports the continued development of IHUI AI. Thank you for your support!",
+    "heroBadge": "Recommended Resources",
+    "heroSubtitle": "10 essential AI development tools. Sign up via referral links for exclusive offers while supporting IHUI AI's continued development.",
+    "heroTitle": "Recommended AI Tools",
+    "reasonLabel": " Why we recommend",
+    "signup": "Sign Up"
   }
 }

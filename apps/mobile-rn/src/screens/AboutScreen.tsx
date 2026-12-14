@@ -72,6 +72,22 @@ export function AboutScreen() {
     onPress: goTo[id],
   }))
 
+  /**
+   * 官网营销页入口(2026-12-14):web `/products` `/services` `/sponsor` `/resources/affiliates`
+   * 四页在 App 端都有原生屏(RootNavigator 的 Products/Services/Sponsor/Affiliates),
+   * 关于页是"官网介绍"的自然落点,App 用户不必先跳浏览器。标签复用各页自己的标题词条。
+   */
+  const marketingEntries = [
+    { id: 'products', label: t('products.heroTitle'), onPress: () => onNavigate('Products') },
+    { id: 'services', label: t('services.hero.title'), onPress: () => onNavigate('Services') },
+    { id: 'sponsor', label: t('sponsor.heroTitle'), onPress: () => onNavigate('Sponsor') },
+    {
+      id: 'affiliates',
+      label: t('affiliates.heroTitle'),
+      onPress: () => onNavigate('Affiliates'),
+    },
+  ]
+
   return (
     <SharedAboutScreen
       t={t}
@@ -80,6 +96,7 @@ export function AboutScreen() {
       onRegister={() => onNavigate('Register')}
       onOpenPortal={openPortal}
       entries={entries}
+      marketingEntries={marketingEntries}
       onNavigate={onNavigate}
       onToast={onToast}
     />

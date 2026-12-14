@@ -14,7 +14,7 @@ import type { AboutFeatureEntry } from '@ihui/shared/constants'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /**
  * 「关于我们」跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
  *
@@ -43,6 +43,12 @@ export interface SharedAboutScreenProps extends AboutScreenProps {
   titleText?: string
   /** 应用版本号;缺省不渲染 hero 版本行 */
   appVersion?: string
+  /**
+   * 官网营销页入口(2026-12-14):`/products` `/services` `/sponsor` `/resources/affiliates`
+   * 四个 web 页面在 App 端已有原生屏,从关于页给一个可点入口,App 用户不用先去浏览器。
+   * 空数组即整块不渲染(与 `entries` 同口径)。
+   */
+  marketingEntries?: readonly AboutEntry[]
 }
 
 type Styles = ReturnType<typeof createAboutStyles>
@@ -106,6 +112,7 @@ export function AboutScreen({
   appVersion,
   onNavigate,
   onToast,
+  marketingEntries,
 }: SharedAboutScreenProps) {
   assertRequiredPort('onNavigate', onNavigate)
   assertRequiredPort('onToast', onToast)
@@ -188,24 +195,26 @@ export function AboutScreen({
             <Text style={styles.sectionTitle}>{t('about.ctaTitle')}</Text>
             <Text style={styles.bodyText}>{t('about.ctaDesc')}</Text>
             {onRegister ? (
-              <Tappable
+              <Button
+                variant="default"
+                className="h-auto px-0"
                 style={styles.ctaPrimary}
-                accessibilityRole="button"
                 accessibilityLabel={t('about.ctaPrimary')}
                 onPress={onRegister}
               >
                 <Text style={styles.ctaPrimaryText}>{t('about.ctaPrimary')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onOpenPortal ? (
-              <Tappable
+              <Button
+                variant="outline"
+                className="h-auto px-0"
                 style={styles.ctaSecondary}
-                accessibilityRole="button"
                 accessibilityLabel={t('about.ctaSecondary')}
                 onPress={onOpenPortal}
               >
                 <Text style={styles.ctaSecondaryText}>{t('about.ctaSecondary')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}
@@ -218,6 +227,27 @@ export function AboutScreen({
             <Text style={styles.sectionTitle}>{t('about.complianceTitle')}</Text>
             <View style={styles.card}>
               {entries.map((entry) => (
+                <Tappable
+                  key={entry.id}
+                  style={styles.entryRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={entry.label}
+                  onPress={entry.onPress}
+                >
+                  <Text style={styles.itemLabel}>{entry.label}</Text>
+                  <ChevronRight size={15} color={tk.text.secondary} strokeWidth={2} />
+                </Tappable>
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {/* 官网营销页入口(2026-12-14):四个营销页在 App 已有原生屏,这里给可点入口。 */}
+        {marketingEntries && marketingEntries.length > 0 ? (
+          <>
+            <Text style={styles.sectionTitle}>{t('about.marketingTitle')}</Text>
+            <View style={styles.card}>
+              {marketingEntries.map((entry) => (
                 <Tappable
                   key={entry.id}
                   style={styles.entryRow}

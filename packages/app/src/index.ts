@@ -1623,4 +1623,15 @@ export type {
   GroupFormValues,
   GroupConfirmOptions,
 } from './features/groups/GroupsScreen'
+
+// 官网营销四页(2026-12-14):web /products /services /sponsor /resources/affiliates 的原生承载。
+// 结构数据在 @ihui/shared/data/marketing,文案在 @ihui/i18n 的 shared 词包(本次从 web 词包下沉)。
+export { ProductsScreen } from './features/marketing/ProductsScreen'
+export type { ProductsScreenProps } from './features/marketing/ProductsScreen'
+export { ServicesScreen } from './features/marketing/ServicesScreen'
+export type { ServicesScreenProps } from './features/marketing/ServicesScreen'
+export { SponsorScreen } from './features/marketing/SponsorScreen'
+export type { SponsorScreenProps } from './features/marketing/SponsorScreen'
+export { AffiliatesScreen } from './features/marketing/AffiliatesScreen'
+export type { AffiliatesScreenProps } from './features/marketing/AffiliatesScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

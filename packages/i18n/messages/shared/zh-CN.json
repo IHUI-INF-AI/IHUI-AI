@@ -6250,5 +6250,461 @@
   },
   "success": {
     "copied": "已复制"
+  },
+  "products": {
+    "allStatus": "全部状态",
+    "buyNow": "立即购买",
+    "buySubject": "购买",
+    "cards": {
+      "1": {
+        "desc": "200+ 精选 prompts,覆盖 20 个高频场景,可直接导入 IHUI AI 平台。",
+        "feature1": "200+ 精选 prompts",
+        "feature2": "覆盖 20 个场景",
+        "feature3": "JSON + Markdown 格式,立即下载",
+        "price": "¥99",
+        "title": "AI Agent 提示词库"
+      },
+      "2": {
+        "desc": "10 个企业级 Agent 模板(客服/销售/HR/数据分析/代码审查),开箱即用。",
+        "feature1": "10 个企业级 Agent 模板",
+        "feature2": "含 LangGraph 完整代码 + MCP 工具集成",
+        "feature3": "一年免费更新",
+        "price": "¥299",
+        "title": "企业 Agent 模板包"
+      },
+      "3": {
+        "desc": "PDF + 视频教程,涵盖 Docker / K8s / 裸机部署全流程。",
+        "feature1": "PDF + 视频教程",
+        "feature2": "涵盖 Docker / K8s / 裸机部署",
+        "feature3": "性能调优 + 安全加固",
+        "price": "¥49",
+        "title": "IHUI-AI 部署指南 Pro"
+      },
+      "4": {
+        "desc": "IHUI-AI 全部源码 + 企业定制模块,私有部署授权。",
+        "feature1": "全部源码 + 企业定制模块",
+        "feature2": "私有部署授权(Apache 2.0 + 商业增强)",
+        "feature3": "一年技术支持",
+        "price": "¥4,999",
+        "title": "企业级源码包"
+      },
+      "5": {
+        "desc": "12 小时视频 + 实操项目,系统掌握 AI 工程核心技能。",
+        "feature1": "12 小时视频 + 实操项目",
+        "feature2": "涵盖 LangGraph / MCP / RAG / 多租户",
+        "feature3": "完成证书",
+        "price": "¥999",
+        "title": "AI 工程师认证课程"
+      },
+      "6": {
+        "desc": "单个 Agent 定制开发,含需求确认与修改。",
+        "feature1": "单个 Agent 定制开发",
+        "feature2": "1 轮需求确认 + 1 轮修改",
+        "feature3": "5 工时",
+        "price": "¥1,999 起",
+        "title": "定制 Agent 开发服务"
+      }
+    },
+    "confirmDelete": "确定删除该商品?",
+    "create": "新建商品",
+    "ctaButton": "联系商务咨询",
+    "ctaDesc": "企业批量采购多个产品享阶梯折扣,联系我们获取定制方案。",
+    "ctaTitle": "批量购买享专属优惠",
+    "deleteTooltip": "删除",
+    "dialog": {
+      "cancel": "取消",
+      "category": "商品分类",
+      "categoryPlaceholder": "请选择分类",
+      "createTitle": "新建商品",
+      "denomination": "面值(积分)",
+      "denominationOperate": "运营积分",
+      "denominationOperatePlaceholder": "请输入运营积分",
+      "denominationPlaceholder": "请输入积分面值",
+      "denominationVip": "VIP积分",
+      "denominationVipPlaceholder": "请输入VIP积分",
+      "desc": "商品简介",
+      "descPlaceholder": "请输入商品简介",
+      "description": "商品描述",
+      "editTitle": "编辑商品",
+      "images": "商品图片",
+      "name": "商品名称",
+      "namePlaceholder": "请输入商品名称",
+      "price": "价格(元)",
+      "sales": "销量",
+      "save": "保存",
+      "stock": "库存",
+      "type": "商品类型",
+      "typePlaceholder": "请选择类型"
+    },
+    "editTooltip": "编辑",
+    "export": {
+      "category": "商品分类",
+      "denomination": "面值(积分)",
+      "denominationOperate": "运营积分",
+      "denominationVip": "VIP积分",
+      "desc": "简介",
+      "id": "ID",
+      "name": "商品名称",
+      "price": "价格",
+      "sales": "销量",
+      "status": "状态",
+      "stock": "库存",
+      "type": "商品类型"
+    },
+    "exportFilename": "商品列表_{date}",
+    "heroBadge": "数字产品",
+    "heroSubtitle": "精选 AI 开发数字产品:提示词库、Agent 模板、部署指南、源码包、认证课程、定制开发,即买即用。",
+    "heroTitle": "数字产品商店",
+    "loading": "加载中...",
+    "next": "下一页",
+    "noData": "暂无数据",
+    "popular": "热门",
+    "prev": "上一页",
+    "reset": "重置",
+    "searchCategory": "商品分类",
+    "searchName": "商品名称",
+    "searchType": "商品类型",
+    "status": {
+      "disabled": "下架",
+      "enabled": "上架",
+      "offline": "已下架",
+      "online": "已上架"
+    },
+    "statusPlaceholder": "请选择状态",
+    "subtitle": "管理商品上下架、库存与价格",
+    "table": {
+      "action": "操作",
+      "actions": "操作",
+      "category": "商品分类",
+      "denomination": "面值(积分)",
+      "denominationOperate": "运营积分",
+      "denominationVip": "VIP积分",
+      "id": "ID",
+      "images": "图片",
+      "name": "名称",
+      "price": "价格",
+      "product": "商品",
+      "sales": "销量",
+      "status": "状态",
+      "stock": "库存",
+      "type": "商品类型",
+      "updatedAt": "更新时间"
+    },
+    "title": "商品管理",
+    "toast": {
+      "createFailed": "创建失败",
+      "createSuccess": "创建成功",
+      "created": "创建成功",
+      "deleteFailed": "删除失败",
+      "deleteSuccess": "删除成功",
+      "deleted": "删除成功",
+      "updateFailed": "更新失败",
+      "updateSuccess": "更新成功",
+      "updated": "更新成功"
+    },
+    "toggleOffline": "下架",
+    "toggleOnline": "上架",
+    "total": "共 {total} 条 第 {page}/{totalPages} 页",
+    "validation": {
+      "categoryRequired": "请选择商品分类",
+      "denominationInvalid": "面额格式不正确",
+      "denominationOperateInvalid": "面额/操作格式不正确",
+      "denominationVipInvalid": "面额/VIP 格式不正确",
+      "imageRequired": "请上传图片",
+      "nameRequired": "请输入商品名称",
+      "priceInvalid": "价格格式不正确",
+      "priceRequired": "请输入价格",
+      "salesInvalid": "销量必须为非负整数",
+      "stockInvalid": "库存必须为非负整数",
+      "typeRequired": "请选择商品类型"
+    }
+  },
+  "services": {
+    "cards": {
+      "consulting": {
+        "desc": "架构咨询 / 技术选型 / 代码 review",
+        "features": [
+          "视频会议 / 远程桌面",
+          "2 小时起",
+          "故障排查",
+          "增值税发票",
+          "响应 SLA 24h"
+        ],
+        "price": "¥999",
+        "title": "技术咨询",
+        "unit": "/小时"
+      },
+      "custom": {
+        "desc": "基于 IHUI-AI 定制企业专属功能",
+        "features": [
+          "业务集成 / Agent 开发",
+          "UI 定制 / API 扩展",
+          "80 工时(约 2 周)",
+          "3 个月保修",
+          "源码 + 部署文档"
+        ],
+        "price": "¥19,999",
+        "title": "定制开发",
+        "unit": "起"
+      },
+      "deployment": {
+        "desc": "源码部署到您的服务器",
+        "features": [
+          "PostgreSQL + Redis 配置",
+          "8 端构建",
+          "2 小时线上培训",
+          "30 天邮件支持",
+          "3-5 工作日交付"
+        ],
+        "price": "¥4,999",
+        "title": "私有化部署",
+        "unit": "/次"
+      },
+      "training": {
+        "desc": "1 天线下 / 2 天线上深度培训",
+        "features": [
+          "架构原理 + 部署实操",
+          "二次开发 + Agent 设计",
+          "核心维护者授课",
+          "20 人上限",
+          "视频 + PPT + 实操环境"
+        ],
+        "price": "¥9,999",
+        "title": "企业培训工作坊",
+        "unit": "/场"
+      }
+    },
+    "enterpriseInquiry": {
+      "contactEmail": "邮箱",
+      "contactPhone": "电话",
+      "sidebar": {
+        "salesDesc": "专属顾问 1 对 1 服务,帮您匹配最佳方案",
+        "salesTitle": "销售顾问",
+        "sla": "工作时间内 2 小时响应,非工作时间 24 小时响应",
+        "slaTitle": "响应 SLA",
+        "workHours": "周一至周五 9:00-18:00",
+        "workHoursTitle": "工作时间"
+      },
+      "subtitle": "填写下方表单,我们的销售顾问将在 24 小时内联系您",
+      "title": "企业询价"
+    },
+    "faq": {
+      "items": [
+        {
+          "a": "支持微信支付、支付宝、对公转账、Stripe(海外)。定制开发分期付款:50% 启动 + 30% 中期 + 20% 验收。",
+          "q": "如何付款？"
+        },
+        {
+          "a": "可以开具增值税普通发票 / 专用发票。请在询价表单中备注开票信息。",
+          "q": "可以开发票吗？"
+        },
+        {
+          "a": "咨询类服务按小时计费,已消费不退款。部署/培训服务未启动可全额退款,启动后按已消费工时扣除。",
+          "q": "退款政策？"
+        },
+        {
+          "a": "私有化部署 3-5 工作日,培训 1-2 周预约,定制开发按工时估算(80 工时约 2 周)。",
+          "q": "交付周期？"
+        },
+        {
+          "a": "私有化部署含 30 天邮件支持,定制开发含 3 个月保修,咨询类按小时计费无固定售后。",
+          "q": "售后支持？"
+        },
+        {
+          "a": "定制开发源码归客户所有,可申请版权转让。IHUI-AI 核心代码 Apache 2.0 开源。",
+          "q": "源码归属？"
+        }
+      ],
+      "title": "常见问题"
+    },
+    "hero": {
+      "cta": "立即咨询",
+      "subtitle": "从源码部署到定制开发,IHUI AI 团队提供全栈 AI 解决方案",
+      "title": "专业服务"
+    },
+    "inquiry": {
+      "budgets": {
+        "20kTo50k": "¥20,000 - ¥50,000",
+        "5kTo20k": "¥5,000 - ¥20,000",
+        "over50k": "¥50,000 以上",
+        "under5k": "¥5,000 以下"
+      },
+      "errors": {
+        "agreeRequired": "请同意服务条款",
+        "budgetRequired": "请选择预算范围",
+        "descriptionRequired": "请描述您的需求",
+        "descriptionTooShort": "需求描述至少 50 字",
+        "emailInvalid": "邮箱格式不正确",
+        "emailRequired": "请输入邮箱",
+        "nameRequired": "请输入姓名",
+        "serviceTypeRequired": "请选择服务类型",
+        "submitFailed": "提交失败,请稍后重试",
+        "timelineRequired": "请选择期望交付时间"
+      },
+      "fields": {
+        "agreeTerms": "我已阅读并同意《隐私政策》和《服务协议》",
+        "budget": "预算范围",
+        "company": "公司",
+        "companyPlaceholder": "公司名称(可选)",
+        "description": "需求描述",
+        "descriptionPlaceholder": "请详细描述您的需求(至少 50 字)...",
+        "email": "邮箱",
+        "emailPlaceholder": "you@example.com",
+        "name": "姓名",
+        "namePlaceholder": "您的姓名",
+        "phone": "电话",
+        "phonePlaceholder": "138-xxxx-xxxx(可选)",
+        "serviceType": "服务类型",
+        "submit": "提交询价",
+        "submitting": "提交中...",
+        "timeline": "期望交付时间"
+      },
+      "serviceTypes": {
+        "consulting": "技术咨询(¥999/小时)",
+        "custom": "定制开发(¥19,999 起)",
+        "deployment": "私有化部署(¥4,999)",
+        "other": "其他",
+        "training": "企业培训(¥9,999)"
+      },
+      "subtitle": "填写下方表单,我们将在 24 小时内联系您",
+      "success": {
+        "contact": "或直接联系我们:",
+        "message": "我们将在 24 小时内通过邮件联系您。",
+        "title": "提交成功！"
+      },
+      "timelines": {
+        "flexible": "不紧急",
+        "month": "1 个月内",
+        "urgent": "1 周内"
+      },
+      "title": "立即咨询"
+    },
+    "socialProof": {
+      "clients": "客户数量",
+      "deployments": "部署案例",
+      "satisfaction": "平均满意度",
+      "title": "已服务客户"
+    },
+    "title": "服务"
+  },
+  "sponsor": {
+    "becomeSponsor": "成为赞助者",
+    "heroBadge": "赞助开源",
+    "heroButton": "成为赞助者",
+    "heroSubtitle": "您的赞助支持 IHUI AI 持续开源、迭代与社区运营,让全栈 AI 操作系统惠及更多开发者与企业。",
+    "heroTitle": "赞助 IHUI AI",
+    "onlineDesc": "通过 PayPal 或 Ko-fi 快速支持我们 — 安全便捷,无需注册。",
+    "onlineTitle": "在线捐赠",
+    "reasonCommunityDesc": "维持 Discord/微信群、Issue 响应、文档维护。",
+    "reasonCommunityTitle": "运营社区",
+    "reasonFastDesc": "让团队全职投入,更快发布新功能与模型适配。",
+    "reasonFastTitle": "加速迭代",
+    "reasonIndependenceDesc": "不依赖单一投资,保持产品独立性与中立性。",
+    "reasonIndependenceTitle": "独立自主",
+    "reasonOpenDesc": "支持核心代码 Apache 2.0 永久开源,人人可用。",
+    "reasonOpenTitle": "保持开源",
+    "sponsorsDesc": "感谢以下赞助者对 IHUI AI 的支持。",
+    "sponsorsEmpty": "成为首位赞助者,您的名字将显示在这里。",
+    "sponsorsTitle": "现有赞助者",
+    "tiers": {
+      "bronze": {
+        "feature1": "README 致谢",
+        "feature2": "Discord/微信会员群",
+        "feature3": "提前访问新功能",
+        "name": "Bronze",
+        "price": "¥99/月"
+      },
+      "diamond": {
+        "feature1": "半天线下工作坊",
+        "feature2": "定制 Agent 开发(5 工时/月)",
+        "feature3": "战略合作伙伴标识",
+        "name": "Diamond",
+        "price": "¥9,999/月"
+      },
+      "gold": {
+        "feature1": "Silver 全部权益",
+        "feature2": "季度技术分享会",
+        "feature3": "Logo 显示在 README",
+        "name": "Gold",
+        "price": "¥999/月"
+      },
+      "platinum": {
+        "feature1": "Gold 全部权益",
+        "feature2": "1 对 1 月度咨询(1 小时)",
+        "feature3": "优先新功能投票权",
+        "name": "Platinum",
+        "price": "¥2,999/月"
+      },
+      "silver": {
+        "feature1": "Bronze 全部权益",
+        "feature2": "月度开发进度报告",
+        "feature3": "优先 Issue 响应(48h)",
+        "name": "Silver",
+        "price": "¥299/月"
+      }
+    },
+    "tiersTitle": "赞助等级",
+    "whyTitle": "为什么赞助 IHUI AI",
+    "title": "赞助"
+  },
+  "affiliates": {
+    "cards": {
+      "1": {
+        "desc": "GPT-4 / GPT-4o 等顶级大模型 API,行业标杆。",
+        "name": "OpenAI API",
+        "reason": "推荐注册可赚 $5 额度。"
+      },
+      "2": {
+        "desc": "Claude 3.5 Sonnet,长文本与代码能力出色。",
+        "name": "Anthropic Claude",
+        "reason": "推荐注册享试用额度。"
+      },
+      "3": {
+        "desc": "Gemini Pro / Flash,多模态与长上下文领先。",
+        "name": "Google Gemini",
+        "reason": "新用户 $300 试用金。"
+      },
+      "4": {
+        "desc": "Next.js 官方部署平台,前端应用首选。",
+        "name": "Vercel",
+        "reason": "推荐注册得 $100 额度。"
+      },
+      "5": {
+        "desc": "后端应用一键部署,支持多种语言与数据库。",
+        "name": "Railway",
+        "reason": "推荐注册享试用额度。"
+      },
+      "6": {
+        "desc": "PostgreSQL 托管 + Auth + Storage,开源 Firebase 替代。",
+        "name": "Supabase",
+        "reason": "推荐注册享免费额度。"
+      },
+      "7": {
+        "desc": "托管向量数据库,RAG 检索性能优秀。",
+        "name": "Pinecone",
+        "reason": "推荐注册享免费额度。"
+      },
+      "8": {
+        "desc": "LangChain 官方监控与调试平台,LLM 应用可观测性。",
+        "name": "LangSmith",
+        "reason": "推荐注册享试用额度。"
+      },
+      "9": {
+        "desc": "AI 代码编辑器,内置 GPT-4/Claude,编程效率倍增。",
+        "name": "Cursor",
+        "reason": "推荐注册享试用 Pro。"
+      },
+      "10": {
+        "desc": "GitHub 官方 AI 编程助手,IDE 集成体验佳。",
+        "name": "GitHub Copilot",
+        "reason": "推荐注册享试用。"
+      }
+    },
+    "disclosure": "以上链接为 affiliate 推荐链接,您通过这些链接注册不会增加额外费用,但我们可以获得少量佣金,用于支持 IHUI AI 项目持续开发。感谢您的支持!",
+    "heroBadge": "推荐资源",
+    "heroSubtitle": "精选 10 个 AI 开发必备工具,通过推荐链接注册享专属优惠,同时支持 IHUI AI 持续开发。",
+    "heroTitle": "推荐 AI 工具",
+    "reasonLabel": " 推荐理由",
+    "signup": "立即注册"
   }
 }

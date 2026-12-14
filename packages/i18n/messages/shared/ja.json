@@ -6250,5 +6250,461 @@
   },
   "success": {
     "copied": "コピーしました"
+  },
+  "products": {
+    "allStatus": "すべてのステータス",
+    "buyNow": "今すぐ購入",
+    "buySubject": "購入",
+    "cards": {
+      "1": {
+        "desc": "200+ の厳選プロンプト、20 の高頻度シナリオをカバー、IHUI AI プラットフォームに直接インポート可能。",
+        "feature1": "200+ の厳選プロンプト",
+        "feature2": "20 シナリオをカバー",
+        "feature3": "JSON + Markdown 形式、すぐにダウンロード",
+        "price": "¥99",
+        "title": "AI Agent プロンプトライブラリ"
+      },
+      "2": {
+        "desc": "10 個のエンタープライズ向け Agent テンプレート(カスタマーサービス/営業/HR/データ分析/コードレビュー)、すぐに利用可能。",
+        "feature1": "10 個のエンタープライズ向け Agent テンプレート",
+        "feature2": "LangGraph 完全コード + MCP ツール統合",
+        "feature3": "1 年間の無料アップデート",
+        "price": "¥299",
+        "title": "エンタープライズ Agent テンプレートパック"
+      },
+      "3": {
+        "desc": "PDF + 動画チュートリアル、Docker / K8s / ベアメタルデプロイの全工程を網羅。",
+        "feature1": "PDF + 動画チュートリアル",
+        "feature2": "Docker / K8s / ベアメタルデプロイ対応",
+        "feature3": "パフォーマンスチューニング + セキュリティ強化",
+        "price": "¥49",
+        "title": "IHUI-AI デプロイガイド Pro"
+      },
+      "4": {
+        "desc": "IHUI-AI の全ソースコード + エンタープライズカスタマイズモジュール、プライベートデプロイライセンス。",
+        "feature1": "全ソースコード + エンタープライズカスタマイズモジュール",
+        "feature2": "プライベートデプロイライセンス(Apache 2.0 + 商用拡張)",
+        "feature3": "1 年間のテクニカルサポート",
+        "price": "¥4,999",
+        "title": "エンタープライズソースコードパッケージ"
+      },
+      "5": {
+        "desc": "12 時間の動画 + 実践プロジェクト、AI エンジニアリングのコアスキルを体系的に習得。",
+        "feature1": "12 時間の動画 + 実践プロジェクト",
+        "feature2": "LangGraph / MCP / RAG / マルチテナント対応",
+        "feature3": "修了証明書",
+        "price": "¥999",
+        "title": "AI エンジニア認定講座"
+      },
+      "6": {
+        "desc": "単一 Agent のカスタム開発、要件確認と修正を含む。",
+        "feature1": "単一 Agent のカスタム開発",
+        "feature2": "1 回の要件確認 + 1 回の修正",
+        "feature3": "5 工数",
+        "price": "¥1,999〜",
+        "title": "カスタム Agent 開発サービス"
+      }
+    },
+    "confirmDelete": "この商品を削除してもよろしいですか?",
+    "create": "商品を作成",
+    "ctaButton": "ビジネスのお問い合わせ",
+    "ctaDesc": "エンタープライズ一括購入で段階的割引利用可能、カスタマイズプランについてはお問い合わせください。",
+    "ctaTitle": "まとめ買いで特別割引",
+    "deleteTooltip": "削除",
+    "dialog": {
+      "cancel": "キャンセル",
+      "category": "商品カテゴリ",
+      "categoryPlaceholder": "カテゴリを選択",
+      "createTitle": "商品を作成",
+      "denomination": "額面(ポイント)",
+      "denominationOperate": "運営ポイント",
+      "denominationOperatePlaceholder": "運営ポイントを入力",
+      "denominationPlaceholder": "ポイント額面を入力",
+      "denominationVip": "VIPポイント",
+      "denominationVipPlaceholder": "VIPポイントを入力",
+      "desc": "商品概要",
+      "descPlaceholder": "商品概要を入力",
+      "description": "商品説明",
+      "editTitle": "商品を編集",
+      "images": "商品画像",
+      "name": "商品名",
+      "namePlaceholder": "商品名を入力",
+      "price": "価格(円)",
+      "sales": "売上",
+      "save": "保存",
+      "stock": "在庫",
+      "type": "商品タイプ",
+      "typePlaceholder": "タイプを選択"
+    },
+    "editTooltip": "編集",
+    "export": {
+      "category": "商品カテゴリ",
+      "denomination": "額面(ポイント)",
+      "denominationOperate": "運営ポイント",
+      "denominationVip": "VIPポイント",
+      "desc": "概要",
+      "id": "ID",
+      "name": "商品名",
+      "price": "価格",
+      "sales": "売上",
+      "status": "ステータス",
+      "stock": "在庫",
+      "type": "商品タイプ"
+    },
+    "exportFilename": "products_{date}",
+    "heroBadge": "デジタル製品",
+    "heroSubtitle": "厳選された AI 開発向けデジタル製品:プロンプトライブラリ、Agent テンプレート、デプロイガイド、ソースコードパッケージ、認定講座、カスタム開発。購入後すぐに利用可能です。",
+    "heroTitle": "デジタル製品ストア",
+    "loading": "読み込み中...",
+    "next": "次へ",
+    "noData": "データなし",
+    "popular": "人気",
+    "prev": "前へ",
+    "reset": "リセット",
+    "searchCategory": "商品カテゴリ",
+    "searchName": "商品名",
+    "searchType": "商品タイプ",
+    "status": {
+      "disabled": "無効",
+      "enabled": "有効",
+      "offline": "非公開",
+      "online": "公開中"
+    },
+    "statusPlaceholder": "ステータスを選択",
+    "subtitle": "商品の掲載、在庫、価格を管理",
+    "table": {
+      "action": "操作",
+      "actions": "操作",
+      "category": "商品カテゴリ",
+      "denomination": "額面(ポイント)",
+      "denominationOperate": "運営ポイント",
+      "denominationVip": "VIPポイント",
+      "id": "ID",
+      "images": "画像",
+      "name": "名前",
+      "price": "価格",
+      "product": "商品",
+      "sales": "売上",
+      "status": "ステータス",
+      "stock": "在庫",
+      "type": "商品タイプ",
+      "updatedAt": "更新日時"
+    },
+    "title": "商品管理",
+    "toast": {
+      "createFailed": "作成に失敗しました",
+      "createSuccess": "作成しました",
+      "created": "作成しました",
+      "deleteFailed": "削除に失敗しました",
+      "deleteSuccess": "削除しました",
+      "deleted": "削除しました",
+      "updateFailed": "更新に失敗しました",
+      "updateSuccess": "更新しました",
+      "updated": "更新しました"
+    },
+    "toggleOffline": "非公開",
+    "toggleOnline": "公開",
+    "total": "合計 {total} 件 | {page}/{totalPages} ページ",
+    "validation": {
+      "categoryRequired": "カテゴリを選択してください",
+      "denominationInvalid": "額面の形式が正しくありません",
+      "denominationOperateInvalid": "額面/操作の形式が正しくありません",
+      "denominationVipInvalid": "額面/VIPの形式が正しくありません",
+      "imageRequired": "画像をアップロードしてください",
+      "nameRequired": "商品名を入力してください",
+      "priceInvalid": "価格形式が正しくありません",
+      "priceRequired": "価格を入力してください",
+      "salesInvalid": "売上は非負整数である必要があります",
+      "stockInvalid": "在庫は非負整数である必要があります",
+      "typeRequired": "タイプを選択してください"
+    }
+  },
+  "services": {
+    "cards": {
+      "consulting": {
+        "desc": "アーキテクチャ相談 / 技術選定 / コードレビュー",
+        "features": [
+          "ビデオ会議 / リモートデスクトップ",
+          "2 時間から",
+          "障害調査",
+          "增值税インボイス",
+          "レスポンス SLA 24h"
+        ],
+        "price": "¥999",
+        "title": "技術相談",
+        "unit": "/時間"
+      },
+      "custom": {
+        "desc": "IHUI-AI ベースで企業専用機能をカスタマイズ",
+        "features": [
+          "業務統合 / Agent 開発",
+          "UI カスタマイズ / API 拡張",
+          "80 工時(約 2 週間)",
+          "3 カ月保証",
+          "ソース + デプロイドキュメント"
+        ],
+        "price": "¥19,999",
+        "title": "カスタム開発",
+        "unit": "から"
+      },
+      "deployment": {
+        "desc": "ソースをサーバーにデプロイ",
+        "features": [
+          "PostgreSQL + Redis 設定",
+          "8 プラットフォーム構築",
+          "2 時間オンライントレーニング",
+          "30 日間メールサポート",
+          "3-5 営業日で納品"
+        ],
+        "price": "¥4,999",
+        "title": "プライベートデプロイ",
+        "unit": "/回"
+      },
+      "training": {
+        "desc": "1 日対面 / 2 日オンラインの深掘り研修",
+        "features": [
+          "アーキテクチャ原理 + デプロイ実習",
+          "二次開発 + Agent 設計",
+          "コアメンテナーが講師",
+          "20 名まで",
+          "動画 + PPT + 実習環境"
+        ],
+        "price": "¥9,999",
+        "title": "企業研修ワークショップ",
+        "unit": "/回"
+      }
+    },
+    "enterpriseInquiry": {
+      "contactEmail": "メール",
+      "contactPhone": "電話",
+      "sidebar": {
+        "salesDesc": "専属コンサルタントが 1 対 1 で最適なプランをご提案",
+        "salesTitle": "営業コンサルタント",
+        "sla": "営業時間内 2 時間レスポンス、営業時間外 24 時間レスポンス",
+        "slaTitle": "レスポンス SLA",
+        "workHours": "月曜〜金曜 9:00-18:00",
+        "workHoursTitle": "営業時間"
+      },
+      "subtitle": "以下のフォームに記入すると、営業コンサルタントが 24 時間以内にご連絡します",
+      "title": "企業問い合わせ"
+    },
+    "faq": {
+      "items": [
+        {
+          "a": "WeChat Pay、Alipay、銀行振込、Stripe(海外)に対応。カスタム開発の分割払い:50% 開始時 + 30% 中間 + 20% 検収。",
+          "q": "支払い方法は？"
+        },
+        {
+          "a": "增值税普通インボイス / 専用インボイスを発行できます。問い合わせフォームに発行情報をご記入ください。",
+          "q": "インボイス発行できますか？"
+        },
+        {
+          "a": "相談型サービスは時間制課金、消費済み分は返金不可。デプロイ/研修サービスは未開始なら全額返金、開始後は消費済み工時を差し引き。",
+          "q": "返金ポリシーは？"
+        },
+        {
+          "a": "プライベートデプロイ 3-5 営業日、研修 1-2 週間で予約、カスタム開発は工時で試算(80 工時約 2 週間)。",
+          "q": "納品期間は？"
+        },
+        {
+          "a": "プライベートデプロイは 30 日間メールサポート、カスタム開発は 3 カ月保証、相談型は時間制で固定サポートなし。",
+          "q": "アフターサポートは？"
+        },
+        {
+          "a": "カスタム開発のソースは顧客に帰属、著作権譲渡も申請可能。IHUI-AI コアコードは Apache 2.0 オープンソース。",
+          "q": "ソースの帰属は？"
+        }
+      ],
+      "title": "よくある質問"
+    },
+    "hero": {
+      "cta": "今すぐ相談",
+      "subtitle": "ソースデプロイからカスタム開発まで、IHUI AI チームがフルスタック AI ソリューションを提供",
+      "title": "プロフェッショナルサービス"
+    },
+    "inquiry": {
+      "budgets": {
+        "20kTo50k": "¥20,000 - ¥50,000",
+        "5kTo20k": "¥5,000 - ¥20,000",
+        "over50k": "¥50,000 以上",
+        "under5k": "¥5,000 以下"
+      },
+      "errors": {
+        "agreeRequired": "サービス規約に同意してください",
+        "budgetRequired": "予算範囲を選択してください",
+        "descriptionRequired": "要件を記入してください",
+        "descriptionTooShort": "要件記述は 50 文字以上必要です",
+        "emailInvalid": "メール形式が正しくありません",
+        "emailRequired": "メールを入力してください",
+        "nameRequired": "お名前を入力してください",
+        "serviceTypeRequired": "サービスタイプを選択してください",
+        "submitFailed": "送信失敗、後でもう一度お試しください",
+        "timelineRequired": "希望納期を選択してください"
+      },
+      "fields": {
+        "agreeTerms": "《プライバシーポリシー》と《サービス規約》を読み同意しました",
+        "budget": "予算範囲",
+        "company": "会社",
+        "companyPlaceholder": "会社名(任意)",
+        "description": "要件記述",
+        "descriptionPlaceholder": "要件を詳しく記入してください(50 文字以上)...",
+        "email": "メール",
+        "emailPlaceholder": "you@example.com",
+        "name": "お名前",
+        "namePlaceholder": "お名前",
+        "phone": "電話",
+        "phonePlaceholder": "090-xxxx-xxxx(任意)",
+        "serviceType": "サービスタイプ",
+        "submit": "問い合わせ送信",
+        "submitting": "送信中...",
+        "timeline": "希望納期"
+      },
+      "serviceTypes": {
+        "consulting": "技術相談(¥999/時間)",
+        "custom": "カスタム開発(¥19,999 から)",
+        "deployment": "プライベートデプロイ(¥4,999)",
+        "other": "その他",
+        "training": "企業研修(¥9,999)"
+      },
+      "subtitle": "以下のフォームに記入すると、24 時間以内にご連絡します",
+      "success": {
+        "contact": "または直接お問い合わせ:",
+        "message": "24 時間以内にメールでご連絡します。",
+        "title": "送信成功！"
+      },
+      "timelines": {
+        "flexible": "急ぎではない",
+        "month": "1 カ月以内",
+        "urgent": "1 週間以内"
+      },
+      "title": "今すぐ相談"
+    },
+    "socialProof": {
+      "clients": "顧客数",
+      "deployments": "デプロイ事例",
+      "satisfaction": "平均満足度",
+      "title": "サービス提供済み顧客"
+    },
+    "title": "サービス"
+  },
+  "sponsor": {
+    "becomeSponsor": "スポンサーになる",
+    "heroBadge": "オープンソースを支援",
+    "heroButton": "スポンサーになる",
+    "heroSubtitle": "あなたの支援が、IHUI AI の継続的なオープンソース公開、イテレーション、コミュニティ運営を可能にし、フルスタック AI OS をより多くの開発者と企業に届けます。",
+    "heroTitle": "IHUI AI を支援する",
+    "onlineDesc": "PayPal または Ko-fi を通じて迅速にご支援いただけます — 安全・便利、登録不要。",
+    "onlineTitle": "オンライン寄付",
+    "reasonCommunityDesc": "Discord/WeChat グループ、Issue 対応、ドキュメント保守を維持します。",
+    "reasonCommunityTitle": "コミュニティ運営",
+    "reasonFastDesc": "チームがフルタイムで従事し、新機能とモデル対応のリリースを加速します。",
+    "reasonFastTitle": "開発の加速",
+    "reasonIndependenceDesc": "単一投資に依存せず、製品の独立性と中立性を保ちます。",
+    "reasonIndependenceTitle": "独立性",
+    "reasonOpenDesc": "コアコードの Apache 2.0 永久オープンソース公開を支援し、誰もが利用できるようにします。",
+    "reasonOpenTitle": "オープンソースの維持",
+    "sponsorsDesc": "IHUI AI をご支援いただいているスポンサーの皆様に感謝いたします。",
+    "sponsorsEmpty": "最初のスポンサーになりましょう、あなたのお名前がここに表示されます。",
+    "sponsorsTitle": "現在のスポンサー",
+    "tiers": {
+      "bronze": {
+        "feature1": "README へのクレジット掲載",
+        "feature2": "Discord/WeChat メンバーシップグループ",
+        "feature3": "新機能への早期アクセス",
+        "name": "Bronze",
+        "price": "¥99/月"
+      },
+      "diamond": {
+        "feature1": "半日オフラインワークショップ",
+        "feature2": "カスタム Agent 開発(5 工数/月)",
+        "feature3": "戦略的パートナーブランド表示",
+        "name": "Diamond",
+        "price": "¥9,999/月"
+      },
+      "gold": {
+        "feature1": "Silver の全特典",
+        "feature2": "四半期技術共有会",
+        "feature3": "README にロゴ掲載",
+        "name": "Gold",
+        "price": "¥999/月"
+      },
+      "platinum": {
+        "feature1": "Gold の全特典",
+        "feature2": "1 対 1 月次コンサルティング(1 時間)",
+        "feature3": "新機能への優先投票権",
+        "name": "Platinum",
+        "price": "¥2,999/月"
+      },
+      "silver": {
+        "feature1": "Bronze の全特典",
+        "feature2": "月次開発進捗レポート",
+        "feature3": "優先 Issue 対応(48 時間)",
+        "name": "Silver",
+        "price": "¥299/月"
+      }
+    },
+    "tiersTitle": "スポンサープラン",
+    "whyTitle": "なぜ IHUI AI を支援するのか",
+    "title": "スポンサー"
+  },
+  "affiliates": {
+    "cards": {
+      "1": {
+        "desc": "GPT-4 / GPT-4o などトップクラスの大規模モデル API、業界標準。",
+        "name": "OpenAI API",
+        "reason": "紹介登録で $5 クレジット獲得可能。"
+      },
+      "2": {
+        "desc": "Claude 3.5 Sonnet、長文処理とコード能力に優れています。",
+        "name": "Anthropic Claude",
+        "reason": "紹介登録でトライアルクレジットを獲得。"
+      },
+      "3": {
+        "desc": "Gemini Pro / Flash、マルチモーダルと長コンテキストに優れています。",
+        "name": "Google Gemini",
+        "reason": "新規ユーザー $300 トライアルクレジット。"
+      },
+      "4": {
+        "desc": "Next.js 公式デプロイプラットフォーム、フロントエンドアプリに最適。",
+        "name": "Vercel",
+        "reason": "紹介登録で $100 クレジット獲得。"
+      },
+      "5": {
+        "desc": "バックエンドアプリの一括デプロイ、複数言語とデータベースに対応。",
+        "name": "Railway",
+        "reason": "紹介登録でトライアルクレジットを獲得。"
+      },
+      "6": {
+        "desc": "PostgreSQL マネージド + Auth + Storage、オープンソースの Firebase 代替。",
+        "name": "Supabase",
+        "reason": "紹介登録で無料クレジットを獲得。"
+      },
+      "7": {
+        "desc": "マネージドベクターデータベース、RAG 検索パフォーマンスに優れています。",
+        "name": "Pinecone",
+        "reason": "紹介登録で無料クレジットを獲得。"
+      },
+      "8": {
+        "desc": "LangChain 公式の監視・デバッグプラットフォーム、LLM アプリの可観測性。",
+        "name": "LangSmith",
+        "reason": "紹介登録でトライアルクレジットを獲得。"
+      },
+      "9": {
+        "desc": "AI コードエディタ、GPT-4/Claude 内蔵でプログラミング効率が倍増。",
+        "name": "Cursor",
+        "reason": "紹介登録で Pro トライアルを獲得。"
+      },
+      "10": {
+        "desc": "GitHub 公式 AI プログラミングアシスタント、IDE 統合に優れています。",
+        "name": "GitHub Copilot",
+        "reason": "紹介登録でトライアルを獲得。"
+      }
+    },
+    "disclosure": "上記リンクは affiliate 紹介リンクです。これらのリンクから登録されても追加料金は発生しませんが、少額の手数料を獲得でき、IHUI AI プロジェクトの継続的な開発に役立てられます。ご支援ありがとうございます!",
+    "heroBadge": "おすすめリソース",
+    "heroSubtitle": "AI 開発に必須の 10 個の厳選ツール。紹介リンクからの登録で特別割引が適用され、IHUI AI の継続的な開発を支援できます。",
+    "heroTitle": "おすすめの AI ツール",
+    "reasonLabel": " おすすめ理由",
+    "signup": "今すぐ登録"
   }
 }

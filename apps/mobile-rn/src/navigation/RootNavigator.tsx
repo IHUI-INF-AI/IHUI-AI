@@ -242,6 +242,10 @@ import { CompareScreen } from '../screens/CompareScreen'
 import { UseCaseScreen } from '../screens/UseCaseScreen'
 import { CompanyCapabilitiesScreen } from '../screens/CompanyCapabilitiesScreen'
 import { CompanyDepartmentScreen } from '../screens/CompanyDepartmentScreen'
+import { ProductsScreen } from '../screens/ProductsScreen'
+import { ServicesScreen } from '../screens/ServicesScreen'
+import { SponsorScreen } from '../screens/SponsorScreen'
+import { AffiliatesScreen } from '../screens/AffiliatesScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -789,6 +793,14 @@ export type RootStackParamList = {
   CompanyCapabilities: { deptId?: string } | undefined
   /** 部门详情（对齐 web /company/departments/[dept]）。 */
   CompanyDepartment: { deptId?: string } | undefined
+  /** 数字产品商店（对齐 web /products）。 */
+  Products: undefined
+  /** 专业服务（对齐 web /services；询价表单跳 web）。 */
+  Services: undefined
+  /** 赞助（对齐 web /sponsor）。 */
+  Sponsor: undefined
+  /** 推荐 AI 工具（对齐 web /resources/affiliates）。 */
+  Affiliates: undefined
   AgreementByType: { type: string }
   LegalDoc:
     { doc?: 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms' } | undefined
@@ -1553,6 +1565,10 @@ function RootNavigatorInner() {
             <RootStack.Screen name="UseCase" component={UseCaseScreen} />
             <RootStack.Screen name="CompanyCapabilities" component={CompanyCapabilitiesScreen} />
             <RootStack.Screen name="CompanyDepartment" component={CompanyDepartmentScreen} />
+            <RootStack.Screen name="Products" component={ProductsScreen} />
+            <RootStack.Screen name="Services" component={ServicesScreen} />
+            <RootStack.Screen name="Sponsor" component={SponsorScreen} />
+            <RootStack.Screen name="Affiliates" component={AffiliatesScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />
