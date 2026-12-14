@@ -321,9 +321,9 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.warning.amberText,
     },
-    desc: { fontSize: rnType.label.size, color: tokens.text.secondary, lineHeight: 17 },
+    desc: { fontSize: rnType.label.size, color: tokens.text.secondary, lineHeight: 16 },
     meta: { fontSize: rnType.caption.size, color: tokens.text.medium },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
     hint: {
       fontSize: rnType.caption.size,
       color: tokens.text.medium,

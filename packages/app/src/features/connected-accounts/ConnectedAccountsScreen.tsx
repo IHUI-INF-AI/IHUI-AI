@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     hint: {
       fontSize: rnType.label.size,
       color: tk.text.medium,

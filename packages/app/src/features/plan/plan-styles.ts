@@ -125,7 +125,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
-    goalText: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    goalText: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     progressRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     progressTrack: {
       flex: 1,
@@ -188,7 +188,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    fieldContent: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
+    fieldContent: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
     emptyBox: {
       alignItems: 'center',
       gap: rnSpacing.sm,

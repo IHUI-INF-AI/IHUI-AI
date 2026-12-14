@@ -585,7 +585,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     headTexts: { flex: 1, gap: rnSpacing.xs },
     wfTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    wfDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 17 },
+    wfDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -656,8 +656,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.danger.light,
     },
-    confirmText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 17 },
-    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 17 },
+    confirmText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 16 },
+    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 16 },
     errorBox: {
       flex: 1,
       alignItems: 'center',
@@ -770,7 +770,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    stepInput: { fontSize: rnType.caption.size, color: tk.text.secondary, lineHeight: 15 },
+    stepInput: { fontSize: rnType.caption.size, color: tk.text.secondary, lineHeight: 16 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

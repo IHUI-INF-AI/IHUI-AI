@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: 7,
   },
-  error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
+  error: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   primary: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

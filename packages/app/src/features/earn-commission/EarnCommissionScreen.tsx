@@ -297,7 +297,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    ruleText: { flex: 1, fontSize: rnType.body.size, lineHeight: 19, color: tk.text.primary },
+    ruleText: { flex: 1, fontSize: rnType.body.size, lineHeight: 20, color: tk.text.primary },
     rateRow: {
       flexDirection: 'row',
       alignItems: 'center',

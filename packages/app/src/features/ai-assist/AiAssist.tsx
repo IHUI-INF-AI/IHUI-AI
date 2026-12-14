@@ -287,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       marginTop: rnSpacing['2xs'],
     },
-    bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
+    bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
     summaryBox: {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,

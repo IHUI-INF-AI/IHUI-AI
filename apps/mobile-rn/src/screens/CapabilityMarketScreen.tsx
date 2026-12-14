@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size },
-  desc: { fontSize: 13, lineHeight: 19 },
+  desc: { fontSize: 13, lineHeight: 18 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: 7,
   },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
   retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

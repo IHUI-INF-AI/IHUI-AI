@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   subtitle: { fontSize: rnType.bodySm.size },
-  body: { fontSize: rnType.body.size, lineHeight: 21 },
+  body: { fontSize: rnType.body.size, lineHeight: 20 },
   image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
   divider: { height: rnSpacing.md },
   grid: { gap: rnSpacing.sm },

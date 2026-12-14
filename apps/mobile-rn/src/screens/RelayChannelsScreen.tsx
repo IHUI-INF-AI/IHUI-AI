@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rnSpacing.sm },
   name: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
-  line: { fontSize: rnType.bodySm.size, lineHeight: 19 },
+  line: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },
   retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing['xs-loose'] },

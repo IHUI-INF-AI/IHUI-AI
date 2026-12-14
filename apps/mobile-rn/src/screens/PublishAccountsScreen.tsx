@@ -493,7 +493,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
     },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
     hint: {
       fontSize: rnType.caption.size,
       color: tokens.text.medium,

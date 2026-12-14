@@ -282,7 +282,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     meta: { fontSize: rnType.label.size, color: tk.text.medium },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     quotaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     quotaCell: { flex: 1, gap: rnSpacing['2xs'] },
     metric: {

@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.bodySm.size },
   body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   heading: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
-  bodyText: { fontSize: rnType.body.size, lineHeight: 21 },
+  bodyText: { fontSize: rnType.body.size, lineHeight: 20 },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.label.size },
   // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.subtle 描边)由 cardSurfaceRaised 统一,
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },
   stack: { gap: rnSpacing.sm },
   divider: { height: rnSpacing.md },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -542,7 +542,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     loading: { paddingVertical: rnSpacing.lg },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
     scoreRow: {
       flexDirection: 'row',
       alignItems: 'baseline',

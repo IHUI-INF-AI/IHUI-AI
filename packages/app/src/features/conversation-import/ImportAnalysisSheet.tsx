@@ -380,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    scenarioSubtitle: { fontSize: rnType.caption.size, lineHeight: 15, color: tk.text.medium },
+    scenarioSubtitle: { fontSize: rnType.caption.size, lineHeight: 16, color: tk.text.medium },
     browseToggle: { paddingVertical: rnSpacing['xs-loose'] },
     browseBox: {
       gap: rnSpacing['xs-loose'],

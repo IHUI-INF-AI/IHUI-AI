@@ -475,7 +475,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },

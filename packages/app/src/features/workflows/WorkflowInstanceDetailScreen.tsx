@@ -325,7 +325,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.md,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
-    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 17 },
+    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 16 },
     errorBox: {
       flex: 1,
       alignItems: 'center',

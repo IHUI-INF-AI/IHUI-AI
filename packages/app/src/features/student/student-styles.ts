@@ -167,7 +167,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
-    rowBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    rowBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     rowMeta: {
       flexDirection: 'row',
       flexWrap: 'wrap',

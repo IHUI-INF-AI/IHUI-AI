@@ -361,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
     generatorSlot: { marginTop: rnSpacing.md },
     detailActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {

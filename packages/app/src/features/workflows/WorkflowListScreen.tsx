@@ -364,7 +364,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    descText: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 17 },
+    descText: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     badge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,

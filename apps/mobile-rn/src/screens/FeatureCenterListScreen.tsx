@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
   badge: { fontSize: rnType.caption.size },
-  desc: { fontSize: rnType.bodySm.size, lineHeight: 19 },
+  desc: { fontSize: rnType.bodySm.size, lineHeight: 18 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   tag: { fontSize: rnType.caption.size },
   linkRow: { flexDirection: 'row', gap: rnSpacing.lg },

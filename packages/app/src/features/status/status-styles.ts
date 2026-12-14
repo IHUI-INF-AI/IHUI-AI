@@ -84,7 +84,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
     rowMeta: { alignItems: 'flex-end', gap: rnSpacing['2xs'] },
     incidentRow: { gap: rnSpacing['xs-loose'], paddingVertical: rnSpacing.sm },
-    incidentDesc: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
+    incidentDesc: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
     incidentTime: { fontSize: rnType.caption.size, color: tk.text.medium },
     noticeBox: {
       flexDirection: 'row',

@@ -247,7 +247,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     },
     cardBody: { padding: rnSpacing.lg, gap: rnSpacing.xs },
-    prompt: { fontSize: rnType.label.size, lineHeight: 17, color: tk.text.primary },
+    prompt: { fontSize: rnType.label.size, lineHeight: 16, color: tk.text.primary },
     metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
     footerLoading: { paddingVertical: rnSpacing.lg },
     footerText: {

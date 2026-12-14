@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     checkboxError: { borderColor: tk.danger.DEFAULT },
-    checkmark: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 14 },
+    checkmark: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 16 },
     agreementText: {
       flex: 1,
       fontSize: rnType.body.size,

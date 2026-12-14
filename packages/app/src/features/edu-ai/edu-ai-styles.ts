@@ -102,7 +102,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardSub: { fontSize: rnType.label.size, color: tk.text.secondary },
-    cardBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    cardBody: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     row: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
@@ -205,7 +205,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    fieldValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
+    fieldValue: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
     linkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['xs-loose'] },
     linkText: { flex: 1, fontSize: rnType.label.size, color: tk.brandAccent.deep },
     textarea: {

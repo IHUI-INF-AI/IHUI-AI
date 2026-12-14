@@ -611,7 +611,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     sourceLabelActive: { color: tk.text.primary },
-    sourceHint: { fontSize: rnType.badge.size, lineHeight: 14, color: tk.text.medium },
+    sourceHint: { fontSize: rnType.badge.size, lineHeight: 12, color: tk.text.medium },
     pickButton: {
       gap: rnSpacing['xs-loose'],
     },
@@ -636,7 +636,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    rowMeta: { fontSize: rnType.caption.size, lineHeight: 15, color: tk.text.medium },
+    rowMeta: { fontSize: rnType.caption.size, lineHeight: 16, color: tk.text.medium },
     commitButton: {
       gap: rnSpacing['xs-loose'],
     },

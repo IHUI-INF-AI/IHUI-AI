@@ -47,7 +47,7 @@ export function createStyles(tokens: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
     error: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
     /** 离线/未启用提示:比正文弱一档、比辅助文字强一档,读得出来但不抢戏 */
     hint: {

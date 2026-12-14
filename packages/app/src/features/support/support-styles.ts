@@ -177,7 +177,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },
-    descText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
+    descText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
     commentsBox: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.stroke.default,

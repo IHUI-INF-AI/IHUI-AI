@@ -555,7 +555,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeMuted: { backgroundColor: tk.surface.muted, color: tk.text.secondary },
     badgeBrand: { backgroundColor: tk.surface.muted, color: tk.text.primary },
-    itemDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 17 },
+    itemDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     panel: {
@@ -595,7 +595,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['5xl'],
     },
-    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
+    muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
