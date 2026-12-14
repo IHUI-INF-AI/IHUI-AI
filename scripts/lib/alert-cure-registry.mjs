@@ -90,6 +90,20 @@ export const CURE_REGISTRY = [
     why: '云账户欠费，只能人充值；程序无权也不会自动扣款（零成本与资金安全双重约束）。',
   },
   {
+    match: '服务自愈连续六小时量不到',
+    kind: 'human',
+    owner: '李总',
+    sla: '3 日',
+    why: '开发机没有台账里的生产服务(sc query 返回 1060 服务不存在)⇒ 本机看护必报“瞎了”,属宿主角色差异不是生产故障;生产机同一条仍真判真报,不静默。',
+  },
+  {
+    match: 'AASA 公网健康 breach',
+    kind: 'human',
+    owner: '李总',
+    sla: '3 日',
+    why: '苹果 universal links 的 AASA 文件公网可达性需外网侧复验,本机探测受链路影响不能自证。',
+  },
+  {
     match: '号池容量归零',
     kind: 'human',
     owner: '李总',
