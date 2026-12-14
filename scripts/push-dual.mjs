@@ -262,17 +262,28 @@ export function applyDual({
     }
   }
 
-  const giteeOk = after.gitee === local
-  let originOk = after.origin === local
-  // 合并提交形态：远端 sha 领先于本地，但本地每条提交都已在远端历史里 ⇒ 交付已达成。
-  if (!verdict.ok && !originOk && after.origin && isAncestor(run, local, after.origin)) {
-    originOk = true
+  // 判据统一（2026-12-14 实测踩到）：远端被并发腿推进出合并提交后，远端 sha 永远不等于
+  // 本地 sha，但本地每条提交都已在远端历史里。旧代码只给 origin 做了祖先判定，gitee 仍用
+  // 等值判定 ⇒ 两端其实同 sha 且都含本次提交时，回执仍报 giteeOk=false + pending:['gitee']，
+  // 上层按"没交付"记一次失败。两端必须同一口径。
+  const aheadOf = (sha) => Boolean(sha) && isAncestor(run, local, String(sha))
+  let giteeOk = after.gitee === local || aheadOf(after.gitee)
+  let originOk = after.origin === local || aheadOf(after.origin)
+  if (!verdict.ok && originOk) {
     verdict = {
       ok: false,
       code: 'origin-ahead',
       detail: `${String(after.origin).slice(0, 12)} 已含 ${local.slice(0, 12)}`,
       delivered: true,
       pending: giteeOk ? [] : ['gitee'],
+    }
+  } else if (!verdict.ok && giteeOk) {
+    verdict = {
+      ok: false,
+      code: 'gitee-ahead',
+      detail: `${String(after.gitee).slice(0, 12)} 已含 ${local.slice(0, 12)}`,
+      delivered: true,
+      pending: ['origin'],
     }
   }
   const receipt = {

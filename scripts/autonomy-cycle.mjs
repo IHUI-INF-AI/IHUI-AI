@@ -47,6 +47,10 @@ const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
 // 2026-12-14 立：gitee 凭据自愈器。凭据丢了/换机/被清理，环自己把 .env 的 GITEE_TOKEN
 // 重新落到 ~/.git-credentials（LF 行尾）再重试一次，不再靠人记。
 const GITEE_HEAL = join(ROOT, 'scripts', 'gitee-credential-heal.mjs')
+
+/** 交付判据：ok 或 delivered 任一为真即算落地。合并提交形态下远端 sha 恒不等于本地，
+ *  ok 永远是 false，只有 delivered 能表达"代码已经进去了"；全环统一用这一个口径。 */
+const isDelivered = (d) => d?.json?.ok === true || d?.json?.delivered === true
 // 降级交付的连续计数：连续这么多轮"只有一个远端收到"就不再当抖动，升级成真故障。
 const DEGRADED_FILE = join(STATE, 'push-degraded.json')
 const DEGRADED_LIMIT = 12
@@ -248,7 +252,7 @@ function main() {
         }
       }
       // 2026-12-14: 收敛器解决不了凭据问题，只对"可能收敛得动"的 code 才走收敛。
-      if (!(dual.rc === 0 && dual.json?.ok === true) && dual.json?.code !== 'gitee-unknown') {
+      if (!isDelivered(dual) && dual.json?.code !== 'gitee-unknown') {
         const sync = run(SYNC_CONVERGE, ['--branch', 'main', '--rounds', '2'], 1_800_000, { PUSH_WINDOW: '1' })
         rec.syncConverge = { rc: sync.rc, ms: sync.ms, tail: `${sync.out}\n${sync.err}`.slice(-800) }
         console.log(`④+ 同步收敛: rc=${sync.rc} ${Math.round(sync.ms / 1000)}s`)
@@ -260,7 +264,7 @@ function main() {
       // 2026-12-14:并发腿环境兜底 —— 远端被别的机器每几分钟推进,同步收敛会连着报
       // “本地 HEAD 被并发推进,本轮作废”。这里改为对象库里算合并树、造合并提交、
       // 直接快进推 main(不碰工作树),回读核验后才算落地。
-      if (!(dual.rc === 0 && dual.json?.ok === true) && dual.json?.code === 'origin-behind') {
+      if (!isDelivered(dual) && dual.json?.code === 'origin-behind') {
         const mp = run(PUSH_MERGE_MAIN, ['--json'], 600_000)
         rec.pushMergeMain = { rc: mp.rc, ms: mp.ms, json: mp.json }
         console.log(`④++ 合并落地: ${mp.json?.code ?? 'unparsed'} rc=${mp.rc}${mp.json?.merge ? ` sha=${String(mp.json.merge).slice(0, 10)}` : ''}`)
@@ -270,7 +274,7 @@ function main() {
       }
       console.log(`⑤ 双远端: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}${dual.json?.detail ? ` (${dual.json.detail})` : ''}`)
       const didPush = Array.isArray(dual.json?.pushed) && dual.json.pushed.length > 0
-      if (dual.rc === 0 && dual.json?.ok === true && didPush) {
+      if (isDelivered(dual) && didPush) {
         const ph = run(POST_HEALTH, ['--previous', beforeSha, '--wait', '300000', '--json'], 360_000)
         rec.postHealth = { rc: ph.rc, ms: ph.ms, json: ph.json }
         console.log(`⑥ 发布后健康门: ${ph.json?.state ?? 'unparsed'} rc=${ph.rc} ${Math.round(ph.ms / 1000)}s`)
@@ -296,6 +300,13 @@ function main() {
       const giteeOnly = dual.json?.code === 'origin-unknown' && dual.json?.giteeOk === true
       const originOnly =
         dual.json?.code === 'gitee-unknown' && dual.json?.originOk === true
+      // 2026-12-14 补: 两端都已含本地提交、pending 为空，是 delivered 的最强形态（合并提交
+      // 让远端 sha 恒不等于本地 sha）。旧逻辑只认 pending 恰好剩一条的"降级"，pending 空反而
+      // 掉进下面的失败分支 —— 明明两端同 sha 都含本次提交，却整轮记失败。
+      const allDelivered =
+        dual.json?.delivered === true &&
+        Array.isArray(dual.json?.pending) &&
+        dual.json.pending.length === 0
       const oneLegShort =
         dual.json?.delivered === true &&
         dual.json?.ok !== true &&
@@ -314,11 +325,11 @@ function main() {
         rec.degraded = { streak: d.streak, code: rec.pushBehind ?? 'origin-pending', limit: DEGRADED_LIMIT }
         degradedOk = d.streak < DEGRADED_LIMIT
         if (!degradedOk) rec.degradedExceeded = d.streak
-      } else if (dual.rc === 0 && dual.json?.ok === true) {
+      } else if (allDelivered || (dual.rc === 0 && dual.json?.ok === true)) {
         clearDegraded()
         degradedOk = true
       }
-      rec.ok = rec.ok !== false && ((dual.rc === 0 && dual.json?.ok === true) || degradedOk)
+      rec.ok = rec.ok !== false && ((dual.rc === 0 && dual.json?.ok === true) || allDelivered || degradedOk)
     } else {
       rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }
       rec.pushDual = { rc: null, skipped: 'auto-evolve-failed' }
