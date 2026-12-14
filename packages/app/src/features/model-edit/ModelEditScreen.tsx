@@ -15,7 +15,7 @@ import type {
   ModelEditSaleType,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -403,7 +403,7 @@ function createStyles(tk: AppThemeTokens) {
     paidCard: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     priceRow: {
@@ -411,7 +411,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.bg,
     },

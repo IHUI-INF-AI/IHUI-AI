@@ -8,7 +8,7 @@ import { ChevronLeft, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseCommentScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -120,7 +120,7 @@ function createStyles(tk: AppThemeTokens) {
     empty: { paddingVertical: rnSpacing['4xl'], alignItems: 'center' },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

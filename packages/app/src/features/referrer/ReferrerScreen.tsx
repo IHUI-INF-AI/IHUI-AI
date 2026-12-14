@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ReferrerInfo, ReferrerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

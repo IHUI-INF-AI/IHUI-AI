@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -107,7 +107,7 @@ function createStyles(tk: AppThemeTokens) {
     planCard: {
       flex: 1,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

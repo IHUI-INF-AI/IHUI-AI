@@ -8,7 +8,7 @@ import { ChevronLeft, Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     answer: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

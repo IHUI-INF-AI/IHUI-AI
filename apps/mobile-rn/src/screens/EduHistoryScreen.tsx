@@ -25,7 +25,7 @@ import {
   eduHistoryStudents,
 } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   pageHint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.md, textAlign: 'center' },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   bodyText: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
@@ -669,7 +669,7 @@ const styles = StyleSheet.create({
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   itemRow: { borderBottomWidth: 1, gap: rnSpacing.xs, paddingVertical: rnSpacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  metric: { borderRadius: rnRadius.lg, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
+  metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
   metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, justifyContent: 'space-between' },
   action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },

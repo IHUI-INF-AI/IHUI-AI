@@ -10,7 +10,7 @@ import {
   rnRadius,
   rnSpacing,
   rnTokens,
-  rnType,
+  rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -78,7 +78,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     },
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,
@@ -115,7 +115,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderStyle: 'dashed',
       borderColor: tk.border.medium,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -235,7 +235,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
-    skeletonRow: { height: 44, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
+    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.border.light },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

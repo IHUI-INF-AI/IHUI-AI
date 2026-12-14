@@ -13,7 +13,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -196,7 +196,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { paddingHorizontal: rnSpacing['sm-loose'] },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     lessonItem: {
       marginBottom: rnSpacing.md,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

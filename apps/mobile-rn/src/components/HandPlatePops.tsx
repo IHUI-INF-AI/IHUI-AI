@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     borderWidth: 1,

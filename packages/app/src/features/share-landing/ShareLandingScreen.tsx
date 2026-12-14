@@ -4,7 +4,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -329,7 +329,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing['3xl'],
     },
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

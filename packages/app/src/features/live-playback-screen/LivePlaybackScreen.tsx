@@ -14,7 +14,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  FONT_WEIGHTS,
+  FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
     list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       // 卡片无选中态切换、底色已分区,无需 1px 透明描边占位。
       marginBottom: rnSpacing['sm-loose'],
     },
@@ -183,7 +183,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeEnded: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -230,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
     playerArea: {
       aspectRatio: 16 / 9,
       backgroundColor: tk.gray.black,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       alignItems: 'center',
       justifyContent: 'center',
     },

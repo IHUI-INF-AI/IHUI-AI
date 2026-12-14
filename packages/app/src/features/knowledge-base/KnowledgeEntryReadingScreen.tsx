@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -280,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -322,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
     contentCard: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -341,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

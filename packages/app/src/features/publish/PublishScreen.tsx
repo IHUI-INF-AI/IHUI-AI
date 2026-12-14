@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 import { Refreshable } from '@ihui/ui-native'
 
@@ -358,7 +358,7 @@ function createStyles(tk: AppThemeTokens) {
       flexBasis: '48%',
       flexGrow: 1,
       flexShrink: 1,
-      borderRadius: rnRadius.lg, // rounded-lg
+      borderRadius: rnRadiusFor.card, // rounded-lg
       padding: rnSpacing.sm, // p-2
     },
     statLabel: {
@@ -390,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 任务卡 */
     card: {
       marginBottom: rnSpacing.md, // mb-3
-      borderRadius: rnRadius.lg, // rounded-lg
+      borderRadius: rnRadiusFor.card, // rounded-lg
       borderWidth: 1,
       borderColor: 'transparent', // border-gray-200
       padding: rnSpacing.lg, // p-4

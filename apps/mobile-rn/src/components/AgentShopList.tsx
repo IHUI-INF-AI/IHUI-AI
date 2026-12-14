@@ -18,7 +18,7 @@ import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   card: {
     flexDirection: 'row',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
     borderColor: 'transparent',
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 60,
     height: 60,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.muted,
   },
   avatarFallback: {

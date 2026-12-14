@@ -9,7 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
     msg: {
       maxWidth: '85%',
       marginBottom: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['sm-loose'],
     },
     msgUser: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },

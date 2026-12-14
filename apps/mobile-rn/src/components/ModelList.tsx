@@ -41,7 +41,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
     // 圆角与小程序同一枚 logo 块同档:小程序默认列表位是 `w-10 h-10 rounded-lg bg-muted`
     // (40 见方 +  muted 底 + 首字母),此前本端写 xl 属跨端不同档,现收 card 档(用户定档:
     // 卡片一律 lg=8;40 见方的字块不是 panel,panel 档归弹窗/面板容器)。
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',

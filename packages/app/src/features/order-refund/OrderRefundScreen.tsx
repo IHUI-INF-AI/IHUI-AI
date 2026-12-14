@@ -261,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
     outlineBtnText: { fontSize: rnType.body.size, color: tk.success.deepText },
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     refundForm: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
     formLabel: {

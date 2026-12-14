@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   },
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
   cardTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   desc: { fontSize: rnType.caption.size, lineHeight: 18 },

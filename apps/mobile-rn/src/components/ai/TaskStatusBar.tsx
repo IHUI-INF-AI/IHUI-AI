@@ -23,7 +23,7 @@ import { tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface TaskStatusBarProps {
@@ -185,7 +185,7 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: rnSpacing.lg, marginBottom: rnSpacing.sm },
   card: {
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,

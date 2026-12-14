@@ -7,7 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -227,7 +227,7 @@ function createStyles(tk: AppThemeTokens) {
     gridCard: { width: '32%' },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

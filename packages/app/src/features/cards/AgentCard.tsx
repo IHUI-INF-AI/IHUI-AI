@@ -9,7 +9,7 @@ import {
   rnHueTintOnly,
   rnRadius,
   rnSpacing,
-  rnType,
+  rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
@@ -155,7 +155,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['sm-loose'],
       borderWidth: 1,
@@ -166,14 +166,14 @@ function createStyles(tk: AppThemeTokens) {
     iconBox: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: ICON_TINT,
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
     },
     iconEmoji: { fontSize: rnType.display.size },
-    iconImg: { width: 48, height: 48, borderRadius: rnRadius.xl },
+    iconImg: { width: 48, height: 48, borderRadius: rnRadiusFor.panel },
     meta: { flex: 1, gap: rnSpacing.xs },
     name: {
       fontSize: rnType.subtitle.size,

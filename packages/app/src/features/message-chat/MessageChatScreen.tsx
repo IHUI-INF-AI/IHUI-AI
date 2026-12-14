@@ -15,7 +15,7 @@ import {
   rnCssLight,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -182,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
     list: { flex: 1 },
     msg: {
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       marginBottom: rnSpacing.sm,
       maxWidth: '80%',
     },

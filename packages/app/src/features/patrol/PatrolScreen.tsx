@@ -28,7 +28,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
@@ -849,7 +849,7 @@ function createStyles(tk: AppThemeTokens) {
     disabled: { opacity: 0.5 },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

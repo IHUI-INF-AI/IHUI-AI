@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -226,7 +226,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     card: {
       gap: rnSpacing.md,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

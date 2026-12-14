@@ -7,7 +7,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseEnrollItem, CourseEnrollScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeEnrolled: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.lighter,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.success.deepText },

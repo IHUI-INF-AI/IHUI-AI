@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -229,22 +229,22 @@ const styles = StyleSheet.create({
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  metric: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md, width: '48%' },
+  metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md, width: '48%' },
   metricLabel: { fontSize: rnType.caption.size },
   metricValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   metricHint: { fontSize: rnType.caption.size },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: 96 },
   barColumn: { flex: 1, justifyContent: 'flex-end' },
-  bar: { borderRadius: rnRadius.xs, width: '100%' },
+  bar: { borderRadius: rnRadiusFor.tiny, width: '100%' },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   rowLabel: { fontSize: rnType.bodySm.size },
   rowValue: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   funnelRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
-  funnelTrack: { borderRadius: rnRadius.xs, flex: 1, height: 8, overflow: 'hidden' },
-  funnelFill: { borderRadius: rnRadius.xs, height: '100%' },
+  funnelTrack: { borderRadius: rnRadiusFor.tiny, flex: 1, height: 8, overflow: 'hidden' },
+  funnelFill: { borderRadius: rnRadiusFor.tiny, height: '100%' },
   funnelCount: { fontSize: rnType.caption.size, minWidth: 44, textAlign: 'right' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

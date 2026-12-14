@@ -10,7 +10,7 @@ import {
   rnRadius,
   rnSpacing,
   rnSpacingFor,
-  rnType,
+  rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 
 import { Fragment, useMemo } from 'react'
@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
       borderWidth: 1,
       borderColor: 'transparent',

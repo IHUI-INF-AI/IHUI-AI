@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
     },
@@ -182,7 +182,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       alignItems: 'center',
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },

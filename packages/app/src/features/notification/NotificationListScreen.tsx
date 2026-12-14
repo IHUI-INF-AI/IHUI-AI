@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
@@ -280,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       padding: rnSpacing['2xs'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -309,7 +309,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
       padding: rnSpacing['2xs'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

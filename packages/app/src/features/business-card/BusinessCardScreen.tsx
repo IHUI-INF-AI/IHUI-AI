@@ -7,7 +7,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -133,7 +133,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       marginHorizontal: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
     contactsBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
     contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
@@ -181,7 +181,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 140,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
     qrPlaceholder: {
@@ -207,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       height: 44,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
     },
     actionPrimaryText: {

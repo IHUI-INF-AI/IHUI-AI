@@ -8,7 +8,7 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -149,7 +149,7 @@ function createStyles(tk: AppThemeTokens) {
     list: { flex: 1 },
     msg: {
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       marginBottom: rnSpacing.sm,
     },

@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,

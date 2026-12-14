@@ -5,20 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AlertTriangle, BookOpen, TrendingUp } from 'lucide-react-native'
-import {
-  CHART_AMBER,
-  CHART_CYAN,
-  CHART_GREEN,
-  CHART_ORANGE,
-  CHART_PINK,
-  CHART_RED,
-  CHART_VIOLET,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  FONT_WEIGHTS,
-} from '@ihui/design-tokens'
+import { CHART_AMBER, CHART_CYAN, CHART_GREEN, CHART_ORANGE, CHART_PINK, CHART_RED, CHART_VIOLET, rnRadiusFor, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import type {
   EduGradeTrendEntry,
   EduGradeTrendScreenProps,
@@ -374,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -423,13 +410,13 @@ function createStyles(tk: AppThemeTokens) {
     barTrack: {
       flex: 1,
       height: 6,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
     barFill: {
       height: 6,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
     },
     barValue: {
       width: 56,

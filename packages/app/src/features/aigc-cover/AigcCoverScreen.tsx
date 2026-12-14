@@ -10,7 +10,7 @@ import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
     coverItem: {
       width: '48%',
       flexGrow: 1,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       paddingBottom: rnSpacing.sm,
@@ -195,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       right: 6,
       width: 24,
       height: 24,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: primary,
       alignItems: 'center',
       justifyContent: 'center',

@@ -7,7 +7,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -141,10 +141,10 @@ function createStyles(tk: AppThemeTokens) {
     separator: { height: 8 },
     infoCard: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     codeRow: {
       flexDirection: 'row',
@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

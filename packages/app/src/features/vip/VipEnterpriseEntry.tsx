@@ -13,7 +13,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ArrowRight, Building2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
@@ -58,7 +58,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

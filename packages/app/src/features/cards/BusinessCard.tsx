@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { AppImage } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -154,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
       borderWidth: 1,
@@ -189,7 +189,7 @@ function createStyles(tk: AppThemeTokens) {
     qrWrap: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
     },

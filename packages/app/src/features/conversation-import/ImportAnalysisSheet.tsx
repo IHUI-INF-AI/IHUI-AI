@@ -10,7 +10,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { AlertTriangle, Sparkles } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { buildAnalysisPrompt, type ImportSource } from '@ihui/shared/import-analysis'
 import type {
   ImportAnalysisCategory,
@@ -361,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.danger.DEFAULT + '22',
     },
     errorText: {
@@ -373,7 +373,7 @@ function createStyles(tk: AppThemeTokens) {
     scenarioRow: {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -389,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     browseBox: {
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },

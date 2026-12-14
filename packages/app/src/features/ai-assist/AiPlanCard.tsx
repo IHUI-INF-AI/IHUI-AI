@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -172,7 +172,7 @@ export function AiPlanCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
@@ -210,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     confirmBox: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],

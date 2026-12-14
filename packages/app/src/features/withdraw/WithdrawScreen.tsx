@@ -7,7 +7,7 @@ import { Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       marginBottom: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     balanceLabel: { ...rnType.body, color: tk.text.secondary },
@@ -260,7 +260,7 @@ function createStyles(tk: AppThemeTokens) {
       flexGrow: 1,
       flexBasis: '30%',
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     statLabel: { ...rnType.label, color: tk.text.secondary },
@@ -271,7 +271,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

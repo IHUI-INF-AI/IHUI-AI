@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { ChatScreenMessage } from '@ihui/types'
 import type { TFunction } from '@ihui/types'
 import {
@@ -262,7 +262,7 @@ function createStyles(tk: AppThemeTokens) {
     panel: {
       marginTop: rnSpacing['xs-loose'],
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: 'transparent',
     },
     panelTitle: {
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     bar: {
       flexDirection: 'row',
       height: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       overflow: 'hidden',
       backgroundColor: tk.border.light,
       marginBottom: rnSpacing['xs-loose'],
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       paddingVertical: 3,
     },
-    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadius.xs },
+    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny },
     rowLabel: { fontSize: rnType.caption.size, color: tk.text.primary },
     topDetail: { flex: 1, fontSize: rnType.badge.size },
     num: { fontSize: rnType.caption.size, color: tk.text.primary, fontVariant: ['tabular-nums'] },

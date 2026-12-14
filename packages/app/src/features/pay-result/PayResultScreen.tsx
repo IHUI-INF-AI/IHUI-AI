@@ -8,7 +8,7 @@ import { Check, Clock, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -177,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
     statusIcon: {
       width: 80, // rpx(160)
       height: 80, // rpx(160)
-      borderRadius: rnRadius.xl, // rpx(24)
+      borderRadius: rnRadiusFor.panel, // rpx(24)
       alignItems: 'center',
       justifyContent: 'center',
     },

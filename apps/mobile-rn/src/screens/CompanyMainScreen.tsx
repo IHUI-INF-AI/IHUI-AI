@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   // 24 只够露半行脚注(实拍 v51-02 脚注最后一行被压住)。108 = 胶囊高 + 安全间距。
   content: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.md, paddingBottom: 108 },
   hero: {
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.lg,
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   card: {
     width: '48.6%',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing['sm-loose'],

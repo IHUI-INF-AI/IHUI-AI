@@ -20,7 +20,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
   IA_GREETING_FONT_PX,
   IA_GREETING_TOP_PX,
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   welcomeCard: {
     // 卡片按 2026-09-27 角色表收 card 档 lg(8)(旧裁决取 2xl 与小程序同档,卡片类已由用户定档统一为 lg)
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: IA_PADDING_PX,
     backgroundColor: tokens.surface.card,
     overflow: 'hidden',

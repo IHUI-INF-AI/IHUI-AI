@@ -27,7 +27,7 @@ import { ChevronRight, Plus } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from './BottomPops'
 
-import { rnType, FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   iconGroupItem: {
     width: 72,
     height: 72,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing['xs-loose'],
     alignItems: 'center',
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.md,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing['md-loose'],
   },

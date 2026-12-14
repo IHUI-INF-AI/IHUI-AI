@@ -8,7 +8,7 @@ import { Heart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleDetailItem, ArticleDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
@@ -73,7 +73,7 @@ export function ArticleDetailScreen({
               backgroundColor: tk.surface.card,
               paddingHorizontal: rnSpacing.sm,
               paddingVertical: rnSpacing['2xs'],
-              borderRadius: rnRadius.lg,
+              borderRadius: rnRadiusFor.card,
               gap: rnSpacing.xs,
             }}
           >
@@ -122,7 +122,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
     },
     content: {
       fontSize: rnType.title.size,

@@ -7,7 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
     list: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,
@@ -218,12 +218,12 @@ function createStyles(tk: AppThemeTokens) {
     progressBarBg: {
       flex: 1,
       height: 6,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     progressBarFill: {
       height: 6,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.DEFAULT,
     },
     progressText: { fontSize: rnType.caption.size, color: tk.text.medium },

@@ -34,7 +34,7 @@ import {
   rnType,
   rnSpacing,
   taroSpacing,
-  FONT_WEIGHTS,
+  FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
 import { CategoryMenu, EmptyState, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
@@ -268,7 +268,7 @@ const createStyles = (tk: RnThemeTokens) =>
       marginBottom: rpx(20),
       paddingHorizontal: rpx(taroSpacing['sm-loose']),
       height: rpx(72),
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     searchInput: {
@@ -292,7 +292,7 @@ const createStyles = (tk: RnThemeTokens) =>
       flexDirection: 'row',
       alignItems: 'center',
       padding: rpx(24),
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     cardPressed: {

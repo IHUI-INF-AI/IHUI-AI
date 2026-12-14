@@ -41,7 +41,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  FONT_WEIGHTS,
+  FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
 import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
@@ -504,13 +504,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.md,
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
     previewModelIcon: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -589,13 +589,13 @@ function createStyles(tk: AppThemeTokens) {
     gridCover: {
       width: '100%',
       height: GRID_COVER_HEIGHT,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     } as ImageStyle,
     gridCoverPlaceholder: {
       width: '100%',
       height: GRID_COVER_HEIGHT,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -653,14 +653,14 @@ function createStyles(tk: AppThemeTokens) {
     tipOuter: {
       backgroundColor: tk.surface.muted,
       padding: rnSpacing.xs,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       marginBottom: 9,
     } as ViewStyle,
     tipInner: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing['xs-loose'],
     } as ViewStyle,
@@ -686,7 +686,7 @@ function createStyles(tk: AppThemeTokens) {
     tipMyModel: {
       width: 72,
       height: rnGeometry.tapBox,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.muted,

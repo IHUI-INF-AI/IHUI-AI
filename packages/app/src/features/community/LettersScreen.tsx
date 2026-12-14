@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { MessageSquare } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarBox: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
@@ -194,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
       right: -1,
       width: 10,
       height: 10,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.danger.DEFAULT,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },

@@ -18,7 +18,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from './ScreenStates'
 import { SearchInput } from './SearchInput'
@@ -435,7 +435,7 @@ function createStyles(tk: AppThemeTokens) {
     gridCell: { flex: 1, minWidth: 0 },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
@@ -462,7 +462,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headActions: { width: 120 },
     tableRowWrap: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,

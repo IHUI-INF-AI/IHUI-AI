@@ -15,7 +15,7 @@
  */
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
@@ -43,7 +43,7 @@ export function createParentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

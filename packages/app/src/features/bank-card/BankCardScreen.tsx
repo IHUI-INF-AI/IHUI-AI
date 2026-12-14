@@ -7,7 +7,7 @@ import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnCssLight } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -379,7 +379,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -401,7 +401,7 @@ function createStyles(tk: AppThemeTokens) {
     toggleBox: {
       width: 20,
       height: 20,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       borderWidth: 1,
       borderColor: tk.border.medium,
       alignItems: 'center',
@@ -443,7 +443,7 @@ function createStyles(tk: AppThemeTokens) {
     separator: { height: 12 },
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
     },
     cardHeader: {
@@ -510,7 +510,7 @@ function createStyles(tk: AppThemeTokens) {
     confirmDelete: {
       paddingVertical: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: 'rgba(255,255,255,0.16)',
     },
     confirmDeleteText: {

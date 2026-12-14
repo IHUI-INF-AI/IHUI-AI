@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       marginTop: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -165,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
     switchTrack: {
       width: 44,
       height: rnControlHeight.mini,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['2xs'],
       justifyContent: 'center',
     },

@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'relative',
       width: FILE_BOX,
       height: FILE_BOX,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.border.light,
     },

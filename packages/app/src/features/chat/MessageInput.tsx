@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'relative',
       width: 72,
       height: 72,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.border.light,
     },
@@ -476,7 +476,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       height: 20,
     },
-    voiceBarLine: { width: 1, borderRadius: rnRadius.xs },
+    voiceBarLine: { width: 1, borderRadius: rnRadiusFor.tiny },
     rightActions: { flexDirection: 'row', alignItems: 'flex-end', gap: rnSpacing.xs },
     sendBtn: {
       paddingHorizontal: rnSpacing['md-loose'],

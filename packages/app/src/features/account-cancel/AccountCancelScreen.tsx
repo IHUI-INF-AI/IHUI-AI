@@ -13,7 +13,7 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
@@ -201,13 +201,13 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
     },
     consequenceBox: {
       gap: rnSpacing.xs,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
     },
     consequenceTitle: {
       ...rnType.title,

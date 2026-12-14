@@ -32,7 +32,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  FONT_WEIGHTS,
+  FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -304,7 +304,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.sm,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.dark,
     },
     heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       flexDirection: 'row',
@@ -378,14 +378,14 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
     featureIcon: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',

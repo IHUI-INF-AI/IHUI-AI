@@ -334,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
     statCard: {
       flex: 1,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -389,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

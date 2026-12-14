@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BookOpen } from 'lucide-react-native'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable, Refreshable } from '@ihui/ui-native'
@@ -235,7 +235,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     courseCard: {
       width: 140,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
     },

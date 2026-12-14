@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { buttonAppearance, buttonForeground, AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
@@ -323,7 +323,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     gridCard: { width: '32%' },
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

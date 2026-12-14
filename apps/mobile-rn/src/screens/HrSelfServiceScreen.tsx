@@ -8,7 +8,7 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   retry: { alignSelf: 'center', padding: rnSpacing.md },
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   card: {
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     padding: rnSpacing.md,
     gap: rnSpacing.xs,

@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Switch, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
@@ -448,7 +448,7 @@ export function LlmModelFormSheet({
                 style={{
                   paddingHorizontal: rnSpacing.xs,
                   paddingVertical: 3,
-                  borderRadius: rnRadius.xs,
+                  borderRadius: rnRadiusFor.tiny,
                   borderWidth: 1,
                   borderColor: tone.border.light,
                 }}

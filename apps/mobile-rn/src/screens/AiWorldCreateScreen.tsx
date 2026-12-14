@@ -10,7 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Globe2, Send } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,

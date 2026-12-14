@@ -195,7 +195,7 @@ export function ConfirmPurchasePopUp({
             style={[
               StyleSheet.absoluteFill,
               {
-                borderRadius: rnRadius.xl,
+                borderRadius: rnRadiusFor.panel,
                 borderTopWidth: 1,
                 borderTopColor: sheen.top,
                 borderBottomWidth: 1,
@@ -402,14 +402,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: PRODUCT_ROW_PADDING,
     marginTop: rnSpacing.lg,
   } as ViewStyle,
   productThumb: {
     width: PRODUCT_THUMB_SIZE,
     height: PRODUCT_THUMB_SIZE,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.border.light,
     alignItems: 'center',
     justifyContent: 'center',
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     borderWidth: 1,
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   buttonFace: {
     width: '100%',
     height: '100%',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

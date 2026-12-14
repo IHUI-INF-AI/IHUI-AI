@@ -10,7 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, HelpCircle } from 'lucide-react-native'
 import { createAsk, getAskById, updateAsk } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   errorBox: {
     padding: rnSpacing.md,
     gap: rnSpacing.sm,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: tokens.danger.DEFAULT,
     backgroundColor: tokens.surface.card,
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   card: {
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,

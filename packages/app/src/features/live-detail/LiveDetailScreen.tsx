@@ -15,7 +15,7 @@ import type {
   LiveDetailScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
@@ -275,7 +275,7 @@ function createStyles(tk: AppThemeTokens) {
     btnPrimary: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
@@ -307,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeMuted: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     badgeMutedText: { fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
     subscribeSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.md },
     subscribedBox: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.lighter,
     },
     subscribedText: { fontSize: rnType.body.size, color: tk.success.deepText },
@@ -352,12 +352,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     },
-    statusDot: { width: 8, height: 8, borderRadius: rnRadius.xs },
+    statusDot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
     chatStatusText: { fontSize: rnType.caption.size, color: tk.text.medium },
     chatListWrap: {
       flex: 1,
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.muted,
@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
     chatItem: {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     chatItemHeader: {

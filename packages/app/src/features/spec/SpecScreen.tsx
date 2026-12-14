@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 模板卡 */
     card: {
-      borderRadius: rnRadius.lg, // rounded-lg
+      borderRadius: rnRadiusFor.card, // rounded-lg
       borderWidth: 1,
       borderColor: 'transparent', // border-gray-200
       padding: rnSpacing.md, // p-3

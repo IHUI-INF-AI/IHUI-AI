@@ -8,7 +8,7 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
-import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -169,7 +169,7 @@ export function IpWhitelistPanel() {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: rpx(24),
     gap: rpx(16),
   },

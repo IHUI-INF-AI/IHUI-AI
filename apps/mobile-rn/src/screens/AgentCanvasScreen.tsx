@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.caption.size },
   input: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, minHeight: 120, padding: rnSpacing.sm },
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
   action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
 })

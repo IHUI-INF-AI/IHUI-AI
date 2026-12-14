@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RankingDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { AppImage } from '@ihui/ui-native'
 /** RankingDetailScreen props re-export(单一来源 @ihui/types) */
@@ -90,12 +90,12 @@ function createStyles(tk: AppThemeTokens) {
     scrollContent: { padding: rnSpacing['md-loose'] },
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
     },
     row1: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    logo: { width: 64, height: 64, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },
+    logo: { width: 64, height: 64, borderRadius: rnRadiusFor.panel, backgroundColor: tk.surface.muted },
     logoFallback: { alignItems: 'center', justifyContent: 'center' },
     logoText: {
       fontSize: rnType.display.size,
@@ -117,7 +117,7 @@ function createStyles(tk: AppThemeTokens) {
     metric: {
       flex: 1,
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingVertical: rnSpacing['sm-loose'],
       alignItems: 'center',
       gap: rnSpacing.xs,
@@ -126,7 +126,7 @@ function createStyles(tk: AppThemeTokens) {
     metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     contextBox: {
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
     },
     contextText: {

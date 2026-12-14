@@ -11,7 +11,7 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -267,7 +267,7 @@ export function AiDiagnosisCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
     summaryBox: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,

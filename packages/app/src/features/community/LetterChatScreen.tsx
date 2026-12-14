@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { MessageSquare, Trash2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -172,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarBox: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.card,
@@ -221,14 +221,14 @@ function createStyles(tk: AppThemeTokens) {
     deleteBtn: { padding: rnSpacing.xs },
     bubbleMine: {
       maxWidth: '70%',
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.brand.cta,
     },
     bubbleTheirs: {
       maxWidth: '70%',
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       backgroundColor: tk.surface.muted,

@@ -41,7 +41,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateAfterVipPay } from '../navigation/vip-pay-exit'
 import { rpx } from '../utils/rpx'
 
-import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 import { Tappable } from '@ihui/ui-native'
 import { formatPrice, formatPriceCny } from '@ihui/shared/utils/format'
@@ -963,7 +963,7 @@ const styles = StyleSheet.create({
   experienceBannerFace: {
     width: '100%',
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     paddingVertical: rpx(20),
     borderWidth: 1,
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
     paddingTop: rpx(24),
     paddingBottom: rpx(20),
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
   } as ViewStyle,
   entryTitle: {
     fontSize: ENTRY_TITLE_FONT_SIZE,
@@ -1025,7 +1025,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(20),
     marginHorizontal: rpx(taroSpacing.lg),
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: rpx(28),
   } as ViewStyle,
   // ── 价格卡片列表 ──
@@ -1154,7 +1154,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
   } as ViewStyle,
   diamondIcon: {
     fontSize: DIAMOND_FONT_SIZE,
@@ -1185,7 +1185,7 @@ const styles = StyleSheet.create({
   traderBannerFace: {
     width: '100%',
     backgroundColor: ACCENT_COLOR,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     paddingVertical: rpx(20),
   } as ViewStyle,
@@ -1211,7 +1211,7 @@ const styles = StyleSheet.create({
   serviceCard: {
     width: '100%',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: rpx(28),
     alignItems: 'center',
   } as ViewStyle,
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(32),
     width: 220,
     height: 220,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',

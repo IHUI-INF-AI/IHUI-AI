@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react'
 import { Platform, ScrollView, Text, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
@@ -98,7 +98,7 @@ export function MasterPersonaSheet({
         justifyContent: 'center',
         marginRight: 8,
         marginBottom: 8,
-        borderRadius: rnRadius.xl,
+        borderRadius: rnRadiusFor.panel,
         borderWidth: 1,
         borderColor: active ? tk.brand.cta : tk.stroke.field,
         backgroundColor: active ? tk.brand.cta : tk.surface.card,

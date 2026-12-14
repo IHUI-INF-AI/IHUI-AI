@@ -39,7 +39,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { PasswordField, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -533,7 +533,7 @@ function makeStyles() {
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,
@@ -562,12 +562,12 @@ function makeStyles() {
     },
     track: {
       height: 6,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tokens.surface.muted,
       overflow: 'hidden',
       marginTop: rnSpacing['xs-loose'],
     },
-    trackFill: { height: '100%', borderRadius: rnRadius.xs },
+    trackFill: { height: '100%', borderRadius: rnRadiusFor.tiny },
     statusOn: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -655,7 +655,7 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,

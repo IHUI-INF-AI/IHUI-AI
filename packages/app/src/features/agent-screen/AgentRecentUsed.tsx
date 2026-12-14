@@ -11,7 +11,7 @@
 
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { avatarInitial } from '@ihui/shared'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
@@ -119,7 +119,7 @@ function createStyles(colorScheme: AppThemeMode) {
       minWidth: 60,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.muted,
     },
     /** 横屏横排卡:头像在左、名字在右,卡高压到一行可读(见组件内 horizontal 头注) */
@@ -136,7 +136,7 @@ function createStyles(colorScheme: AppThemeMode) {
     avatar: {
       width: 40,
       height: 40,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tokens.surface.card,
     },
     avatarFallback: {

@@ -30,7 +30,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   errorBox: {
     paddingVertical: rnSpacing.lg,
     paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: tokens.danger.DEFAULT,
     backgroundColor: tokens.surface.card,
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
     padding: rnSpacing.lg,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,

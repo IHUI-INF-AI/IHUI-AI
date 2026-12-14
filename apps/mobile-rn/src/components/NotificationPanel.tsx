@@ -12,7 +12,7 @@ import { useNotificationStore } from '../stores/notification'
 import { formatShortDateTime } from '../utils/date-utils'
 import { Bell, X } from 'lucide-react-native'
 import { useI18n, t as tStatic } from '../i18n'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     padding: rnSpacing.md,
     // 投影:通知面板卡 → 档位 md(原 2/.1/10 + elevation 5)
     ...ELEVATION_STEPS.md,
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   close: {
     width: 24,
     height: 24,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',

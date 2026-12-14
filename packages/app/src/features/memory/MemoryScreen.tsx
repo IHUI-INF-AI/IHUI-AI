@@ -15,7 +15,7 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
@@ -585,7 +585,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 记忆条目卡片 */
     card: {
       marginBottom: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

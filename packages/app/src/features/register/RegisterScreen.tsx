@@ -13,7 +13,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
@@ -290,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
     },
     label: {
       fontSize: rnType.body.size,

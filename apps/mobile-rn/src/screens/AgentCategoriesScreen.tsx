@@ -24,7 +24,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Sparkles, Tag } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -286,7 +286,7 @@ function makeStyles() {
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,
@@ -296,7 +296,7 @@ function makeStyles() {
     iconBox: {
       width: 40,
       height: 40,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tokens.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -377,7 +377,7 @@ function makeStyles() {
     agentAvatar: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tokens.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',

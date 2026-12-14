@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePhoneScreenProps } from '../../types'
 import { ChevronDown } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
@@ -213,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.muted,
     },
@@ -223,7 +223,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
       backgroundColor: tk.surface.muted,
@@ -257,7 +257,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },

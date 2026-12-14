@@ -20,7 +20,7 @@ import {
   withAlpha,
   rnControlHeight,
   GLYPH_BOX_SIZES,
-  FONT_WEIGHTS,
+  FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
@@ -81,7 +81,7 @@ const imageStyles = StyleSheet.create({
   thirdPartyIconLg: {
     width: 36,
     height: 36,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     // 同 thirdPartyIcon:槽位垂直居中,保证不同渲染尺寸的图标顶部/中心线一致
     alignItems: 'center',
     justifyContent: 'center',
@@ -399,7 +399,7 @@ function ThirdPartyLoginArea({
           {
             width: 36,
             height: 36,
-            borderRadius: rnRadius.lg,
+            borderRadius: rnRadiusFor.card,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: tk.text.secondary,
@@ -1582,7 +1582,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     logoBox: {
       width: 53,
       height: 53,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
@@ -1590,7 +1590,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     logoImage: {
       width: 53,
       height: 53,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
     },
     logoText: {
       color: onBrandText,
@@ -1730,7 +1730,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
@@ -1862,7 +1862,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       right: 0,
       zIndex: 20,
       marginTop: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: inputBorder,
       backgroundColor: surface,
@@ -2006,7 +2006,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     thirdPartyIconText: {
       minWidth: 36,
       minHeight: 36,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       fontSize: rnType.bodySm.size,

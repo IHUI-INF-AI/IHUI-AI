@@ -19,7 +19,7 @@
 
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import { Image, Text, View } from 'react-native'
-import { taroType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { isErrorTurn } from '@ihui/shared/chat'
 import { thinkingTitleView } from '@ihui/shared/chat/element-pack'
 import type {
@@ -440,7 +440,7 @@ export function ChatMessageItemView({
                     marginTop: 'var(--spacing-xs-loose)',
                     padding: '10rpx 20rpx',
                     background: 'var(--color-link)',
-                    borderRadius: rnRadius.lg,
+                    borderRadius: rnRadiusFor.card,
                     color: 'var(--color-card)',
                     display: 'inline-block',
                   }}

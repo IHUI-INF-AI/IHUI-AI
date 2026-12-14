@@ -17,7 +17,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
@@ -336,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 卡片(技能/记录通用) */
     card: {
-      borderRadius: rnRadius.lg, // rounded-lg
+      borderRadius: rnRadiusFor.card, // rounded-lg
       borderWidth: 1,
       borderColor: 'transparent', // border-gray-200
       padding: rnSpacing.md, // p-3
@@ -400,7 +400,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 结果卡 */
     resultCard: {
       marginTop: rnSpacing.sm, // mt-2
-      borderRadius: rnRadius.lg, // rounded-md
+      borderRadius: rnRadiusFor.card, // rounded-md
       padding: rnSpacing['sm-loose'], // p-2.5
       backgroundColor: tk.surface.inputBg, // bg-gray-50 dark:bg-neutral-800
     },

@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { LiveQuickActionsProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { Tappable } from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
@@ -83,7 +83,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
     },

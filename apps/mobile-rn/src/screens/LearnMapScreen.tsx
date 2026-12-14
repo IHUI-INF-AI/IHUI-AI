@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   errorBox: {
     padding: rnSpacing.md,
     gap: rnSpacing.sm,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: tokens.danger.DEFAULT,
     backgroundColor: tokens.surface.card,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   },
   summaryHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   card: {
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   nodeIndex: {
     width: 20,
     height: 20,
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,

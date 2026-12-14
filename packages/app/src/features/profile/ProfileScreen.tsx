@@ -11,7 +11,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   groupedListCardStyle,
   groupedListRowStyle,
@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.error.bg,
     },
     errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     userCard: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg, // 原 10,R1 吸附至 lg(8)
+      borderRadius: rnRadiusFor.card, // 原 10,R1 吸附至 lg(8)
       // 暗色下 surface.light(#262626) 与页底(#242424)只差 2 阶,卡片融进背景;
       // surface.card 暗色 #1A1A1A 才有分层。底色已分区,不再叠 1px 透明描边占位。
       backgroundColor: tk.surface.card,
@@ -397,7 +397,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flexDirection: 'row',
       alignItems: 'stretch',
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

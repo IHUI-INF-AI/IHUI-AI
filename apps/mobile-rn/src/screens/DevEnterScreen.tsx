@@ -53,7 +53,7 @@ import {
   rnSpacing,
   rnType,
   taroSpacing,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.gray[300],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     marginTop: rpx(18),
     backgroundColor: tokens.surface.card,
     padding: rpx(20),
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: rpx(184) / 2,
     height: rpx(184) / 2,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
   } as ImageStyle,
   avatarFallback: {
     backgroundColor: tokens.surface.muted,
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   promptDialog: {
     width: rpx(431) / 2,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.muted,
     paddingVertical: rpx(36),
     paddingHorizontal: rpx(taroSpacing.md),

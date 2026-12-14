@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -110,7 +110,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 56,
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     rowLabel: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },

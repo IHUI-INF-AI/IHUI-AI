@@ -22,7 +22,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -301,7 +301,7 @@ function makeStyles() {
       minWidth: 96,
       width: '48%',
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tokens.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -315,7 +315,7 @@ function makeStyles() {
     statLabel: { fontSize: rnType.caption.size, color: tokens.text.medium },
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,
@@ -331,13 +331,13 @@ function makeStyles() {
     track: {
       flex: 1,
       height: 6,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tokens.surface.muted,
       overflow: 'hidden',
     },
     fill: {
       height: 6,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tokens.brand.DEFAULT,
       color: tokens.brand.foreground,
     },

@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { Text, View, StyleSheet, type ViewStyle } from 'react-native'
 import { Calendar, CreditCard, Tag } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CategoryHeaderProps } from '@ihui/types'
 
@@ -84,7 +84,7 @@ function createStyles(tk: AppThemeTokens) {
     iconBox: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,

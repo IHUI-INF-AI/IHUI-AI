@@ -17,7 +17,7 @@ import { ChevronRight, Search } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
@@ -232,7 +232,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md, // rpx(24)
       padding: rnSpacing.md, // rpx(24)
-      borderRadius: rnRadius.lg, // rpx(16)
+      borderRadius: rnRadiusFor.card, // rpx(16)
       backgroundColor: tk.surface.card,
     },
     avatar: {

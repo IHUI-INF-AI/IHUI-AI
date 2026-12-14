@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
@@ -254,11 +254,11 @@ const styles = StyleSheet.create({
   message: { ...rnType.body, color: tokens.brandAccent.deep },
   progressTrack: {
     height: 8,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
-  progressFill: { height: 8, borderRadius: rnRadius.lg, backgroundColor: tokens.brandAccent.deep },
+  progressFill: { height: 8, borderRadius: rnRadiusFor.card, backgroundColor: tokens.brandAccent.deep },
   primaryBtn: {
     minHeight: rnControlHeight.touch,
     borderRadius: rnRadius.md,

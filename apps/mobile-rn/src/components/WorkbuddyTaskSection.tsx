@@ -28,7 +28,7 @@ import { Tappable } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { CheckinSchedulerStatusResponse, CheckinWbSweepSummary } from '@ihui/types'
 import {
   composeWbSweepText,
@@ -416,7 +416,7 @@ export function WorkbuddyTaskSection({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
     padding: rnSpacingFor.cardPad,

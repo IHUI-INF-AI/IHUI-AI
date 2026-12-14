@@ -9,7 +9,7 @@ import { TextField } from '../../components/TextField'
 import { SquarePen, User } from 'lucide-react-native'
 import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
@@ -147,7 +147,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       bottom: -4,
       width: 24,
       height: 24,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
@@ -193,7 +193,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
     },
     avatarMaskText: { fontSize: rnType.body.size, color: tk.surface.light },
   })
@@ -352,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { ...rnType.heading, color: tk.text.primary },
     fieldCard: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
     },
     fieldLabel: {
@@ -382,7 +382,7 @@ function createStyles(tk: AppThemeTokens) {
     genderItem: {
       flex: 1,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -393,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
     genderTextActive: { color: tk.brand.ctaForeground },
     errorBar: {
       backgroundColor: tk.danger.light,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
     },
     errorText: { fontSize: rnType.body.size, color: tk.error.onBg },

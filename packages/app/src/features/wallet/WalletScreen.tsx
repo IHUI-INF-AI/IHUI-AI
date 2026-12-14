@@ -9,7 +9,7 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -286,7 +286,7 @@ function createStyles(tk: AppThemeTokens) {
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
     overviewSection: {
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
@@ -361,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     flowRow: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,

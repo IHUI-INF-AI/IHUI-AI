@@ -14,7 +14,7 @@ import type {
   TokenValueScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -208,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     balanceCard: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
     },
     balanceLabel: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
@@ -238,7 +238,7 @@ function createStyles(tk: AppThemeTokens) {
     pkgCard: {
       width: 130,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1.5,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       height: 28,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
     recordIcon: {
       width: 32,
       height: 32,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       alignItems: 'center',
       justifyContent: 'center',
       marginRight: rnSpacing['sm-loose'],

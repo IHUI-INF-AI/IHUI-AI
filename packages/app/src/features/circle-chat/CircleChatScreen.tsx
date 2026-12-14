@@ -9,7 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleChatMessage, CircleChatScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
@@ -144,7 +144,7 @@ function createStyles(tk: AppThemeTokens) {
     msg: {
       maxWidth: '85%',
       marginBottom: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['sm-loose'],
     },
     msgUser: { alignSelf: 'flex-end', backgroundColor: tk.brand.cta },

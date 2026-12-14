@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: { borderRadius: rnRadiusFor.chip, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
   banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
   action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, marginTop: rnSpacing.xs, paddingVertical: rnSpacing.xs },

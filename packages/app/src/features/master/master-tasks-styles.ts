@@ -94,7 +94,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
     hierarchy: {
       gap: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -143,7 +143,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

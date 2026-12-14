@@ -17,13 +17,13 @@
 //
 // 段色纪律:一律由状态档 tone 得出(单源 ./attendance-status),不为五枚协议码另开一份「码 → 色」表。
 // 视觉档纪律:卡片 rounded-lg + 中性描边 border.light + surface.card;条高/色块取 rnSpacing 与
-// rnRadius.xs(与小程序侧 rounded-xs 同档);读数单行(AGENTS「读数不得断行」),等分读数格同时给
+// rnRadiusFor.tiny(与小程序侧 rounded-xs 同档);读数单行(AGENTS「读数不得断行」),等分读数格同时给
 // flexWrap 与 minWidth(守门 241 V1/V2 两条缺一不可)。
 import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { BarChart3 } from 'lucide-react-native'
 import { getTokens, type ConsoleBadgeTone } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { attendanceStatusLabel } from './attendance-status'
 import {
   OTHER_SEGMENT,
@@ -199,7 +199,7 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
     card: {
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -229,16 +229,16 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
     pointBlock: { gap: rnSpacing['2xs'] },
     legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadius.xs, flexShrink: 0 },
+    dot: { width: rnSpacing.sm, height: rnSpacing.sm, borderRadius: rnRadiusFor.tiny, flexShrink: 0 },
     /* 条与填充:细于 16px 不构成胶囊形态;圆角取 tiny 档(与小程序侧 rounded-xs 同档) */
     track: {
       flexDirection: 'row',
       height: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
-    fill: { height: rnSpacing['xs-loose'], borderRadius: rnRadius.xs },
+    fill: { height: rnSpacing['xs-loose'], borderRadius: rnRadiusFor.tiny },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }
 

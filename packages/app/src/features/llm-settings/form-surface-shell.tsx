@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { View } from 'react-native'
 import { AppModal, DIALOG_HEIGHT_RATIOS, useDialogMaxHeightStyle } from '@ihui/ui-native'
-import { rnCssLight, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnCssLight, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import type { getTokens } from '../../theme/tokens'
 
 /**
@@ -69,7 +69,7 @@ export function FormSurfaceShell({
                   width: '100%',
                   maxWidth,
                   backgroundColor: tone.surface.bg,
-                  borderRadius: rnRadius.lg,
+                  borderRadius: rnRadiusFor.card,
                   overflow: 'hidden',
                   ...cardMaxStyle,
                 }

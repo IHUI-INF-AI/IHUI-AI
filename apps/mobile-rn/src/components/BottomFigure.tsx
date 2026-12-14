@@ -16,7 +16,7 @@ import { tokens as tk } from '../theme/active-tokens'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Carousel, { useAppFrameWidth, type CarouselSlide, type CarouselSlideImg } from './Carousel'
 import type { CarouselItem } from '@ihui/ui-native'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import { rpx } from '../utils/rpx'
 // 推广轮播图静态 import(declarations.d.ts 图片模块声明,Metro 标准形态,无需 lint 抑制)
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   frame: {
     // 圆角/裁切/底色作用于图片可视区(内层),随内宽等比定形
     overflow: 'hidden',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tk.surface.muted,
   } as ViewStyle,
 })

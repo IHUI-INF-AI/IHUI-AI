@@ -357,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     featureIconWrap: {
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 36,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     featuresTitle: {
@@ -469,7 +469,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: rnCssLight.black50,
     },
     overlayCard: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
     },
@@ -489,7 +489,7 @@ function createStyles(tk: AppThemeTokens) {
     successIcon: { alignItems: 'center', paddingVertical: rnSpacing.lg },
     overlayPlan: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       marginBottom: rnSpacing.md,
     },
@@ -540,7 +540,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       // 描边参与选中态切换(active 换金色),默认态走中性角色档,不用 transparent 占位。
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
@@ -563,7 +563,7 @@ function createStyles(tk: AppThemeTokens) {
     overlayPrimary: {
       marginTop: rnSpacing.md,
       height: 46,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: baseTokens.vip.gold,
@@ -589,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       // 对齐 uniapp vip/index.vue .vip-page 深色渐变(#0F1623→#1F2937),用纯色 #1F2937 近似
       backgroundColor: VIP_GOLD_TEXT,
     },

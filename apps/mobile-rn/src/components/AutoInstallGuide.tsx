@@ -31,7 +31,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnCssLight,
+  rnCssLight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 // 2026-12-12 玻璃回退:浮层卡与确认弹窗回实底 surface.card(见 modal-surface 说明)
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     bottom: '18%',
     gap: rnSpacing.md,
     padding: rnSpacing.lg,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
@@ -394,7 +394,7 @@ const styles = StyleSheet.create({
   modalCard: {
     gap: rnSpacing.xs,
     padding: rnSpacing.lg,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     // 2026-12-12 玻璃回退:回改造前实底卡
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,

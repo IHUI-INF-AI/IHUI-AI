@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   dayDetailView,
   heatmapBucket,
@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -197,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
     tile: {
       width: rnSpacing['2xl'],
       height: rnSpacing['2xl'],
-      borderRadius: rnRadius.DEFAULT,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -218,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
     detail: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.DEFAULT,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     detailText: { fontSize: rnType.caption.size, color: tk.text.primary },
@@ -229,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.DEFAULT,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     sessionName: { flex: 1, fontSize: rnType.caption.size, color: tk.text.primary },

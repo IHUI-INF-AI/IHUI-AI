@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏样式表 · 智能体定义编辑器（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -28,7 +28,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       width: '100%',
       maxWidth: 520,
       overflow: 'hidden',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -71,7 +71,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       height: 20,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: 'transparent',

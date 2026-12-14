@@ -41,7 +41,7 @@ import {
   FLOAT_BOX_TOAST_TOP_OFFSET_PX,
 } from '@ihui/shared/ui/float-box-spec'
 
-import { rnType, rnCssColor, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, rnCssColor, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 // toast 上限按应用框架实际宽(430 壳)取(2026-10-15 修溢出):原用视口宽 586×0.8=450,
 // 超长文案时 toast 横跨出 #root 被裁右侧;原生无 #root 回退窗口宽行为不变(与 SearchOverlay 同轨)。
 import { useAppFrameWidth } from './Carousel'
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
     // 2026-12-12 玻璃回退:提示条回改造前语义色实底(对齐 web sonner richColors),
     // 底色由 render 按 type 内联传 surface.bg,前景统一 surface.fg。
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
   } as ViewStyle,
   contentRow: {

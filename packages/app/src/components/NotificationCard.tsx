@@ -4,7 +4,7 @@
 
 import type { ReactNode } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import type { AppThemeTokens } from '../theme/tokens'
 
@@ -115,7 +115,7 @@ export function createCardStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
@@ -146,7 +146,7 @@ export function createCardStyles(tk: AppThemeTokens) {
     dot: {
       width: 6,
       height: 6,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.danger.DEFAULT,
     },
     meta: {

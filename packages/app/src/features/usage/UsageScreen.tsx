@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BarChart3, Gauge, Zap } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -271,7 +271,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -294,12 +294,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     track: {
       height: 6,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
       marginTop: rnSpacing.xs,
     },
-    trackFill: { height: '100%', borderRadius: rnRadius.xs },
+    trackFill: { height: '100%', borderRadius: rnRadiusFor.tiny },
     statsGrid: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
     statCell: { flex: 1, gap: rnSpacing['2xs'] },
     barRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -307,13 +307,13 @@ function createStyles(tk: AppThemeTokens) {
     barTrack: {
       flex: 1,
       height: 6,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
     barFill: {
       height: '100%',
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.brandAccent.deep,
     },
     barValue: {

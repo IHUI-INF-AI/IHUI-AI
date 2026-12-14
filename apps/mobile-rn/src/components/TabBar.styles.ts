@@ -12,7 +12,7 @@
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
   GLASS_BAR_CLIP,
   GLASS_BAR_NATIVE_OVERRIDE,
@@ -294,7 +294,7 @@ export const tabBarStyles = {
     left: TAB_BAR_INDICATOR_INSET_PX,
     right: TAB_BAR_INDICATOR_INSET_PX,
     height: TAB_BAR_INDICATOR_H_PX,
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
     backgroundColor: tk.brandAccent.deep,
   } satisfies ViewStyle,
 

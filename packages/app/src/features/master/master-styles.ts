@@ -8,7 +8,7 @@ import {
   rnControlHeight,
   rnRadius,
   rnSpacing,
-  rnType,
+  rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -106,7 +106,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       welcome: {
         margin: rnSpacing.md,
         padding: rnSpacing.md,
-        borderRadius: rnRadius.lg,
+        borderRadius: rnRadiusFor.card,
         borderWidth: 1,
         borderColor: tk.border.light,
         backgroundColor: tk.surface.card,

@@ -24,7 +24,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -681,7 +681,7 @@ function createStyles(tk: AppThemeTokens) {
     statsCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.success.light,
     },
     statsRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
@@ -700,7 +700,7 @@ function createStyles(tk: AppThemeTokens) {
     contributionBox: {
       marginTop: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
@@ -757,7 +757,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -848,7 +848,7 @@ function createStyles(tk: AppThemeTokens) {
     treeSection: {
       marginBottom: rnSpacing.lg,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

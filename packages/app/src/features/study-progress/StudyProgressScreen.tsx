@@ -8,7 +8,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { StudyProgressData, StudyProgressScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -140,7 +140,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minWidth: '45%',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -160,7 +160,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -174,11 +174,11 @@ function createStyles(tk: AppThemeTokens) {
     bar: {
       height: 6,
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       marginTop: rnSpacing.sm,
       overflow: 'hidden',
     },
-    barFill: { height: 6, backgroundColor: tk.success.DEFAULT, borderRadius: rnRadius.xl },
+    barFill: { height: 6, backgroundColor: tk.success.DEFAULT, borderRadius: rnRadiusFor.panel },
     meta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     btn: {
       marginTop: rnSpacing.md,

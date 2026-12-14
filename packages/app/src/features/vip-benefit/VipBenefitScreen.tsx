@@ -8,7 +8,7 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
@@ -271,7 +271,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -357,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
     popupAction: {
       marginTop: rnSpacing.md,
       height: 48,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: VIP_GOLD,
@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       marginBottom: rnSpacing.md,
@@ -405,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     sectionGap: { marginTop: rnSpacing.lg },
     tierCard: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

@@ -45,7 +45,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
@@ -929,7 +929,7 @@ function createStyles(tk: AppThemeTokens) {
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
       width: '100%',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -953,7 +953,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 1,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       overflow: 'hidden',
     },
     badgeHealthOk: { color: tk.success.deepText, backgroundColor: tk.success.lightest },
@@ -969,7 +969,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.danger.deepText,
       backgroundColor: tk.danger.light,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       padding: rnSpacing.xs,
     },
 
@@ -1085,7 +1085,7 @@ function createStyles(tk: AppThemeTokens) {
 
     wizardContainer: { flex: 1, backgroundColor: tk.surface.bg, paddingTop: rnSpacing.xl },
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
-    stepDot: { flex: 1, height: 4, borderRadius: rnRadius.xs, backgroundColor: tk.surface.muted },
+    stepDot: { flex: 1, height: 4, borderRadius: rnRadiusFor.tiny, backgroundColor: tk.surface.muted },
     stepDotOn: { backgroundColor: tk.brandAccent.deep },
     wizardBody: { padding: rnSpacing.lg },
     stepTitle: { ...rnType.title, color: tk.text.primary, marginBottom: rnSpacing.md },

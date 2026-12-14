@@ -21,7 +21,7 @@ import { Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, MonitorSmartphone } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { DevicesScreen as SharedDevicesScreen } from '@ihui/rn-app/features/devices/DevicesScreen'
 import { appAlert } from '../components/BottomPops'
@@ -39,7 +39,7 @@ const CARD_STYLE = {
   gap: rnSpacing['sm-loose'],
   marginBottom: 12,
   padding: 14,
-  borderRadius: rnRadius.xl,
+  borderRadius: rnRadiusFor.panel,
   borderWidth: 1,
   // 暗色下 stroke.subtle(白 8%)在近黑页底上几乎不可见;入口卡是首屏首个动作,抬到 default 档
   borderColor: tokens.stroke.default,

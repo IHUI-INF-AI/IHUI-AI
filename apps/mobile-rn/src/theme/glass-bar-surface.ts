@@ -7,7 +7,7 @@
  *
  * 单一源纪律:
  * - 颜色 = `tokens.glass.bg`(源头 tokens.css 的 `--color-glass-bg`);
- * - 圆角 = `rnRadius.xl`(12);
+ * - 圆角 = `rnRadiusFor.panel`(12);
  * - 阴影 = `ELEVATION_STEPS.lg` 的原语,浓度减半、模糊放大到 20、elevation 8(见下);
  * - web 模糊 = `TAB_BAR_GLASS_BLUR_PX`(与底部 TabBar 同一条模糊半径)。
  *
@@ -20,7 +20,7 @@
  *   面层只负责背景/阴影,裁剪层 `GLASS_BAR_CLIP` 只负责圆角裁内容。
  */
 import { Platform, type ViewStyle } from 'react-native'
-import { ELEVATION_STEPS, rnRadius, withAlpha } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, withAlpha, rnRadiusFor } from '@ihui/design-tokens'
 import { TAB_BAR_GLASS_BLUR_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { tokens as tk, currentRnTheme } from './active-tokens'
 
@@ -44,7 +44,7 @@ export const GLASS_BAR_SURFACE: ViewStyle = {
   // 「玻璃」读成"一块更黑的面"。暗色档改取亮介质白 12%,让停靠条从页底浮起;
   // 亮色档沿用 tokens.glass.bg(白 0.6),与设计 token 同源。
   backgroundColor: currentRnTheme() === 'dark' ? withAlpha('#FFFFFF', 0.12) : tk.glass.bg,
-  borderRadius: rnRadius.xl,
+  borderRadius: rnRadiusFor.panel,
   ...glassBlurLayer,
 }
 
@@ -84,7 +84,7 @@ export const GLASS_TAB_SCRIM_LIGHT = 'rgba(247,248,249,0.55)'
  * 两者必须成对使用:直接给面层加 `overflow: hidden` 会把投影关回盒子里(本缺陷的起点)。
  */
 export const GLASS_BAR_CLIP: ViewStyle = {
-  borderRadius: rnRadius.xl,
+  borderRadius: rnRadiusFor.panel,
   overflow: 'hidden',
 }
 

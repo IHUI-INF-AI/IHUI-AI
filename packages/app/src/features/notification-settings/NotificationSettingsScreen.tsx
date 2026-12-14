@@ -14,7 +14,7 @@ import type {
   NotificationSettingsScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
@@ -165,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       padding: rnSpacing.md,
       marginBottom: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     desc: { ...rnType.body, color: tk.text.secondary },

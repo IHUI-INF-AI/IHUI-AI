@@ -16,7 +16,7 @@ import {
   FLOAT_BOX_TOAST_ROW_GAP_PX,
 } from '@ihui/shared/ui/float-box-spec'
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { scaleText } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { tokens as tk } from '../theme/active-tokens'
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: FLOAT_BOX_TOAST_PADDING_X_PX,
     paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
     gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
   } as ViewStyle,
   message: {
     flexShrink: 1,

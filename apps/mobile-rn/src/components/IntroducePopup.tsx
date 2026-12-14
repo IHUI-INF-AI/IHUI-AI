@@ -29,7 +29,7 @@ import {
 import BottomPops from './BottomPops'
 import { tokens } from '../theme/active-tokens'
 
-import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { AppImage, Tappable } from '@ihui/ui-native'
 
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: BENEFIT_ITEM_PADDING,
   } as ViewStyle,
   benefitNumber: {

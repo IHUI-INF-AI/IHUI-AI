@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CarteScreenProps } from '../../types'
@@ -103,7 +103,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       overflow: 'hidden',
@@ -116,7 +116,7 @@ function createStyles(tk: AppThemeTokens) {
       borderTopLeftRadius: rnRadius['2xl'],
       borderTopRightRadius: rnRadius['2xl'],
     },
-    heroAvatar: { width: 64, height: 64, borderRadius: rnRadius.xl },
+    heroAvatar: { width: 64, height: 64, borderRadius: rnRadiusFor.panel },
     heroTexts: { flex: 1 },
     heroLead: {
       fontSize: rnType.title.size,

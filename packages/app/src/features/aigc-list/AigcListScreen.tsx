@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -283,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     carouselCard: {
       width: 240,
       height: 144,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       borderWidth: 1,
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
     row: { gap: rnSpacing.md, marginBottom: rnSpacing.md },
     mediaCard: {
       flex: 1,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       borderWidth: 1,
@@ -345,7 +345,7 @@ function createStyles(tk: AppThemeTokens) {
     textCard: {
       flex: 2,
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -364,7 +364,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 2,
       flexDirection: 'row',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     audioCover: {
       width: 64,
       height: 64,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.border.light,
     },
     audioInfo: { flex: 1, marginLeft: rnSpacing.md },

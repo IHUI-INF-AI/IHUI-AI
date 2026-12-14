@@ -12,7 +12,7 @@
  * - rejected rose   → 资源已驳回(status=3)
  * 品牌色(进度条/进行中数值/快捷入口图标底)一律走 tk.brand token,不硬编码。
  */
-import { FONT_WEIGHTS, rnDarkTokens, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnDarkTokens, rnHue, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -64,7 +64,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,
@@ -82,7 +82,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       flexGrow: 1,
       flexBasis: '46%',
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,
@@ -114,7 +114,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,
@@ -264,7 +264,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['3xl'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
       borderStyle: 'dashed',
@@ -297,7 +297,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.border.light,
     },
-    skeletonRow: { height: 56, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
+    skeletonRow: { height: 56, borderRadius: rnRadiusFor.card, backgroundColor: tk.border.light },
     // —— 表单(线下学习记录)——
     formLabel: {
       fontSize: rnType.label.size,

@@ -21,7 +21,7 @@ import {
   rnRadius,
   rnTokens,
   rnSpacing,
-  rnType,
+  rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -108,7 +108,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       padding: rnSpacing.md,

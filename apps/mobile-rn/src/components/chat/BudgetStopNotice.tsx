@@ -15,7 +15,7 @@
 import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
 import { formatTokenCount } from '@ihui/shared/utils/format'
 import type { ChatBudgetStopRow } from '../../api/chat-ledger'
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     marginVertical: rpx(12),
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(16),
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.warning.light,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.warning.amber,

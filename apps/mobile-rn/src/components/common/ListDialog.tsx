@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     overflow: 'hidden',
   },
   header: {

@@ -30,7 +30,7 @@ import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
@@ -494,7 +494,7 @@ function createStyles(tk: AppThemeTokens) {
     resultCard: {
       borderWidth: 1,
       borderColor: 'transparent',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
       gap: rnSpacing.xs,
       backgroundColor: tk.surface.card,

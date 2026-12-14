@@ -17,7 +17,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
@@ -381,7 +381,7 @@ function createStyles(tk: AppThemeTokens) {
     dot: {
       width: rnSpacing.sm,
       height: rnSpacing.sm,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       marginTop: rnSpacing.xs,
     },
     dotDanger: { backgroundColor: tk.danger.DEFAULT },

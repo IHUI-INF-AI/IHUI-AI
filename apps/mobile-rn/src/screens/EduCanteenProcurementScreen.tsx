@@ -18,7 +18,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
   tabText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
   cardTitle: { flexShrink: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   amount: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
@@ -713,11 +713,11 @@ const styles = StyleSheet.create({
   itemRow: { borderBottomWidth: 1, flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between', paddingVertical: rnSpacing.xs },
   itemName: { flex: 1, fontSize: rnType.bodySm.size },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  metric: { borderRadius: rnRadius.lg, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
+  metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
   metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   rankRow: { gap: rnSpacing.xs },
   rankHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  track: { borderRadius: rnRadius.xs, height: 8, overflow: 'hidden' },
-  fill: { borderRadius: rnRadius.xs, height: '100%' },
+  track: { borderRadius: rnRadiusFor.tiny, height: 8, overflow: 'hidden' },
+  fill: { borderRadius: rnRadiusFor.tiny, height: '100%' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

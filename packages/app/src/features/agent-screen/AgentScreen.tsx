@@ -7,7 +7,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -305,16 +305,16 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       paddingVertical: rnSpacing['md-loose'],
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
     },
-    avatar: { width: 48, height: 48, borderRadius: rnRadius.xl, backgroundColor: tk.surface.muted },
+    avatar: { width: 48, height: 48, borderRadius: rnRadiusFor.panel, backgroundColor: tk.surface.muted },
     avatarFallback: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',

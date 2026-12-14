@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   },
   netRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
   netValue: { fontSize: rnType.caption.size, fontVariant: ['tabular-nums'] },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardHead: {
     flexDirection: 'row',
     alignItems: 'center',

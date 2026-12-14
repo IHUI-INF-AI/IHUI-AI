@@ -78,7 +78,7 @@ import {
   Sparkles,
 } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
@@ -927,7 +927,7 @@ const styles = StyleSheet.create({
     marginHorizontal: rpx(taroSpacing.md),
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(16),
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     borderWidth: 1,
     // 暗色下 stroke.subtle(白 8%)在近黑页底上几乎不可见,真机实拍首屏「AI 总管」卡
     // 读不出边界(2026-12-10);入口卡是首屏唯一的首行动作,描边抬到 default 档(白 12%)。
@@ -940,7 +940,7 @@ const styles = StyleSheet.create({
     height: rpx(48),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.brand.cta,
   },
   masterEntryText: { flex: 1, minWidth: 0 },
@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(12),
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(10),
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
   },
   modelSelectionText: {

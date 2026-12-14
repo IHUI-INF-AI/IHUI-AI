@@ -30,7 +30,7 @@ import {
   carouselDotStyle,
   carouselIndicatorWrapStyle,
 } from '@ihui/shared/ui/carousel-spec'
-import { rnRadius, rnCssLight } from '@ihui/design-tokens'
+import { rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
 
 export interface BannerCarouselProps {
   images: readonly ImageSourcePropType[]
@@ -113,11 +113,11 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     overflow: 'hidden',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     // 全透明不是色值,写 RN 合法字面量 'transparent'(原 #00000000 是 hex 形态的透明)
     backgroundColor: 'transparent',
   },
-  dot: { borderRadius: rnRadius.xs },
+  dot: { borderRadius: rnRadiusFor.tiny },
   // 指示点是"压在图上的白色透明档族":非激活 = white50,激活取同族最高档 white98
   // (token 表无恒纯白 white100 档;与小程序端图上白字 text-[var(--color-white-98)] 同源取档)
   dotActive: { backgroundColor: rnCssLight.white98 },

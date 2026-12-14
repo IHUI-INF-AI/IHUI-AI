@@ -15,7 +15,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
@@ -38,7 +38,7 @@ export function createStyles(tokens: AppThemeTokens) {
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,
@@ -143,7 +143,7 @@ export function createStyles(tokens: AppThemeTokens) {
     panel: {
       marginTop: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -183,7 +183,7 @@ export function createStyles(tokens: AppThemeTokens) {
     reviewPanel: {
       marginTop: rnSpacing['2xs'],
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tokens.border.light,
       gap: rnSpacing.xs,
@@ -203,7 +203,7 @@ export function createStyles(tokens: AppThemeTokens) {
     checkBox: {
       width: 18,
       height: 18,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       alignItems: 'center',

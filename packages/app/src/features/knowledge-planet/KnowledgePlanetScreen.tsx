@@ -16,7 +16,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Globe, Newspaper, Users } from 'lucide-react-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -143,7 +143,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     itemCard: {
       flexDirection: 'row',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       gap: rnSpacing.md,
@@ -180,13 +180,13 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     } as ViewStyle,
     planetIcon: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,

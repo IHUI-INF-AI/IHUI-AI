@@ -25,14 +25,7 @@ import { Shield, Lock, Check } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { PRIVACY_POLICY_PARAGRAPHS, PRIVACY_POLICY_TITLE } from '../constants/privacyPolicy'
 
-import {
-  FONT_WEIGHTS,
-  ELEVATION_STEPS,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n, t as tStatic } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -193,7 +186,7 @@ const styles = StyleSheet.create({
   shieldWrap: {
     width: SHIELD_SIZE,
     height: SHIELD_SIZE,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: SHIELD_BG,

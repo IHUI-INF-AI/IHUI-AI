@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.sm,
     backgroundColor: BG_COLOR,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: BAR_PADDING_H,
     paddingVertical: BAR_PADDING_V,
     // 投影:错误 Toast 浮层 → 档位 lg

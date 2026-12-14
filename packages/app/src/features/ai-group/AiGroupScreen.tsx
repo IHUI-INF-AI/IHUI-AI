@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     cardIcon: {
       width: 44,
       height: 44,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -310,7 +310,7 @@ function createStyles(tk: AppThemeTokens) {
     miniAvatar: {
       width: 22,
       height: 22,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.border.light,
       alignItems: 'center',
       justifyContent: 'center',
@@ -366,7 +366,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.md,
       marginBottom: rnSpacing.sm,
@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     memberAvatar: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -418,7 +418,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     previewBubbleMine: {
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
       alignSelf: 'flex-end',
       maxWidth: '80%',

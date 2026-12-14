@@ -27,7 +27,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  taroSpacing,
+  taroSpacing, rnRadiusFor
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { VoiceBubble } from '../../components/VoiceBubble'
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   // 失败轮错误卡片(与 web D22 / miniapp 同形态:警示头 + 正文 + 重试出口)
   msgErrorCard: {
     width: '100%',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: tokens.danger.light,
     backgroundColor: tokens.error.bg,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   // ── 消息富内容:图片(点击全屏预览) ──
   msgImageWrap: {
     marginVertical: rnSpacing.xs,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     alignSelf: 'flex-start',
     maxWidth: 220,
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   // 视频段容器:限宽(播放器 w-full + 16:9 ⇒ 高约 135),长列表里单条高度有界
   msgVideoWrap: {
     marginVertical: rnSpacing.xs,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     alignSelf: 'flex-start',
     width: 240,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
   // ── 消息富内容:代码块(展开/收起 + 复制,对齐 ai_index2 code-block) ──
   codeBlock: {
     marginVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.gray[800],
     overflow: 'hidden',
   },
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   // ── 消息富内容:思考过程(推理 reasoning,对齐 ai_index2 thinking-process) ──
   thinkingBlock: {
     marginBottom: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },

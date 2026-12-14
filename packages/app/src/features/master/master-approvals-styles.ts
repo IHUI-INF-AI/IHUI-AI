@@ -6,7 +6,7 @@
  * 「待你确认」共享屏的样式表（2026-12-10 O76 第二十六刀），从屏内原样抽出。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance } from '@ihui/ui-native'
 
@@ -47,7 +47,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

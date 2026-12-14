@@ -452,7 +452,7 @@ function makeStyles() {
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tokens.surface.card,
@@ -462,7 +462,7 @@ function makeStyles() {
     avatar: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tokens.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',

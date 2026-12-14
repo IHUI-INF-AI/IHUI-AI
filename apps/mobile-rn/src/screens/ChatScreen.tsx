@@ -314,7 +314,7 @@ import {
   rnType,
   taroSpacing,
   FONT_WEIGHTS,
-  RN_FONT_FAMILIES,
+  RN_FONT_FAMILIES, rnRadiusFor
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
@@ -4980,7 +4980,7 @@ const styles = StyleSheet.create({
   interactionCard: {
     marginBottom: rpx(16),
     padding: rpx(12),
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     gap: rpx(8),
   },
@@ -5010,7 +5010,7 @@ const styles = StyleSheet.create({
     marginHorizontal: rpx(12),
     marginBottom: rpx(6),
     padding: rpx(14),
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
@@ -5060,7 +5060,7 @@ const styles = StyleSheet.create({
   },
   questionBadge: {
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
     paddingHorizontal: rpx(6),
     paddingVertical: rpx(1),
   },
@@ -5140,7 +5140,7 @@ const styles = StyleSheet.create({
   // 失败轮错误卡片(与 web D22 / miniapp 同形态:警示头 + 正文 + 重试出口)
   msgErrorCard: {
     width: '100%',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: tokens.danger.light,
     backgroundColor: tokens.error.bg,
@@ -5193,7 +5193,7 @@ const styles = StyleSheet.create({
   // ── 消息富内容:图片(点击全屏预览) ──
   msgImageWrap: {
     marginVertical: rnSpacing.xs,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     alignSelf: 'flex-start',
     maxWidth: 220,
@@ -5206,7 +5206,7 @@ const styles = StyleSheet.create({
   // ── 消息富内容:代码块(展开/收起 + 复制,对齐 ai_index2 code-block) ──
   codeBlock: {
     marginVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.gray[800],
     overflow: 'hidden',
   },
@@ -5257,7 +5257,7 @@ const styles = StyleSheet.create({
   // 用浅灰/中性色区分代码块(深色底):思考过程是半成品,别和最终代码混淆
   thinkingBlock: {
     marginBottom: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
@@ -5329,7 +5329,7 @@ const styles = StyleSheet.create({
     // 高度由 dialogHeightStyle 统一注入(禁止在此写百分比上限,见 dialog-geometry.ts)
     width: '88%',
     backgroundColor: tokens.surface.bg,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
   },
   // ── Material 卡片区 ──
@@ -5344,7 +5344,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 56,
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(12),
     justifyContent: 'center',
@@ -5440,7 +5440,7 @@ const styles = StyleSheet.create({
   qrCodeContent: {
     width: 320,
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     padding: rpx(40),
     alignItems: 'center',
   },
@@ -5452,7 +5452,7 @@ const styles = StyleSheet.create({
     // 再套一圈 borderWidth 只会让关闭钮看起来像"未启用控件"。
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -5462,7 +5462,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     marginBottom: rpx(24),
   },
   qrCodeTitle: {
@@ -5493,7 +5493,7 @@ const styles = StyleSheet.create({
   modelScopeOption: {
     paddingHorizontal: rpx(20),
     paddingVertical: rpx(8),
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
   },
   modelScopeOptionActive: {
     backgroundColor: tokens.brand.cta,
@@ -5596,7 +5596,7 @@ const styles = StyleSheet.create({
   panelCancelBtnFace: {
     width: '100%',
     height: '100%',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -5693,7 +5693,7 @@ const styles = StyleSheet.create({
   urlInputField: {
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(20),
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
     color: tokens.text.primary,

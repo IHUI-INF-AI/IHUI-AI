@@ -24,7 +24,7 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
 export type { PlazaScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
@@ -464,7 +464,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       // 暗色下 surface.light(#262626) 与页底(#242424)只差 2 阶,卡片融进背景;
       // surface.card 暗色 #1A1A1A 才有分层。按压态 cardPressed 只换底色,无需透明描边占位。
       backgroundColor: tk.surface.card,
@@ -481,7 +481,7 @@ function createStyles(tk: AppThemeTokens) {
     cardImage: {
       width: '100%',
       height: 160,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       marginBottom: rnSpacing.sm,
     } as ImageStyle,
     cardDesc: {
@@ -508,7 +508,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarWrap: {
       width: 24,
       height: 24,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
     } as ViewStyle,
     avatarFallback: {

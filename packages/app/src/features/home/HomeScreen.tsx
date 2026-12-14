@@ -361,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
     },
-    dot: { marginRight: rnSpacing.sm, width: 8, height: 8, borderRadius: rnRadius.xs },
+    dot: { marginRight: rnSpacing.sm, width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
     dotOn: { backgroundColor: tk.success.DEFAULT },
     dotOff: { backgroundColor: tk.text.secondary },
     bellBtn: { position: 'relative', padding: rnSpacing.xs },
@@ -389,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: HOME_PAGE_GUTTER_X_PX,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.error.bg,
     },
     errorText: { flex: 1, fontSize: rnType.bodySm.size, color: tk.danger.deepText },
@@ -412,7 +412,7 @@ function createStyles(tk: AppThemeTokens) {
     // 卡内边距走 HOME_CARD_PADDING_PX(12dp)，不再另写 16dp。
     discoverCard: {
       padding: HOME_CARD_PADDING_PX,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
@@ -423,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
       right: 0,
       bottom: 0,
       left: 0,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.glow.goldSoft,
     },
     sectionHeader: {
@@ -440,7 +440,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       padding: HOME_CARD_PADDING_PX,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       // 暗色下 surface.light 是 #262626、页面底 #242424,只差 2 阶卡片融进背景;
       // surface.card 亮色同为白、暗色降到 #1A1A1A(与 web 暗色 --color-card 同值),层次才成立。
       // 不再叠 1px 硬边框:底色已分区,描边会把卡片读成"凹下去的洞"
@@ -485,7 +485,7 @@ function createStyles(tk: AppThemeTokens) {
     progressBar: {
       marginTop: rnSpacing['sm-loose'],
       height: HOME_PROGRESS_BAR_HEIGHT_PX,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.border.light,
       overflow: 'hidden',
     },

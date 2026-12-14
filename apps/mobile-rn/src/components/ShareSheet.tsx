@@ -27,7 +27,7 @@ import BottomPops, { sheetButton } from './BottomPops'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Link2 } from 'lucide-react-native'
-import { OAUTH_BRAND_COLORS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { OAUTH_BRAND_COLORS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { shareWebPageToSession, shareWebPageToTimeline } from '../lib/wechat'
 import { tokens } from '../theme/active-tokens'
 import { WechatFriendIcon, WechatMomentsIcon } from './WechatBrandIcons'
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   iconTile: {
     width: ICON_TILE,
     height: ICON_TILE,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,

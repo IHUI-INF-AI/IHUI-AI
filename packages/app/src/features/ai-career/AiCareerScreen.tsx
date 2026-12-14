@@ -8,7 +8,7 @@ import type { AiCareerReportFormat } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiCareerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
@@ -203,7 +203,7 @@ function createStyles(tk: AppThemeTokens) {
     backBtn: { paddingBottom: rnSpacing.xs },
     questionCard: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -222,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
     optionItem: {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -261,7 +261,7 @@ function createStyles(tk: AppThemeTokens) {
     inputField: {
       minHeight: rnControlHeight.touch,
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.inputBg,
       borderWidth: 1,
       borderColor: tk.border.light,
@@ -300,7 +300,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     reportCard: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: 'transparent',

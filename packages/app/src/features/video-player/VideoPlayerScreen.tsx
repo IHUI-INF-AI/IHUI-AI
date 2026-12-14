@@ -8,7 +8,7 @@ import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
@@ -422,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { flex: 1, backgroundColor: tk.surface.bg, padding: rnSpacing['md-loose'] },
     infoCard: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
@@ -462,7 +462,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-around',
       marginTop: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     /** 互动动作：图标 20 + 可选计数；去掉文案后高度会塌到图标本体，
@@ -475,7 +475,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabsCard: {
       marginTop: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
@@ -530,17 +530,17 @@ function createStyles(tk: AppThemeTokens) {
     progressWrap: { marginTop: rnSpacing.sm },
     progressTrack: {
       height: 8,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.surface.card,
     },
-    progressFill: { height: 8, borderRadius: rnRadius.xl, backgroundColor: tk.success.DEFAULT },
+    progressFill: { height: 8, borderRadius: rnRadiusFor.panel, backgroundColor: tk.success.DEFAULT },
     progressText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
     errorText: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.danger.deepText },
     completeWrap: { marginTop: rnSpacing['2xl'] },
     completedBox: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.light,
     },
     completedText: { fontSize: rnType.title.size, color: tk.success.deepText },

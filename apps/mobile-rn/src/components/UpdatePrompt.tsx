@@ -29,14 +29,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
 import { GLASS_HEADER_HEIGHT_PX } from '@ihui/rn-app'
-import {
-  FONT_WEIGHTS,
-  ELEVATION_STEPS,
-  UPDATE_PROMPT,
-  rnRadius,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, UPDATE_PROMPT, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
@@ -480,7 +473,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacing.xl,
     paddingVertical: rnSpacing.md,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
@@ -510,7 +503,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.lg,
     alignItems: 'center',
     padding: rnSpacing.xl,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',

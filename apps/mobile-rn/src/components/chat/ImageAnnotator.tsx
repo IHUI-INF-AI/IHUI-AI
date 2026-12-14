@@ -25,7 +25,7 @@ import { captureRef } from 'react-native-view-shot'
 import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { buttonAppearance, buttonForeground, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   canvasWrap: {
     flex: 1,
     marginHorizontal: rpx(taroSpacing.md),
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     backgroundColor: tokens.surface.card,
   },
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     height: rpx(16),
     marginLeft: rpx(-8),
     marginTop: rpx(-8),
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
   },
   // ── 离屏合成舞台:与画布同尺寸,top:-9999 移出可视区但视图树照常渲染 ──
   // (opacity:0 也能截到,这里用移出屏外更直观;captureRef 对参与渲染的原生视图截图,
@@ -644,7 +644,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
                     style={{
                       width: rpx(48),
                       height: penWidth,
-                      borderRadius: rnRadius.xs,
+                      borderRadius: rnRadiusFor.tiny,
                       backgroundColor: widthIndex === i ? tokens.brand.ctaForeground : color,
                     }}
                   />

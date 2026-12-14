@@ -15,7 +15,7 @@ import type {
   ToolApprovalReasonCode,
 } from '@ihui/api-client'
 import { postToolApprovalResponse } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     // 高度不写百分比上限(RN 0.86 Fabric 下百分比不给子节点确定测量边界):
     // 保留 maxHeight 键(undefined)供门 217 识别 bounded 容器,真正数值由
     // useDialogMaxHeightStyle(extraTall) 在调用处叠加(见 lib/dialog-geometry.ts)。
@@ -759,7 +759,7 @@ const styles = StyleSheet.create({
   // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadius.lg(守门 150 的档名即角色)
   trayCard: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
     padding: rpx(24),

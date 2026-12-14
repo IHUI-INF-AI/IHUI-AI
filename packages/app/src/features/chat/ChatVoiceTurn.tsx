@@ -18,7 +18,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -268,7 +268,7 @@ function createStyles(tokens: AppThemeTokens) {
     root: {
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,
     },
     waveRow: {
@@ -350,7 +350,7 @@ function createStyles(tokens: AppThemeTokens) {
     panel: {
       width: '88%',
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.card,
       gap: rnSpacing.md,
     },

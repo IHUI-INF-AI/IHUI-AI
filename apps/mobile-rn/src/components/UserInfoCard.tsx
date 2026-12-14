@@ -410,7 +410,7 @@ const newStyles = StyleSheet.create({
     padding: USER_INFO_CARD_PADDING_PX,
     // 角色档 card → lg(8):用户定档"卡片类元素一律 lg,不得在任一端单独取 xl"。
     // 小程序端同一张卡的根容器本就是 `rounded-lg`(8) ⇒ 此前是 RN 单端把卡片拧到 12。
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.card,
@@ -599,13 +599,13 @@ const newStyles = StyleSheet.create({
   growthBarBg: {
     height: USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
     overflow: 'hidden',
   },
   growthBarFill: {
     height: USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
     backgroundColor: tokens.brandAccent.deep,
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
   },
   // 邀请码
   inviteRow: {

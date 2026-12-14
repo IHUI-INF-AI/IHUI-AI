@@ -24,7 +24,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
+  rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 import {
@@ -286,7 +286,7 @@ function createStyles(tk: AppThemeTokens) {
     moreRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     bannerRow: { gap: rnSpacing.md, paddingVertical: rnSpacing['2xs'] },
     banner: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
       overflow: 'hidden',
@@ -346,7 +346,7 @@ function createStyles(tk: AppThemeTokens) {
     /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
     empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
-    skeletonLine: { height: rnType.body.size, borderRadius: rnRadius.xs },
+    skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
     avatar: { width: 32, height: 32, borderRadius: RADIUS_FULL },
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
@@ -356,7 +356,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
     },
     recentName: {
@@ -385,7 +385,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 264,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
     },
     cardCover: { height: 128, width: '100%' },

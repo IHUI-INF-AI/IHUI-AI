@@ -28,7 +28,7 @@ import type { ListRenderItem } from 'react-native'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 
 export interface FullRankingItem {
@@ -225,7 +225,7 @@ function Separator(): React.ReactElement {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     padding: rnSpacing.xs,
   },
   listBody: {
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   rankBadge: {
     width: 24,
     height: 24,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 40,
     height: 44,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     marginHorizontal: rnSpacing['sm-loose'],
   },
   avatarPlaceholder: {

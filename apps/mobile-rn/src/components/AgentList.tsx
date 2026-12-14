@@ -31,7 +31,7 @@ import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -250,12 +250,12 @@ const styles = StyleSheet.create({
   },
   inner: {
     width: '100%',
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
   },
   content: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     maxHeight: undefined,
   },
   contentBody: {
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     // 行高方案:定高 40 改 minHeight 40 —— 无副标题时行内容(图标 20dp)撑不满,
     // 行仍精确为 40dp,既有视觉零变化;有副标题时行自适应增高,扰动最小。
     minHeight: 40,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
     borderWidth: 2,
     borderColor: tokens.border.medium,
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   selectedIcon: {
     width: 16,
     height: 16,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

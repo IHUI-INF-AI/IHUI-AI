@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { FeedbackScreenProps, FeedbackType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     topSlot: { paddingBottom: rnSpacing.md },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     imageThumb: {
       width: 70, // 140rpx
       height: 70,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     imageRemove: {
@@ -302,7 +302,7 @@ function createStyles(tk: AppThemeTokens) {
     imageAdd: {
       width: 70,
       height: 70,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderStyle: 'dashed',
       borderColor: tk.border.light,

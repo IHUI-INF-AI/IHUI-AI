@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -270,7 +270,7 @@ function createStyles(tk: AppThemeTokens) {
     summaryCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.muted,
     },
     sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -305,7 +305,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       marginTop: rnSpacing['md-loose'],
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.muted,
     },
     sumFooterItem: { flex: 1 },
@@ -325,7 +325,7 @@ function createStyles(tk: AppThemeTokens) {
     tabSwitch: { marginHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.md },
     card: {
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
@@ -382,7 +382,7 @@ function createStyles(tk: AppThemeTokens) {
     payIcon: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

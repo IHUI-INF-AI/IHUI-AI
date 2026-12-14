@@ -8,7 +8,7 @@
  */
 
 import { StyleSheet, type TextStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance } from '@ihui/ui-native'
 
@@ -68,7 +68,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     archivedDot: {
       width: 14,
       height: 14,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
@@ -78,7 +78,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     list: { flex: 1, paddingHorizontal: rnSpacing.md },
     card: {
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

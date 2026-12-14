@@ -18,7 +18,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
     priceInput: { flex: 1 } as TextStyle,
     priceDash: { fontSize: rnType.title.size, color: tk.text.medium } as TextStyle,
     imageRow: { gap: rnSpacing.sm, paddingVertical: rnSpacing.xs } as ViewStyle,
-    imagePreview: { width: 72, height: 72, borderRadius: rnRadius.lg } as ImageStyle,
+    imagePreview: { width: 72, height: 72, borderRadius: rnRadiusFor.card } as ImageStyle,
     // 外层 = 在 scrollContent 里排下一块的布局档;面档(底色/圆角/内边距/居中)在 submitBtn,
     // 由内层 View 承载。拆层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型),
     // 数值逐字搬移、未新增任何尺寸。

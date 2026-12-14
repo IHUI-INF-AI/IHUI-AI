@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BookOpen, ChevronRight, Megaphone, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
@@ -68,7 +68,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     announcementText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -110,13 +110,13 @@ function createStyles(tk: AppThemeTokens) {
     barTrack: {
       marginTop: rnSpacing.sm,
       height: PROGRESS_BAR_HEIGHT,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.border.light,
       overflow: 'hidden',
     },
     barFill: {
       height: PROGRESS_BAR_HEIGHT,
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadiusFor.tiny,
       backgroundColor: tk.brand.DEFAULT,
     },
     rowMeta: {

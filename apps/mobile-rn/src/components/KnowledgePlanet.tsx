@@ -32,7 +32,7 @@ import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   card: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: CARD_PADDING,
   } as ViewStyle,
   cardPressed: {
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   cover: {
     width: COVER_WIDTH,
     height: COVER_HEIGHT,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.border.light,
   } as ImageStyle,
   content: {

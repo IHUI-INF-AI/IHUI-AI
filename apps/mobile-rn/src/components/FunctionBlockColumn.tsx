@@ -29,7 +29,7 @@ import { tokens as tk } from '../theme/active-tokens'
 import { Star } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'
 
-import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 
 export interface FunctionBlock {
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: tk.surface.card,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     padding: CARD_PADDING,
   } as ViewStyle,
   gridCard: {
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: ICON_SIZE,
     height: ICON_SIZE,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tk.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',

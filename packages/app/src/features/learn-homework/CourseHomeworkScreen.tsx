@@ -266,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderStyle: 'dashed',
       borderColor: 'transparent',
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     // emptyText 已收编到共享 EmptyState bare 档(2026-12-14)。
     /* 作业卡 */
     card: {
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

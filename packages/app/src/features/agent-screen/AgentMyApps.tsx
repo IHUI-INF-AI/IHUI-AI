@@ -11,7 +11,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { avatarInitial } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
 
@@ -115,13 +115,13 @@ function createStyles(colorScheme: AppThemeMode) {
       marginHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tokens.surface.muted,
     },
     avatar: {
       width: 40,
       height: 40,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       marginBottom: rnSpacing['xs-loose'],
       backgroundColor: tokens.surface.card,
     },

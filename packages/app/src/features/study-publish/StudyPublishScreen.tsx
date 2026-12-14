@@ -9,7 +9,7 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -645,7 +645,7 @@ function createCoverStyles(tk: AppThemeTokens) {
     boxFace: { width: '100%' },
     box: {
       height: 120,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: 'transparent',
       borderStyle: 'dashed',
@@ -656,13 +656,13 @@ function createCoverStyles(tk: AppThemeTokens) {
     },
     previewWrap: {
       position: 'relative',
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
     },
     preview: {
       width: '100%',
       height: 120,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
     },
     // 关闭钮拆两层:外层 clearHit 只有定位与定尺寸(纯布局档,命中区与位置与改前一字不差),
     clearHit: { position: 'absolute', top: 4, right: 4, width: 24, height: 24 },

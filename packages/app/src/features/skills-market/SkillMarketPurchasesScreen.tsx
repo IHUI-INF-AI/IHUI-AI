@@ -350,7 +350,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,

@@ -19,7 +19,7 @@ import { BookOpen } from 'lucide-react-native'
 import type { MoreCourseScreenProps } from '../../types'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     card: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
     } as ViewStyle,
     cardPressed: { backgroundColor: tk.surface.muted } as ViewStyle,
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
     planetSection: {
       marginTop: rnSpacing.lg,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     } as ViewStyle,
     planetHeader: {

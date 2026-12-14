@@ -4,7 +4,7 @@
 
 import { t as tStatic } from '../i18n'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -433,7 +433,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     section: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       padding: rpx(24),
       gap: rpx(16),
     } as ViewStyle,
@@ -451,7 +451,7 @@ function createStyles(tk: RnThemeTokens) {
     } as TextStyle,
     pickerBox: {
       height: 100,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderStyle: 'dashed',
@@ -473,13 +473,13 @@ function createStyles(tk: RnThemeTokens) {
     } as TextStyle,
     previewWrap: {
       position: 'relative',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
     } as ViewStyle,
     preview: {
       width: '100%',
       height: 160,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
     } as ImageStyle,
     // 守门 131 改型:定位/尺寸(外层槽位,决定命中区与绝对位)与可视盒拆开;
     // 底色/圆角/居中数值原样移入 clearBtnFace,由满尺寸内层承载 pressed 淡出。
@@ -493,7 +493,7 @@ function createStyles(tk: RnThemeTokens) {
     clearBtnFace: {
       width: '100%',
       height: '100%',
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.overlay.modal,
       alignItems: 'center',
       justifyContent: 'center',

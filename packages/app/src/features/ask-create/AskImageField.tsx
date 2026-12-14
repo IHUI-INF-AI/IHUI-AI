@@ -15,7 +15,7 @@
  */
 
 import { StyleSheet, Text, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     tileWrap: { width: 80, height: 80 },
-    tile: { width: 80, height: 80, borderRadius: rnRadius.lg, backgroundColor: tk.surface.card },
+    tile: { width: 80, height: 80, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.card },
     del: {
       position: 'absolute',
       top: -5,
@@ -185,7 +185,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderStyle: 'dashed',
       borderColor: tk.border.medium,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
     addIcon: { ...rnType.display, color: tk.text.secondary },

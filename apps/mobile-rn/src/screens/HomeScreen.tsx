@@ -2321,7 +2321,7 @@ const shellStyles = {
     paddingLeft: rpx(taroSpacing['sm-loose']),
     paddingRight: rpx(taroSpacing['2xs']),
     paddingVertical: rpx(10),
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
   } as const,
   materialCardTitle: {
@@ -2433,7 +2433,7 @@ const shellStyles = {
     alignSelf: 'center',
     width: rpx(72),
     height: 4,
-    borderRadius: rnRadius.xs,
+    borderRadius: rnRadiusFor.tiny,
     backgroundColor: tokens.border.medium,
     marginBottom: rpx(16),
   } as const,
@@ -2531,7 +2531,7 @@ const shellStyles = {
   // 二维码弹窗(对齐 Uniapp qr-code-modal:图片 600rpx≈300dp + 关闭按钮)
   qrContent: {
     width: '80%',
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
     paddingVertical: rpx(36),
     paddingHorizontal: rpx(taroSpacing.md),
@@ -2541,7 +2541,7 @@ const shellStyles = {
   qrImage: {
     width: 240,
     height: 240,
-    borderRadius: rnRadius.lg,
+    borderRadius: rnRadiusFor.card,
   } as const,
   qrTitle: {
     marginTop: rpx(20),

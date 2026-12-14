@@ -447,7 +447,7 @@ function createStyles(tk: AppThemeTokens) {
     statRow: {
       flexDirection: 'row',
       paddingVertical: rnSpacing.md, // rpx(24)
-      borderRadius: rnRadius.lg, // rpx(16)
+      borderRadius: rnRadiusFor.card, // rpx(16)
       backgroundColor: tk.surface.card,
     },
     statItem: {
@@ -487,7 +487,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       gap: rnSpacing['sm-loose'], // rpx(20)
       padding: rnSpacing['sm-loose'], // rpx(20)
-      borderRadius: rnRadius.lg, // rpx(16)
+      borderRadius: rnRadiusFor.card, // rpx(16)
       backgroundColor: tk.surface.card,
     },
     courseCover: {
@@ -529,7 +529,7 @@ function createStyles(tk: AppThemeTokens) {
     reviewCard: {
       gap: rnSpacing['xs-loose'], // rpx(12)
       padding: rnSpacing['sm-loose'], // rpx(20)
-      borderRadius: rnRadius.lg, // rpx(16)
+      borderRadius: rnRadiusFor.card, // rpx(16)
       backgroundColor: tk.surface.card,
     },
     reviewHeader: {

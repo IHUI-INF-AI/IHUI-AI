@@ -9,7 +9,7 @@ import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } fro
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
     fileItem: {
       width: 76,
       height: 76,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
       backgroundColor: tk.border.light,
     },
@@ -410,7 +410,7 @@ function createStyles(tk: AppThemeTokens) {
       right: -6,
       width: 22,
       height: 22,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.error.onBg,
       alignItems: 'center',
       justifyContent: 'center',
@@ -418,7 +418,7 @@ function createStyles(tk: AppThemeTokens) {
     fileAdd: {
       width: 76,
       height: 76,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: tk.border.light,
       borderStyle: 'dashed',

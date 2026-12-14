@@ -31,7 +31,7 @@ import {
   rnRadius,
   rnSpacing,
   rnTokens,
-  rnType,
+  rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -312,7 +312,7 @@ export function LlmCompareDialog({
               style={{
                 paddingHorizontal: 6,
                 paddingVertical: 1,
-                borderRadius: rnRadius.xs,
+                borderRadius: rnRadiusFor.tiny,
                 backgroundColor: tone.surface.muted,
               }}
             >
