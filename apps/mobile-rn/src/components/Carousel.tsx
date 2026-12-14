@@ -149,6 +149,21 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.brand.cta,
   },
+  /** banner 标题条:压在图上,两档(图在/图挂)都读得出来;实底取半透黑,不取页底色 */
+  bannerOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  bannerTitle: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: '#FFFFFF',
+  },
 })
 
 export default function Carousel({
@@ -314,6 +329,15 @@ export default function Carousel({
                   {courseMeta[index].isFree
                     ? tStatic('course.free')
                     : `¥${courseMeta[index].price ?? ''}`}
+                </Text>
+              </View>
+            ) : null}
+            {/* banner 变体:底部叠标题条 —— 图未到/图挂时这一格原本只是一片灰,
+                读者既不知道是哪一条、也点不下去(2026-12-15 真机:智能体页 5 张纯灰块)。 */}
+            {variant !== 'course' && item.title ? (
+              <View style={styles.bannerOverlay} pointerEvents="none">
+                <Text style={styles.bannerTitle} numberOfLines={1}>
+                  {item.title}
                 </Text>
               </View>
             ) : null}

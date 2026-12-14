@@ -699,6 +699,8 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             <View style={styles.carouselWrap}>
               <Carousel
                 banner={banners}
+                // 头像全挂(图超时/403)时整块收掉:派生自头像的营销位留着只会是一大片灰
+                onAllSlidesFailed={() => setBanners([])}
                 onItemPress={(item) => {
                   // 点击轮播跳转对应智能体对话(banner 派生自智能体列表,link 为智能体 id;
                   // 对齐 Uniapp banner_carousel @item-click → ai_assistant)
