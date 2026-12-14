@@ -58,7 +58,8 @@ import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
-import type { cardSurface, CarouselItem } from '@ihui/ui-native'
+import type { CarouselItem } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'

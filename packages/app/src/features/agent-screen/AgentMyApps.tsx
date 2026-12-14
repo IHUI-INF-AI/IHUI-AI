@@ -18,7 +18,7 @@ import type { AgentMyAppsProps } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 
-import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
 export function AgentMyApps({
