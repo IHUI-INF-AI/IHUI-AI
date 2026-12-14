@@ -394,7 +394,7 @@ export default function VipPage() {
             const isPermanent = isPermanentVipDuration(level.durationDays)
             const benefits = Array.isArray(level.benefits) ? level.benefits : []
             // 2026-12-13：权益优先走 catalog（货架单源），DB 旧文案只在 catalog 匹配不到时兜底
-            const catalogLines = buildCatalogBenefitLines(level, tPrice)
+            const catalogLines = buildCatalogBenefitLines(level, tPrice, locale)
             const displayBenefits = catalogLines.length > 0 ? catalogLines : benefits
             const months = !isPermanent ? Math.max(1, Math.round(level.durationDays / 30)) : 0
             const monthlyLevel =

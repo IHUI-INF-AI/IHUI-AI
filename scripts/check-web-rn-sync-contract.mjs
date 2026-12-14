@@ -111,6 +111,7 @@ export function evaluateContract({
   portalUnmatched = [],
   mapRows = [],
   gapRoutes = [],
+  staleMapRoutes = [],
   baseline,
   deletedRoutes = [],
 } = {}) {
@@ -202,6 +203,15 @@ export function evaluateContract({
       newGap,
     )
 
+  // R7:台账行必须指向在位的 web 路由(已删页不许留在台账里)。
+  // 存量 23 行已按 HEAD 现状清除(2026-12-14);之后任何陈旧键一律红。
+  if (staleMapRoutes.length)
+    push(
+      'R7',
+      `台账有 ${staleMapRoutes.length} 行指向不存在的 web 路由 —— 删 web 页必须同批删台账行`,
+      staleMapRoutes.slice(0, 20),
+    )
+
   return violations
 }
 
@@ -272,6 +282,13 @@ function run({ face = 'head', json = false, full = false } = {}) {
     deletedRoutes = parsed.routes
   }
 
+  const webRouteSet = new Set(webRoutes.map((r) => normalizeRoute(r.route)))
+  // start 是 web 专属超级入口壳页(真实 page.tsx 存在,但路由收集按 redirect 壳剥掉);
+  // 台账把它记 excluded 且理由已写明 web-only,不能按「陈旧键」误杀。
+  const PAGE_ONLY_SHELLS = new Set(['start'])
+  const staleMapRoutes = mapRows
+    .map((r) => normalizeRoute(r.web ?? r.route))
+    .filter((r) => r && !String(r).includes('*') && !PAGE_ONLY_SHELLS.has(r) && !webRouteSet.has(r))
   const violations = evaluateContract({
     unmapped: evaluated.unmapped ?? [],
     portalSet: portal.set ?? new Set(),
@@ -279,6 +296,7 @@ function run({ face = 'head', json = false, full = false } = {}) {
     portalUnmatched: evaluated.portalUnmatched ?? [],
     mapRows,
     gapRoutes: (evaluated.judgedGap ?? []).map((x) => x.web ?? x.route),
+    staleMapRoutes,
     baseline: baseline.data,
     deletedRoutes,
   })
@@ -301,13 +319,14 @@ function run({ face = 'head', json = false, full = false } = {}) {
     knownDeadLinks: (baseline.data.knownDeadLinks ?? []).length,
     unmapped: (evaluated.unmapped ?? []).length,
     deletedRoutes: deletedRoutes.length,
+    staleMapRows: staleMapRoutes.length,
   }
 
   const state = violations.length ? 'violated' : 'pass'
   say(
     `WEB-RN-SYNC face=${face} state=${state} web=${counts.webRoutes} portal=${counts.portalEntries}(基线${counts.portalBaseline}) ` +
       `重复队列=${counts.duplicateQueue}/${counts.knownDuplicateBudget} 缺口=${counts.gapQueue}/${counts.knownGapBudget} ` +
-      `死链=${counts.deadLinks} 未登记=${counts.unmapped} 本次删除=${counts.deletedRoutes}`,
+      `死链=${counts.deadLinks} 未登记=${counts.unmapped} 本次删除=${counts.deletedRoutes} 陈旧台账=${counts.staleMapRows}`,
   )
 
   if (violations.length) {
@@ -429,6 +448,10 @@ function selfTest() {
       baseline: { ...base, gapRoutes: ['old-gap'] },
       gapRoutes: ['old-gap'],
     }).length === 0,
+  )
+  ok(
+    'T13 台账指向不存在的路由被判红(R7)',
+    evaluateContract({ ...clean, staleMapRoutes: ['gone-page'] }).some((v) => v.rule === 'R7'),
   )
   ok(
     'T11 基线形状坏 ⇒ 不判绿(R0)',

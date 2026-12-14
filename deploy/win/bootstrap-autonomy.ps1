@@ -28,6 +28,22 @@ $m = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json
 W ("=== 自治底座引导 " + ($(if ($Apply) { 'APPLY' } else { 'VERIFY' })) + " ===")
 W ("清单: 服务 " + $m.services.Count + " / 任务 " + $m.tasks.Count + " / 外置件 " + $m.external.Count)
 
+# 清单"过期就减效":重建只认最近一次导出,超过 30 天会漏掉后来新增的服务/任务。
+# 只告警不改判 —— 时间新旧不是"是否就位"的判据,不能混进来(§3 没判≠判过)。
+if ($m.exportedAt) {
+  try {
+    $ageDays = [int](((Get-Date) - ([datetimeoffset]::Parse($m.exportedAt).LocalDateTime)).TotalDays)
+    W ("导出时间: " + $m.exportedAt + " (" + $ageDays + " 天前)")
+    if ($ageDays -gt 30) {
+      W "  ! 清单已超过 30 天未刷新 —— 重建前请在生产重跑 scripts/ops/export-autonomy-manifest.ps1 并提交"
+    }
+  } catch {
+    W ("导出时间: " + $m.exportedAt + " (无法解析,跳过新旧判断)")
+  }
+} else {
+  W "导出时间: 缺失(老版本清单)"
+}
+
 # 0. 运行时
 foreach ($rt in @($nssm, 'C:\Program Files\PowerShell\7\pwsh.exe', 'C:\Program Files\Git\cmd\git.exe')) {
   if (-not (Test-Path -LiteralPath $rt)) { [void]$missing.Add("运行时缺失: $rt") }

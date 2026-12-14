@@ -66,7 +66,7 @@
 ## 0c. Web 页面 ↔ RN 原生屏同生命周期(强制,2026-12-14 李总定案)
 - **一个 web 页面 = 一张 RN 原生屏**:`apps/web/app/(main)/**/page.tsx` 的每个页面必须在 RN 端有原生屏承载;WebView 门户(`packages/shared/src/constants/web-portal.ts`)存量已清零(以基线现读为准),**之后只许保持 0、新增即红**;Web 端删除页面,RN 必须同批删除对应屏与映射,禁止留死链。
 - **新增同批**:新增 web 页面必须同批建 RN 原生屏(共享屏 + 端内薄壳 + 路由注册)并在 `scripts/data/web-rn-screen-map.jsonl` 登记;禁止把新页面塞进 WebView 门户,也不许登记成 `gap` 拖账(「先上网页、原生以后补」同样算违约)。
-- **删除同批**:web 页面删除/改名,必须同批删门户条目、台账行与 RN 路由/屏映射;删 web 留 RN 死屏同样算违约。
+- **删除同批**:web 页面删除/改名,必须同批删门户条目、台账行与 RN 路由/屏映射;删 web 留 RN 死屏或台账仍留旧键同样算违约(R7 判红)。
 - **门户卫生**:门户条目必须指向在位路由;与原生屏重叠的存量债务与死链已按批清偿(现读以基线为准),之后只许保持 0;`knownDeadLinks` 到期日(2026-12-31)前必须清零。
 - 守门:`scripts/check-web-rn-sync-contract.mjs`(`--staged` 判索引面、默认 HEAD、`--worktree` 仅人工;自检 `--self-test`);判据复用 `check-web-rn-screen-parity.mjs` 的 `__test__`(零复算)。基线 `scripts/data/web-rn-sync-contract-baseline.json`。应急 `HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1`(须在提交信息写定向说明)。
 ## 1. 任务计划文档规则(强制)

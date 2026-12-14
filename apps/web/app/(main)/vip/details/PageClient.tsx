@@ -295,7 +295,7 @@ function DetailsContent() {
 
   const benefits = level && Array.isArray(level.benefits) ? level.benefits : []
   // 2026-12-12：下单页权益优先走 catalog（货架单源），DB 旧文案只在 catalog 匹配不到时兜底
-  const catalogBenefitLines = buildCatalogBenefitLines(level, tPrice)
+  const catalogBenefitLines = buildCatalogBenefitLines(level, tPrice, locale)
   const displayBenefits = catalogBenefitLines.length > 0 ? catalogBenefitLines : benefits
 
   if (loadingLevels || levelId === null) {
@@ -324,11 +324,7 @@ function DetailsContent() {
   }
 
   if (levelError) {
-    return (
-      <div className="ui-card form-error-box">
-        {levelError}
-      </div>
-    )
+    return <div className="ui-card form-error-box">{levelError}</div>
   }
 
   if (paid) {
@@ -348,9 +344,7 @@ function DetailsContent() {
     const qrValue = order.payInfo?.payUrl ?? order.payInfo?.codeUrl ?? ''
     return (
       <div className="mx-auto w-full max-w-md space-y-4 py-10 text-center">
-        <h1 className="page-title">
-          {isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}
-        </h1>
+        <h1 className="page-title">{isAlipay ? t('scanTitleAlipay') : t('scanTitleWechat')}</h1>
         <p className="text-body text-muted-foreground">
           {tp('amount')}:{' '}
           <span className="font-bold text-foreground">{formatCNY(order.amount)}</span>
@@ -431,9 +425,7 @@ function DetailsContent() {
         {tc('back')}
       </Link>
 
-      <h1 className="page-heading">
-        {t('details')}
-      </h1>
+      <h1 className="page-heading">{t('details')}</h1>
 
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-5">
         <div className="min-[1024px]:col-span-3">

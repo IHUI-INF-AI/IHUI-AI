@@ -19,7 +19,8 @@ export type PointsPeriod = 'month' | 'year' | 'term'
 /** 自助下单 / 人工签约 / 先联系再报价；不能让服务包直接走 VIP 自助支付。 */
 export type PurchaseMode = 'self_serve' | 'manual' | 'contact'
 
-export interface MonetizationProduct {  /** 对外稳定 ID，不随价格调整而改名。 */
+export interface MonetizationProduct {
+  /** 对外稳定 ID，不随价格调整而改名。 */
   id: string
   name: string
   kind: MonetizationProductKind
@@ -98,7 +99,13 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
       '20 个自定义智能体',
       '模板库与去水印导出',
     ],
-    limits: { monthlyPoints: 500, customAgents: 20, concurrency: 3, dailyPoints: 100, oncePerUser: true },
+    limits: {
+      monthlyPoints: 500,
+      customAgents: 20,
+      concurrency: 3,
+      dailyPoints: 100,
+      oncePerUser: true,
+    },
     badge: '新客体验',
   },
   {
@@ -155,7 +162,9 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     purchaseMode: 'self_serve',
     name: '专业版 · 月付',
     kind: 'subscription',
-    status: 'retired',
+    // 2026-12-14 恢复上架：69 到 699 跨 10 倍无台阶，专业月付正是中间主力档，
+    // 对标 Kimi Pro ¥199 / 豆包加强档 ¥200。此前因"生产库无对应档位"下架，现已补齐。
+    status: 'active',
     priceCents: 19900,
     billingPeriod: 'month',
     durationDays: 30,
@@ -507,7 +516,8 @@ export function normalizeReferralCode(raw: string | null | undefined): string | 
 }
 
 /** 归因四态：正常归属、自购拒结、非首单拒结、码不合法。 */
-export type ReferralAttribution = 'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
+export type ReferralAttribution =
+  'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
 /**
  * 判定一笔订单能否记归因并产生佣金。自购一律拒结，只在买家首笔付费订单上归属，
  * 保证推广人不能靠反复给自己下单套利。
