@@ -504,7 +504,12 @@ test('T20 重出台账必须先过单调性闸,且拒绝走 stderr(stdout 只能
   const m = txt.match(/if \(argv\.includes\('--emit-baseline'\)\)\s*\{([\s\S]*?)\n  \}/)
   assert.ok(m, '找不到 --emit-baseline 分支')
   const body = m[1]
-  assert.ok(/anchorRegression\(baseline, next\)/.test(body), '闸没接进重锚出口 ⇒ 只是散文规矩')
+  // 2026-12-15:闸的调用多了第三参数(额度搬家通道 `delegated`),原正则钉死两参数形态会恒红。
+  // 断言语义是"闸接进了重锚出口",参数个数不属于该语义 ⇒ 放开到前缀匹配。
+  assert.ok(
+    /anchorRegression\(baseline, next/.test(body),
+    '闸没接进重锚出口 ⇒ 只是散文规矩',
+  )
   assert.ok(/console\.error\(/.test(body) && /return 1/.test(body), '拒绝必须走 stderr 并非零退出')
   assert.equal(
     (body.match(/console\.log\(/g) ?? []).length,

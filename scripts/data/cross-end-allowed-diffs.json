@@ -8,9 +8,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 7,
+      "count": 9,
       "reason": "小程序端已弃用(用户定案不再维护),Carousel 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/Carousel.tsx 与同名 Web/RN 腿比对 7 处差异"
+      "evidence": "2026-12-15 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/Carousel.tsx 与同名 Web/RN 腿比对 9 处差异。原登记 7 是 2026-12-12 读数;12-15 复核增到 9,增量 2 处来自并发会话 `f63b34901 fix(rn): 轮播 banner 叠标题条` —— RN 侧新增标题条的内外距:packages/app/src/features/home/Carousel.tsx:116 `paddingHorizontal: rnSpacing.md`(12) 与 :136 `paddingVertical: rnSpacing.sm`(8),小程序同行仍走旧布局。现读 RN 单侧 [8,12,13] / 小程序单侧 [2,26,30,44,46,88],共 9 处。这是**真实设计增量**(标题条是新界面元素),不是判据放宽;档号 2027-03-31 到期,到期后重新报红。"
     },
     {
       "component": "CategoryBar",
