@@ -65,7 +65,10 @@ export function createUseSearchHistory(spec: SearchHistorySpec): () => UseSearch
               return true
             })
             .slice(0, SEARCH_HISTORY_MAX_ITEMS)
-          setServerList(unique)
+          // 服务端空结果不覆盖本地缓存:离线/接口失败/服务端尚未落库时,
+          // 把 [] 盖上去会让用户明明搜过却看到空历史(search-overlay 回归实测)。
+          // 服务端真有数据才切换权威;清空走 clearHistory(同时清本地 + setServerList([]))。
+          setServerList(unique.length > 0 ? unique : null)
         })
         .catch(() => undefined)
       return () => {

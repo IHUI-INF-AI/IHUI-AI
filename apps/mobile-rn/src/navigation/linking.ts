@@ -180,6 +180,10 @@ export const linking: LinkingOptions<RootStackParamList> = {
       // 与根级 Plaza: 'plaza' 重复，React Navigation 会判定整份 linking 冲突并白屏。
       // /plaza 归社区内二级页 Plaza；CircleIndex 保持手写的 /circle，并把 /circles 并成 alias。
       CircleIndex: { path: 'circle', alias: ['circles'] },
+      // 2026-12-15:生成器把 CheckinAssistant 写成 'checkin'，与手写的 CheckIn: 'checkin'
+      // 撞同一 pattern（linking-patterns-unique 判红）。签到主语义归 CheckIn，
+      // 签到助手让位为 /checkin-assistant。
+      CheckinAssistant: 'checkin-assistant',
     },
   },
 }

@@ -3820,7 +3820,8 @@
       "desc": "Free enterprise diagnosis (30-min online) | Private knowledge base + dedicated delivery",
       "points": "Annual and seat pricing depend on team size; private deployment supported",
       "action": "Explore enterprise plans"
-    }
+    },
+    "viewEnterprise": "View enterprise"
   },
   "vipBenefit": {
     "title": "Membership Benefits"
