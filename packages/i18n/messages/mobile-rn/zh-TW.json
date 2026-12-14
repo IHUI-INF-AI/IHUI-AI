@@ -8757,5 +8757,29 @@
     "steps": "步落地",
     "cases": "客戶案例",
     "toolchain": "技術棧"
+  },
+  "company": {
+    "title": "我的公司",
+    "capabilities": "全公司能力庫",
+    "department": "部門",
+    "heroMeta": "{d} 大部門 · {c} 項能力 · {p} 個已登記入口",
+    "searchPlaceholder": "搜能力、摘要、頁面名或路徑",
+    "allDepartments": "全部部門",
+    "capabilityCount": "{n} 項",
+    "viewDepartment": "查看部門能力與頁面",
+    "otherPages": "另有 {n} 個頁面，點開查看",
+    "openInBrowser": "在瀏覽器打開",
+    "footnote": "共 {n} 項能力，按部門歸口；點能力看它保留的頁面，頁面在系統瀏覽器打開。",
+    "emptyTitle": "沒有符合的能力",
+    "emptyHint": "換個關鍵詞，或清空部門篩選再試一次。",
+    "resetFilters": "清空篩選",
+    "notFoundTitle": "找不到這個部門",
+    "notFoundHint": "這個部門的編號可能已變更，回公司目錄重選一個。",
+    "backToHub": "返回部門目錄",
+    "lead": "負責人：",
+    "capabilitiesUnit": "項能力",
+    "pagesUnit": "個頁面",
+    "allPages": "全部頁面 {n}",
+    "departmentFootnote": "能力卡只做入口整合：點主入口或頁名直接在瀏覽器打開；所有頁面都在，不會因為手機端看不到就消失。"
   }
 }

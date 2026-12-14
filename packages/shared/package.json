@@ -428,6 +428,16 @@
       "import": "./src/model-vendor/*.ts",
       "default": "./src/model-vendor/*.ts"
     },
+    "./data/company": {
+      "types": "./src/data/company/index.ts",
+      "import": "./src/data/company/index.ts",
+      "default": "./src/data/company/index.ts"
+    },
+    "./data/company/*": {
+      "types": "./src/data/company/*.ts",
+      "import": "./src/data/company/*.ts",
+      "default": "./src/data/company/*.ts"
+    },
     "./data/compare-content": {
       "types": "./src/data/compare-content/index.ts",
       "import": "./src/data/compare-content/index.ts",

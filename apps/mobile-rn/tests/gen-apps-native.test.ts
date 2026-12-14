@@ -902,3 +902,113 @@ describe('AI 用例原生承载（web /use-cases 索引 + 4 个用例子页）',
     }
   })
 })
+
+describe('我的公司原生承载（web /company/capabilities + /company/departments/[dept]）', () => {
+  const SHARED_DATA = readFileSync(
+    join(ROOT, '../../packages/shared/src/data/company/departments.ts'),
+    'utf8',
+  )
+  const CAPABILITIES = readFileSync(
+    join(ROOT, '../../packages/app/src/features/company/CompanyCapabilitiesScreen.tsx'),
+    'utf8',
+  )
+  const DEPARTMENT = readFileSync(
+    join(ROOT, '../../packages/app/src/features/company/CompanyDepartmentScreen.tsx'),
+    'utf8',
+  )
+  const ICONS = readFileSync(
+    join(ROOT, '../../packages/app/src/features/company/company-icons.ts'),
+    'utf8',
+  )
+  const WEB_DATA = readFileSync(
+    join(ROOT, '../../apps/web/src/data/company/departments.ts'),
+    'utf8',
+  )
+  const HOST_CAPS = read('src/screens/CompanyCapabilitiesScreen.tsx')
+  const HOST_DEPT = read('src/screens/CompanyDepartmentScreen.tsx')
+  const MAIN = read('src/screens/CompanyMainScreen.tsx')
+  const NAV = read('src/navigation/RootNavigator.tsx')
+
+  it('部门能力数据 2026-12-14 下沉到 @ihui/shared，web 只剩图标薄壳', () => {
+    expect(SHARED_DATA).toContain('export const COMPANY_PLAN_DEPARTMENTS')
+    expect(SHARED_DATA).toContain('iconName')
+    // 共享层不许引任何一端的图标库
+    expect(SHARED_DATA).not.toContain("from 'lucide")
+    expect(SHARED_DATA).not.toContain('@/')
+    expect(WEB_DATA).toContain("from '@ihui/shared/data/company'")
+    // web 不再自带一份能力文本（只做 iconName → lucide 映射）
+    expect(WEB_DATA).not.toContain('经营总览')
+  })
+
+  it('十个部门齐全，能力与页面结构都在数据侧（不依赖任何一端）', () => {
+    for (const id of [
+      'gm',
+      'edu',
+      'content',
+      'marketing',
+      'sales',
+      'finance',
+      'hr',
+      'tech',
+      'ops',
+      'cs',
+    ]) {
+      expect(SHARED_DATA).toContain("id: '" + id + "'")
+    }
+    for (const field of ['codename', 'lead', 'iconName', 'sections', 'capabilities']) {
+      expect(SHARED_DATA).toContain(field + ':')
+    }
+    // 每端图标映射表键集与 shared 的 iconName 全等（缺一个就两端不同图）
+    for (const icon of [
+      'Building2',
+      'Code2',
+      'GraduationCap',
+      'LifeBuoy',
+      'Megaphone',
+      'Newspaper',
+      'Radio',
+      'ShoppingBag',
+      'UsersRound',
+      'Wallet',
+    ]) {
+      expect(ICONS).toContain(icon)
+      expect(WEB_DATA).toContain(icon)
+    }
+  })
+
+  it('两屏都从共享数据取数，且页面出口交给端（不内嵌 web 页）', () => {
+    for (const src of [CAPABILITIES, DEPARTMENT]) {
+      expect(src).toContain("from '@ihui/shared/data/company'")
+      expect(src).toContain('onOpenHref')
+    }
+    expect(CAPABILITIES).toContain('COMPANY_PLAN_DEPARTMENTS')
+    expect(CAPABILITIES).toContain('onOpenDepartment')
+    expect(DEPARTMENT).toContain('companyPlanDepartment')
+    expect(DEPARTMENT).toContain('onOpenCapabilities')
+    // 共享屏不许自己拼站点地址、也不许引 WebView
+    for (const src of [CAPABILITIES, DEPARTMENT]) {
+      expect(src).not.toContain('WebView')
+      expect(src).not.toContain('WEB_BASE_URL')
+    }
+  })
+
+  it('路由与入口齐备：RootNavigator 注册两屏，宿主注入 theme/t/web 出口', () => {
+    expect(NAV).toContain('CompanyCapabilities:')
+    expect(NAV).toContain('CompanyDepartment:')
+    expect(NAV).toContain(
+      '<RootStack.Screen name="CompanyCapabilities" component={CompanyCapabilitiesScreen} />',
+    )
+    expect(NAV).toContain(
+      '<RootStack.Screen name="CompanyDepartment" component={CompanyDepartmentScreen} />',
+    )
+    expect(HOST_CAPS).toContain('onOpenDepartment')
+    expect(HOST_CAPS).toContain('openExternal')
+    expect(HOST_DEPT).toContain('navigation.setParams({ deptId: next })')
+    expect(HOST_DEPT).toContain('openExternal')
+  })
+
+  it('公司一级入口的部门卡跳原生详情，不再整站丢给浏览器', () => {
+    expect(MAIN).toContain("navigation.navigate('CompanyDepartment', { deptId: department.id })")
+    expect(MAIN).toContain("navigation.navigate('CompanyCapabilities')")
+  })
+})

@@ -106,4 +106,35 @@ App → 内容域 hub →「AI 用例」→ 15 条用例目录 → 点任意用�
 
 ### 剩余 excluded 口径
 
-台账 140 条 `excluded` 每行都带具体理由与 `reviewBy` 复核期，构成是：后台运营/审核/统计明细页 97（属桌面运营后台，App 侧已有 `AdminConsoleScreen` 承载后台目录与主页段，明细表不做触屏搬运）、OAuth / 回调 / SSO 8、官网营销与浮窗件约 35（含 `design` 桌面设计器、`remote` 远控 WebRTC 画面）。其中「官网营销页要不要在 App 里做独立屏」属产品口径，未获明确要求前不擅自造空壳屏。
+台账 138 条 `excluded` 每行都带具体理由与 `reviewBy` 复核期，构成是：后台运营/审核/统计明细页 97（属桌面运营后台，App 侧已有 `AdminConsoleScreen` 承载后台目录与主页段，明细表不做触屏搬运）、OAuth / 回调 / SSO 8、官网营销与浮窗件约 33（含 `design` 桌面设计器、`remote` 远控 WebRTC 画面）。其中「官网营销页要不要在 App 里做独立屏」属产品口径，未获明确要求前不擅自造空壳屏。
+
+## 追加批次（同日，我的公司两页原生化）
+
+### 做了什么
+
+`/company/capabilities`（全公司能力库）与 `/company/departments/[dept]`（部门详情）从 `excluded` 改判 `aligned`，前置条件「web 专有部门能力数据不能 import」当批解决：
+
+- **数据下沉**：新建 `packages/shared/src/data/company/departments.ts`（1272 行），从 `apps/web/src/data/company/departments.ts`（原 1293 行）整份迁出部门 → 分区 → 能力 → 页面四级结构；图标由 `icon: Building2`（组件）改为 `iconName: 'Building2'`（字符串），共享层不再引任何一端的图标库。部门名称与摘要仍取既有 `COMPANY_DEPARTMENT_META`，不复制第二份。
+- **web 变薄壳**：`apps/web/src/data/company/departments.ts` 从 1293 行降到 100 行，只保留 `iconName → lucide-react` 映射与 `companyIcon(href)` 侧栏取图，对外导出名（`COMPANY_DEPARTMENTS` / `companyDepartment` / `COMPANY_TOTAL_*` / `COMPANY_REGISTERED_PAGES`）一个不改，六个 web 组件零改动。
+- **RN 两屏**：`packages/app/src/features/company/{CompanyCapabilitiesScreen,CompanyDepartmentScreen}.tsx` + 端内薄壳 2 个 + `RootNavigator` 两条路由。能力库支持「关键词（能力名/摘要/主入口路径/其下页面名与路径）+ 部门 chip」双维检索，能力卡展开后列出该能力保留的页面；部门详情按分区铺能力卡，部门 chip 原地切换（`setParams`，不叠栈）。
+- **页面出口交给端**：共享屏只喊 `onOpenHref(href)`，端内薄壳拼 `WEB_BASE_URL` 后走 `openExternal`（系统浏览器）；App 内不为 web 业务页再套 WebView 壳——理由是 web 鉴权是 httpOnly cookie、RN 登录态在 AsyncStorage，两仓不通，内嵌必然停在「正在验证登录状态」。
+- **公司一级入口改造**：`CompanyMainScreen` 的 10 张部门卡从「全部跳浏览器」改为进原生部门详情，另加「全公司能力库」按钮；浏览器入口保留为底部主按钮，不再是唯一出路。
+- **顺手清两条存量红**：`COMPANY_ROUTE_TOTAL` 由写死 991 改为派生 `UI_ROUTES.length`（单测实测 991≠896 一直红）；能力数据里 `/admin/monitor/panels?view=wallboard` 带查询串命中不了路由表，主入口改为 `/admin/monitor/panels` 并去掉重复的「面板」子项。
+
+### 验证证据（现读）
+
+- `npx vitest run src/data/company`（cwd=`apps/web`）→ `2 passed | 15 passed`（此前 2 failed：991≠896、wallboard 死链，本批转绿）
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → `79 passed`（新增 5 组断言：数据同源与图标串、十部门齐全与两端图标键集全等、两屏不内嵌 WebView 且不自己拼站点地址、路由与宿主注入齐备、公司卡跳原生）
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn|apps/web --noEmit` → 全部 0 错（web 仅剩他席在飞的 `admin/gen-ui/components/table-import-panel.tsx` 4 条语法错，HEAD 面即红，非本批）
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0 缺口=0/0 死链=0 未登记=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `未映射 0 · 重复键 0 · 入口级缺口 0 · 台账无记录 0`，`static` 由 41 升到 43
+- 台账 880 行 = `742 aligned / 138 excluded / 0 gap`
+
+### AI 增量
+
+公司能力从「只在桌面后台能查的表格」变成 App 内可检索的结构化事实：用户在手机上问「客服合规部有哪些能力」「财务发票在哪个部门」，智能体读的是与网页同一份 `COMPANY_PLAN_DEPARTMENTS`，不会出现网页说 10 个部门、手机说 8 个这种分叉；能力卡上的路径是可直接执行的跳转目标，AI 给出答案时能顺带把入口递到手上。
+
+### 入口
+
+App 底栏「我的公司」→ 部门卡进原生部门详情（或「全公司能力库」按钮进检索屏）→ 能力卡展开页面 → 点页面名用系统浏览器打开；部门详情内可原地切部门、可跳「全部页面」回能力库并预选该部门。
+

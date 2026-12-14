@@ -8757,5 +8757,29 @@
     "steps": "단계 도입",
     "cases": "고객 사례",
     "toolchain": "기술 스택"
+  },
+  "company": {
+    "title": "내 회사",
+    "capabilities": "전사 역량 라이브러리",
+    "department": "부서",
+    "heroMeta": "{d}개 부서 · {c}개 역량 · {p}개 등록 진입점",
+    "searchPlaceholder": "역량, 요약, 페이지 이름 또는 경로 검색",
+    "allDepartments": "전체 부서",
+    "capabilityCount": "{n}개",
+    "viewDepartment": "부서 역량과 페이지 보기",
+    "otherPages": "추가 {n}개 페이지, 눌러서 열기",
+    "openInBrowser": "브라우저에서 열기",
+    "footnote": "총 {n}개 역량을 부서별로 정리했습니다. 눌러서 남아 있는 페이지를 확인할 수 있고, 페이지는 시스템 브라우저에서 열립니다.",
+    "emptyTitle": "일치하는 역량이 없습니다",
+    "emptyHint": "다른 키워드를 입력하거나 부서 필터를 해제해 보세요.",
+    "resetFilters": "필터 초기화",
+    "notFoundTitle": "부서를 찾을 수 없습니다",
+    "notFoundHint": "이 부서 ID가 변경되었을 수 있습니다. 회사 디렉터리로 돌아가 다시 선택하세요.",
+    "backToHub": "디렉터리로 돌아가기",
+    "lead": "책임자: ",
+    "capabilitiesUnit": "개 역량",
+    "pagesUnit": "개 페이지",
+    "allPages": "전체 페이지 {n}",
+    "departmentFootnote": "역량 카드는 진입점을 모아 둔 것입니다. 메인 진입점이나 페이지 이름을 누르면 브라우저에서 열립니다. 휴대폰에서 볼 수 없다는 이유로 페이지가 사라지지는 않습니다."
   }
 }

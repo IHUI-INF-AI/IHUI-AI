@@ -240,6 +240,8 @@ import { ToolsScreen } from '../screens/ToolsScreen'
 import { PdfToolsHubScreen } from '../screens/PdfToolsHubScreen'
 import { CompareScreen } from '../screens/CompareScreen'
 import { UseCaseScreen } from '../screens/UseCaseScreen'
+import { CompanyCapabilitiesScreen } from '../screens/CompanyCapabilitiesScreen'
+import { CompanyDepartmentScreen } from '../screens/CompanyDepartmentScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -783,6 +785,10 @@ export type RootStackParamList = {
         useCaseId?: string
       }
     | undefined
+  /** 全公司能力库（对齐 web /company/capabilities；`deptId` 用于从部门详情进来时预选）。 */
+  CompanyCapabilities: { deptId?: string } | undefined
+  /** 部门详情（对齐 web /company/departments/[dept]）。 */
+  CompanyDepartment: { deptId?: string } | undefined
   AgreementByType: { type: string }
   LegalDoc:
     { doc?: 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms' } | undefined
@@ -1545,6 +1551,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PdfToolsHub" component={PdfToolsHubScreen} />
             <RootStack.Screen name="Compare" component={CompareScreen} />
             <RootStack.Screen name="UseCase" component={UseCaseScreen} />
+            <RootStack.Screen name="CompanyCapabilities" component={CompanyCapabilitiesScreen} />
+            <RootStack.Screen name="CompanyDepartment" component={CompanyDepartmentScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

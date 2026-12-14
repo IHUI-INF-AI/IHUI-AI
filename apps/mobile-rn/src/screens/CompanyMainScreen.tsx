@@ -92,9 +92,9 @@ export function CompanyMainScreen(): React.JSX.Element {
             {COMPANY_DEPARTMENT_META.map((department, index) => (
               <Tappable
                 key={department.id}
-                onPress={openCompanyPortal}
+                onPress={() => navigation.navigate('CompanyDepartment', { deptId: department.id })}
                 accessibilityRole="button"
-                accessibilityLabel={`${department.name}：在浏览器查看完整业务能力`}
+                accessibilityLabel={`${department.name}：查看部门能力与页面`}
                 style={[
                   styles.card,
                   { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
@@ -114,6 +114,22 @@ export function CompanyMainScreen(): React.JSX.Element {
           </View>
 
           <Tappable
+            onPress={() => navigation.navigate('CompanyCapabilities')}
+            accessibilityRole="button"
+            accessibilityLabel="打开全公司能力库：按部门、能力、页面名或路径检索"
+            style={[
+              styles.cta,
+              {
+                backgroundColor: tk.surface.card,
+                borderColor: tk.stroke.default,
+                borderWidth: StyleSheet.hairlineWidth,
+              },
+            ]}
+          >
+            <Text style={[styles.ctaText, { color: tk.text.primary }]}>全公司能力库</Text>
+          </Tappable>
+
+          <Tappable
             onPress={openCompanyPortal}
             accessibilityRole="button"
             accessibilityLabel="在浏览器打开完整公司页"
@@ -125,7 +141,8 @@ export function CompanyMainScreen(): React.JSX.Element {
           </Tappable>
 
           <Text style={[styles.footnote, { color: tk.text.tertiary }]}>
-            部门名与摘要与官网同一份数据源；能力清单、页面目录与 991 条路由在官网维护。
+            部门名、能力与页面清单和官网同一份数据源（@ihui/shared/data/company）。点部门进原生详情页；
+            能力下的页面在系统浏览器打开。
           </Text>
         </ScrollView>
       </GlassPage>
@@ -155,7 +172,11 @@ const styles = StyleSheet.create({
     lineHeight: rnType.displayLg.lineHeight,
   },
   heroUnit: { fontSize: rnType.bodySm.size, marginLeft: rnSpacing['xs-loose'], marginBottom: 3 },
-  heroTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing.sm },
+  heroTitle: {
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    marginTop: rnSpacing.sm,
+  },
   heroDesc: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
@@ -187,7 +208,11 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.5,
   },
-  cardName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing.xs },
+  cardName: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    marginTop: rnSpacing.xs,
+  },
   cardSummary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: 5 },
   cta: {
     marginTop: rnSpacing.sm,

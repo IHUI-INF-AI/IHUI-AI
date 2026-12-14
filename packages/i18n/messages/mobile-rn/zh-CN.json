@@ -8757,5 +8757,29 @@
     "steps": "步落地",
     "cases": "客户案例",
     "toolchain": "技术栈"
+  },
+  "company": {
+    "title": "我的公司",
+    "capabilities": "全公司能力库",
+    "department": "部门",
+    "heroMeta": "{d} 大部门 · {c} 项能力 · {p} 个已登记入口",
+    "searchPlaceholder": "搜能力、摘要、页面名或路径",
+    "allDepartments": "全部部门",
+    "capabilityCount": "{n} 项",
+    "viewDepartment": "查看部门能力与页面",
+    "otherPages": "另有 {n} 个页面，点开查看",
+    "openInBrowser": "在浏览器打开",
+    "footnote": "共 {n} 项能力，按部门归口；点能力看它保留的页面，页面在系统浏览器打开。",
+    "emptyTitle": "没有匹配的能力",
+    "emptyHint": "换个关键词，或清空部门筛选再试一次。",
+    "resetFilters": "清空筛选",
+    "notFoundTitle": "没找到这个部门",
+    "notFoundHint": "这个部门的编号可能已变更，回公司目录重选一个。",
+    "backToHub": "返回部门目录",
+    "lead": "负责人：",
+    "capabilitiesUnit": "项能力",
+    "pagesUnit": "个页面",
+    "allPages": "全部页面 {n}",
+    "departmentFootnote": "能力卡只做入口整合：点主入口或页名直接在浏览器打开；所有页面都在，不会因为手机端看不到就消失。"
   }
 }

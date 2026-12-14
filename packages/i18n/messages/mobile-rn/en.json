@@ -8757,5 +8757,29 @@
     "steps": "rollout steps",
     "cases": "Customer cases",
     "toolchain": "Tech stack"
+  },
+  "company": {
+    "title": "My Company",
+    "capabilities": "Capability library",
+    "department": "Department",
+    "heroMeta": "{d} departments · {c} capabilities · {p} registered entries",
+    "searchPlaceholder": "Search capability, summary, page name or path",
+    "allDepartments": "All departments",
+    "capabilityCount": "{n} items",
+    "viewDepartment": "View department capabilities and pages",
+    "otherPages": "{n} more pages, tap to open",
+    "openInBrowser": "Open in browser",
+    "footnote": "{n} capabilities grouped by department; tap one to see the pages it keeps. Pages open in your system browser.",
+    "emptyTitle": "No matching capability",
+    "emptyHint": "Try another keyword, or clear the department filter.",
+    "resetFilters": "Clear filters",
+    "notFoundTitle": "Department not found",
+    "notFoundHint": "This department id may have changed. Go back to the company directory and pick one.",
+    "backToHub": "Back to directory",
+    "lead": "Owner: ",
+    "capabilitiesUnit": "capabilities",
+    "pagesUnit": "pages",
+    "allPages": "All pages {n}",
+    "departmentFootnote": "Capability cards only consolidate entries: tap the main entry or a page name to open it in the browser. No page is dropped just because the phone cannot render it."
   }
 }

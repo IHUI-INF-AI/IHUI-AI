@@ -1492,6 +1492,12 @@ export type { CompareScreenProps } from './features/compare/CompareScreen'
 // 2026-12-14：AI 用例共享屏（对齐 web /use-cases 索引与 4 个用例子页，数据读 @ihui/shared）
 export { UseCaseScreen } from './features/use-cases/UseCaseScreen'
 export type { UseCaseScreenProps } from './features/use-cases/UseCaseScreen'
+// 2026-12-14：公司能力库 / 部门详情共享屏（对齐 web /company/capabilities 与 /company/departments/[dept]，
+// 部门能力数据 2026-12-14 已下沉 @ihui/shared/data/company，web 与本屏同源）
+export { CompanyCapabilitiesScreen } from './features/company/CompanyCapabilitiesScreen'
+export type { CompanyCapabilitiesScreenProps } from './features/company/CompanyCapabilitiesScreen'
+export { CompanyDepartmentScreen } from './features/company/CompanyDepartmentScreen'
+export type { CompanyDepartmentScreenProps } from './features/company/CompanyDepartmentScreen'
 export type { QuickNotesScreenProps, QuickNoteDraft } from './features/notes/QuickNotesScreen'
 export { SectionHeader } from './components'
 export type { SectionHeaderProps } from './components'
