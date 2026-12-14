@@ -1,0 +1,26 @@
+/**
+ * 税局会话保险库（2026-12-15）。
+ *
+ * 与 apps/api/src/services/tax-session-tables.ts 逐字段一致：
+ * API 侧为绕开 @ihui/database 的生产解析问题单独声明过一份，
+ * 这里保留数据库包的权威定义，供脚本、迁移与后续查询复用。
+ */
+import { bigserial, integer, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core'
+
+export const taxSessionVault = pgTable('tax_session_vault', {
+  id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+  accountKey: varchar('account_key', { length: 64 }).notNull().unique(),
+  platform: varchar('platform', { length: 32 }).notNull().default('tax_jilin'),
+  displayName: varchar('display_name', { length: 100 }),
+  credentialsEnc: text('credentials_enc').notNull(),
+  sessionState: varchar('session_state', { length: 24 }).notNull().default('unknown'),
+  lastProbeAt: timestamp('last_probe_at', { withTimezone: true }),
+  lastOkAt: timestamp('last_ok_at', { withTimezone: true }),
+  nextProbeAt: timestamp('next_probe_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  consecutiveFailures: integer('consecutive_failures').notNull().default(0),
+  probeIntervalMinutes: integer('probe_interval_minutes').notNull().default(15),
+  lastError: text('last_error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
