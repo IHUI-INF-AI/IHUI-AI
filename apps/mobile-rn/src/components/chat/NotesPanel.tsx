@@ -12,7 +12,12 @@ import { ListDialog } from '../common/ListDialog'
 import { Mic } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
@@ -31,7 +36,7 @@ function formatDuration(durationMs: number): string {
 const styles = StyleSheet.create({
   // ── 顶部「新建录音」入口 ──
   newRecordSlot: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(8),
   },
   newRecordBtn: {
@@ -39,7 +44,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: rpx(12),
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.control,
@@ -52,14 +57,14 @@ const styles = StyleSheet.create({
   // ── 列表区三态 ──
   notesScroll: {
     maxHeight: rpx(680),
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(16),
   },
   notesRowSlot: {
     marginBottom: rpx(12),
   },
   notesRow: {
-    paddingHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.popover,
@@ -89,7 +94,7 @@ const styles = StyleSheet.create({
   },
   retryBtn: {
     alignSelf: 'center',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(16),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
@@ -103,7 +108,7 @@ const styles = StyleSheet.create({
   // ── 底部取消 ──
   panelCancelBtn: {
     ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
   },
   panelItemPressed: {

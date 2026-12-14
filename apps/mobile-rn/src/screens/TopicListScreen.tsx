@@ -32,8 +32,8 @@ import {
   type RnThemeTokens,
   rnType,
   rnSpacing,
-  taroSpacing,
-  FONT_WEIGHTS, rnRadiusFor
+  FONT_WEIGHTS,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { CategoryMenu, EmptyState, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
@@ -265,7 +265,7 @@ const createStyles = (tk: RnThemeTokens) =>
       gap: rpx(16),
       margin: rpx(24),
       marginBottom: rpx(20),
-      paddingHorizontal: rpx(taroSpacing['sm-loose']),
+      paddingHorizontal: rnSpacing['sm-loose'],
       height: rpx(72),
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
@@ -279,12 +279,12 @@ const createStyles = (tk: RnThemeTokens) =>
     tabRow: {
       flexDirection: 'row',
       gap: rpx(16),
-      marginHorizontal: rpx(taroSpacing.md),
+      marginHorizontal: rnSpacing.md,
       marginBottom: rpx(20),
     },
     // 守门 131 改型:行槽位档(margin 数值逐字从 card 搬来,未改动任何数字),card 余档进内层。
     cardSlot: {
-      marginHorizontal: rpx(taroSpacing.md),
+      marginHorizontal: rnSpacing.md,
       marginBottom: rpx(16),
     },
     card: {
@@ -314,7 +314,7 @@ const createStyles = (tk: RnThemeTokens) =>
     },
     cardBody: {
       flex: 1,
-      marginLeft: rpx(taroSpacing.md),
+      marginLeft: rnSpacing.md,
       minWidth: 0,
       gap: rpx(8),
     },

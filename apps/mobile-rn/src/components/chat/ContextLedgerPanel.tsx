@@ -17,7 +17,12 @@ import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
 import { formatTokenCount } from '@ihui/shared/utils/format'
 import {
@@ -104,9 +109,9 @@ export function ContextLedgerPanel({ ledger, turnIndex }: ContextLedgerPanelProp
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: rpx(taroSpacing.md),
+    marginHorizontal: rnSpacing.md,
     marginBottom: rpx(8),
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(14),
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,

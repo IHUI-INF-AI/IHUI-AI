@@ -20,7 +20,9 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { taroSpacing } from '@ihui/design-tokens'
+import {
+  rnSpacing,
+} from '@ihui/design-tokens'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -140,7 +142,7 @@ const shellStyles = {
   scroll: { flex: 1 } as const,
   scrollContent: { paddingBottom: rpx(32) } as const,
   rankingWrap: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(24),
     paddingBottom: rpx(8),
   } as const,

@@ -45,7 +45,6 @@ import {
   rnType,
   FONT_WEIGHTS,
   rnRadius,
-  taroSpacing,
   rnSpacing,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -951,14 +950,14 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   // 新客体验横幅(与 Web 端顶部 ¥19.9 横幅同口径)
   experienceBanner: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(20),
   } as ViewStyle,
   experienceBannerFace: {
     width: '100%',
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rpx(20),
     borderWidth: 1,
     borderColor: tokens.brandAccent.deep,
@@ -976,7 +975,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   entryCard: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(24),
     paddingBottom: rpx(20),
     backgroundColor: tokens.surface.card,
@@ -1017,7 +1016,7 @@ const styles = StyleSheet.create({
   // ── 价格卡片 Tab ──
   planCard: {
     marginTop: rpx(20),
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,
     padding: rpx(28),
@@ -1139,7 +1138,7 @@ const styles = StyleSheet.create({
   // ── 等级升级机制装饰区 ──
   // 守门 131 改型:margin 留外层槽位,行盒/底色/圆角/padding 移入 face 档(数值原样搬迁)。
   levelBanner: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(20),
   } as ViewStyle,
   levelBannerFace: {
@@ -1147,7 +1146,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(20),
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,
@@ -1175,14 +1174,14 @@ const styles = StyleSheet.create({
   // ── 操盘手专属权益横幅 ──
   // 守门 131 改型:同上,margin 槽位在外,可视盒在 face。
   traderBanner: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(20),
   } as ViewStyle,
   traderBannerFace: {
     width: '100%',
     backgroundColor: ACCENT_COLOR,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rpx(20),
   } as ViewStyle,
   traderBannerPressed: {
