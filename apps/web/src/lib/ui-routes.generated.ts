@@ -426,7 +426,6 @@
 // input: apps/web/app/(main)/comments/page.tsx c8f3dec8316a8a3d9bf30dc042b699e96ca84ab15aab597e674523329829735f
 // input: apps/web/app/(main)/commission/plan/page.tsx 7d4124e5a935bdb6fca3db3a1fa1f1353bdf547ccd9751b4546397efba3b7394
 // input: apps/web/app/(main)/community/page.tsx 71b3eb016e968c2694c7e3863ec41acaf33eb551b6804997fb1af899f94c6e5c
-// input: apps/web/app/(main)/company/capabilities/page.tsx e3c93f58c5d0c2c4306e0bd2e92f1d8880dc23e7f785dfe04219983732e37db3
 // input: apps/web/app/(main)/company/departments/[dept]/page.tsx 626f5725fcddcc80a817e0f19650eb4d5a19f032ff4aceed4a2576bd4eaca41e
 // input: apps/web/app/(main)/company/page.tsx 220b3b9b18996fa7b07c4745f3608edede4b0b9beeace1975bd5c0271b3e2924
 // input: apps/web/app/(main)/compare/ihui-vs-autogen/page.tsx 2ed2b8d40fbcefdd5df421acb9c602055e081bc746f0c7d8a9b39fa3210c8a14
@@ -478,7 +477,6 @@
 // input: apps/web/app/(main)/design/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/developer/api-docs/page.tsx ba9f855ac2c8a90cec93e1ddb56ffe3174fca78bca040bc53866e056c82abe96
 // input: apps/web/app/(main)/developer/billing/page.tsx eff226d13a766ea7e7b72674a9a12dc37398fc139f27402272504636b65b034c
-// input: apps/web/app/(main)/developer/capabilities/page.tsx 408bb101025192ac59d591272fed30fefe5ae11f401e1abf500ae39deb432039
 // input: apps/web/app/(main)/developer/conversations/page.tsx b9bfef201affa3c936c62205884b638e861472974e233df86c3a138d29f8c151
 // input: apps/web/app/(main)/developer/enterprise/page.tsx 396f8fd87bf5621698a0b05c26c9990fbbfb7ed441d62e1f9a648fe43eed9659
 // input: apps/web/app/(main)/developer/error-codes/page.tsx d9e553018d8c80277a9c78081d06fb82cb55f94dc86200919e5789bbf26131e8
@@ -744,7 +742,6 @@
 // input: apps/web/app/(main)/purchase/page.tsx 9b9037ab03cbfdad16c70fbc52f51f7030a69d6b495c8eeb7b35eb5fe0765d5d
 // input: apps/web/app/(main)/qoder-reset/page.tsx f09de8c08ab8d1448a9c171aec43138b116ad67b0c572509f0559738ff617ad9
 // input: apps/web/app/(main)/ranking/page.tsx 0c3dbe7c4c39c1a653242c038e74c219e766dd1354485e58d4a005ba792aafdb
-// input: apps/web/app/(main)/rea-capabilities/page.tsx e34580cab1f3e5fb4cf832d14ae85be6fe0f409c555114077991c1f6f37d4e3e
 // input: apps/web/app/(main)/recruitment/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/recruitment/page.tsx 3167bed6936d0ba6f7a9ddc3566b2fbce413651c1fbd8f8d73c3aa7f19a19431
 // input: apps/web/app/(main)/refund/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -831,7 +828,6 @@
 // input: apps/web/app/(main)/token-value/page.tsx 9ae51f67ad42b1d62f8424fb1baa712f411fcaf124ee783fb4f72cdff91f9568
 // input: apps/web/app/(main)/tools/exchange-rates/page.tsx d3703c3e8c4b512e9a957ab2bba5bb2e9f96208ea72ede0f81b5f54116d1c178
 // input: apps/web/app/(main)/tools/page.tsx c9a87b7fe024a42b57acda6d9044bfb283ec8b37f32eeaed1e173cf7f5492df5
-// input: apps/web/app/(main)/tools/pdf/convert/page.tsx efe459f36b426f92ca3ae20fd7cdb05dd2741b0e067d270dc2884619678dc5e7
 // input: apps/web/app/(main)/tools/pdf/merge/page.tsx c9f4fdbb9f2cd66760862f40cb82e8dd79b1c853a1b67a6cfe917915c242f3dc
 // input: apps/web/app/(main)/tools/pdf/page.tsx e82f5e57e3c59cf5f667dadd75eb4d7776b961632db48a4e4468a917418e728e
 // input: apps/web/app/(main)/tools/pdf/split/page.tsx 6fbd4e5b8afd156b72b8cee9c27ea9f4ac0a7857b9c44a80ee30fd9d515bead4
@@ -1751,7 +1747,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/tools', param: false, group: 'tools' },
   { path: '/tools/exchange-rates', param: false, group: 'tools' },
   { path: '/tools/pdf', param: false, group: 'tools' },
-  { path: '/tools/pdf/convert', param: false, group: 'tools' },
   { path: '/tools/pdf/merge', param: false, group: 'tools' },
   { path: '/tools/pdf/split', param: false, group: 'tools' },
   { path: '/tools/pdf/watermark', param: false, group: 'tools' },
@@ -1810,5 +1805,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/zh-TW/use-cases/ai-research', param: false, group: 'zh-TW' },
   { path: '/zh-TW/use-cases/ai-translation', param: false, group: 'zh-TW' },
 ]
+
 
 
