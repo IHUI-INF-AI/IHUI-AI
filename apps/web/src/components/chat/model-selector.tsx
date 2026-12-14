@@ -334,6 +334,7 @@ function ModelOptionRow({
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
   const iconVendor = modelIconVendorOf(opt, platformIconFallback)
+  const [detailsOpen, setDetailsOpen] = React.useState(false)
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -348,22 +349,22 @@ function ModelOptionRow({
       disabled={unusable !== null}
       title={opt.healthError || undefined}
       className={cn(
-        'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-md px-2 py-1.5 text-body outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}
     >
-      <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
-      <BrandIconDeferred
-        vendor={iconVendor}
-        iconUrl={opt.iconUrl}
-        size={14}
-        className="shrink-0 text-muted-foreground"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium">
+      <div className="flex w-full min-w-0 items-center gap-2">
+        <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
+        <BrandIconDeferred
+          vendor={iconVendor}
+          iconUrl={opt.iconUrl}
+          size={14}
+          className="shrink-0 text-muted-foreground"
+        />
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="min-w-0 flex-1 truncate font-medium">
             {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
@@ -400,11 +401,42 @@ function ModelOptionRow({
           {/* 2026-09-19 D23 立:能力徽章(vision/fim,紫色系与用途分类天蓝区分;缺失时整体不显示=未知不标注) */}
           <ModelCapBadges capabilities={opt.capabilities} />
         </div>
-        {/* 2026-11-11 立:名称下方实测能力摘要(流式 · 工具 · 长上下文),未知也显示问号保持行结构一致 */}
-        <ModelCapsSummary opt={opt} showScope={platformIconFallback} />
+        {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
+        <ModelTierTags opt={opt} />
+        {/* 2026-12-14 立:名称独占一行,流式/工具/上下文等细节收进详情按钮,
+            避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
+        <Button
+          type="button"
+          size="icon-3xs"
+          variant="ghost"
+          className={cn(
+            'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
+            detailsOpen && 'bg-muted text-foreground',
+          )}
+          aria-label={detailsOpen ? t('modelDetailHide') : t('modelDetailShow')}
+          aria-expanded={detailsOpen}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setDetailsOpen((open) => !open)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              e.stopPropagation()
+              setDetailsOpen((open) => !open)
+            }
+          }}
+        >
+          <ChevronDown
+            className={cn('h-3.5 w-3.5 transition-transform', detailsOpen && 'rotate-180')}
+            aria-hidden
+          />
+        </Button>
       </div>
-      {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
-      <ModelTierTags opt={opt} />
+      {detailsOpen && <ModelDetailPanel opt={opt} showScope={platformIconFallback} />}
     </DropdownMenu.Item>
   )
 }
@@ -519,6 +551,95 @@ export function ModelCapsSummary({
         </>
       )}
     </span>
+  )
+}
+
+/**
+ * 模型详情里的能力徽章(2026-12-14 立)。
+ *
+ * 把原来名称下方那排「流式 · 工具 · 上下文」文本改成和「视觉」同形的徽章,
+ * 折叠在详情按钮里;状态色沿用原摘要行的口径。
+ */
+function ModelCapsBadges({ opt }: { opt: ModelOption }) {
+  const t = useTranslations('chat')
+  const segments = buildCapabilitySegments(opt, {
+    stream: t('capStream'),
+    tools: t('capTools'),
+    context: t('capContext'),
+  })
+  const priceText = pricePerMillionText(opt)
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {segments.map((seg) => (
+        <span
+          key={seg.key}
+          className={cn(
+            'inline-flex shrink-0 items-center rounded-md border px-1 py-px text-size-badge font-medium leading-tight',
+            seg.state === 'ok' && 'border-border bg-background/60 text-muted-foreground',
+            seg.state === 'fail' &&
+              'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+            seg.state === 'unknown' && 'border-dashed border-border/70 text-muted-foreground/60',
+          )}
+        >
+          {seg.text}
+        </span>
+      ))}
+      {priceText && (
+        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1 py-px text-size-badge font-medium leading-tight text-muted-foreground">
+          {priceText}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** 模型详情面板:点名称右侧的箭头展开,把能力、上下文、价格、接入档一次看全。 */
+function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boolean }) {
+  const t = useTranslations('chat')
+  const caps = opt.capabilities
+  const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
+  const scopeLabel =
+    showScope && opt.channel === 'pool'
+      ? opt.poolScope === 'personal'
+        ? t('modelPoolPersonal')
+        : t('modelPoolOps')
+      : null
+  return (
+    <div
+      className="mt-1.5 w-full space-y-1.5 rounded-md bg-muted/40 px-2 py-1.5"
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
+      <ModelCapsBadges opt={opt} />
+      <div className="flex flex-wrap items-center gap-1">
+        {CAP_FILTER_ITEMS.filter((item) => item.key !== 'tools').map(({ key, labelKey }) => {
+          const on = caps?.[key] === true
+          return (
+            <span
+              key={key}
+              className={cn(
+                'inline-flex shrink-0 items-center rounded-md border px-1 py-px text-size-badge font-medium leading-tight',
+                on
+                  ? 'border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                  : 'border-dashed border-border/70 text-muted-foreground/50',
+              )}
+            >
+              {t(labelKey)}
+            </span>
+          )
+        })}
+      </div>
+      {showScope && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-muted-foreground/70">
+          {scopeLabel ? <span>{scopeLabel}</span> : null}
+          {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
+          <span className="min-w-0 truncate">ID: {opt.value}</span>
+        </div>
+      )}
+      {opt.healthError ? (
+        <div className="break-words text-size-badge text-destructive">{opt.healthError}</div>
+      ) : null}
+    </div>
   )
 }
 
