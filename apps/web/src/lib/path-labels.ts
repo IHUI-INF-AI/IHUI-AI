@@ -359,6 +359,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/distribution/orders', spec: { ns: 'distribution', key: 'commissionOrders' } },
   { href: '/distribution/referrer', spec: { ns: 'referrer', key: 'bindSuccess' } },
   { href: '/download/desktop', spec: { ns: 'download', key: 'title' } },
+  { href: '/download/desktop', spec: { ns: 'download', key: 'title' } },
   { href: '/download/[platform]', spec: { ns: 'download', key: 'id' } },
   { href: '/edu-ai/certification', spec: { ns: 'edu', key: 'ai' } },
   { href: '/enterprise/inquiry', spec: { ns: 'enterprise', key: 'inquiry' } },

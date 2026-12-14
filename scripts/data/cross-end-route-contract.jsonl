@@ -65,10 +65,6 @@
 {"web":"admin/developer-link","webPath":"/admin/developer-link","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/dict","webPath":"/admin/dict","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/distribution","webPath":"/admin/distribution","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/distribution/orders","webPath":"/admin/distribution/orders","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/distribution/rules","webPath":"/admin/distribution/rules","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/distribution/settlements","webPath":"/admin/distribution/settlements","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"admin/distribution/withdrawals","webPath":"/admin/distribution/withdrawals","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/docs","webPath":"/admin/docs","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/downloads","webPath":"/admin/downloads","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"admin/edu","webPath":"/admin/edu","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
