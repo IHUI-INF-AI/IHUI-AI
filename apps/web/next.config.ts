@@ -110,6 +110,7 @@ const nextConfig: NextConfig = {
   // 生产服务端模式不设 output,保留 rewrites/headers/middleware 全部能力)
   ...(isStaticExport ? { output: 'export' as const } : {}),
   distDir: buildDistDir,
+  deploymentId: process.env.IHUI_DEPLOY_ID || ('v' + new Date().toISOString().slice(0,10).replace(/-/g,'')),
   basePath,
   assetPrefix: basePath === '' ? '' : `${basePath}/`,
   trailingSlash: isGitHubPages, // GitHub Pages 需要 trailingSlash 确保路由可访问
