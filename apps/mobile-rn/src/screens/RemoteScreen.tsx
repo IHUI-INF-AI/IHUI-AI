@@ -11,11 +11,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  Button,
+  CARD_PADDING,
+  Loading,
+  Tappable,
+  Refreshable,
+  cardSurface,
+  cardSurfaceRaised,
+} from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -191,8 +199,9 @@ export function RemoteScreen() {
     [navigation],
   )
 
-  const dim = resolvedTheme === 'dark' ? 'text-white/60' : 'text-black/60'
-  const faint = resolvedTheme === 'dark' ? 'text-white/40' : 'text-black/40'
+  // 文本色走令牌(亮/暗两档由 active-tokens 决定),不写 text-white/xx 这类手搓档
+  const dim = { color: tokens.text.secondary }
+  const faint = { color: tokens.text.tertiary }
 
   return (
     <PageShell
@@ -203,7 +212,7 @@ export function RemoteScreen() {
       colorScheme={resolvedTheme}
       actions={
         <Tappable onPress={() => void onRefresh()} accessibilityLabel="刷新设备" className="p-2">
-          <RefreshCw size={18} className={dim} />
+          <RefreshCw size={18} color={tokens.text.secondary} />
         </Tappable>
       }
     >
@@ -214,60 +223,64 @@ export function RemoteScreen() {
           <Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />
         }
       >
-        <Text className={`text-xs ${faint}`}>
+        <Text className="text-xs" style={faint}>
           在电脑上打开智汇AI 桌面端并登录同一账号，它就会出现在下面；点一下即可接管键鼠。
         </Text>
 
         {/* 反向能力：让这台手机被别的设备接管（只有装好原生模块的 Android 包才显示） */}
         {remoteHostSupported ? (
           <View
-            className="gap-2 rounded-xl border p-3"
-            style={{ borderColor: tokens.stroke.subtle }}
+            style={[
+              cardSurfaceRaised(tokens, 'subtle'),
+              { gap: rnSpacing.sm, padding: CARD_PADDING },
+            ]}
           >
             <View className="flex-row items-center gap-3">
-              <View className="h-10 w-10 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
-                <Power size={18} className={dim} />
+              <View
+                className="items-center justify-center"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: rnRadius.lg,
+                  backgroundColor: tokens.surface.muted,
+                }}
+              >
+                <Power size={18} color={tokens.text.secondary} />
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-medium">让这台手机被接管</Text>
-                <Text className={`text-xs ${faint}`} numberOfLines={2}>
+                <Text className="text-sm font-medium" style={{ color: tokens.text.primary }}>
+                  让这台手机被接管
+                </Text>
+                <Text className="text-xs" style={faint} numberOfLines={2}>
                   {hostRunning
                     ? hostText || '待命，等电脑连接'
                     : '当前关闭：别的设备看不到这台手机的画面'}
                 </Text>
               </View>
-              <Tappable
-                onPress={() => void toggleHost()}
+              <Button
+                variant={hostRunning ? 'destructive' : 'default'}
+                size="sm"
                 disabled={hostBusy}
                 accessibilityLabel={hostRunning ? '停止共享这台手机' : '开启共享这台手机'}
-                style={{
-                  backgroundColor: hostRunning ? tokens.danger.DEFAULT : tokens.brand.cta,
-                  opacity: hostBusy ? 0.6 : 1,
-                }}
-                className="rounded-xl px-3 py-2"
+                onPress={() => void toggleHost()}
               >
-                <Text
-                  className="text-xs"
-                  style={{ color: hostRunning ? tokens.surface.light : tokens.brand.ctaForeground }}
-                >
-                  {hostBusy ? '处理中' : hostRunning ? '停止' : '开启'}
-                </Text>
-              </Tappable>
+                {hostBusy ? '处理中' : hostRunning ? '停止' : '开启'}
+              </Button>
             </View>
             {hostRunning && !a11yReady ? (
               <Tappable onPress={() => void openAccessibilitySettings()}>
-                <Text className="text-xs text-amber-600 dark:text-amber-300">
+                <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
                   无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
                 </Text>
               </Tappable>
             ) : null}
             {hostRunning ? (
               <>
-                <Text className={faint} style={{ fontSize: rnType.caption.size }}>
+                <Text style={[faint, { fontSize: rnType.caption.size }]}>
                   推流期间保持屏幕常亮；电脑可远程点按、滑动与输入文字（密码框与组合键除外）
                 </Text>
                 <Tappable onPress={() => void openBatterySettings()}>
-                  <Text className={faint} style={{ fontSize: rnType.caption.size }}>
+                  <Text style={[faint, { fontSize: rnType.caption.size }]}>
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
                 </Tappable>
@@ -282,9 +295,11 @@ export function RemoteScreen() {
           </View>
         ) : devices.length === 0 ? (
           <View className="items-center gap-2 py-10">
-            <Monitor size={32} className={faint} />
-            <Text className={`text-sm ${dim}`}>同账号下还没有待命的电脑</Text>
-            <Text className={`text-center text-xs ${faint}`}>
+            <Monitor size={32} color={tokens.text.tertiary} />
+            <Text className="text-sm" style={dim}>
+              同账号下还没有待命的电脑
+            </Text>
+            <Text className="text-center text-xs" style={faint}>
               桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次
             </Text>
             <InlineAiAsk
@@ -298,32 +313,46 @@ export function RemoteScreen() {
               key={device.deviceId}
               onPress={() => open(device)}
               accessibilityLabel={`连接 ${device.name}`}
-              className="flex-row items-center gap-3 rounded-xl border p-3"
-              style={{ borderColor: tokens.stroke.subtle }}
+              style={[
+                cardSurfaceRaised(tokens, 'subtle'),
+                { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, padding: CARD_PADDING },
+              ]}
             >
-              <View className="h-10 w-10 items-center justify-center rounded-lg bg-black/5 dark:bg-white/10">
+              <View
+                className="items-center justify-center"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: rnRadius.lg,
+                  backgroundColor: tokens.surface.muted,
+                }}
+              >
                 {device.platform === 'android' || device.platform === 'ios' ? (
-                  <Smartphone size={20} className={dim} />
+                  <Smartphone size={20} color={tokens.text.secondary} />
                 ) : (
-                  <Monitor size={20} className={dim} />
+                  <Monitor size={20} color={tokens.text.secondary} />
                 )}
               </View>
               <View className="flex-1">
-                <Text className="text-sm font-medium" numberOfLines={1}>
+                <Text className="text-sm font-medium" style={{ color: tokens.text.primary }} numberOfLines={1}>
                   {device.name}
                 </Text>
-                <Text className={`text-xs ${faint}`}>
+                <Text className="text-xs" style={faint}>
                   {PLATFORM_LABEL[device.platform] ?? device.platform}
                   {device.width && device.height ? ` · ${device.width}×${device.height}` : ''}
                   {device.viewers > 0 ? ` · ${device.viewers} 人在看` : ''}
                 </Text>
               </View>
-              <ChevronRight size={18} className={faint} />
+              <ChevronRight size={18} color={tokens.text.tertiary} />
             </Tappable>
           ))
         )}
 
-        {error ? <Text className="text-xs text-amber-600 dark:text-amber-300">{error}</Text> : null}
+        {error ? (
+          <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
+            {error}
+          </Text>
+        ) : null}
       </ScrollView>
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}
@@ -333,26 +362,29 @@ export function RemoteScreen() {
         onRequestClose={() => setGuideOpen(false)}
       >
         <View className="flex-1 items-center justify-center bg-black/40 px-6">
-          <View className="w-full gap-3 rounded-2xl bg-white p-5 dark:bg-neutral-900">
-            <Text className="text-base font-semibold text-black dark:text-white">
+          <View
+            style={[
+              cardSurface(tokens),
+              { width: '100%', gap: rnSpacing.md, padding: rnSpacing.xl },
+            ]}
+          >
+            <Text className="text-base font-semibold" style={{ color: tokens.text.primary }}>
               下一步请选「共享整个屏幕」
             </Text>
-            <Text className="text-xs leading-5 text-black/70 dark:text-white/70">
+            <Text className="text-xs leading-5" style={dim}>
               系统马上会弹出屏幕录制授权。里面有一项「应用范围」，默认停在「共享一个应用」——
               如果就这样点下一步，电脑上只能看到这一个 App，看不到桌面、也切不了别的应用。
             </Text>
-            <Text className="text-xs leading-5 text-black/70 dark:text-white/70">
+            <Text className="text-xs leading-5" style={dim}>
               正确做法：把「应用范围」改成「共享整个屏幕」，再点「共享屏幕」。
             </Text>
             <View className="mt-1 flex-row justify-end gap-4">
-              <Tappable onPress={() => setGuideOpen(false)} accessibilityLabel="先不开启">
-                <Text className="px-2 py-2 text-sm text-black/60 dark:text-white/60">先不开</Text>
-              </Tappable>
-              <Tappable onPress={() => void confirmGuide()} accessibilityLabel="我知道了，去授权">
-                <Text className="px-2 py-2 text-sm font-medium text-black dark:text-white">
-                  我知道了，去授权
-                </Text>
-              </Tappable>
+              <Button variant="ghost" size="sm" onPress={() => setGuideOpen(false)}>
+                先不开
+              </Button>
+              <Button variant="default" size="sm" onPress={() => void confirmGuide()}>
+                我知道了，去授权
+              </Button>
             </View>
           </View>
         </View>
