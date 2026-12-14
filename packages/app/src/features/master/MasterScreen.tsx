@@ -18,7 +18,7 @@
  */
 
 import { useMemo } from 'react'
-import { FlatList, Text } from 'react-native'
+import { FlatList, Text, View } from 'react-native'
 import { MoreHorizontal, Plus } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
@@ -112,12 +112,14 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         style={styles.container}
       >
         {messages.length === 0 ? (
-          <MasterEmptyState
-            styles={styles}
-            restoring={restoring}
-            welcomeLines={welcomeLines}
-            originLabel={ui.originLabel}
-          />
+          <View style={styles.emptyWrap}>
+            <MasterEmptyState
+              styles={styles}
+              restoring={restoring}
+              welcomeLines={welcomeLines}
+              originLabel={ui.originLabel}
+            />
+          </View>
         ) : (
           <FlatList
             style={styles.list}

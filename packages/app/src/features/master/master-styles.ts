@@ -51,7 +51,13 @@ export function createMasterStyles(tk: AppThemeTokens) {
         borderRadius: rnRadiusFor.control,
       },
       headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-      list: { flex: 1, paddingHorizontal: rnSpacing.md },
+      // 水平留白只由 PageFrame 的 gutter 一条线给(2026-12-15 真机定谳):
+      // 本屏在 PageFrame 里走「无滚动体」分支,外层已铺 rnSpacingFor.pagePadX=16dp;
+      // 这里再写一份 paddingHorizontal 就是第二次缩进 ⇒ 正文比页头多 12dp、对不齐。
+      list: { flex: 1 },
+      // 空态占满正文剩余高度,输入条才会落到底部(原来空态只有卡片高,
+      // 剩余空间留在最下面,输入框浮在屏幕中段)。
+      emptyWrap: { flex: 1 },
       listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
       bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
       bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
@@ -98,7 +104,8 @@ export function createMasterStyles(tk: AppThemeTokens) {
       bubbleErrorText: { color: tk.text.secondary, fontStyle: FONT_STYLES.italic },
       welcome: {
         ...cardSurfaceRaised(tk),
-        margin: rnSpacing.md,
+        // 只留纵向呼吸:横向由 PageFrame gutter 统一(同 list/composer)。
+        marginVertical: rnSpacing.md,
         padding: rnSpacing.md,
         gap: rnSpacing.sm,
       },
@@ -117,7 +124,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
         flexDirection: 'row',
         alignItems: 'flex-end',
         gap: rnSpacing.sm,
-        paddingHorizontal: rnSpacing.md,
         paddingTop: rnSpacing.sm,
         paddingBottom: rnSpacing.md,
         backgroundColor: tk.surface.bg,
