@@ -61,7 +61,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, buttonAppearance, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
@@ -400,21 +400,17 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardBody: { flexGrow: 1, padding: rnSpacing.md, gap: rnSpacing['xs-loose'] },
     vipBadge: {
+      ...badgeBox,
       backgroundColor: tk.brand.cta,
       color: tk.brand.ctaForeground,
       position: 'absolute',
       top: 8,
       left: 8,
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
     },
     priceBadge: {
+      ...badgeBox,
       alignSelf: 'flex-start',
       marginTop: 'auto',
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
     },
     cardName: {
       minWidth: 0,

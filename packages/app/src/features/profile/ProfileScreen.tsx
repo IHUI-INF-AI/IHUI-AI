@@ -19,7 +19,7 @@ import {
 } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { cardSurface, cardSurfaceRaised, Button, AppImage, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, cardSurfaceRaised, Button, AppImage, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
@@ -381,9 +381,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     realnameLabel: { fontSize: rnType.label.size, color: tk.text.medium },
     realnameBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
     },
     realnameBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     subTextRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

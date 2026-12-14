@@ -20,7 +20,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
 
@@ -198,9 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     badgeEnrolled: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.panel,
+      ...badgeBox,
       backgroundColor: tk.success.lighter,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.success.deepText },

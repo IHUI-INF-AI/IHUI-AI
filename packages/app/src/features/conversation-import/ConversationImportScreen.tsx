@@ -26,7 +26,7 @@ import {
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -692,9 +692,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     statusBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
       overflow: 'hidden',

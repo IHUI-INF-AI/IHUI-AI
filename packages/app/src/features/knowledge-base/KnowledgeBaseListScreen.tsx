@@ -29,7 +29,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -335,10 +335,8 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     categoryBadge: {
+      ...badgeBox,
       flexShrink: 0,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,

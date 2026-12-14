@@ -36,6 +36,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import {
+  badgeBox,
   cardSurface,
   AppImage,
   Loading,
@@ -815,9 +816,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     relationBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tk.surface.card,
     },
     relationDirect: { backgroundColor: tk.success.light },
@@ -830,10 +829,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     statusBadge: {
+      ...badgeBox,
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
     },
     statusActive: { backgroundColor: tk.success.light },
     statusInactive: { backgroundColor: tk.surface.card },
@@ -896,9 +893,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeUsername: { marginTop: 1, fontSize: rnType.badge.size, color: tk.text.medium },
     treeLevelBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tk.surface.bg,
     },
     treeLevelText: { fontSize: rnType.badge.size, color: tk.text.secondary },

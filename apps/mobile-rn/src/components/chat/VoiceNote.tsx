@@ -77,7 +77,7 @@ import { useI18n } from '../../i18n'
 import { useVoiceRecorder } from '../../hooks/use-voice-recorder'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, Loading, Tappable } from '@ihui/ui-native'
 
 /** RN locale → whisper 语言提示(兜底 zh,与 VoiceInput/useVoiceRecorder 默认同档) */
 const STT_LANGUAGE: Record<string, string> = {
@@ -649,13 +649,11 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
   },
   phaseBadge: {
+    ...badgeBox,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
-    borderRadius: rnRadiusFor.chip, // chip 档 md(6)
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
     marginBottom: rnSpacing.sm,
   },
   phaseText: { fontSize: rnType.label.size, color: tokens.text.secondary },

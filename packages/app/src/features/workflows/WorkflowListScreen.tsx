@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
@@ -366,9 +366,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     descText: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     badgeActive: { backgroundColor: tk.success.light },

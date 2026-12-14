@@ -11,7 +11,7 @@ import { rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-token
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ExamItem, ExamScreenProps, ExamStatus }
 
@@ -237,9 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     statusBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       overflow: 'hidden',
     },
     statusText: { fontSize: rnType.caption.size },

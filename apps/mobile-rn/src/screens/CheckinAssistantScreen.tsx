@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
@@ -332,12 +332,10 @@ const styles = StyleSheet.create({
   },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
   badge: {
+    ...badgeBox,
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
   },
   badgeOn: { color: tokens.brand.DEFAULT ?? tokens.text.primary },
   badgeOff: { color: tokens.text.secondary },

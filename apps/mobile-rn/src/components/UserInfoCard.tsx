@@ -29,7 +29,7 @@ import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -479,12 +479,10 @@ const newStyles = StyleSheet.create({
     marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
   },
   roleBadge: {
-    paddingHorizontal: USER_INFO_CARD_BADGE_PADDING_X_PX,
-    paddingVertical: USER_INFO_CARD_BADGE_PADDING_Y_PX,
+    ...badgeBox,
     backgroundColor: tokens.surface.muted,
     // 角色档 chip → md(6):小程序端同排的 VIP / 操盘手 / 等级三枚徽章是同一角色,
     // 此前两端各写 2 / 4 —— 都在档位表上但都不等于 chip 档,所以是"同角色两个数"。
-    borderRadius: rnRadius.md,
   },
   roleBadgeVip: {
     backgroundColor: tokens.warning.light,

@@ -23,7 +23,7 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -366,10 +366,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badge: {
+      ...badgeBox,
       flexShrink: 0,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {

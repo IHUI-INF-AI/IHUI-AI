@@ -13,7 +13,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
 
@@ -155,12 +155,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     preview: { width: '100%', aspectRatio: 1, backgroundColor: tk.surface.muted },
     previewBadge: {
+      ...badgeBox,
       position: 'absolute',
       bottom: 8,
       left: 8,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
     previewBadgeText: { fontSize: rnType.label.size, color: tk.surface.light },

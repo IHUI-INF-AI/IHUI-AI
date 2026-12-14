@@ -8,6 +8,7 @@ import { Calendar, CreditCard, Tag } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CategoryHeaderProps } from '@ihui/types'
+import { badgeBox } from '@ihui/ui-native'
 
 /**
  * 分类头共享段(web 分类详情页原有 inline 实现的单源)。
@@ -94,12 +95,10 @@ function createStyles(tk: AppThemeTokens) {
     name: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.sm },
     badge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
     },
     badgeEnabled: { backgroundColor: tk.success.light },
     badgeDisabled: { backgroundColor: tk.surface.card },

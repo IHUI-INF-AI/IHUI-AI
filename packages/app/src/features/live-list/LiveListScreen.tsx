@@ -21,7 +21,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 /** 直播列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type {
   LiveListItem,
@@ -204,9 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     statusBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
     },
     statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
     cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

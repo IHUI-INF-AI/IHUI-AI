@@ -13,7 +13,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
 
@@ -205,11 +205,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     validText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     statusBadge: {
+      ...badgeBox,
       alignSelf: 'flex-start',
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
     },
     statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
     /* 可用券「立即使用」小按钮(对齐 miniapp member/coupon 端内形态;仅宿主传 onUseCoupon 时出现) */

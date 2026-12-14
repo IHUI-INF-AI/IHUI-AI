@@ -13,7 +13,7 @@
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
@@ -236,9 +236,7 @@ function makeStyles() {
     },
     // 超时未审:红边 + 红底醒目(纯前端按 createdAt 距今 >30min 计算)
     overdueBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       borderWidth: 1,
       borderColor: tokens.danger.DEFAULT,
       backgroundColor: tokens.surface.card,

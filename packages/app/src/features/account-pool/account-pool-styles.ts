@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 /** 号池共享屏的样式表(按主题取色;圆角一律走 rnRadiusFor 档,§4 守门 77) */
 export function createAccountPoolStyles(tk: AppThemeTokens) {
@@ -62,12 +62,10 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
     },
     badges: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     badge: {
+      ...badgeBox,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
     badgeOn: { color: tk.success.deepText, backgroundColor: tk.success.light },

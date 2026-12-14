@@ -13,7 +13,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlanStatus, StudyPlanItem, StudyPlanScreenProps }
 
@@ -171,11 +171,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     statusBadge: {
+      ...badgeBox,
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
       marginLeft: rnSpacing.sm,
       overflow: 'hidden',
     },

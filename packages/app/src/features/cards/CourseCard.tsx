@@ -17,7 +17,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { cardSurface, AppImage } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
 export interface CourseCardProps {
   /** 封面 URL */
@@ -170,10 +170,8 @@ function createStyles(tk: AppThemeTokens) {
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
     lecturer: { fontSize: rnType.body.size, color: tk.text.secondary },
     levelBadge: {
+      ...badgeBox,
       backgroundColor: LEVEL_TINT,
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
     },
     levelText: {
       fontSize: rnType.caption.size,

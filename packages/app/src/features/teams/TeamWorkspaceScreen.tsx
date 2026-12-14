@@ -21,7 +21,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { cardSurface, Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
@@ -489,9 +489,7 @@ function createStyles(tk: AppThemeTokens) {
     rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
     rowActions: { flexDirection: 'row', gap: rnSpacing.xs },
     badge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
     },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
     textBtn: {

@@ -25,7 +25,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
-import { cardSurface, Button, buttonAppearance, buttonForeground, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -285,9 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     tagBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     tagText: { fontSize: rnType.caption.size, color: tk.text.primary },
@@ -389,9 +387,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     memberRole: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     roleBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     roleBadgeText: { fontSize: rnType.caption.size, color: tk.text.primary },

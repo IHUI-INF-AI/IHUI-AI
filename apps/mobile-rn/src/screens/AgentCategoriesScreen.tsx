@@ -30,7 +30,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -308,12 +308,10 @@ function makeStyles() {
     },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
     paidBadge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.warning.amberLight,
     },
     paidText: {
@@ -343,9 +341,7 @@ function makeStyles() {
     },
     sheetBody: { gap: rnSpacing.sm },
     statusBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tokens.surface.muted,
     },
     statusText: { fontSize: rnType.badge.size, color: tokens.text.secondary },

@@ -27,7 +27,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
@@ -333,12 +333,10 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   newBadge: {
+    ...badgeBox,
     fontSize: rnType.badge.size,
     color: tokens.surface.light,
     backgroundColor: tokens.danger.DEFAULT,
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.xs,
-    paddingVertical: 1,
     marginLeft: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },

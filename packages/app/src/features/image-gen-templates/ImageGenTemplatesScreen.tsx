@@ -14,7 +14,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, buttonAppearance, buttonForeground, AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, buttonForeground, AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -314,11 +314,9 @@ function createStyles(tk: AppThemeTokens) {
     cardMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardMetaLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 1 },
     badge: {
+      ...badgeBox,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
     metaText: { fontSize: rnType.caption.size, color: tk.text.medium },

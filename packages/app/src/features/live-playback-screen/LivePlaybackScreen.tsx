@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
 
@@ -180,9 +180,7 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     badgeEnded: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.panel,
+      ...badgeBox,
       backgroundColor: tk.surface.card,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },

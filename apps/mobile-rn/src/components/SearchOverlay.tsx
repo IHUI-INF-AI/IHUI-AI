@@ -44,7 +44,7 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useSearchHistory } from '../hooks/use-search-history'
 import { useAppFrameWidth } from './Carousel'
-import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 面板水平留白(对应 web `calc(100% - 2rem)` 的 2×16px) */
@@ -501,12 +501,10 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   typeBadge: {
+    ...badgeBox,
     fontSize: rnType.badge.size,
     color: tokens.success.deepText,
     backgroundColor: tokens.success.light,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.chip,
     overflow: 'hidden',
   },
   cardTitle: {

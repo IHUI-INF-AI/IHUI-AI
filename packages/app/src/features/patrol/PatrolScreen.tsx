@@ -41,6 +41,7 @@ import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 import {
+  badgeBox,
   cardSurface,
   Button,
   buttonAppearance,
@@ -914,9 +915,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     statusBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },

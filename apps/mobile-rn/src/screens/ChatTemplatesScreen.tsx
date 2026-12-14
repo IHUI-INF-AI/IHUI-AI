@@ -41,7 +41,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { cardSurface, buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -389,11 +389,9 @@ const styles = StyleSheet.create({
   cardMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardMetaLeft: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 1 },
   badge: {
+    ...badgeBox,
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.surface.muted,
   },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },

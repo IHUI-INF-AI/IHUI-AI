@@ -15,7 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
@@ -241,10 +241,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     categoryBadge: {
+      ...badgeBox,
       marginLeft: rnSpacing.sm, // ml-2
-      borderRadius: rnRadiusFor.chip, // rounded-md
-      paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
-      paddingVertical: rnSpacing['2xs'], // py-0.5
       backgroundColor: tk.surface.muted,
     },
     categoryText: {

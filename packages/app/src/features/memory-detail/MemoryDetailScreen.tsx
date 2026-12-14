@@ -13,7 +13,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
-import { cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Button, Tappable } from '@ihui/ui-native'
 /** 类型徽章色档(端内把 @ihui/types 的类型枚举映射成这七档) */
 export type MemoryTypeTone = 'blue' | 'violet' | 'amber' | 'emerald' | 'rose' | 'cyan' | 'gray'
 
@@ -261,9 +261,7 @@ function createStyles(tk: AppThemeTokens) {
     badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     badgeMuted: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     badgeMutedText: { fontSize: rnType.caption.size, color: tk.text.secondary },

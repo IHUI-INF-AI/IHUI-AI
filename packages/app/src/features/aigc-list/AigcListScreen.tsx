@@ -22,7 +22,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
   0: ImageIcon,
@@ -320,12 +320,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     mediaCover: { width: '100%', aspectRatio: 3 / 4, backgroundColor: tk.surface.muted },
     videoBadge: {
+      ...badgeBox,
       position: 'absolute',
       top: 8,
       left: 8,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
     videoBadgeText: { fontSize: rnType.caption.size, color: tk.surface.light },

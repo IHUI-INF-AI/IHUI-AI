@@ -11,7 +11,7 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /**
@@ -328,9 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary, // dark:text-neutral-100
     },
     categoryBadge: {
-      borderRadius: rnRadius.md, // rounded
-      paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
-      paddingVertical: rnSpacing['2xs'], // py-0.5
+      ...badgeBox,
     },
     categoryBadgeText: {
       fontSize: rnType.badge.size, // text-badge

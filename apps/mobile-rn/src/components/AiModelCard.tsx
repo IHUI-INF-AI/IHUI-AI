@@ -39,7 +39,7 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -371,10 +371,8 @@ const styles = StyleSheet.create({
     color: tokens.brand.DEFAULT,
   },
   badge: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rpx(4),
+    ...badgeBox,
     backgroundColor: tokens.warning.light,
-    borderRadius: rnRadiusFor.chip,
   },
   badgeText: {
     fontSize: rnType.caption.size,

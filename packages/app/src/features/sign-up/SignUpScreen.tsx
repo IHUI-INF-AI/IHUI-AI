@@ -11,7 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Loading } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading } from '@ihui/ui-native'
 /**
  * 我的报名共享屏 —— 承载 web /user/sign-up(课程报名 + 试卷报名两路聚合)。
  *
@@ -185,9 +185,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
+      ...badgeBox,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     dateText: { fontSize: rnType.caption.size, color: tk.text.medium, marginLeft: 'auto' },

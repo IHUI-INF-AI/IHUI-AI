@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -404,9 +404,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     } as ViewStyle,
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     } as ViewStyle,

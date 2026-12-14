@@ -17,7 +17,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihu
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
-import { cardSurface, Button } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button } from '@ihui/ui-native'
 /**
  * 课程详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -201,9 +201,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     enrolledBadge: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.success.lighter,
     },
     enrolledText: { fontSize: rnType.label.size, color: tk.success.deepText },

@@ -12,7 +12,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Button, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
 
@@ -196,9 +196,7 @@ function createStyles(tk: AppThemeTokens) {
       marginRight: rnSpacing.sm,
     },
     rewardBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.success.light,
     },
     rewardText: {

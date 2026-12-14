@@ -15,7 +15,7 @@
 import { FONT_WEIGHTS, rnDarkTokens, rnHue, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 /** 状态语义色板(固定语义色,不随主题换档;与 STATUS_PALETTE 同档同源,
  *  色相族底/前景唯一真相源 = packages/design-tokens/src/hue-tints.js 的 rnHue 表,2026-10-31 收编)。 */
@@ -147,10 +147,8 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     // —— 徽章 ——
     badge: {
+      ...badgeBox,
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     // —— 列表行 ——

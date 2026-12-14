@@ -5,7 +5,7 @@
 import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 /** 状态语义色板(与 web 端 emerald/amber/rose/sky 同源,固定语义色,不随主题换档)。
  *  amber / danger 两档直接取 design-tokens(单一真相源),不再手抄同值 hex;
@@ -64,12 +64,10 @@ export function createStatusStyles(tk: AppThemeTokens) {
     metaLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     metaValue: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     row: {

@@ -50,7 +50,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { cardSurfaceRaised, buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -941,10 +941,8 @@ function createStyles(tk: AppThemeTokens) {
     badgeOff: { fontSize: rnType.label.size, color: tk.text.secondary },
     badgeWarn: { fontSize: rnType.label.size, color: tk.warning.amberText },
     badgeHealth: {
+      ...badgeBox,
       fontSize: rnType.label.size,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.tiny,
       overflow: 'hidden',
     },
     badgeHealthOk: { color: tk.success.deepText, backgroundColor: tk.success.lightest },

@@ -13,7 +13,7 @@ import {
   type AutomationTerminalTone,
 } from '@ihui/shared/utils/automation-terminal-reason'
 
-import { cardSurface, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -255,9 +255,7 @@ function createStyles(tk: RnThemeTokens) {
         color: tk.text.primary,
       },
       badge: {
-        paddingHorizontal: rnSpacing.sm,
-        paddingVertical: rnSpacing['2xs'],
-        borderRadius: rnRadiusFor.chip,
+        ...badgeBox,
         marginLeft: rnSpacing.sm,
       },
       badgeActive: { backgroundColor: tk.success.light },

@@ -30,7 +30,7 @@ import type {
   ProgressOverview,
 } from '@ihui/types'
 import { ChevronLeft, BarChart3, BookOpen, PenLine, Smartphone, Users } from 'lucide-react-native'
-import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 /** 课程分类(对齐 Uniapp learn.vue) */
 export interface CourseCategory {
   id: string
@@ -453,13 +453,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: GLYPH_BOX_SIZES.md,
     } as TextStyle,
     vipBadge: {
+      ...badgeBox,
       position: 'absolute',
       top: 8,
       right: 8,
       backgroundColor: tk.brand.DEFAULT,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
     } as ViewStyle,
     vipBadgeText: {
       fontSize: rnType.badge.size,
@@ -561,9 +559,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     } as ViewStyle,
     levelBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: 'transparent',
       borderWidth: 1,
       borderColor: tk.stroke.strong,

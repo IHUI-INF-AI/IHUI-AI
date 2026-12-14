@@ -12,7 +12,7 @@ import type { CertificateItem, CertificateScreenProps, CertificateStatus } from 
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { Refreshable } from '@ihui/ui-native'
+import { badgeBox, Refreshable } from '@ihui/ui-native'
 /** 证书状态/列表项/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CertificateItem, CertificateScreenProps, CertificateStatus }
 
@@ -157,9 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     cardCourse: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
     cardDate: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.sm },
     statusBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       marginLeft: rnSpacing.sm,
       overflow: 'hidden',
     },

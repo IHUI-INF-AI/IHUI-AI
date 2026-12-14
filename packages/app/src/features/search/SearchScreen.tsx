@@ -14,7 +14,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
 const SEARCH_REVEAL_HEIGHT = SEARCH_FIELD_HEIGHT + rnSpacing.lg
@@ -283,12 +283,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardHead: { flexDirection: 'row', marginBottom: rnSpacing.sm },
     typeBadge: {
+      ...badgeBox,
       fontSize: rnType.badge.size,
       color: tk.brandAccent.deep,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
     },
     cardTitle: {
       fontSize: rnType.title.size,

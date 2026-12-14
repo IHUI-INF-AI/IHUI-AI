@@ -39,7 +39,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { cardSurface, Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -547,9 +547,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       fontSize: rnType.badge.size,
       overflow: 'hidden',
     },

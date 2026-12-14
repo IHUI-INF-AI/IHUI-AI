@@ -21,7 +21,7 @@ import type { LearnCategory, LearnScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 /** LearnScreen props re-export(单一来源 @ihui/types) */
 export type { LearnCategory, LearnScreenProps }
 
@@ -361,9 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     } as ViewStyle,
     levelBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     } as ViewStyle,
     levelText: {

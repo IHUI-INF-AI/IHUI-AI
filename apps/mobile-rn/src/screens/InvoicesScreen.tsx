@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -387,9 +387,7 @@ function makeStyles() {
       flexShrink: 0,
     },
     statusBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       backgroundColor: tokens.surface.muted,
     },
     statusText: {

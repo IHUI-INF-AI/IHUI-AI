@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
 
 /**
  * SpecScreen 规范模板库(共享层)
@@ -214,9 +214,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary, // dark:text-neutral-100
     },
     idBadge: {
-      borderRadius: rnRadiusFor.chip, // rounded-md
-      paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
-      paddingVertical: rnSpacing['2xs'], // py-0.5
+      ...badgeBox,
       backgroundColor: tk.surface.muted, // bg-gray-100 dark:bg-neutral-800
     },
     idBadgeText: {

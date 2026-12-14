@@ -26,7 +26,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { cardSurface, AppImage } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
 export type { LecturerProfileScreenProps, LiveLecturerChannelItem }
 
 /** 详情页头像边长(web `h-20 w-20`) */
@@ -292,15 +292,13 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     liveBadge: {
+      ...badgeBox,
       position: 'absolute',
       top: rnSpacing.sm,
       left: rnSpacing.sm,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.danger.DEFAULT,
     },
     liveDot: {

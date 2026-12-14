@@ -27,7 +27,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { Button, buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
@@ -309,10 +309,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     countBadge: {
+      ...badgeBox,
       flexShrink: 0,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     countText: {

@@ -23,7 +23,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { detectAgentCategory } from '@ihui/shared/social/agent-filter'
 import { Bot } from 'lucide-react-native'
 
-import { cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Refreshable } from '@ihui/ui-native'
 /** Agent 列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentScreenProps, AgentScreenItem }
 
@@ -336,9 +336,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     vipBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.warning.DEFAULT,
     },
     vipText: {

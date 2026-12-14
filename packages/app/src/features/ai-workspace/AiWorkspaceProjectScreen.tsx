@@ -28,7 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -438,9 +438,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.card,
       fontSize: rnType.caption.size,
       color: tk.brandAccent.deep,

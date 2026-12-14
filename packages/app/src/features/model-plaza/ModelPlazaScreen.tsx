@@ -29,7 +29,7 @@ import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
 
@@ -402,9 +402,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     typeBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       marginLeft: rnSpacing.sm,
     },
     typeBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },

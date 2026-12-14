@@ -10,7 +10,7 @@
 import { StyleSheet, type TextStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance } from '@ihui/ui-native'
 
 export function formatQuickNoteStamp(ts: number): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(
@@ -89,9 +89,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badgeArchived: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     badgeArchivedText: { fontSize: rnType.caption.size, color: tk.text.medium },

@@ -25,7 +25,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type { WfInstanceStatus } from './instance-status'
@@ -320,9 +320,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText, lineHeight: 16 },

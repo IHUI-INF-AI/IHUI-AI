@@ -29,7 +29,7 @@ import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, AppModal, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, AppImage, AppModal, Button, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon, Check } from 'lucide-react-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
@@ -396,10 +396,8 @@ function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.medium,
     },
     badge: {
+      ...badgeBox,
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing['2xs'],
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.surface.muted,
       fontSize: rnType.caption.size,
       color: tokens.text.medium,

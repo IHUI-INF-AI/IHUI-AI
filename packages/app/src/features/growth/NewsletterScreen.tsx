@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
-import { cardSurface, Input, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Input, Tappable } from '@ihui/ui-native'
 
 import {
   NEWSLETTER_INTERESTS,
@@ -243,12 +243,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     badge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },

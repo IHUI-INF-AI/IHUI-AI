@@ -7,7 +7,7 @@
  */
 import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createArtifactStyles(tk: AppThemeTokens) {
@@ -45,12 +45,10 @@ export function createArtifactStyles(tk: AppThemeTokens) {
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     kindBadge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     kindText: { fontSize: rnType.badge.size, color: tk.text.secondary },

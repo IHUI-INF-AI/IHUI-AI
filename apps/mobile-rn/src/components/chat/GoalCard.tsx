@@ -36,7 +36,7 @@ import {
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
-import { Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, Button, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -476,10 +476,8 @@ const s = StyleSheet.create({
   bannerText: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
   bannerProgress: { fontSize: rnType.caption.size, color: tokens.text.secondary },
   badge: {
+    ...badgeBox,
     flexShrink: 0,
-    paddingHorizontal: rpx(6),
-    paddingVertical: rpx(2),
-    borderRadius: rnRadiusFor.tiny,
   },
   badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.medium },
   // 底座 scroll=false 分支给的是裸 View(无内距、无标题行),内容内距与满高由本件给;

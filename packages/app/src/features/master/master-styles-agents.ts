@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 export function createMasterAgentStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -33,9 +33,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
     },
     agentMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
     agentBadge: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     agentBadgeText: {

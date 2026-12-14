@@ -20,7 +20,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { badgeBox, Button, buttonForeground, Loading } from '@ihui/ui-native'
 export interface AiPlanCardLabels {
   run: string
   running: string
@@ -182,12 +182,10 @@ function createStyles(tk: AppThemeTokens) {
     stepMark: { width: 16, alignItems: 'center' },
     stepLabel: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },
     kindBadge: {
+      ...badgeBox,
       fontSize: rnType.badge.size,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
     summary: { fontSize: rnType.label.size, color: tk.text.secondary },

@@ -6,7 +6,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-token
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 /** 营销四页共享样式（对齐 web `/products` `/services` `/sponsor` `/resources/affiliates`）。 */
 export function createMarketingStyles(tk: AppThemeTokens) {
@@ -20,12 +20,10 @@ export function createMarketingStyles(tk: AppThemeTokens) {
 
     hero: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.sm },
     badge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },

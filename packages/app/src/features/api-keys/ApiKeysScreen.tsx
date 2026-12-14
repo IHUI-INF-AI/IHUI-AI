@@ -31,7 +31,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -497,13 +497,11 @@ function createStyles(tk: AppThemeTokens) {
     permsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     permsMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     countBadge: {
+      ...badgeBox,
       fontSize: rnType.badge.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
       overflow: 'hidden',
     },
     permGrid: {
@@ -554,9 +552,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     keyLine: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     badge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },

@@ -32,7 +32,7 @@ import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
  * 按 MyResourceItem 同款惯例落逐字段同构类型,薄壳直接传 api-client 返回值)。
@@ -146,9 +146,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing['2xs'],
+      ...badgeBox,
     },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
     sessionBtn: {

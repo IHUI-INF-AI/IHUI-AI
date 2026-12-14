@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -316,9 +316,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     badge: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     badgeDone: {

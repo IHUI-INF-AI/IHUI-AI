@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurfaceRaised } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised } from '@ihui/ui-native'
 
 export const createTaskStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
@@ -144,12 +144,10 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     badge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
     },
     dot: { width: 6, height: 6, borderRadius: rnRadiusFor.full },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium },

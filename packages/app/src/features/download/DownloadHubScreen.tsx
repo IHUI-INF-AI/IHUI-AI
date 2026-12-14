@@ -14,7 +14,7 @@ import {
 } from 'lucide-react-native'
 import { StyleSheet, Text, View, ScrollView } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
 
 import {
   DOWNLOAD_INSTALL_KEY,
@@ -239,9 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardDesc: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 2,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
     },
     badgeOn: { backgroundColor: tk.surface.muted },
     badgeOff: { backgroundColor: 'transparent' },

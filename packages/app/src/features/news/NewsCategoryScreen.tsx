@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { cardSurface, AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
@@ -293,12 +293,10 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     pinBadge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.card,
     },
     pinText: {

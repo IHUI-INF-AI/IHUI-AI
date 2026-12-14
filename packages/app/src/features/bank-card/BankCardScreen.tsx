@@ -14,7 +14,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -430,15 +430,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: 'rgba(255,255,255,0.25)',
     },
     readOnlyBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       borderWidth: 1,
       borderColor: rnCssLight.white45,
     },

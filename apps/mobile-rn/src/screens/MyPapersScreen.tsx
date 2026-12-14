@@ -4,7 +4,7 @@
 
 import { useCallback, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
@@ -301,9 +301,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: 3,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

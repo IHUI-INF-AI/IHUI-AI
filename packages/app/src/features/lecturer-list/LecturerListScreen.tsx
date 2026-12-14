@@ -14,7 +14,7 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
   id: string
@@ -258,9 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     titleBadge: {
-      paddingHorizontal: rnSpacing['xs-loose'], // rpx(12)
-      paddingVertical: rnSpacing['2xs'], // rpx(4)
-      borderRadius: rnRadiusFor.chip, // rpx(12)
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
       flexShrink: 1,
     },

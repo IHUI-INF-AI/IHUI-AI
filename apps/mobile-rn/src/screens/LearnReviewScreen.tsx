@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
@@ -396,9 +396,7 @@ const styles = StyleSheet.create({
   questionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   questionProgress: { fontSize: rnType.label.size, color: tokens.text.medium },
   typeBadge: {
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadius.md,
+    ...badgeBox,
     backgroundColor: tokens.surface.muted,
   },
   typeBadgeText: { fontSize: rnType.caption.size, color: tokens.text.secondary },

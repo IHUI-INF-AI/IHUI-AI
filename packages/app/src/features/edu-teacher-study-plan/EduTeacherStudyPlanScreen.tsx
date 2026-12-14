@@ -28,6 +28,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import {
+  badgeBox,
   cardSurface,
   Button,
   buttonAppearance,
@@ -947,10 +948,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     planTitleDone: { color: tk.text.medium, textDecorationLine: 'line-through' },
     badge: {
+      ...badgeBox,
       flexShrink: 0,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {

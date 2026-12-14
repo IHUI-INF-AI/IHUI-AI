@@ -18,7 +18,7 @@ import {
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { cardSurface, buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { badgeBox, cardSurface, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({
@@ -106,9 +106,7 @@ export function createStyles(tokens: AppThemeTokens) {
       color: tokens.text.primary,
     },
     badge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      ...badgeBox,
       borderWidth: 1,
       borderColor: tokens.stroke.default,
     },

@@ -12,7 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, cardSurfaceRaised, Button, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, cardSurfaceRaised, Button, Refreshable } from '@ihui/ui-native'
 /**
  * ConnectorsScreen — 跨端共享「连接器管理屏」(G-921 第二枚,2026-10-21)。
  *
@@ -351,9 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
     },
     badgeOn: { backgroundColor: tk.brand.DEFAULT },
     badgeOff: { backgroundColor: tk.surface.muted },

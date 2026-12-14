@@ -20,7 +20,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
 export interface VipBenefitsSectionProps {
   t: TFunction
   /** 权益条目;空数组 ⇒ 整段不渲染(调用方无需自己判空) */
@@ -204,11 +204,9 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     planBadge: {
+      ...badgeBox,
       alignSelf: 'flex-end',
       marginBottom: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['2xs'],
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: baseTokens.vip.gold,
       color: baseTokens.gray['800'],
       fontSize: rnType.caption.size,

@@ -11,7 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Loading } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
  * 平台无关:取数(GET /api/invitations、/api/invitations/invitees)、生成(POST)与
@@ -301,30 +301,24 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.popover,
     },
     badgeUnused: {
+      ...badgeBox,
       fontSize: rnType.caption.size,
       color: tk.success.deepText,
       backgroundColor: tk.success.light,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       overflow: 'hidden',
     },
     badgeUsed: {
+      ...badgeBox,
       fontSize: rnType.caption.size,
       color: tk.warning.amberText,
       backgroundColor: tk.warning.amberLight,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       overflow: 'hidden',
     },
     badgeExpired: {
+      ...badgeBox,
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       overflow: 'hidden',
     },
     metaIconRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },

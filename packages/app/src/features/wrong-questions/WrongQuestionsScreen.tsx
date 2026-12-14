@@ -10,7 +10,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface, Button, DIALOG_HEIGHT_RATIOS, Input, Loading, Sheet, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, DIALOG_HEIGHT_RATIOS, Input, Loading, Sheet, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /**
@@ -385,9 +385,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     badge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: 1,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.medium },

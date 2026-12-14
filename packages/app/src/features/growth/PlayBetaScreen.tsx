@@ -12,7 +12,7 @@ import {
   PLAY_BETA_SUCCESS_STEPS,
   PLAY_BETA_TESTING_URL,
 } from '@ihui/shared/data/growth'
-import { cardSurface, Input, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Input, Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -234,12 +234,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
     },
     badge: {
+      ...badgeBox,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },

@@ -42,7 +42,7 @@ import {
 } from 'react-native'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_FONT_PX,
@@ -505,10 +505,8 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['2xs'],
   },
   rankBadge: {
+    ...badgeBox,
     marginLeft: MODEL_LIST_BADGE_MARGIN_LEFT_PX,
-    paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
-    paddingVertical: MODEL_LIST_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadiusFor.chip,
     backgroundColor: RANK_GOLD_BG,
   },
   rankBadgeText: {
@@ -521,10 +519,8 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
   },
   newBadge: {
+    ...badgeBox,
     marginLeft: MODEL_LIST_BADGE_MARGIN_LEFT_PX,
-    paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
-    paddingVertical: MODEL_LIST_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.danger.DEFAULT,
   },
   newBadgeText: {
@@ -534,9 +530,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
   },
   freeBadge: {
-    paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
-    paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadiusFor.chip,
+    ...badgeBox,
     backgroundColor: tokens.success.lighter,
   },
   freeBadgeText: {
@@ -544,9 +538,7 @@ const styles = StyleSheet.create({
     color: tokens.success.deepText,
   },
   paidBadge: {
-    paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
-    paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadiusFor.chip,
+    ...badgeBox,
     backgroundColor: tokens.warning.amberLight,
   },
   paidBadgeText: {

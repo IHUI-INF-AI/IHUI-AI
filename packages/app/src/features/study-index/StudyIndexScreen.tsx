@@ -42,7 +42,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
-import { AppImage, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, AppImage, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
@@ -530,9 +530,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     } as TextStyle,
     previewBadge: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
     } as ViewStyle,
     previewBadgeFree: {
       backgroundColor: tk.success.lighter,

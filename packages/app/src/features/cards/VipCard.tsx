@@ -10,7 +10,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */
@@ -156,10 +156,8 @@ function createStyles(tk: AppThemeTokens) {
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     titleWrap: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     vipBadge: {
+      ...badgeBox,
       backgroundColor: tk.warning.DEFAULT,
-      borderRadius: rnRadiusFor.chip,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
     },
     vipBadgeText: {
       color: tk.warning.onAmber,

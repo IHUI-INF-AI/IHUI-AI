@@ -18,7 +18,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** ExamHistory 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ExamHistoryItem, ExamHistoryScreenProps }
 
@@ -146,9 +146,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badge: {
-      paddingHorizontal: rnSpacing['xs-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       marginLeft: rnSpacing.sm,
     },
     badgePassed: { backgroundColor: tk.success.light },

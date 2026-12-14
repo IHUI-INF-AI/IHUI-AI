@@ -35,7 +35,7 @@ import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-re
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
-import { cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string
@@ -358,10 +358,8 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['xs-loose'],
   } as ViewStyle,
   authorBadge: {
+    ...badgeBox,
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: AUTHOR_BADGE_PADDING_H,
-    paddingVertical: AUTHOR_BADGE_PADDING_V,
   } as ViewStyle,
   authorText: {
     fontSize: META_FONT_SIZE,
@@ -409,10 +407,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   categoryBadge: {
+    ...badgeBox,
     backgroundColor: tokens.warning.DEFAULT,
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: CATEGORY_BADGE_PADDING_H,
-    paddingVertical: CATEGORY_BADGE_PADDING_V,
   } as ViewStyle,
   categoryText: {
     fontSize: META_FONT_SIZE,
