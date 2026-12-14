@@ -104,7 +104,7 @@ export default function RechargePage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-md space-y-4">
       <Link
-        href="/wallet"
+        href="/assets?tab=wallet"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />

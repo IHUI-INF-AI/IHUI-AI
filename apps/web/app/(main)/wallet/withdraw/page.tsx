@@ -135,7 +135,7 @@ export default function WithdrawPage() {
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-md space-y-4">
       <Link
-        href="/wallet"
+        href="/assets?tab=wallet"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -157,7 +157,7 @@ export default function WithdrawPage() {
             success=""
             onAmountChange={setAmount}
             onSubmit={onSubmit}
-            onBack={() => router.push('/wallet')}
+            onBack={() => router.push('/assets?tab=wallet')}
             colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
             balance={availableYuan}
             methods={methods}

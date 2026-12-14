@@ -29,7 +29,7 @@ interface MemberSummary {
 
 const CARD_HREF: Record<MemberCardKey, string> = {
   level: '/member/benefits',
-  points: '/points',
+  points: '/assets?tab=points',
   coupons: '/member/coupons',
   orders: '/orders',
 }
