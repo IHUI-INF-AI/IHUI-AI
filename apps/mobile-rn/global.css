@@ -120,7 +120,7 @@
   --color-pink-tint: rgba(236, 72, 153, 0.3);
   --color-gold-tint: rgba(255, 215, 0, 0.3);
   --color-warm-bg: #fff4e6;
-  --color-text-tertiary: #a3a3a3;
+  --color-text-tertiary: #686868;
   --color-text-medium: #404040;
   --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-surface-dark: #262626;
@@ -365,7 +365,7 @@
   --color-pink-tint: rgba(244, 114, 182, 0.34);
   --color-gold-tint: rgba(230, 201, 134, 0.3);
   --color-warm-bg: rgba(250, 204, 21, 0.14);
-  --color-text-tertiary: #737373;
+  --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
   --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;
