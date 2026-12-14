@@ -23,6 +23,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import { durationText, failureBriefPrompt, isFailureRun, whenText } from './master-failure-brief'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import type { UnifiedAgentItem } from './master-types'
@@ -51,27 +52,6 @@ const STATUS_TEXT: Record<string, { label: string; tone: string }> = {
   queued: { label: '排队', tone: 'text-master-ink-subtle' },
   paused: { label: '暂停', tone: 'text-master-gold' },
   blocked: { label: '受阻', tone: 'text-master-gold' },
-}
-
-const timeFmt = new Intl.DateTimeFormat('zh-CN', {
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-function whenText(iso: string | null): string {
-  if (!iso) return '—'
-  const t = new Date(iso)
-  return Number.isNaN(t.getTime()) ? '—' : timeFmt.format(t)
-}
-
-function durationText(run: DefinitionRun): string {
-  if (!run.startedAt || !run.endedAt) return ''
-  const ms = new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()
-  if (!Number.isFinite(ms) || ms <= 0) return ''
-  const sec = Math.round(ms / 1000)
-  return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`
 }
 
 export function MasterAgentBriefDrawer({
@@ -116,6 +96,27 @@ export function MasterAgentBriefDrawer({
   const stats = item.stats ?? reg?.stats
   const dispatch = () => {
     setPendingAiPrompt(`@${label.title} `)
+    useAiPanelStore.getState().openMaster()
+    onClose()
+  }
+  /**
+   * 失败的那几次给一条「能动手」的出口（2026-12-14）：
+   * 光看着「失败 · 子智能体没有产出结果」只能干着急，让总管去读日志说清卡在哪。
+   * 同样只预填不发 —— 人可能想把「别重跑」改成「允许重跑一次」。
+   */
+  const reviewFailure = (run: DefinitionRun) => {
+    setPendingAiPrompt(
+      failureBriefPrompt({
+        agentName: label.title,
+        run: {
+          status: run.status,
+          goal: run.goal,
+          errorMessage: run.errorMessage,
+          startedAt: run.startedAt,
+          createdAt: run.createdAt,
+        },
+      }),
+    )
     useAiPanelStore.getState().openMaster()
     onClose()
   }
@@ -249,6 +250,17 @@ export function MasterAgentBriefDrawer({
                       <p className="mt-1 line-clamp-2 rounded-md bg-master-red-soft px-2 py-1 text-size-caption leading-5 text-master-red">
                         {run.errorMessage}
                       </p>
+                    ) : null}
+                    {isFailureRun(run.status) ? (
+                      <TapTarget
+                        type="button"
+                        onClick={() => reviewFailure(run)}
+                        aria-label={`查「${label.title}」这次运行为什么失败`}
+                        className="mt-1 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-gold transition hover:underline"
+                      >
+                        查这次为什么失败
+                        <ArrowRight className="h-3 w-3" aria-hidden />
+                      </TapTarget>
                     ) : null}
                   </li>
                 )

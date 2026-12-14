@@ -157,6 +157,31 @@ describe('MasterAgentBriefDrawer', () => {
     expect(screen.queryByText('canceled')).toBeNull()
   })
 
+  it('只有跑砸的那次才给「查这次为什么失败」，完成的那次不给', async () => {
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    await screen.findByText('把登录页的按钮对齐修一下')
+    expect(
+      screen.getAllByRole('button', { name: '查「代码助手」这次运行为什么失败' }),
+    ).toHaveLength(1)
+  })
+
+  it('点「查这次为什么失败」把目标与报错带进对话，并写明别重跑', async () => {
+    const onClose = vi.fn()
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={onClose} />)
+
+    await screen.findByText('跑一遍全量回归')
+    fireEvent.click(screen.getByRole('button', { name: '查「代码助手」这次运行为什么失败' }))
+
+    const prompt = String(spies.setPendingAiPrompt.mock.calls[0]?.[0] ?? '')
+    expect(prompt).toContain('代码助手')
+    expect(prompt).toContain('跑一遍全量回归')
+    expect(prompt).toContain('上游模型返回了失败标记但没给原因')
+    expect(prompt).toContain('别重跑')
+    expect(spies.openMaster).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('没接调度的工作台条目：说明没有记录，而不是「没有数据」', async () => {
     const item = makeItem({
       id: 'ws-1',
