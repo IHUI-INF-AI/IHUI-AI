@@ -32,7 +32,6 @@ import {
   Image as ImageIcon,
   Mic,
   Plus,
-  Search,
   Sparkle,
 } from 'lucide-react-native'
 
@@ -58,7 +57,7 @@ const BANNER_MASK_URI =
  */
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, buttonAppearance, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -226,42 +225,14 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
-    /**
-     * 左侧放大镜（2026-12-10 兼作提交入口）：原来框外还有一颗 40×40 品牌实底圆钮，
-     * 与框内放大镜重复、又挤掉输入宽度（真机 h5 实拍李总点名）。
-     * 现只在框内保留这一颗，点它=立即重查（keyword 本身 300ms 防抖已自动搜）。
-     * paddingHorizontal 把 16 图标的点击热区撑到 32，符合最小可点尺寸。
-     */
-    searchLeading: {
-      position: 'absolute',
-      left: rnSpacing.sm,
-      top: 0,
-      bottom: 0,
-      justifyContent: 'center',
-      paddingHorizontal: rnSpacing.xs,
-    },
+    // 尾随入口(语音/图片)随 SearchInput 的 trailingSlot 走行内排布,不再绝对定位叠在输入框上
     searchTrailing: {
-      position: 'absolute',
-      right: rnSpacing.xs,
-      top: 0,
-      bottom: 0,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
     },
-    input: {
-      height: rnControlHeight.medium,
-      minHeight: rnControlHeight.medium,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      borderRadius: rnRadiusFor.control,
-      paddingLeft: rnSpacing['3xl'] + rnSpacing.xs,
-      paddingRight: rnSpacing.md,
-      fontSize: rnType.body.size,
-    },
     glyphBtn: {
-      ...buttonAppearance(tk, 'ghost', 'touch'),
-      width: 44,
+      ...buttonAppearance(tk, 'ghost', 'compact'),
     },
     section: { marginTop: rnSpacing['2xl'], paddingHorizontal: rnSpacing.lg },
     sectionHead: {
@@ -501,57 +472,42 @@ export function CommunityHomeScreen({
         </View>
 
         <View style={styles.searchRow}>
-          <View style={styles.searchField}>
-            <TextField
-              colorScheme={colorScheme}
-              style={[
-                styles.input,
-                { borderColor: tk.stroke.default, backgroundColor: surface.inputBg },
-                { color: txt.primary },
-                onVoiceHint || onImageHint
-                  ? { paddingRight: rnSpacing['6xl'] + rnSpacing.md }
-                  : null,
-              ]}
-              value={keyword}
-              onChangeText={onKeywordChange}
-              placeholder={labels.searchPlaceholder}
-              placeholderTextColor={txt.secondary}
-              onSubmitEditing={onSearch}
-              returnKeyType="search"
-            />
-            <Tappable
-              style={styles.searchLeading}
-              onPress={onSearch}
-              accessibilityRole="button"
-              accessibilityLabel={labels.searchPlaceholder}
-            >
-              <Search size={16} color={txt.secondary} />
-            </Tappable>
-            {onVoiceHint || onImageHint ? (
-              <View style={styles.searchTrailing}>
-                {onVoiceHint ? (
-                  <Tappable
-                    style={styles.glyphBtn}
-                    onPress={onVoiceHint}
-                    accessibilityRole="button"
-                    accessibilityLabel={labels.voiceHint}
-                  >
-                    <Mic size={16} color={txt.secondary} />
-                  </Tappable>
-                ) : null}
-                {onImageHint ? (
-                  <Tappable
-                    style={styles.glyphBtn}
-                    onPress={onImageHint}
-                    accessibilityRole="button"
-                    accessibilityLabel={labels.imageHint}
-                  >
-                    <ImageIcon size={16} color={txt.secondary} />
-                  </Tappable>
-                ) : null}
-              </View>
-            ) : null}
-          </View>
+          <SearchInput
+            colorScheme={colorScheme}
+            containerStyle={styles.searchField}
+            value={keyword}
+            onChangeText={onKeywordChange}
+            placeholder={labels.searchPlaceholder}
+            onSubmit={onSearch}
+            onSearchIconPress={onSearch}
+            voiceEnabled={false}
+            trailingSlot={
+              onVoiceHint || onImageHint ? (
+                <View style={styles.searchTrailing}>
+                  {onVoiceHint ? (
+                    <Tappable
+                      style={styles.glyphBtn}
+                      onPress={onVoiceHint}
+                      accessibilityRole="button"
+                      accessibilityLabel={labels.voiceHint}
+                    >
+                      <Mic size={16} color={txt.secondary} />
+                    </Tappable>
+                  ) : null}
+                  {onImageHint ? (
+                    <Tappable
+                      style={styles.glyphBtn}
+                      onPress={onImageHint}
+                      accessibilityRole="button"
+                      accessibilityLabel={labels.imageHint}
+                    >
+                      <ImageIcon size={16} color={txt.secondary} />
+                    </Tappable>
+                  ) : null}
+                </View>
+              ) : null
+            }
+          />
         </View>
       </View>
 

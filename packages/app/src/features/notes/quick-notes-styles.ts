@@ -56,7 +56,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing['xs-loose'],
     },
-    searchInput: { flex: 1, fontSize: rnType.body.size } as TextStyle,
+    searchGrow: { flex: 1 },
     archivedToggle: {
       flexDirection: 'row',
       alignItems: 'center',

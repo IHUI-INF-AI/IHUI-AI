@@ -29,9 +29,9 @@ import {
   RN_FONT_FAMILIES,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnRadiusFor
 } from '@ihui/design-tokens'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -243,13 +243,11 @@ export default function ChatTemplatesScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.subtitle}>{t('chatTemplates.subtitle')}</Text>
-            <TextField
+            <SearchInput
               colorScheme={resolvedTheme}
               value={query}
               onChangeText={setQuery}
               placeholder={t('chatTemplates.searchPlaceholder')}
-              style={styles.input}
-              returnKeyType="search"
             />
             {renderChips()}
             {loading ? (
@@ -329,16 +327,6 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   header: { gap: rnSpacing['sm-loose'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  input: {
-    height: rnControlHeight.medium,
-    paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    color: tokens.text.primary,
-    fontSize: rnType.strong.size,
-    backgroundColor: tokens.surface.inputBg,
-  },
   loading: { paddingVertical: rnSpacing['2xl'] },
   errorBox: {
     paddingVertical: rnSpacing.lg,

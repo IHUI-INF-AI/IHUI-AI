@@ -7,10 +7,10 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseEnrollItem, CourseEnrollScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens';
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
@@ -55,16 +55,15 @@ export function CourseEnrollScreen({
       }
     >
       <View style={styles.searchRow}>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.searchInput}
-          value={keyword}
-          onChangeText={onKeywordChange}
-          placeholder={t('courseEnroll.searchPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          returnKeyType="search"
-          onSubmitEditing={onSearch}
-        />
+        <View style={styles.searchGrow}>
+          <SearchInput
+            colorScheme={colorScheme}
+            value={keyword}
+            onChangeText={onKeywordChange}
+            placeholder={t('courseEnroll.searchPlaceholder')}
+            onSubmit={onSearch}
+          />
+        </View>
         <Button onPress={onSearch}>{t('common.search')}</Button>
       </View>
 
@@ -149,17 +148,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.sm,
     },
-    searchInput: {
-      flex: 1,
-      minHeight: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.title.size,
-      color: tk.text.primary,
-    },
+    searchGrow: { flex: 1 },
     toastText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,

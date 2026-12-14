@@ -21,7 +21,6 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Search } from 'lucide-react-native'
 import {
   type MasterHierarchyView,
   type MasterRunStep,
@@ -34,8 +33,7 @@ import { createTaskStyles } from './master-tasks-styles'
 import { MasterTaskCard } from './master-tasks-card'
 import { MasterTaskHierarchy } from './master-tasks-hierarchy'
 import { MasterTasksHeader, MasterTasksStats } from './master-tasks-summary'
-
-import { Input } from '@ihui/ui-native'
+import { SearchInput } from '../../components/SearchInput'
 export interface MasterTasksScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
@@ -114,8 +112,6 @@ export function MasterTasksScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createTaskStyles(tk), [tk])
   const [query, setQuery] = useState('')
-  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):聚焦时搜索栏换品牌色描边。
-  const [searchFocused, setSearchFocused] = useState(false)
   /** 相对时间只需要区分中英，取词表里有 locale 键就用它，缺省按中文。 */
   const locale = t('masterTasks.locale') === 'en' ? 'en' : 'zh'
 
@@ -199,18 +195,12 @@ export function MasterTasksScreen({
         onRefresh={onRefresh}
       />
       {searchable && !empty ? (
-        <View style={[styles.searchBar, searchFocused ? styles.searchBarFocused : null]}>
-          <Search size={13} color={tk.text.secondary} />
-          <Input
-            plain
+        <View style={styles.searchGrow}>
+          <SearchInput
+            colorScheme={colorScheme}
             value={query}
             onChangeText={setQuery}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
             placeholder={t('masterTasks.searchPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            style={styles.searchInput as never}
-            accessibilityLabel={t('masterTasks.searchPlaceholder')}
           />
         </View>
       ) : null}

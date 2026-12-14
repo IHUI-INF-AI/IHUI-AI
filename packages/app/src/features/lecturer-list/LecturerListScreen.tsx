@@ -5,16 +5,16 @@
 import { useMemo, useState } from 'react'
 import {
   FlatList, Pressable, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle, } from 'react-native'
-import { ChevronRight, Search } from 'lucide-react-native'
+import { ChevronRight } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
-import { TextField } from '../../components/TextField'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Loading, Refreshable } from '@ihui/ui-native'
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
   id: string
@@ -139,19 +139,14 @@ export function LecturerListScreen({
         onEndReachedThreshold={0.2}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={
-          <View style={styles.searchWrap}>
-            <Search size={16} color={tk.text.secondary} />
-            <TextField
+          <SearchInput
               colorScheme={colorScheme}
-              style={styles.searchInput}
+              containerStyle={styles.searchWrap}
               value={searchText}
               onChangeText={setSearchText}
               placeholder={t('teacher.list.searchPlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-              returnKeyType="search"
-              onSubmitEditing={() => onSearch(searchText.trim())}
+              onSubmit={() => onSearch(searchText.trim())}
             />
-          </View>
         }
         ListEmptyComponent={
           loading ? (
@@ -195,22 +190,9 @@ function createStyles(tk: AppThemeTokens) {
       height: 44,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    /* 搜索框(ListHeader) */
+    /* 搜索框(ListHeader) 外距 */
     searchWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm, // rpx(16)
       margin: rnSpacing.md, // rpx(24)
-      paddingHorizontal: rnSpacing.md, // rpx(24)
-      height: rnControlHeight.regular, // rpx(72)
-      borderRadius: rnRadiusFor.control, // 搜索框是控件 ⇒ control 档 sm(项目不允许胶囊)
-      backgroundColor: tk.surface.card,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      padding: rnSpacing.none,
     },
     /* 讲师卡片 */
     // 外层 = 卡片在列表里的占位与触区边界(守门 131:按压态不得写在 Pressable 的 style 上);
@@ -263,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     titleBadgeText: {
-      fontSize: rnType.caption.size,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     intro: {

@@ -12,18 +12,16 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { ArrowRight, Search } from 'lucide-react-native'
+import { ArrowRight } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import {
   EmptyState,
   ErrorState,
@@ -125,19 +123,12 @@ export function LiveLecturerListScreen({
           ListHeaderComponent={
             <View style={styles.listHeader}>
               <Text style={styles.subtitle}>{t('lecturer.subtitle')}</Text>
-              <View style={styles.searchWrap}>
-                <Search size={16} color={tk.text.secondary} strokeWidth={2} />
-                <TextField
+              <SearchInput
                   colorScheme={colorScheme}
-                  style={styles.searchInput}
                   value={keyword}
                   onChangeText={setKeyword}
                   placeholder={t('lecturer.search')}
-                  placeholderTextColor={tk.text.secondary}
-                  returnKeyType="search"
-                  accessibilityLabel={t('lecturer.search')}
                 />
-              </View>
             </View>
           }
           ListEmptyComponent={
@@ -228,21 +219,6 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
-    },
-    searchWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-    },
-    searchInput: {
-      flex: 1,
-      padding: rnSpacing.none,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
     },
     separator: {
       height: rnSpacing.md,

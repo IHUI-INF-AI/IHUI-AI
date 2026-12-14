@@ -527,22 +527,42 @@ function countHandRolledButtonBlocks(text, rel, original) {
  *
  * 整体放行:已 import `SearchInput` 的文件(说明搜索框已走出口,残留的 TextField 是别的输入)、
  * SearchInput/SearchBar 本体、测试文件。
+ *
+ * 行内豁免 `search-exempt: <原因>`:紧邻(同段,前后 3 行内)的 placeholder 不计。只给
+ * "语义上不是搜索框、但 placeholder 文案恰好带 search 字样"的场景(例:深度研究的研究命题
+ * 输入区,3 行高的 textarea,换成 40 高搜索井会把多行输入压成一行)。
  * 存量按 HEAD 逐文件差值棘轮只拦新增(首版基线 15 处)。
  */
 const R27_PLACEHOLDER = /\bplaceholder\s*=\s*(\{[^}]*\}|"[^"]*"|'[^']*'|`[^`]*`)/g
 const R27_SEARCH_WORD = /搜索|[Ss]earch/
+const R27_EXEMPT = /search-exempt:\s*\S/
+const R27_EXEMPT_RADIUS = 10
 
-function countHandRolledSearchField(text, rel) {
+function countHandRolledSearchField(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
   if (/\/(SearchInput|SearchBar|search-input)\.(tsx|ts)$/i.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
   if (/SearchInput/.test(mask)) return 0
   if (!/\b(?:TextField|TextInput)\b/.test(mask)) return 0
+  // 行内豁免:注释位写 `search-exempt: 原因`(countInText 会先剥注释,原始文本走第三参),
+  // 其前后 R27_EXEMPT_RADIUS 行内的 placeholder 不计
+  const rawLines = (raw ?? text).split('\n')
+  const exempt = new Set()
+  for (let i = 0; i < rawLines.length; i++) {
+    if (!R27_EXEMPT.test(rawLines[i])) continue
+    for (let k = Math.max(0, i - R27_EXEMPT_RADIUS); k <= Math.min(rawLines.length - 1, i + R27_EXEMPT_RADIUS); k++) {
+      exempt.add(k)
+    }
+  }
+  const maskLines = mask.split('\n')
   let n = 0
   let m
-  R27_PLACEHOLDER.lastIndex = 0
-  while ((m = R27_PLACEHOLDER.exec(mask))) {
-    if (R27_SEARCH_WORD.test(m[1])) n += 1
+  for (let i = 0; i < maskLines.length; i++) {
+    if (exempt.has(i)) continue
+    R27_PLACEHOLDER.lastIndex = 0
+    while ((m = R27_PLACEHOLDER.exec(maskLines[i]))) {
+      if (R27_SEARCH_WORD.test(m[1])) n += 1
+    }
   }
   return n
 }

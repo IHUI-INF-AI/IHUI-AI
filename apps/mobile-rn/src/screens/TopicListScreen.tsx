@@ -25,7 +25,7 @@ import {
 import { cardSurface, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ChevronRight, Hash, Search } from 'lucide-react-native'
+import { ChevronRight, Hash } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
   getRnTokens,
@@ -35,7 +35,7 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { CategoryMenu, EmptyState, ScreenSkeleton, TextField } from '@ihui/rn-app'
+import { CategoryMenu, EmptyState, ScreenSkeleton, SearchInput } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
@@ -197,19 +197,14 @@ export function TopicListScreen() {
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View>
-            <View style={styles.searchWrap}>
-              <Search size={16} color={tk.text.secondary} />
-              <TextField
-                colorScheme={resolvedTheme}
-                style={styles.searchInput}
-                value={searchText}
-                onChangeText={setSearchText}
-                placeholder={t('topic.list.searchPlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                returnKeyType="search"
-                onSubmitEditing={onSubmitSearch}
-              />
-            </View>
+            <SearchInput
+              colorScheme={resolvedTheme}
+              containerStyle={styles.searchWrap}
+              value={searchText}
+              onChangeText={setSearchText}
+              placeholder={t('topic.list.searchPlaceholder')}
+              onSubmit={onSubmitSearch}
+            />
             <CategoryMenu
               items={tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
               selectedId={activeTab}
@@ -260,21 +255,8 @@ const createStyles = (tk: RnThemeTokens) =>
       paddingBottom: rpx(40),
     },
     searchWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rpx(16),
       margin: rpx(24),
       marginBottom: rpx(20),
-      paddingHorizontal: rnSpacing['sm-loose'],
-      height: rpx(72),
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.card,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      padding: rnSpacing.none,
     },
     tabRow: {
       flexDirection: 'row',

@@ -11,7 +11,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
-import { CategoryMenu, getTokens, TextField } from '@ihui/rn-app'
+import { CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 
 interface Props {
@@ -52,15 +52,11 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <Text style={[styles.lead, { color: tk.text.secondary }]}>{lead}</Text>
 
-      <TextField
+      <SearchInput
         colorScheme={colorScheme}
         value={q}
         onChangeText={setQ}
         placeholder="搜索名称 / 摘要 / 落位"
-        placeholderTextColor={tk.text.tertiary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={{ backgroundColor: tk.surface.inputBg, color: tk.text.primary }}
       />
 
       <CategoryMenu

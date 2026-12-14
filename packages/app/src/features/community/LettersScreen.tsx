@@ -9,7 +9,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 
 import { Loading, Tappable } from '@ihui/ui-native'
@@ -75,14 +75,11 @@ export function LettersScreen({
         ) : (
           <>
             <View style={styles.searchBox}>
-              <TextField
+              <SearchInput
                 colorScheme={colorScheme}
-                style={styles.searchInput}
                 value={keyword}
                 onChangeText={onKeywordChange}
                 placeholder={t('lettersPage.searchPlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                returnKeyType="search"
               />
             </View>
 
@@ -149,16 +146,6 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
     searchBox: { marginTop: rnSpacing.md },
-    searchInput: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
     centerBlock: {
       flexDirection: 'column',
       alignItems: 'center',

@@ -25,8 +25,8 @@ import {
   listKnowledgeDocs,
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { SearchInput } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -275,7 +275,7 @@ export default function KnowledgeRagManageScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={styles.subtitle}>{t('knowledgeRagManage.subtitle')}</Text>
-            <TextField
+            <SearchInput
               colorScheme={resolvedTheme}
               value={query}
               onChangeText={(text) => {
@@ -283,8 +283,6 @@ export default function KnowledgeRagManageScreen() {
                 setVisibleCount(PAGE_SIZE)
               }}
               placeholder={t('knowledgeRagManage.searchPlaceholder')}
-              style={styles.input}
-              returnKeyType="search"
             />
             {feedback ? (
               <View
@@ -370,16 +368,6 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-  input: {
-    height: rnControlHeight.medium,
-    paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    color: tokens.text.primary,
-    fontSize: rnType.strong.size,
-    backgroundColor: tokens.surface.inputBg,
-  },
   feedbackBox: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,

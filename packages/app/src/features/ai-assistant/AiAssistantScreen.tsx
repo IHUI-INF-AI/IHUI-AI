@@ -7,11 +7,11 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiAssistantScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -52,13 +52,11 @@ export function AiAssistantScreen({
       colorScheme={colorScheme}
     >
       <View style={styles.searchRow}>
-        <TextField
+        <SearchInput
           colorScheme={colorScheme}
-          style={styles.searchInput}
           value={keyword}
           onChangeText={onKeywordChange}
           placeholder={t('aiAssistant.searchPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
         />
       </View>
 
@@ -137,16 +135,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     backBtn: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },
-    searchInput: {
-      minHeight: rnControlHeight.touch,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.control,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
     catScroll: { marginTop: rnSpacing.md },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],

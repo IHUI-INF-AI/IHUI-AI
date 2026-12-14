@@ -37,26 +37,10 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       borderColor: tk.stroke.default,
     },
     headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    searchBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.xs,
+    searchGrow: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.sm,
-      height: rnControlHeight.mini,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
-    searchInput: {
-      flex: 1,
-      fontSize: rnType.caption.size,
-      color: tk.text.primary,
-      padding: 0,
-    },
-    searchBarFocused: { borderColor: tk.brand.cta },
     statsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

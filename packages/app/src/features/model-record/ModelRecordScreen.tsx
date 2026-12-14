@@ -32,7 +32,7 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Loading, Dialog, openExternal } from '@ihui/ui-native'
@@ -236,16 +236,15 @@ export function ModelRecordScreen({
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>{t('modelRecord.cardTitle')}</Text>
           <View style={styles.searchRow}>
-            <TextField
-              colorScheme={colorScheme}
-              value={query.keyword}
-              onChangeText={onKeywordChange}
-              onSubmitEditing={onSearch}
-              placeholder={t('modelRecord.searchPlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-              returnKeyType="search"
-              style={styles.input}
-            />
+            <View style={styles.searchGrow}>
+              <SearchInput
+                colorScheme={colorScheme}
+                value={query.keyword}
+                onChangeText={onKeywordChange}
+                onSubmit={onSearch}
+                placeholder={t('modelRecord.searchPlaceholder')}
+              />
+            </View>
             <Pressable
               onPress={onSearch}
               accessibilityRole="button"
@@ -603,17 +602,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    input: {
-      flex: 1,
-      minHeight: rnControlHeight.regular,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.strong,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
+    searchGrow: { flex: 1 },
     cta: {
       flexDirection: 'row',
       alignItems: 'center',

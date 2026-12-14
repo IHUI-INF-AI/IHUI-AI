@@ -49,7 +49,7 @@ import {
   Tag,
   Trash2,
 } from 'lucide-react-native'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import {
   createVoiceNote,
   deleteVoiceNote,
@@ -485,13 +485,12 @@ export function VoiceNote({ conversationId = null, sttEnabled = true, onInsert }
             )}
           </View>
 
-          <TextField
+          <SearchInput
             colorScheme={currentRnTheme()}
-            style={styles.searchInput}
+            containerStyle={styles.searchWrap}
             value={query}
             onChangeText={setQuery}
             placeholder={t('chat.voiceNote.searchPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
             testID="voice-note-search"
           />
 
@@ -714,14 +713,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
   },
   outlineBtnText: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  searchInput: {
-    borderWidth: 1,
-    borderColor: tokens.stroke.strong,
-    borderRadius: rnRadiusFor.control, // control 档 sm(4)
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['xs-loose'],
-    fontSize: rnType.label.size,
-    color: tokens.text.primary,
+  searchWrap: {
     marginBottom: rnSpacing.sm,
   },
   groupRow: {

@@ -38,7 +38,7 @@
  *
  * 浅色优雅风,无霓虹/无渐变,系统字体(无 ttf),复用 @ihui/design-tokens 的 rnLightTokens。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   Platform,
   Pressable,
@@ -81,6 +81,23 @@ export interface SearchInputProps {
   colorScheme?: 'light' | 'dark'
   /** 容器样式覆盖(共享屏可用它做更高一档的搜索井;聚焦描边仍由 useWrapFocus 最后覆盖) */
   containerStyle?: StyleProp<ViewStyle>
+  /**
+   * 转发到内部 TextInput 的 ref —— 供"打开弹层即聚焦"这类既有场景使用。
+   * 不设这一位会逼调用方回退到手搓搜索井,所以它是本出口的必备能力位,不是可选项。
+   */
+  inputRef?: Ref<TextInput>
+  /** 测试标识(挂在输入本体上,与旧 TextField 的 testID 语义一致) */
+  testID?: string
+  /**
+   * 放大镜点击回调。默认放大镜是纯图标;传了它就变成"立即重查"入口
+   * (社区页等既有屏的交互,不能因为收编搜索框而丢掉)。
+   */
+  onSearchIconPress?: () => void
+  /**
+   * 尾随入口槽:语音/图片等业务按钮,渲染在清除与语音切换之后。
+   * 内置语音切换不够用时的唯一扩展位 —— 禁止再回屏内手搓第二套搜索井。
+   */
+  trailingSlot?: ReactNode
 }
 
 const CONTAINER_HEIGHT = 40
@@ -94,6 +111,7 @@ const CLEAR_BUTTON_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
 const CLEAR_ICON_FONT_SIZE = rnType.label.size
 const VOICE_ICON_FONT_SIZE = rnType.heading.size
 const VOICE_TOGGLE_HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const
+const SEARCH_ICON_HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 8 } as const
 const VOICE_LONG_PRESS_DELAY = 500
 const VOICE_IDLE_TEXT = '按住说话'
 const VOICE_RECORDING_TEXT = '松开结束'
@@ -151,6 +169,10 @@ export function SearchInput({
   voiceEnabled = true,
   colorScheme = 'light',
   containerStyle,
+  inputRef,
+  testID,
+  onSearchIconPress,
+  trailingSlot,
 }: SearchInputProps) {
   const tokens = getRnTokens(colorScheme)
   const [isVoiceMode, setIsVoiceMode] = useState(false)
@@ -221,7 +243,18 @@ export function SearchInput({
         ff.focusBorder,
       ]}
     >
-      <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />
+      {onSearchIconPress ? (
+        <Tappable
+          onPress={onSearchIconPress}
+          hitSlop={SEARCH_ICON_HIT_SLOP}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
+        >
+          <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />
+        </Tappable>
+      ) : (
+        <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />
+      )}
 
       {isVoiceMode ? (
         <Pressable
@@ -254,6 +287,8 @@ export function SearchInput({
       ) : (
         /* input-exempt: SearchInput 组件本体,搜索框的统一供给方 */
         <TextInput
+          ref={inputRef}
+          testID={testID}
           style={[
             styles.input,
             { color: tokens.text.primary },
@@ -308,6 +343,8 @@ export function SearchInput({
           )}
         </Tappable>
       ) : null}
+
+      {trailingSlot}
     </View>
   )
 }

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, PageShell, TextField } from '@ihui/rn-app'
+import { getTokens, PageShell, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable, openExternal } from '@ihui/ui-native'
 
@@ -128,13 +128,11 @@ export function PluginMarketScreen() {
             </Tappable>
           ))}
         </View>
-        <TextField
+        <SearchInput
           value={query}
           onChangeText={setQuery}
           placeholder={t('pluginMarketSearch.placeholder')}
           colorScheme={resolvedTheme}
-          placeholderTextColor={tk.text.secondary}
-          style={[styles.search, { color: tk.text.primary, backgroundColor: tk.surface.inputBg }]}
         />
         {loading ? (
           <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
@@ -209,13 +207,6 @@ const styles = StyleSheet.create({
   tab: {
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-  },
-  search: {
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    fontSize: rnType.body.size,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },

@@ -20,13 +20,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import type { TextInput } from 'react-native'
-import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { escapeRegExp, searchMessages } from '@ihui/shared/utils/message-search'
 import { Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import type { TFunction } from '@ihui/types'
-import { EmptyState, TextField } from '@ihui/rn-app'
+import { EmptyState, SearchInput } from '@ihui/rn-app'
 import BottomPops from '../BottomPops'
 
 export interface ChatSearchMessage {
@@ -81,17 +81,12 @@ export function ChatSearchModal({
       heightRatio={DIALOG_HEIGHT_RATIOS.businessForm}
     >
       <View style={styles.body}>
-        <TextField
-          ref={inputRef}
+        <SearchInput
+          inputRef={inputRef}
           colorScheme={currentRnTheme()}
-          style={styles.searchField}
           value={query}
           onChangeText={setQuery}
           placeholder={t('chat.searchPlaceholder')}
-          placeholderTextColor={tokens.text.secondary}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
         />
 
         <Text style={styles.count}>
@@ -166,17 +161,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.xs,
     paddingBottom: rnSpacing.lg,
-  },
-  searchField: {
-    height: rnControlHeight.touch,
-    flexShrink: 0,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.inputBg,
-    paddingHorizontal: rnSpacing.sm,
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
   },
   count: {
     marginTop: rnSpacing.xs,

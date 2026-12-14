@@ -38,7 +38,7 @@ import {
 } from '@ihui/shared'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
-import { ChevronDown, ChevronUp, History, Search } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, History } from 'lucide-react-native'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
@@ -46,7 +46,7 @@ import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { EmptyState, TextField } from '@ihui/rn-app'
+import { EmptyState, SearchInput } from '@ihui/rn-app'
 
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
 export type { ModelListItem }
@@ -218,20 +218,13 @@ export default function ModelPickerList({
 
           {showArchive ? (
             <View style={styles.archiveWrap}>
-              <View style={styles.searchRow}>
-                <Search size={16} color={tokens.text.secondary} />
-                <TextField
+              <SearchInput
                   colorScheme={currentRnTheme()}
-                  style={styles.searchInput}
+                  containerStyle={styles.searchRow}
                   value={keyword}
                   onChangeText={setKeyword}
                   placeholder={t('chat.modelHistorySearch')}
-                  placeholderTextColor={tokens.text.secondary}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  accessibilityLabel={t('chat.modelHistorySearch')}
                 />
-              </View>
               {archiveGroups.length > 0 ? (
                 <ModelList
                   style={styles.list}
@@ -317,21 +310,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 40,
     marginHorizontal: rnSpacing.md,
-    paddingHorizontal: rnSpacing.md,
-    // 角色档 control(搜索输入井)→ sm(4),与 web search-input / 小程序 SearchBar 同档
-    borderRadius: rnRadiusFor.control,
-    gap: rnSpacing.sm,
-    backgroundColor: tokens.surface.inputBg,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: rnType.body.size,
-    color: tokens.text.primary,
-    paddingVertical: rnSpacing.none,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

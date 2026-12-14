@@ -24,10 +24,10 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnRadiusFor
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { avatarInitial } from '@ihui/shared'
 import {
   EmptyState,
@@ -279,14 +279,11 @@ export function TeamScreen({
       {/* 搜索框(对齐 Uniapp distribution_personnel_list InputArea「搜索我的团友」;未注入回调则不渲染) */}
       {onKeywordChange ? (
         <View style={styles.searchRow}>
-          <TextField
+          <SearchInput
             colorScheme={colorScheme}
             value={keyword ?? ''}
             onChangeText={onKeywordChange}
             placeholder={t('team.searchPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            style={styles.searchInput}
-            returnKeyType="search"
           />
         </View>
       ) : null}
@@ -729,16 +726,6 @@ function createStyles(tk: AppThemeTokens) {
     sortPillText: { fontSize: rnType.body.size, color: tk.text.secondary },
     sortPillTextActive: { color: tk.brand.foreground, fontWeight: FONT_WEIGHTS.semibold },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    searchInput: {
-      minHeight: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     listTitleRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     listTitleText: { fontSize: rnType.body.size, color: tk.text.secondary },

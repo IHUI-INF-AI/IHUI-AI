@@ -8,9 +8,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { badgeBox, cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
@@ -118,17 +118,12 @@ export function OrderScreen({
         colorScheme={colorScheme}
       />
 
-      <TextField
+      <SearchInput
         colorScheme={colorScheme}
-        style={styles.searchInput}
+        containerStyle={styles.searchInput}
         value={keyword}
         onChangeText={setKeyword}
         placeholder={t('order.searchPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        accessibilityLabel={t('order.searchPlaceholder')}
       />
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -232,14 +227,6 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.xs,
       marginBottom: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.medium,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
     },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],

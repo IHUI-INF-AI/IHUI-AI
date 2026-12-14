@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, TextField , PageShell } from '@ihui/rn-app'
+import { BackChevron, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -107,15 +107,12 @@ export function AppSquareScreen() {
       }
     >
       <View style={styles.head}>
-        <TextField
+        <SearchInput
           colorScheme={resolvedTheme}
           value={input}
           onChangeText={setInput}
-          onSubmitEditing={() => setQuery(input)}
+          onSubmit={() => setQuery(input)}
           placeholder="搜索应用名或标签"
-          placeholderTextColor={tk.text.secondary}
-          returnKeyType="search"
-          style={{ backgroundColor: tk.surface.inputBg, color: tk.text.primary }}
         />
         <CategoryMenu
           items={SORTS.map((item) => ({ id: item.key, label: item.label }))}

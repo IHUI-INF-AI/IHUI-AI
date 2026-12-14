@@ -20,12 +20,11 @@ import {
   type KnowledgeDocSummary,
   type KnowledgeSearchHit,
 } from '@ihui/api-client'
-import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { PageShell, TextField } from '@ihui/rn-app'
+import { PageShell, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -187,18 +186,14 @@ export function KnowledgeRagScreen() {
       {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);聚焦只换色不改描边
           宽度——固定高度框内 1→2 会压缩内容区把文字顶起(同型位移 2026-10-20 在登录框真机实测) */}
       <View style={{ flex: 1 }}>
-        <TextField
+        <SearchInput
           colorScheme={resolvedTheme}
           value={query}
           onChangeText={setQuery}
           placeholder={t('common.searchPlaceholder')}
-          placeholderTextColor={dark ? tokens.text.secondary : tokens.text.secondary}
-          returnKeyType="search"
-          onSubmitEditing={() => {
+          onSubmit={() => {
             void onSearch()
           }}
-          style={{ backgroundColor: tokens.surface.inputBg, color: tokens.text.primary }}
-          className="rounded-md border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-700"
         />
       </View>
       <Tappable

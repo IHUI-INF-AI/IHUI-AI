@@ -19,6 +19,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
+import { SearchInput } from '../../components/SearchInput'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -383,14 +384,11 @@ export function MemoryScreen({
           ListHeaderComponent={
             <View style={styles.filterHeader}>
               {/* 搜索 */}
-              <TextField
+              <SearchInput
                 colorScheme={colorScheme}
-                style={styles.searchInput}
                 value={search}
                 onChangeText={onSearchChange}
                 placeholder={t('memory.searchPlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                returnKeyType="search"
               />
               {/* scope/type 筛选统一走 CategoryMenu(换行平铺);再点选中项 = 取消筛选,口径不变 */}
               <CategoryMenu
@@ -560,15 +558,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterHeader: {
       marginBottom: rnSpacing.md,
-    },
-    searchInput: {
-      minHeight: rnControlHeight.regular, // h-9
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
     },
     chipsRow: {
       marginTop: rnSpacing.sm,

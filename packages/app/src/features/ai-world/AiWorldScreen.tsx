@@ -15,10 +15,10 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -332,15 +332,14 @@ export function AiWorldScreen({
           {/* 搜索 + 分类 chips(仅条目 Tab) */}
           <View style={styles.filterSection}>
             <View style={styles.searchRow}>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.searchInput}
-                value={search}
-                onChangeText={onSearchChange}
-                placeholder={t('aiWorld.searchPlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                returnKeyType="search"
-              />
+              <View style={styles.searchGrow}>
+                <SearchInput
+                  colorScheme={colorScheme}
+                  value={search}
+                  onChangeText={onSearchChange}
+                  placeholder={t('aiWorld.searchPlaceholder')}
+                />
+              </View>
               {filterActive || filterLoading ? (
                 <Tappable accessibilityRole="button" onPress={onClearFilter} hitSlop={HIT_SLOP}>
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
@@ -597,16 +596,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
     },
-    searchInput: {
-      minHeight: rnControlHeight.regular,
-      flex: 1,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
+    searchGrow: { flex: 1 },
     cancelText: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,

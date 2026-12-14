@@ -4,16 +4,14 @@
 
 import { useMemo } from 'react'
 import { FlatList, Text, View, StyleSheet } from 'react-native'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentMarketScreenProps } from '../../types'
 
 import {
-  rnRadius,
   rnSpacing,
   rnType,
   FONT_WEIGHTS,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import {
@@ -81,16 +79,15 @@ export function AgentMarketScreen({
           原先缩进显示 BackChevron 从 header View 里掉出,孤行返回箭头 + 标题下移) */}
 
         <View style={styles.searchRow}>
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.input}
-            value={keyword}
-            onChangeText={onKeywordChange}
-            placeholder={t('agentMarket.searchPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            onSubmitEditing={onSearch}
-            returnKeyType="search"
-          />
+          <View style={styles.searchGrow}>
+            <SearchInput
+              colorScheme={colorScheme}
+              value={keyword}
+              onChangeText={onKeywordChange}
+              placeholder={t('agentMarket.searchPlaceholder')}
+              onSubmit={onSearch}
+            />
+          </View>
           <Button variant="default" onPress={onSearch}>
             <Text style={styles.btnText}>{t('common.search')}</Text>
           </Button>
@@ -156,17 +153,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    input: {
-      flex: 1,
-      minHeight: rnControlHeight.touch,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.title.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
+    searchGrow: { flex: 1 },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing['md-loose'],

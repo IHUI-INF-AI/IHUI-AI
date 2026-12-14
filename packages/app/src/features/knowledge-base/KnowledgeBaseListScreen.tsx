@@ -4,13 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { Search } from 'lucide-react-native'
+import { } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
-  rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
@@ -19,7 +17,7 @@ import type {
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import {
   EmptyState,
   ErrorState,
@@ -157,19 +155,12 @@ export function KnowledgeBaseListScreen({
                   {subtitleText}
                 </Text>
               ) : null}
-              <View style={styles.searchWrap}>
-                <Search size={16} color={tk.text.secondary} strokeWidth={2} />
-                <TextField
+              <SearchInput
                   colorScheme={colorScheme}
-                  style={styles.searchInput}
                   value={keyword}
                   onChangeText={onKeywordChange}
                   placeholder={t('common.searchPlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
-                  returnKeyType="search"
-                  accessibilityLabel={t('common.search')}
                 />
-              </View>
               {/* 分类菜单统一走 CategoryMenu:计数走统一徽章,不再拼进文案 */}
               <CategoryMenu
                 items={chips.map((chip) => ({
@@ -285,21 +276,6 @@ function createStyles(tk: AppThemeTokens) {
     subtitleText: {
       fontSize: rnType.label.size,
       color: tk.text.medium,
-    },
-    searchWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.regular,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.card,
-    },
-    searchInput: {
-      flex: 1,
-      padding: rnSpacing.none,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
     },
     chipRow: {
       paddingVertical: rnSpacing.xs,

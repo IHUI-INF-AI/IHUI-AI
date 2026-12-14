@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import {
   EmptyState,
   ErrorState,
@@ -18,11 +18,9 @@ import { PageShell } from '../../components/PageShell'
 
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 
 import { badgeBox, cardSurface, Button, buttonAppearance, buttonForeground, Refreshable } from '@ihui/ui-native'
@@ -206,14 +204,11 @@ export function AiGroupScreen({
       {/* 搜索框(对齐 Uniapp ai_group/index.vue InputArea「搜索AI助手」;未注入回调则不渲染) */}
       {onKeywordChange ? (
         <View style={styles.searchRow}>
-          <TextField
+          <SearchInput
             colorScheme={colorScheme}
             value={keyword ?? ''}
             onChangeText={onKeywordChange}
             placeholder={t('aiGroup.searchPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            style={styles.searchInput}
-            returnKeyType="search"
           />
         </View>
       ) : null}
@@ -247,16 +242,6 @@ function createStyles(tk: AppThemeTokens) {
     headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     tabSwitch: { marginHorizontal: rnSpacing.lg },
     searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
-    searchInput: {
-      minHeight: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],

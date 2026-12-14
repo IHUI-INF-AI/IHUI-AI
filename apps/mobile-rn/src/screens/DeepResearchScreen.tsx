@@ -176,6 +176,7 @@ export function DeepResearchScreen() {
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+          {/* search-exempt: 研究命题输入区(multiline 3 行),不是搜索框——40 高单行搜索井会把多行输入压成一行 */}
           <TextField
             colorScheme={resolvedTheme}
             value={query}

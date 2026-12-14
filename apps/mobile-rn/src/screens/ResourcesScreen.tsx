@@ -24,7 +24,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Tappable, Refreshable, openExternal } from '@ihui/ui-native'
-import { CategoryMenu, TextField } from '@ihui/rn-app'
+import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -39,7 +39,6 @@ import { NavChrome } from '../components/NavChrome'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { tokens } from '../theme/active-tokens'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 
@@ -399,14 +398,11 @@ export function ResourcesScreen() {
         <>
           <View className="px-4 pb-2">
             <Text className="mb-1 text-xs text-neutral-500">{t('resources.subtitle')}</Text>
-            <TextField
+            <SearchInput
               colorScheme={resolvedTheme}
               value={search}
               onChangeText={setSearch}
               placeholder={t('resources.searchPlaceholder')}
-              placeholderTextColor={tokens.text.secondary}
-              style={{ backgroundColor: tokens.surface.inputBg, color: tokens.text.primary }}
-              className="h-9 rounded-md border border-neutral-200 px-3 text-sm dark:border-neutral-800"
             />
           </View>
 

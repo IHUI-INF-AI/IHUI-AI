@@ -21,7 +21,7 @@ import {
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, SegmentedTabs, TextField , PageShell } from '@ihui/rn-app'
+import { BackChevron, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { tokens } from '../theme/active-tokens'
@@ -128,15 +128,12 @@ export function CapabilityMarketScreen() {
       {tab === 'market' ? (
         <>
           <View style={styles.head}>
-        <TextField
+        <SearchInput
           colorScheme={resolvedTheme}
           value={input}
           onChangeText={setInput}
-          onSubmitEditing={() => setQuery(input)}
+          onSubmit={() => setQuery(input)}
           placeholder="搜索能力名或描述"
-          placeholderTextColor={tk.text.secondary}
-          returnKeyType="search"
-          style={{ backgroundColor: tk.surface.inputBg, color: tk.text.primary }}
         />
         {categories.length > 0 ? (
           <CategoryMenu

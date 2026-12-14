@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { TextField } from '@ihui/rn-app'
+import { SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -237,14 +237,14 @@ export function TeamMemoryScreen() {
             className="mt-2 h-9 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row items-center">
-            <TextField
-              colorScheme={resolvedTheme}
-              value={keyword}
-              onChangeText={setKeyword}
-              placeholder={t('teamMemory.searchPlaceholder')}
-              placeholderTextColor={tokens.text.secondary}
-              className="mr-2 h-9 flex-1 rounded-md border border-neutral-300 px-3 text-sm text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
-            />
+            <View className="mr-2 flex-1">
+              <SearchInput
+                colorScheme={resolvedTheme}
+                value={keyword}
+                onChangeText={setKeyword}
+                placeholder={t('teamMemory.searchPlaceholder')}
+              />
+            </View>
             <Tappable
               disabled={loading}
               onPress={onSearch}

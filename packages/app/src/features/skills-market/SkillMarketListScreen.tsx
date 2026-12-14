@@ -12,14 +12,13 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import {
   EmptyState,
   ErrorState,
@@ -109,18 +108,15 @@ export function SkillMarketListScreen({
   const filters = (
     <View>
       <View style={styles.searchRow}>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={keyword}
-          onChangeText={onKeywordChange}
-          placeholder={t('skillsMarket.searchPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          onSubmitEditing={onSearch}
-          returnKeyType="search"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
+        <View style={styles.searchGrow}>
+          <SearchInput
+            colorScheme={colorScheme}
+            value={keyword}
+            onChangeText={onKeywordChange}
+            placeholder={t('skillsMarket.searchPlaceholder')}
+            onSubmit={onSearch}
+          />
+        </View>
         <Button variant="default" onPress={onSearch}>
           <Text style={styles.searchBtnText}>{t('common.search')}</Text>
         </Button>
@@ -346,17 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
-    input: {
-      flex: 1,
-      minHeight: rnControlHeight.touch,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
+    searchGrow: { flex: 1 },
     searchBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

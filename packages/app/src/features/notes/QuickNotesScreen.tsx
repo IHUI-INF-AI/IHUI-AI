@@ -18,14 +18,13 @@ import {
   CornerDownLeft,
   Pencil,
   Plus,
-  Search,
   StickyNote,
   Trash2,
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
-import { TextField } from '../../components/TextField'
+import { SearchInput } from '../../components/SearchInput'
 import { QuickNoteEditor } from './QuickNoteEditor'
 import { createQuickNotesStyles, formatQuickNoteStamp } from './quick-notes-styles'
 import type { QuickNote } from '@ihui/shared/stores'
@@ -106,15 +105,14 @@ export function QuickNotesScreen({
       }
     >
       <View style={styles.searchRow}>
-        <Search size={14} color={tk.text.secondary} />
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.searchInput}
-          value={query}
-          onChangeText={onQueryChange}
-          placeholder={t('quickNotes.search')}
-          placeholderTextColor={tk.text.secondary}
-        />
+        <View style={styles.searchGrow}>
+          <SearchInput
+            colorScheme={colorScheme}
+            value={query}
+            onChangeText={onQueryChange}
+            placeholder={t('quickNotes.search')}
+          />
+        </View>
       </View>
 
       <Tappable

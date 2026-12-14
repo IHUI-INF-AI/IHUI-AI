@@ -15,7 +15,7 @@
  *   从而不在端内留第二处排序出口。
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
@@ -26,7 +26,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { cardSurface, AppImage, Button, Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { SearchInput } from '../../components/SearchInput'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -68,10 +69,6 @@ export function ConversationHistoryScreen({
 }: ConversationHistoryScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  // 搜索框聚焦态:只换描边颜色(§4 唯一例外位),1px 宽度不动 ⇒ 无布局跳动。
-  // 与 HelpScreen 搜索框同一写法;此前这里是裸 TextInput,有 value 却没有任何聚焦处理
-  // (2026-11-06 由 RN 裸 TextInput 普查锁 G-978007 点名)。
-  const [searchFocused, setSearchFocused] = useState(false)
 
   const renderRow = useCallback(
     (row: ConversationHistoryRow) => {
@@ -139,17 +136,11 @@ export function ConversationHistoryScreen({
     <View style={styles.container}>
       <View style={styles.searchRow}>
         <View style={styles.searchGrow}>
-          <Input
-            plain
-            style={[styles.searchInput, searchFocused ? styles.searchInputFocused : null]}
+          <SearchInput
+            colorScheme={colorScheme}
             value={keyword}
             onChangeText={onKeywordChange}
             placeholder={tt('ai.historyPage.searchPlaceholder', '搜索对话历史')}
-            placeholderTextColor={tk.text.secondary}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            returnKeyType="search"
-            autoCorrect={false}
           />
         </View>
         {showClearAll ? (
@@ -259,18 +250,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     searchGrow: { flex: 1 },
-    searchInput: {
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
-    // 聚焦态只换颜色(§4 唯一例外位),不改宽度 —— 固定高度下加粗会顶起文字
-    searchInputFocused: { borderColor: tk.stroke.default },
     clearAll: { fontSize: rnType.body.size, color: tk.danger.deepText },
     importRow: {
       flexDirection: 'row',

@@ -446,6 +446,7 @@ function VideoForm({
         label="关联AI应用"
         value={agent}
         onChangeText={onAgentChange}
+        // search-exempt: 发布表单的带 label 字段(LabeledInput 复用),不是搜索井——换 SearchInput 会拆掉 label 布局
         placeholder="搜索智能体"
         colorScheme={colorScheme}
       />
