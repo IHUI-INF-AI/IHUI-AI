@@ -17,8 +17,8 @@ import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { AdminTable } from '@/components/common'
-import { Empty, field, td, th } from '../hr-lifecycle/ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { Empty, field } from '../hr-lifecycle/ui'
 
 type ReceiptType = 'declaration' | 'payment' | 'proof' | 'agreement'
 
@@ -156,6 +156,28 @@ export function UnitReceiptCard({ period }: { period: string }) {
   const summary = data?.summary
   const receipts = data?.receipts ?? []
 
+  const columns: Column<Receipt>[] = [
+    {
+      key: 'receiptType',
+      title: '类型',
+      render: (row) => TYPE_LABEL[row.receiptType] ?? row.receiptType,
+    },
+    { key: 'platformRef', title: '官方流水号', render: (row) => row.platformRef ?? '—' },
+    { key: 'amount', title: '金额', render: (row) => displayAmount(row.amount) },
+    { key: 'paidAt', title: '办理日期', render: (row) => row.paidAt ?? '—' },
+    { key: 'voucherNo', title: '凭证号', render: (row) => row.voucherNo ?? '—' },
+    { key: 'note', title: '备注', render: (row) => row.note ?? '—' },
+    {
+      key: 'actions',
+      title: '操作',
+      render: (row) => (
+        <Button size="sm" variant="ghost" onClick={() => void remove(row)} aria-label="删除回执">
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      ),
+    },
+  ]
+
   return (
     <section className="mt-5 space-y-3 border-t border-stroke-subtle pt-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -286,47 +308,13 @@ export function UnitReceiptCard({ period }: { period: string }) {
         </div>
       </div>
 
-      {receipts.length ? (
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr>
-                <th className={th}>类型</th>
-                <th className={th}>官方流水号</th>
-                <th className={th}>金额</th>
-                <th className={th}>办理日期</th>
-                <th className={th}>凭证号</th>
-                <th className={th}>备注</th>
-                <th className={th}>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {receipts.map((row) => (
-                <tr key={row.id} className="border-t border-stroke-subtle">
-                  <td className={td}>{TYPE_LABEL[row.receiptType] ?? row.receiptType}</td>
-                  <td className={td}>{row.platformRef ?? '—'}</td>
-                  <td className={td}>{displayAmount(row.amount)}</td>
-                  <td className={td}>{row.paidAt ?? '—'}</td>
-                  <td className={td}>{row.voucherNo ?? '—'}</td>
-                  <td className={td}>{row.note ?? '—'}</td>
-                  <td className={td}>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void remove(row)}
-                      aria-label="删除回执"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
-      ) : (
-        <Empty text={loading ? '正在读取回执…' : '本账期还没有登记回执。'} />
-      )}
+      <DataTable<Receipt>
+        columns={columns}
+        data={receipts}
+        rowKey={(row) => row.id}
+        loading={loading}
+        emptyState={<Empty text={loading ? '正在读取回执…' : '本账期还没有登记回执。'} />}
+      />
 
       <p className="text-label text-muted-foreground">
         在这里登记人工办理的结果；由系统代办的申报、缴款和证明，会自动登记到本台账。
