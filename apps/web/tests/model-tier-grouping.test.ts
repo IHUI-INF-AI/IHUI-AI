@@ -19,7 +19,6 @@ import { describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
 
 import {
-  buildCapabilitySegments,
   filterByCapabilities,
   formatContextTokens,
   formatModelDisplayLabel,
@@ -30,14 +29,20 @@ import {
 } from '@/components/chat/model-tier-utils'
 import type { SelectorModel } from '@/lib/models-api'
 
-// ModelCapsSummary 依赖 next-intl;这里用固定中文标签,避免为一条展示行拉起 i18n 运行时
+// ModelCapsBadges 依赖 next-intl;这里用固定中文标签,避免为一条展示行拉起 i18n 运行时
 const { capLabels } = vi.hoisted(() => ({
   capLabels: {
     capStream: '流式',
     capTools: '工具',
-    capContext: '长上下文',
+    capContext: '上下文',
     capUnknownHint: '尚未实测',
     capFailHint: '实测未通过',
+    modelCapDeclared: '目录推断',
+    modelCapVerified: '实测',
+    modelCapVision: '视觉',
+    modelCapReasoning: '推理',
+    modelCapFim: '补全',
+    modelDetailEmpty: '暂无能力信息',
   } as Record<string, string>,
 }))
 vi.mock('next-intl', () => ({
@@ -264,6 +269,13 @@ describe('formatModelDisplayLabel — 统一模型名大小写形态(2026-11-21 
     )
     expect(formatModelDisplayLabel('gpt-5.4-mini', 'gpt-5.4-mini')).toBe('GPT 5.4 Mini')
     expect(formatModelDisplayLabel('glm-5.3', 'glm-5.3')).toBe('GLM 5.3')
+    // 裸 id 把次版本拆成独立段时,合并成点号版本,不出现「Claude Sonnet 5 5」
+    expect(formatModelDisplayLabel('claude-sonnet-5-5', 'claude-sonnet-5-5')).toBe(
+      'Claude Sonnet 5.5',
+    )
+    expect(formatModelDisplayLabel('glm-5-3-flashx', 'glm-5-3-flashx')).toBe('GLM 5.3 FlashX')
+    // 日期戳不参与版本合并
+    expect(formatModelDisplayLabel('gpt-5-20260101', 'gpt-5-20260101')).toBe('GPT 5 20260101')
   })
 
   it('已有人工展示名(带大写或中文)一律原样保留,不改品牌写法', () => {
@@ -317,8 +329,6 @@ describe('filterByCapabilities — 历史区能力过滤(2026-09-19 D23 立)', (
 })
 
 describe('实测能力 caps_verified(2026-11-11 立)', () => {
-  const labels = { stream: '流式', tools: '工具', context: '长上下文' }
-
   function apiModel(over: Partial<SelectorModel>): SelectorModel {
     return { id: 'demo/model', name: 'Demo', ...over } as SelectorModel
   }
@@ -340,37 +350,27 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     expect(formatContextTokens(32400)).toBe('32K')
   })
 
-  it('capsVerified 完全缺失时三段都是问号', () => {
-    const segments = buildCapabilitySegments({}, labels)
-    expect(segments.map((s) => s.text)).toEqual(['流式?', '工具?', '长上下文?'])
-    expect(segments.map((s) => s.state)).toEqual(['unknown', 'unknown', 'unknown'])
-  })
-
-  it('通过/失败/未知逐段判定,长上下文通过时带测试规模', () => {
-    const segments = buildCapabilitySegments(
-      { capsVerified: { stream: true, tools: false, context: { ok: true, tokens: 16000 } } },
-      labels,
-    )
-    expect(segments.map((s) => s.text)).toEqual(['流式✓', '工具✗', '长上下文16K'])
-    expect(segments.map((s) => s.state)).toEqual(['ok', 'fail', 'ok'])
-  })
-
-  it('未验证模型(verified=false)仍渲染完整能力行', async () => {
-    const { ModelCapsSummary } = await import('@/components/chat/model-selector')
+  it('详情徽章把实测与目录标称分开,上下文只写已验证下限', async () => {
+    const { ModelCapsBadges } = await import('@/components/chat/model-selector')
     const { render } = await import('@testing-library/react')
     const { container } = render(
-      React.createElement(ModelCapsSummary, {
+      React.createElement(ModelCapsBadges, {
         opt: {
-          value: 'unverified',
-          label: 'unverified',
-          verified: false,
-          capsVerified: { stream: true, tools: null, context: { ok: false, tokens: 16000 } },
+          value: 'glm-5.4',
+          label: 'GLM 5.4',
+          capsVerified: { stream: true, tools: true, context: { ok: true, tokens: 16000 } },
+          capabilities: { vision: true, reasoning: true, tools: true, fim: false },
         } satisfies ModelOption,
       }),
     )
-    expect(container.textContent).toContain('流式✓')
-    expect(container.textContent).toContain('工具?')
-    expect(container.textContent).toContain('长上下文✗')
-  })
+    expect(container.textContent).toContain('实测')
+    expect(container.textContent).toContain('流式')
+    expect(container.textContent).toContain('工具')
+    expect(container.textContent).toContain('上下文 ≥16K')
+    expect(container.textContent).toContain('目录推断')
+    expect(container.textContent).toContain('视觉')
+    expect(container.textContent).toContain('推理')
+    expect(container.textContent).not.toContain('补全')
+  }, 60_000)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

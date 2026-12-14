@@ -61,7 +61,6 @@ import {
 import { fetchConfigs } from '@/lib/user-llm-configs'
 import { providerToTemplateCode, BACKEND_BUILTIN_FREE_CODES } from '@/lib/llm-templates'
 import {
-  buildCapabilitySegments,
   filterByCapabilities,
   formatContextTokens,
   formatModelDisplayLabel,
@@ -70,7 +69,6 @@ import {
   modelIconVendorOf,
   sortByCategoryOrder,
   splitByTier,
-  type CapsVerified,
   type ModelOption,
   type ModelCapabilityKey,
   type ModelUsageCategory,
@@ -350,7 +348,6 @@ function ModelOptionRow({
     <DropdownMenu.Item
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
-      title={opt.healthError || undefined}
       className={cn(
         'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-md px-2 py-1.5 text-body outline-none',
         'focus:bg-accent focus:text-accent-foreground',
@@ -459,148 +456,75 @@ function pricePerMillionText(opt: ModelOption): string | null {
 }
 
 /**
- * 实测能力摘要行(2026-11-11 立):名称下方的 10px 灰色一行,
- * 三段 "流式 · 工具 · 长上下文" 用 ` · ` 分隔。
- * - 已验证段 text-muted-foreground,失败段 amber,未知段 muted-foreground/60
- * - 失败/未知段 title 优先展示后端错误,否则固定说明(尚未实测/实测未通过)
- * - capsVerified 整体缺失时仍显示三段问号,保证所有行结构一致
- * - 号池预设模型末尾追加真实单价(元/百万 token,2026-11-13)
- */
-export function ModelCapsSummary({
-  opt,
-  /** 仅 admin 平台视图显示号池/平台名与通道数；普通用户只看模型能力与价格 */
-  showScope = false,
-}: {
-  opt: ModelOption
-  showScope?: boolean
-}) {
-  const t = useTranslations('chat')
-  const segments = buildCapabilitySegments(opt, {
-    stream: t('capStream'),
-    tools: t('capTools'),
-    context: t('capContext'),
-  })
-  // 后端可能追加分段错误字段(类型未固定声明),存在即优先展示
-  const caps = opt.capsVerified as
-    (CapsVerified & { tools_error?: string; context_error?: string }) | undefined
-  const priceText = pricePerMillionText(opt)
-  // 2026-12-03:一行一模型后,行内必须能看出这条走哪档/几个端口,否则用户不知道
-  // 「我的号池」和「平台+运营池」切换后选中项到底接到哪。
-  const scopeLabel =
-    showScope && opt.channel === 'pool'
-      ? opt.poolScope === 'personal'
-        ? t('modelPoolPersonal')
-        : t('modelPoolOps')
-      : null
-  const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
-  return (
-    <span className="flex min-w-0 items-center overflow-hidden whitespace-nowrap text-size-badge leading-tight">
-      {scopeLabel && (
-        <>
-          <span className="shrink-0 font-medium text-foreground/70">{scopeLabel}</span>
-          <span aria-hidden className="px-0.5 text-muted-foreground/40">
-            ·
-          </span>
-        </>
-      )}
-      {showScope && routeCount > 1 && (
-        <>
-          <span className="shrink-0 font-medium text-foreground/70">
-            {t('modelRouteCount', { count: routeCount })}
-          </span>
-          <span aria-hidden className="px-0.5 text-muted-foreground/40">
-            ·
-          </span>
-        </>
-      )}
-      {segments.map((seg, index) => {
-        const title =
-          seg.state === 'ok'
-            ? undefined
-            : (seg.key === 'tools'
-                ? caps?.tools_error
-                : seg.key === 'context'
-                  ? caps?.context_error
-                  : undefined) ||
-              opt.healthError ||
-              t(seg.state === 'fail' ? 'capFailHint' : 'capUnknownHint')
-        return (
-          <span key={seg.key} className="flex min-w-0 items-center">
-            {index > 0 && (
-              <span aria-hidden className="px-0.5 text-muted-foreground/40">
-                ·
-              </span>
-            )}
-            <span
-              title={title}
-              className={cn(
-                'truncate',
-                seg.state === 'ok' && 'text-muted-foreground',
-                seg.state === 'fail' && 'text-amber-600 dark:text-amber-500',
-                seg.state === 'unknown' && 'text-muted-foreground/60',
-              )}
-            >
-              {seg.text}
-            </span>
-          </span>
-        )
-      })}
-      {priceText && (
-        <>
-          <span aria-hidden className="px-0.5 text-muted-foreground/40">
-            ·
-          </span>
-          {/* 真实单价:横比模型以此为准,倍率只是官方对齐档位 */}
-          <span className="shrink-0 text-muted-foreground" title={t('capPriceHint')}>
-            {priceText}
-          </span>
-        </>
-      )}
-    </span>
-  )
-}
-
-/**
  * 模型详情里的能力徽章(2026-12-14 立)。
  *
  * 只摆模型真正具备的能力,不再用 ✓/✗/? 符号:支持的直接显示,
  * 不支持或未测到的不占位置,避免详情区一排小字加符号显得杂乱。
  */
-function ModelCapsBadges({ opt }: { opt: ModelOption }) {
+export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const verified = opt.capsVerified
   const caps = opt.capabilities
-  const items: Array<{ key: string; label: string }> = []
-  if (verified?.stream === true) items.push({ key: 'stream', label: t('capStream') })
-  if (verified?.tools === true) items.push({ key: 'tools', label: t('capTools') })
+  // 实测组:来自后端真实探针,能确定"现在确实支持"。
+  const verifiedItems: Array<{ key: string; label: string }> = []
+  // 标称组:来自模型目录按名称/代次推断,不是逐模型实测,不能和实测混在一起。
+  const claimedItems: Array<{ key: string; label: string }> = []
+  if (verified?.stream === true) verifiedItems.push({ key: 'stream', label: t('capStream') })
+  if (verified?.tools === true) verifiedItems.push({ key: 'tools', label: t('capTools') })
   if (verified?.context?.ok === true) {
     const tokens = verified.context.tokens ?? 0
-    items.push({
+    verifiedItems.push({
       key: 'context',
-      label: tokens > 0 ? `${t('capContext')} ${formatContextTokens(tokens)}` : t('capContext'),
+      // 探针只证明"至少能装下这么多",不是模型上限;写成 ≥ 避免把 16K 冒充真实上限。
+      label: tokens > 0 ? `${t('capContext')} ≥${formatContextTokens(tokens)}` : t('capContext'),
     })
   }
-  if (caps?.vision === true) items.push({ key: 'vision', label: t('modelCapVision') })
-  if (caps?.reasoning === true) items.push({ key: 'reasoning', label: t('modelCapReasoning') })
-  if (caps?.fim === true) items.push({ key: 'fim', label: t('modelCapFim') })
+  if (caps?.vision === true) claimedItems.push({ key: 'vision', label: t('modelCapVision') })
+  if (caps?.reasoning === true)
+    claimedItems.push({ key: 'reasoning', label: t('modelCapReasoning') })
+  if (caps?.fim === true) claimedItems.push({ key: 'fim', label: t('modelCapFim') })
   const priceText = pricePerMillionText(opt)
-  if (items.length === 0 && !priceText) {
+  if (verifiedItems.length === 0 && claimedItems.length === 0 && !priceText) {
     return <span className="text-size-badge text-muted-foreground">{t('modelDetailEmpty')}</span>
   }
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      {items.map((item) => (
-        <span
-          key={item.key}
-          className="inline-flex shrink-0 items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
-        >
-          {item.label}
-        </span>
-      ))}
+    <div className="space-y-1">
+      {verifiedItems.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="px-0.5 text-size-badge text-muted-foreground/60">
+            {t('modelCapVerified')}
+          </span>
+          {verifiedItems.map((item) => (
+            <span
+              key={item.key}
+              className="inline-flex shrink-0 items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+            >
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
+      {claimedItems.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="px-0.5 text-size-badge text-muted-foreground/60">
+            {t('modelCapDeclared')}
+          </span>
+          {claimedItems.map((item) => (
+            <span
+              key={item.key}
+              className="inline-flex shrink-0 items-center rounded-md bg-muted/50 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground"
+            >
+              {item.label}
+            </span>
+          ))}
+        </div>
+      )}
       {priceText && (
-        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground">
-          {priceText}
-        </span>
+        <div className="flex">
+          <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground">
+            {priceText}
+          </span>
+        </div>
       )}
     </div>
   )
@@ -618,7 +542,7 @@ function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boo
       : null
   return (
     <div
-      className="ml-6 mt-1 space-y-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-2 py-1.5"
+      className="mt-1.5 space-y-1.5 px-2"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >

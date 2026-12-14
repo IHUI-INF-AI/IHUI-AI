@@ -121,57 +121,9 @@ export interface CapsVerified {
   context: { ok: boolean | null; tokens: number }
 }
 
-export type CapabilityState = 'ok' | 'fail' | 'unknown'
-
-export interface CapabilitySegment {
-  key: 'stream' | 'tools' | 'context'
-  state: CapabilityState
-  /** 已拼好 ✓/✗/? 的展示文案(长上下文通过时为 "长上下文16K") */
-  text: string
-}
-
 /** tokens → 测试规模标签(以 1000 取整,如 16000 → "16K") */
 export function formatContextTokens(tokens: number): string {
   return `${Math.round(tokens / 1000)}K`
-}
-
-const CAP_SYMBOL: Record<CapabilityState, string> = {
-  ok: '✓',
-  fail: '✗',
-  unknown: '?',
-}
-
-function toCapState(ok: boolean | null | undefined): CapabilityState {
-  if (ok === true) return 'ok'
-  if (ok === false) return 'fail'
-  return 'unknown'
-}
-
-/**
- * 能力摘要三段(流式 · 工具 · 长上下文)。
- * `capsVerified` 整体缺失时也返回三段问号,保证每一行结构一致;
- * 是否已验证(verified)不参与判定 —— 未验证模型同样展示实测能力。
- */
-export function buildCapabilitySegments(
-  opt: Pick<ModelOption, 'capsVerified'>,
-  labels: { stream: string; tools: string; context: string },
-): CapabilitySegment[] {
-  const caps = opt.capsVerified
-  const stream = toCapState(caps?.stream)
-  const tools = toCapState(caps?.tools)
-  const context = toCapState(caps?.context?.ok)
-  return [
-    { key: 'stream', state: stream, text: `${labels.stream}${CAP_SYMBOL[stream]}` },
-    { key: 'tools', state: tools, text: `${labels.tools}${CAP_SYMBOL[tools]}` },
-    {
-      key: 'context',
-      state: context,
-      text:
-        context === 'ok'
-          ? `${labels.context}${formatContextTokens(caps?.context?.tokens ?? 0)}`
-          : `${labels.context}${CAP_SYMBOL[context]}`,
-    },
-  ]
 }
 
 export type { ModelTier, ModelUsageCategory, ModelCapabilities, ModelCapabilityKey }
@@ -334,6 +286,7 @@ const MODEL_BRAND_TOKENS: Record<string, string> = {
   vl: 'VL',
   vlm: 'VLM',
   oss: 'OSS',
+  flashx: 'FlashX',
 }
 
 /** 裸代码形名称:全小写 ASCII、带分隔符(如 `deepseek-v4.1-flash` / `gpt-5.4-mini`) */
@@ -349,7 +302,7 @@ function prettifyModelCode(code: string): string {
   // 去掉上游命名空间(openrouter/、@cf/zai-org/…),只留最后一段模型本体
   const raw = code.trim()
   const body = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw
-  return body
+  const parts = body
     .split(/[/\-_:\s]+/)
     .filter(Boolean)
     .map((token) => {
@@ -360,7 +313,21 @@ function prettifyModelCode(code: string): string {
       if (/^\d+[a-z]$/.test(lower)) return token.slice(0, -1) + token.slice(-1).toUpperCase()
       return token.charAt(0).toUpperCase() + token.slice(1)
     })
-    .join(' ')
+  // 版本段合并:裸 id 常把次版本写成独立段(`claude-sonnet-5-5`、`gpt-5-4`)。
+  // 只合并"版本主体 + 1~2 位数字"的相邻段,日期戳(8 位/年份)不参与,
+  // 否则会把 `-20260101` 拼成 `5.20260101`。
+  const merged: string[] = []
+  for (const part of parts) {
+    const prev = merged[merged.length - 1]
+    const versionTail =
+      !!prev &&
+      /^\d{1,2}$/.test(part) &&
+      (/^\d{1,2}$/.test(prev) || /^[A-Za-z]+\d{1,4}$/.test(prev)) &&
+      !/^(19|20)\d{2}$/.test(prev)
+    if (versionTail) merged[merged.length - 1] = `${prev}.${part}`
+    else merged.push(part)
+  }
+  return merged.join(' ')
 }
 
 /**

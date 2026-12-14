@@ -12260,6 +12260,8 @@
     "modelCapReasoning": "推論",
     "modelCapTools": "ツール",
     "modelCapFim": "補完",
+    "modelCapDeclared": "推定",
+    "modelCapVerified": "実測",
     "modelCategoryAsr": "音声認識",
     "modelCategoryChat": "対話・推論",
     "modelCategoryEmbedding": "埋め込み",

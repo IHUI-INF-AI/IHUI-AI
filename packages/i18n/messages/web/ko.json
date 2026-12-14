@@ -12260,6 +12260,8 @@
     "modelCapReasoning": "추론",
     "modelCapTools": "도구",
     "modelCapFim": "완성",
+    "modelCapDeclared": "추론",
+    "modelCapVerified": "실측",
     "modelCategoryAsr": "음성 인식",
     "modelCategoryChat": "대화·추론",
     "modelCategoryEmbedding": "임베딩",

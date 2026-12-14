@@ -12320,6 +12320,8 @@
     "modelCapReasoning": "推理",
     "modelCapTools": "工具",
     "modelCapFim": "補全",
+    "modelCapDeclared": "目錄推斷",
+    "modelCapVerified": "實測",
     "modelCategoryAsr": "語音辨識",
     "modelCategoryChat": "對話推理",
     "modelCategoryEmbedding": "向量嵌入",

@@ -12329,6 +12329,8 @@
     "modelCapReasoning": "Reasoning",
     "modelCapTools": "Tools",
     "modelCapFim": "FIM",
+    "modelCapDeclared": "Inferred",
+    "modelCapVerified": "Measured",
     "modelCategoryAsr": "Speech to text",
     "modelCategoryChat": "Chat",
     "modelCategoryEmbedding": "Embedding",
