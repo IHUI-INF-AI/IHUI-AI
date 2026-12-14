@@ -19,10 +19,19 @@ import { type ViewStyle } from 'react-native'
 import { ELEVATION_STEPS, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens as tk } from './active-tokens'
 
-/** 顶栏 / 底栏共用的停靠面:纯色卡面 + 圆角。改色只改这一处。 */
+/**
+ * 顶栏 / 底栏共用的停靠面:纯色卡面 + 圆角 + 1px 描边。改色只改这一处。
+ *
+ * 2026-12-14 补描边:纯色化后 `surface.card`(#FFFFFF) 与页底 `surface.bg`(#F5F5F5)
+ * 只有 4% 亮度差,停靠栏边界在真机上几乎看不见(实测像素 #FFFFFF / #F5F5F5)。
+ * 用 `stroke.default`(中性 10% 黑)画 1px 边界 —— 不是玻璃、不是投影,
+ * 纯色方案里靠一条描边把面与底分开,顶栏 `GlassHeaderSurface` 同档同色。
+ */
 export const BAR_SURFACE: ViewStyle = {
   backgroundColor: tk.surface.card,
   borderRadius: rnRadiusFor.panel,
+  borderWidth: 1,
+  borderColor: tk.stroke.default,
 }
 
 /** 圆角裁剪层:只裁内部内容,不承担任何材质。 */
