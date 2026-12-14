@@ -32,7 +32,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface ErrorRule {
@@ -181,6 +182,80 @@ export default function ErrorRulesPage() {
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
   const coverage = coverageQ.data ?? []
 
+  const columns: Column<ErrorRule>[] = [
+    {
+      key: 'upstreamStatus',
+      title: '上游状态',
+      render: (rule) => (
+        <span className="flex items-center gap-1 tabular-nums">
+          <AlertTriangle className="h-3 w-3 text-amber-600" aria-hidden />
+          {rule.upstreamStatus}
+        </span>
+      ),
+    },
+    {
+      key: 'keyword',
+      title: '附加关键字',
+      render: (rule) =>
+        rule.keyword ? <TruncatedText value={rule.keyword} /> : <span className="text-muted-foreground">—</span>,
+    },
+    {
+      key: 'downstreamStatus',
+      title: '下游状态',
+      render: (rule) => <span className="tabular-nums font-medium">{rule.downstreamStatus}</span>,
+    },
+    {
+      key: 'messageTemplate',
+      title: '下游文案',
+      render: (rule) => <TruncatedText value={rule.messageTemplate} />,
+    },
+    {
+      key: 'expose',
+      title: '透传原文',
+      render: (rule) => (rule.exposeUpstreamMessage ? '是' : '否'),
+    },
+    { key: 'priority', title: '优先级', render: (rule) => <span className="tabular-nums">{rule.priority}</span> },
+    {
+      key: 'enabled',
+      title: '启用',
+      render: (rule) => (
+        <Switch
+          checked={rule.enabled}
+          onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
+          disabled={busy}
+          aria-label={`启用规则 ${rule.upstreamStatus}`}
+        />
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (rule) => (
+        <div className="flex gap-1">
+          <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
+            <span>编辑</span>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              void confirm({
+                title: '确认删除规则',
+                description: `确认删除上游 ${rule.upstreamStatus} 的透传规则?`,
+                variant: 'destructive',
+              }).then((ok) => {
+                if (ok) deleteMut.mutate(rule.id)
+              })
+            }}
+          >
+            <Trash2 className="h-3 w-3" aria-hidden />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -210,83 +285,18 @@ export default function ErrorRulesPage() {
         </div>
       )}
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">上游状态</th>
-              <th className="px-3 py-2 font-medium">附加关键字</th>
-              <th className="px-3 py-2 font-medium">下游状态</th>
-              <th className="px-3 py-2 font-medium">下游文案</th>
-              <th className="px-3 py-2 font-medium">透传原文</th>
-              <th className="px-3 py-2 font-medium">优先级</th>
-              <th className="px-3 py-2 font-medium">启用</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(rulesQ.data ?? []).length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
-                  {rulesQ.isLoading ? '加载中...' : '暂无规则,未命中时按默认口径透传上游错误'}
-                </td>
-              </tr>
-            ) : (
-              (rulesQ.data ?? []).map((rule) => (
-                <tr key={rule.id}>
-                  <td className="px-3 py-2 tabular-nums">
-                    <span className="flex items-center gap-1">
-                      <AlertTriangle className="h-3 w-3 text-amber-600" aria-hidden />
-                      {rule.upstreamStatus}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {rule.keyword ? <TruncatedText value={rule.keyword} /> : '—'}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums font-medium">{rule.downstreamStatus}</td>
-                  <td className="px-3 py-2">
-                    <TruncatedText value={rule.messageTemplate} />
-                  </td>
-                  <td className="px-3 py-2">{rule.exposeUpstreamMessage ? '是' : '否'}</td>
-                  <td className="px-3 py-2 tabular-nums">{rule.priority}</td>
-                  <td className="px-3 py-2">
-                    <Switch
-                      checked={rule.enabled}
-                      onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
-                      disabled={busy}
-                      aria-label={`启用规则 ${rule.upstreamStatus}`}
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1">
-                      <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-                        <span>编辑</span>
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          void confirm({
-                            title: '确认删除规则',
-                            description: `确认删除上游 ${rule.upstreamStatus} 的透传规则?`,
-                            variant: 'destructive',
-                          }).then((ok) => {
-                            if (ok) deleteMut.mutate(rule.id)
-                          })
-                        }}
-                      >
-                        <Trash2 className="h-3 w-3" aria-hidden />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
+      <DataTable
+        columns={columns}
+        data={rulesQ.data ?? []}
+        rowKey={(rule) => rule.id}
+        loading={rulesQ.isLoading}
+        loadingRows={6}
+        emptyState={
+          <span className="text-muted-foreground">
+            暂无规则，未命中时按默认口径透传上游错误
+          </span>
+        }
+      />
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
