@@ -12,7 +12,8 @@ import { Globe, Loader2, ExternalLink, Info } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { AiAlert } from '@/components/ai/ai-assist'
 
 interface AiCategory {
@@ -70,6 +71,27 @@ export default function AdminAiWorldSitesPage() {
 
   const categories = data?.categories ?? []
   const hotApps = data?.hotApps ?? []
+
+  const columns: Column<HotApp>[] = [
+    { key: 'name', title: t('table.name'), render: (app) => <span className="font-medium">{app.name}</span> },
+    {
+      key: 'id',
+      title: t('table.id'),
+      render: (app) => (
+        <span className="font-mono text-label text-muted-foreground">{app.id}</span>
+      ),
+    },
+    {
+      key: 'action',
+      title: t('table.action'),
+      align: 'right',
+      render: () => (
+        <Button size="sm" variant="ghost" asChild>
+          <Link href="/admin/agents">{t('edit')}</Link>
+        </Button>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -142,34 +164,11 @@ export default function AdminAiWorldSitesPage() {
                   {t('emptyHotApps')}
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-lg border">
-                  <div className="overflow-x-auto">
-                    <AdminTable className="w-full text-body">
-                      <thead className="bg-muted/40 text-left text-label text-muted-foreground">
-                        <tr>
-                          <th className="px-3 py-2 font-medium">{t('table.name')}</th>
-                          <th className="px-3 py-2 font-medium">{t('table.id')}</th>
-                          <th className="px-3 py-2 text-right font-medium">{t('table.action')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {hotApps.map((app) => (
-                          <tr key={app.id} className="transition-colors hover:bg-accent/50">
-                            <td className="px-3 py-2 font-medium">{app.name}</td>
-                            <td className="px-3 py-2 font-mono text-label text-muted-foreground">
-                              {app.id}
-                            </td>
-                            <td className="px-3 py-2 text-right">
-                              <Button size="sm" variant="ghost" asChild>
-                                <Link href="/admin/agents">{t('edit')}</Link>
-                              </Button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </AdminTable>
-                  </div>
-                </div>
+                <DataTable
+                  columns={columns}
+                  data={hotApps}
+                  rowKey={(app) => app.id}
+                />
               )}
             </CardContent>
           </Card>
