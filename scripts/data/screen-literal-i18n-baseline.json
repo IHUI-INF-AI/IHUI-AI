@@ -156,7 +156,6 @@
     "packages/app/src/features/topup-success/TopupSuccessScreen.tsx": 6,
     "packages/app/src/features/usage-rules/UsageRulesScreen.tsx": 73,
     "packages/app/src/features/vip-benefit/view-model.tsx": 45,
-    "packages/app/src/features/vip-trader/VipTraderScreen.tsx": 3,
     "packages/app/src/features/vip/view-model.tsx": 12,
     "packages/app/src/features/vip/VipLevelsSection.tsx": 2,
     "packages/app/src/features/vip/VipScreen.tsx": 1,

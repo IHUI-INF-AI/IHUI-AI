@@ -135,7 +135,6 @@ import { AgentStepRecorderScreen } from '../screens/AgentStepRecorderScreen'
 import { ModelsEvalScreen } from '../screens/ModelsEvalScreen'
 import { AgentKanbanScreen } from '../screens/AgentKanbanScreen'
 import { AgentCanvasScreen } from '../screens/AgentCanvasScreen'
-import { IhuiCapabilitiesScreen } from '../screens/IhuiCapabilitiesScreen'
 import { ReaCapabilitiesScreen } from '../screens/ReaCapabilitiesScreen'
 import { PlaygroundScreen } from '../screens/PlaygroundScreen'
 import { ComputerUseScreen } from '../screens/ComputerUseScreen'
@@ -415,7 +414,6 @@ import type { AgentReviewListItem, RankingItem } from '@ihui/types'
 import DeveloperScreen from '../screens/DeveloperScreen'
 import BusinessCardScreen from '../screens/BusinessCardScreen'
 import RecruitmentScreen from '../screens/RecruitmentScreen'
-import VipTraderScreen from '../screens/VipTraderScreen'
 import DevEnterScreen from '../screens/DevEnterScreen'
 import ModelIncomeScreen from '../screens/ModelIncomeScreen'
 import AiCareerScreen from '../screens/AiCareerScreen'
@@ -717,7 +715,6 @@ export type RootStackParamList = {
   ModelsEval: undefined
   AgentKanban: undefined
   AgentCanvas: undefined
-  IhuiCapabilities: undefined
   ReaCapabilities: undefined
   Playground: undefined
   ComputerUse: undefined
@@ -994,7 +991,6 @@ export type RootStackParamList = {
   // (无 id 走管理态),「全部功能→社交」的「我的名片」就是无参进入,原类型只允许带对象。
   BusinessCard: { userId?: string } | undefined
   Recruitment: undefined
-  VipTrader: undefined
   DevEnter: undefined
   ModelIncome: { agentId?: string }
   AiCareer: undefined
@@ -1516,7 +1512,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ModelsEval" component={ModelsEvalScreen} />
             <RootStack.Screen name="AgentKanban" component={AgentKanbanScreen} />
             <RootStack.Screen name="AgentCanvas" component={AgentCanvasScreen} />
-            <RootStack.Screen name="IhuiCapabilities" component={IhuiCapabilitiesScreen} />
             <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
             <RootStack.Screen name="Playground" component={PlaygroundScreen} />
             <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />
@@ -1783,7 +1778,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Developer" component={DeveloperScreen} />
             <RootStack.Screen name="BusinessCard" component={BusinessCardScreen} />
             <RootStack.Screen name="Recruitment" component={RecruitmentScreen} />
-            <RootStack.Screen name="VipTrader" component={VipTraderScreen} />
             <RootStack.Screen name="DevEnter" component={DevEnterScreen} />
             <RootStack.Screen name="ModelIncome" component={ModelIncomeScreen} />
             <RootStack.Screen name="AiCareer" component={AiCareerScreen} />

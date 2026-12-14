@@ -797,15 +797,6 @@
     "reason": "账面 pair 不成立：页面 133 行正文与自有 coupon-list.css 均无镜像声明，vip/VipScreen 这条来自同目录 pages/member/index.css 的视觉参照注释（目录级样式表，头注「视觉唯一标准: …VipScreen.tsx」不是本页的镜像声明；判据 sidecarCssPaths 已按 2026-10-29 改为只认同名 .css）。该页是端内独有的「领券中心」：RN 与 web 都没有对应屏，后端也没有「可领取券」公开端点（promo_coupons 只有 admin 面 CRUD）⇒ 不转壳，保留端内实现"
   },
   {
-    "route": "pkg-shop/vip-trader/index/index",
-    "spec": "packages/app/src/features/vip-trader/VipTraderScreen.tsx",
-    "kind": "A_thin",
-    "taroApis": ["Taro.showModal", "Taro.showToast"],
-    "hooks": ["useDidShow"],
-    "lines": 385,
-    "reason": "共享屏 348 行已覆盖端内页 385 行内容面（端内多出业务键 61 个）；端内独有符号 [@/api, Taro.showModal, Taro.showToast] 全为取数/跳转/提示/常量/组件类，不含宿主独有能力，薄壳可直接承接 ⇒ 页面改为渲染 <VipTraderScreen/>（约 20 行），保留 index.config.ts 与分享/导航钩子；该 61 个键与共享屏键集重叠 2（命名空间差异，非能力缺口，转壳前只复核词包映射）"
-  },
-  {
     "route": "pages/distribution/withdraw",
     "spec": "packages/app/src/features/withdraw/WithdrawScreen.tsx",
     "kind": "A_thin",

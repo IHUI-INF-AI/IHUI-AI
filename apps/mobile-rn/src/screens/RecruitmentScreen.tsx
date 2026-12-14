@@ -22,7 +22,7 @@ import { ensureAlbumPermission } from '../lib/album-permission'
  * 渲染真相源在共享层 `packages/app/src/features/recruitment/RecruitmentScreen.tsx`;段构成、
  * 顺序、取词键、图片槽位同住 `@ihui/shared/constants/trader-plan-promo` 的 TRADER_PLAN_SEGMENTS
  * (小程序端 `pkg-content/recruitment/index/index.tsx` 读同一张表)。本壳只做四件端内的事:
- * ① 图片资源句柄注入;② 取词与主题注入;③ 购买 CTA 接到在册屏 `VipTrader`;
+ * ① 图片资源句柄注入;② 取词与主题注入;③ 购买 CTA 接到企业版方案屏 `VipEnterprise`;
  * ④ 长按二维码落到系统相册(与 HomeScreen 二维码弹窗同一条在册能力,不是假按钮)。
  *
  * 图片为什么在本壳:RN 静态资源打包必须走 require()(Metro asset 插件契约),共享屏拿不到;
@@ -70,7 +70,7 @@ export default function RecruitmentScreen() {
       avatarSource={AVATAR_IMAGE}
       qrcodeSource={QRCODE_IMAGE}
       colorScheme={resolvedTheme}
-      onPurchase={() => navigation.navigate('VipTrader')}
+      onPurchase={() => navigation.navigate('VipEnterprise')}
       onQrcodeLongPress={() => void saveQrcodeToAlbum()}
     />
   )

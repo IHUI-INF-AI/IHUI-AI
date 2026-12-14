@@ -86,7 +86,6 @@ import {
   Zap,
   Newspaper,
   SquareKanban,
-  BadgeCheck,
   Radar,
 } from 'lucide-react-native'
 import {
@@ -160,7 +159,6 @@ type DrawerNavRouteName =
   | 'ModelsEval'
   | 'AgentKanban'
   | 'AgentCanvas'
-  | 'IhuiCapabilities'
   | 'ReaCapabilities'
   | 'Playground'
   | 'ComputerUse'
@@ -222,7 +220,6 @@ type DrawerNavRouteName =
   | 'LearnMap'
   | 'ConnectedAccounts'
   | 'Income'
-  | 'VipTrader'
   | 'PointRule'
   | 'OrderRefund'
   | 'UserArticles'
@@ -922,12 +919,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Workflow,
         route: 'AgentCanvas',
         target: { type: 'route', name: 'AgentCanvas' },
-      },
-      {
-        labelKey: 'ihuiCapabilities.title',
-        Icon: BadgeCheck,
-        route: 'IhuiCapabilities',
-        target: { type: 'route', name: 'IhuiCapabilities' },
       },
       {
         labelKey: 'reaCapabilities.title',

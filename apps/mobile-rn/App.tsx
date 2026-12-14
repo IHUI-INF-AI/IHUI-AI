@@ -222,7 +222,6 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   Note: (t) => t.surface.light,
   BankCard: (t) => t.surface.light,
   AiGroup: (t) => t.surface.light,
-  VipTrader: (t) => t.surface.light,
   AigcCover: (t) => t.surface.light,
   AigcPublish: (t) => t.surface.light,
   BusinessLicense: (t) => t.surface.muted,

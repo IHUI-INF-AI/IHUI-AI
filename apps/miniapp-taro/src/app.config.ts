@@ -94,7 +94,6 @@ export default defineAppConfig({
         'order/refund-list',
         'token/balance',
         'cart/index',
-        'vip-trader/index/index',
         'wallet/recharge/index',
         'wallet/top-up/index',
         'wallet/withdrawal/index',

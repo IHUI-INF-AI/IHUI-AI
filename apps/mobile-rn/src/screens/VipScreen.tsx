@@ -767,23 +767,6 @@ export function VipScreen() {
         )}
       </Tappable>
 
-      {/* 操盘手专属权益横幅(品牌色卡片,title + subtitle) */}
-      <Tappable
-        style={styles.traderBanner}
-        onPress={() => {
-          // 孤儿路由修复:VipTrader 注册无入口,点击操盘手横幅进入开通页
-          onNavigate('VipTrader')
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('vipScreen.banner.trader')}
-      >
-        {({ pressed }) => (
-          <View style={[styles.traderBannerFace, pressed ? styles.traderBannerPressed : null]}>
-            <Text style={styles.traderBannerTitle}>{t('vipScreen.banner.trader')}</Text>
-            <Text style={styles.traderBannerSubtitle}>{t('vipScreen.banner.traderSubtitle')}</Text>
-          </View>
-        )}
-      </Tappable>
     </>
   )
 

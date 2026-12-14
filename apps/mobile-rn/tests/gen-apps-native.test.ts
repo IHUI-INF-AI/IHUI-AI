@@ -444,17 +444,18 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
     expect(NAV).toContain('AgentCanvas: undefined')
   })
 
-  it('两个能力清单屏读共享派生数据，不内嵌 Web', () => {
-    for (const file of [
-      'src/screens/IhuiCapabilitiesScreen.tsx',
-      'src/screens/ReaCapabilitiesScreen.tsx',
-    ]) {
-      const s = read(file)
-      expect(s).toContain('CapabilityDocList')
-      expect(s).toContain("from '@ihui/shared'")
-      expect(s).not.toContain('WEB_BASE_URL')
-    }
-    expect(NAV).toContain('IhuiCapabilities: undefined')
+  it('能力总览并入能力市场，REA 能力清单仍读共享派生数据', () => {
+    const rea = read('src/screens/ReaCapabilitiesScreen.tsx')
+    expect(rea).toContain('CapabilityDocList')
+    expect(rea).toContain("from '@ihui/shared'")
+    expect(rea).not.toContain('WEB_BASE_URL')
+
+    const market = read('src/screens/CapabilityMarketScreen.tsx')
+    expect(market).toContain('CapabilityDocList')
+    expect(market).toContain('能力总览')
+    expect(market).toContain("from '@ihui/shared'")
+
+    expect(NAV).not.toContain('IhuiCapabilities')
     expect(NAV).toContain('ReaCapabilities: undefined')
   })
 

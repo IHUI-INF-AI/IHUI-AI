@@ -1237,11 +1237,6 @@
       "miniapp": "pkg-mirror3/vip-level/index"
     },
     {
-      "shared": "packages/app/src/features/vip-trader/VipTraderScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/VipTraderScreen.tsx",
-      "miniapp": "pkg-shop/vip-trader/index/index"
-    },
-    {
       "shared": "packages/app/src/features/vip/VipScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/VipScreen.tsx",
       "miniapp": "pages/member/index"
