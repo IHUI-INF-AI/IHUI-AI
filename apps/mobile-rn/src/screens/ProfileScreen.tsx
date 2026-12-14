@@ -51,7 +51,7 @@ import {
   ScrollJumpButton,
   TextField,
 } from '@ihui/rn-app'
-import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import type { CategoryItem } from '@ihui/rn-app'
 import {
   cancelRecurringContract,
@@ -971,7 +971,7 @@ export function ProfileScreen() {
           colorScheme={resolvedTheme}
           style={{
             position: 'absolute',
-            right: scrollJumpInsetPx(),
+            ...SCROLL_JUMP_CENTER_PX,
             bottom: tabBarScrollReserve(insets.bottom) + scrollJumpInsetPx(),
           }}
         />
