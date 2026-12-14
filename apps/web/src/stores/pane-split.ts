@@ -20,6 +20,7 @@
 // ③ 持久化只含 `tree` / `maximizedPaneId`(forkFailures 是渲染态,不进持久层);
 //    恢复前必须过结构校验,坏 blob 回落默认单叶树并清键(G-935 缺口B)。
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -72,10 +73,6 @@ const noopPaneStorage = {
   getItem: () => null,
   setItem: () => {},
   removeItem: () => {},
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /**

@@ -27,6 +27,7 @@
  *     的路径提取与合法性校验",两者互补不重叠)。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import type { ErrorAttribution } from './error-attribution'
 
 export interface NormalizedError {
@@ -67,9 +68,7 @@ const ERROR_SOURCE_VALUES: ReadonlySet<string> = new Set([
   '',
 ])
 
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+const isObjectRecord = isRecord
 
 function normalizeString(value: unknown): string | null {
   if (typeof value !== 'string') return null

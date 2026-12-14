@@ -10,13 +10,10 @@
  * 这里只补「表结构里确实存在字典」的字段，不猜新字段、不改模型已给的 options。
  */
 
+import { isRecord } from '@ihui/shared/utils/record-guard'
 import type { DictionaryEntry, GenTableColumnPayload, GenTablePayload } from './from-gen-table'
 
 type JsonRecord = Record<string, unknown>
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function slug(value: string): string {
   return value.replace(/[^A-Za-z0-9_]/g, '_') || 'value'
