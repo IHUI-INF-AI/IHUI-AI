@@ -28,8 +28,33 @@ import {
   socialInsuranceUnitReceipt,
 } from './social-insurance-tables.js'
 
-export const OFFICIAL_JOB_TYPES = ['declaration', 'payment', 'proof'] as const
+export const OFFICIAL_JOB_TYPES = [
+  'salary',
+  'personnel',
+  'declaration',
+  'payment',
+  'proof',
+  'records',
+  'agreement',
+  'statistics',
+  'project',
+  'transfer',
+  'personal',
+] as const
 export type OfficialJobType = (typeof OFFICIAL_JOB_TYPES)[number]
+
+/** 查询/工具类事项没有受理编号，取回的是官方页面结果摘要 */
+const QUERY_JOB_TYPES = new Set<string>([
+  'records',
+  'agreement',
+  'statistics',
+  'project',
+  'transfer',
+  'personal',
+])
+
+/** 这几类会写到回执台账；其余事项只留代办记录 */
+const RECEIPT_JOB_TYPES = new Set<string>(['declaration', 'payment', 'proof'])
 
 export function isOfficialJobType(value: unknown): value is OfficialJobType {
   return typeof value === 'string' && (OFFICIAL_JOB_TYPES as readonly string[]).includes(value)
@@ -296,6 +321,25 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     }
 
     const officialRef = result.captured.officialRef ?? null
+    const summary = (result.captured.summary ?? '').trim()
+    if (QUERY_JOB_TYPES.has(job.jobType)) {
+      if (!summary) throw new Error('官方页面没有返回查询结果，按未完成处理')
+      await writeJobLog(jobId, {
+        status: 'succeeded',
+        officialRef: null,
+        amount: null,
+        message: `官方结果：${summary.slice(0, 200)}`,
+        logLines: result.log,
+        finishedAt: new Date(),
+      })
+      return {
+        status: 'succeeded' as const,
+        message: `官方结果：${summary.slice(0, 200)}`,
+        officialRef: null,
+        hasEvidence: false,
+        logLines: result.log,
+      }
+    }
     if (job.jobType !== 'proof' && !officialRef) {
       throw new Error('官方页面没有返回受理编号，按未完成处理')
     }
@@ -304,14 +348,16 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
     }
 
     const amount = parseAmount(result.captured.amount)
-    await recordReceipt({
-      period: job.periodMonth,
-      jobType: job.jobType,
-      officialRef,
-      amount,
-      operatorId,
-      evidenceSha256: evidence?.sha256 ?? null,
-    })
+    if (RECEIPT_JOB_TYPES.has(job.jobType)) {
+      await recordReceipt({
+        period: job.periodMonth,
+        jobType: job.jobType,
+        officialRef,
+        amount,
+        operatorId,
+        evidenceSha256: evidence?.sha256 ?? null,
+      })
+    }
 
     await writeJobLog(jobId, {
       status: 'succeeded',
