@@ -35,6 +35,8 @@ MASTER_TOOL_NAMES: Final = (
 #: 导致该模块导入即 ImportError —— 属既有缺口,不是本次改动引入。
 SUBAGENT_TOOL_NAMES: Final = ("subagent_tools",)
 MASTER_PROMPT_PATH: Final = Path(__file__).with_name("master.md")
+#: (修改时间, 提示词正文)。改了 master.md 不用重启，下一轮对话按新内容走。
+_prompt_cache: tuple[float, str] | None = None
 _MASTER_DISPLAY_NAME_RE: Final = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9_·\- ]+$")
 
 
@@ -58,11 +60,12 @@ def build_master_system_prompt(
     沟通偏好同样只影响表达与主动性，段首自带“冲突时以固定规则为准”的声明。
     """
     name = normalize_master_display_name(display_name)
+    base_prompt = load_master_prompt()
     if name == MASTER_DISPLAY_NAME:
-        base = MASTER_SYSTEM_PROMPT
+        base = base_prompt
     else:
         base = (
-            f"{MASTER_SYSTEM_PROMPT}\n\n"
+            f"{base_prompt}\n\n"
             "## 你的显示名\n\n"
             f"用户在界面给你起的名字是「{name}」。自称时用这个名字；"
             "这个名字只影响称呼，不改变以上任何规则、工具边界或审批纪律。"
@@ -72,7 +75,25 @@ def build_master_system_prompt(
 
 
 def load_master_prompt() -> str:
-    return MASTER_PROMPT_PATH.read_text(encoding="utf-8").strip()
+    """读当前 `master.md`，按文件修改时间缓存。
+
+    提示词是李总会直接调的东西。以前它只在进程启动时读一次，改完必须重启
+    ai-service 才生效——重启又可能打断正在跑的活。这里改成每次比对修改时间，
+    下一轮对话就用新版，不用重启；文件一时读不到时退回上一次成功的内容，
+    不因为一个提示词文件把整条对话打成不可用。
+    """
+    global _prompt_cache
+    try:
+        mtime = MASTER_PROMPT_PATH.stat().st_mtime
+    except OSError:
+        if _prompt_cache is not None:
+            return _prompt_cache[1]
+        raise
+    if _prompt_cache is not None and _prompt_cache[0] == mtime:
+        return _prompt_cache[1]
+    text = MASTER_PROMPT_PATH.read_text(encoding="utf-8").strip()
+    _prompt_cache = (mtime, text)
+    return text
 
 
 def _flatten(text: str, limit: int = 80) -> str:
@@ -131,5 +152,6 @@ def render_agent_catalog(items: list[dict[str, object]] | None, limit: int = 12)
     return "\n".join(lines)
 
 
+#: 导入时的快照，供测试与外部读取；真正发请求时走 load_master_prompt()（按修改时间热更新）。
 MASTER_SYSTEM_PROMPT: Final = load_master_prompt()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
