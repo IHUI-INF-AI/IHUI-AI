@@ -440,10 +440,15 @@ export function matchWhitelist(rowText, patterns, explicitClasses = null) {
   // 机读票类优先(第 4 步):有侧车记录就只认显式类词,不再赌标题窗。
   // 侧车没记录或记录为空数组 ⇒ 退标题窗;显式类词**不回退**到标题窗(否则前缀吃窗的老毛病原样复发)。
   const hasExplicit = Array.isArray(explicitClasses) && explicitClasses.length > 0
-  const m = hasExplicit ? null : /\*\*([^*]+)\*\*/.exec(String(rowText))
+  // 先剥掉勾选框和“（认领已释放@…）”前缀,再取标题窗;只有**行首**加粗段才算标题,
+  // 正文中段的加粗说明(如 Q39 的 `**直接 write_file 新建**`)不再抢类词。
+  const cleaned = String(rowText)
+    .replace(/^\s*-\s*\[\s*\]\s*/, '')
+    .replace(/^（[^）]{0,80}）\s*/, '')
+  const titleBold = /^\*\*([^*]+)\*\*/.exec(cleaned)
   const hay = hasExplicit
     ? explicitClasses.join(' ').toLowerCase()
-    : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
+    : (titleBold ? titleBold[1] : cleaned.slice(0, 60)).toLowerCase()
   return patterns.some((p) => hay.includes(String(p).toLowerCase()))
 }
 
@@ -5810,6 +5815,10 @@ function selfTest() {
   ok(
     'S5c 显式类词仍优先于标题',
     matchWhitelist('Q39 文档: 生成自治环日报', ['文档'], ['质量']) === false,
+  )
+  ok(
+    'S5d 正文中段加粗不抢标题类词',
+    matchWhitelist('Q39 文档: 生成日报 **直接 write_file 新建**', ['文档']) === true,
   )
   // S6 锁判活
   ok(
