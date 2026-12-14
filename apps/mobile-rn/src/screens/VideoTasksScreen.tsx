@@ -11,15 +11,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import {
-  ActivityIndicator,
-  FlatList,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Loading, openExternal, Tappable } from '@ihui/ui-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -118,7 +111,7 @@ export function VideoTasksScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载视频任务…</Text>
         </View>
       ) : (
@@ -155,9 +148,9 @@ export function VideoTasksScreen() {
                   {dateText(item.createdAt)}
                 </Text>
                 {videoUrl ? (
-                  <Pressable onPress={() => void Linking.openURL(videoUrl)}>
+                  <Tappable onPress={() => void openExternal(videoUrl)}>
                     <Text style={[styles.action, { color: tk.text.primary }]}>查看视频</Text>
-                  </Pressable>
+                  </Tappable>
                 ) : item.status === 'success' ? (
                   <Text style={[styles.detail, { color: tk.text.secondary }]}>
                     已完成，但未解析到视频地址
@@ -169,7 +162,7 @@ export function VideoTasksScreen() {
           ListFooterComponent={
             pages > 1 ? (
               <View style={styles.pager}>
-                <Pressable disabled={page <= 1} onPress={() => void load(page - 1)}>
+                <Tappable disabled={page <= 1} onPress={() => void load(page - 1)}>
                   <Text
                     style={[
                       styles.action,
@@ -178,11 +171,11 @@ export function VideoTasksScreen() {
                   >
                     上一页
                   </Text>
-                </Pressable>
+                </Tappable>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   {page} / {pages}
                 </Text>
-                <Pressable disabled={page >= pages} onPress={() => void load(page + 1)}>
+                <Tappable disabled={page >= pages} onPress={() => void load(page + 1)}>
                   <Text
                     style={[
                       styles.action,
@@ -191,7 +184,7 @@ export function VideoTasksScreen() {
                   >
                     下一页
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
             ) : null
           }

@@ -12,7 +12,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -54,10 +55,10 @@ const STATUS_TEXT: Record<MonitorChannel['status'], string> = {
 }
 
 const STATUS_COLOR: Record<MonitorChannel['status'], string> = {
-  operational: '#16a34a',
-  degraded: '#d97706',
-  down: '#dc2626',
-  maintenance: '#6b7280',
+  operational: tokens.success.DEFAULT,
+  degraded: tokens.warning.DEFAULT,
+  down: tokens.danger.DEFAULT,
+  maintenance: tokens.gray[500],
 }
 
 function money(centsPer1k: number): string {
@@ -129,15 +130,15 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载…</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Pressable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.default }]}>
+          <Tappable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.default }]}>
             <Text style={[styles.retryText, { color: tk.text.primary }]}>重试</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.list}>

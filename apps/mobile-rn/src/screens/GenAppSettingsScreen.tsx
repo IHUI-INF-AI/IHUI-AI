@@ -11,7 +11,8 @@
 
 import { useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -104,7 +105,7 @@ export function GenAppSettingsScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载设置…</Text>
         </View>
       ) : error ? (
@@ -136,7 +137,7 @@ export function GenAppSettingsScreen() {
             <Text style={[styles.hintLeft, { color: tk.text.secondary }]}>这个应用还没有数据表</Text>
           ) : (
             collections.map((item) => (
-              <Pressable
+              <Tappable
                 key={item.key}
                 onPress={() =>
                   navigation.navigate(
@@ -155,10 +156,10 @@ export function GenAppSettingsScreen() {
                 <Text style={[styles.rowKey, { color: tk.text.secondary }]}>
                   {item.description || item.key}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))
           )}
-          <Pressable
+          <Tappable
             onPress={() =>
               navigation.navigate('GenAppView', { appId, title: app.name } as never)
             }
@@ -166,7 +167,7 @@ export function GenAppSettingsScreen() {
           >
             <Text style={[styles.rowValue, { color: tk.text.primary }]}>打开应用</Text>
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>回到原生应用浏览页</Text>
-          </Pressable>
+          </Tappable>
         </ScrollView>
       )}
     </View>

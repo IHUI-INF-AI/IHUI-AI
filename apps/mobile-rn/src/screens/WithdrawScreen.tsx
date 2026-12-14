@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { appAlert, BottomPops, sheetButton } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -213,9 +213,9 @@ export function WithdrawScreen() {
   return (
     <View style={styles.root}>
       <View style={{ paddingHorizontal: 16, paddingTop: 8, alignItems: 'flex-end' }}>
-        <Pressable onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}>
+        <Tappable onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}>
           <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>提现记录</Text>
-        </Pressable>
+        </Tappable>
       </View>
       <SharedWithdrawScreen
         t={t}

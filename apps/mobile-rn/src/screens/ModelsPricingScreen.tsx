@@ -10,10 +10,12 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { formatPrice } from '@ihui/shared/utils/format'
+import { Loading, Input } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -38,7 +40,7 @@ const PAGE_SIZE = 60
 
 function money(cents: number, currency: 'CNY' | 'USD'): string {
   const symbol = currency === 'USD' ? '$' : '¥'
-  return `${symbol}${(cents / 100).toFixed(2)}`
+  return `${symbol}${formatPrice(cents)}`
 }
 
 function priceText(row: PricingRow): string {
@@ -94,7 +96,7 @@ export function ModelsPricingScreen() {
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
           公开售价与上游倍率，共 {total} 个模型
         </Text>
-        <TextInput
+        <Input plain
           value={input}
           onChangeText={setInput}
           onSubmitEditing={() => setQuery(input)}
@@ -110,7 +112,7 @@ export function ModelsPricingScreen() {
 
       {loading && rows.length === 0 ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载价目表…</Text>
         </View>
       ) : error ? (
@@ -143,7 +145,7 @@ export function ModelsPricingScreen() {
             </View>
           )}
           ListFooterComponent={
-            loading && rows.length > 0 ? <ActivityIndicator color={tk.text.secondary} /> : null
+            loading && rows.length > 0 ? <Loading size={20} color={tk.text.secondary} /> : null
           }
         />
       )}

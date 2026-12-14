@@ -12,15 +12,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { Loading, Tappable, Input } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -158,13 +151,13 @@ export function PublishAiDraftScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载发布账号…</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.label, { color: tk.text.secondary }]}>这次想讲什么 *</Text>
-          <TextInput
+          <Input plain
             value={brief}
             onChangeText={setBrief}
             multiline
@@ -185,7 +178,7 @@ export function PublishAiDraftScreen() {
             {TONES.map((item) => {
               const active = tone === item
               return (
-                <Pressable
+                <Tappable
                   key={item}
                   onPress={() => setTone(item)}
                   style={[
@@ -204,7 +197,7 @@ export function PublishAiDraftScreen() {
                   >
                     {item}
                   </Text>
-                </Pressable>
+                </Tappable>
               )
             })}
           </View>
@@ -221,7 +214,7 @@ export function PublishAiDraftScreen() {
               {platforms.map((item) => {
                 const active = selected.includes(item)
                 return (
-                  <Pressable
+                  <Tappable
                     key={item}
                     onPress={() => toggle(item)}
                     style={[
@@ -240,14 +233,14 @@ export function PublishAiDraftScreen() {
                     >
                       {item}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )
               })}
             </View>
           )}
 
-          {error ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
-          <Pressable
+          {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+          <Tappable
             disabled={generating}
             onPress={() => void generate()}
             style={[
@@ -258,7 +251,7 @@ export function PublishAiDraftScreen() {
             <Text style={{ color: tk.brand.ctaForeground }}>
               {generating ? 'AI 正在出稿…' : '生成发布草稿'}
             </Text>
-          </Pressable>
+          </Tappable>
 
           {result?.title || result?.content ? (
             <View
@@ -288,7 +281,7 @@ export function PublishAiDraftScreen() {
                 {result.contentCheck?.blocking ? ` · 阻断 ${result.contentCheck.blocking} 项` : ''}
               </Text>
               {blocking.map((check, index) => (
-                <Text key={`${check.code ?? index}`} style={[styles.detail, { color: '#dc2626' }]}>
+                <Text key={`${check.code ?? index}`} style={[styles.detail, { color: tk.danger.DEFAULT }]}>
                   {check.message ?? check.code ?? '未通过检查'}
                   {check.detail ? `：${check.detail}` : ''}
                 </Text>

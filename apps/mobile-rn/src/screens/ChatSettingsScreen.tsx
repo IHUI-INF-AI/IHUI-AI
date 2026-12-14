@@ -11,15 +11,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { Loading, Tappable, Input } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -129,13 +122,13 @@ export function ChatSettingsScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载聊天设置…</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
-          <TextInput
+          <Input plain
             value={form.model}
             onChangeText={(text) => setForm((prev) => ({ ...prev, model: text }))}
             placeholder="例如 gpt-4o-mini"
@@ -144,21 +137,21 @@ export function ChatSettingsScreen() {
             style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>温度（0–2）</Text>
-          <TextInput
+          <Input plain
             value={form.temperature}
             onChangeText={(text) => setForm((prev) => ({ ...prev, temperature: text }))}
             keyboardType="decimal-pad"
             style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–32768）</Text>
-          <TextInput
+          <Input plain
             value={form.maxTokens}
             onChangeText={(text) => setForm((prev) => ({ ...prev, maxTokens: text }))}
             keyboardType="number-pad"
             style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>系统提示词</Text>
-          <TextInput
+          <Input plain
             value={form.systemPrompt}
             onChangeText={(text) => setForm((prev) => ({ ...prev, systemPrompt: text }))}
             multiline
@@ -166,15 +159,15 @@ export function ChatSettingsScreen() {
             placeholderTextColor={tk.text.medium}
             style={[fieldStyle, styles.textarea]}
           />
-          {error ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
+          {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
           {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
-          <Pressable
+          <Tappable
             onPress={() => void save()}
             disabled={saving}
             style={[styles.button, { backgroundColor: tk.brand.cta, opacity: saving ? 0.6 : 1 }]}
           >
             <Text style={{ color: tk.brand.ctaForeground }}>{saving ? '保存中…' : '保存设置'}</Text>
-          </Pressable>
+          </Tappable>
         </ScrollView>
       )}
     </View>

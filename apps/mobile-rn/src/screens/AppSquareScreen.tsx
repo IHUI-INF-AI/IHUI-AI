@@ -10,10 +10,11 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -87,7 +88,7 @@ export function AppSquareScreen() {
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
           浏览社区发布的声明式应用，共 {total} 个
         </Text>
-        <TextInput
+        <Input plain
           value={input}
           onChangeText={setInput}
           onSubmitEditing={() => setQuery(input)}
@@ -101,7 +102,7 @@ export function AppSquareScreen() {
         />
         <View style={styles.sorts}>
           {SORTS.map((item) => (
-            <Pressable
+            <Tappable
               key={item.key}
               onPress={() => setSort(item.key)}
               style={[
@@ -115,13 +116,13 @@ export function AppSquareScreen() {
               <Text style={{ color: sort === item.key ? tk.brand.ctaForeground : tk.text.secondary }}>
                 {item.label}
               </Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       </View>
       {loading && items.length === 0 ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
@@ -145,7 +146,7 @@ export function AppSquareScreen() {
             if (!loading && items.length < total) void load(page + 1, false, query, sort)
           }}
           renderItem={({ item }) => (
-            <Pressable
+            <Tappable
               style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
               onPress={() =>
                 navigation.navigate('GenAppView', { code: item.shortCode, title: item.name } as never)
@@ -167,10 +168,10 @@ export function AppSquareScreen() {
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {item.authorName ?? '匿名作者'} · {item.viewsCount} 次浏览 · {item.favoritesCount} 收藏
               </Text>
-            </Pressable>
+            </Tappable>
           )}
           ListFooterComponent={
-            loading && items.length > 0 ? <ActivityIndicator color={tk.text.secondary} /> : null
+            loading && items.length > 0 ? <Loading size={20} color={tk.text.secondary} /> : null
           }
         />
       )}

@@ -11,11 +11,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
 import { BackChevron } from '@ihui/rn-app'
+import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -82,7 +84,7 @@ export function ExamSignUpScreen() {
       kind === 'submit'
         ? `确认提交「${row.examTitle ?? '这场考试'}」的报名？`
         : '确认取消这条报名？'
-    Alert.alert(kind === 'submit' ? '提交报名' : '取消报名', text, [
+    appAlert(kind === 'submit' ? '提交报名' : '取消报名', text, [
       { text: '再想想', style: 'cancel' },
       {
         text: kind === 'submit' ? '提交' : '取消报名',
@@ -118,7 +120,7 @@ export function ExamSignUpScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载报名记录…</Text>
         </View>
       ) : (
@@ -157,7 +159,7 @@ export function ExamSignUpScreen() {
                 {item.status !== 'canceled' ? (
                   <View style={styles.actions}>
                     {item.status === 'pending' ? (
-                      <Pressable disabled={busy} onPress={() => act(item, 'submit')}>
+                      <Tappable disabled={busy} onPress={() => act(item, 'submit')}>
                         <Text
                           style={[
                             styles.action,
@@ -166,9 +168,9 @@ export function ExamSignUpScreen() {
                         >
                           提交报名
                         </Text>
-                      </Pressable>
+                      </Tappable>
                     ) : null}
-                    <Pressable disabled={busy} onPress={() => act(item, 'cancel')}>
+                    <Tappable disabled={busy} onPress={() => act(item, 'cancel')}>
                       <Text
                         style={[
                           styles.action,
@@ -177,7 +179,7 @@ export function ExamSignUpScreen() {
                       >
                         取消报名
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
                 ) : null}
               </View>
@@ -186,7 +188,7 @@ export function ExamSignUpScreen() {
           ListFooterComponent={
             pages > 1 ? (
               <View style={styles.pager}>
-                <Pressable disabled={page <= 1} onPress={() => void load(page - 1)}>
+                <Tappable disabled={page <= 1} onPress={() => void load(page - 1)}>
                   <Text
                     style={[
                       styles.action,
@@ -195,11 +197,11 @@ export function ExamSignUpScreen() {
                   >
                     上一页
                   </Text>
-                </Pressable>
+                </Tappable>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   {page} / {pages}
                 </Text>
-                <Pressable disabled={page >= pages} onPress={() => void load(page + 1)}>
+                <Tappable disabled={page >= pages} onPress={() => void load(page + 1)}>
                   <Text
                     style={[
                       styles.action,
@@ -208,13 +210,13 @@ export function ExamSignUpScreen() {
                   >
                     下一页
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
             ) : null
           }
         />
       )}
-      {error && !loading ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
+      {error && !loading ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
     </View>
   )
 }

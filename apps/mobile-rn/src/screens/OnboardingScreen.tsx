@@ -10,10 +10,11 @@
  */
 
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BackChevron } from '@ihui/rn-app'
+import { Tappable } from '@ihui/ui-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -100,7 +101,7 @@ export function OnboardingScreen() {
         {STEPS.map((step, index) => {
           const isDone = done[step.id] === true
           return (
-            <Pressable
+            <Tappable
               key={step.id}
               onPress={() => toggle(step.id)}
               style={[
@@ -119,13 +120,13 @@ export function OnboardingScreen() {
                 </Text>
               </View>
               <Text style={[styles.desc, { color: tk.text.secondary }]}>{step.description}</Text>
-              <Pressable
+              <Tappable
                 onPress={() => step.go(navigation)}
                 style={[styles.action, { borderColor: tk.stroke.default }]}
               >
                 <Text style={[styles.actionText, { color: tk.text.primary }]}>{step.actionLabel}</Text>
-              </Pressable>
-            </Pressable>
+              </Tappable>
+            </Tappable>
           )
         })}
       </ScrollView>

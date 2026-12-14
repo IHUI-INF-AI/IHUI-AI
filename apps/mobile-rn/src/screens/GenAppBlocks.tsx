@@ -10,8 +10,9 @@
  * 明确提示，不冒充已支持。
  */
 
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 export interface GenAppBlockView {
@@ -47,7 +48,7 @@ export function GenAppBlocks({
             const image = text(props.image)
             return (
               <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
-                {image ? <Image source={{ uri: image }} style={styles.heroImage} resizeMode="cover" /> : null}
+                {image ? <AppImage source={{ uri: image }} style={styles.heroImage} resizeMode="cover" /> : null}
                 <Text style={[styles.heroTitle, { color: tk.text.primary }]}>
                   {text(props.title, '欢迎使用')}
                 </Text>
@@ -58,7 +59,7 @@ export function GenAppBlocks({
                   <Text style={[styles.body, { color: tk.text.secondary }]}>{text(props.description)}</Text>
                 ) : null}
                 {array(props.actions).map((action, i) => (
-                  <Pressable
+                  <Tappable
                     key={`${key}-action-${i}`}
                     style={[styles.button, { backgroundColor: tk.brand.cta }]}
                     onPress={() => {
@@ -67,7 +68,7 @@ export function GenAppBlocks({
                     }}
                   >
                     <Text style={{ color: tk.brand.ctaForeground }}>{text(action.label, '进入')}</Text>
-                  </Pressable>
+                  </Tappable>
                 ))}
               </View>
             )
@@ -88,7 +89,7 @@ export function GenAppBlocks({
           case 'image': {
             const uri = text(props.src, text(props.url))
             return uri ? (
-              <Image key={key} source={{ uri }} style={styles.image} resizeMode="cover" />
+              <AppImage key={key} source={{ uri }} style={styles.image} resizeMode="cover" />
             ) : null
           }
           case 'divider':
@@ -130,7 +131,7 @@ export function GenAppBlocks({
             )
           case 'button':
             return (
-              <Pressable
+              <Tappable
                 key={key}
                 style={[styles.button, { backgroundColor: tk.brand.cta }]}
                 onPress={() => {
@@ -139,14 +140,14 @@ export function GenAppBlocks({
                 }}
               >
                 <Text style={{ color: tk.brand.ctaForeground }}>{text(props.label, '继续')}</Text>
-              </Pressable>
+              </Tappable>
             )
           case 'nav':
           case 'tabs':
             return (
               <View key={key} style={styles.grid}>
                 {array(props.items).map((item, i) => (
-                  <Pressable
+                  <Tappable
                     key={`${key}-nav-${i}`}
                     style={[styles.chip, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
                     onPress={() => {
@@ -155,7 +156,7 @@ export function GenAppBlocks({
                     }}
                   >
                     <Text style={{ color: tk.text.secondary }}>{text(item.label, `页面 ${i + 1}`)}</Text>
-                  </Pressable>
+                  </Tappable>
                 ))}
               </View>
             )

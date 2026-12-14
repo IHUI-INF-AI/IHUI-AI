@@ -12,20 +12,13 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { Loading, Tappable, Input } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { BackChevron } from '@ihui/rn-app'
+import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -114,7 +107,7 @@ export function KnowledgeGraphScreen() {
   }
 
   const clearAll = () => {
-    Alert.alert('清空知识图谱', '确认删除当前账号的全部实体与关系？此操作不可撤销。', [
+    appAlert('清空知识图谱', '确认删除当前账号的全部实体与关系？此操作不可撤销。', [
       { text: '再想想', style: 'cancel' },
       {
         text: '清空',
@@ -154,12 +147,12 @@ export function KnowledgeGraphScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载知识图谱…</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <TextInput
+          <Input plain
             value={text}
             onChangeText={setText}
             multiline
@@ -175,7 +168,7 @@ export function KnowledgeGraphScreen() {
             ]}
           />
           <View style={styles.actions}>
-            <Pressable
+            <Tappable
               disabled={building}
               onPress={() => void build()}
               style={[
@@ -186,13 +179,13 @@ export function KnowledgeGraphScreen() {
               <Text style={{ color: tk.brand.ctaForeground }}>
                 {building ? '构建中…' : '构建图谱'}
               </Text>
-            </Pressable>
-            <Pressable
+            </Tappable>
+            <Tappable
               onPress={clearAll}
               style={[styles.secondary, { borderColor: tk.stroke.subtle }]}
             >
-              <Text style={{ color: '#dc2626' }}>清空</Text>
-            </Pressable>
+              <Text style={{ color: tk.danger.DEFAULT }}>清空</Text>
+            </Tappable>
           </View>
           {message ? (
             <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>

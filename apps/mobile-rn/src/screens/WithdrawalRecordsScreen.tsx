@@ -11,10 +11,12 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { formatPrice } from '@ihui/shared/utils/format'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -48,7 +50,7 @@ const STATUS_LABEL: Record<number, string> = {
 }
 
 function yuan(cents: number): string {
-  return `¥${(cents / 100).toFixed(2)}`
+  return `¥${formatPrice(cents)}`
 }
 
 function dateText(value: string): string {
@@ -107,18 +109,18 @@ export function WithdrawalRecordsScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载提现记录…</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Pressable
+          <Tappable
             onPress={() => void load()}
             style={[styles.retry, { borderColor: tk.stroke.subtle }]}
           >
             <Text style={{ color: tk.text.primary }}>重试</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : (
         <FlatList
@@ -175,7 +177,7 @@ export function WithdrawalRecordsScreen() {
                 <Text
                   style={[
                     styles.status,
-                    { color: item.status === 3 ? '#dc2626' : tk.text.secondary },
+                    { color: item.status === 3 ? tk.danger.DEFAULT : tk.text.secondary },
                   ]}
                 >
                   {STATUS_LABEL[item.status] ?? '未知'}

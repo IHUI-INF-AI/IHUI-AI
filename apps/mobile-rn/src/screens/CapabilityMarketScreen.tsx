@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -19,6 +19,7 @@ import {
   getCapabilities,
   type Capability,
 } from '@ihui/api-client/endpoints/mcp'
+import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -97,7 +98,7 @@ export function CapabilityMarketScreen() {
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
           MCP 工具 / 资源 / 提示词，共 {total} 项
         </Text>
-        <TextInput
+        <Input plain
           value={input}
           onChangeText={setInput}
           onSubmitEditing={() => setQuery(input)}
@@ -112,7 +113,7 @@ export function CapabilityMarketScreen() {
         {categories.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats}>
             {['', ...categories].map((cat) => (
-              <Pressable
+              <Tappable
                 key={cat || 'all'}
                 onPress={() => setCategory(cat)}
                 style={[
@@ -126,14 +127,14 @@ export function CapabilityMarketScreen() {
                 <Text style={{ color: category === cat ? tk.brand.ctaForeground : tk.text.secondary }}>
                   {cat || '全部'}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))}
           </ScrollView>
         ) : null}
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载能力…</Text>
         </View>
       ) : error ? (
@@ -168,7 +169,7 @@ export function CapabilityMarketScreen() {
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>
                   {cap.category || '未分类'} · {cap.health === 'healthy' ? '健康' : cap.health === 'degraded' ? '降级' : '异常'}
                 </Text>
-                <Pressable
+                <Tappable
                   disabled={acting === cap.id}
                   onPress={() => void toggle(cap)}
                   style={[
@@ -179,7 +180,7 @@ export function CapabilityMarketScreen() {
                   <Text style={{ color: cap.enabled ? tk.brand.ctaForeground : tk.text.primary }}>
                     {acting === cap.id ? '处理中…' : cap.enabled ? '已启用' : '启用'}
                   </Text>
-                </Pressable>
+                </Tappable>
               </View>
             </View>
           ))}

@@ -12,8 +12,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { openExternal } from '@ihui/ui-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { openExternal, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -87,15 +87,15 @@ export function FeatureCenterListScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载列表…</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Pressable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.subtle }]}>
+          <Tappable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.subtle }]}>
             <Text style={{ color: tk.text.primary }}>重试</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : (
         <FlatList
@@ -128,14 +128,14 @@ export function FeatureCenterListScreen() {
                 {item.downloadUrl || item.docsUrl ? (
                   <View style={styles.linkRow}>
                     {item.docsUrl ? (
-                      <Pressable onPress={() => void openExternal(item.docsUrl!)}>
+                      <Tappable onPress={() => void openExternal(item.docsUrl!)}>
                         <Text style={[styles.link, { color: tk.text.primary }]}>查看文档</Text>
-                      </Pressable>
+                      </Tappable>
                     ) : null}
                     {item.downloadUrl ? (
-                      <Pressable onPress={() => void openExternal(item.downloadUrl!)}>
+                      <Tappable onPress={() => void openExternal(item.downloadUrl!)}>
                         <Text style={[styles.link, { color: tk.text.primary }]}>下载</Text>
-                      </Pressable>
+                      </Tappable>
                     ) : null}
                   </View>
                 ) : null}

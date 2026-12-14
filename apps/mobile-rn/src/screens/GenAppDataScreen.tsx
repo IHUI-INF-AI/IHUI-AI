@@ -10,10 +10,11 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -144,7 +145,7 @@ export function GenAppDataScreen() {
       </View>
       {loading && items.length === 0 ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载记录…</Text>
         </View>
       ) : error ? (
@@ -193,7 +194,7 @@ export function GenAppDataScreen() {
               ))}
               {canManage && item.status === 'pending' ? (
                 <View style={styles.actions}>
-                  <Pressable
+                  <Tappable
                     disabled={acting === item.id}
                     onPress={() => void review(item, 'approved')}
                     style={[styles.action, { backgroundColor: tk.brand.cta }]}
@@ -201,20 +202,20 @@ export function GenAppDataScreen() {
                     <Text style={{ color: tk.brand.ctaForeground }}>
                       {acting === item.id ? '处理中…' : '通过'}
                     </Text>
-                  </Pressable>
-                  <Pressable
+                  </Tappable>
+                  <Tappable
                     disabled={acting === item.id}
                     onPress={() => void review(item, 'rejected')}
                     style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
                   >
                     <Text style={{ color: tk.text.primary }}>驳回</Text>
-                  </Pressable>
+                  </Tappable>
                 </View>
               ) : null}
             </View>
           )}
           ListFooterComponent={
-            loading && items.length > 0 ? <ActivityIndicator color={tk.text.secondary} /> : null
+            loading && items.length > 0 ? <Loading size={20} color={tk.text.secondary} /> : null
           }
         />
       )}

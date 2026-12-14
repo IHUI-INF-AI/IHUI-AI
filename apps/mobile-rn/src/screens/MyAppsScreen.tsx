@@ -10,10 +10,11 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -97,9 +98,9 @@ export function MyAppsScreen() {
         <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的应用" />
         <View style={styles.titleRow}>
           <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
-          <Pressable onPress={() => navigation.navigate('AppSquare' as never)}>
+          <Tappable onPress={() => navigation.navigate('AppSquare' as never)}>
             <Text style={[styles.link, { color: tk.text.primary }]}>应用广场</Text>
-          </Pressable>
+          </Tappable>
         </View>
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
           AI 生成的声明式应用，保存即生效；共 {total} 个
@@ -107,7 +108,7 @@ export function MyAppsScreen() {
       </View>
       {loading && items.length === 0 ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
@@ -136,7 +137,7 @@ export function MyAppsScreen() {
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.capRow}>
                   {capItems.map((cap) => (
-                    <Pressable
+                    <Tappable
                       key={cap.id}
                       onPress={() =>
                         navigation.navigate('CapabilityAppView', { appId: cap.id, title: cap.title } as never)
@@ -151,7 +152,7 @@ export function MyAppsScreen() {
                           {cap.description}
                         </Text>
                       ) : null}
-                    </Pressable>
+                    </Tappable>
                   ))}
                 </ScrollView>
               </View>
@@ -182,27 +183,27 @@ export function MyAppsScreen() {
                 {item.pageCount} 页 · {item.collectionCount} 数据表 · v{item.version}
               </Text>
               <View style={styles.actions}>
-                <Pressable
+                <Tappable
                   style={[styles.action, { backgroundColor: tk.brand.cta }]}
                   onPress={() =>
                     navigation.navigate('GenAppView', { appId: item.id, title: item.name } as never)
                   }
                 >
                   <Text style={{ color: tk.brand.ctaForeground }}>打开</Text>
-                </Pressable>
-                <Pressable
+                </Tappable>
+                <Tappable
                   style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
                   onPress={() =>
                     navigation.navigate('GenAppSettings', { appId: item.id, title: item.name } as never)
                   }
                 >
                   <Text style={{ color: tk.text.primary }}>设置与数据</Text>
-                </Pressable>
+                </Tappable>
               </View>
             </View>
           )}
           ListFooterComponent={
-            loading && items.length > 0 ? <ActivityIndicator color={tk.text.secondary} /> : null
+            loading && items.length > 0 ? <Loading size={20} color={tk.text.secondary} /> : null
           }
         />
       )}

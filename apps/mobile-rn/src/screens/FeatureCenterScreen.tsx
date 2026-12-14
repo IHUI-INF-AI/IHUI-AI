@@ -10,11 +10,12 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Bot, Code2, Cpu, FileText, Package, type LucideIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -78,15 +79,15 @@ export function FeatureCenterScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载功能统计…</Text>
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Pressable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.subtle }]}>
+          <Tappable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.subtle }]}>
             <Text style={{ color: tk.text.primary }}>重试</Text>
-          </Pressable>
+          </Tappable>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
@@ -94,7 +95,7 @@ export function FeatureCenterScreen() {
             const Icon = entry.Icon
             const count = stats?.[entry.countKey] ?? 0
             return (
-              <Pressable
+              <Tappable
                 key={entry.section}
                 onPress={() =>
                   navigation.navigate('FeatureCenterList', { section: entry.section, title: entry.label } as never)
@@ -111,7 +112,7 @@ export function FeatureCenterScreen() {
                   </View>
                   <Text style={[styles.cardDesc, { color: tk.text.secondary }]}>{entry.description}</Text>
                 </View>
-              </Pressable>
+              </Tappable>
             )
           })}
         </ScrollView>

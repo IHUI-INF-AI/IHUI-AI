@@ -10,7 +10,8 @@
  */
 
 import { ShieldAlert } from 'lucide-react-native'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -31,12 +32,12 @@ export function ForbiddenScreen() {
         <Text style={[styles.hint, { color: tk.text.secondary }]}>
           当前账号无权访问这个页面。请联系管理员开通权限，或返回首页继续使用其他功能。
         </Text>
-        <Pressable
+        <Tappable
           onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
           style={[styles.button, { backgroundColor: tk.brand.cta }]}
         >
           <Text style={{ color: tk.brand.ctaForeground }}>回到首页</Text>
-        </Pressable>
+        </Tappable>
       </View>
     </View>
   )

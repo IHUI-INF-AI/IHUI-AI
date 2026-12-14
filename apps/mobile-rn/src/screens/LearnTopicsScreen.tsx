@@ -11,7 +11,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -112,7 +113,7 @@ export function LearnTopicsScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载学习专题…</Text>
         </View>
       ) : (
@@ -148,9 +149,9 @@ export function LearnTopicsScreen() {
           )}
         />
       )}
-      <Pressable onPress={() => void load()} style={styles.refresh}>
+      <Tappable onPress={() => void load()} style={styles.refresh}>
         <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>刷新</Text>
-      </Pressable>
+      </Tappable>
     </View>
   )
 }

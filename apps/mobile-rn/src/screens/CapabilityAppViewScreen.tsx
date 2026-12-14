@@ -11,7 +11,8 @@
 
 import { useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Loading, AppImage, Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
@@ -107,7 +108,7 @@ export function CapabilityAppViewScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
         </View>
       ) : error ? (
@@ -220,7 +221,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
     case 'image':
       return str(block.src) ? (
         <View key={key}>
-          <Image source={{ uri: str(block.src) }} style={styles.image} resizeMode="cover" />
+          <AppImage source={{ uri: str(block.src) }} style={styles.image} resizeMode="cover" />
           {block.caption ? (
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.caption)}</Text>
           ) : null}
@@ -228,9 +229,9 @@ function renderBlock(block: CapabilityBlock, index: number) {
       ) : null
     case 'button':
       return (
-        <Pressable key={key} style={[styles.button, { backgroundColor: tk.brand.cta }]}>
+        <Tappable key={key} style={[styles.button, { backgroundColor: tk.brand.cta }]}>
           <Text style={{ color: tk.brand.ctaForeground }}>{str(block.label, '继续')}</Text>
-        </Pressable>
+        </Tappable>
       )
     case 'tabs':
       return (

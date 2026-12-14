@@ -12,15 +12,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -186,7 +179,7 @@ export function EduHomeworkManagementScreen() {
         {terms.map((term) => {
           const active = term.id === termId
           return (
-            <Pressable
+            <Tappable
               key={term.id}
               onPress={() => setTermId(term.id)}
               style={[
@@ -202,7 +195,7 @@ export function EduHomeworkManagementScreen() {
               >
                 {term.name}
               </Text>
-            </Pressable>
+            </Tappable>
           )
         })}
       </ScrollView>
@@ -214,7 +207,7 @@ export function EduHomeworkManagementScreen() {
         {classChips.map((item) => {
           const active = item.id === classId
           return (
-            <Pressable
+            <Tappable
               key={item.id}
               onPress={() => setClassId(item.id)}
               style={[
@@ -230,13 +223,13 @@ export function EduHomeworkManagementScreen() {
               >
                 {item.name}
               </Text>
-            </Pressable>
+            </Tappable>
           )
         })}
       </ScrollView>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载作业数据…</Text>
         </View>
       ) : (
@@ -301,7 +294,7 @@ export function EduHomeworkManagementScreen() {
               {filters.map((item) => {
                 const active = item.value === status
                 return (
-                  <Pressable
+                  <Tappable
                     key={item.value || 'all'}
                     onPress={() => setStatus(item.value)}
                     style={[
@@ -320,7 +313,7 @@ export function EduHomeworkManagementScreen() {
                     >
                       {item.label}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )
               })}
             </View>

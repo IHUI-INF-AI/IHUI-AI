@@ -11,7 +11,8 @@
 
 import { useState } from 'react'
 import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Tappable, Input } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -148,7 +149,7 @@ export function SubagentDispatchCreateScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.label, { color: tk.text.secondary }]}>派单目标 *</Text>
-        <TextInput
+        <Input plain
           value={goal}
           onChangeText={setGoal}
           multiline
@@ -158,7 +159,7 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>受影响文件（每行一个）*</Text>
-        <TextInput
+        <Input plain
           value={affectedFiles}
           onChangeText={setAffectedFiles}
           multiline
@@ -168,7 +169,7 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>约束</Text>
-        <TextInput
+        <Input plain
           value={constraints}
           onChangeText={setConstraints}
           multiline
@@ -178,7 +179,7 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>交付物</Text>
-        <TextInput
+        <Input plain
           value={deliverables}
           onChangeText={setDeliverables}
           multiline
@@ -188,7 +189,7 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>验证命令（每行一个）</Text>
-        <TextInput
+        <Input plain
           value={verifyCommands}
           onChangeText={setVerifyCommands}
           multiline
@@ -202,13 +203,13 @@ export function SubagentDispatchCreateScreen() {
           {ROLES.map((item) => {
             const active = role === item.value
             return (
-              <Pressable
+              <Tappable
                 key={item.value}
                 onPress={() => setRole(active ? '' : item.value)}
                 style={chipStyle(active)}
               >
                 <Text style={chipText(active)}>{item.label}</Text>
-              </Pressable>
+              </Tappable>
             )
           })}
         </View>
@@ -218,13 +219,13 @@ export function SubagentDispatchCreateScreen() {
           {MODES.map((item) => {
             const active = mode === item.value
             return (
-              <Pressable
+              <Tappable
                 key={item.value}
                 onPress={() => setMode(active ? '' : item.value)}
                 style={chipStyle(active)}
               >
                 <Text style={chipText(active)}>{item.label}</Text>
-              </Pressable>
+              </Tappable>
             )
           })}
         </View>
@@ -234,19 +235,19 @@ export function SubagentDispatchCreateScreen() {
           {PRIORITIES.map((item) => {
             const active = priority === item.value
             return (
-              <Pressable
+              <Tappable
                 key={item.value}
                 onPress={() => setPriority(active ? '' : item.value)}
                 style={chipStyle(active)}
               >
                 <Text style={chipText(active)}>{item.label}</Text>
-              </Pressable>
+              </Tappable>
             )
           })}
         </View>
 
-        {error ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
-        <Pressable
+        {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        <Tappable
           disabled={submitting}
           onPress={() => void submit()}
           style={[styles.primary, { backgroundColor: tk.brand.cta, opacity: submitting ? 0.6 : 1 }]}
@@ -254,7 +255,7 @@ export function SubagentDispatchCreateScreen() {
           <Text style={{ color: tk.brand.ctaForeground }}>
             {submitting ? '提交中…' : '创建派单'}
           </Text>
-        </Pressable>
+        </Tappable>
       </ScrollView>
     </View>
   )

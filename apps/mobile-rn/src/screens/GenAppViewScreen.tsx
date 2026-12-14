@@ -11,16 +11,18 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { GenAppBlocks, type GenAppBlockView } from './GenAppBlocks'
+import Empty from '../components/common/Empty'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Route = { key: string; name: string; params?: { appId?: string; code?: string; title?: string; pagePath?: string } }
@@ -143,7 +145,7 @@ export function GenAppViewScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在打开应用…</Text>
         </View>
       ) : error ? (
@@ -167,7 +169,7 @@ export function GenAppViewScreen() {
                 const target = normalizePath(page.path)
                 const active = normalizePath(currentPage?.path) === target
                 return (
-                  <Pressable
+                  <Tappable
                     key={page.id || `${target}-${index}`}
                     onPress={() => setPagePath(target)}
                     style={[
@@ -181,7 +183,7 @@ export function GenAppViewScreen() {
                     <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary }}>
                       {page.title || `页面 ${index + 1}`}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 )
               })}
             </ScrollView>
@@ -190,9 +192,7 @@ export function GenAppViewScreen() {
             <Text style={[styles.pageTitle, { color: tk.text.primary }]}>{currentPage.title}</Text>
           ) : null}
           {blocks.length === 0 ? (
-            <View style={[styles.empty, { backgroundColor: tk.surface.muted }]}>
-              <Text style={[styles.hint, { color: tk.text.secondary }]}>这个页面还没有配置区块</Text>
-            </View>
+            <Empty text="这个页面还没有配置区块" bare />
           ) : (
             <GenAppBlocks blocks={blocks} onOpenPage={(path) => setPagePath(normalizePath(path))} />
           )}
@@ -215,7 +215,6 @@ const styles = StyleSheet.create({
   pageNav: { gap: 8, paddingBottom: 2 },
   pageChip: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
   pageTitle: { fontSize: 18, fontWeight: '600' },
-  empty: { borderRadius: 8, padding: 16 },
   footer: { fontSize: 12, lineHeight: 18, marginTop: 6 },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   retry: { fontSize: 14, fontWeight: '600' },

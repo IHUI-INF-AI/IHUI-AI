@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -20,6 +20,8 @@ import {
   listKnowledgeBases,
   listMemoryEntries,
 } from '@ihui/api-client'
+import { formatPrice } from '@ihui/shared/utils/format'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -130,8 +132,8 @@ export function AssetsScreen() {
         next.push({
           key: 'earnings',
           title: '收益余额',
-          value: `¥${(balance / 100).toFixed(2)}`,
-          hint: `冻结 ¥${(frozen / 100).toFixed(2)}`,
+          value: `¥${formatPrice(balance)}`,
+          hint: `冻结 ¥${formatPrice(frozen)}`,
           target: 'Wallet',
         })
       }
@@ -157,13 +159,13 @@ export function AssetsScreen() {
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={tk.text.primary} />
+          <Loading size={20} color={tk.text.primary} />
           <Text style={[styles.hint, { color: tk.text.secondary }]}>正在汇总资产…</Text>
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {cards.map((card) => (
-            <Pressable
+            <Tappable
               key={card.key}
               onPress={() => navigation.navigate(card.target as never)}
               style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
@@ -171,7 +173,7 @@ export function AssetsScreen() {
               <Text style={[styles.cardTitle, { color: tk.text.secondary }]}>{card.title}</Text>
               <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
               <Text style={[styles.hint, { color: tk.text.secondary }]}>{card.hint}</Text>
-            </Pressable>
+            </Tappable>
           ))}
           <Text style={[styles.foot, { color: tk.text.secondary }]}>
             数字来自各域接口实时读数；显示 0 表示本次确实没有，不代表接口失败。
