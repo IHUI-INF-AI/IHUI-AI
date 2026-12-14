@@ -29,6 +29,7 @@ import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { blankStrings } from '../lib/code-mask.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
@@ -86,12 +87,21 @@ function walkFiles(dir, exts, acc = []) {
   return acc
 }
 
+const NO_TODO_DEBT = '[ihui-no-todo-debt]'
+const TODO_MARKER = /\b(TODO|FIXME|HACK|XXX)\b/g
+
+/** 纯函数:数一个文件里**真正算债**的 TODO 字面。字符串里的引用不算,显式声明非债的文件不算。 */
+function countTodoDebt(text, rel) {
+  if (text.includes(NO_TODO_DEBT)) return 0
+  const masked = rel.endsWith('.ps1') ? text : blankStrings(text)
+  return (masked.match(TODO_MARKER) ?? []).length
+}
+
 function todoHotspots(limit = 3) {
   const files = [
     ...walkFiles(path.join(ROOT, 'apps'), new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])),
     ...walkFiles(path.join(ROOT, 'scripts'), new Set(['.mjs', '.cjs', '.js', '.ps1'])),
   ]
-  const re = /\b(TODO|FIXME|HACK|XXX)\b/g
   const rows = []
   for (const f of files) {
     const rel = path.relative(ROOT, f).replace(/\\/g, '/')
@@ -108,7 +118,7 @@ function todoHotspots(limit = 3) {
     } catch {
       continue
     }
-    const n = (text.match(re) ?? []).length
+    const n = countTodoDebt(text, rel)
     if (n >= 3) rows.push({ file: rel, count: n })
   }
   rows.sort((a, b) => b.count - a.count || a.file.localeCompare(b.file))
@@ -218,6 +228,9 @@ function selfTest() {
   }
   assert('指纹稳定', fingerprint('a') === fingerprint('a'))
   assert('指纹可区分', fingerprint('a') !== fingerprint('b'))
+  assert('字符串里的 TODO 不算债', countTodoDebt("const s = 'TODO FIXME HACK'\n", 'x.mjs') === 0)
+  assert('注释里的 TODO 仍算债', countTodoDebt('// TODO: 真待办\n', 'x.mjs') === 1)
+  assert('显式声明非债的文件不发票', countTodoDebt('// [ihui-no-todo-debt] TODO\n', 'x.mjs') === 0)
   const items = buildItems({ max: 2 })
   assert('条目不超上限', items.length <= 2)
   assert('每条都有类词/验收/证据', items.every((i) => i.classes.length && i.acceptance && i.evidence))
