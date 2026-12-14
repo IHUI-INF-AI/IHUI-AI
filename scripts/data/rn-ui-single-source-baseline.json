@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-14T22:55:43.649Z",
-  "fileCount": 1300,
+  "generatedAt": "2026-12-14T23:24:59.355Z",
+  "fileCount": 1286,
   "rules": [
     {
       "id": "R1",
@@ -167,7 +167,7 @@
     "R24": 0,
     "R25": 0,
     "R26": 0,
-    "R27": 32
+    "R27": 0
   },
   "files": {
     "R1": {},
@@ -196,39 +196,6 @@
     "R24": {},
     "R25": {},
     "R26": {},
-    "R27": {
-      "apps/mobile-rn/src/components/CapabilityDocList.tsx": 1,
-      "apps/mobile-rn/src/components/ModelPickerList.tsx": 1,
-      "apps/mobile-rn/src/components/chat/ChatSearchModal.tsx": 1,
-      "apps/mobile-rn/src/components/chat/VoiceNote.tsx": 1,
-      "apps/mobile-rn/src/screens/AppSquareScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/CapabilityMarketScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/DeepResearchScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/FundDataScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/KnowledgeRagScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/PluginMarketScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/ResourcesScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx": 1,
-      "apps/mobile-rn/src/screens/TopicListScreen.tsx": 1,
-      "packages/app/src/features/agent-market/AgentMarketScreen.tsx": 1,
-      "packages/app/src/features/ai-assistant/AiAssistantScreen.tsx": 1,
-      "packages/app/src/features/ai-group/AiGroupScreen.tsx": 1,
-      "packages/app/src/features/ai-world/AiWorldScreen.tsx": 1,
-      "packages/app/src/features/community-home/CommunityHomeScreen.tsx": 1,
-      "packages/app/src/features/community/LettersScreen.tsx": 1,
-      "packages/app/src/features/course-enroll/CourseEnrollScreen.tsx": 1,
-      "packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx": 1,
-      "packages/app/src/features/lecturer-list/LecturerListScreen.tsx": 1,
-      "packages/app/src/features/lecturer/LecturerListScreen.tsx": 1,
-      "packages/app/src/features/memory/MemoryScreen.tsx": 1,
-      "packages/app/src/features/model-record/ModelRecordScreen.tsx": 1,
-      "packages/app/src/features/notes/QuickNotesScreen.tsx": 1,
-      "packages/app/src/features/order/OrderScreen.tsx": 1,
-      "packages/app/src/features/skills-market/SkillMarketListScreen.tsx": 1,
-      "packages/app/src/features/study-publish/StudyPublishScreen.tsx": 1,
-      "packages/app/src/features/team/TeamScreen.tsx": 1
-    }
+    "R27": {}
   }
 }
