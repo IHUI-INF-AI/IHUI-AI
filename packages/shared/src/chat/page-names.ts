@@ -339,7 +339,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/super-agent': '超级智能体',
   '/orchestration': '编排',
   '/registry': '注册表',
-  '/capabilities': '能力',
   '/tools': '工具',
   '/web-tools': '网页工具',
   '/plugins': '插件',
