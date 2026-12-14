@@ -60,7 +60,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import type { CarouselItem } from '@ihui/ui-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n, t as tStatic } from '../i18n'
@@ -78,7 +78,14 @@ import {
   Sparkles,
 } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnCssLight,
+  rnType,
+  taroSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
@@ -790,19 +797,19 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             )}
           </View>
           {viewMode === 'shared' && items.length > visibleCount ? (
-            <Tappable
+            <Button
+              className="h-auto"
               style={styles.loadMoreBtn}
               onPress={() => setVisibleCount((n) => n + AGENT_PAGE_STEP)}
-              accessibilityRole="button"
               accessibilityLabel={t('resources.loadMore')}
             >
               <Text style={styles.loadMoreText}>{t('resources.loadMore')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </ScrollView>
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
         <NavBar
           title={t('agentScreen.title')}
           // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
@@ -980,7 +987,7 @@ const styles = StyleSheet.create({
   modelStartBtn: {
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(8),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   modelStartBtnText: {
@@ -994,7 +1001,7 @@ const styles = StyleSheet.create({
     marginHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(10),
     alignItems: 'center',
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
   },
   loadMoreText: {

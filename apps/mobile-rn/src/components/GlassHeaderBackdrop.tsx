@@ -42,8 +42,67 @@ export function GlassHeaderBackdrop({
   // 永远停在"无模糊"的透明层(正文透成可读的字)。等 ref 落位后再挂 BlurView。
   const [targetReady, setTargetReady] = useState(false)
   useEffect(() => {
-    if (blurTarget?.current) setTargetReady(true)
+    if (blurTarget?.current) {
+      setTargetReady(true)
+      return
+    }
+    // 2026-12-14 修:页头比正文的 BlurTargetView 先挂载,effect 跑的第一帧 ref 还是 null。
+    // 此前只在这一次检查里判 `current`,一旦错过就永远停在静态介质分支 ——
+    // 真机上表现为「顶栏是一块不透明的浅灰板,内容滚到后面也不糊」。
+    // 改成盯 24 帧(约 0.4s),ref 一落位立刻升级成真模糊。
+    let raf = 0
+    let tries = 0
+    const tick = () => {
+      if (blurTarget?.current) {
+        setTargetReady(true)
+        return
+      }
+      if (++tries > 24) return
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
   }, [blurTarget])
+
+  // Android 悬浮顶栏:拿到本屏 BlurTargetView 的 ref 时，用和底栏同一套
+  // expo-blur(dimezis)真模糊 —— 正文滚到页头背后会被糊成色块，不再是
+  // "半透明白卡上叠一行可读的字"。
+  // 2026-12-14 关键重排:这一段必须排在 `if (!target)` 之前。
+  // nativeGlassTarget() 在 Android 13~16 上恒为 null(hidden API 拒绝 AGSL),
+  // 原顺序下真实设备永远走不到这里 —— 顶栏恒落"静态不透明介质",
+  // 这就是李总反复说的「不透、没折射、啥破玩意」的根因。
+  // 系统不给 RenderEffect 也要给 expo-blur:磨砂是真的,灰板是假的。
+  const androidBlur = Platform.OS === 'android' && targetReady
+  if (androidBlur) {
+    return (
+      <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
+        {/* 底衬:即使某台机器上 dimezis 模糊没生效,正文也只剩淡影,不会读出字。
+            2026-12-14 真机(v231)实测:0.35 的底衬 + 0.38 的叠加层把后面的内容
+            压成了"看得清轮廓的灰块",读起来还是塑料。降到 0.18/0.24,
+            让 BlurView 的糊层成为主角,玻璃才真的"透"。 */}
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.18) }]}
+        />
+        <BlurView
+          intensity={scheme === 'dark' ? 85 : 92}
+          tint={scheme === 'dark' ? 'dark' : 'light'}
+          blurMethod="dimezisBlurView"
+          blurTarget={blurTarget as RefObject<View | null>}
+          style={StyleSheet.absoluteFill}
+        />
+        {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。 */}
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.3 : 0.24) },
+          ]}
+        />
+        <GlassBarLighting radius={borderRadius} />
+      </View>
+    )
+  }
 
   if (!target) {
     // 2026-12-14 修(李总「返回按钮那行根本没任何变化」):
@@ -58,7 +117,10 @@ export function GlassHeaderBackdrop({
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.5 : 0.42) },
+            // 2026-12-14 厚度轮:tint 从 0.42/0.5 降到 0.28/0.34。
+            // 0.42 的实白把页面底色完全压在下面,读数就是「浅灰塑料片」;
+            // 降下来后页面底色能透上来,玻璃才像玻璃,文字仍由顶层内容自己保证对比度。
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.34 : 0.28) },
           ]}
         />
         <GlassBarLighting radius={borderRadius} />
@@ -105,43 +167,6 @@ export function GlassHeaderBackdrop({
           blurRadius={24}
           // 2026-12-14:开回 AGSL 边缘折射(关掉只剩模糊,顶栏读成磨砂白条)
           refraction
-        />
-        <GlassBarLighting radius={borderRadius} />
-      </View>
-    )
-  }
-
-  // Android 悬浮顶栏:拿到本屏 BlurTargetView 的 ref 时，用和底栏同一套
-  // expo-blur(dimezis)真模糊 —— 正文滚到页头背后会被糊成色块，不再是
-  // "半透明白卡上叠一行可读的字"。只有首页/智能体/社区这类内容会钻到
-  // 页头背后的主屏才传 ref；二级页不传，继续走下面的静态玻璃。
-  const androidBlur = Platform.OS === 'android' && targetReady
-  if (androidBlur) {
-    return (
-      <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
-        {/* 底衬:即使某台机器上 dimezis 模糊没生效,正文也只剩 35% 影,不会读出字。
-            模糊生效时它被糊层盖住,只贡献冷蓝底色。(2026-12-11 与原生取样分支同批
-            从 0.985 近实底降到 0.35,玻璃感回归) */}
-        <View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.35) }]}
-        />
-        <BlurView
-          intensity={scheme === 'dark' ? 68 : 74}
-          tint={scheme === 'dark' ? 'dark' : 'light'}
-          blurMethod="dimezisBlurView"
-          blurTarget={blurTarget as RefObject<View | null>}
-          style={StyleSheet.absoluteFill}
-        />
-        {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。
-            2026-12-11 同批降档(暗 0.42 / 亮 0.38):12-10 为压透字抬到 0.90/0.86,
-            实拍成压在页面上的实色卡;字改由 BlurView(intensity 68/74) 兜住。 */}
-        <View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.42 : 0.38) },
-          ]}
         />
         <GlassBarLighting radius={borderRadius} />
       </View>

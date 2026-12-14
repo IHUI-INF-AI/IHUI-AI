@@ -72,14 +72,18 @@ export const GLASS_LIGHTING = {
    * 内侧一道亮内壁、两端各掺一丝色散(青 / 品红),宽度取 3~4dp 才像玻璃而不是描边。
    */
   lens: {
-    /** 暗收口线宽(dp) */
-    rimWidth: 1.6,
-    /** 亮内壁线宽与内缩距离(dp) */
-    innerWidth: 1.4,
-    innerInset: 3.2,
-    /** 色散带的线宽与不透明度(极淡,只给边缘一点分色) */
-    dispersionWidth: 2.2,
-    dispersionOpacity: 0.12,
+    /**
+     * 暗收口线宽(dp)。
+     * 2026-12-14 李总「也没厚度」:1.6dp 在 3x 屏上只是 4.8px 一根细线,读不出玻璃壁。
+     * 加粗到 3.0dp,外缘才有一条读得出手感的"玻璃边"。
+     */
+    rimWidth: 3,
+    /** 亮内壁线宽与内缩距离(dp)。同步加粗,内外两条边拉开层次才有厚度。 */
+    innerWidth: 2.4,
+    innerInset: 5,
+    /** 色散带的线宽与不透明度(极淡,只给边缘一点分色)。加宽后分色才看得见。 */
+    dispersionWidth: 3.6,
+    dispersionOpacity: 0.18,
     dispersionCyan: '#7FE7FF',
     dispersionMagenta: '#FF9BE7',
   },

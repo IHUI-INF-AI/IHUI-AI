@@ -398,7 +398,9 @@ export default function TabBar({
             <View style={tabBarStyleSheet.clip}>
               {Platform.OS === 'ios' || androidBlur ? (
                 <BlurView
-                  intensity={resolvedTheme === 'dark' ? 68 : 74}
+                  // 2026-12-14 与顶栏同批提档(74→92 / 68→85):顶栏加强后底栏还是旧强度,
+                  // 两块玻璃一厚一薄,观感对不上。
+                  intensity={resolvedTheme === 'dark' ? 85 : 92}
                   tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
                   blurMethod={androidBlur ? 'dimezisBlurView' : undefined}
                   blurTarget={blurTarget}
