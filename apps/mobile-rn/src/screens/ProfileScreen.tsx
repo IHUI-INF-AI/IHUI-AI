@@ -51,7 +51,9 @@ import {
   ScrollJumpButton,
   TextField,
 } from '@ihui/rn-app'
-import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+/** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
+const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import type { CategoryItem } from '@ihui/rn-app'
 import {
   cancelRecurringContract,
@@ -971,7 +973,7 @@ export function ProfileScreen() {
           colorScheme={resolvedTheme}
           style={{
             position: 'absolute',
-            ...SCROLL_JUMP_CENTER_PX,
+            ...JUMP_CENTER,
             bottom: tabBarScrollReserve(insets.bottom) + scrollJumpInsetPx(),
           }}
         />

@@ -56,7 +56,9 @@ import MyAgents, { type MyAgentItem } from '../components/MyAgents'
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import { SearchOverlay } from '../components/SearchOverlay'
 import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from '@ihui/rn-app'
-import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+/** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
+const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import type { CarouselItem } from '@ihui/ui-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
@@ -824,7 +826,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           onPress={handleBackToTop}
           label={t('common.backToTop')}
           colorScheme={resolvedTheme}
-          style={{ position: 'absolute', ...SCROLL_JUMP_CENTER_PX, bottom: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...JUMP_CENTER, bottom: scrollJumpInsetPx() }}
         />
       ) : null}
       <FloatBox

@@ -105,7 +105,9 @@ import {
   type HomeProgressItem,
   type HomeRecommendItem,
 } from '@ihui/rn-app'
-import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+/** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
+const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, AppIcon, ChatModelType } from '@ihui/types'
 import {
@@ -1760,7 +1762,7 @@ export function HomeScreen() {
           colorScheme={resolvedTheme}
           style={{
             position: 'absolute',
-            ...SCROLL_JUMP_CENTER_PX,
+            ...JUMP_CENTER,
             bottom: dockHeight + scrollJumpInsetPx(),
           }}
         />
