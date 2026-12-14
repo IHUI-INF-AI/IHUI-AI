@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -257,6 +257,32 @@ describe('旧后台页与旧地址零保留', () => {
       const file = join(appMain, path, 'page.tsx')
       expect(existsSync(file), `墓碑页必须物理删除: ${path}`).toBe(false)
     }
+  })
+})
+describe('旧资产入口链接不得回潮', () => {
+  it('源码里不再有指向 /wallet、/points、/edu-points、/token-value、/vip/credits 的整段字面量', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    const scanDirs = ['apps/web/app', 'apps/web/src', 'packages/shared/src', 'packages/app/src']
+    const skip = new Set(['node_modules', '.next', 'dist', 'tests', '__tests__', '.tmp'])
+    const legacyRef = /['"`]\/(wallet|points|edu-points|token-value|vip\/credits)['"`]/
+    const hits: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (skip.has(entry.name) || entry.name.startsWith('.')) continue
+        const file = join(dir, entry.name)
+        if (entry.isDirectory()) walk(file)
+        else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) {
+          readFileSync(file, 'utf8')
+            .split(/\r?\n/)
+            .forEach((line, i) => {
+              if (legacyRef.test(line)) hits.push(`${file}:${i + 1}: ${line.trim()}`)
+            })
+        }
+      }
+    }
+    for (const dir of scanDirs) walk(join(repoRoot, dir))
+    expect(hits, '旧资产入口只能以 /assets?tab=xxx 形式出现').toEqual([])
   })
 })
 describe('agent.md 强制规则固化', () => {
