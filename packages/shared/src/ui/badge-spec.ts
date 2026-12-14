@@ -13,18 +13,21 @@
  * 必须把本表的**每一个**导出常量都接走并真用 —— 挂了常量却没人消费就是"造好没装车",由同族判据
  * packages/shared/src/ui/__tests__/badge-wiring.test.ts 逐条判红。
  *
- * ⚠️ 本族与「4662 行死适配器」同型事故:variant 的 **`default` 同名档两端不同色**
+ * ⚠️ variant 的 **`default` 同名档两端用了不同 token 名**(2026-12-15 按 tokens.css 实测核值:**屏幕同色**)
  *  - web(:16):`default` = `bg-cta text-cta-foreground`(+ `hover:bg-cta/80`);
  *  - RN (:13,:24):`default` = `bg-primary` + `text-primary-foreground`。
- *  裁定(**规则6:色值不下沉,允许不同形;但档名集合必须两端一致**):
+ *  裁定(规则6:色值不下沉,允许不同形;但档名集合必须两端一致):
+ *   0. **两组 token 现在逐档同值,不存在"待定档的异色债"** —— tokens.css 亮档 `primary`/`cta`
+ *      均 #000000、两者 foreground 均 #ffffff;暗档 `primary`/`cta` 均 #ffffff、foreground 均 #000000。
+ *      名字不同只是语义命名差异(web 叫 CTA、RN 叫 primary),值同;此条由
+ *      badge-wiring ⑥(b) 直接读 tokens.css 逐档断言,任一端改色即红(此前"两端异色、须机主定档"
+ *      的记录是只比 token 名、没核色值造成的误判,已按实测剔除)。
  *   1. **档名集合两端必须一致** —— 四档 `default/secondary/destructive/outline` 沉为本表
  *      `BADGE_VARIANT_TIERS`,两端 cva 的 variant 键都按它收口。**缺档才是真缺口**:
  *      调用方传了这一档而某端没这个键 ⇒ 该端静默掉到底色,既不报错也看不出错,是本族唯一的真事故型。
- *   2. **色值归属本票不裁** —— `cta` 是 web 端 CTA 专用主色,`primary` 是 RN 端主色;取任一端
- *      都等于给另一端换品牌色,不是"取值收口"这一步能定的事。故维持两端现值,并把这条分歧
- *      **显式登记为待定档债**(须机主单独定档),不许被"已下沉"的账盖掉。
- *   3. 两端**同色**的两档(`secondary` / `destructive` / `outline`)同样不下沉色值:色值是 token 消费,
- *      不是几何档;把 token 名搬进 spec 只会让它脱离 Tailwind / nativewind 扫描面 ⇒ 规则根本不产出。
+ *   2. **色值归属不下沉** —— 色值是 token 消费,不是几何档;把 token 名搬进 spec 只会让它脱离
+ *      Tailwind / nativewind 扫描面 ⇒ 规则根本不产出。故 spec 不导出任何色值常量。
+ *   3. 两端**同色**的两档(`secondary` / `destructive` / `outline`)同样不下沉色值。
  *
  * 承载机制差异(规则6:机制,非取值分叉,逐条登记 —— 允许不同形,**不下沉**):
  *  - `border` / `border-transparent`:仅 web(web base 带 `border`,各档再给 `border-transparent`);

@@ -60,6 +60,7 @@ const WEB_SRC = readFileSync(join(ROOT, 'packages/ui-react/src/components/badge.
 const RN_SRC = readFileSync(join(ROOT, 'packages/ui-native/src/badge.tsx'), 'utf8')
 const WEB_BARREL = readFileSync(join(ROOT, 'packages/ui-react/src/index.ts'), 'utf8')
 const RN_BARREL = readFileSync(join(ROOT, 'packages/ui-native/src/index.ts'), 'utf8')
+const TOKENS_CSS = readFileSync(join(ROOT, 'packages/design-tokens/src/styles/tokens.css'), 'utf8')
 
 /** 两端壳引入 spec 的子路径(禁挂根桶:挂根桶会把整棵 src/chat 拉进被检程序,O81 实测 0→8 错) */
 const SPEC_SUBPATH = '@ihui/shared/ui/badge-spec'
@@ -258,6 +259,39 @@ function colorDivergenceProblems(src: string): string[] {
   return out
 }
 
+/**
+ * ⑥(c) default 档两个 token 名**值同**的实测断言:RN `bg-primary` 与 web `bg-cta` 只要有一档不等值,
+ * 那就是屏幕上的真分歧(而不只是"token 名不同")。取 tokens.css 里每组的全部声明逐档比对 ——
+ * 亮/暗(以及将来高对比主题)各档都要对上,少一档或差一档都判红。
+ */
+function tokenSameValueProblems(css: string): string[] {
+  const out: string[] = []
+  const collect = (name: string): string[] =>
+    [...css.matchAll(new RegExp(`--color-${name}:\\s*([^;]+);`, 'g'))].map((m) => (m[1] ?? '').trim().toLowerCase())
+  const pairs: Array<[string, string]> = [
+    ['primary', 'cta'],
+    ['primary-foreground', 'cta-foreground'],
+  ]
+  for (const [rnName, webName] of pairs) {
+    const rn = collect(rnName)
+    const web = collect(webName)
+    if (rn.length === 0 || web.length === 0) {
+      out.push(`tokens.css 缺少 --color-${rnName} 或 --color-${webName} ⇒ 无从断言 badge default 档同色`)
+      continue
+    }
+    if (rn.length !== web.length) {
+      out.push(`--color-${rnName} 声明 ${rn.length} 处、--color-${webName} 声明 ${web.length} 处,档数对不上`)
+    }
+    const n = Math.min(rn.length, web.length)
+    for (let i = 0; i < n; i += 1) {
+      if (rn[i] !== web[i]) {
+        out.push(`第 ${i + 1} 档 --color-${rnName}(${rn[i]}) ≠ --color-${webName}(${web[i]}):badge default 两端已异色,须重新裁定`)
+      }
+    }
+  }
+  return out
+}
+
 describe('① badge-spec 的平台纯度', () => {
   it('现态:零 import,纯数据', () => {
     expect(specPurityProblems(SPEC_SRC)).toEqual([])
@@ -412,6 +446,22 @@ describe('⑥ 档名集合两端一致 + 色档分歧在案', () => {
 
   it('现态:default 同名档两端异色已逐条登记在案,且色值未下沉', () => {
     expect(colorDivergenceProblems(SPEC_SRC)).toEqual([])
+  })
+
+  it('现态:default 同名档两端 token 名不同但值同(tokens.css 逐档实测)', () => {
+    expect(tokenSameValueProblems(TOKENS_CSS)).toEqual([])
+  })
+
+  it('本锁有牙:任一端把 cta 改成别的色 ⇒ 同值判据必须红', () => {
+    const dirty = TOKENS_CSS.replace('--color-cta: #000000;', '--color-cta: #2563eb;')
+    expect(dirty).not.toBe(TOKENS_CSS)
+    expect(tokenSameValueProblems(dirty).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:两 token 档数对不上 ⇒ 判据必须红', () => {
+    const dirty = TOKENS_CSS.replace(/--color-cta: #ffffff;/, '')
+    expect(dirty).not.toBe(TOKENS_CSS)
+    expect(tokenSameValueProblems(dirty).length).toBeGreaterThan(0)
   })
 
   it('本锁有牙:删掉色档分歧登记(拿"已下沉"盖住分歧)⇒ 判据必须红', () => {

@@ -26,9 +26,9 @@ import {
  *  - 类名字面量:必须留在本文件 —— nativewind 只扫本包源,spec 文件不在扫描面内,拼串产不出规则。
  *  ⇒ 取值档一律取自 badge-spec,本文件只做"档 → 本端承载类"的映射。
  *
- * ⚠️ `default` 档**色值两端不同**(RN `bg-primary / text-primary-foreground` vs
- * web `bg-cta / text-cta-foreground`):按规则6 允许不同形,**色值不下沉**,待机主定档;
- * 下沉的是**四档的档名集合**(BADGE_VARIANT_TIERS)—— 缺档才是真缺口。
+ * `default` 档用的是**另一个 token 名**、不是另一个色:RN `bg-primary` 与 web `bg-cta` 在
+ * tokens.css 里亮档同 #000000、暗档同 #ffffff(前景同理),屏幕同色;按规则6 色值不下沉,
+ * 两端各自用本端语义 token 名(实测核值记录见 badge-spec 头注第 0 条,由 wiring ⑥(b) 逐档断言)。
  */
 const RADIUS_CLASS: Record<typeof BADGE_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 10: 'px-sm-loose' }
