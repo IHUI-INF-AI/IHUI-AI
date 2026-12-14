@@ -39,7 +39,7 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -304,10 +304,7 @@ export default function AiModelCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: rnRadiusFor.card,
+    ...cardSurface(tokens),
     // 卡片内边距与首页发现卡同走 home-layout-spec 的 12dp 单一源；
     // 卡片外留白由调用方 wrap 统一控制(HomeScreen aiModelWrap 已有 paddingVertical)
     padding: HOME_CARD_PADDING_PX,
