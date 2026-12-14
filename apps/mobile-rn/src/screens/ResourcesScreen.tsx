@@ -25,6 +25,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
+import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
 import {
   downloadResource,
@@ -204,11 +205,7 @@ export function ResourcesScreen() {
 
   const listContent = () => {
     if (list.loading) {
-      return (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-sm text-neutral-500">{t('common.loading')}</Text>
-        </View>
-      )
+      return <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
     }
     if (list.error) {
       return (
