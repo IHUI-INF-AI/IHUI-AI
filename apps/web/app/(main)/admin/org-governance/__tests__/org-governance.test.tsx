@@ -36,6 +36,9 @@ vi.mock('@/hooks/use-auth-gate', () => ({
 
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
+  AdminPageContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  AdminPageTitle: ({ children }: { children?: React.ReactNode }) => <h1>{children}</h1>,
+  CenteredText: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
 }))
 
 const toastSuccess = vi.hoisted(() => vi.fn())
@@ -64,7 +67,7 @@ vi.mock('@ihui/ui-react', () => ({
     </button>
   ),
   Input: (props: React.ComponentProps<'input'>) => <input {...props} />,
-  Table: ({ children }: { children?: React.ReactNode }) => <AdminTable>{children}</AdminTable>,
+  Table: ({ children }: { children?: React.ReactNode }) => <table>{children}</table>,
   TableHeader: ({ children }: { children?: React.ReactNode }) => <thead>{children}</thead>,
   TableBody: ({ children }: { children?: React.ReactNode }) => <tbody>{children}</tbody>,
   TableRow: ({
@@ -91,7 +94,6 @@ vi.mock('lucide-react', () => {
 })
 
 import OrgGovernancePage from '../page'
-import { AdminTable } from '@/components/common'
 
 const SUMMARY = {
   orgId: 'org-1',

@@ -13,8 +13,8 @@ import { CalendarPlus, Link2, Plus, RefreshCw, Save } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
-import { Card, Empty, StatusBadge, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, StatusBadge, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface FinTaxProfile {
   id: string
@@ -206,6 +206,71 @@ export function TaxProfileTab({
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const profilesColumns: Column<FinTaxProfile>[] = [
+    { key: 'taxType', title: t('taxType'), render: (p) => <span className="font-mono">{p.taxType}</span> },
+    {
+      key: 'filingCycle',
+      title: t('filingCycle'),
+      render: (p) => (p.filingCycle ? t(cycleKey(p.filingCycle)) : '-'),
+    },
+    {
+      key: 'dueMonthOffset',
+      title: t('dueMonthOffset'),
+      render: (p) => <span className="tabular-nums">{p.dueMonthOffset ?? '-'}</span>,
+    },
+    {
+      key: 'dueDay',
+      title: t('dueDay'),
+      render: (p) => <span className="tabular-nums">{p.dueDay ?? '-'}</span>,
+    },
+    {
+      key: 'collectionMethod',
+      title: t('collectionMethod'),
+      render: (p) => (p.collectionMethod ? t(methodKey(p.collectionMethod)) : '-'),
+    },
+    {
+      key: 'rate',
+      title: t('rate'),
+      render: (p) => (
+        <span className="tabular-nums">
+          {p.rate ?? '-'}
+          {p.deemedRate ? ` / ${p.deemedRate}` : ''}
+        </span>
+      ),
+    },
+    { key: 'status', title: t('status'), render: (p) => <StatusBadge status={p.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (p) =>
+        p.status === 'active' ? (
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <button
+              className="text-size-caption underline"
+              onClick={() =>
+                setEditing({
+                  id: p.id,
+                  cycle: p.filingCycle ?? 'monthly',
+                  offset: String(p.dueMonthOffset ?? 1),
+                  day: String(p.dueDay ?? 15),
+                  rate: p.rate ?? '',
+                  deemedRate: p.deemedRate ?? '',
+                })
+              }
+            >
+              {t('edit')}
+            </button>
+            <button
+              className="text-size-caption text-destructive underline"
+              onClick={() => deactivate.mutate(p.id)}
+            >
+              {t('deactivate')}
+            </button>
+          </div>
+        ) : null,
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -238,73 +303,14 @@ export function TaxProfileTab({
               <span className="text-size-caption text-muted-foreground">{profiles.length}</span>
             }
           >
-            {profiles.length === 0 ? (
-              <Empty text={t('noTaxProfiles')} />
-            ) : (
-              <div className="max-h-64 overflow-auto">
-                <AdminTable className="w-full">
-                  <thead>
-                    <tr>
-                      <th className={th}>{t('taxType')}</th>
-                      <th className={th}>{t('filingCycle')}</th>
-                      <th className={th}>{t('dueMonthOffset')}</th>
-                      <th className={th}>{t('dueDay')}</th>
-                      <th className={th}>{t('collectionMethod')}</th>
-                      <th className={th}>{t('rate')}</th>
-                      <th className={th}>{t('status')}</th>
-                      <th className={th}>{t('actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {profiles.map((p) => (
-                      <tr key={p.id} className="even:bg-muted/30">
-                        <td className={`${td} font-mono`}>{p.taxType}</td>
-                        <td className={td}>{p.filingCycle ? t(cycleKey(p.filingCycle)) : '-'}</td>
-                        <td className={`${td} tabular-nums`}>{p.dueMonthOffset ?? '-'}</td>
-                        <td className={`${td} tabular-nums`}>{p.dueDay ?? '-'}</td>
-                        <td className={td}>
-                          {p.collectionMethod ? t(methodKey(p.collectionMethod)) : '-'}
-                        </td>
-                        <td className={`${td} tabular-nums`}>
-                          {p.rate ?? '-'}
-                          {p.deemedRate ? ` / ${p.deemedRate}` : ''}
-                        </td>
-                        <td className={td}>
-                          <StatusBadge status={p.status} />
-                        </td>
-                        <td className={`${td} space-x-2 whitespace-nowrap`}>
-                          {p.status === 'active' && (
-                            <>
-                              <button
-                                className="text-size-caption underline"
-                                onClick={() =>
-                                  setEditing({
-                                    id: p.id,
-                                    cycle: p.filingCycle ?? 'monthly',
-                                    offset: String(p.dueMonthOffset ?? 1),
-                                    day: String(p.dueDay ?? 15),
-                                    rate: p.rate ?? '',
-                                    deemedRate: p.deemedRate ?? '',
-                                  })
-                                }
-                              >
-                                {t('edit')}
-                              </button>
-                              <button
-                                className="text-size-caption text-destructive underline"
-                                onClick={() => deactivate.mutate(p.id)}
-                              >
-                                {t('deactivate')}
-                              </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
-            )}
+            <DataTable<FinTaxProfile>
+                columns={profilesColumns}
+                data={profiles}
+                rowKey={(p) => p.id}
+                emptyState={<Empty text={t('noTaxProfiles')} />}
+                rowClassName="even:bg-muted/30"
+                maxHeight={256}
+              />
 
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <select

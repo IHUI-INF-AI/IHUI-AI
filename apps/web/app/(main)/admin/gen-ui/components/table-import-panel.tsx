@@ -21,7 +21,7 @@ import {
   type GenTableDetail,
   type GenTableRow,
 } from '../gen-ui-shared'
-import { AdminTable } from '@/components/common'
+import { DataTable } from '@/components/data/DataTable'
 
 const TABLE_PAGE_SIZE = 100
 
@@ -343,79 +343,89 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               保存只读保护失败：{saveReadOnly.error.message}
             </div>
           )}
-          <div className="overflow-x-auto rounded-md border border-stroke-field bg-background">
-            <AdminTable className="font-[weight:inherit] w-full min-w-[760px] border-collapse text-label">
-              <thead>
-                <tr className="bg-muted/40 text-muted-foreground">
-                  <th className="px-2 py-1.5 text-left font-medium">字段</th>
-                  <th className="px-2 py-1.5 text-left font-medium">类型</th>
-                  <th className="px-2 py-1.5 text-left font-medium">DB 默认值</th>
-                  <th className="px-2 py-1.5 text-left font-medium">字典类型</th>
-                  <th className="px-2 py-1.5 text-center font-medium">列表</th>
-                  <th className="px-2 py-1.5 text-center font-medium">表单</th>
-                  <th className="px-2 py-1.5 text-center font-medium">筛选</th>
-                </tr>
-              </thead>
-              <tbody>
-                {detailQuery.data.columns.map((column) => {
-                  const dictType = column.dictType ?? ''
-                  const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
-                  return (
-                    <tr key={column.columnId} className="even:bg-muted/30">
-                      <td className="px-2 py-1.5 align-top">
-                        <div className="font-mono text-size-caption">{column.columnName}</div>
-                        {column.columnComment && (
-                          <div className="mt-0.5 max-w-[180px] truncate text-size-caption text-muted-foreground">
-                            {column.columnComment}
-                          </div>
+          <DataTable<GenTableColumnRow>
+              columns={[
+                {
+                  key: 'columnName',
+                  title: '字段',
+                  render: (column) => (
+                    <>
+                      <div className="font-mono text-size-caption">{column.columnName}</div>
+                      {column.columnComment && (
+                        <div className="mt-0.5 max-w-[180px] truncate text-size-caption text-muted-foreground">
+                          {column.columnComment}
+                        </div>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: 'columnType',
+                  title: '类型',
+                  render: (column) => (
+                    <span className="font-mono text-size-caption text-muted-foreground">
+                      {column.columnType}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'columnDefault',
+                  title: 'DB 默认值',
+                  render: (column) => (
+                    <span className="font-mono text-size-caption text-muted-foreground">
+                      {column.columnDefault || '—'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'dictType',
+                  title: '字典类型',
+                  render: (column) => {
+                    const dictType = column.dictType ?? ''
+                    const known = dictTypesQuery.data?.some((item) => item.dictType === dictType)
+                    return (
+                      <select
+                        id={`gen-ui-col-dict-${column.columnName}`}
+                        value={dictType}
+                        disabled={saveColumn.isPending}
+                        onChange={(event) => patchColumn(column, { dictType: event.target.value })}
+                        className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
+                      >
+                        <option value="">自动/未设置</option>
+                        {dictTypesQuery.data?.map((item) => (
+                          <option key={item.dictType} value={item.dictType}>
+                            {item.dictName}（{item.dictType}）
+                          </option>
+                        ))}
+                        {dictType && !known && (
+                          <option value={dictType}>{dictType}（未在字典类型表）</option>
                         )}
-                      </td>
-                      <td className="px-2 py-1.5 align-top font-mono text-size-caption text-muted-foreground">
-                        {column.columnType}
-                      </td>
-                      <td className="max-w-[190px] truncate px-2 py-1.5 align-top font-mono text-size-caption text-muted-foreground">
-                        {column.columnDefault || '—'}
-                      </td>
-                      <td className="px-2 py-1.5 align-top">
-                        <select
-                          id={`gen-ui-col-dict-${column.columnName}`}
-                          value={dictType}
-                          disabled={saveColumn.isPending}
-                          onChange={(event) =>
-                            patchColumn(column, { dictType: event.target.value })
-                          }
-                          className="font-[weight:inherit] h-8 w-full min-w-[180px] rounded-md border border-input bg-transparent px-2 text-label"
-                        >
-                          <option value="">自动/未设置</option>
-                          {dictTypesQuery.data?.map((item) => (
-                            <option key={item.dictType} value={item.dictType}>
-                              {item.dictName}（{item.dictType}）
-                            </option>
-                          ))}
-                          {dictType && !known && (
-                            <option value={dictType}>{dictType}（未在字典类型表）</option>
-                          )}
-                        </select>
-                      </td>
-                      {(['isList', 'isEdit', 'isQuery'] as const).map((flag) => (
-                        <td key={flag} className="px-2 py-1.5 text-center align-top">
-                          <input
-                            type="checkbox"
-                            aria-label={`${column.columnName} ${flag}`}
-                            checked={column[flag] !== '0'}
-                            disabled={saveColumn.isPending}
-                            onChange={(event) =>
-                              patchColumn(column, { [flag]: event.target.checked ? '1' : '0' })
-                            }
-                            className="h-4 w-4"
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </AdminTable>
+                      </select>
+                    )
+                  },
+                },
+                ...(['isList', 'isEdit', 'isQuery'] as const).map((flag) => ({
+                  key: flag,
+                  title: flag === 'isList' ? '列表' : flag === 'isEdit' ? '表单' : '筛选',
+                  align: 'center' as const,
+                  render: (column: GenTableColumnRow) => (
+                    <input
+                      type="checkbox"
+                      aria-label={`${column.columnName} ${flag}`}
+                      checked={column[flag] !== '0'}
+                      disabled={saveColumn.isPending}
+                      onChange={(event) =>
+                        patchColumn(column, { [flag]: event.target.checked ? '1' : '0' })
+                      }
+                      className="h-4 w-4"
+                    />
+                  ),
+                })),
+              ]}
+              data={detailQuery.data.columns}
+              rowKey={(column) => column.columnId}
+              rowClassName="even:bg-muted/30"
+            />
           </div>
           {saveColumn.isSuccess && saveColumn.variables && (
             <div
@@ -468,67 +478,77 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
               读取审计记录…
             </div>
           ) : auditQuery.data ? (
-            <div data-testid="gen-ui-audit-list" className="overflow-x-auto">
-              <AdminTable className="font-[weight:inherit] w-full min-w-[640px] border-collapse text-label">
-                <thead>
-                  <tr className="bg-muted/40 text-muted-foreground">
-                    <th className="px-2 py-1.5 text-left font-medium">时间</th>
-                    <th className="px-2 py-1.5 text-left font-medium">动作</th>
-                    <th className="px-2 py-1.5 text-left font-medium">行 id</th>
-                    <th className="px-2 py-1.5 text-left font-medium">操作者</th>
-                    <th className="px-2 py-1.5 text-left font-medium">结果</th>
-                    <th className="px-2 py-1.5 text-left font-medium">字段</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {auditQuery.data.list.map((row) => {
-                    const actionLabel =
-                      row.action === 'POST'
-                        ? '新建'
-                        : row.action === 'PATCH'
-                          ? '更新'
-                          : row.action === 'DELETE'
-                            ? '删除'
-                            : row.action
-                    const ok =
-                      row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
-                    return (
-                      <tr key={row.id} className="even:bg-muted/30">
-                        <td className="whitespace-nowrap px-2 py-1.5 text-size-caption text-muted-foreground">
-                          {new Date(row.createdAt).toLocaleString('zh-CN', {
-                            hour12: false,
-                          })}
-                        </td>
-                        <td className="px-2 py-1.5">
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption">
-                            {actionLabel}
-                          </span>
-                        </td>
-                        <td className="px-2 py-1.5 font-mono text-size-caption text-muted-foreground">
-                          {row.resourceId ?? '—'}
-                        </td>
-                        <td className="px-2 py-1.5 text-size-caption">{row.actor}</td>
-                        <td className="px-2 py-1.5">
-                          <span
-                            className={cn(
-                              'text-size-caption',
-                              ok ? 'text-primary' : 'text-destructive',
-                            )}
-                          >
-                            {row.statusCode ?? '—'}
-                          </span>
-                        </td>
-                        <td className="max-w-[240px] truncate px-2 py-1.5 text-size-caption text-muted-foreground">
-                          {row.changedFields.length > 0 ? row.changedFields.join('、') : '—'}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </AdminTable>
-              {auditQuery.data.list.length === 0 && (
-                <div className="py-2 text-size-caption text-muted-foreground">暂无写操作记录</div>
-              )}
+            <div data-testid="gen-ui-audit-list">
+              <DataTable<GenAuditRow>
+                columns={[
+                  {
+                    key: 'createdAt',
+                    title: '时间',
+                    render: (row) => (
+                      <span className="whitespace-nowrap text-size-caption text-muted-foreground">
+                        {new Date(row.createdAt).toLocaleString('zh-CN', { hour12: false })}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'action',
+                    title: '动作',
+                    render: (row) => (
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-size-caption">
+                        {row.action === 'POST'
+                          ? '新建'
+                          : row.action === 'PATCH'
+                            ? '更新'
+                            : row.action === 'DELETE'
+                              ? '删除'
+                              : row.action}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'resourceId',
+                    title: '行 id',
+                    render: (row) => (
+                      <span className="font-mono text-size-caption text-muted-foreground">
+                        {row.resourceId ?? '—'}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'actor',
+                    title: '操作者',
+                    render: (row) => <span className="text-size-caption">{row.actor}</span>,
+                  },
+                  {
+                    key: 'statusCode',
+                    title: '结果',
+                    render: (row) => {
+                      const ok =
+                        row.statusCode !== null && row.statusCode >= 200 && row.statusCode < 300
+                      return (
+                        <span
+                          className={cn('text-size-caption', ok ? 'text-primary' : 'text-destructive')}
+                        >
+                          {row.statusCode ?? '—'}
+                        </span>
+                      )
+                    },
+                  },
+                  {
+                    key: 'changedFields',
+                    title: '字段',
+                    render: (row) => (
+                      <span className="text-size-caption text-muted-foreground">
+                        {row.changedFields.length > 0 ? row.changedFields.join('、') : '—'}
+                      </span>
+                    ),
+                  },
+                ]}
+                data={auditQuery.data.list}
+                rowKey={(row) => row.id}
+                rowClassName="even:bg-muted/30"
+                emptyState="暂无写操作记录"
+              />
             </div>
           ) : null}
           {auditQuery.isError && (

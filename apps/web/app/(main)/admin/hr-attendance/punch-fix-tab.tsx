@@ -20,7 +20,7 @@ import { toast } from 'sonner'
 
 import { RESOURCE, api } from './helpers'
 import type { HrEmployee, ListData } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const DAILY = '/api/hr-daily'
 const field =
@@ -125,6 +125,115 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const columns: Column<PunchFixRow>[] = [
+    {
+      key: 'employee',
+      title: t('colEmployeeNo'),
+      render: (r) => {
+        const emp = employeeOf(r.employeeId)
+        return emp ? `${emp.employeeNo} ${emp.name}` : r.employeeId
+      },
+    },
+    { key: 'date', title: t('colDate'), render: (r) => r.date },
+    {
+      key: 'punchType',
+      title: t('colPunchType'),
+      render: (r) => (r.punchType === 'check_in' ? t('punchTypeIn') : t('punchTypeOut')),
+    },
+    { key: 'punchTime', title: t('colPunchTime'), render: (r) => hhmm(r.punchTime) },
+    {
+      key: 'reason',
+      title: t('colReason'),
+      render: (r) => (
+        <span className="block max-w-64 truncate" title={r.reason}>
+          {r.reason}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (r) =>
+        r.status === 'pending'
+          ? t('statusPendingLower')
+          : r.status === 'approved'
+            ? t('statusApprovedLower')
+            : t('statusRejectedLower'),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (r) => {
+        if (r.status !== 'pending') {
+          return <span className="text-muted-foreground">{r.approveRemark ?? '-'}</span>
+        }
+        if (rejecting === r.id) {
+          return (
+            <span className="inline-flex items-center gap-1">
+              <input
+                className={field}
+                value={rejectRemark}
+                onChange={(e) => setRejectRemark(e.target.value)}
+                placeholder={t('punchRejectReason')}
+              />
+              <button
+                className="text-destructive hover:underline"
+                disabled={decide.isPending}
+                onClick={() => {
+                  if (!rejectRemark.trim()) {
+                    toast.error(t('punchRejectReason'))
+                    return
+                  }
+                  decide.mutate(
+                    { id: r.id, approve: false, approveRemark: rejectRemark.trim() },
+                    {
+                      onSuccess: () => {
+                        setRejecting(null)
+                        setRejectRemark('')
+                      },
+                    },
+                  )
+                }}
+              >
+                {t('punchRejectConfirm')}
+              </button>
+              <button
+                className="text-muted-foreground hover:underline"
+                onClick={() => {
+                  setRejecting(null)
+                  setRejectRemark('')
+                }}
+              >
+                {t('cancel')}
+              </button>
+            </span>
+          )
+        }
+        return (
+          <span className="space-x-2">
+            <button
+              className="text-primary hover:underline"
+              disabled={decide.isPending}
+              onClick={() => decide.mutate({ id: r.id, approve: true })}
+            >
+              {t('approve')}
+            </button>
+            <button
+              className="text-destructive hover:underline"
+              disabled={decide.isPending}
+              onClick={() => {
+                setRejecting(r.id)
+                setRejectRemark('')
+              }}
+            >
+              {t('reject')}
+            </button>
+          </span>
+        )
+      },
+    },
+  ]
+
   return (
     <section className="space-y-3">
       <h2 className="section-title">{t('tabPunchFix')}</h2>
@@ -211,116 +320,14 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         </span>
       </div>
 
-      {listQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : list.length === 0 ? (
-        <p className="text-muted-foreground">{t('noData')}</p>
-      ) : (
-        <AdminTable className="w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-              <th className="px-2 py-1">{t('colDate')}</th>
-              <th className="px-2 py-1">{t('colPunchType')}</th>
-              <th className="px-2 py-1">{t('colPunchTime')}</th>
-              <th className="px-2 py-1">{t('colReason')}</th>
-              <th className="px-2 py-1">{t('colStatus')}</th>
-              <th className="px-2 py-1">{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => {
-              const emp = employeeOf(r.employeeId)
-              return (
-                <tr key={r.id} className="even:bg-muted/30">
-                  <td className="px-2 py-1">
-                    {emp ? `${emp.employeeNo} ${emp.name}` : r.employeeId}
-                  </td>
-                  <td className="px-2 py-1">{r.date}</td>
-                  <td className="px-2 py-1">
-                    {r.punchType === 'check_in' ? t('punchTypeIn') : t('punchTypeOut')}
-                  </td>
-                  <td className="px-2 py-1">{hhmm(r.punchTime)}</td>
-                  <td className="max-w-64 truncate px-2 py-1">{r.reason}</td>
-                  <td className="px-2 py-1">
-                    {r.status === 'pending'
-                      ? t('statusPendingLower')
-                      : r.status === 'approved'
-                        ? t('statusApprovedLower')
-                        : t('statusRejectedLower')}
-                  </td>
-                  <td className="space-x-2 px-2 py-1">
-                    {r.status === 'pending' ? (
-                      rejecting === r.id ? (
-                        <span className="inline-flex items-center gap-1">
-                          <input
-                            className={field}
-                            value={rejectRemark}
-                            onChange={(e) => setRejectRemark(e.target.value)}
-                            placeholder={t('punchRejectReason')}
-                          />
-                          <button
-                            className="text-destructive hover:underline"
-                            disabled={decide.isPending}
-                            onClick={() => {
-                              if (!rejectRemark.trim()) {
-                                toast.error(t('punchRejectReason'))
-                                return
-                              }
-                              decide.mutate(
-                                { id: r.id, approve: false, approveRemark: rejectRemark.trim() },
-                                {
-                                  onSuccess: () => {
-                                    setRejecting(null)
-                                    setRejectRemark('')
-                                  },
-                                },
-                              )
-                            }}
-                          >
-                            {t('punchRejectConfirm')}
-                          </button>
-                          <button
-                            className="text-muted-foreground hover:underline"
-                            onClick={() => {
-                              setRejecting(null)
-                              setRejectRemark('')
-                            }}
-                          >
-                            {t('cancel')}
-                          </button>
-                        </span>
-                      ) : (
-                        <>
-                          <button
-                            className="text-primary hover:underline"
-                            disabled={decide.isPending}
-                            onClick={() => decide.mutate({ id: r.id, approve: true })}
-                          >
-                            {t('approve')}
-                          </button>
-                          <button
-                            className="text-destructive hover:underline"
-                            disabled={decide.isPending}
-                            onClick={() => {
-                              setRejecting(r.id)
-                              setRejectRemark('')
-                            }}
-                          >
-                            {t('reject')}
-                          </button>
-                        </>
-                      )
-                    ) : (
-                      <span className="text-muted-foreground">{r.approveRemark ?? '-'}</span>
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </AdminTable>
-      )}
+      <DataTable<PunchFixRow>
+        columns={columns}
+        data={list}
+        rowKey={(r) => r.id}
+        loading={listQuery.isLoading}
+        emptyState={t('noData')}
+        rowClassName="even:bg-muted/30"
+      />
     </section>
   )
 }

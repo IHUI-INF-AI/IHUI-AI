@@ -23,7 +23,8 @@ import {
 } from '@ihui/ui-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { ListPager, PageShell, AdminTable, AdminPageTitle } from '@/components/common'
+import { PageShell, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { DatePicker } from '@/components/form/DatePicker'
 import { RolePermissionDialog } from '@/components/admin/role-permission-dialog'
 import { apiOrThrow as api } from '@/lib/api'
@@ -43,7 +44,6 @@ interface AuthGrantForm {
 }
 
 const EMPTY: AuthGrantForm = { userId: '', value: '', createdAt: '' }
-const th = 'px-4 py-2.5 font-medium'
 
 export interface AuthGrantPageProps {
   namespace: string
@@ -102,7 +102,6 @@ export function AuthGrantPage({
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -178,6 +177,54 @@ export function AuthGrantPage({
     if (!ok) toast.error(t('exportFailed'))
   }
 
+  const columns: Column<AuthGrantItem>[] = [
+    { key: 'id', title: 'ID', render: (item) => item.id },
+    {
+      key: 'userId',
+      title: t('colUserId'),
+      render: (item) => <span className="font-medium">{item.userId}</span>,
+    },
+    {
+      key: 'value',
+      title: t(valueColKey),
+      render: (item) => String(item[valueKey] ?? ''),
+    },
+    {
+      key: 'createdAt',
+      title: t('colCreatedAt'),
+      render: (item) => <span className="text-muted-foreground">{item.createdAt ?? '-'}</span>,
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (item) => (
+        <span className="space-x-2">
+          {showPermissionConfig && (
+            <button
+              className="text-primary hover:underline"
+              onClick={() => setPermRoleId(String(item[valueKey] ?? ''))}
+            >
+              权限配置
+            </button>
+          )}
+          <HasPermi code={`${perm}:edit`}>
+            <button className="text-primary hover:underline" onClick={() => openEdit(item)}>
+              {t('edit')}
+            </button>
+          </HasPermi>
+          <HasPermi code={`${perm}:remove`}>
+            <button
+              className="text-destructive hover:underline"
+              onClick={() => setDelId(item.id)}
+            >
+              {t('delete')}
+            </button>
+          </HasPermi>
+        </span>
+      ),
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between">
@@ -220,86 +267,20 @@ export function AuthGrantPage({
         </Button>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className={th}>ID</th>
-              <th className={th}>{t('colUserId')}</th>
-              <th className={th}>{t(valueColKey)}</th>
-              <th className={th}>{t('colCreatedAt')}</th>
-              <th className={th}>{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={5} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="empty-state">
-                  <Icon className="empty-state-icon" />
-                  {t('noData')}
-                </td>
-              </tr>
-            ) : (
-              list.map((item) => {
-                const value = String(item[valueKey] ?? '')
-                return (
-                  <tr key={item.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-2.5">{item.id}</td>
-                    <td className="px-4 py-2.5 font-medium">{item.userId}</td>
-                    <td className="px-4 py-2.5">{value}</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{item.createdAt ?? '-'}</td>
-                    <td className="px-4 py-2.5 space-x-2">
-                      {showPermissionConfig && (
-                        <button
-                          className="text-primary hover:underline"
-                          onClick={() => setPermRoleId(value)}
-                        >
-                          权限配置
-                        </button>
-                      )}
-                      <HasPermi code={`${perm}:edit`}>
-                        <button
-                          className="text-primary hover:underline"
-                          onClick={() => openEdit(item)}
-                        >
-                          {t('edit')}
-                        </button>
-                      </HasPermi>
-                      <HasPermi code={`${perm}:remove`}>
-                        <button
-                          className="text-destructive hover:underline"
-                          onClick={() => setDelId(item.id)}
-                        >
-                          {t('delete')}
-                        </button>
-                      </HasPermi>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
-      {total > 0 && (
-        <ListPager
-          summary={t('total', { total, page, totalPages })}
-          page={page}
-          totalPages={totalPages}
-          prevLabel={t('prev')}
-          nextLabel={t('next')}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
-      )}
+      <DataTable<AuthGrantItem>
+        columns={columns}
+        data={list}
+        rowKey={(item) => item.id}
+        loading={isLoading}
+        emptyState={
+          <span className="inline-flex items-center gap-1">
+            <Icon className="h-4 w-4" />
+            {t('noData')}
+          </span>
+        }
+        pagination={total > 0 ? { page, pageSize, total } : undefined}
+        onPageChange={setPage}
+      />
 
       <Dialog open={open} onOpenChange={(o) => !o && close()}>
         <DialogContent>

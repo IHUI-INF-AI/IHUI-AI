@@ -10,7 +10,8 @@ import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
 import { Button, Input, Card, CardContent } from '@ihui/ui-react'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { PasswordInput } from '@/components/ui/password-input'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -60,7 +61,96 @@ export default function AdminOssConfigPage() {
   })
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const columns: Column<OssConfig>[] = [
+    {
+      key: 'name',
+      title: '名称',
+      render: (c) => <span className="font-medium">{c.name}</span>,
+    },
+    {
+      key: 'provider',
+      title: '提供商',
+      render: (c) => <span className="text-muted-foreground">{c.provider}</span>,
+    },
+    {
+      key: 'bucket',
+      title: 'Bucket',
+      render: (c) => (
+        <span className="font-mono text-label text-muted-foreground">{c.bucket || '—'}</span>
+      ),
+    },
+    {
+      key: 'region',
+      title: '区域',
+      render: (c) => <span className="text-muted-foreground">{c.region || '—'}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (c) => (
+        <span className={`rounded px-2 py-0.5 text-label ${BADGE[c.status]}`}>
+          {LABEL[c.status]}
+        </span>
+      ),
+    },
+    {
+      key: 'isDefault',
+      title: '默认',
+      render: (c) =>
+        c.isDefault ? (
+          <Check className="h-4 w-4 text-emerald-600" />
+        ) : (
+          <X className="h-4 w-4 text-muted-foreground" />
+        ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (c) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setEditing(c)
+              setForm({
+                name: c.name,
+                provider: c.provider,
+                endpoint: c.endpoint,
+                bucket: c.bucket,
+                region: c.region,
+                accessKey: c.accessKey,
+                secretKey: '',
+                isDefault: c.isDefault,
+                description: c.description,
+              })
+              setOpen(true)
+            }}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:text-destructive"
+            disabled={delMut.isPending}
+            onClick={() => {
+              void confirm({
+                title: '确定删除该配置?',
+                variant: 'destructive',
+              }).then((ok) => {
+                if (ok) delMut.mutate(c.id)
+              })
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   const saveMut = useMutation({
     mutationFn: () => {
@@ -118,109 +208,14 @@ export default function AdminOssConfigPage() {
           className="h-8 w-full max-w-xs"
         />
       </div>
-      <div className="table-shell bg-card">
-        <AdminTable className="w-full text-body">
-          <thead className="text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">名称</th>
-              <th className="px-4 py-2.5 font-medium">提供商</th>
-              <th className="px-4 py-2.5 font-medium">Bucket</th>
-              <th className="px-4 py-2.5 font-medium">区域</th>
-              <th className="px-4 py-2.5 font-medium">状态</th>
-              <th className="px-4 py-2.5 font-medium">默认</th>
-              <th className="px-4 py-2.5 text-right font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={7} className="empty-state">
-                  加载中...
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="empty-state">
-                  暂无配置
-                </td>
-              </tr>
-            ) : (
-              list.map((c) => (
-                <tr key={c.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-medium">{c.name}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{c.provider}</td>
-                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                    {c.bucket || '—'}
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{c.region || '—'}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`rounded px-2 py-0.5 text-label ${BADGE[c.status]}`}>
-                      {LABEL[c.status]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    {c.isDefault ? (
-                      <Check className="h-4 w-4 text-emerald-600" />
-                    ) : (
-                      <X className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setEditing(c)
-                          setForm({
-                            name: c.name,
-                            provider: c.provider,
-                            endpoint: c.endpoint,
-                            bucket: c.bucket,
-                            region: c.region,
-                            accessKey: c.accessKey,
-                            secretKey: '',
-                            isDefault: c.isDefault,
-                            description: c.description,
-                          })
-                          setOpen(true)
-                        }}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        disabled={delMut.isPending}
-                        onClick={() => {
-                          void confirm({
-                            title: '确定删除该配置?',
-                            variant: 'destructive',
-                          }).then((ok) => {
-                            if (ok) delMut.mutate(c.id)
-                          })
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel="上一页"
-        nextLabel="下一页"
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+      <DataTable<OssConfig>
+        columns={columns}
+        data={list}
+        rowKey={(c) => c.id}
+        loading={isLoading}
+        emptyState="暂无配置"
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
       {open && (
         <Card>

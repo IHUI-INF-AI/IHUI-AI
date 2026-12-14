@@ -14,7 +14,8 @@ import { useParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Database, Download, History, RefreshCw, Trash2 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { CenteredText, Skeleton, AdminTable, AdminPageTitle } from '@/components/common'
+import { CenteredText, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 
 import { ConfirmActionDialog } from '../../_components/ConfirmActionDialog'
@@ -103,6 +104,89 @@ export default function TenantBackupsPage() {
     return null
   }, [confirmAction, t, slug])
 
+  const columns: Column<Backup>[] = [
+    {
+      key: 'timestamp',
+      title: t('table.timestamp'),
+      render: (b) => <span className="font-mono">{b.timestamp}</span>,
+    },
+    {
+      key: 'size',
+      title: t('table.size'),
+      render: (b) => <span className="text-muted-foreground">{b.size}</span>,
+    },
+    {
+      key: 'fileCount',
+      title: t('table.files'),
+      render: (b) => <span className="text-muted-foreground">{b.fileCount}</span>,
+    },
+    {
+      key: 'mtime',
+      title: t('table.createdAt'),
+      render: (b) => (
+        <span className="text-muted-foreground">{dateFmt.format(new Date(b.mtime))}</span>
+      ),
+    },
+    {
+      key: 'age',
+      title: t('table.age'),
+      render: (b) => (
+        <span className="inline-flex items-center gap-1 text-muted-foreground">
+          <History className="h-3 w-3" />
+          {b.age}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('table.actions'),
+      align: 'right',
+      render: (b) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('restore')}>
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setConfirmAction({ type: 'restore', backup: b })}
+                disabled={pending !== null}
+                aria-label={t('restore')}
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content={t('delete')}>
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-rose-500 hover:text-rose-600"
+                onClick={() => setConfirmAction({ type: 'delete', backup: b })}
+                disabled={pending !== null}
+                aria-label={t('delete')}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+          <Tooltip content={t('download')}>
+            <Button size="sm" variant="ghost" asChild aria-label={t('download')}>
+              <a
+                href={`/api/admin-saas/customers/${encodeURIComponent(
+                  b.timestamp,
+                )}/backups/${encodeURIComponent(b.timestamp)}/download`}
+                onClick={(e) => e.preventDefault()}
+              >
+                <Download className="h-4 w-4" />
+              </a>
+            </Button>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <>
       <div className="space-y-4">
@@ -152,25 +236,20 @@ export default function TenantBackupsPage() {
             <CardTitle>{t('listTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
-            {error ? (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-                {error.message}
-              </div>
-            ) : isLoading ? (
-              <Skeleton variant="list" count={4} />
-            ) : backups.length === 0 ? (
-              <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
-                {t('empty')}
-              </div>
-            ) : (
-              <BackupsTable
-                backups={backups}
-                dateFmt={dateFmt}
-                pending={pending}
-                onRestore={(b) => setConfirmAction({ type: 'restore', backup: b })}
-                onDelete={(b) => setConfirmAction({ type: 'delete', backup: b })}
-              />
-            )}
+            <DataTable<Backup>
+              columns={columns}
+              data={backups}
+              rowKey={(b) => b.timestamp}
+              loading={isLoading}
+              errorState={
+                error ? (
+                  <span className="block rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3">
+                    {error.message}
+                  </span>
+                ) : undefined
+              }
+              emptyState={t('empty')}
+            />
           </CardContent>
         </Card>
       </div>
@@ -212,95 +291,6 @@ function BackBar() {
           <CenteredText>{t('detail.back')}</CenteredText>
         </Link>
       </Button>
-    </div>
-  )
-}
-
-interface BackupsTableProps {
-  backups: Backup[]
-  dateFmt: Intl.DateTimeFormat
-  pending: 'create' | 'restore' | 'delete' | null
-  onRestore: (b: Backup) => void
-  onDelete: (b: Backup) => void
-}
-
-function BackupsTable({ backups, dateFmt, pending, onRestore, onDelete }: BackupsTableProps) {
-  const t = useTranslations('admin.saas.backups')
-  return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/40 text-label uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2.5 text-left font-medium">{t('table.timestamp')}</th>
-            <th className="px-4 py-2.5 text-left font-medium">{t('table.size')}</th>
-            <th className="px-4 py-2.5 text-left font-medium">{t('table.files')}</th>
-            <th className="px-4 py-2.5 text-left font-medium">{t('table.createdAt')}</th>
-            <th className="px-4 py-2.5 text-left font-medium">{t('table.age')}</th>
-            <th className="px-4 py-2.5 text-right font-medium">{t('table.actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {backups.map((b) => (
-            <tr key={b.timestamp} className=" hover:bg-muted/20">
-              <td className="px-4 py-2.5 font-mono">{b.timestamp}</td>
-              <td className="px-4 py-2.5 text-muted-foreground">{b.size}</td>
-              <td className="px-4 py-2.5 text-muted-foreground">{b.fileCount}</td>
-              <td className="px-4 py-2.5 text-muted-foreground">
-                {dateFmt.format(new Date(b.mtime))}
-              </td>
-              <td className="px-4 py-2.5 text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <History className="h-3 w-3" />
-                  {b.age}
-                </span>
-              </td>
-              <td className="px-4 py-2.5">
-                <div className="flex items-center justify-end gap-1">
-                  <Tooltip content={t('restore')}>
-                    <span className="inline-flex">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => onRestore(b)}
-                        disabled={pending !== null}
-                        aria-label={t('restore')}
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
-                    </span>
-                  </Tooltip>
-                  <Tooltip content={t('delete')}>
-                    <span className="inline-flex">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-rose-500 hover:text-rose-600"
-                        onClick={() => onDelete(b)}
-                        disabled={pending !== null}
-                        aria-label={t('delete')}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </span>
-                  </Tooltip>
-                  <Tooltip content={t('download')}>
-                    <Button size="sm" variant="ghost" asChild aria-label={t('download')}>
-                      <a
-                        href={`/api/admin-saas/customers/${encodeURIComponent(
-                          b.timestamp,
-                        )}/backups/${encodeURIComponent(b.timestamp)}/download`}
-                        onClick={(e) => e.preventDefault()}
-                      >
-                        <Download className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  </Tooltip>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
     </div>
   )
 }

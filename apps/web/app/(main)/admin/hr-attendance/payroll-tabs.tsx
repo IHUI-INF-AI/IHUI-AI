@@ -31,7 +31,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM, RESOURCE as ATT_RESOURCE } from './helpers'
-import { AdminTable } from '@/components/common'
+import { DataTable } from '@/components/data/DataTable'
 
 const HR_SETTLE = '/api/hr-settle'
 const HR_PAYROLL = '/api/hr-payroll'
@@ -599,32 +599,32 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
 function EmpSalaryList({ data, t }: { data: SalaryConfigRow[]; t: TFunc }) {
   if (data.length === 0) return <p className="text-muted-foreground">{t('noData')}</p>
   return (
-    <AdminTable className="font-[weight:inherit] w-full text-body">
-      <thead>
-        <tr className="text-left text-muted-foreground">
-          <th className="px-2 py-1">{t('colBaseSalary')}</th>
-          <th className="px-2 py-1">{t('colFixedAllowance')}</th>
-          <th className="px-2 py-1">{t('colOtBase')}</th>
-          <th className="px-2 py-1">{t('colInsuranceBase')}</th>
-          <th className="px-2 py-1">{t('colFundRate')}</th>
-          <th className="px-2 py-1">{t('colEffectiveFrom')}</th>
-          <th className="px-2 py-1">{t('colEffectiveTo')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((r) => (
-          <tr key={r.id} className="even:bg-muted/30">
-            <td className="px-2 py-1">{r.baseSalary}</td>
-            <td className="px-2 py-1">{r.fixedAllowance}</td>
-            <td className="px-2 py-1">{r.otBase ?? '-'}</td>
-            <td className="px-2 py-1">{r.insuranceBase ?? '-'}</td>
-            <td className="px-2 py-1">{r.housingFundRate ?? '-'}</td>
-            <td className="px-2 py-1">{r.effectiveFrom}</td>
-            <td className="px-2 py-1">{r.effectiveTo ?? t('openEnded')}</td>
-          </tr>
-        ))}
-      </tbody>
-    </AdminTable>
+    <DataTable<SalaryConfigRow>
+      columns={[
+        { key: 'baseSalary', title: t('colBaseSalary'), render: (r) => r.baseSalary },
+        { key: 'fixedAllowance', title: t('colFixedAllowance'), render: (r) => r.fixedAllowance },
+        { key: 'otBase', title: t('colOtBase'), render: (r) => r.otBase ?? '-' },
+        {
+          key: 'insuranceBase',
+          title: t('colInsuranceBase'),
+          render: (r) => r.insuranceBase ?? '-',
+        },
+        {
+          key: 'housingFundRate',
+          title: t('colFundRate'),
+          render: (r) => r.housingFundRate ?? '-',
+        },
+        { key: 'effectiveFrom', title: t('colEffectiveFrom'), render: (r) => r.effectiveFrom },
+        {
+          key: 'effectiveTo',
+          title: t('colEffectiveTo'),
+          render: (r) => r.effectiveTo ?? t('openEnded'),
+        },
+      ]}
+      data={data}
+      rowKey={(r) => r.id}
+      rowClassName="even:bg-muted/30"
+    />
   )
 }
 
@@ -639,38 +639,45 @@ function InsRateList({
 }) {
   if (data.length === 0) return <p className="text-muted-foreground">{t('noData')}</p>
   return (
-    <AdminTable className="font-[weight:inherit] w-full text-body">
-      <thead>
-        <tr className="text-left text-muted-foreground">
-          <th className="px-2 py-1">{t('colRegion')}</th>
-          <th className="px-2 py-1">{t('colYear')}</th>
-          <th className="px-2 py-1">{t('colPensionPersonal')}</th>
-          <th className="px-2 py-1">{t('colMedicalPersonal')}</th>
-          <th className="px-2 py-1">{t('colUnemploymentPersonal')}</th>
-          <th className="px-2 py-1">{t('colFundRate')}</th>
-          <th className="px-2 py-1">{t('colEnabled')}</th>
-          <th className="px-2 py-1">{t('colActions')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((r) => (
-          <tr key={r.id} className="even:bg-muted/30">
-            <td className="px-2 py-1">{r.regionName}</td>
-            <td className="px-2 py-1">{r.effectiveYear}</td>
-            <td className="px-2 py-1">{r.pensionPersonal ?? '-'}</td>
-            <td className="px-2 py-1">{r.medicalPersonal ?? '-'}</td>
-            <td className="px-2 py-1">{r.unemploymentPersonal ?? '-'}</td>
-            <td className="px-2 py-1">{r.housingFundRate ?? '-'}</td>
-            <td className="px-2 py-1">{r.enabled ? '✓' : '✗'}</td>
-            <td className="px-2 py-1">
-              <button className="text-primary hover:underline" onClick={() => onEdit(r)}>
-                {t('edit')}
-              </button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </AdminTable>
+    <DataTable<InsuranceRateRow>
+      columns={[
+        { key: 'regionName', title: t('colRegion'), render: (r) => r.regionName },
+        { key: 'effectiveYear', title: t('colYear'), render: (r) => r.effectiveYear },
+        {
+          key: 'pensionPersonal',
+          title: t('colPensionPersonal'),
+          render: (r) => r.pensionPersonal ?? '-',
+        },
+        {
+          key: 'medicalPersonal',
+          title: t('colMedicalPersonal'),
+          render: (r) => r.medicalPersonal ?? '-',
+        },
+        {
+          key: 'unemploymentPersonal',
+          title: t('colUnemploymentPersonal'),
+          render: (r) => r.unemploymentPersonal ?? '-',
+        },
+        {
+          key: 'housingFundRate',
+          title: t('colFundRate'),
+          render: (r) => r.housingFundRate ?? '-',
+        },
+        { key: 'enabled', title: t('colEnabled'), render: (r) => (r.enabled ? '✓' : '✗') },
+        {
+          key: 'actions',
+          title: t('colActions'),
+          render: (r) => (
+            <button className="text-primary hover:underline" onClick={() => onEdit(r)}>
+              {t('edit')}
+            </button>
+          ),
+        },
+      ]}
+      data={data}
+      rowKey={(r) => r.id}
+      rowClassName="even:bg-muted/30"
+    />
   )
 }
 
@@ -1017,26 +1024,22 @@ export function PayrollTab({ t }: { t: TFunc }) {
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             {t('handoffHeadcount', { count: handoff.headcount })} · {t('handoffDisclaimer')}
           </p>
-          <AdminTable className="font-[weight:inherit] w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="px-2 py-1">{t('handoffGroup')}</th>
-                <th className="px-2 py-1">{t('handoffAccount')}</th>
-                <th className="px-2 py-1">{t('handoffDirection')}</th>
-                <th className="px-2 py-1 text-right">{t('handoffAmount')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {handoff.entries.map((e, i) => (
-                <tr key={i} className="even:bg-muted/30">
-                  <td className="px-2 py-1">{e.group}</td>
-                  <td className="px-2 py-1">{e.account}</td>
-                  <td className="px-2 py-1">{e.direction}</td>
-                  <td className="px-2 py-1 text-right font-medium">{e.amount}</td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
+          <DataTable<(typeof handoff.entries)[number]>
+            columns={[
+              { key: 'group', title: t('handoffGroup'), render: (e) => e.group },
+              { key: 'account', title: t('handoffAccount'), render: (e) => e.account },
+              { key: 'direction', title: t('handoffDirection'), render: (e) => e.direction },
+              {
+                key: 'amount',
+                title: t('handoffAmount'),
+                align: 'right',
+                render: (e) => <span className="font-medium">{e.amount}</span>,
+              },
+            ]}
+            data={handoff.entries}
+            rowKey={(_, i) => String(i)}
+            rowClassName="even:bg-muted/30"
+          />
           <div className="font-[weight:inherit] flex gap-4 pt-2 text-label text-muted-foreground">
             <span>
               {t('colTotalGross')}: ¥{handoff.totals.grossPay}
@@ -1073,63 +1076,59 @@ export function PayrollTab({ t }: { t: TFunc }) {
       )}
 
       {/* 工资单表格 */}
-      {itemsQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : items.length === 0 ? (
-        <p className="text-muted-foreground">{t('noPayrollHint')}</p>
-      ) : (
-        <AdminTable className="font-[weight:inherit] w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-              <th className="px-2 py-1">{t('colName')}</th>
-              <th className="px-2 py-1">{t('colBaseSalary')}</th>
-              <th className="px-2 py-1">{t('colOtAmount')}</th>
-              <th className="px-2 py-1">{t('colGrossPay')}</th>
-              <th className="px-2 py-1">{t('colInsurance')}</th>
-              <th className="px-2 py-1">{t('colFund')}</th>
-              <th className="px-2 py-1">{t('colIncomeTax')}</th>
-              <th className="px-2 py-1">{t('colNetPay')}</th>
-              <th className="px-2 py-1">{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((r, i) => {
+      <DataTable<PayrollItem>
+        columns={[
+          { key: 'employeeNo', title: t('colEmployeeNo'), render: (r) => r.employeeNo ?? '-' },
+          { key: 'employeeName', title: t('colName'), render: (r) => r.employeeName ?? '-' },
+          { key: 'baseSalary', title: t('colBaseSalary'), render: (r) => r.baseSalary },
+          { key: 'otAmount', title: t('colOtAmount'), render: (r) => r.otAmount },
+          {
+            key: 'grossPay',
+            title: t('colGrossPay'),
+            render: (r) => <span className="font-medium">{r.grossPay}</span>,
+          },
+          {
+            key: 'insurancePersonal',
+            title: t('colInsurance'),
+            render: (r) => r.insurancePersonal,
+          },
+          {
+            key: 'housingFundPersonal',
+            title: t('colFund'),
+            render: (r) => r.housingFundPersonal,
+          },
+          { key: 'incomeTax', title: t('colIncomeTax'), render: (r) => r.incomeTax },
+          {
+            key: 'netPay',
+            title: t('colNetPay'),
+            render: (r) => <span className="font-medium text-primary">{r.netPay}</span>,
+          },
+          {
+            key: 'actions',
+            title: t('colActions'),
+            render: (r, i) => {
               const key = `${r.employeeNo ?? r.employeeName ?? i}`
               return (
-                <React.Fragment key={key}>
-                  <tr className="even:bg-muted/30">
-                    <td className="px-2 py-1">{r.employeeNo ?? '-'}</td>
-                    <td className="px-2 py-1">{r.employeeName ?? '-'}</td>
-                    <td className="px-2 py-1">{r.baseSalary}</td>
-                    <td className="px-2 py-1">{r.otAmount}</td>
-                    <td className="px-2 py-1 font-medium">{r.grossPay}</td>
-                    <td className="px-2 py-1">{r.insurancePersonal}</td>
-                    <td className="px-2 py-1">{r.housingFundPersonal}</td>
-                    <td className="px-2 py-1">{r.incomeTax}</td>
-                    <td className="px-2 py-1 font-medium text-primary">{r.netPay}</td>
-                    <td className="px-2 py-1">
-                      <button
-                        className="text-primary hover:underline"
-                        onClick={() => setExpandedId(expandedId === key ? null : key)}
-                      >
-                        {expandedId === key ? t('hideDetail') : t('showDetail')}
-                      </button>
-                    </td>
-                  </tr>
-                  {expandedId === key && r.breakdown && (
-                    <tr>
-                      <td colSpan={10} className="bg-muted/30 px-4 py-2">
-                        <BreakdownDetail breakdown={r.breakdown} t={t} />
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
+                <button
+                  className="text-primary hover:underline"
+                  onClick={() => setExpandedId(expandedId === key ? null : key)}
+                >
+                  {expandedId === key ? t('hideDetail') : t('showDetail')}
+                </button>
               )
-            })}
-          </tbody>
-        </AdminTable>
-      )}
+            },
+          },
+        ]}
+        data={items}
+        rowKey={(r, i) => `${r.employeeNo ?? r.employeeName ?? i}`}
+        rowClassName="even:bg-muted/30"
+        loading={itemsQuery.isLoading}
+        emptyState={t('noPayrollHint')}
+        expandedKeys={expandedId ? [expandedId] : []}
+        renderExpanded={(r) =>
+          r.breakdown ? <BreakdownDetail breakdown={r.breakdown} t={t} /> : null
+        }
+      />
 
       {/* 周期列表 */}
       {(periodsQuery.data?.length ?? 0) > 0 && (
