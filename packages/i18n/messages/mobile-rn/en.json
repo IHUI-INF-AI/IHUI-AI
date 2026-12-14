@@ -8900,7 +8900,7 @@
     "why": {
       "detail-page": "Opened by the id in the path for one record; the app reads the same data in its list, while single-record actions stay on desktop.",
       "canvas-editor": "Drag-to-arrange layouts, code panels and color panels are mouse and keyboard work with no phone equivalent.",
-      "desktop-console": "Charts, table composition and bulk writes are desktop only; the same data is readable in app lists.",
+      "desktop-console": "Admin consoles: wide tables, charts and bulk actions are desktop only; the user-facing data stays readable in the matching app list.",
       "desktop-float": "Electron floating windows and picture-in-picture monitoring need a desktop window host.",
       "desktop-remote": "WebRTC sessions and local terminals need a desktop environment.",
       "oauth-redirect": "These redirect right after the browser returns, so there is no page to browse; the app uses native sign-in.",

@@ -52,7 +52,7 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   },
   {
     web: 'admin/menu-permission',
-    kind: 'canvas-editor',
+    kind: 'desktop-console',
   },
   {
     web: 'design',
@@ -60,7 +60,7 @@ export const SITE_COVERAGE_EXCLUDED: readonly SiteCoverageItem[] = [
   },
   {
     web: 'openclaw',
-    kind: 'canvas-editor',
+    kind: 'desktop-console',
   },
   {
     web: 'admin/distribution',
