@@ -1595,6 +1595,30 @@ def test_dispatch_view_hides_internal_ids_and_translates_status() -> None:
     assert plan["planOnly"] is True
 
 
+def test_dispatch_tier_metadata_marks_only_explicit_tiers() -> None:
+    """派活卡片要能看出「这件按哪档跑」（2026-12-14）。
+
+    auto 是部署默认，写进每条 run 只会制造噪音；只在用户真选了快/强档时落
+    metadata，回执侧 `_dispatch_view` 也按同一口径回显 modelTier。
+    """
+    from app.services.master_model_tier import reset_current_tier, set_current_tier
+    from app.services.master_tools.ops import _dispatch_tier_metadata, _dispatch_view
+
+    token = set_current_tier("auto")
+    try:
+        assert _dispatch_tier_metadata() == {}
+        assert "modelTier" not in _dispatch_view({"status": "succeeded", "agent": "a"})
+    finally:
+        reset_current_tier(token)
+
+    token = set_current_tier("fast")
+    try:
+        assert _dispatch_tier_metadata() == {"modelTier": "fast"}
+        assert _dispatch_view({"status": "succeeded", "agent": "a"})["modelTier"] == "fast"
+    finally:
+        reset_current_tier(token)
+
+
 def test_definition_ref_falls_back_to_name_on_placeholder_uuid() -> None:
     """LLM 传占位 UUID 时必须让位给 name（2026-12-14 实测 agent_ops.dispatch）。
 

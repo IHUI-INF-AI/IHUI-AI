@@ -47,6 +47,7 @@ from ..agent_task_registry import (
     unregister_run_control,
     unregister_task,
 )
+from ..master_model_tier import current_tier
 
 TOOL_NAME = "agent_ops"
 
@@ -418,6 +419,15 @@ def _dispatch_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _dispatch_tier_metadata() -> dict[str, str]:
+    """把总管档位写进 run 记录，派活卡片与事后巡检都能看出「这件按哪档跑」。
+
+    只在用户真的选了快/强档时写：auto 是部署默认，写进每条记录只会制造噪音。
+    """
+    tier = current_tier()
+    return {} if tier == "auto" else {"modelTier": tier}
+
+
 def _resolve_dispatchable(provider: Any, ref: str) -> Any:
     """把解析错误收敛成 OpsToolError；不可派发的定义在这里就拒绝，不等到执行。"""
     from ..agent_resolver import AgentResolveError
@@ -519,6 +529,10 @@ def _dispatch_view(result: dict[str, Any], display_name: str = "") -> dict[str, 
     note = str(result.get("note") or "").strip()
     if note:
         view["note"] = note
+    # 档位回显：用户选了快/强档时，派活卡片要能看出「这件按哪档跑」。
+    tier = current_tier()
+    if tier != "auto":
+        view["modelTier"] = tier
     return view
 
 
@@ -1899,6 +1913,7 @@ class AgentOpsTool:
                 "metadata": {
                     "source": "master_tools.agent_ops.dispatch",
                     "dispatchPayload": _dispatch_snapshot(payload),
+                    **_dispatch_tier_metadata(),
                     **(
                         {"masterSessionId": master_session_id}
                         if master_session_id
@@ -2267,6 +2282,7 @@ class AgentOpsTool:
                     "source": "master_tools.agent_ops.dispatch",
                     "participants": [definition.id for definition in resolved],
                     "dispatchPayload": _dispatch_snapshot(payload),
+                    **_dispatch_tier_metadata(),
                     **(
                         {"requestedMode": mode, "hierarchy": "conversation_tasks"}
                         if mode == "hierarchical"
@@ -2387,6 +2403,7 @@ class AgentOpsTool:
                                 "conversationTaskIndex": index + 1,
                                 "leadAgent": lead.name,
                                 "requestedMode": "hierarchical",
+                                **_dispatch_tier_metadata(),
                                 **(
                                     {"masterSessionId": master_session_id}
                                     if master_session_id

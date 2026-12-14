@@ -17,7 +17,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lucide-react'
+import { Gauge, ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
@@ -171,6 +171,15 @@ export function MasterAssistantPanel() {
       <MasterPersonaSettings value={persona} onSave={savePersona} />
 
       <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pb-1 pt-3">
+        {persona.modelTier && persona.modelTier !== 'auto' && (
+          <span
+            data-testid="master-tier-badge"
+            className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-gold"
+          >
+            <Gauge className="h-3.5 w-3.5" />
+            {persona.modelTier === 'fast' ? '快档' : '强档'}
+          </span>
+        )}
         <Link
           href="/master?view=artifacts"
           data-testid="master-open-artifacts"
