@@ -12330,8 +12330,6 @@
     "modelCapReasoning": "推理",
     "modelCapTools": "工具",
     "modelCapFim": "补全",
-    "modelCapDeclared": "目录推断",
-    "modelCapVerified": "实测",
     "modelCategoryAsr": "语音识别",
     "modelCategoryChat": "对话推理",
     "modelCategoryEmbedding": "向量嵌入",
