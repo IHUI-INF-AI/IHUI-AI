@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /** PDF 工具台共享屏样式(Wave2 tools 域,对齐 web /tools/pdf/* 三页;颜色全走既有 token)。 */
 export function createPdfToolsStyles(tk: AppThemeTokens) {

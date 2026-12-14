@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
+import { cardSurface } from '@ihui/ui-native'
 
 export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
 

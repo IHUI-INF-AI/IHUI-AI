@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
+import { cardSurface } from '@ihui/ui-native'
 
 export interface VipCardProps {
   /** VIP 等级 1-9 */

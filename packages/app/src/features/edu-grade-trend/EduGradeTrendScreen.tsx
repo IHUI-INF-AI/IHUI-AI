@@ -16,6 +16,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
+import { cardSurface } from '@ihui/ui-native'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 

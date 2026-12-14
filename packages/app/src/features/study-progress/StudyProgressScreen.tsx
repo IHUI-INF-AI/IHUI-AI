@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
 export type { StudyProgressData, StudyProgressScreenProps }

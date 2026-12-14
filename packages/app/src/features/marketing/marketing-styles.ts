@@ -6,6 +6,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-token
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 营销四页共享样式（对齐 web `/products` `/services` `/sponsor` `/resources/affiliates`）。 */
 export function createMarketingStyles(tk: AppThemeTokens) {

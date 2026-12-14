@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 协议(按类型当前版)共享屏样式 — 全 token 化,零硬编码色值。 */
 export function createAgreementStyles(tk: AppThemeTokens) {

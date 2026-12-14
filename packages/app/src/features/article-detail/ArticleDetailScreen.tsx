@@ -14,6 +14,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 文章详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleDetailItem, ArticleDetailScreenProps }

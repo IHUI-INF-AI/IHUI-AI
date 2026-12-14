@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 产品对比共享屏样式（对齐 web /compare 与 /compare/ihui-vs-*；颜色全走既有 token）。 */
 export function createCompareStyles(tk: AppThemeTokens) {

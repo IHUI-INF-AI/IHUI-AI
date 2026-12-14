@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnTokens, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * Plan 域语义色板基档(与 web 端 plan 组件 slate/blue/emerald/amber/rose 同源,

@@ -11,6 +11,7 @@
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 export function createTopicDetailStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

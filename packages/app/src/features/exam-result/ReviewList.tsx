@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ExamReviewListProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * 题目回顾列表共享段(原小程序 ./review-list 与 web PageClient 详情列表的单源)。

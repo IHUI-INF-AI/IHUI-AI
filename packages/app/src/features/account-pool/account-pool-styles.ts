@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 号池共享屏的样式表(按主题取色;圆角一律走 rnRadiusFor 档,§4 守门 77) */
 export function createAccountPoolStyles(tk: AppThemeTokens) {

@@ -9,6 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { UsageRulesScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
+import { cardSurface } from '@ihui/ui-native'
 
 export type { UsageRulesScreenProps }
 

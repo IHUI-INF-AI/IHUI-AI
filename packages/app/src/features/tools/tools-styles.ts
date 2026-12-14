@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /** 工具中心共享屏样式(Wave2 tools 域;颜色全部走既有 token,零硬编码)。 */
 export function createToolsStyles(tk: AppThemeTokens) {

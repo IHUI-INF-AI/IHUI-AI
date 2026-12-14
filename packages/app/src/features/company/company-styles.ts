@@ -6,6 +6,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@
 import { StyleSheet } from 'react-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 /**
  * 「我的公司」共享样式（能力库 / 部门详情两屏共用，2026-12-14）。

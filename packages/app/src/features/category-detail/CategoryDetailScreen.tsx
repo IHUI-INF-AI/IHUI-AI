@@ -19,6 +19,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { cardSurface } from '@ihui/ui-native'
 
 export type { CategoryDetailScreenProps }
 

@@ -5,6 +5,7 @@
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { cardSurfaceRaised } from '@ihui/ui-native'
 
 /** 「试卷介绍」共享屏样式表(web + 小程序;RN 无此屏)。数值/圆角/CTA 均走 design-tokens 角色档。 */
 export function createExamIntroStyles(tk: AppThemeTokens) {
