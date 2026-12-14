@@ -21774,6 +21774,11 @@
     "visit": "公式サイト"
   },
   "points": {
+    "rulesText": "ポイントルール：タスク完了や毎日のサインインでポイントを獲得できます。ポイントはストアで特典と交換でき、交換後の返却はできません。",
+    "experience": "経験値",
+    "loadMore": "さらに読み込む",
+    "ruleLink": "ポイントルール",
+    "txTitle": "ポイント履歴",
     "amount": "変動",
     "balance": "残高",
     "current": "Current device",
@@ -21791,6 +21796,8 @@
     "redeemBtn": "今すぐ交換",
     "redeemEmpty": "交換可能な商品はありません",
     "signIn": {
+      "historyLoadFailed": "サインイン履歴の読み込みに失敗しました",
+      "historyConsecutive": "連続日数",
       "backToPoints": "ポイントセンターにる",
       "consecutiveDays": "{days}サインイン",
       "consecutiveLabel": "連続日数",

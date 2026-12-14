@@ -21763,6 +21763,11 @@
     "visit": "공식 사이트"
   },
   "points": {
+    "rulesText": "포인트 규칙: 작업 완료와 매일 출석으로 포인트를 받을 수 있습니다. 포인트는 상점에서 교환할 수 있으며 교환 후 환불되지 않습니다.",
+    "experience": "경험치",
+    "loadMore": "더 불러오기",
+    "ruleLink": "포인트 규칙",
+    "txTitle": "포인트 내역",
     "amount": "변경",
     "balance": "잔액",
     "current": "Current device",
@@ -21780,6 +21785,8 @@
     "redeemBtn": "지금 교환",
     "redeemEmpty": "교환 가능한 상품이 없습니다",
     "signIn": {
+      "historyLoadFailed": "출석 기록 불러오기 실패",
+      "historyConsecutive": "연속 일수",
       "backToPoints": "포인트 센터로 돌아가기",
       "consecutiveDays": "{days}일 연속 체크인",
       "consecutiveLabel": "연속 일수",

@@ -22088,6 +22088,11 @@
     "visit": "訪問官網"
   },
   "points": {
+    "rulesText": "積分規則：完成任務、每日簽到可獲得積分；積分可在積分商城兌換權益，兌換後不可退回。",
+    "experience": "經驗",
+    "loadMore": "載入更多",
+    "ruleLink": "積分規則",
+    "txTitle": "積分流水",
     "amount": "變動",
     "balance": "餘額",
     "current": "當前積分",
@@ -22105,6 +22110,8 @@
     "redeemBtn": "立即兌換",
     "redeemEmpty": "暫無可兌換商品",
     "signIn": {
+      "historyLoadFailed": "簽到歷史載入失敗",
+      "historyConsecutive": "連續天數",
       "backToPoints": "返回積分中心",
       "consecutiveDays": "已連續簽到 {days} 天",
       "consecutiveLabel": "連續天數",

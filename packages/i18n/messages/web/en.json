@@ -21964,6 +21964,11 @@
     "visit": "Visit"
   },
   "points": {
+    "rulesText": "Points rules: earn points by completing tasks and daily sign-in; redeem them in the points mall. Redemptions are final.",
+    "experience": "Experience",
+    "loadMore": "Load more",
+    "ruleLink": "Points rules",
+    "txTitle": "Points transactions",
     "amount": "Change",
     "balance": "Balance",
     "current": "Current Points",
@@ -21981,6 +21986,8 @@
     "redeemBtn": "Redeem Now",
     "redeemEmpty": "No items available to redeem",
     "signIn": {
+      "historyLoadFailed": "Failed to load sign-in history",
+      "historyConsecutive": "Consecutive days",
       "backToPoints": "Back to Points",
       "consecutiveDays": "{days} day streak",
       "consecutiveLabel": "Streak",

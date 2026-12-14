@@ -22098,6 +22098,11 @@
     "visit": "访问官网"
   },
   "points": {
+    "rulesText": "积分规则：完成任务、每日签到可获得积分；积分可在积分商城兑换权益，兑换后不可退回。",
+    "experience": "经验",
+    "loadMore": "加载更多",
+    "ruleLink": "积分规则",
+    "txTitle": "积分流水",
     "amount": "变动",
     "balance": "余额",
     "current": "当前积分",
@@ -22115,6 +22120,8 @@
     "redeemBtn": "立即兑换",
     "redeemEmpty": "暂无可兑换商品",
     "signIn": {
+      "historyLoadFailed": "签到历史加载失败",
+      "historyConsecutive": "连续天数",
       "backToPoints": "返回积分中心",
       "consecutiveDays": "已连续签到 {days} 天",
       "consecutiveLabel": "连续天数",
