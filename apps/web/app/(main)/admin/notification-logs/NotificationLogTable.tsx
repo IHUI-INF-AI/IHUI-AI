@@ -1,14 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
-import { Loader2, Bell } from 'lucide-react'
+import { Bell } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
-import { TruncatedText, AdminTable } from '@/components/common'
-import { th, maskUserId, STATUS_BADGE } from './helpers'
+import { TruncatedText } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { maskUserId, STATUS_BADGE } from './helpers'
 import type { NotificationLog } from './types'
 
 interface Props {
@@ -51,81 +50,81 @@ export function NotificationLogTable({
     return s ?? '-'
   }
 
+  const columns: Column<NotificationLog>[] = [
+    {
+      key: 'id',
+      title: t('colId'),
+      render: (item) => <span className="text-label text-muted-foreground">{item.id}</span>,
+    },
+    {
+      key: 'user',
+      title: t('userId'),
+      render: (item) => <span className="font-medium">{maskUserId(item.user_id)}</span>,
+    },
+    { key: 'channel', title: t('channel'), render: (item) => item.channel ?? '-' },
+    { key: 'type', title: t('type'), render: (item) => item.type ?? '-' },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (item) => (
+        <span
+          className={`inline-flex rounded-md px-2 py-0.5 text-label ${
+            STATUS_BADGE[item.status ?? ''] ?? 'bg-muted text-muted-foreground'
+          }`}
+        >
+          {statusLabel(item.status)}
+        </span>
+      ),
+    },
+    {
+      key: 'content',
+      title: t('content'),
+      render: (item) => (
+        <span className="block text-label text-muted-foreground">
+          <TruncatedText value={item.content ?? '-'} className="max-w-48" />
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('createdAt'),
+      render: (item) => <span className="text-muted-foreground">{fmt(item.created_at)}</span>,
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (item) => (
+        <button className="text-primary hover:underline" onClick={() => onDetail(item)}>
+          {t('viewDetail')}
+        </button>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className={th}>{t('colId')}</th>
-            <th className={th}>{t('userId')}</th>
-            <th className={th}>{t('channel')}</th>
-            <th className={th}>{t('type')}</th>
-            <th className={th}>{t('status')}</th>
-            <th className={th}>{t('content')}</th>
-            <th className={th}>{t('createdAt')}</th>
-            <th className={th}>{t('colActions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </td>
-            </tr>
-          ) : isError ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                <span>{tc('loadFailed')}</span>
-                {onRetry ? (
-                  <Button variant="outline" size="sm" className="ml-3" onClick={onRetry}>
-                    {tc('retry')}
-                  </Button>
-                ) : null}
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                <Bell className="empty-state-icon" />
-                {t('empty')}
-              </td>
-            </tr>
-          ) : (
-            list.map((item) => {
-              const s = item.status ?? ''
-              return (
-                <tr key={item.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">{item.id}</td>
-                  <td className="px-4 py-2.5 font-medium">{maskUserId(item.user_id)}</td>
-                  <td className="px-4 py-2.5">{item.channel ?? '-'}</td>
-                  <td className="px-4 py-2.5">{item.type ?? '-'}</td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={`inline-flex rounded-md px-2 py-0.5 text-label ${
-                        STATUS_BADGE[s] ?? 'bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      {statusLabel(item.status)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    <TruncatedText value={item.content ?? '-'} className="max-w-48" />
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{fmt(item.created_at)}</td>
-                  <td className="px-4 py-2.5">
-                    <button className="text-primary hover:underline" onClick={() => onDetail(item)}>
-                      {t('viewDetail')}
-                    </button>
-                  </td>
-                </tr>
-              )
-            })
-          )}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(item) => item.id}
+      loading={isLoading}
+      errorState={
+        isError ? (
+          <span className="inline-flex items-center gap-2">
+            {tc('loadFailed')}
+            {onRetry ? (
+              <Button variant="outline" size="sm" onClick={onRetry}>
+                {tc('retry')}
+              </Button>
+            ) : null}
+          </span>
+        ) : undefined
+      }
+      emptyState={
+        <span className="inline-flex items-center gap-2">
+          <Bell className="h-4 w-4 opacity-60" />
+          {t('empty')}
+        </span>
+      }
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
