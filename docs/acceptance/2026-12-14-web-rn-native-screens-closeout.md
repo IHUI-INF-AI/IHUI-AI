@@ -477,3 +477,20 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### AI 增量
 
 App 内「站点承载说明」屏的清单此后与台账同源同数：台账删一条、清单必须同批删一条，单测双向比对（键集 + 读数），任一边漂移即红。用户看到的是「哪些网页为什么没有手机界面」永远与实际路由一致，不会出现指向已删页面的说明。
+
+---
+
+## 第 25 批：他席卡面收编后的 mock 追赶与最终复验（2026-12-15 00:5x~01:1x）
+
+并行会话当天连续两笔「卡片表面收编」（`a255dd771` 第一批 40 文件、`4a00782a2` 全量 288 文件）把屏内卡面统一改成 `cardSurface(tk)` 单一出口，但 6 个测试文件的 `vi.mock('@ihui/ui-native')` 整包替身没跟上，报「No "cardSurface" export is defined on the mock」——用例本身全过，是文件级加载失败。
+
+- `1ed5ca442`：`update-prompt-mandatory-block`、`video-immersive-band` 两文件补 `cardSurface`/`cardSurfaceRaised` 替身。
+- `068fb737d`：`order`、`payment`、`wallet`、`edu-attendance-screens` 四文件同法补齐，52 条红清零。
+- 期间复验他席 `68c60219a`（三处图片样式回退字面写法）与 `868cde0c9`（cardSurface 拆出 `import type`）已把 `packages/app` / `apps/mobile-rn` 的 tsc 错清零。
+
+### 验证证据（现读）
+
+- 全量单测第 4 次：**289 文件 / 2432 用例全过，0 红**（177s）。
+- `npx tsc --noEmit` 三包（shared / mobile-rn / app）→ 0 错。
+- parity HEAD 面：`web=854 aligned=793 excluded=61 unmapped=0 gap=0 rot=6`。rot 6 = 他席工作区 6 个未跟踪新页面（`edu/notes`、`points` 族 4、`capabilities`），**RN 原生屏全部已存在**（`NoteListScreen` / `PointsScreen` / `PointsMallScreen` / `CheckInScreen` / `TaskCenterScreen` / `IhuiCapabilitiesScreen`），他们把 web 页提交入库后 rot 自动归零，RN 侧无需任何补建。
+- 三值同源：`95052710e`。
