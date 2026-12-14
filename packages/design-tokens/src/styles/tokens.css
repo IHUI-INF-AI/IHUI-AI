@@ -369,7 +369,7 @@
   --color-info-tint-strong: rgba(14, 165, 233, 0.25);
   --color-pink-tint: rgba(236, 72, 153, 0.3);
   --color-gold-tint: rgba(255, 215, 0, 0.3);
-  /* VIP 金浅底(2026-09-08 立,RN SharedVipTraderScreen heroBadge 'rgba(255,215,0,0.18)',明暗同值) */
+  /* VIP 金浅底(2026-09-08 立,原操盘手屏 heroBadge 色值;该屏已退役,色值保留供 VIP 徽标复用,明暗同值) */
   --color-vip-gold-tint: rgba(255, 215, 0, 0.18);
   /* 已退役(2026-12-09):原品牌浅蓝 tint,值中性化为中性半透明;仅为旧引用兼容保留 */
   --color-brand-accent-tint: rgba(0, 0, 0, 0.18);
