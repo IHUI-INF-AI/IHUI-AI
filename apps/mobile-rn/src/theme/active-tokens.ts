@@ -217,8 +217,36 @@ let appliedPreference: RnThemePreference = persistedPreference() ?? 'system'
 let applied: RnThemeMode = resolveRnTheme(appliedPreference)
 apply(applied)
 
+/** 相对亮度（sRGB 近似），用于判断一个底色是浅面还是深面。 */
+function lightLuma(hex: string | undefined): number | null {
+  if (!hex) return null
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex.trim())
+  if (!m) return null
+  const digits = m[1] ?? ''
+  const n = parseInt(digits, 16)
+  const r = (n >> 16) & 0xff
+  const g = (n >> 8) & 0xff
+  const b = n & 0xff
+  return 0.299 * r + 0.587 * g + 0.114 * b
+}
+
+/**
+ * 当前**实际生效**的档位。
+ *
+ * 以 `mutableTokens.surface.bg` / `surface.card` 的**实际亮度**反推，不比对固定色值：
+ * `apply()` 改的是 mutableTokens，86 个文件的 StyleSheet 求值读的也是它；而 `applied`
+ * 变量在几条路径上会与之漂移（store hydrate 前的挂载对齐、云端回填、皮肤叠加后的重铺）。
+ * 一旦漂移，消费方就分裂成两类：读 tokens 的按暗档取色（白字），读本函数的按亮档取介质
+ * —— 真机实测顶栏 #C4C4C4 底配 #FAFAFA 字（对比度 1.9:1），底栏却是暗档 #6A6A6A。
+ *
+ * 不用「等于 rnDarkTokens.surface.bg」的比较：皮肤(水墨)与后续新增的暗色皮肤都会改
+ * 这一族的值，任何一次改色都会让等值比较失效且毫无提示；亮度判据对任意主题表都成立。
+ */
 export function currentRnTheme(): RnThemeMode {
-  return applied
+  const bgLuma = lightLuma(mutableTokens.surface?.bg)
+  if (bgLuma !== null) return bgLuma >= 140 ? 'light' : 'dark'
+  const cardLuma = lightLuma(mutableTokens.surface?.card)
+  return cardLuma !== null && cardLuma >= 140 ? 'light' : 'dark'
 }
 
 /** 当前偏好(light/dark/system);与 currentRnTheme 的解析结果区分 */
@@ -232,7 +260,10 @@ export function currentRnThemePreference(): RnThemePreference {
  */
 export function commitRnTheme(preference: RnThemePreference): boolean {
   const next = resolveRnTheme(preference)
-  if (next === applied && preference === appliedPreference) return false
+  // 变更判定读**实际生效档**而不是 applied 变量：两者漂移时用 applied 会误判
+  // "已经是在这个档了"而直接 return false，把错档永久留在画面上。
+  const appliedNow = currentRnTheme()
+  if (next === appliedNow && preference === appliedPreference) return false
   /**
    * 偏好变了就落盘,**即使解析结果没变**(2026-12-13 修):
    * 旧写法只在解析结果变化时写文件 —— 系统本身就是深色时,用户把「深色」改选成
@@ -245,7 +276,7 @@ export function commitRnTheme(preference: RnThemePreference): boolean {
   } catch {
     // 落盘失败只影响下次冷启动的首帧配色,不影响本次生效
   }
-  if (next === applied) return false
+  if (next === appliedNow) return false
   applied = next
   apply(next)
   return true
