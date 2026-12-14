@@ -30,8 +30,8 @@ import {
   rnCssLight,
   rnRadius,
   rnType,
-  taroSpacing,
   rnRadiusFor,
+  rnSpacing,
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import {
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(20),
   },
   headerTitle: {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   // ── 画布:底图 + 标注层 + 手势层三层同盒叠放 ──
   canvasWrap: {
     flex: 1,
-    marginHorizontal: rpx(taroSpacing.md),
+    marginHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
     backgroundColor: tokens.surface.card,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   },
   // ── 工具栏 ──
   toolbar: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(20),
     paddingBottom: rpx(12),
     gap: rpx(16),
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(6),
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(12),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rpx(14),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(24),
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(12),
     paddingBottom: rpx(32),
     backgroundColor: tokens.surface.card,

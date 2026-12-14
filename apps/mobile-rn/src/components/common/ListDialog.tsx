@@ -5,7 +5,12 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
@@ -77,7 +82,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.card,
   },
@@ -102,7 +107,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   footer: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingBottom: rpx(16),
     backgroundColor: tokens.surface.card,
   },

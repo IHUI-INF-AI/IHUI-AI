@@ -4,7 +4,12 @@
 
 import { t as tStatic } from '../i18n'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -40,7 +45,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useNavigation } from '@react-navigation/native'
 import * as ImagePicker from '@/platform/image-picker'
 import { deleteConversation, listConversations } from '@ihui/api-client'
-import { getRnTokens, type RnThemeTokens } from '@ihui/design-tokens'
+import { getRnTokens, type RnThemeTokens, rnSpacing } from '@ihui/design-tokens'
 import { ShareScreen as SharedShareScreen } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentRuntimePanel } from '../components/AgentRuntimePanel'
@@ -276,7 +281,7 @@ export function ShareScreen() {
         onBack={() => navigation.goBack()}
         colorScheme={resolvedTheme}
         containerStyle={{
-          paddingHorizontal: rpx(taroSpacing.none),
+          paddingHorizontal: rnSpacing.none,
           paddingTop: rpx(0),
           paddingBottom: rpx(0),
         }}
@@ -502,7 +507,7 @@ function createStyles(tk: RnThemeTokens) {
       opacity: 0.6,
     } as ViewStyle,
     bottomBar: {
-      paddingHorizontal: rpx(taroSpacing.lg),
+      paddingHorizontal: rnSpacing.lg,
       paddingVertical: rpx(24),
       backgroundColor: tk.surface.bg,
     } as ViewStyle,

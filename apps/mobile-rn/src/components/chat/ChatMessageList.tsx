@@ -27,7 +27,7 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  taroSpacing, rnRadiusFor
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { VoiceBubble } from '../../components/VoiceBubble'
@@ -108,24 +108,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: rnSpacing.none,
     marginTop: rpx(8),
-    paddingLeft: rpx(taroSpacing.sm),
+    paddingLeft: rnSpacing.sm,
   },
   msgActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: rpx(12),
-    paddingHorizontal: rpx(taroSpacing.xs),
+    paddingHorizontal: rnSpacing.xs,
   },
   // AI 生成内容显式标识:与操作行同档小字,距气泡 4px,不参与操作按钮热区
   aiGeneratedLabel: {
     marginTop: rpx(8),
-    paddingLeft: rpx(taroSpacing.md),
+    paddingLeft: rnSpacing.md,
     fontSize: rnType.label.size,
     color: tokens.text.secondary,
   },
   msgBubble: {
     maxWidth: '78%',
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rpx(20),
     borderRadius: rnRadius['2xl'],
   },

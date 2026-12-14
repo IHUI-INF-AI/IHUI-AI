@@ -11,7 +11,12 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
@@ -55,10 +60,10 @@ const styles = StyleSheet.create({
   },
   // 守门 131 改型:ttsOptionBtn 的 marginHorizontal 搬到外层槽位档,可视盒原样留内层。
   ttsOptionBtnSlot: {
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
   },
   ttsOptionBtn: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(28),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.control,
@@ -70,7 +75,7 @@ const styles = StyleSheet.create({
   },
   // ── FF(D126)实时语音对话区 ──
   realtimeSection: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(12),
     paddingBottom: rpx(12),
   },
@@ -85,7 +90,7 @@ const styles = StyleSheet.create({
   },
   realtimeBtn: {
     marginTop: rpx(10),
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.control,
@@ -104,7 +109,7 @@ const styles = StyleSheet.create({
   // ── D126 语音回合「按住说话」──
   talkBtn: {
     marginTop: rpx(16),
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(32),
     backgroundColor: tokens.surface.muted,
     borderRadius: rnRadiusFor.control,
@@ -121,7 +126,7 @@ const styles = StyleSheet.create({
   // ── 功能面板/来源面板(BottomPops 子内容样式) ──
   panelCancelBtn: {
     ...buttonAppearance(tokens, 'tertiary', 'touch'),
-    marginHorizontal: rpx(taroSpacing.lg),
+    marginHorizontal: rnSpacing.lg,
     marginTop: rpx(16),
   },
   panelItemPressed: {
