@@ -803,7 +803,7 @@ describe('AI 用例原生承载（web /use-cases 索引 + 4 个用例子页）',
     expect(SHARED).toContain('useCase.howItWorks.map')
     expect(SHARED).toContain('useCase.benefits.map')
     expect(SHARED).toContain('useCase.metrics.map')
-    expect(SHARED).toContain('onPress={() => onPick(id)}')
+    expect(SHARED).toContain('onPress={() => onPick(item.id)}')
   })
 
   it('路由与入口齐备：RootNavigator 注册 + 域 hub 可点，宿主传 useCaseId 参数', () => {

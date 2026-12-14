@@ -1489,6 +1489,9 @@ export type {
 // 2026-12-14：产品对比共享屏（对齐 web /compare 与 /compare/ihui-vs-* 35 条路由，数据读 @ihui/shared）
 export { CompareScreen } from './features/compare/CompareScreen'
 export type { CompareScreenProps } from './features/compare/CompareScreen'
+// 2026-12-14：AI 用例共享屏（对齐 web /use-cases 索引与 4 个用例子页，数据读 @ihui/shared）
+export { UseCaseScreen } from './features/use-cases/UseCaseScreen'
+export type { UseCaseScreenProps } from './features/use-cases/UseCaseScreen'
 export type { QuickNotesScreenProps, QuickNoteDraft } from './features/notes/QuickNotesScreen'
 export { SectionHeader } from './components'
 export type { SectionHeaderProps } from './components'

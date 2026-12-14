@@ -1,0 +1,300 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo, useState } from 'react'
+import { ChevronRight } from 'lucide-react-native'
+import { ScrollView, Text, View } from 'react-native'
+
+import {
+  SIMPLE_USE_CASES,
+  USE_CASES,
+  USE_CASE_INDEX,
+  type UseCase,
+  type UseCaseIndexItem,
+} from '@ihui/shared/data/use-cases'
+import { Tappable } from '@ihui/ui-native'
+
+import type { TFunction } from '../../types'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { GlassPage } from '../../components/GlassPage'
+import { iconOfUseCase } from './use-case-icons'
+import { createUseCaseStyles } from './use-case-styles'
+
+export interface UseCaseScreenProps {
+  t: TFunction
+  colorScheme?: 'light' | 'dark'
+  onBack: () => void
+  /** 路由参数：指定用例时直达详情（对齐 web `/use-cases/<slug>`）。 */
+  useCaseId?: string
+}
+
+type Styles = ReturnType<typeof createUseCaseStyles>
+
+/**
+ * AI 用例共享屏（2026-12-14 新增，对齐 web `/use-cases` 索引与各用例子页）。
+ * 目录、标题、场景徽标、图标名全部来自 `@ihui/shared/data/use-cases`（与 web 同一份）；
+ * 富用例（4 条，痛点/方案/步骤/收益）与标准用例（6 条，能力/步骤）分两种详情形态渲染。
+ */
+export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScreenProps) {
+  const tk = getTokens(colorScheme ?? 'light')
+  const styles = useMemo(() => createUseCaseStyles(tk), [tk])
+  const [activeId, setActiveId] = useState<string | null>(useCaseId ?? null)
+
+  const active = activeId ? USE_CASE_INDEX.find((i) => i.id === activeId) : undefined
+
+  const handleBack = () => {
+    if (activeId) {
+      setActiveId(null)
+      return
+    }
+    onBack()
+  }
+
+  return (
+    <GlassPage
+      style={styles.container}
+      title={t('useCase.title')}
+      onBack={handleBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {active ? (
+          active.kind === 'simple' ? (
+            <SimpleCaseDetail
+              item={active}
+              styles={styles}
+              tk={tk}
+              t={t}
+              onPickAll={() => setActiveId(null)}
+            />
+          ) : (
+            <RichCaseDetail
+              item={active}
+              styles={styles}
+              tk={tk}
+              t={t}
+              onPickAll={() => setActiveId(null)}
+            />
+          )
+        ) : (
+          <UseCaseDirectory styles={styles} tk={tk} t={t} onPick={setActiveId} />
+        )}
+      </ScrollView>
+    </GlassPage>
+  )
+}
+
+function UseCaseDirectory({
+  styles,
+  tk,
+  t,
+  onPick,
+}: {
+  styles: Styles
+  tk: AppThemeTokens
+  t: TFunction
+  onPick: (id: string) => void
+}) {
+  return (
+    <>
+      <Text style={styles.intro}>{t('useCase.intro')}</Text>
+      <View style={styles.listCard}>
+        {USE_CASE_INDEX.map((item) => {
+          const Icon = iconOfUseCase(item.iconName)
+          return (
+            <Tappable
+              key={item.id}
+              onPress={() => onPick(item.id)}
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              style={styles.listRow}
+            >
+              <View style={styles.listIcon}>
+                <Icon size={18} color={tk.brandAccent.deep} />
+              </View>
+              <View style={styles.listBody}>
+                <Text style={styles.listTitle}>{item.title}</Text>
+                <Text style={styles.listBadge}>{item.badge}</Text>
+              </View>
+              <ChevronRight size={16} color={tk.text.medium} />
+            </Tappable>
+          )
+        })}
+      </View>
+    </>
+  )
+}
+
+function RichCaseDetail({
+  item,
+  styles,
+  tk,
+  t,
+  onPickAll,
+}: {
+  item: UseCaseIndexItem
+  styles: Styles
+  tk: AppThemeTokens
+  t: TFunction
+  onPickAll: () => void
+}) {
+  const useCase: UseCase | undefined = USE_CASES[item.id as UseCase['id']]
+  const Icon = iconOfUseCase(item.iconName)
+  if (!useCase) return null
+
+  return (
+    <>
+      <View style={styles.hero}>
+        <View style={styles.badge}>
+          <Icon size={12} color={tk.brandAccent.deep} />
+          <Text style={styles.badgeText}>{item.badge}</Text>
+        </View>
+        <Text style={styles.h1}>{item.title}</Text>
+        <Text style={styles.subtitle}>
+          基于 IHUI AI 全栈 AI 操作系统搭建,Apache 2.0 开源,支持私有化。
+        </Text>
+        <View style={styles.metricRow}>
+          {useCase.metrics.map((m) => (
+            <View key={m.label} style={styles.metricItem}>
+              <Text style={styles.metricValue}>{m.value}</Text>
+              <Text style={styles.metricLabel}>{m.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{useCase.problemTitle}</Text>
+        {useCase.problems.map((p) => (
+          <View key={p} style={styles.bulletRow}>
+            <Text style={styles.bulletDot}>•</Text>
+            <Text style={styles.bulletText}>{p}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{useCase.solutionTitle}</Text>
+        {useCase.solutionPoints.map((p) => (
+          <View key={p.title} style={styles.pointCard}>
+            <Text style={styles.pointTitle}>{p.title}</Text>
+            <Text style={styles.pointText}>{p.desc}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{t('useCase.howItWorks')}</Text>
+        {useCase.howItWorks.map((s) => (
+          <View key={s.step} style={styles.stepRow}>
+            <Text style={styles.stepIndex}>{s.step}</Text>
+            <View style={styles.stepBody}>
+              <Text style={styles.pointTitle}>{s.title}</Text>
+              <Text style={styles.pointText}>{s.desc}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>{t('useCase.benefits')}</Text>
+        <View style={styles.benefitWrap}>
+          {useCase.benefits.map((b) => {
+            const BIcon = iconOfUseCase(b.iconName)
+            return (
+              <View key={b.title} style={styles.benefitCard}>
+                <View style={styles.benefitIcon}>
+                  <BIcon size={14} color={tk.brandAccent.deep} />
+                </View>
+                <Text style={styles.benefitTitle}>{b.title}</Text>
+                <Text style={styles.benefitText}>{b.desc}</Text>
+              </View>
+            )
+          })}
+        </View>
+      </View>
+
+      <Tappable onPress={onPickAll} accessibilityRole="button" style={styles.backLink}>
+        <Text style={styles.backText}>{t('useCase.allUseCases')}</Text>
+      </Tappable>
+    </>
+  )
+}
+
+function SimpleCaseDetail({
+  item,
+  styles,
+  tk,
+  t,
+  onPickAll,
+}: {
+  item: UseCaseIndexItem
+  styles: Styles
+  tk: AppThemeTokens
+  t: TFunction
+  onPickAll: () => void
+}) {
+  const config = SIMPLE_USE_CASES[item.id]
+  const Icon = iconOfUseCase(item.iconName)
+  if (!config) return null
+
+  return (
+    <>
+      <View style={styles.hero}>
+        <View style={styles.badge}>
+          <Icon size={12} color={tk.brandAccent.deep} />
+          <Text style={styles.badgeText}>{config.scenario}</Text>
+        </View>
+        <Text style={styles.h1}>{config.title}</Text>
+        <Text style={styles.subtitle}>{t('useCase.subtitle')}</Text>
+        <View style={styles.metricRow}>
+          {config.metrics.map((m) => (
+            <View key={m.label} style={styles.metricItem}>
+              <Text style={styles.metricValue}>{m.value}</Text>
+              <Text style={styles.metricLabel}>{m.label}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>
+          {config.capabilities.length} {t('useCase.capabilities')}
+        </Text>
+        {config.capabilities.map((c, i) => (
+          <View key={c.title} style={styles.pointCard}>
+            <View style={styles.stepRow}>
+              <Text style={styles.stepIndex}>{i + 1}</Text>
+              <View style={styles.stepBody}>
+                <Text style={styles.pointTitle}>{c.title}</Text>
+                <Text style={styles.pointText}>{c.desc}</Text>
+              </View>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>
+          {config.steps.length} {t('useCase.steps')}
+        </Text>
+        {config.steps.map((s) => (
+          <View key={s.step} style={styles.stepRow}>
+            <Text style={styles.stepIndex}>{s.step}</Text>
+            <View style={styles.stepBody}>
+              <Text style={styles.pointTitle}>{s.title}</Text>
+              <Text style={styles.pointText}>{s.desc}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <Tappable onPress={onPickAll} accessibilityRole="button" style={styles.backLink}>
+        <Text style={styles.backText}>{t('useCase.allUseCases')}</Text>
+      </Tappable>
+    </>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

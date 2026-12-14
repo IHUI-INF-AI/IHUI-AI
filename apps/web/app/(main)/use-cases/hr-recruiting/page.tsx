@@ -4,7 +4,10 @@
 
 import type { Metadata } from 'next'
 import { Users } from 'lucide-react'
+import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
+
+const cfg = SIMPLE_USE_CASES['hr-recruiting']
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -103,61 +106,6 @@ export const metadata: Metadata = {
   },
 }
 
-const capabilities = [
-  {
-    title: '简历智能筛选',
-    desc: 'AI 解析简历并与 JD 匹配,自动给分排序,HR 只看 Top 20%,筛选时间从 3 天缩到 30 分钟。',
-  },
-  {
-    title: '面试问题生成',
-    desc: '基于候选人简历动态生成定制化面试题,涵盖技术/行为/文化匹配,避免千人一面。',
-  },
-  {
-    title: '入职引导自动化',
-    desc: '新员工入职 Day 1 即获得 AI 助手,回答关于流程/工具/团队的所有问题,onboarding 周期缩短 60%。',
-  },
-  {
-    title: '员工答疑 7×24',
-    desc: '上传员工手册/政策文档,Agent 实时回答福利/请假/报销等问题,HR 事务性工单降低 80%。',
-  },
-  {
-    title: '离职预警',
-    desc: '基于考勤/绩效/IM 活跃度多维度信号,Agent 提前 30 天预警高离职风险员工,主管主动介入。',
-  },
-  {
-    title: '招聘复盘',
-    desc: '自动生成招聘漏斗报告,识别瓶颈环节(简历通过率/offer 接受率),JD 优化建议。',
-  },
-]
-
-const steps = [
-  { step: 1, title: '接入招聘系统', desc: '对接 BOSS/拉勾/Moka,导入 JD 库与历史简历。' },
-  { step: 2, title: '训练筛选 Agent', desc: 'AI 学习录用/淘汰规则,自动给新简历打分。' },
-  { step: 3, title: '配置面试模板', desc: '按岗位配置问题库,动态生成定制化面试题。' },
-  { step: 4, title: '集成答疑知识库', desc: '上传员工手册,7×24 回答员工问题。' },
-  { step: 5, title: '设置离职预警', desc: '多维信号提前 30 天预警高离职风险。' },
-  { step: 6, title: '监控优化', desc: '招聘漏斗报告,识别瓶颈并优化 JD。' },
-]
-
-const metrics = [
-  { value: '80%', label: '简历筛选自动化' },
-  { value: '50%', label: '招聘周期缩短' },
-  { value: '90%', label: '员工答疑解决率' },
-  { value: '30min', label: '上线时间' },
-]
-
 export default function HrRecruitingPage() {
-  return (
-    <SimpleUseCasePage
-      jsonLd={jsonLd}
-      icon={Users}
-      scenario="HR 招聘"
-      ctaScenario="HR"
-      title="AI HR 招聘 Agent:简历筛选 + 面试生成 + 入职引导"
-      metrics={metrics}
-      capabilities={capabilities}
-      steps={steps}
-    />
-  )
+  return <SimpleUseCasePage jsonLd={jsonLd} icon={Users} {...cfg} />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

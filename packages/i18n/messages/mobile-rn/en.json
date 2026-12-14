@@ -8745,5 +8745,15 @@
     "footnote": "Comparison data is compiled from public product information (2026-12); capabilities, pricing and terms are subject to the official latest documentation.",
     "verdict": "Verdict",
     "pickOther": "See other comparisons"
+  },
+  "useCase": {
+    "title": "AI Use Cases",
+    "intro": "Four scenarios that put AI to real work: support, knowledge base, coding assistant and content creation. Open one to see the problem, the plan and the results.",
+    "howItWorks": "How it works",
+    "benefits": "Key benefits",
+    "allUseCases": "View all use cases",
+    "subtitle": "Built on the IHUI AI full-stack AI OS: live in 30 minutes, delivered on 6 ends, Apache 2.0, self-hostable.",
+    "capabilities": "core capabilities",
+    "steps": "rollout steps"
   }
 }
