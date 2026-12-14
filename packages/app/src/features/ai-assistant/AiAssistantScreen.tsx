@@ -140,7 +140,7 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       minHeight: rnControlHeight.touch,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,

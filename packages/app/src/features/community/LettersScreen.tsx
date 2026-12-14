@@ -154,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,

@@ -65,7 +65,7 @@ function chatStatusDotColor(status: LiveDetailChatStatus, tk: AppThemeTokens): s
     case 'error':
       return tk.danger.DEFAULT
     default:
-      return tk.border.medium
+      return tk.stroke.strong
   }
 }
 
@@ -355,7 +355,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
@@ -393,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       flex: 1,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],

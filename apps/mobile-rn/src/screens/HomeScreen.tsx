@@ -2427,7 +2427,7 @@ const shellStyles = {
     width: rpx(72),
     height: 4,
     borderRadius: rnRadiusFor.tiny,
-    backgroundColor: tokens.border.medium,
+    backgroundColor: tokens.stroke.strong,
     marginBottom: rpx(16),
   } as const,
   modelModalHeading: {
@@ -2466,7 +2466,7 @@ const shellStyles = {
     // 分类胶囊:角色档 chip(6),与 InputArea 分类入口同视觉语言
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(12),
@@ -2504,7 +2504,7 @@ const shellStyles = {
     height: rpx(64),
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
   } as const,
   modelSearchInput: {

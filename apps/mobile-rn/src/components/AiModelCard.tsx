@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(10),
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.control,
   },
   settingBtnText: {

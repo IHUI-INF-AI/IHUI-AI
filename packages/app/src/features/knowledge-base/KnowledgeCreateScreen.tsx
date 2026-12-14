@@ -151,7 +151,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
       padding: rnSpacing.md,
       fontSize: rnType.title.size,

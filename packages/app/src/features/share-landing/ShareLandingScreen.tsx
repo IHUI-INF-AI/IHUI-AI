@@ -338,7 +338,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,

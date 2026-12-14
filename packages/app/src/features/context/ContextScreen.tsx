@@ -333,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,

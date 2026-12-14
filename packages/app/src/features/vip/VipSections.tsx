@@ -200,7 +200,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     planOptionActive: {
       borderColor: baseTokens.vip.gold,
@@ -251,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 18,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
     },

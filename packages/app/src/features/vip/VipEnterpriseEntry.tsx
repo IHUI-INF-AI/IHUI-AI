@@ -56,7 +56,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     head: { flexDirection: 'row', alignItems: 'flex-start' },

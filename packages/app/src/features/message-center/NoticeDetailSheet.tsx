@@ -169,7 +169,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     dangerBtn: {
       paddingHorizontal: rnSpacing.md,

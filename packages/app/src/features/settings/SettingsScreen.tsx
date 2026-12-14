@@ -574,7 +574,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       // 2026-12-09 统一玻璃弹层
       backgroundColor: tk.glass.bg,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['sm-loose'],
@@ -587,7 +587,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     pwdInput: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,

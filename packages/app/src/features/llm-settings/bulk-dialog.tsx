@@ -232,7 +232,7 @@ export function LlmBulkDialog({
     height: rnControlHeight.compact,
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
-    borderColor: active ? tone.brand.cta : tone.border.light,
+    borderColor: active ? tone.brand.cta : tone.stroke.default,
     backgroundColor: active ? tone.brand.cta : tone.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
@@ -262,7 +262,7 @@ export function LlmBulkDialog({
         paddingHorizontal: rnSpacing.md,
         paddingVertical: rnSpacing.sm,
         borderBottomWidth: 1,
-        borderBottomColor: tone.border.light,
+        borderBottomColor: tone.stroke.default,
       }}
     >
       <Tappable
@@ -356,7 +356,7 @@ export function LlmBulkDialog({
                     height: rnControlHeight.compact,
                     borderRadius: rnRadiusFor.chip,
                     borderWidth: 1,
-                    borderColor: format === f ? tone.brand.cta : tone.border.light,
+                    borderColor: format === f ? tone.brand.cta : tone.stroke.default,
                     alignItems: 'center',
                     justifyContent: 'center',
                     flexDirection: 'row',
@@ -413,7 +413,7 @@ export function LlmBulkDialog({
                   height: rnControlHeight.compact,
                   borderRadius: rnRadiusFor.control,
                   borderWidth: 1,
-                  borderColor: tone.border.light,
+                  borderColor: tone.stroke.default,
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginBottom: rnSpacing.xs,

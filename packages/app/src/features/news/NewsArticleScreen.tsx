@@ -284,7 +284,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 200,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     contentCard: {

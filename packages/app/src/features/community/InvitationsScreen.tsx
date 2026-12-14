@@ -373,7 +373,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xl'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
   })
 }

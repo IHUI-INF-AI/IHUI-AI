@@ -97,7 +97,7 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     pagerBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     pagerBtnTextDisabled: { fontSize: rnType.bodySm.size, color: tk.text.medium },

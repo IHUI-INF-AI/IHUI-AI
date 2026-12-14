@@ -104,7 +104,7 @@ function createStyles(tk: AppThemeTokens) {
     list: { padding: rnSpacing.md, gap: rnSpacing.sm },
     row: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

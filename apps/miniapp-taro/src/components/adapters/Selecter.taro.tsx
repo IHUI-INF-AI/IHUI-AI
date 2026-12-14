@@ -104,14 +104,14 @@ const viewStyles = {
     borderRadius: 'var(--radius-md)',
     marginRight: toRpx(10),
     flexShrink: 0,
-    border: `1px solid ${active ? tk.brandAccent.deep : tk.border.medium}`,
+    border: `1px solid ${active ? tk.brandAccent.deep : tk.stroke.strong}`,
     backgroundColor: tk.gray[100],
     opacity: disabled ? 0.5 : 1,
     ...extra,
   }),
   ratioIcon: (tk: RnThemeTokens, active: boolean, w: number, h: number): CSSProperties => ({
     marginRight: toRpx(8),
-    border: `1px solid ${active ? tk.brandAccent.deep : tk.border.medium}`,
+    border: `1px solid ${active ? tk.brandAccent.deep : tk.stroke.strong}`,
     width: toRpx(w),
     height: toRpx(h),
     // 13–20px 装饰小盒 = control→sm(4),与 RN 侧 rnRadius.md 同档

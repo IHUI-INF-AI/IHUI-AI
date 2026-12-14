@@ -501,7 +501,7 @@ function createStyles(tk: AppThemeTokens) {
     qrActionGhost: {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     qrActionDisabled: { opacity: 0.6 },
     qrActionText: {
@@ -552,7 +552,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     earningsItems: { flexDirection: 'row', marginTop: rnSpacing.md },
     earningsItemValue: {
@@ -572,7 +572,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       paddingTop: rnSpacing.sm,
       borderTopWidth: 1,
-      borderTopColor: tk.border.light,
+      borderTopColor: tk.stroke.default,
     },
     earningsFooterValue: {
       fontSize: rnType.body.size,
@@ -652,7 +652,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
     },
-    withdrawBtnDisabled: { backgroundColor: tk.border.light },
+    withdrawBtnDisabled: { backgroundColor: tk.stroke.default },
     withdrawBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

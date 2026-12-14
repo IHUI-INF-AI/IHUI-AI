@@ -1505,7 +1505,7 @@ const styles = StyleSheet.create({
   twoFactorInput: {
     height: rpx(88),
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     fontSize: rnType.strong.size,

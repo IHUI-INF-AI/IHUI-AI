@@ -74,7 +74,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
@@ -94,7 +94,7 @@ export function createFinanceAiStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.chip,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.bg,
     },
     targetChipActive: {

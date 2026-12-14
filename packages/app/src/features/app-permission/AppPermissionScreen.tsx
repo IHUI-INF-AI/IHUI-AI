@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       padding: rnSpacing['md-loose'],
       flexDirection: 'row',
       alignItems: 'center',

@@ -486,7 +486,7 @@ export function CommunityHomeScreen({
             <Button variant="outline"
               style={[
                 styles.postsBtn,
-                { borderColor: tk.border.light, backgroundColor: surface.card },
+                { borderColor: tk.stroke.default, backgroundColor: surface.card },
               ]}
               onPress={onPressPosts}
             >
@@ -510,7 +510,7 @@ export function CommunityHomeScreen({
               colorScheme={colorScheme}
               style={[
                 styles.input,
-                { borderColor: tk.border.light, backgroundColor: surface.card },
+                { borderColor: tk.stroke.default, backgroundColor: surface.card },
                 { color: txt.primary },
                 onVoiceHint || onImageHint
                   ? { paddingRight: rnSpacing['6xl'] + rnSpacing.md }
@@ -577,7 +577,7 @@ export function CommunityHomeScreen({
                     styles.banner,
                     {
                       backgroundColor: fallbackTone,
-                      borderColor: hasImage ? tk.border.light : 'rgba(255,255,255,0.18)',
+                      borderColor: hasImage ? tk.stroke.default : 'rgba(255,255,255,0.18)',
                       width: bannerWidth,
                       height: bannerHeight,
                     },
@@ -673,7 +673,7 @@ export function CommunityHomeScreen({
                 key={a.id}
                 style={[
                   styles.recentCard,
-                  { borderColor: tk.border.light, backgroundColor: surface.card },
+                  { borderColor: tk.stroke.default, backgroundColor: surface.card },
                 ]}
                 onPress={() => onPressRecent?.(a)}
                 accessibilityRole="button"
@@ -728,7 +728,7 @@ export function CommunityHomeScreen({
                 key={a.id}
                 style={[
                   styles.recentCard,
-                  { borderColor: tk.border.light, backgroundColor: surface.card },
+                  { borderColor: tk.stroke.default, backgroundColor: surface.card },
                 ]}
                 onPress={() => onPressMyAgent?.(a)}
                 accessibilityRole="button"
@@ -767,7 +767,7 @@ export function CommunityHomeScreen({
                   styles.card,
                   {
                     backgroundColor: surface.card,
-                    borderColor: tk.border.light,
+                    borderColor: tk.stroke.default,
                     width: cardWidth,
                     maxWidth: cardMaxWidth,
                   },
@@ -802,7 +802,7 @@ export function CommunityHomeScreen({
                 style={[
                   styles.card,
                   {
-                    borderColor: tk.border.light,
+                    borderColor: tk.stroke.default,
                     backgroundColor: surface.card,
                     width: cardWidth,
                     maxWidth: cardMaxWidth,

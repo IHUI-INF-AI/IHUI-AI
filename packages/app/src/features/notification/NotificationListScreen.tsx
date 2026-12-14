@@ -289,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     segmentItem: {
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     chip: {
@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
     tlRail: {
       width: 20,
       borderLeftWidth: 1,
-      borderLeftColor: tk.border.light,
+      borderLeftColor: tk.stroke.default,
       alignItems: 'flex-start',
       paddingTop: rnSpacing.md,
     },

@@ -409,7 +409,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 18,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       alignItems: 'center',
       justifyContent: 'center',
     },

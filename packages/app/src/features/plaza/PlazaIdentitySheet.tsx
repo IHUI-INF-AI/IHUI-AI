@@ -156,7 +156,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.popover,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       alignItems: 'center',
     } as ViewStyle,
     itemActive: {

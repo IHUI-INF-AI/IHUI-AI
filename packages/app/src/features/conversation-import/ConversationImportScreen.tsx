@@ -646,7 +646,7 @@ function createStyles(tk: AppThemeTokens) {
     commitButton: {
       gap: rnSpacing['xs-loose'],
     },
-    commitButtonDisabled: { backgroundColor: tk.border.medium },
+    commitButtonDisabled: { backgroundColor: tk.stroke.strong },
     commitButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -688,7 +688,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     resultBtnOutlineText: { fontSize: rnType.label.size, color: tk.text.medium },
     historyMain: { flex: 1, gap: rnSpacing['2xs'] },

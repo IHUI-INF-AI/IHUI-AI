@@ -86,7 +86,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     filterChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     filterChipText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
@@ -225,7 +225,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.xl,
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
     },
     secondaryBtnText: {
@@ -237,7 +237,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     input: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.md,
@@ -310,7 +310,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     chipActive: { backgroundColor: tk.selection.DEFAULT, borderColor: tk.selection.DEFAULT },
@@ -333,7 +333,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
     diffSummaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     diffChangeRow: {
       borderLeftWidth: 3,
-      borderLeftColor: tk.border.medium,
+      borderLeftColor: tk.stroke.strong,
       paddingLeft: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['xs-loose'],
@@ -365,9 +365,9 @@ export function createPlanStyles(tk: AppThemeTokens) {
       height: 20,
       width: 160,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
-    skeletonRow: { height: 96, borderRadius: rnRadiusFor.card, backgroundColor: tk.border.light },
+    skeletonRow: { height: 96, borderRadius: rnRadiusFor.card, backgroundColor: tk.stroke.default },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

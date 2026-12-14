@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       borderTopWidth: 1,
-      borderTopColor: tk.border.light,
+      borderTopColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     upgradeBtn: { backgroundColor: VIP_GOLD },
@@ -352,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
       borderBottomWidth: 1,
-      borderBottomColor: tk.border.light,
+      borderBottomColor: tk.stroke.default,
     },
     popupBenefitText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
     popupAction: {

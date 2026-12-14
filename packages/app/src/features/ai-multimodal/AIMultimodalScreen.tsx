@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       fontSize: rnType.title.size,
       color: tk.text.primary,
       textAlignVertical: 'top',

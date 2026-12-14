@@ -304,7 +304,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     quickTitle: {
@@ -376,7 +376,7 @@ function createStyles(tk: AppThemeTokens) {
     actionDisabled: { opacity: 0.5 },
     actionOutline: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     actionSolidText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
     actionOutlineText: { fontSize: rnType.caption.size, color: tk.text.medium },

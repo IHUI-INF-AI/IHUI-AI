@@ -436,7 +436,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     classChip: {
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
       marginRight: rnSpacing.sm,
@@ -458,7 +458,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       // 二维码安静区必须恒白(暗主题翻面即扫不出),取明暗同值的浅色面板档
       backgroundColor: rnCssLight.surfaceLight,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     readout: {
       color: tk.text.primary,

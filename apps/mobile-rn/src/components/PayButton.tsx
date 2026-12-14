@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

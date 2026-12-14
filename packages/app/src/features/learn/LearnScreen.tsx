@@ -290,7 +290,7 @@ function createStyles(tk: AppThemeTokens) {
     pathCoverImage: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     } as ImageStyle,
     pathTitle: {
       padding: rnSpacing['sm-loose'],
@@ -330,14 +330,14 @@ function createStyles(tk: AppThemeTokens) {
     courseImageWrap: {
       width: 110,
       height: 110,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
     } as ViewStyle,
     courseImage: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     } as ImageStyle,
 
     courseInfo: {

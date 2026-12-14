@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     followBtnOutline: {
       backgroundColor: 'transparent',
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       // 角色档 control(按钮)→ sm(4),与实底态 followBtn 同档(两态必须同形)
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['md-loose'],

@@ -364,7 +364,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     answerInput: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

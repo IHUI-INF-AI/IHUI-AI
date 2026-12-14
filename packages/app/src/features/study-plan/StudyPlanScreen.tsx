@@ -217,7 +217,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: tk.border.light,
+      borderTopColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
   })

@@ -113,7 +113,7 @@ export function createAboutStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     ctaSecondaryText: {
       fontSize: rnType.body.size,

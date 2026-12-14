@@ -480,7 +480,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'],
       height: HOME_PROGRESS_BAR_HEIGHT_PX,
       borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
       overflow: 'hidden',
     },
     progressFill: { height: HOME_PROGRESS_BAR_HEIGHT_PX, backgroundColor: tk.success.DEFAULT },

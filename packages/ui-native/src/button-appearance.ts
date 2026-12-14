@@ -51,7 +51,7 @@ const SIZE_KEY: Record<ButtonSize, 'mini' | 'compact' | 'regular' | 'medium' | '
 export interface ButtonAppearanceTokens {
   brand: { cta: string; ctaForeground: string }
   surface: { card: string; muted: string }
-  border: { light: string }
+  stroke: { default: string; strong: string }
   danger: { DEFAULT: string }
   text: { primary: string }
 }

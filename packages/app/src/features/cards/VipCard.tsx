@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
     },
-    overflowTag: { backgroundColor: 'transparent', borderWidth: 1, borderColor: tk.border.light },
+    overflowTag: { backgroundColor: 'transparent', borderWidth: 1, borderColor: tk.stroke.default },
     benefitText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     purchaseBtn: {
       alignSelf: 'flex-start',

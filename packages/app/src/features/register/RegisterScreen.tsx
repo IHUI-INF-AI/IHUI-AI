@@ -299,7 +299,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,
@@ -343,13 +343,13 @@ function createStyles(tk: AppThemeTokens) {
       height: 16,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       marginTop: rnSpacing.sm,
       alignItems: 'center',
       justifyContent: 'center',
     },
     checkboxUnchecked: {
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     checkboxChecked: {

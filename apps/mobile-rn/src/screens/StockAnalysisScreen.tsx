@@ -108,7 +108,7 @@ export function StockAnalysisScreen() {
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         <View
-          style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.border.light }]}
+          style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
             {t('stockScreen.analyseTitle')}
@@ -136,7 +136,7 @@ export function StockAnalysisScreen() {
             onPress={() => void submit()}
             style={[
               styles.submit,
-              { backgroundColor: canSubmit ? tk.brand.cta : tk.border.medium },
+              { backgroundColor: canSubmit ? tk.brand.cta : tk.stroke.strong },
             ]}
           >
             <Text style={[styles.submitText, { color: tk.brand.ctaForeground }]}>
@@ -166,7 +166,7 @@ export function StockAnalysisScreen() {
               <View
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -199,7 +199,7 @@ export function StockAnalysisScreen() {
                   key={`${row.symbol}-${index}`}
                   style={[
                     styles.card,
-                    { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                   ]}
                 >
                   <View style={styles.cardHead}>

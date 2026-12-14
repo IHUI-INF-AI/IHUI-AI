@@ -303,7 +303,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,
@@ -311,7 +311,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionGhost: {
       backgroundColor: tk.surface.card,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     actionPrimaryText: {
       fontSize: rnType.body.size,

@@ -54,7 +54,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     headBtnText: { ...rnType.label, color: tk.text.primary },
     /** 会话栏容器(web railClass ⇒ 移动端整屏主体) */

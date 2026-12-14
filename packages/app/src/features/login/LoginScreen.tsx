@@ -1537,7 +1537,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const onBrandText = tk.brand.foreground
   // 输入框底色:web Input 为 bg-transparent(透出页面底色),RN 对应用 surface(与页面同底),
   // 靠边框区分层级,已不再使用 surface.muted 填充(2026-09-06 对齐 web 移除 inputBg)
-  const inputBorder = colorScheme === 'dark' ? tk.border.medium : tk.border.light
+  const inputBorder = colorScheme === 'dark' ? tk.stroke.strong : tk.stroke.default
   return StyleSheet.create({
     page: {
       // 2026-12-01:RN 端 2× 字号把整屏套进 ScrollView 后，flex:1（basis 0）会把页面
@@ -1626,7 +1626,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // (2026-09-30 起 web 不再写死 bg-white / dark:bg-black,三端同取 tokens.css 的选中态成对档)
     // 容器底两档统一取 tk.surface.muted(暗=#262626 / 亮=#EBEBEB)= web 与小程序的 --color-muted 同档。
     // 原暗档自立 `tk.gray[700]`(#404040)是端内另取一档,与另两端差 26 个明度级(真机 Redmi 实拍
-    // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.border.light
+    // rgb(64,64,64) 对上),2026-09-30 收口。描边同理并到 tk.stroke.default
     // (#E5E5E5 / #383838 = --color-border 两档逐位同值),不得再取 surface.light/gray.black 自拼 alpha。
     tabSwitch: { marginBottom: rnSpacing.lg },
     tabContent: {
@@ -1722,7 +1722,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     nationBox: {
       marginTop: rnSpacing.sm,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
@@ -1800,13 +1800,13 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       height: 16,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       marginTop: rnSpacing['2xs'],
       alignItems: 'center',
       justifyContent: 'center',
     },
     checkboxUnchecked: {
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: surface,
     },
     checkboxChecked: {
@@ -2003,7 +2003,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       minHeight: 36,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
@@ -2030,7 +2030,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     qrBoxPlaceholder: {
       borderWidth: 1,
       borderStyle: 'dashed',
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     qrPlaceholderText: {
@@ -2047,7 +2047,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: surface,
     },
     qrRefreshText: {
@@ -2065,7 +2065,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       padding: rnSpacing.xs,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     // web 端默认态:rounded-md px-2 py-1.5 text-xs text-muted-foreground(无边框无背景)

@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderStyle: 'dashed',
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
     },

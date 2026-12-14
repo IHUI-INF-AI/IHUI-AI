@@ -187,14 +187,14 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     calendarCellSigned: {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.brand.cta,
     },
     calendarCellUnsigned: {
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.bg,
     },
     calendarDate: { fontSize: rnType.body.size },

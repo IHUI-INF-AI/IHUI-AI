@@ -116,7 +116,7 @@ export function ForgotPasswordScreen() {
             style={[
               styles.codeButton,
               {
-                borderColor: tk.border.medium,
+                borderColor: tk.stroke.strong,
                 opacity: !validPhone || sending || countdown > 0 ? 0.45 : 1,
               },
             ]}

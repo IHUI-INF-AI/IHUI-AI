@@ -453,7 +453,7 @@ function createStyles(tk: RnThemeTokens) {
       height: 100,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderStyle: 'dashed',
       alignItems: 'center',
       justifyContent: 'center',

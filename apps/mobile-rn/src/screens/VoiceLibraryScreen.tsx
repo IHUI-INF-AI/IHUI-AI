@@ -77,7 +77,7 @@ export function VoiceLibraryScreen() {
               key={row.voice_id ?? row.id ?? index}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>

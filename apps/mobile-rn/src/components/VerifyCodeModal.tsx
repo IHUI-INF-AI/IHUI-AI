@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.brand.DEFAULT,
   },
   boxFilled: {
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     backgroundColor: tokens.surface.muted,
   },
   boxText: {

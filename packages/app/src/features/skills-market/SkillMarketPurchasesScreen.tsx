@@ -332,7 +332,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.success.light },
@@ -392,7 +392,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
       borderTopWidth: 1,
-      borderTopColor: tk.border.light,
+      borderTopColor: tk.stroke.default,
       gap: rnSpacing.xs,
     },
     requestHead: {

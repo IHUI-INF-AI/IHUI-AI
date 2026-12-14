@@ -335,7 +335,7 @@ function createStyles(tk: AppThemeTokens) {
     actionSolid: { backgroundColor: tk.brand.DEFAULT },
     actionOutline: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     actionDisabled: { backgroundColor: tk.surface.muted },
     actionSolidText: { fontSize: rnType.caption.size, color: tk.brand.foreground },

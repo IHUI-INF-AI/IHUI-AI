@@ -241,7 +241,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     followBtnText: {
       ...rnType.body,

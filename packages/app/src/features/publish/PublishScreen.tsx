@@ -435,7 +435,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtnGhost: {
       borderWidth: 1,
-      borderColor: tk.border.light, // border-gray-200
+      borderColor: tk.stroke.default, // border-gray-200
     },
     actionBtnGhostText: {
       fontSize: rnType.label.size, // text-xs

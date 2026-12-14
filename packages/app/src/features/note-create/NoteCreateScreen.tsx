@@ -148,7 +148,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       fontSize: rnType.title.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     visibilityLabel: { fontSize: rnType.title.size, color: tk.text.primary },
     switchTrack: {

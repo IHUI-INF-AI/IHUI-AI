@@ -133,7 +133,7 @@ export function EduOutboundScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -194,7 +194,7 @@ export function EduOutboundScreen() {
               key={row.id}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -212,7 +212,7 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'start')}
-                  style={[styles.action, { borderColor: tk.border.medium }]}
+                  style={[styles.action, { borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.start')}
@@ -222,7 +222,7 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'stop')}
-                  style={[styles.action, { borderColor: tk.border.medium }]}
+                  style={[styles.action, { borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.stop')}
@@ -232,7 +232,7 @@ export function EduOutboundScreen() {
                   accessibilityRole="button"
                   disabled={actionId === row.id}
                   onPress={() => void showStats(row.id)}
-                  style={[styles.action, { borderColor: tk.border.medium }]}
+                  style={[styles.action, { borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t('outboundScreen.stats')}

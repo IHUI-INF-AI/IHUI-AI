@@ -437,7 +437,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tokens.border.medium,
+      borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
       backgroundColor: tokens.surface.inputBg,
@@ -449,7 +449,7 @@ function makeStyles() {
       justifyContent: 'center',
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
-      borderColor: tokens.border.light,
+      borderColor: tokens.stroke.default,
     },
     quickText: { fontSize: rnType.caption.size, color: tokens.text.secondary },
     primaryBtnText: {

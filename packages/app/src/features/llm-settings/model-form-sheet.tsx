@@ -252,7 +252,7 @@ export function LlmModelFormSheet({
   const labelStyle = { fontSize: rnType.caption.size, color: tone.text.tertiary, marginBottom: 4 }
   const boxStyle = {
     borderWidth: 1,
-    borderColor: tone.border.light,
+    borderColor: tone.stroke.default,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tone.surface.card,
   }
@@ -267,7 +267,7 @@ export function LlmModelFormSheet({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: 1,
-          borderBottomColor: tone.border.light,
+          borderBottomColor: tone.stroke.default,
         }}
       >
         <Tappable
@@ -450,7 +450,7 @@ export function LlmModelFormSheet({
                   paddingVertical: 3,
                   borderRadius: rnRadiusFor.tiny,
                   borderWidth: 1,
-                  borderColor: tone.border.light,
+                  borderColor: tone.stroke.default,
                 }}
               >
                 <Text style={{ fontSize: rnType.caption.size, color: tone.text.secondary }}>
@@ -536,7 +536,7 @@ export function LlmModelFormSheet({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderTopWidth: 1,
-          borderTopColor: tone.border.light,
+          borderTopColor: tone.stroke.default,
         }}
       >
         <Button

@@ -270,7 +270,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tokens.border.medium,
+      borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
       backgroundColor: tokens.surface.inputBg,
@@ -339,7 +339,7 @@ function makeStyles() {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tokens.border.medium,
+      borderColor: tokens.stroke.strong,
     },
     retryText: { fontSize: rnType.body.size, color: tokens.text.primary },
   })

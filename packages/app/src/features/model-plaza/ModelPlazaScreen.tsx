@@ -423,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     priceDivider: {
       fontSize: rnType.body.size,
-      color: tk.border.medium,
+      color: tk.stroke.strong,
       marginHorizontal: rnSpacing['xs-loose'],
     },
     priceExtra: { fontSize: rnType.label.size, color: tk.text.medium },

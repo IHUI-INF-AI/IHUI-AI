@@ -264,7 +264,7 @@ export function WithdrawScreen() {
               {
                 backgroundColor: tk.surface.inputBg,
                 color: tk.text.primary,
-                borderColor: tk.border.light,
+                borderColor: tk.stroke.default,
               },
             ]}
             value={totp}
