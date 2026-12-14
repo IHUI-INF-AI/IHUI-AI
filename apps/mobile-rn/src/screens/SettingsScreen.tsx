@@ -184,6 +184,9 @@ export default function SettingsScreen() {
     { key: 'ConversationImport', label: t('menu.conversationImport') },
     // 更多功能(子包功能入口集合页,对齐原项目 subpackage index)
     { key: 'SubPackageIndex', label: t('webViewPortal.sections.more') },
+    // 全部功能目录(2026-12-14):按域分组列出 App 内所有可直达的原生屏,含搜索;
+    // 解决「屏注册了但没入口、用户点不到」,单测把死屏集合与本目录逐条比对。
+    { key: 'FunctionCatalog', label: t('functionCatalog.title') },
     // 帮助与反馈
     { key: 'Help', label: t('help.title') },
     { key: 'Feedback', label: t('menu.feedback') },

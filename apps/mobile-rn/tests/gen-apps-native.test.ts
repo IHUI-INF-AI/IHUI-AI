@@ -4,7 +4,7 @@
 
 //
 // 生成式应用与资产原生屏：钉住同源接口、路由注册、以及「不内嵌 Web 工作区」。
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -1605,7 +1605,8 @@ describe('考勤台残余缺口清零（导出 CSV + 轮换扫码密钥）', () 
     expect(SCREEN).toContain("format: 'csv'")
     expect(SCREEN).toContain('startDate: day')
     expect(SCREEN).toContain('File(Paths.cache, name)')
-    expect(SCREEN).toContain('Share.share')
+    // 2026-12-14 收编：分享统一走 ui-native 的 shareContent，不再直取 RN Share
+    expect(SCREEN).toContain('shareContent')
   })
 
   it('规则只读投影 + 轮换密钥（二次确认后才发）', () => {
@@ -1629,7 +1630,10 @@ describe('考勤台残余缺口清零（导出 CSV + 轮换扫码密钥）', () 
 
 describe('后台「桌面专属」两处名单同源（后台目录 vs 站点承载说明）', () => {
   it('ADMIN_DESKTOP_ONLY 与台账 admin excluded 键集逐条一致', () => {
-    const ledgerAdmin = readFileSync(join(ROOT, '../../scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+    const ledgerAdmin = readFileSync(
+      join(ROOT, '../../scripts/data/web-rn-screen-map.jsonl'),
+      'utf8',
+    )
       .split('\n')
       .filter(Boolean)
       .map((l) => JSON.parse(l))
@@ -1637,5 +1641,120 @@ describe('后台「桌面专属」两处名单同源（后台目录 vs 站点承
       .map((r) => String(r.web).slice('admin/'.length))
     expect(ledgerAdmin.length).toBe(ADMIN_DESKTOP_ONLY.length)
     expect(new Set(ledgerAdmin)).toEqual(new Set(ADMIN_DESKTOP_ONLY))
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 第 23 批：全部功能目录 + 「屏在但点不到」收口
+// ---------------------------------------------------------------------------
+
+const CATALOG_SRC = readFileSync(
+  join(ROOT, '../../packages/shared/src/data/function-catalog/index.ts'),
+  'utf8',
+)
+/** 目录里列出的路由（可直接进入的功能屏） */
+const CATALOG_ROUTES = Array.from(CATALOG_SRC.matchAll(/\{ route: '(\w+)'/g)).map((m) => m[1] ?? '')
+/** 从源码里取某个常量数组的字面量元素 */
+function literalsOf(declName: string): string[] {
+  const block = CATALOG_SRC.match(
+    new RegExp(`const ${declName}[\\s\\S]*?=\\s*\\[([\\s\\S]*?)\\]`),
+  )?.[1]
+  return Array.from((block ?? '').matchAll(/'(\w+)'/g)).map((m) => m[1] ?? '')
+}
+/** 参数型：入口由父屏/深链给 */
+const DEEPLINK_ONLY = literalsOf('FUNCTION_CATALOG_DEEPLINK_ONLY')
+/** 非菜单型：错误页与首次引导 */
+const NON_MENU = literalsOf('FUNCTION_CATALOG_NON_MENU')
+
+/** 读 src 下全部源码，排除「每条路由必出现」的生成/注册文件 */
+function collectSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name === '__tests__' || entry.name === 'node_modules') continue
+      collectSourceFiles(path, out)
+      continue
+    }
+    if (!/\.(ts|tsx)$/.test(entry.name)) continue
+    if (/\.(test|spec)\.tsx?$/.test(entry.name)) continue
+    const rel = path.replace(/\\/g, '/').split('/apps/mobile-rn/')[1] ?? path
+    if (
+      rel === 'src/navigation/RootNavigator.tsx' ||
+      rel === 'src/constants/ui-routes.generated.ts' ||
+      rel === 'src/navigation/linking.screens.generated.ts'
+    ) {
+      continue
+    }
+    out.push(readFileSync(path, 'utf8'))
+  }
+  return out
+}
+
+/** 屏被「真的指向过」的口径：导航调用或 route:/name:/key: 字面量 */
+function referencedRoutes(sources: string[]): Set<string> {
+  const hit = new Set<string>()
+  for (const text of sources) {
+    for (const m of text.matchAll(
+      /(?:navigate|onNavigate|push|replace|navigateTo)\s*(?:<[^>]*>)?\(\s*'(\w+)'/g,
+    )) {
+      hit.add(m[1] ?? '')
+    }
+    for (const m of text.matchAll(/(?:route|name|key)\s*:\s*'(\w{3,})'/g)) {
+      hit.add(m[1] ?? '')
+    }
+  }
+  return hit
+}
+
+describe('全部功能目录（第 23 批）', () => {
+  const ROUTES_SRC = read('src/constants/ui-routes.generated.ts')
+  const ALL_ROUTES = Array.from(ROUTES_SRC.matchAll(/\{ name: '(\w+)'/g)).map((m) => m[1] ?? '')
+  const SOURCES = collectSourceFiles(join(ROOT, 'src'))
+  const REACHED = referencedRoutes(SOURCES)
+  const DEAD = ALL_ROUTES.filter((route) => !REACHED.has(route))
+
+  it('目录里每条路由都真实注册（防写错名字）', () => {
+    expect(CATALOG_ROUTES.length).toBeGreaterThan(30)
+    const unknown = CATALOG_ROUTES.filter((route) => !ALL_ROUTES.includes(route))
+    expect(unknown).toEqual([])
+  })
+
+  it('目录每个 labelKey 五语言都有词条', () => {
+    const keys = Array.from(CATALOG_SRC.matchAll(/labelKey: '([\w.]+)'/g)).map((m) => m[1] ?? '')
+    expect(keys.length).toBeGreaterThan(30)
+    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      const messages = JSON.parse(read(`../../packages/i18n/messages/mobile-rn/${locale}.json`))
+      for (const key of keys) {
+        const dot = key.indexOf('.')
+        const ns = key.slice(0, dot)
+        const id = key.slice(dot + 1)
+        expect(messages[ns]?.[id], `${locale} 缺 ${key}`).toBeTruthy()
+      }
+    }
+  })
+
+  it('「注册了但点不到」的屏必须落在目录或两类白名单里', () => {
+    const allowed = new Set([...CATALOG_ROUTES, ...DEEPLINK_ONLY, ...NON_MENU])
+    const uncovered = DEAD.filter((route) => !allowed.has(route))
+    expect(uncovered).toEqual([])
+  })
+
+  it('白名单不夹带可无参进入的功能屏（防止把活屏藏进深链名单）', () => {
+    const requiresParams = new Map(
+      Array.from(ROUTES_SRC.matchAll(/\{ name: '(\w+)', tab: \w+, requiresParams: (\w+)/g)).map(
+        (m) => [m[1], m[2] === 'true'],
+      ),
+    )
+    const wrong = DEEPLINK_ONLY.filter((route) => requiresParams.get(route) === false)
+    expect(wrong).toEqual([])
+    expect(CATALOG_ROUTES.some((route) => DEEPLINK_ONLY.includes(route))).toBe(false)
+  })
+
+  it('目录屏已注册路由并挂在设置页入口', () => {
+    expect(NAV).toContain('FunctionCatalog: undefined')
+    expect(NAV).toContain('name="FunctionCatalog"')
+    const settings = read('src/screens/SettingsScreen.tsx')
+    expect(settings).toContain("key: 'FunctionCatalog'")
+    expect(settings).toContain("t('functionCatalog.title')")
   })
 })
