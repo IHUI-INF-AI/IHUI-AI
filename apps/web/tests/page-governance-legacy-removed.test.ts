@@ -136,10 +136,7 @@ const legacyExactPaths = [
   '/models/referral',
   '/models/skills',
   '/models/users',
-  '/points',
-  '/points/mall',
-  '/points/sign-in',
-  '/points/tasks',
+  // 积分商城/签到/任务：2026-12-15 现读三端均在册（Web 独立页 + RN/小程序原生屏），不是旧页
   '/publish',
   '/share',
   '/skills',
@@ -169,7 +166,6 @@ const legacyExactPaths = [
   '/play-beta',
   '/edu/dashboard',
   '/edu/exam',
-  '/edu/notes',
 ] as const
 
 const legacyRedirectShellPaths = [
