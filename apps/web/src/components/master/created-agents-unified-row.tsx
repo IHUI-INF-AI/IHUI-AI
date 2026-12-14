@@ -86,7 +86,7 @@ export function UnifiedAgentRow({
               type="button"
               onClick={() => setBriefOpen(true)}
               aria-label={`看「${label.title}」的履历`}
-              className="truncate rounded-sm text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
+              className="truncate text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
             >
               {label.title}
             </TapTarget>
