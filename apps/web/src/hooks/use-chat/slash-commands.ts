@@ -22,7 +22,7 @@ import { useBestOfStore } from '@/stores/best-of'
 import type { SlashCommandData, SlashCommandResult } from './types'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 import { collectSessionFileChanges } from '@ihui/shared/chat/session-file-changes'
-import { getModelContextCapacity, formatTokenCount } from '@/lib/model-context-capacity'
+import { getModelContextCapacity, formatTokenCount, formatContextWindow } from '@/lib/model-context-capacity'
 import { runManualCompact } from './manual-compact'
 import { useSessionDiffStore } from '@/stores/session-diff'
 
@@ -826,7 +826,7 @@ export function buildSessionStatusReport(
     lines.push(
       `- ${t('slashCmd.statusContext', {
         used: formatTokenCount(input.lastAssistantPromptTokens),
-        capacity: formatTokenCount(input.contextCapacityTokens),
+        capacity: formatContextWindow(input.contextCapacityTokens),
         pct: String(pct),
       })}`,
     )

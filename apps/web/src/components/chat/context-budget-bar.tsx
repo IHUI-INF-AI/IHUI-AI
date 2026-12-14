@@ -18,7 +18,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Gauge } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { formatTokenCount } from '@/lib/model-context-capacity'
+import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
 import {
   budgetBarPercent,
   getBudgetEvent,
@@ -84,7 +84,7 @@ export function ContextBudgetBar() {
           <span className="min-w-0 truncate opacity-90">
             {t('budgetBar.tokens', {
               used: formatTokenCount(event.usedTokens),
-              limit: formatTokenCount(event.limitTokens),
+              limit: formatContextWindow(event.limitTokens),
             })}
           </span>
         )}

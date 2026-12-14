@@ -17,7 +17,7 @@
 import type { BudgetEvent } from '@ihui/api-client'
 // 复用既有共享格式化(K/M 单位,ASCII、五语言通用),不在此另立一份 token 计数实现。
 // 注:web 端 budget toast 用的是「8.5 万」中文缩写 —— 那是本函数刻意不复制的写法。
-import { formatTokenCount } from '../utils/format'
+import { formatContextWindow, formatTokenCount } from '../utils/format'
 
 /** 装配一行所需的措辞槽位(各端命名空间不同,由调用方给全六个键) */
 export interface BudgetNoteKeys {
@@ -55,7 +55,7 @@ export function formatBudgetNote(
     parts.push(
       t(keys.usedTokens, {
         used: formatTokenCount(event.usedTokens),
-        limit: formatTokenCount(event.limitTokens),
+        limit: formatContextWindow(event.limitTokens),
       }),
     )
   }

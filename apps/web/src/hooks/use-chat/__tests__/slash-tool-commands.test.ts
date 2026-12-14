@@ -61,6 +61,7 @@ vi.mock('@/stores/ai-panel', () => ({
 vi.mock('@/lib/model-context-capacity', () => ({
   getModelContextCapacity: vi.fn(() => 128000),
   formatTokenCount: vi.fn((n: number) => `${n}`),
+  formatContextWindow: vi.fn((n: number) => `${n}`),
 }))
 
 import { tryHandleToolSlash, buildSessionStatusReport } from '../slash-commands'

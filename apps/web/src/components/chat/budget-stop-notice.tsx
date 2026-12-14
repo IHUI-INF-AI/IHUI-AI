@@ -8,7 +8,7 @@ import * as React from 'react'
 import { AlertTriangle } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { formatTokenCount } from '@/lib/model-context-capacity'
+import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
 import { BUDGET_STOP_FALLBACK_TEXT, budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
 import {
   getBudgetConversationId,
@@ -81,14 +81,14 @@ function BudgetStopNotice({ facts }: { facts: BudgetStopFacts }) {
                 {typeof facts.usedTokens === 'number' ? formatTokenCount(facts.usedTokens) : '—'}
                 {' / '}
                 限额{' '}
-                {typeof facts.limitTokens === 'number' ? formatTokenCount(facts.limitTokens) : '—'}
+                {typeof facts.limitTokens === 'number' ? formatContextWindow(facts.limitTokens) : '—'}
               </>
             ) : (
               '用量与限额未提供'
             )}
             {percent !== null ? `（${percent}%）` : ''}
             {typeof facts.remainingTokens === 'number'
-              ? ` · 剩余 ${formatTokenCount(facts.remainingTokens)}`
+              ? ` · 剩余 ${formatContextWindow(facts.remainingTokens)}`
               : ''}
           </p>
           <p className="mt-0.5 text-size-caption text-amber-800/80 dark:text-amber-300/80">

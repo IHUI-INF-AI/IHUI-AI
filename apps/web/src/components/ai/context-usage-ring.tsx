@@ -40,7 +40,11 @@ import {
   noteBudgetTrustedZeroPhase,
   subscribeBudgetEvent,
 } from '@/hooks/use-chat/budget-state'
-import { getModelContextCapacity, formatTokenCount } from '@/lib/model-context-capacity'
+import {
+  getModelContextCapacity,
+  formatTokenCount,
+  formatContextWindow,
+} from '@/lib/model-context-capacity'
 import {
   LABEL_SENTINELS,
   computeContextAttribution,
@@ -279,7 +283,7 @@ function TriggerRing({ ratio, usedTokens, maxTokens, level }: TriggerRingProps) 
         {t('ringBasis', {
           percent: String(percent),
           used: formatTokenCount(usedTokens),
-          max: formatTokenCount(maxTokens),
+          max: formatContextWindow(maxTokens),
         })}
       </span>
     </span>
@@ -358,7 +362,7 @@ function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
       <div className="text-center text-label text-muted-foreground">
         <span className="tabular-nums text-foreground">{formatTokenCount(usedTokens)}</span>
         <span className="mx-1">/</span>
-        <span className="tabular-nums">{formatTokenCount(maxTokens)}</span>
+        <span className="tabular-nums">{formatContextWindow(maxTokens)}</span>
       </div>
     </div>
   )
@@ -501,7 +505,7 @@ export function ContextUsageRing({
   const triggerLabel = t('triggerLabel', {
     percent: String(Math.round(ratio * 100)),
     used: formatTokenCount(usedTokens),
-    max: formatTokenCount(maxTokens),
+    max: formatContextWindow(maxTokens),
   })
 
   const compressDisabled = !conversationId || compressing || isStreaming
@@ -727,7 +731,7 @@ export function ContextUsageRing({
               <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-label">
                 <StatRow label={t('currentModel')} value={model} truncate />
                 <StatRow label={t('used')} value={formatTokenCount(ringUsedTokens)} mono />
-                <StatRow label={t('max')} value={formatTokenCount(ringMaxTokens)} mono />
+                <StatRow label={t('max')} value={formatContextWindow(ringMaxTokens)} mono />
                 <StatRow label={t('messages')} value={String(messageCount)} mono />
                 {/* B 节(2026-09-30):今日额度行 —— 收到过 budget 帧才渲染,不假装有任何进度;
                     percent 走 budgetBarPercent(与 ContextBudgetBar 同源同式),tier 是服务端

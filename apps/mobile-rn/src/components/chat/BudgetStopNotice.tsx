@@ -22,7 +22,7 @@ import {
   rnSpacing,
 } from '@ihui/design-tokens'
 import { budgetStopReasonText } from '@ihui/shared/chat/budget-stop-note'
-import { formatTokenCount } from '@ihui/shared/utils/format'
+import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import type { ChatBudgetStopRow } from '../../api/chat-ledger'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
@@ -36,16 +36,16 @@ function budgetStopUsageText(stop: ChatBudgetStopRow): string | null {
   const parts: string[] = []
   if (stop.usedTokens !== null && stop.limitTokens !== null) {
     parts.push(
-      `已用 ${formatTokenCount(stop.usedTokens)} / 限额 ${formatTokenCount(stop.limitTokens)} tokens`,
+      `已用 ${formatTokenCount(stop.usedTokens)} / 限额 ${formatContextWindow(stop.limitTokens)} tokens`,
     )
   } else if (stop.usedTokens !== null) {
     parts.push(`已用 ${formatTokenCount(stop.usedTokens)} tokens`)
   } else if (stop.limitTokens !== null) {
-    parts.push(`限额 ${formatTokenCount(stop.limitTokens)} tokens`)
+    parts.push(`限额 ${formatContextWindow(stop.limitTokens)} tokens`)
   }
   if (stop.usagePercent !== null) parts.push(`已达 ${formatPercent(stop.usagePercent)}`)
   if (stop.remainingTokens !== null)
-    parts.push(`剩余 ${formatTokenCount(stop.remainingTokens)} tokens`)
+    parts.push(`剩余 ${formatContextWindow(stop.remainingTokens)} tokens`)
   return parts.length > 0 ? parts.join(' · ') : null
 }
 

@@ -24,7 +24,7 @@ import {
   rnSpacing,
 } from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
-import { formatTokenCount } from '@ihui/shared/utils/format'
+import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import {
   CONTEXT_LEDGER_LABELS,
   contextLedgerIdentity,
@@ -83,7 +83,7 @@ export function ContextLedgerPanel({ ledger, turnIndex }: ContextLedgerPanelProp
             {tStatic('uiText.contextLedgerLabel')} {turnLabel}
           </Text>
           <Text style={styles.summary}>
-            {`已用 ${formatTokenCount(ledger.usedTokens)} / ${formatTokenCount(ledger.contextLimit)} tokens · ${formatPercent(ledger.percentage)} · ${contextLedgerTokenizerLabel(ledger.tokenizer)}`}
+            {`已用 ${formatTokenCount(ledger.usedTokens)} / ${formatContextWindow(ledger.contextLimit)} tokens · ${formatPercent(ledger.percentage)} · ${contextLedgerTokenizerLabel(ledger.tokenizer)}`}
           </Text>
         </View>
         <Text style={styles.toggle}>{expanded ? '收起' : '展开'}</Text>

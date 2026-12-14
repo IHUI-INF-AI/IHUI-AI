@@ -92,6 +92,27 @@ export function formatTokenCount(tokens: number): string {
   return String(tokens)
 }
 
+/** 官方二进制上下文档(KiB):256K=262144、128K=131072、32K=32768 */
+const BINARY_CONTEXT_K = new Set([8, 16, 32, 64, 128, 192, 256, 384, 512, 768])
+
+/**
+ * 上下文窗口标签(唯一出口):与模型选择器、状态栏、用量环共用。
+ *
+ * 不能直接用 `formatTokenCount`:262144 按十进制会写成 262.1K,而官方叫 256K;
+ * 但 256000 这类十进制档又必须写成 256K。因此只有落在官方二进制档上才按 1024 换算。
+ */
+export function formatContextWindow(tokens: number): string {
+  if (!Number.isFinite(tokens) || tokens <= 0) return '—'
+  if (tokens >= 1_000_000) {
+    const millions = Math.floor((tokens / 1_000_000) * 10) / 10
+    return `${millions.toFixed(1).replace(/\.0$/, '')}M`
+  }
+  const kib = tokens / 1024
+  const roundedKib = Math.round(kib)
+  if (BINARY_CONTEXT_K.has(roundedKib) && Math.abs(kib - roundedKib) < 0.5) return `${roundedKib}K`
+  return `${Math.floor(tokens / 1000)}K`
+}
+
 /**
  * 格式化金额(空值返回 fallback,默认 '—';千分位 + 2 位小数)。
  * 跨端统一:mobile-rn 6 screens + UserInfoCard 共用。

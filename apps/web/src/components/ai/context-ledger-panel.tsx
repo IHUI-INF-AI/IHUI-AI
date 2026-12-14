@@ -7,7 +7,7 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
-import { formatTokenCount } from '@/lib/model-context-capacity'
+import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
 import { CONTEXT_LEDGER_CATEGORIES, type ContextLedgerCategory } from '@ihui/shared'
 import { useContextLedger, type ContextLedgerRecord } from '@/hooks/use-chat/context-ledger'
 import { TapTarget } from '@ihui/ui-react'
@@ -65,7 +65,7 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
           </span>
         ) : null}
         <span className="ml-auto shrink-0 tabular-nums text-foreground">
-          {formatTokenCount(ledger.usedTokens)} / {formatTokenCount(ledger.contextLimit)}（
+          {formatTokenCount(ledger.usedTokens)} / {formatContextWindow(ledger.contextLimit)}（
           {ledger.percentage}%）
         </span>
       </div>
@@ -119,8 +119,8 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
         className="mt-1.5 text-size-badge leading-relaxed text-muted-foreground"
         data-testid="context-ledger-identity"
       >
-        已用 {formatTokenCount(ledger.usedTokens)} + 剩余 {formatTokenCount(freeSpace)} + 预留{' '}
-        {formatTokenCount(autoCompact)} = 上限 {formatTokenCount(ledger.contextLimit)}
+        已用 {formatTokenCount(ledger.usedTokens)} + 剩余 {formatContextWindow(freeSpace)} + 预留{' '}
+        {formatContextWindow(autoCompact)} = 上限 {formatContextWindow(ledger.contextLimit)}
       </p>
     </div>
   )
