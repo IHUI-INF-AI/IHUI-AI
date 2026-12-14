@@ -28,6 +28,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { stripGlassCss, stripGlassFromHtml } from './lib/strip-glass-css.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WEB = path.join(ROOT, 'apps', 'web')
@@ -198,9 +199,12 @@ async function main() {
       cssParts.push(await res.text())
     }
 
-    await writeFile(path.join(SOURCE_DIR, 'shell-compact.html'), compact.html, 'utf8')
-    await writeFile(path.join(SOURCE_DIR, 'shell-wide.html'), wide.html, 'utf8')
-    await writeFile(path.join(SOURCE_DIR, 'shell.css'), cssParts.join('\n'), 'utf8')
+    // 落盘前统一去玻璃化:线上快照会把 Tailwind 的 backdrop-blur 工具类、
+    // @property --tw-backdrop-* 与 --color-glass-* 整份带进来,而本项目已彻底不用液态玻璃
+    // (2026-12-15),这些定义一个字节都不该进桌面安装包。
+    await writeFile(path.join(SOURCE_DIR, 'shell-compact.html'), stripGlassFromHtml(compact.html), 'utf8')
+    await writeFile(path.join(SOURCE_DIR, 'shell-wide.html'), stripGlassFromHtml(wide.html), 'utf8')
+    await writeFile(path.join(SOURCE_DIR, 'shell.css'), stripGlassCss(cssParts.join('\n')), 'utf8')
     await writeFile(
       path.join(SOURCE_DIR, 'meta.json'),
       JSON.stringify(
