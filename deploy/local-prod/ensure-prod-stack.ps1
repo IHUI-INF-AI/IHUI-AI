@@ -210,20 +210,25 @@ try {
 
   # 构建 / dev 会话持锁时不要抢 8801：那会和生产 web 双绑同一个端口，
   # 表现就是 8801 反复「掉线—拉起」，进程和日志越堆越多。等锁释放再交回自愈。
+  # 2026-12-14 修正：让路的判据是「端口已被占」，不是「有锁就一律跳过」。
+  # 原写法只要锁在就 skip，等于锁期间 8801 一旦崩溃就没人拉 —— 而公网
+  # www/api/file 全部收敛到本机 ihui-local2，8801 空着就是整站不可用。
   $deployLock = Join-Path $Root '.deploy.lock\meta.json'
   $lockMode = ''
   if (Test-Path -LiteralPath $deployLock) {
     try { $lockMode = (Get-Content -LiteralPath $deployLock -Raw | ConvertFrom-Json).mode } catch { $lockMode = 'unknown' }
   }
 
-  if ($lockMode) {
-    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} web skipped: deploy lock held ({1})" -f (Get-Date), $lockMode)
-  } elseif (-not (Test-Port 8801)) {
+  $webListening = Test-Port 8801
+  if ($lockMode -and $webListening) {
+    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} web skipped: deploy lock held ({1}), 8801 listening" -f (Get-Date), $lockMode)
+  } elseif (-not $webListening) {
     $webOut = Join-Path $LogDir 'web-prod.out.log'
     $webErr = Join-Path $LogDir 'web-prod.err.log'
     Rotate-LogPair 'web'
     Start-HiddenLauncher (Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1') $webOut $webErr
-    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start web (8801)" -f (Get-Date))
+    $why = if ($lockMode) { "deploy lock held ($lockMode) but 8801 not listening" } else { 'port down' }
+    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start web (8801): {1}" -f (Get-Date), $why)
   } else {
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} web ok (8801)" -f (Get-Date))
   }
