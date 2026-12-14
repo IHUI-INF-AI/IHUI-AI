@@ -17,7 +17,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { GlassPage, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { AppImage, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -129,33 +129,19 @@ export function EduCanteenProcurementScreen() {
       backLabel="返回"
       colorScheme={resolvedTheme}
     >
-      <View style={styles.tabBar}>
-        {TABS.map((item) => (
-          <Tappable
-            key={item.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === item.key }}
-            onPress={() => {
-              setError(null)
-              setTab(item.key)
-            }}
-            style={[
-              styles.tab,
-              tab === item.key
-                ? { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }
-                : { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: tab === item.key ? tk.brand.ctaForeground : tk.text.secondary },
-              ]}
-            >
-              {item.label}
-            </Text>
-          </Tappable>
-        ))}
+      {/* 四格是「同一页里的互斥切换」⇒ 用全仓唯一的分段页签件(门 341 S7/S9),
+          不再手搓 chip 条;配色仍是 brand.cta 黑白反转,等宽铺满。 */}
+      <View style={{ marginHorizontal: rnSpacing.lg, marginTop: rnSpacing.sm }}>
+        <SegmentedTabs
+          testID="edu-canteen-procurement-switch"
+          colorScheme={resolvedTheme}
+          value={tab}
+          onChange={(id) => {
+            setError(null)
+            setTab(id as TabKey)
+          }}
+          items={TABS.map((item) => ({ id: item.key, label: item.label }))}
+        />
       </View>
       {tab === 'ai' ? <AiTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'ledger' ? <LedgerTab tk={tk} error={error} setError={setError} /> : null}
@@ -691,9 +677,6 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  tabBar: { flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
-  tab: { alignItems: 'center', borderRadius: rnRadiusFor.chip, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
-  tabText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },

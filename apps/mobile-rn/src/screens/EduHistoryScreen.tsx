@@ -24,7 +24,7 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { GlassPage, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -158,34 +158,20 @@ export function EduHistoryScreen() {
       backLabel="返回"
       colorScheme={resolvedTheme}
     >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBar}>
-        {TABS.map((item) => (
-          <Tappable
-            key={item.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === item.key }}
-            onPress={() => {
-              setError(null)
-              setTab(item.key)
-            }}
-            style={[
-              styles.tab,
-              tab === item.key
-                ? { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }
-                : { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: tab === item.key ? tk.brand.ctaForeground : tk.text.secondary },
-              ]}
-            >
-              {item.label}
-            </Text>
-          </Tappable>
-        ))}
-      </ScrollView>
+      {/* 六个视图是「同一页里的互斥切换」⇒ 用全仓唯一的分段页签件(门 341 S7/S9),
+          不再手搓横滑 chip 条:等宽铺满在 6 格时走紧凑档,配色仍是 brand.cta 黑白反转。 */}
+      <View style={{ marginHorizontal: rnSpacing.lg, marginTop: rnSpacing.sm }}>
+        <SegmentedTabs
+          testID="edu-history-switch"
+          colorScheme={resolvedTheme}
+          value={tab}
+          onChange={(id) => {
+            setError(null)
+            setTab(id as TabKey)
+          }}
+          items={TABS.map((item) => ({ id: item.key, label: item.label }))}
+        />
+      </View>
       {tab === 'overview' ? <OverviewTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'students' ? <StudentsTab tk={tk} error={error} setError={setError} /> : null}
       {tab === 'payments' ? <PaymentsTab tk={tk} error={error} setError={setError} /> : null}
@@ -655,9 +641,6 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  tabBar: { flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
-  tab: { alignItems: 'center', borderRadius: rnRadiusFor.chip, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
-  tabText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   pageHint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.md, textAlign: 'center' },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
