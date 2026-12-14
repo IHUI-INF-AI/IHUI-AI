@@ -26,8 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 // 剪贴板唯一出口(web 端实例,内部走 @ihui/shared 工厂)—— 不在页面里另写 navigator.clipboard
 import { useClipboard } from '@/hooks/use-clipboard'
@@ -108,7 +108,118 @@ export default function AdminRelayModelsPage() {
 
   const list = data?.list ?? []
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const columns: Column<RelayModel>[] = [
+    {
+      key: 'model',
+      title: '模型',
+      render: (m) => (
+        <div>
+          <div className="font-medium">{m.relayDisplayName || m.displayName || m.modelId}</div>
+          <div className="flex items-center gap-1">
+            <span className="truncate text-label text-muted-foreground">{m.modelId}</span>
+            <Tooltip content="复制模型名">
+              <span className="inline-flex">
+                <Button
+                  size="icon-2xs"
+                  variant="ghost"
+                  onClick={() => void copyModelId(m.modelId)}
+                >
+                  <Copy className="h-4 w-4" />
+                  <span className="sr-only">复制模型名</span>
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'vendor',
+      title: '厂商',
+      render: (m) => (
+        <span className="text-label">{resolveVendorDisplayName(m.providerCode, tChat)}</span>
+      ),
+    },
+    {
+      key: 'context',
+      title: '上下文',
+      align: 'right',
+      render: (m) => (
+        <span className="tabular-nums">
+          {m.contextLength ? (m.contextLength / 1000).toFixed(0) + 'K' : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'multiplier',
+      title: '倍率',
+      align: 'right',
+      render: (m) => <span className="tabular-nums">{m.relayPriceMultiplier ?? '1.0000'}</span>,
+    },
+    {
+      key: 'points',
+      title: '积分倍数',
+      align: 'right',
+      render: (m) => (
+        <span className="tabular-nums">{Number(m.pointsMultiplier ?? 1).toFixed(2)}</span>
+      ),
+    },
+    {
+      key: 'sortOrder',
+      title: '排序',
+      align: 'right',
+      render: (m) => <span className="tabular-nums">{m.relaySortOrder ?? 0}</span>,
+    },
+    {
+      key: 'isPublic',
+      title: '状态',
+      render: (m) => (
+        <span
+          className={`rounded-md px-2 py-0.5 text-label ${
+            m.isRelayPublic
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'bg-muted text-muted-foreground'
+          }`}
+        >
+          {m.isRelayPublic ? '已上架' : '未上架'}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: '更新时间',
+      render: (m) => (
+        <span className="text-label text-muted-foreground">{fmt.format(new Date(m.updatedAt))}</span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (m) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="编辑">
+            <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content={m.isRelayPublic ? '下架' : '上架'}>
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={toggleMutation.isPending}
+                onClick={() => toggleMutation.mutate(m.id)}
+              >
+                <Power className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
 
   const toggleMutation = useMutation({
@@ -229,194 +340,16 @@ export default function AdminRelayModelsPage() {
         />
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">模型</th>
-                <th className="px-3 py-2 text-left">厂商</th>
-                <th className="px-3 py-2 text-right">上下文</th>
-                <th className="px-3 py-2 text-right">倍率</th>
-                <th className="px-3 py-2 text-right">积分倍数</th>
-                <th className="px-3 py-2 text-right">排序</th>
-                <th className="px-3 py-2 text-left">状态</th>
-                <th className="px-3 py-2 text-left">更新时间</th>
-                <th className="px-3 py-2 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td colSpan={9} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : list.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无数据
-                  </td>
-                </tr>
-              ) : (
-                list.map((m) => (
-                  <tr key={m.id}>
-                    <td className="px-3 py-2">
-                      <div className="font-medium">
-                        {m.relayDisplayName || m.displayName || m.modelId}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span className="truncate text-label text-muted-foreground">
-                          {m.modelId}
-                        </span>
-                        <Tooltip content="复制模型名">
-                          <span className="inline-flex">
-                            <Button
-                              size="icon-2xs"
-                              variant="ghost"
-                              onClick={() => void copyModelId(m.modelId)}
-                            >
-                              <Copy className="h-4 w-4" />
-                              <span className="sr-only">复制模型名</span>
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-label">
-                      {resolveVendorDisplayName(m.providerCode, tChat)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {m.contextLength ? (m.contextLength / 1000).toFixed(0) + 'K' : '-'}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {m.relayPriceMultiplier ?? '1.0000'}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {Number(m.pointsMultiplier ?? 1).toFixed(2)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{m.relaySortOrder ?? 0}</td>
-                    <td className="px-3 py-2">
-                      <span
-                        className={`rounded-md px-2 py-0.5 text-label ${
-                          m.isRelayPublic
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {m.isRelayPublic ? '已上架' : '未上架'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
-                      {fmt.format(new Date(m.updatedAt))}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-1">
-                        <Tooltip content="编辑">
-                          <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip content={m.isRelayPublic ? '下架' : '上架'}>
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={toggleMutation.isPending}
-                              onClick={() => toggleMutation.mutate(m.id)}
-                            >
-                              <Power className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(m) => m.id}
+        loading={isLoading}
+        loadingRows={8}
+        emptyState={<span className="text-muted-foreground">暂无数据</span>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={setPage}
       />
-
-      <Dialog open={!!editTarget} onOpenChange={(o) => !o && setEditTarget(null)}>
-        <DialogContent>
-          <form onSubmit={submitEdit} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>编辑中转站模型</DialogTitle>
-            </DialogHeader>
-            {editTarget && (
-              <div className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
-                {editTarget.modelId} · {resolveVendorDisplayName(editTarget.providerCode, tChat)}
-              </div>
-            )}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="m-points">积分倍数</Label>
-                <Input
-                  id="m-points"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={form.pointsMultiplier}
-                  onChange={(e) => setForm({ ...form, pointsMultiplier: e.target.value })}
-                  placeholder="1.00"
-                />
-                <p className="text-label text-muted-foreground">0=免费，1=基准，3/10/30=档位</p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="m-multi">定价倍率</Label>
-                <Input
-                  id="m-multi"
-                  value={form.relayPriceMultiplier}
-                  onChange={(e) => setForm({ ...form, relayPriceMultiplier: e.target.value })}
-                  placeholder="1.0000"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="m-sort">排序</Label>
-                <Input
-                  id="m-sort"
-                  type="number"
-                  value={form.relaySortOrder}
-                  onChange={(e) => setForm({ ...form, relaySortOrder: e.target.value })}
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="m-name">展示名(留空用默认)</Label>
-              <Input
-                id="m-name"
-                value={form.relayDisplayName}
-                onChange={(e) => setForm({ ...form, relayDisplayName: e.target.value })}
-                placeholder="可选"
-              />
-            </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditTarget(null)}>
-                取消
-              </Button>
-              <Button type="submit" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </AdminPageContainer>
   )
 }
