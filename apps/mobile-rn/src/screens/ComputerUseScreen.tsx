@@ -11,11 +11,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -159,7 +159,8 @@ export function ComputerUseScreen() {
           服务端开一个无头浏览器替你跑：打开网页、看截图、点元素、抓正文。手上没有电脑时也能查页面。
         </Text>
 
-        <TextInput
+        <Input
+          plain
           value={url}
           onChangeText={setUrl}
           autoCapitalize="none"
@@ -210,7 +211,7 @@ export function ComputerUseScreen() {
         {shot ? (
           <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>截图</Text>
-            <Image
+            <AppImage
               source={{ uri: shot }}
               resizeMode="contain"
               style={[styles.shot, { borderColor: tk.stroke.default }]}
@@ -228,7 +229,7 @@ export function ComputerUseScreen() {
                 key={el.ref}
                 disabled={busy || el.disabled}
                 onPress={() => void clickElement(el)}
-                style={[styles.item, { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field }]}
+                style={[styles.item, { borderColor: tk.stroke.field }]}
               >
                 <Text style={{ color: el.disabled ? tk.text.tertiary : tk.text.primary, flex: 1, fontSize: rnType.caption.size }}>
                   {el.name || el.role || el.tag}
