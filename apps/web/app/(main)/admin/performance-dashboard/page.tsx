@@ -12,7 +12,8 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Stats {
   cpu: number
@@ -59,6 +60,57 @@ export default function PerformanceDashboardPage() {
   })
 
   const endpointsList = endpoints ?? []
+
+  const endpointColumns: Column<EndpointPerf>[] = [
+    {
+      key: 'endpoint',
+      title: t('performance.colEndpoint'),
+      render: (e) => <span className="font-mono text-label">{e.endpoint}</span>,
+    },
+    {
+      key: 'method',
+      title: t('performance.colMethod'),
+      render: (e) => (
+        <span
+          className={cn(
+            'inline-flex rounded px-2 py-0.5 text-label font-medium',
+            METHOD_COLOR[e.method] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {e.method}
+        </span>
+      ),
+    },
+    {
+      key: 'avgLatency',
+      title: t('performance.colAvgLatency'),
+      render: (e) => (
+        <span
+          className={cn(
+            'font-medium',
+            e.avgLatency > 500 ? 'text-red-600' : e.avgLatency > 200 ? 'text-amber-600' : 'text-emerald-600',
+          )}
+        >
+          {e.avgLatency}ms
+        </span>
+      ),
+    },
+    { key: 'calls', title: t('performance.colCalls'), render: (e) => formatNumber(e.calls) },
+    {
+      key: 'errorRate',
+      title: t('performance.colErrorRate'),
+      render: (e) => (
+        <span
+          className={cn(
+            'font-medium',
+            e.errorRate > 1 ? 'text-red-600' : e.errorRate > 0.3 ? 'text-amber-600' : 'text-emerald-600',
+          )}
+        >
+          {e.errorRate.toFixed(2)}%
+        </span>
+      ),
+    },
+  ]
   const cards = stats
     ? [
         {
@@ -146,65 +198,12 @@ export default function PerformanceDashboardPage() {
             {t('performance.noData')}
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">{t('performance.colEndpoint')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('performance.colMethod')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('performance.colAvgLatency')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('performance.colCalls')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('performance.colErrorRate')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {endpointsList.map((e) => (
-                  <tr key={e.id} className="transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-2.5 font-mono text-label">{e.endpoint}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex rounded px-2 py-0.5 text-label font-medium',
-                          METHOD_COLOR[e.method] ?? 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        {e.method}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'font-medium',
-                          e.avgLatency > 500
-                            ? 'text-red-600'
-                            : e.avgLatency > 200
-                              ? 'text-amber-600'
-                              : 'text-emerald-600',
-                        )}
-                      >
-                        {e.avgLatency}ms
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5">{formatNumber(e.calls)}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'font-medium',
-                          e.errorRate > 1
-                            ? 'text-red-600'
-                            : e.errorRate > 0.3
-                              ? 'text-amber-600'
-                              : 'text-emerald-600',
-                        )}
-                      >
-                        {e.errorRate.toFixed(2)}%
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={endpointColumns}
+            data={endpointsList}
+            rowKey={(e) => e.id}
+            emptyState={<span className="text-muted-foreground">{t('performance.noData')}</span>}
+          />
         )}
       </section>
     </AdminPageContainer>
