@@ -93,7 +93,7 @@ export function useVendorModels(
 /**
  * 生图模型清单(2026-12-14):从统一目录 /api/chat/models 拉图片档,
  * 只保留真有生成通道的(`isExecutableMediaModel`),展示名优先用后端下发的
- * 真实模型名(普通用户看不到上游聚合商名);接口失败才回落到内置清单。
+ * 原始模型名(普通用户看不到上游聚合商名);接口失败才回落到内置清单。
  */
 export function usePublicImageModels(fallback: ReadonlyArray<{ value: string; label: string }>): {
   options: Array<{ value: string; label: string }>
@@ -140,7 +140,7 @@ export function ModelSelect({
   isLoading,
 }: {
   models?: string[]
-  /** 带展示名的选项(优先于 models);普通用户白标行用它显示真实模型名 */
+  /** 带展示名的选项(优先于 models);普通用户白标行原样显示模型名 */
   options?: ReadonlyArray<{ value: string; label: string }>
   value: string
   onChange: (v: string) => void

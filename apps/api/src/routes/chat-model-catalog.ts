@@ -283,25 +283,6 @@ async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string
   }
 }
 
-/** 2026-12-14:未进 DB 品牌表的历史自营档(Agnes),普通用户照样显示真实模型名。 */
-const PUBLIC_MODEL_NAME_FALLBACK: ReadonlyArray<readonly [RegExp, string]> = [
-  [/agnes-image-2\.5-flash$/i, 'Agnes Image 2.5 Flash'],
-  [/agnes-image-2\.1-flash$/i, 'Agnes Image 2.1 Flash'],
-  [/agnes-3\.0-flash$/i, 'Agnes 3.0 Flash'],
-  [/agnes-2\.5-flash$/i, 'Agnes 2.5 Flash'],
-  [/agnes-video-2\.5-flash$/i, 'Agnes Video 2.5 Flash'],
-]
-
-function fallbackPublicName(id: string): string | undefined {
-  for (const [re, name] of PUBLIC_MODEL_NAME_FALLBACK) if (re.test(id)) return name
-  return undefined
-}
-
-/** 普通用户目录只收有正式模型名的档位;没有 public_name 的历史内部别名不露给用户。 */
-function hasPublicName(model: Record<string, unknown>): boolean {
-  return Boolean(asString(model.public_name) ?? fallbackPublicName(String(model.id ?? '')))
-}
-
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', checkAuth)
 
@@ -434,35 +415,21 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const models = aggregateCatalog(rawRoutes)
-    // 2026-12-14:普通用户目录只保留有正式模型名的档位,不暴露上游聚合商/账号名,
-    // 但保留用户认得的真实模型名(GLM-5.4、Claude Sonnet 5、GPT-Image 2.5…),
-    // 不再改写成「通用 5.4」这类看不出是什么模型的代号。
+    // 2026-12-14:普通用户看到的模型名原样返回,不再改写、也不再删档;
+    // 只把供应商字段白标为 zhihui 并隐藏上游图标。模型叫什么就是什么,
+    // 用户才能一眼认出 GLM-5.4、Claude Sonnet 5、GPT-Image 2.5。
     // 管理员保留真实 display_name/provider 用于运维核对;个人号池是用户自己的
     // BYOK 资产,保留原名。
-    const usedPublicNames = new Map<string, number>()
     const visibleModels = admin
       ? models
-      : models
-          .filter(
-            (model) =>
-              (model.channel === 'pool' && model.poolScope === 'personal') ||
-              hasPublicName(model),
-          )
-          .map((model) => {
-            if (model.channel === 'pool' && model.poolScope === 'personal') return model
-            const baseName = asString(model.public_name) ?? fallbackPublicName(model.id)
-            if (!baseName) return model
-            // 不同 id 登记了同名产品名时,同一次响应内追加序号保证可区分。
-            const seen = usedPublicNames.get(baseName) ?? 0
-            usedPublicNames.set(baseName, seen + 1)
-            const publicName = seen === 0 ? baseName : `${baseName} ${seen + 1}`
-            return {
-              ...model,
-              name: publicName,
-              provider: 'zhihui',
-              public_brand: true,
-            }
-          })
+      : models.map((model) => {
+          if (model.channel === 'pool' && model.poolScope === 'personal') return model
+          return {
+            ...model,
+            provider: 'zhihui',
+            public_brand: true,
+          }
+        })
     try {
       // 目录响应与发送判定共用这份通道快照:用户选中后立刻发送时不必再跑一遍号池清单。
       // 记全部号池路线(含被平台行聚合进去的),发送端才能按 poolScope 跨端口选号。

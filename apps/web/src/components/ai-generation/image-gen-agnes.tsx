@@ -32,16 +32,16 @@ import { ModelSelect, NumImagesSelect, usePublicImageModels } from './vendor-mod
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 // 生图模型 fallback(动态目录失败时使用):GPT Image 六档(2026-12-14 实测)
-// + Agnes 两档(历史通道保留可用)。标签用真实模型名,不能露上游聚合商名。
+// + Agnes 两档(历史通道保留可用)。标签原样使用模型 ID,不改名。
 const MODELS = [
-  { value: 'gpt-image-2.5', label: 'GPT-Image 2.5' },
-  { value: 'gpt-image-2.6-flare', label: 'GPT-Image 2.6 Flare' },
-  { value: 'gpt-image-2.5-flare', label: 'GPT-Image 2.5 Flare' },
-  { value: 'gpt-image-2.5-sunburst', label: 'GPT-Image 2.5 Sunburst' },
-  { value: 'gpt-image-2', label: 'GPT-Image 2.0' },
-  { value: 'gpt-image-2.6-sunburst', label: 'GPT-Image 2.6 Sunburst' },
-  { value: 'agnes-image-2.5-flash', label: 'Agnes Image 2.5 Flash' },
-  { value: 'agnes-image-2.1-flash', label: 'Agnes Image 2.1 Flash' },
+  { value: 'gpt-image-2.5', label: 'gpt-image-2.5' },
+  { value: 'gpt-image-2.6-flare', label: 'gpt-image-2.6-flare' },
+  { value: 'gpt-image-2.5-flare', label: 'gpt-image-2.5-flare' },
+  { value: 'gpt-image-2.5-sunburst', label: 'gpt-image-2.5-sunburst' },
+  { value: 'gpt-image-2', label: 'gpt-image-2' },
+  { value: 'gpt-image-2.6-sunburst', label: 'gpt-image-2.6-sunburst' },
+  { value: 'agnes-image-2.5-flash', label: 'agnes-image-2.5-flash' },
+  { value: 'agnes-image-2.1-flash', label: 'agnes-image-2.1-flash' },
 ] as const
 // Agnes 官方推荐 size 档位(1K/2K/3K/4K)
 const SIZES = ['1K', '2K', '3K', '4K'] as const

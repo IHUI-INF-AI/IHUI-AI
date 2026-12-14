@@ -298,7 +298,7 @@ describe('GET /api/chat/models', () => {
     expect(body.data.default).toBe('workbuddy/hy4flash-free')
   })
 
-  it('普通用户目录不展示没有正式产品名的历史内部别名', async () => {
+  it('普通用户保留原始模型名，只隐藏上游供应商字段', async () => {
     hoisted.upstreamModels = [
       { id: 'auto', name: 'Auto', provider: 'ihui' },
       { id: 'dmodel', name: 'Default Model', provider: 'ihui' },
@@ -316,7 +316,12 @@ describe('GET /api/chat/models', () => {
     const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
     expect(res.statusCode).toBe(200)
     const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
-    expect(body.data.models).toHaveLength(0)
+    expect(body.data.models.map((m) => m.name)).toEqual([
+      'Auto',
+      'Default Model',
+      'Legacy Alias',
+    ])
+    expect(body.data.models.every((m) => m.provider === 'zhihui')).toBe(true)
   })
 })
 // [IHUI-AI-PROVENANCE]: 版权所有者 李春川 (Li Chunchuan) · https://aizhs.top
