@@ -4574,7 +4574,7 @@ export function verdictOf(
  *
  * @returns {string[]} 空数组 = 可以落盘;否则每条是一个必须人工解释的破口。
  */
-export function anchorRegression(prior, next) {
+export function anchorRegression(prior, next, allowed = []) {
   const out = []
   const waivedSet = (map) =>
     new Set(Object.keys(map ?? {}).filter((n) => map[n] && !waiverProblem(map[n])))
@@ -4583,6 +4583,27 @@ export function anchorRegression(prior, next) {
   // 那条腿的锚点凭空蒸发" —— 而锚点消失正是本函数要拦的那件事(下一次分叉自带免费额度)。
   const waivedMain = waivedSet(prior?.waivers)
   const waivedWeb = waivedSet(prior?.[WEB_LEDGER.waivers])
+  /**
+   * **抬锚的唯一合法通道 = 额度搬家**(2026-12-15)。
+   *
+   * 本函数原本只允许下降或持平,理由是"覆盖面被扩宽时读数会凭空涨,那种涨不是真分叉"。
+   * 但它对**另一端已弃用、这一端在正常演进**的场景没有出口:实测真涨了,既不能抬锚
+   * (被这里拒)、又不能压回去(小程序不跟随),于是台账与实测永久脱节 —— 而 T8 钉着
+   * 「逐组件实测数与台账锚点逐条相等」,脱节就意味着那一条永远红。
+   *
+   * 出口不能是"随手放行",必须是**额度搬家**:该族该维已在 `cross-end-allowed-diffs.json`
+   * 登记为设计边界(带 owner / 理由 / 到期日),且**登记额度覆盖新值**(`cap >= after`)。
+   * 这时抬锚不增加总敞口 —— 额度从"无理由的临时锚点"搬到"人审过、会到期的边界",
+   * 而登记表那边有超量判红与到期判红两道闸接着管。
+   * 没有登记、或登记额度不够覆盖 ⇒ 照旧拒(那才是真放松)。
+   * web 腿的键没有维名 ⇒ `dim` 为 undefined ⇒ 走不到这条通道,与既有行为逐字一致。
+   */
+  const delegated = allowed instanceof Map ? allowed : delegatedDiffAnchors(allowed)
+  const dimOf = {
+    counts: 'geometry',
+    radiusCounts: 'radius',
+    elementRadiusCounts: 'elementRadius',
+  }
   // web 腿的子账**必须一起核**:漏掉就是"主腿只允许下降、web 腿随便涨",而涨的那一份
   // 没人会去查(台账里明明写着"锚点只拦新增"—— 那是一句只对一半的账)。
   for (const key of [
@@ -4594,15 +4615,27 @@ export function anchorRegression(prior, next) {
     WEB_LEDGER.element,
   ]) {
     const waivedNames = key.startsWith('web') ? waivedWeb : waivedMain
+    const dim = dimOf[key]
     const before = prior?.[key] ?? {}
     const after = next?.[key] ?? {}
     for (const [name, v] of Object.entries(before)) {
       if (waivedNames.has(name)) continue
       if (!(name in after)) {
+        /**
+         * 键消失但**原值就是 0** ⇒ 锚点没变(缺键与 0 在 `verdictOf` 里同为锚点 0),
+         * 删键只是清掉一条空账。`emitBaseline` 只按本轮 findings 建键,所以"这一族本轮
+         * 真的一致、没进 findings"就会走到这里 —— 那是收紧方向,不是锚点蒸发。
+         * 原值非 0 时照旧拒:那才是"钉过的存量凭空消失"。
+         */
+        if (v === 0) continue
         out.push(`${key}.${name} 整键消失(锚点消失 = 该族下一次分叉自带免费额度)`)
         continue
       }
-      if (after[name] > v) out.push(`${key}.${name} ${v}→${after[name]} 上升(收紧脚本只允许下降)`)
+      if (after[name] > v) {
+        const cap = dim === undefined ? undefined : delegated.get(`${name}|${dim}`)
+        if (cap !== undefined && cap >= after[name]) continue
+        out.push(`${key}.${name} ${v}→${after[name]} 上升(收紧脚本只允许下降;无登记额度覆盖)`)
+      }
     }
   }
   return out
@@ -5193,7 +5226,7 @@ export function main(argv, repoRoot = ROOT) {
      * 看上去就是"按实测重锚过了",而它实际做的是一次无人察觉的放松。
      * 说明走 console.error + 非零退出:T13 钉的就是这个分支的 stdout 只能是 JSON。
      */
-    const regress = anchorRegression(baseline, next)
+    const regress = anchorRegression(baseline, next, delegated)
     if (regress.length) {
       console.error(
         `× 拒绝出台账:锚点只允许下降或持平,下列 ${regress.length} 条上升/消失 ⇒ ` +
