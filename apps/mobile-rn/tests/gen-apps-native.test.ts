@@ -1652,8 +1652,8 @@ const CATALOG_SRC = readFileSync(
   join(ROOT, '../../packages/shared/src/data/function-catalog/index.ts'),
   'utf8',
 )
-/** 目录里列出的路由（可直接进入的功能屏） */
-const CATALOG_ROUTES = Array.from(CATALOG_SRC.matchAll(/\{ route: '(\w+)'/g)).map((m) => m[1] ?? '')
+/** 目录里列出的路由（可直接进入的功能屏）；prettier 会把长对象拆行，故不锚行首 `{` */
+const CATALOG_ROUTES = Array.from(CATALOG_SRC.matchAll(/route: '(\w+)'/g)).map((m) => m[1] ?? '')
 /** 从源码里取某个常量数组的字面量元素 */
 function literalsOf(declName: string): string[] {
   const block = CATALOG_SRC.match(
