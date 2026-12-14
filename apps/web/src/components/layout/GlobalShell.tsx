@@ -573,7 +573,20 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                   页面级自定义声明(useTopBarBack/<BackButton/>)优先,一级列表/营销/分享页不声明。
                   放 GlobalTopBar 旁挂载一次即可,/login 早退分支(上方)不经过此处。 */}
               <TopBarBackAutoRegister />
-              <React.Suspense fallback={null}>
+              {/* 2026-12-14 布局稳定(实测修 CLS)：顶栏是懒加载分包，Suspense 的 fallback 原先是 null，
+                  于是它一到场就把下方整块内容推下去 50px(首页实测 689ms 处 0.031、移动端 44px)。
+                  这里给一个同高占位：桌面 8+36+6=50px、窄屏 4+36+4=44px，与 GlobalTopBar 根节点同口径，
+                  顶栏到场时原地替换，不再推动内容。 */}
+              <React.Suspense
+                fallback={
+                  <div
+                    aria-hidden="true"
+                    className="shrink-0 pt-1 pb-1 pr-2 min-[1024px]:pt-2 min-[1024px]:pb-1.5"
+                  >
+                    <div className="h-9" />
+                  </div>
+                }
+              >
                 <GlobalTopBarMemo mobileMenu={mobileMenuNode} />
               </React.Suspense>
               {/* 2026-08-01 架构改动:WebWorkPanel 从右列独立区域改为嵌入 work-area 内覆盖 children

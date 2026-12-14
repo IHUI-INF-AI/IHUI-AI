@@ -39,6 +39,8 @@ const AUTO = join(ROOT, 'scripts', 'auto-evolve.mjs')
 const CLOSE = join(ROOT, 'scripts', 'autonomy-close.mjs')
 const PUSH_GUARD = join(ROOT, 'scripts', 'git-push-guard.mjs')
 const PUSH_DUAL = join(ROOT, 'scripts', 'push-dual.mjs')
+// 并发腿兜底:远端被别的机器持续推进时,直接把 HEAD 合成到 origin/main 再快进推主线。
+const PUSH_MERGE_MAIN = join(ROOT, 'scripts', 'push-merge-main.mjs')
 const SYNC_CONVERGE = join(ROOT, 'scripts', 'git-sync-converge.mjs')
 const KPI = join(ROOT, 'scripts', 'autonomy-kpi.mjs')
 const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
@@ -193,6 +195,17 @@ function main() {
         if (sync.rc === 0) {
           dual = run(PUSH_DUAL, ['--apply', '--json'], 300_000)
           rec.pushDualRetry = { rc: dual.rc, ms: dual.ms, json: dual.json }
+        }
+      }
+      // 2026-12-14:并发腿环境兜底 —— 远端被别的机器每几分钟推进,同步收敛会连着报
+      // “本地 HEAD 被并发推进,本轮作废”。这里改为对象库里算合并树、造合并提交、
+      // 直接快进推 main(不碰工作树),回读核验后才算落地。
+      if (!(dual.rc === 0 && dual.json?.ok === true) && dual.json?.code === 'origin-behind') {
+        const mp = run(PUSH_MERGE_MAIN, ['--json'], 600_000)
+        rec.pushMergeMain = { rc: mp.rc, ms: mp.ms, json: mp.json }
+        console.log(`④++ 合并落地: ${mp.json?.code ?? 'unparsed'} rc=${mp.rc}${mp.json?.merge ? ` sha=${String(mp.json.merge).slice(0, 10)}` : ''}`)
+        if (mp.rc === 0 && mp.json?.ok === true) {
+          dual = { rc: 0, json: { ok: true, code: 'landed-by-merge', pushed: [mp.json.merge] } }
         }
       }
       console.log(`⑤ 双远端: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}${dual.json?.detail ? ` (${dual.json.detail})` : ''}`)
