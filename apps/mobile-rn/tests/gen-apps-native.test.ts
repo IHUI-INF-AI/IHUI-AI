@@ -493,8 +493,23 @@ describe('运营后台与开发者控制台原生化（侧栏可点豁免清零�
       expect(s).toContain(ep)
     for (const ep of ['/api/hr-import', '/api/hr-attendance/employees']) expect(s).toContain(ep)
     expect(s).not.toContain('WEB_BASE_URL')
-    expect(NAV).toContain('AdminConsole: { section?: AdminSection } | undefined')
+    expect(NAV).toContain('AdminConsole: { section?: AdminSection; route?: string } | undefined')
     expect(NAV).toContain('name="AdminConsole" component={AdminConsoleScreen}')
+  })
+
+  it('后台深页按 web 路由承载：ADMIN_PAGES 表驱动同一屏取数，桌面工作台单列', () => {
+    const s = read('src/screens/AdminConsoleScreen.tsx')
+    expect(s).toContain("from './admin-pages.generated'")
+    expect(s).toContain("active === 'page'")
+    expect(s).toContain('ADMIN_PAGES[pageKey]')
+    expect(s).toContain('pageDef.endpoint')
+    const gen = read('src/screens/admin-pages.generated.ts')
+    // 表里必须真有读端点，且都是 GET 形态的后台路径
+    expect(gen).toContain("export const ADMIN_PAGES: Record<string, AdminPageDef> = {")
+    expect((gen.match(/endpoint: '\/api\//g) ?? []).length).toBeGreaterThan(150)
+    expect(gen).toContain('ADMIN_DESKTOP_ONLY')
+    // 不允许把写端点当读端点承载
+    expect(gen).not.toContain("endpoint: '/api/admin/about-us/upsert'")
   })
 
   it('开发者控制台六段同源端点，webhooks 走三法、relay 走密钥+用量', () => {

@@ -16,11 +16,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -209,13 +209,7 @@ export function DocsScreen() {
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void loadCount()}
-            tintColor={tk.text.secondary}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading} onRefresh={() => void loadCount()} />}
       >
         <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>
           目录与 Web 文档中心一一对应；点进去读的是同一份已发布文档库

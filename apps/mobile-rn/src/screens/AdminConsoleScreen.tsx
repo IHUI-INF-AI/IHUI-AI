@@ -22,11 +22,24 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { ADMIN_PAGES } from './admin-pages.generated'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /** 段键与 Web 路由一一对应（台账按 web 路由逐条登记，屏按段切换） */
-export type AdminSection = 'overview' | 'users' | 'attendance' | 'hr-data' | 'lifecycle'
+export type AdminSection =
+  | 'overview'
+  | 'users'
+  | 'attendance'
+  | 'hr-data'
+  | 'lifecycle'
+  | 'statistics'
+  | 'finance'
+  | 'approval'
+  | 'ops'
+  | 'theme'
+  /** 按 Web 路由承载：由 ADMIN_PAGES 表决定取数端点（读侧通用段） */
+  | 'page'
 
 const SECTIONS: readonly { key: AdminSection; label: string }[] = [
   { key: 'overview', label: '驾驶舱' },
@@ -34,6 +47,11 @@ const SECTIONS: readonly { key: AdminSection; label: string }[] = [
   { key: 'attendance', label: '考勤' },
   { key: 'hr-data', label: 'HR 数据' },
   { key: 'lifecycle', label: '人事周期' },
+  { key: 'statistics', label: '统计' },
+  { key: 'finance', label: '财务' },
+  { key: 'approval', label: '审批' },
+  { key: 'ops', label: '系统' },
+  { key: 'theme', label: '主题' },
 ]
 
 type Row = Record<string, unknown>
@@ -77,14 +95,25 @@ interface DetailedStats {
   }
 }
 
-export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSection }) {
+export function AdminConsoleScreen({
+  section = 'overview',
+  route,
+}: {
+  section?: AdminSection
+  /** Web 后台深页路由（`admin/edu/course` 形态）；命中 ADMIN_PAGES 时以读侧通用段承载 */
+  route?: string
+}) {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
-  const [active, setActive] = useState<AdminSection>(section)
+  const pageKey = (route ?? '').replace(/^\/?admin\//, '').replace(/\/+$/, '')
+  const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
+
+  const [active, setActive] = useState<AdminSection>(pageDef ? 'page' : section)
   const [keyword, setKeyword] = useState('')
   const [stats, setStats] = useState<DetailedStats | null>(null)
+  const [ops, setOps] = useState<{ key: string; label: string; value: string }[]>([])
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState<number | null>(null)
   const [loading, setLoading] = useState(false)
@@ -101,9 +130,22 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
       }
       if (key === 'attendance') return `/api/hr-daily?date=${today}`
       if (key === 'hr-data') return '/api/hr-import'
+      if (key === 'statistics') return '/api/admin/statistics'
+      if (key === 'finance') return '/api/fin-accounting'
+      if (key === 'approval') return '/api/hr-approval'
+      if (key === 'ops')
+        return `/api/admin/logs?${new URLSearchParams({ page: '1', pageSize: '20' }).toString()}`
+      if (key === 'theme') return '/api/admin/themes'
+      if (key === 'page') {
+        const def = pageDef
+        if (!def) return '/api/admin/stats/detailed'
+        if (!keyword.trim()) return def.endpoint
+        const qs = new URLSearchParams({ search: keyword.trim() })
+        return `${def.endpoint}${def.endpoint.includes('?') ? '&' : '?'}${qs.toString()}`
+      }
       return '/api/hr-attendance/employees'
     },
-    [keyword, today],
+    [keyword, today, pageDef],
   )
 
   const load = useCallback(async () => {
@@ -123,6 +165,52 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
         setRows(list)
         const box = res.data as { total?: number } | null
         setTotal(typeof box?.total === 'number' ? box.total : list.length)
+        if (active === 'ops') {
+          // 系统段把四件运维事实并排看：日志统计、标签数、工作流数、元学习状态
+          const grab = async (path: string) => {
+            try {
+              const r = await fetchApi<unknown>(path)
+              return r.success ? r.data : null
+            } catch {
+              return null
+            }
+          }
+          const [logStats, tags, flows, meta] = await Promise.all([
+            grab('/api/admin/logs/stats?days=7'),
+            grab('/api/tags'),
+            grab('/api/workflows?page=1&pageSize=1'),
+            grab('/api/admin/meta-learner/status'),
+          ])
+          const nOf = (v: unknown, keys: readonly string[]): string => {
+            if (v === null || v === undefined) return '取不到'
+            if (Array.isArray(v)) return `${v.length} 条`
+            const box2 = v as Record<string, unknown>
+            for (const k of keys) {
+              const val = box2[k]
+              if (typeof val === 'number') return String(val)
+              if (Array.isArray(val)) return `${val.length}`
+            }
+            return '—'
+          }
+          const metaState = (() => {
+            const b = meta as Record<string, unknown> | null
+            if (!b) return '取不到'
+            const s = b.status ?? b.state ?? b.enabled
+            return s === undefined || s === null ? '—' : String(s)
+          })()
+          setOps([
+            {
+              key: 'logs7d',
+              label: '近 7 天日志',
+              value: nOf(logStats, ['total', 'count', 'list']),
+            },
+            { key: 'tags', label: '标签', value: nOf(tags, ['total', 'list']) },
+            { key: 'flows', label: '工作流', value: nOf(flows, ['total', 'list']) },
+            { key: 'meta', label: '元学习状态', value: metaState },
+          ])
+        } else {
+          setOps([])
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : '加载失败')
@@ -149,7 +237,19 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
         ? ['fileName', 'periodMonth', 'id']
         : active === 'lifecycle'
           ? ['name', 'employeeName', 'employeeId']
-          : ['nickname', 'email', 'phone', 'id']
+          : active === 'statistics'
+            ? ['label', 'name', 'metric', 'id']
+            : active === 'finance'
+              ? ['title', 'voucherNo', 'period', 'name', 'id']
+              : active === 'approval'
+                ? ['title', 'name', 'flowName', 'id']
+                : active === 'ops'
+                  ? ['path', 'action', 'message', 'id']
+                  : active === 'theme'
+                    ? ['name', 'title', 'key', 'id']
+                    : active === 'page'
+                      ? ['name', 'title', 'label', 'nickname', 'code', 'id']
+                      : ['nickname', 'email', 'phone', 'id']
 
   const secondaryKeys: readonly string[] =
     active === 'attendance'
@@ -158,7 +258,19 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
         ? ['status', 'totalRows', 'matchedRows']
         : active === 'lifecycle'
           ? ['status', 'departmentName', 'deptName', 'position']
-          : ['phone', 'email', 'roleId', 'status']
+          : active === 'statistics'
+            ? ['value', 'change', 'unit']
+            : active === 'finance'
+              ? ['amount', 'status', 'date', 'createdAt']
+              : active === 'approval'
+                ? ['status', 'currentStep', 'applicant', 'createdAt']
+                : active === 'ops'
+                  ? ['method', 'statusCode', 'createdAt']
+                  : active === 'theme'
+                    ? ['mode', 'status', 'updatedAt']
+                    : active === 'page'
+                      ? ['status', 'type', 'category', 'email', 'phone', 'createdAt']
+                      : ['phone', 'email', 'roleId', 'status']
 
   return (
     <GlassPage
@@ -200,13 +312,24 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
           })}
         </View>
 
-        {active === 'users' ? (
+        {active === 'page' ? (
+          <View style={[styles.card, card]}>
+            <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>
+              {pageDef ? pageDef.label : '未登记的页面'}
+            </Text>
+            <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+              {pageDef ? `数据源 ${pageDef.endpoint}` : '该路由没有 App 读端点，请回桌面端'}
+            </Text>
+          </View>
+        ) : null}
+
+        {active === 'page' || active === 'users' ? (
           <View style={styles.searchRow}>
             <Input
               plain
               value={keyword}
               onChangeText={setKeyword}
-              placeholder="搜昵称 / 手机 / 邮箱"
+              placeholder="按名称 / 状态搜"
               placeholderTextColor={tk.text.tertiary}
               returnKeyType="search"
               onSubmitEditing={() => void load()}
@@ -232,6 +355,27 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               管理接口需要管理员账号；权限不足会被后端拒绝。
             </Text>
+          </View>
+        ) : null}
+
+        {active === 'ops' && ops.length > 0 ? (
+          <View style={styles.grid}>
+            {ops.map((item) => (
+              <View key={item.key} style={[styles.statCard, card]}>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  {item.label}
+                </Text>
+                <Text
+                  style={{
+                    color: tk.text.primary,
+                    fontSize: rnType.title.size,
+                    fontWeight: FONT_WEIGHTS.semibold,
+                  }}
+                >
+                  {item.value}
+                </Text>
+              </View>
+            ))}
           </View>
         ) : null}
 
@@ -271,7 +415,9 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
                   fontWeight: FONT_WEIGHTS.semibold,
                 }}
               >
-                {SECTIONS.find((s) => s.key === active)?.label}
+                {active === 'page'
+                  ? (pageDef?.label ?? '页面')
+                  : SECTIONS.find((s) => s.key === active)?.label}
               </Text>
               <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
                 {total === null ? (loading ? '加载中…' : '') : `共 ${total} 条`}

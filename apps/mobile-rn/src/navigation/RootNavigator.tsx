@@ -685,7 +685,7 @@ export type RootStackParamList = {
   ReaCapabilities: undefined
   Playground: undefined
   ComputerUse: undefined
-  AdminConsole: { section?: AdminSection } | undefined
+  AdminConsole: { section?: AdminSection; route?: string } | undefined
   DeveloperConsole: { section?: DeveloperSection } | undefined
   EcosystemHub: undefined
   Forge: undefined
