@@ -12,8 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node scripts/run-vitest-with-finalizer.mjs",
-    "gen:ui-routes": "node scripts/generate-ui-routes.mjs",
-    "release:apk": "node scripts/build-release-apk.mjs"
+    "gen:ui-routes": "node scripts/generate-ui-routes.mjs"
   },
   "dependencies": {
     "@babel/runtime": "^7.29.0",
