@@ -281,13 +281,13 @@ async function withDeadline<T>(task: Promise<T>, budgetMs: number, label: string
   }
 }
 
-/** 2026-12-14:未进 DB 品牌表的历史自营档(Agnes),普通用户同样只显示智汇AI名。 */
+/** 2026-12-14:未进 DB 品牌表的历史自营档(Agnes),普通用户同样只显示中性能力档名。 */
 const PUBLIC_BRAND_FALLBACK: ReadonlyArray<readonly [RegExp, string]> = [
-  [/agnes-image-2\.5-flash$/i, '智汇AI 生图 经典'],
-  [/agnes-image-2\.1-flash$/i, '智汇AI 生图 轻享'],
-  [/agnes-3\.0-flash$/i, '智汇AI 对话 3.0'],
-  [/agnes-2\.5-flash$/i, '智汇AI 对话 2.5'],
-  [/agnes-video-2\.5-flash$/i, '智汇AI 视频 2.5'],
+  [/agnes-image-2\.5-flash$/i, '生图 经典'],
+  [/agnes-image-2\.1-flash$/i, '生图 轻享'],
+  [/agnes-3\.0-flash$/i, '对话 3.0'],
+  [/agnes-2\.5-flash$/i, '对话 2.5'],
+  [/agnes-video-2\.5-flash$/i, '视频 2.5'],
 ]
 
 function fallbackPublicBrand(id: string): string | undefined {
@@ -295,7 +295,7 @@ function fallbackPublicBrand(id: string): string | undefined {
   return undefined
 }
 
-/** 统一白标:未登记品牌名的平台/运营池模型,普通用户也只看到智汇AI能力档。 */
+/** 统一白标:未登记品牌名的平台/运营池模型,普通用户也只看到中性能力档名。 */
 const PUBLIC_BRAND_FAMILY: ReadonlyArray<readonly [RegExp, string]> = [
   [/image|imagen|seedream|flux|recraft|dall-?e/i, '生图'],
   [/video|sora|kling|seedance|veo|runway/i, '视频'],
@@ -310,11 +310,11 @@ function genericPublicName(id: string): string | undefined {
   for (let i = 0; i < id.length; i += 1) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0
   const code = (h % 1296).toString(36).toUpperCase().padStart(2, '0')
   for (const [re, family] of PUBLIC_BRAND_FAMILY) {
-    if (re.test(id)) return `智汇AI ${family} ${code}`
+    if (re.test(id)) return `${family} ${code}`
   }
   // 2026-12-14:上游模型名形如 auto/dmodel/default、@cf/ibm-granite 等,
   // 不命中任何能力族也必须白标;否则普通用户仍会看到上游原始模型名。
-  return `智汇AI 通用 ${code}`
+  return `通用 ${code}`
 }
 
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
@@ -449,7 +449,8 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const models = aggregateCatalog(rawRoutes)
-    // 2026-12-14:普通用户只看到「智汇AI」自有品牌名,不暴露上游供应商/模型名;
+    // 2026-12-14:普通用户只看到中性能力档名,不暴露上游供应商/模型名;
+    // 品牌由整站与「官方」标识承载,不在每个模型名前重复「智汇AI」。
     // 管理员保留真实 display_name/provider 用于运维核对。个人号池是用户自己的
     // BYOK 资产,保留原名;平台腿与运营池一律白标。
     const usedPublicNames = new Map<string, number>()

@@ -145,8 +145,10 @@ describe('GET /api/chat/models', () => {
 
     const deepseek = body.data.models[0]!
     expect(deepseek.channel).toBe('platform')
-    // 2026-12-14:普通用户只看到统一智汇AI品牌名,不暴露上游 DeepSeek 名。
-    expect(String(deepseek.name)).toMatch(/^智汇AI /)
+    // 2026-12-14:普通用户只看到中性能力档名,不暴露上游 DeepSeek 名;
+    // 品牌由整站承载,模型名不再重复加「智汇AI」前缀。
+    expect(String(deepseek.name)).toMatch(/^推理 /)
+    expect(String(deepseek.name)).not.toContain('智汇AI')
     expect(deepseek.provider).toBe('zhihui')
     expect(deepseek.public_brand).toBe(true)
     expect(deepseek.model_key).toBe('|deepseek-v4-flash')
