@@ -248,10 +248,10 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
   },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     marginTop: rnSpacing.xs,
     paddingVertical: rnSpacing.xs,

@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   label: { fontSize: rnType.caption.size },
   input: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     fontSize: rnType.bodySm.size,
     minHeight: 120,
@@ -230,10 +230,10 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     padding: rnSpacing.md,
   },
-  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },
   action: {
     alignItems: 'center',
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     flex: 1,
     paddingVertical: rnSpacing.xs,
