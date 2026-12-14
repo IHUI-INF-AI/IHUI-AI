@@ -2,9 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { GLASS_LIGHTING, type GlassLightStop } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 
 // 2026-12-13 撤掉「边缘遮挡环」(原 EDGE_COVER_DP=1.5 dp 的页底色描边):
@@ -12,43 +13,51 @@ import { useTheme } from '../context/ThemeContext'
 // 外缘 12dp、内缘只剩 10.5dp,于是玻璃里面凭空多出一条半径更小的暗圈(暗色下
 // 页底 #242424 与玻璃 #2A2A2A 差 6 阶,4 倍放大一眼可见)。李总原话:「里面有个圈
 // 跟圆角不匹配」。遮挡环的初衷(盖住原生玻璃 1~2px 抗锯齿过渡)远不值得多一条假弧,
-// 因此整段移除;圆角统一靠 rim 与宿主同半径(见下方 Rect rx 注释)保证。
+// 因此整段移除;圆角统一靠受光层与宿主同半径保证。
+//
+// 2026-12-14 李总定档「必须共用一个 token,改一处都生效」:受光的方向、光斑、边缘
+// 高光、落光、按压光全部收进 `@ihui/design-tokens` 的 `GLASS_LIGHTING`,本组件只负责
+// 把 token 画出来 —— 顶栏、底栏、提示弹窗共用这一个组件,不再有第二套角度(此前弹窗
+// 单独写的 0.62/1 已删除)。改角度/亮度只改 token 文件,三处同时生效。
+//
+// 同时按李总「跟容器同步原角度」的要求:渐变用 userSpaceOnUse,按实测宽高把
+// 33° 换算成真实坐标 —— 宽条与方卡的光斜度一致,不再被 objectBoundingBox 的
+// 宽高比例拉扁/拉陡。
 
 export interface GlassBarLightingProps {
   /** 按压径向受光中心(相对玻璃条左上角,px);不传则只画静态受光层 */
   pressGlow?: { x: number; y: number } | null
   /**
-   * 只画按压径向光,不画静态 sheen / 受光边 / 冷调染色。
+   * 只画按压径向光,不画静态受光层。
    * iOS 26 与 Android 13+ 的原生材质已经自带边缘折射和受光,再叠一层静态光会变成
    * 双层白边;这里只借 Glisse 的 `.lg-glass:after` 按压光语义,补原生材质没有的
    * 「手指按下去那一下」的局部提亮。
    */
   pressOnly?: boolean
   /**
-   * 宿主圆角(px)。给了就画一圈**贴合圆角**的 1px 受光边(玻璃最关键的那道边);
-   * 不给则退回旧行为(顶部 1px 直边),兼容未升级的调用点。
+   * 宿主圆角(px)。给了就自裁圆角,避免光层四角漏出直角;不给则由宿主 overflow 裁。
    */
   radius?: number
 }
 
+/** 把 token 的色标表渲染成 SVG Stop 列表(白/黑由调用方定,这里只搬不透明度)。 */
+function stopsOf(list: readonly GlassLightStop[], color: '#FFFFFF' | '#000000') {
+  return list.map((s) => (
+    <Stop key={`${color}-${s.offset}`} offset={s.offset} stopColor={color} stopOpacity={s.opacity} />
+  ))
+}
+
 /**
- * 顶栏 / 底栏共用的玻璃受光层(2026-12-05,借鉴 Glisse 的 rim-light / sheen 分层)。
+ * 顶栏 / 底栏 / 提示弹窗共用的玻璃受光层(唯一实现)。
  *
- * 只借视觉原理,不引入其 Web 组件:RN 没有 SVG 背景折射,真实透镜效果做不了;
- * 但玻璃的「上缘高光 + 顶部内侧薄影 + 斜向柔光」是纯叠层,能在不换结构、
- * 不加第三方依赖的前提下把 0.44 半透明底的塑料感压下去。
+ * 受光方向、光斑位置、边缘高光长度全部来自 `GLASS_LIGHTING`:
+ * - 左上角阳光入光(径向泛光) + 33° 斜向正面光,宽条与方卡斜率一致;
+ * - 顶边只亮左段、左边只亮上段 —— 不是横贯全宽的 1px 白线(2026-12-14 李总否掉的那款);
+ * - 右下角落光 + 右下边收光,读「光从对角穿出去」;
+ * - 右上 / 左下对角极淡压暗,拉开明暗让面立起来;
+ * - 底缘内侧暗边,读玻璃立在页面上的厚度。
  *
- * 参数取自 Glisse 的玻璃语义,按本项目已定玻璃底 0.6 重新调:
- * - 冷调染色:brandAccent.deep 0.05 → 0.025 → 0,给白底页一点"介质冷暖";
- * - sheen:亮色白 0.20 → 0.05 → 0,暗色白 0.10 → 0.03 → 0;
- * - 底部内侧暗边(2026-12-09 从顶部挪到底部):亮色黑 0.07,暗色黑 0.18,压 1/3 高度;
- * - 受光边:贴合宿主圆角的 1px 描边,横向渐变 白 0.06 → 0.22 → 0.38 → 0.22 → 0.06,
- *   中心受光、两端收暗,像真实玻璃边缘的 facing light,而不是均匀白框;
- * - 按压径向光:借用其 `.lg-glass:after` 的 240px 径向语义,按 180px 收敛,
- *   白 0.07 → 0.02 → 0,只由底栏按压触发。
- *
- * 必须放在 GLASS_BAR_CLIP 内:圆角裁剪和 overflow:hidden 由宿主承担,
- * 本层只画光,不画背景、不投外阴影、不接收点击。
+ * 必须放在宿主的圆角裁剪层内;本层只画光,不画背景、不投外阴影、不接收点击。
  */
 export function GlassBarLighting({
   pressGlow,
@@ -57,11 +66,19 @@ export function GlassBarLighting({
 }: GlassBarLightingProps = {}) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
+  const spec = dark ? GLASS_LIGHTING.dark : GLASS_LIGHTING.light
   const uid = useId().replace(/:/g, '')
+  const [size, setSize] = useState({ w: 0, h: 0 })
   const tintId = `glass-tint-${uid}`
   const sheenId = `glass-sheen-${uid}`
   const shadeId = `glass-shade-${uid}`
-  const rimId = `glass-rim-${uid}`
+  const bloomId = `glass-bloom-${uid}`
+  const exitId = `glass-exit-${uid}`
+  const shadeTrId = `glass-shade-tr-${uid}`
+  const shadeBlId = `glass-shade-bl-${uid}`
+  const edgeTopId = `glass-edge-top-${uid}`
+  const edgeLeftId = `glass-edge-left-${uid}`
+  const edgeRbId = `glass-edge-rb-${uid}`
   const glowId = `glass-glow-${uid}`
 
   if (pressOnly) {
@@ -75,11 +92,9 @@ export function GlassBarLighting({
               gradientUnits="userSpaceOnUse"
               cx={pressGlow.x}
               cy={pressGlow.y}
-              r={180}
+              r={GLASS_LIGHTING.press.radius}
             >
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.07} />
-              <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.02} />
-              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              {stopsOf(GLASS_LIGHTING.press.stops, '#FFFFFF')}
             </RadialGradient>
           </Defs>
           <Rect width="100%" height="100%" fill={`url(#${glowId})`} />
@@ -88,76 +103,183 @@ export function GlassBarLighting({
     )
   }
 
+  // 33° 受光方向:按实测宽高换算成真实坐标,所有容器斜率一致。
+  const angle = (GLASS_LIGHTING.angleDeg * Math.PI) / 180
+  const sheenX2 = size.w
+  const sheenY2 = size.w * Math.tan(angle)
+  const shortSide = Math.min(size.w, size.h)
+  const ready = size.w > 0 && size.h > 0
+
   return (
     <View
       pointerEvents="none"
-      // 2026-12-13 模拟器取证:受光层的色散/柔光都是整块 Rect 直角填充,原来靠宿主
-      // overflow 裁圆角 —— 走原生玻璃时宿主 `nativeClip` 刻意不设 overflow(会裁掉
-      // iOS 折射),四角因此漏出淡蓝色散,读成"玻璃后面还有一块方形容器"。
-      // 传了 radius 就在这里自裁:只影响光层自己,不碰原生玻璃本体的折射。
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout
+        if (width !== size.w || height !== size.h) setSize({ w: width, h: height })
+      }}
       style={[
         StyleSheet.absoluteFill,
         radius ? { borderRadius: radius, overflow: 'hidden' } : null,
       ]}
     >
-      <Svg width="100%" height="100%">
-        <Defs>
-          {/* 厚度灰:玻璃是"有厚度的介质",不是纯白雾。
-              2026-12-13 去蓝(李总:「我不要蓝色,我就要液态玻璃」):原来这里染的是
-              brandAccent.deep(浅蓝 #4a7a96) 0.13 —— 那是底栏读成"蓝塑料"的第一层。
-              改中性黑 0.03,只贡献一点"介质厚度",不携带任何色相。 */}
-          <LinearGradient id={tintId} x1="0" y1="0" x2="0.3" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={dark ? 0.06 : 0.035} />
-            <Stop offset="0.55" stopColor="#000000" stopOpacity={dark ? 0.03 : 0.018} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0} />
-          </LinearGradient>
-          {/* 斜向柔光:左上受光最亮,向右下衰减(玻璃厚度的正面光) */}
-          <LinearGradient id={sheenId} x1="0" y1="0" x2="0.85" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.14 : 0.3} />
-            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={dark ? 0.05 : 0.08} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </LinearGradient>
-          {/* 底部内侧暗边:玻璃下沿的厚度阴影(2026-12-09 从顶部挪到底部)——
-              顶部压暗会把它读成"上面盖了层灰纱",底部压暗才是"一块有厚度的玻璃立在页面上"。 */}
-          <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="0.68" stopColor="#000000" stopOpacity={dark ? 0.06 : 0.025} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={dark ? 0.2 : 0.1} />
-          </LinearGradient>
-          {/* 受光边:顶边中心最亮、两端收暗的横向渐变(近似真实边缘高光,不是四边均匀白描边) */}
-          <LinearGradient id={rimId} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.07 : 0.14} />
-            <Stop offset="0.18" stopColor="#FFFFFF" stopOpacity={dark ? 0.14 : 0.36} />
-            <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={dark ? 0.22 : 0.6} />
-            <Stop offset="0.82" stopColor="#FFFFFF" stopOpacity={dark ? 0.14 : 0.36} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={dark ? 0.07 : 0.14} />
-          </LinearGradient>
-          {pressGlow ? (
-            <RadialGradient
-              id={glowId}
-              gradientUnits="userSpaceOnUse"
-              cx={pressGlow.x}
-              cy={pressGlow.y}
-              r={180}
-            >
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.07} />
-              <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.02} />
-              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-            </RadialGradient>
-          ) : null}
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
-        <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
-        <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
-        {/* 顶部 1px 受光:只画一条横向渐变高光,不再沿圆角描一圈边。
-            2026-12-13 实拍(4x 放大,李总「里面有个圈跟圆角不匹配」):描边式 rim 是贴着圆角走的
-            整圈 1px 白线,暗色档白 0.07~0.22,与玻璃外缘构成「外弧 + 内弧」两条近似同心的弧,
-            读成"圆角里面还套了个圈"。玻璃边界本来就由原生材质的边缘折射/受光负责,这里只留顶边高光;
-            根 View 已带 borderRadius + overflow:'hidden',左右两端超出圆角的部分会被裁掉,不会支直角。 */}
-        <Rect width="100%" height="1" fill={`url(#${rimId})`} />
-        {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
-      </Svg>
+      {ready ? (
+        <>
+          <Svg width="100%" height="100%">
+            <Defs>
+              {/* 厚度灰:只给介质厚度,不携带色相 */}
+              <LinearGradient id={tintId} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={size.w} y2={size.h}>
+                {stopsOf(spec.tint, '#000000')}
+              </LinearGradient>
+              {/* 斜向正面光:统一 token 角度,经实测宽高换算 */}
+              <LinearGradient
+                id={sheenId}
+                gradientUnits="userSpaceOnUse"
+                x1={0}
+                y1={0}
+                x2={sheenX2}
+                y2={sheenY2}
+              >
+                {stopsOf(spec.sheen, '#FFFFFF')}
+              </LinearGradient>
+              {/* 左上角阳光入口 */}
+              <RadialGradient
+                id={bloomId}
+                gradientUnits="userSpaceOnUse"
+                cx={0}
+                cy={0}
+                r={shortSide * spec.bloom.radiusRatio}
+              >
+                {stopsOf(spec.bloom.stops, '#FFFFFF')}
+              </RadialGradient>
+              {/* 右下角阳光出口 */}
+              <RadialGradient
+                id={exitId}
+                gradientUnits="userSpaceOnUse"
+                cx={size.w}
+                cy={size.h}
+                r={shortSide * spec.exit.radiusRatio}
+              >
+                {stopsOf(spec.exit.stops, '#FFFFFF')}
+              </RadialGradient>
+              {/* 对角折光:右上 / 左下极淡压暗,让左上/右下受光读得出来 */}
+              <RadialGradient
+                id={shadeTrId}
+                gradientUnits="userSpaceOnUse"
+                cx={size.w}
+                cy={0}
+                r={shortSide * spec.shadeTopRight.radiusRatio}
+              >
+                {stopsOf(spec.shadeTopRight.stops, '#000000')}
+              </RadialGradient>
+              <RadialGradient
+                id={shadeBlId}
+                gradientUnits="userSpaceOnUse"
+                cx={0}
+                cy={size.h}
+                r={shortSide * spec.shadeBottomLeft.radiusRatio}
+              >
+                {stopsOf(spec.shadeBottomLeft.stops, '#000000')}
+              </RadialGradient>
+              {/* 底缘内侧暗边:玻璃下沿的厚度阴影 */}
+              <LinearGradient id={shadeId} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={0} y2={size.h}>
+                {stopsOf(spec.bottomShade, '#000000')}
+              </LinearGradient>
+              {/* 贴边高光(顶边左段 / 左边上段 / 右下边上段),均渐隐,不是全宽白线 */}
+              <LinearGradient id={edgeTopId} x1="0" y1="0" x2="1" y2="0">
+                {stopsOf(spec.edgeTop, '#FFFFFF')}
+              </LinearGradient>
+              <LinearGradient id={edgeLeftId} x1="0" y1="0" x2="0" y2="1">
+                {stopsOf(spec.edgeLeft, '#FFFFFF')}
+              </LinearGradient>
+              <LinearGradient id={edgeRbId} x1="0" y1="1" x2="0" y2="0">
+                {stopsOf(spec.edgeRightBottom, '#FFFFFF')}
+              </LinearGradient>
+              {pressGlow ? (
+                <RadialGradient
+                  id={glowId}
+                  gradientUnits="userSpaceOnUse"
+                  cx={pressGlow.x}
+                  cy={pressGlow.y}
+                  r={GLASS_LIGHTING.press.radius}
+                >
+                  {stopsOf(GLASS_LIGHTING.press.stops, '#FFFFFF')}
+                </RadialGradient>
+              ) : null}
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
+            <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
+            <Rect width="100%" height="100%" fill={`url(#${bloomId})`} />
+            <Rect width="100%" height="100%" fill={`url(#${exitId})`} />
+            <Rect width="100%" height="100%" fill={`url(#${shadeTrId})`} />
+            <Rect width="100%" height="100%" fill={`url(#${shadeBlId})`} />
+            <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
+            {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
+          </Svg>
+
+          {/* 顶边高光:只占 token 指定的左段宽度,向右渐隐 */}
+          <View
+            style={[
+              styles.topEdge,
+              {
+                width: `${GLASS_LIGHTING.edgeSpanTop * 100}%`,
+                height: GLASS_LIGHTING.edgeWidth,
+              },
+            ]}
+          >
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={`${edgeTopId}-w`} x1="0" y1="0" x2="1" y2="0">
+                  {stopsOf(spec.edgeTop, '#FFFFFF')}
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${edgeTopId}-w)`} />
+            </Svg>
+          </View>
+          <View
+            style={[
+              styles.leftEdge,
+              {
+                width: GLASS_LIGHTING.edgeWidth,
+                height: `${GLASS_LIGHTING.edgeSpanLeft * 100}%`,
+              },
+            ]}
+          >
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={`${edgeLeftId}-w`} x1="0" y1="0" x2="0" y2="1">
+                  {stopsOf(spec.edgeLeft, '#FFFFFF')}
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${edgeLeftId}-w)`} />
+            </Svg>
+          </View>
+          <View
+            style={[
+              styles.rightBottomEdge,
+              {
+                width: GLASS_LIGHTING.edgeWidth,
+                height: `${GLASS_LIGHTING.edgeSpanRightBottom * 100}%`,
+              },
+            ]}
+          >
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={`${edgeRbId}-w`} x1="0" y1="1" x2="0" y2="0">
+                  {stopsOf(spec.edgeRightBottom, '#FFFFFF')}
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${edgeRbId}-w)`} />
+            </Svg>
+          </View>
+        </>
+      ) : null}
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  topEdge: { position: 'absolute', left: 0, top: 0 },
+  leftEdge: { position: 'absolute', left: 0, top: 0 },
+  rightBottomEdge: { position: 'absolute', right: 0, bottom: 0 },
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
