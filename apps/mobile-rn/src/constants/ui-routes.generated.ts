@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 7f85cb40e65d89bc8b46ea978ac39e5ca6fc8c57
-// inputsSha256: 9c76b8bed9cb6c9eb5400c483a7df447838ee373d1b312d0436464063c0cdd37
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx cad657ee8d456631ebe312e5866ff34abe1d6f3b0fe0144f9f0a84bc21cc3cc6
+// sourceCommit: b38566e957b2af5b05dd37461045456955e4efac
+// inputsSha256: 15efda2682b21dab2f6d3bc977b58bce884ee138743335d1c1c95ba39c67ce1d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e2da295789edaed4bbec617cf44a4b7ca89188952f21afced4c7d8afba9feddc
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T02:16:37.887Z
+// generatedAt: 2026-12-14T02:25:51.803Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 391 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 393 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -119,6 +119,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RecruitmentDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'CapabilityAppView', tab: false, requiresParams: true, requiredParams: ['appId'] },
   { name: 'Forbidden', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'FeatureCenter', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'FeatureCenterList', tab: false, requiresParams: true, requiredParams: ['section'] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },

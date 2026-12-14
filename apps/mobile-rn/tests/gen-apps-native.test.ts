@@ -172,3 +172,21 @@ describe('ForbiddenScreen 原生 403 状态页', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('FeatureCenterScreen 原生功能中心', () => {
+  const SCREEN = read('src/screens/FeatureCenterScreen.tsx')
+  const LIST = read('src/screens/FeatureCenterListScreen.tsx')
+
+  it('主屏同取 stats，五个入口逐项进原生列表', () => {
+    expect(SCREEN).toContain('/api/feature-center/stats')
+    expect(SCREEN).toContain("navigation.navigate('FeatureCenterList'")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+  })
+
+  it('列表屏按分区同取端点，不用 WebView', () => {
+    expect(LIST).toContain('/api/feature-center/${section}')
+    expect(LIST).not.toContain("navigate('WebView'")
+    expect(NAV).toContain('FeatureCenter: undefined')
+    expect(NAV).toContain('FeatureCenterList: { section: string; title?: string }')
+  })
+})

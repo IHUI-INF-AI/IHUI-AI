@@ -377,6 +377,7 @@ export const MENU_SECTIONS: MenuSection[] = [
   {
     titleKey: 'menu.sectionSettings',
     items: [
+      { key: 'FeatureCenter', labelKey: 'menu.featureCenter', labelText: '功能中心', icon: Package, viaParent: true },
       // PC 端「App 扫码登录」的移动端入口(扫 ticket → /auth/qr/confirm)
       { key: 'ScanLogin', labelKey: 'scanLogin.menuTitle', icon: ScanLine },
       { key: 'Subscriptions', labelKey: 'menu.subscriptions', icon: Repeat },
