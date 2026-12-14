@@ -2,6 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+#requires -Version 7
 # IHUI 数据大屏壁纸 · 用户会话引导
 # 由计划任务 IHUI-DesktopWallpaper（登录时触发）或自动部署循环服务在用户会话中调起。
 # 幂等：可反复执行，只会补齐缺失项。
@@ -12,6 +13,10 @@
 $ErrorActionPreference = 'Continue'
 $Dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Exe = Join-Path $Dir 'WallWebViewer.exe'
+# 大屏地址单一真相源：显式通过 --url 传给宿主，不再依赖 exe 内硬编码地址。
+# 根治「源码改了地址但 exe 没重编译 → 加载旧地址 404」的问题：无论 exe 新旧都以这里为准。
+$WallboardUrl = 'https://www.aizhs.top/admin/monitor/panels?view=wallboard'
+$LaunchArgs = '--url=' + $WallboardUrl
 $LogDir = Join-Path $env:LOCALAPPDATA 'IHUIWallpaper'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $BootLog = Join-Path $LogDir 'boot.log'
@@ -66,22 +71,25 @@ try {
     }
 
     # ---------- 3) 开机自启快捷方式（双保险） ----------
+    # 根治：lnk 必须带 --url 参数（与 session-boot 同一真相源），否则会退回 exe 内硬编码的旧地址。
+    # 已存在但参数不符（旧 lnk）也要重建。
     try {
         $lnkPath = Join-Path ([Environment]::GetFolderPath('Startup')) 'IHUI 数据大屏壁纸.lnk'
         $needLnk = $true
         if (Test-Path -LiteralPath $lnkPath) {
             $sh0 = New-Object -ComObject WScript.Shell
             $cur = $sh0.CreateShortcut($lnkPath)
-            if ($cur.TargetPath -eq $Exe) { $needLnk = $false }
+            if ($cur.TargetPath -eq $Exe -and $cur.Arguments -eq $LaunchArgs) { $needLnk = $false }
         }
         if ($needLnk) {
             $sh = New-Object -ComObject WScript.Shell
             $lnk = $sh.CreateShortcut($lnkPath)
             $lnk.TargetPath = $Exe
+            $lnk.Arguments = $LaunchArgs
             $lnk.WorkingDirectory = $Dir
             $lnk.Description = 'IHUI 数据大屏可交互桌面壁纸'
             $lnk.Save()
-            BLog 'startup shortcut created'
+            BLog ('startup shortcut created/updated with url=' + $WallboardUrl)
         }
     } catch { BLog ('startup lnk error: ' + $_.Exception.Message) }
 
@@ -96,8 +104,8 @@ try {
     if ($running) {
         BLog ('already running pid=' + ($running | Select-Object -First 1).Id)
     } else {
-        Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
-        BLog 'wallpaper started'
+        Start-Process -FilePath $Exe -ArgumentList $LaunchArgs -WorkingDirectory $Dir | Out-Null
+        BLog ('wallpaper started with url=' + $WallboardUrl)
         # 健康检查：10 秒内 WebView2 未见初始化（受限令牌等环境差异会卡住），杀掉重试一次
         Start-Sleep -Seconds 10
         $hostLog = Join-Path $LogDir 'host.log'
@@ -105,15 +113,15 @@ try {
         if (Test-Path -LiteralPath $hostLog) {
             try {
                 $tail = Get-Content -LiteralPath $hostLog -Tail 8 -ErrorAction SilentlyContinue
-                if (($tail -join "`n") -match 'cookie injected|nav done') { $healthy = $true }
+                if (($tail -join "`n") -match 'cookie injected|nav done ok=True') { $healthy = $true }
             } catch { }
         }
         if (-not $healthy) {
             BLog 'startup unhealthy, retry once'
             Get-Process WallWebViewer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
             Start-Sleep -Seconds 3
-            Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
-            BLog 'wallpaper restarted'
+            Start-Process -FilePath $Exe -ArgumentList $LaunchArgs -WorkingDirectory $Dir | Out-Null
+            BLog 'wallpaper restarted with url'
         }
     }
 } catch {
