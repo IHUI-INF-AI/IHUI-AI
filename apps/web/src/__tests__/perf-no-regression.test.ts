@@ -100,4 +100,14 @@ describe('首屏性能修复不得回潮', () => {
     expect(src).not.toMatch(/sort\(\(a,\s*b\)\s*=>\s*a\.levelValue\s*-\s*b\.levelValue\s*\)/)
     expect(src).toMatch(/catalogRank/)
   })
+
+  it('全局顶栏的 Suspense 占位与真实高度同高,不再到场即推下方的 50px', () => {
+    const src = read('src/components/layout/GlobalShell.tsx')
+    const at = src.indexOf('<GlobalTopBarMemo')
+    expect(at, 'GlobalShell 必须仍挂载 GlobalTopBarMemo').toBeGreaterThan(-1)
+    const before = src.slice(Math.max(0, at - 900), at)
+    // 旧写法:fallback={null} —— 顶栏分包到场瞬间把内容推下 50px(实测 689ms 处 0.031)
+    expect(before).not.toMatch(/fallback=\{null\}/)
+    expect(before).toMatch(/h-9/)
+  })
 })
