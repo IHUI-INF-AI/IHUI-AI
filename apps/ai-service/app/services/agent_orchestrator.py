@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .agent_definition import RuntimeAgentDefinition
 
-from ..core.default_model import default_chat_model_for
+from .master_model_tier import agent_model_for_tier, current_tier
 from ..core.executor_switch import guard_loop_v2_pilot, take_loop_v2_handoff
 from ..core.llm_gateway import llm_gateway
 from ..core.multi_agent_config_gate import clip_messages_to_token_budget
@@ -3066,10 +3066,12 @@ class AgentOrchestrator:
         sid = session_id or f"agent-{agent.name}-{int(datetime.now(UTC).replace(tzinfo=None).timestamp())}"
         # 未显式指定模型时按“会话+智能体”稳定落到默认模型池，避免全部子代理
         # 走 llm_gateway 的 auto-route 收口到单一 Agnes(4 槽)造成排队。
+        # 2026-12-14 起，总管档位（fast/strong）经过 contextvar 传到这里：
+        # 用户选了快档，派出去的子智能体也走快腿；auto 仍是原稳定池。
         used_model = (
             model_override
             or agent.model
-            or default_chat_model_for(f"{sid}:{agent.name}")
+            or agent_model_for_tier(current_tier(), f"{sid}:{agent.name}")
         )
         stub = False
         tool_calls: list[dict[str, Any]] = []

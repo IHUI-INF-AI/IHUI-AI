@@ -90,6 +90,7 @@ from app.core.agents_md_state import AgentsMdState  # 批58:AGENTS.md 状态机(
 from app.core.background_tasks import spawn
 from app.core.command_safety import dangerous_command_match as _dangerous_command_match
 from app.core.default_model import default_chat_model_for
+from app.services.master_model_tier import agent_model_for_tier, current_tier
 from app.core.feature_flags import FeatureRegistry, FeatureSpec
 
 # 批58 接线:5 个已写但零生产引用的模块(假覆盖 → 真接线)。
@@ -2741,10 +2742,11 @@ class AgentEngine:
         # 2026-12-02 并发调优：非轻对话且调用方未指定模型时，按 session/thread
         # 稳定落到默认模型池（Gemini/OpenRouter/Agnes 加权），避免 model=None
         # 被 ModelRouter 收口到单一 provider 的 12 槽上。
+        # 2026-12-14：总管档位经 contextvar 传进来，fast/strong 时按档位选腿。
         if not model_value and not light_mode:
             with contextlib.suppress(Exception):
-                model_value = default_chat_model_for(
-                    str(params.get("sessionId") or thread_id) or None
+                model_value = agent_model_for_tier(
+                    current_tier(), str(params.get("sessionId") or thread_id) or None
                 )
         if light_mode:
             system_prompt: str | None = _VOICE_LIGHT_SYSTEM_PROMPT

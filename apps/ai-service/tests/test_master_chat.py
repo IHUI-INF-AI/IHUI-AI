@@ -14,6 +14,7 @@ from starlette.requests import Request
 from app.agents.master_profile import MASTER_SYSTEM_PROMPT, MASTER_TOOL_NAMES
 from app.api.v1 import master_chat as module
 from app.api.v1.master_chat import MasterChatRequest, master_chat, master_chat_history
+from app.services.master_model_tier import current_tier
 
 
 @pytest.fixture(autouse=True)
@@ -76,6 +77,41 @@ async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatc
     assert captured["system_prompt"] == MASTER_SYSTEM_PROMPT
     assert captured["user_id"] == "user-1"
     assert captured["model"] == "agnes/master-default"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_marks_tier_for_dispatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """派活期间的档位要能被子智能体读到；退出后必须复位，不许串到下一条请求。"""
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_tier(_uid: str | None) -> str:
+        return "fast"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured["tier"] = current_tier()
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已处理", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    body = await master_chat(MasterChatRequest(message="派一件活"), request)
+
+    assert captured["tier"] == "fast"
+    assert body["data"]["model_tier"] == "fast"
+    # 出口复位：下一句对话回到 auto，不继承上一条的档位。
+    assert current_tier() == "auto"
 
 
 @pytest.mark.asyncio

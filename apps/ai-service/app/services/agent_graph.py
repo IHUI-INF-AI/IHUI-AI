@@ -15,6 +15,7 @@ from langgraph.graph import END, StateGraph
 
 from app.core.default_model import default_chat_model, default_chat_model_for
 from app.core.llm_gateway import llm_gateway
+from app.services.master_model_tier import agent_model_for_tier, current_tier
 from app.services.work_admission import evaluate_host_view, note_worker_finished
 
 # 2026-10-26:原写死 "stepfun/step-3.7-flash"(stepfun 已永久退役,chat 恒定 400),
@@ -25,7 +26,10 @@ _DEFAULT_MODEL = default_chat_model()
 
 
 def _model_for_state(state: dict[str, Any]) -> str:
-    return default_chat_model_for(str(state.get("session_id") or "") or None)
+    # 2026-12-14：总管档位在 contextvar 里；图上跑的子智能体同样继承。
+    return agent_model_for_tier(
+        current_tier(), str(state.get("session_id") or "") or None
+    )
 
 
 class AgentState(TypedDict, total=False):

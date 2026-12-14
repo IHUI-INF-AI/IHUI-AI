@@ -26,9 +26,10 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar, Token
 from typing import Final
 
-from ..core.default_model import default_chat_model, is_retired_model
+from ..core.default_model import default_chat_model, default_chat_model_for, is_retired_model
 
 MODEL_TIER_AUTO: Final = "auto"
 MODEL_TIER_FAST: Final = "fast"
@@ -91,4 +92,49 @@ def resolve_master_model(
     if env_model and env_model.strip():
         return env_model.strip()
     return default_chat_model()
+
+
+# ── 档位继承（2026-12-14 第二刀）─────────────────────────────────────────────
+# 总管把活派给子智能体时，子智能体原本各自按「会话+智能体」稳定落池，
+# 用户选了什么档位在这一层完全失传。快档用户派出去的三件活仍压在最强那条
+# 慢腿上 —— 设置卡写着「快档」，实际整条链一点都不快。
+#
+# 用 contextvar 而不是加参数：派活链路经过 orchestrator 的十种 dispatch
+# 模式，逐个改签名会把「档位」抄十遍（第二份必然漂移）；contextvar 天然
+# 跟着这一次对话的 async 上下文走，并发对话互不串味。
+
+_current_tier: ContextVar[str | None] = ContextVar("master_model_tier", default=None)
+
+
+def set_current_tier(tier: str | None) -> Token[str | None]:
+    """进入一次总管对话时打上档位；返回 token，出口必须 reset。"""
+    return _current_tier.set(normalize_tier(tier))
+
+
+def reset_current_tier(token: Token[str | None]) -> None:
+    """恢复进入前的档位；子智能体运行结束后调用，防止串到下一条请求。"""
+    _current_tier.reset(token)
+
+
+def current_tier() -> str:
+    """当前 async 上下文里的档位；没有则按 auto（= 与改造前同行为）。"""
+    return normalize_tier(_current_tier.get())
+
+
+def agent_model_for_tier(tier: str | None, key: str | None) -> str:
+    """子智能体按总管档位选模型。
+
+    口径：fast / strong 用对应的腿；auto（或任何不认识的值）回原会话稳定池，
+    与这一层出现前逐字节一致 —— 档位只在用户显式选择时改变子智能体的行为。
+    """
+    tier_code = normalize_tier(tier)
+    if tier_code == MODEL_TIER_FAST:
+        candidate = _fast_model()
+        if candidate and not is_retired_model(candidate):
+            return candidate
+    elif tier_code == MODEL_TIER_STRONG:
+        candidate = _strong_model()
+        if candidate and not is_retired_model(candidate):
+            return candidate
+    return default_chat_model_for(key)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

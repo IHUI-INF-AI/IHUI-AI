@@ -70,4 +70,32 @@ def test_missing_env_falls_back_to_default_chain(
     monkeypatch.delenv("MASTER_CHAT_MODEL", raising=False)
     out = tier_mod.resolve_master_model("auto")
     assert isinstance(out, str) and out.strip()
+
+
+def test_agent_model_follows_tier_leg(monkeypatch: pytest.MonkeyPatch) -> None:
+    """子智能体继承总管档位：fast 走快腿、strong 走强腿，auto 回原稳定池。"""
+    monkeypatch.setattr(settings, "litellm_fallback_model", "meta/fast", raising=False)
+    monkeypatch.setattr(settings, "litellm_model", "meta/strong", raising=False)
+    monkeypatch.setattr(tier_mod, "default_chat_model_for", lambda _key: "pool/model")
+    assert tier_mod.agent_model_for_tier("fast", "sid:agent") == "meta/fast"
+    assert tier_mod.agent_model_for_tier("strong", "sid:agent") == "meta/strong"
+    assert tier_mod.agent_model_for_tier("auto", "sid:agent") == "pool/model"
+    assert tier_mod.agent_model_for_tier(None, "sid:agent") == "pool/model"
+
+
+def test_agent_model_skips_retired_leg(monkeypatch: pytest.MonkeyPatch) -> None:
+    """退役厂商的腿不许因为档位再被子智能体捡起来。"""
+    monkeypatch.setattr(settings, "litellm_fallback_model", "stepfun/old", raising=False)
+    monkeypatch.setattr(tier_mod, "default_chat_model_for", lambda _key: "pool/model")
+    assert tier_mod.agent_model_for_tier("fast", "sid:agent") == "pool/model"
+
+
+def test_current_tier_scope_is_reset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """档位只活在这一次对话的上下文里；出口复位后不许串到下一条请求。"""
+    token = tier_mod.set_current_tier("fast")
+    try:
+        assert tier_mod.current_tier() == "fast"
+    finally:
+        tier_mod.reset_current_tier(token)
+    assert tier_mod.current_tier() == "auto"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

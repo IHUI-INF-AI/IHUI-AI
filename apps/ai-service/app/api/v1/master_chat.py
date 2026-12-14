@@ -49,7 +49,9 @@ from ...services.master_model_tier import (
     _fast_model,
     _strong_model,
     normalize_tier,
+    reset_current_tier,
     resolve_master_model,
+    set_current_tier,
 )
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
@@ -564,19 +566,23 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
     session_id = master_session_id(req.session_id)
     user_input = _compose_user_input(req)
     try:
-        result = await conversation_service.chat(
-            user_input=user_input,
-            session_id=session_id,
-            model=await _master_model_for(user_id, req.model),
-            allowed_tools=list(MASTER_TOOL_NAMES),
-            max_iterations=req.max_iterations,
-            user_id=user_id,
-            user_role=resolve_request_role_id(request),
-            system_prompt=await _master_system_prompt(display_name, user_id),
-            # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
-            # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
-            skip_intent=True,
-        )
+        tier_token = set_current_tier(await _master_tier_for(user_id))
+        try:
+            result = await conversation_service.chat(
+                user_input=user_input,
+                session_id=session_id,
+                model=await _master_model_for(user_id, req.model),
+                allowed_tools=list(MASTER_TOOL_NAMES),
+                max_iterations=req.max_iterations,
+                user_id=user_id,
+                user_role=resolve_request_role_id(request),
+                system_prompt=await _master_system_prompt(display_name, user_id),
+                # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
+                # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
+                skip_intent=True,
+            )
+        finally:
+            reset_current_tier(tier_token)
         data = _finalize_master_data(
             conversation_service.result_to_dict(result),
             display_name,
@@ -627,19 +633,23 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
 
         async def run() -> None:
             try:
-                result = await conversation_service.chat(
-                    user_input=stream_user_input,
-                    session_id=stream_session_id,
-                    model=await _master_model_for(user_id, req.model),
-                    allowed_tools=list(MASTER_TOOL_NAMES),
-                    max_iterations=req.max_iterations,
-                    user_id=user_id,
-                    user_role=resolve_request_role_id(request),
-                    system_prompt=await _master_system_prompt(display_name, user_id),
-                    skip_intent=True,
-                    on_event=on_event,
-                    on_token=on_token,
-                )
+                tier_token = set_current_tier(await _master_tier_for(user_id))
+                try:
+                    result = await conversation_service.chat(
+                        user_input=stream_user_input,
+                        session_id=stream_session_id,
+                        model=await _master_model_for(user_id, req.model),
+                        allowed_tools=list(MASTER_TOOL_NAMES),
+                        max_iterations=req.max_iterations,
+                        user_id=user_id,
+                        user_role=resolve_request_role_id(request),
+                        system_prompt=await _master_system_prompt(display_name, user_id),
+                        skip_intent=True,
+                        on_event=on_event,
+                        on_token=on_token,
+                    )
+                finally:
+                    reset_current_tier(tier_token)
                 data = _finalize_master_data(
                     conversation_service.result_to_dict(result),
                     display_name,
