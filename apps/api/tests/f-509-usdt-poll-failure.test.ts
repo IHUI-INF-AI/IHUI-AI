@@ -40,6 +40,7 @@ const h = vi.hoisted(() => {
     p.limit = vi.fn(() => p)
     p.orderBy = vi.fn(() => p)
     p.offset = vi.fn(() => p)
+    p.set = vi.fn(() => p)
     return p
   }
   const dbReadSelect = vi.fn(() => selectChain(selectQueue.length > 0 ? selectQueue.shift() : []))
@@ -200,5 +201,32 @@ describe('F-509 链上查询故障不得吞成 pending', () => {
     expect(result.errors).toEqual([])
     expect(mockFetch).toHaveBeenCalledTimes(2)
     expect(noSleep).toHaveBeenCalledTimes(1)
+  })
+
+  // 2026-12-14:链查询一直失败时,早就过期的订单必须落 expired,不能永久 pending。
+  // 实测那笔 ERC20 单在 etherscan 不可达的国内网络下挂了三个月,每分钟刷错误日志。
+  it('⑤ 链查询持续失败 + 已过期超 24h 宽限期 ⇒ 落 expired,不计 failed', async () => {
+    const longExpired = order({ expiresAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
+    h.selectQueue.push([longExpired])
+    mockFetch.mockResolvedValue(upstreamDown())
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const status = await checkUsdtPaymentStatus(ORDER_ID)
+    expect(status).toMatchObject({ status: 'expired', detected: false, txHash: null })
+    expect(status.error).toBeUndefined()
+    expect(h.dbUpdate).toHaveBeenCalled()
+  })
+
+  it('⑥ 链查询持续失败 + 刚过期未过宽限期 ⇒ 仍 pending 带 error,不误伤', async () => {
+    const justExpired = order({ expiresAt: new Date(Date.now() - 60 * 60 * 1000) })
+    h.selectQueue.push([justExpired])
+    mockFetch.mockResolvedValue(upstreamDown())
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const status = await checkUsdtPaymentStatus(ORDER_ID)
+    expect(status).toMatchObject({ status: 'pending', detected: false })
+    expect(status.error).toMatchObject({ code: 'USDT_CHAIN_QUERY_FAILED' })
   })
 })
