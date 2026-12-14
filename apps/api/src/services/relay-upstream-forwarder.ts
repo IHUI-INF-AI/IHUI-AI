@@ -679,7 +679,11 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
           await resp.body?.cancel().catch(() => {})
           // F-617:只有 5xx / 429 / 网络错误才是渠道故障;4xx 是请求本身的问题,
           // 一律计进熔断 ⇒ 3 个坏参数请求就能把全部候选打掉(自伤式熔断)。
-          const isClientError = resp.status >= 400 && resp.status < 500 && resp.status !== 429
+          // 2026-12-14:402 例外 —— 上游 402 是「这个渠道/账号没钱了」,换候选可能变好,
+          // 必须按渠道故障 failover;否则欠费渠道排在最前会把整族模型全部打瘫(实测
+          // 硅基流动余额不足 402 抢在 SwiftAPI 前,deepseek 模型一律 402)。
+          const isClientError =
+            resp.status >= 400 && resp.status < 500 && resp.status !== 429 && resp.status !== 402
           if (!isClientError) {
             await recordChannelResult(
               channel.keyPoolId,
