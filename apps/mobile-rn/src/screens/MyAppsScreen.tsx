@@ -1,0 +1,165 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * MyAppsScreen — 原生「我的应用」。
+ *
+ * Web `/apps` 是 AI 生成的声明式应用列表；此前台账把 `/apps` 错配到 ConnectedAccountsScreen。
+ * 本屏改接同一 `/api/gen-apps` 列表端点，点开走原生 GenAppView 渲染，不再内嵌 Web 工作区。
+ */
+
+import { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { fetchApi } from '@ihui/api-client'
+import { BackChevron } from '@ihui/rn-app'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface GenAppItem {
+  id: string
+  name: string
+  description?: string | null
+  status: 'draft' | 'published' | 'archived' | 'deleted'
+  version: number
+  pageCount: number
+  collectionCount: number
+  updatedAt?: string
+}
+
+const PAGE_SIZE = 20
+
+export function MyAppsScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const [items, setItems] = useState<GenAppItem[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async (targetPage: number, replace: boolean) => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetchApi<{ items?: GenAppItem[]; total?: number }>(
+        `/api/gen-apps?page=${targetPage}&pageSize=${PAGE_SIZE}`,
+      )
+      if (!res.success || !res.data?.items) throw new Error(res.error ?? '应用列表加载失败')
+      setItems((prev) => (replace ? res.data!.items! : [...prev, ...res.data!.items!]))
+      setTotal(res.data.total ?? res.data.items.length)
+      setPage(targetPage)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '应用列表加载失败')
+      if (replace) setItems([])
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load(1, true)
+  }, [load])
+
+  const tk = tokens
+
+  return (
+    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+      <View style={styles.head}>
+        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的应用" />
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
+          <Pressable onPress={() => navigation.navigate('AppSquare' as never)}>
+            <Text style={[styles.link, { color: tk.text.primary }]}>应用广场</Text>
+          </Pressable>
+        </View>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          AI 生成的声明式应用，保存即生效；共 {total} 个
+        </Text>
+      </View>
+      {loading && items.length === 0 ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+          <Text style={[styles.retry, { color: tk.text.primary }]} onPress={() => void load(1, true)}>
+            重试
+          </Text>
+        </View>
+      ) : items.length === 0 ? (
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>
+            还没有应用。在对话里让 AI 生成一个声明式应用，会自动出现在这里。
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (!loading && items.length < total) void load(page + 1, false)
+          }}
+          renderItem={({ item }) => (
+            <Pressable
+              style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+              onPress={() =>
+                navigation.navigate('GenAppView', { appId: item.id, title: item.name } as never)
+              }
+            >
+              <View style={styles.cardHead}>
+                <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={[styles.badge, { color: tk.text.secondary }]}>
+                  {item.status === 'published' ? '已发布' : item.status === 'draft' ? '草稿' : '已归档'}
+                </Text>
+              </View>
+              {item.description ? (
+                <Text style={[styles.desc, { color: tk.text.secondary }]} numberOfLines={2}>
+                  {item.description}
+                </Text>
+              ) : null}
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>
+                {item.pageCount} 页 · {item.collectionCount} 数据表 · v{item.version}
+              </Text>
+            </Pressable>
+          )}
+          ListFooterComponent={
+            loading && items.length > 0 ? <ActivityIndicator color={tk.text.secondary} /> : null
+          }
+        />
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { fontSize: 22, fontWeight: '700' },
+  link: { fontSize: 14, fontWeight: '600' },
+  subtitle: { fontSize: 13 },
+  list: { padding: 16, gap: 10 },
+  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  name: { fontSize: 16, fontWeight: '600', flex: 1 },
+  badge: { fontSize: 12 },
+  desc: { fontSize: 13, lineHeight: 19 },
+  meta: { fontSize: 12 },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
+  retry: { fontSize: 14, fontWeight: '600' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+})

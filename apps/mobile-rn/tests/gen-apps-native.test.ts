@@ -1,0 +1,90 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//
+// 生成式应用与资产原生屏：钉住同源接口、路由注册、以及「不内嵌 Web 工作区」。
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = join(__dirname, '..')
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
+const NAV = read('src/navigation/RootNavigator.tsx')
+
+describe('AssetsScreen 原生资产总览', () => {
+  const SCREEN = read('src/screens/AssetsScreen.tsx')
+
+  it('聚合六类资产接口并跳原生能力页', () => {
+    expect(SCREEN).toContain('/api/publish/accounts/me')
+    expect(SCREEN).toContain('/api/publish/stats?days=30')
+    expect(SCREEN).toContain('getArtifacts({ page: 1, pageSize: 1 })')
+    expect(SCREEN).toContain('listKnowledgeBases({ page: 1, pageSize: 1 })')
+    expect(SCREEN).toContain('listMemoryEntries({})')
+    expect(SCREEN).toContain('getBalance()')
+    expect(SCREEN).toContain("'KnowledgeBaseList'")
+  })
+
+  it('路由已注册', () => {
+    expect(NAV).toContain('Assets: undefined')
+    expect(NAV).toContain('name="Assets" component={AssetsScreen}')
+  })
+})
+
+describe('MyAppsScreen 原生我的应用', () => {
+  const SCREEN = read('src/screens/MyAppsScreen.tsx')
+
+  it('接 /api/gen-apps 列表并进原生 GenAppView', () => {
+    expect(SCREEN).toContain('/api/gen-apps?page=')
+    expect(SCREEN).toContain("navigate('GenAppView'")
+    expect(SCREEN).not.toContain("navigate('WebView'")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+  })
+
+  it('路由已注册', () => {
+    expect(NAV).toContain('MyApps: undefined')
+    expect(NAV).toContain('name="MyApps" component={MyAppsScreen}')
+  })
+})
+
+describe('AppSquareScreen 原生应用广场', () => {
+  const SCREEN = read('src/screens/AppSquareScreen.tsx')
+
+  it('接 /api/app-square 并在原生屏打开公开应用', () => {
+    expect(SCREEN).toContain('/api/app-square?')
+    expect(SCREEN).toContain("navigate('GenAppView'")
+    expect(SCREEN).not.toContain("navigate('WebView'")
+  })
+
+  it('路由已注册', () => {
+    expect(NAV).toContain('AppSquare: undefined')
+    expect(NAV).toContain('name="AppSquare" component={AppSquareScreen}')
+  })
+})
+
+describe('GenAppViewScreen 生成式应用原生浏览', () => {
+  const SCREEN = read('src/screens/GenAppViewScreen.tsx')
+  const BLOCKS = read('src/screens/GenAppBlocks.tsx')
+
+  it('私有与公开两入口同源取数，不用 WebView', () => {
+    expect(SCREEN).toContain('/api/public/gen-apps/')
+    expect(SCREEN).toContain('/api/gen-apps/')
+    expect(SCREEN).toContain('<GenAppBlocks')
+    expect(SCREEN).not.toContain("navigate('WebView'")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+  })
+
+  it('区块渲染器覆盖首页常用类型', () => {
+    expect(BLOCKS).toContain("case 'hero':")
+    expect(BLOCKS).toContain("case 'text':")
+    expect(BLOCKS).toContain("case 'image':")
+    expect(BLOCKS).toContain("case 'card_grid':")
+    expect(BLOCKS).toContain("case 'stat':")
+  })
+
+  it('路由已注册且参数齐备', () => {
+    expect(NAV).toContain('GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }')
+    expect(NAV).toContain('name="GenAppView" component={GenAppViewScreen}')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

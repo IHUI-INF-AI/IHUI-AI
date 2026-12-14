@@ -99,6 +99,10 @@ import DeveloperSettingsScreen from '../screens/DeveloperSettingsScreen'
 import DeveloperConversationsScreen from '../screens/DeveloperConversationsScreen'
 import ModelsPromptsScreen from '../screens/ModelsPromptsScreen'
 import { ModelsPricingScreen } from '../screens/ModelsPricingScreen'
+import { AssetsScreen } from '../screens/AssetsScreen'
+import { MyAppsScreen } from '../screens/MyAppsScreen'
+import { AppSquareScreen } from '../screens/AppSquareScreen'
+import { GenAppViewScreen } from '../screens/GenAppViewScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -598,6 +602,10 @@ export type RootStackParamList = {
   DeveloperConversations: undefined
   ModelsPrompts: undefined
   ModelsPricing: undefined
+  Assets: undefined
+  MyApps: undefined
+  AppSquare: undefined
+  GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1290,6 +1298,10 @@ function RootNavigatorInner() {
             />
             <RootStack.Screen name="ModelsPrompts" component={ModelsPromptsScreen} />
             <RootStack.Screen name="ModelsPricing" component={ModelsPricingScreen} />
+            <RootStack.Screen name="Assets" component={AssetsScreen} />
+            <RootStack.Screen name="MyApps" component={MyAppsScreen} />
+            <RootStack.Screen name="AppSquare" component={AppSquareScreen} />
+            <RootStack.Screen name="GenAppView" component={GenAppViewScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />
