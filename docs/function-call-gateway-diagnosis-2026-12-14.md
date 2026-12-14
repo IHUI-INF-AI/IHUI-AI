@@ -454,3 +454,35 @@ infra 归零后,这 4 道"差 1 回合"的题**全部仍未通过**,失败形态
 **顺带修了一个真缺陷**:`review_pr.focus` 的 handler 支持 `security` 档,但 schema 的 enum 漏登了它 —— 模型根本选不到安全审查档。同批修正。
 
 新增 `test_enum_params_have_description` 防回潮(枚举参数必须有 description),描述质量测试 5 条全绿,ruff 0。
+
+### 14.4 回归集扩容到 20 条与跑批健壮性(2026-12-15 追加)
+
+**扩容**:12 条 → 20 条,新增 8 条业务场景 —— 建智能体(013)、列智能体(014)、并行派活(015)、写长期记忆(016)、读表格(017)、文生图(018)、定时提醒(019)、解析 PDF(020),覆盖面从「文件/搜索/命令基础面」扩到总管、记忆、表格、多媒体、定时、文档六个业务族。
+
+**runner 两项健壮性改进**:
+
+- `mock_files`:请求提到具体文件时,假结果里必须真有这些文件。否则模型找不到就放弃,判出来的是「环境里没这个文件」而不是「选错工具」——那是 mock 失真,不是被测行为;
+- `--gateway-wait/--gateway-attempts`:网关被并发会话重启时等待重试(实测 009 前重试 4 次 ×15s 后成功),不把网关抖动记成模型失败。评测机上 8802 在多会话并发时会被 graceful shutdown,没有这层重试整批读数作废。
+
+**判据修正 5 处,全部按工具真实语义而非凑分**:
+
+1. 013 建智能体:`workspace_agents`(create)与 `agent_registry`(create)都是专用工具,原判据只认后者;
+2. 015 并行派活:改为多轮判 —— 先 list_files 找到三份周报再派活是正常路径,第一轮就要求 agent_ops 是判错了;
+3. 017 读表格:**关键发现** —— `workbook_open` 的描述明写「只按 file_id 开已登记的本人文件」,用户只给 `sales.xlsx` 文件名时没有 file_id,正确路径就是 `parse_document`/`document_tables`(按路径解析)。模型从一开始就选对了,是判据写错了;
+4. 009 纯文本请求说「这张截图」:要求用户提供图片、找图片文件、截屏三种行为都合理,改为纯约束型用例(只禁写工具);
+5. 020 解析 PDF:同理放宽到 parse_document/read_file 任一。
+
+**实测基线:glm-5.4 20 条 19/20(95%)**,唯一失败 019 定时提醒 —— 模型坚持用 `run_command` 调系统命令而非 `schedule_task`/`master_schedule`。
+
+**019 的处理与不处理**:产品侧已有两层兜底(schtasks 不在 `run_command` 白名单,执行即拒绝;重复失败守卫会提示换工具),本轮另在 `run_command` 描述里补了四条「不要用」出路。**不加运行时关键词拦截** —— 「查看定时任务」这类请求也含定时语义,按关键词拦会误伤,单一真相源应留在工具描述与执行白名单两层。
+
+**刷新基线命令**:
+
+```powershell
+cd C:\IHUI-AI\apps\ai-service
+$env:IHUI_KEY='<网关 key>'
+.venv\Scripts\python.exe scripts\run_function_call_golden.py --model glm-5.4 `
+  --base-url http://127.0.0.1:8802/v1 --api-key-env IHUI_KEY `
+  --min-interval-ms 1500 --max-rounds 4 --gateway-wait 15 --gateway-attempts 8 `
+  --out C:\IHUI-AI\fc-bench\bfcl-data\fc-golden-report.json
+```
