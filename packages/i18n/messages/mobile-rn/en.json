@@ -8538,5 +8538,41 @@
     "paid": "Paid",
     "refunded": "Refunded",
     "empty": "No earnings yet"
+  },
+  "outboundScreen": {
+    "title": "AI outbound calls",
+    "create": "New campaign",
+    "name": "Campaign name",
+    "script": "Call script",
+    "phones": "Phone list (comma or newline separated)",
+    "createAction": "Create campaign",
+    "creating": "Creating…",
+    "total": "Total calls",
+    "answered": "Answered",
+    "failed": "Failed",
+    "start": "Start",
+    "stop": "Stop",
+    "stats": "Stats",
+    "pending": "Pending",
+    "answerRate": "Answer rate",
+    "empty": "No campaigns yet"
+  },
+  "tboxScreen": {
+    "title": "TBox devices",
+    "register": "Register device",
+    "deviceNo": "Device No.",
+    "deviceName": "Device name",
+    "deviceType": "Device type (default tbox)",
+    "registerAction": "Register",
+    "registering": "Registering…",
+    "signal": "Signal",
+    "battery": "Battery",
+    "commands": "Command log",
+    "noCommands": "No commands yet",
+    "empty": "No devices yet",
+    "cmdReboot": "Reboot",
+    "cmdLock": "Lock",
+    "cmdUnlock": "Unlock",
+    "cmdUpgrade": "Upgrade"
   }
 }

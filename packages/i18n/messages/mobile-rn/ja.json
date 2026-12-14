@@ -8538,5 +8538,41 @@
     "paid": "決済済み",
     "refunded": "返金済み",
     "empty": "収益記録なし"
+  },
+  "outboundScreen": {
+    "title": "AI アウトバウンド",
+    "create": "新規キャンペーン",
+    "name": "キャンペーン名",
+    "script": "通話スクリプト",
+    "phones": "電話番号リスト（カンマまたは改行区切り）",
+    "createAction": "作成",
+    "creating": "作成中…",
+    "total": "総呼び出し",
+    "answered": "応答",
+    "failed": "失敗",
+    "start": "開始",
+    "stop": "停止",
+    "stats": "統計",
+    "pending": "待機",
+    "answerRate": "応答率",
+    "empty": "キャンペーンなし"
+  },
+  "tboxScreen": {
+    "title": "TBox デバイス",
+    "register": "デバイス登録",
+    "deviceNo": "デバイス番号",
+    "deviceName": "デバイス名",
+    "deviceType": "デバイス種別（既定 tbox）",
+    "registerAction": "登録",
+    "registering": "登録中…",
+    "signal": "信号",
+    "battery": "バッテリー",
+    "commands": "コマンド履歴",
+    "noCommands": "コマンドなし",
+    "empty": "デバイスなし",
+    "cmdReboot": "再起動",
+    "cmdLock": "ロック",
+    "cmdUnlock": "ロック解除",
+    "cmdUpgrade": "アップグレード"
   }
 }

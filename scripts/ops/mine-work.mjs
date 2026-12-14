@@ -71,7 +71,16 @@ function fingerprint(s) {
 
 function walkFiles(dir, exts, acc = []) {
   if (!existsSync(dir)) return acc
-  for (const name of readdirSync(dir)) {
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch {
+    // 不可读目录（Windows 的 EPERM/特殊权限目录、损坏的符号链接等）只跳过本层，
+    // 不能让整轮需求挖掘崩在一处 —— 2026-12-14 实测 apps/ai-service/data/scan-profiles 下
+    // 就有一个 EPERM 目录，能让 mine-work 直接抛栈、自治环供给器整轮失效。
+    return acc
+  }
+  for (const name of names) {
     if (name === 'node_modules' || name === '.git' || name === 'dist' || name === 'build' || name === 'coverage' || name === 'vendor') continue
     if (name.startsWith('.')) continue
     const p = path.join(dir, name)
