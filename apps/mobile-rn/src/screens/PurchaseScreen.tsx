@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS, TOPUP_MIN_YUAN as MIN_YUAN, TOPUP_MAX_YUAN as MAX_YUAN, TOPUP_DEFAULT_YUAN as DEFAULT_YUAN } from '@ihui/shared/constants/topup'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -30,11 +31,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type Tab = 'subscribe' | 'topup'
 type PayMethod = 'wechat' | 'alipay'
-const QUICK_AMOUNTS = [50, 100, 200, 500, 1000, 2000] as const
-const MIN_YUAN = 1,
-  MAX_YUAN = 50000,
-  DEFAULT_YUAN = 100,
-  POLL_INTERVAL_MS = 3000,
+const POLL_INTERVAL_MS = 3000,
   // BUG-41④:支付轮询必须有上限(对齐同端 PayResultScreen 的 MAX_POLL_COUNT),
   // 否则未支付时 pollTimer 会一直跑到页面卸载,长期占用请求与定时器。
   MAX_POLL_COUNT = 30

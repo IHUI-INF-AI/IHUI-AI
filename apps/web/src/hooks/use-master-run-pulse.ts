@@ -13,6 +13,7 @@
  */
 
 import * as React from 'react'
+import { POLL_RETRY_MS as RETRY_MS } from '@/lib/poll-backoff'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { fetchApi } from '@ihui/api-client'
@@ -23,7 +24,6 @@ const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 // 失败退避（2026-12-12 实测补）：首屏 load 若正好撞在登录态恢复之前（401），
 // 原实现要干等 30 秒才再试一次，用户看到的就是「未同步」一直挂着 ——
 // 而点一下刷新按钮立刻就好。失败后 3s / 8s / 20s 各补一次，成功即清零。
-const RETRY_MS = [3_000, 8_000, 20_000]
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
 export interface MasterPulseRun {
