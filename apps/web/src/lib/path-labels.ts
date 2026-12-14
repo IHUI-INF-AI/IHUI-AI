@@ -228,7 +228,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/oauth/authorize', spec: { ns: 'oauth', key: 'authorizeTitle' } },
   { href: '/payment/checkout', spec: { ns: 'payment', key: 'checkout.title' } },
   { href: '/plugins', spec: { ns: 'plugins', key: 'title' } },
-  { href: '/points/sign-in', spec: { ns: 'points', key: 'signIn.title' } },
   { href: '/publish/accounts', spec: { ns: 'publish', key: 'accounts.title' } },
   { href: '/publish/analytics', spec: { ns: 'publish', key: 'analytics.title' } },
   { href: '/publish/calendar', spec: { ns: 'publish', key: 'calendar.title' } },
@@ -422,8 +421,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/plan/new', spec: { ns: 'plan', key: 'new' } },
   { href: '/play-beta', spec: { ns: 'playBeta', key: 'hero.title' } },
   { href: '/plaza/new', spec: { ns: 'plazaNew', key: 'success' } },
-  { href: '/points/mall', spec: { ns: 'points', key: 'redeemSuccess' } },
-  { href: '/points/tasks', spec: { ns: 'points.tasks', key: 'title' } },
   { href: '/products', spec: { ns: 'products', key: 'title' } },
   // 2026-12-13 删除:旧 /share 根页与 /publish 根页均已被真实页面替代,不再留标签项。
   { href: '/ranking', spec: { ns: 'ranking', key: 'title' } },
