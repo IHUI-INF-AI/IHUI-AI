@@ -1,0 +1,230 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 重复函数体扫描 —— 找出「跨文件函数体归一化后逐字相同」的组。
+ *
+ * 为什么需要它:`check-shared-layer-duplication.mjs` 只按「导出名与 shared 同名」判,
+ * 抓不到"名字不同、实现一字不差"的第二套实现(实测一次全仓扫描就扫出 135 组)。
+ * 这个脚本补的就是那个盲区:按**实现内容**比对,不看名字。
+ *
+ * 用法:
+ *   node scripts/scan-duplicate-bodies.mjs              扫磁盘,打印全部重复组
+ *   node scripts/scan-duplicate-bodies.mjs --json       机器可读
+ *   node scripts/scan-duplicate-bodies.mjs --min 80     只看函数体 ≥80 字符的组(过滤样板)
+ *   node scripts/scan-duplicate-bodies.mjs --self-test  固定样本自检
+ *
+ * 判据口径(与一次人工清算同源,不另立一套):
+ *  - 提取 `function NAME(...) {...}` 与 `const NAME = (...) => {...}`;
+ *  - 函数体去注释、压平空白后逐字比较 —— 只认**完全一致**,不做相似度(相似度判据会造假阳性);
+ *  - 跨文件才算重复(同文件内的重复由 lint 处理);
+ *  - 扫描面为磁盘工作区,排除 node_modules / .git / .DevEnv / rescue / dist / build。
+ *
+ * 它**不是** blocking 门:存量是真实存在的重复,一次性清零不现实(很多是合法的端内投影),
+ * 所以本脚本只出报告,由人判断哪一组该合并(判据见各组附带的 `apps` 字段)。
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const ROOT = path.resolve(import.meta.dirname, '..')
+/**
+ * 跳过目录:构建产物与静态资源不算"第二套实现"。
+ * `dist`/`dist-*`(小程序分包产物)、`public`(web 静态资源,含 monaco worker)、
+ * `build`/`out`/`coverage` 都是生成物 —— 把它们算进去会刷出上千组假重复。
+ */
+function skipDir(name) {
+  if (name.startsWith('.')) return true
+  if (name === 'dist' || name.startsWith('dist-') || name.startsWith('dist.')) return true
+  if (
+    name === 'node_modules' ||
+    name === 'rescue' ||
+    name === 'tmp' ||
+    name === 'coverage' ||
+    name === 'build' ||
+    name === 'out' ||
+    name === 'public'
+  ) {
+    return true
+  }
+  return false
+}
+
+const EXTS = new Set(['.ts', '.tsx', '.mjs', '.js'])
+
+/** 递归枚举候选文件。 */
+function listFiles(dir, out = []) {
+  let entries
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  for (const entry of entries) {
+    if (skipDir(entry.name)) continue
+    // `__head128.mjs` 这类临时探针脚本不是产品代码
+    if (entry.isFile() && entry.name.startsWith('__')) continue
+    const abs = path.join(dir, entry.name)
+    if (entry.isDirectory()) listFiles(abs, out)
+    else if (EXTS.has(path.extname(entry.name))) out.push(abs)
+  }
+  return out
+}
+
+/** 去掉注释(行注释 + 块注释),保留字符串内容。 */
+function stripComments(src) {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+}
+
+const NORMALIZE = (text) => stripComments(text).replace(/\s+/g, ' ').trim()
+
+/** 从 `open` 位置的 `{` 起做括号配平,返回闭合位置(找不到返回 -1)。 */
+function matchBrace(src, open) {
+  let depth = 0
+  for (let i = open; i < src.length; i += 1) {
+    const ch = src[i]
+    if (ch === '{') depth += 1
+    else if (ch === '}') {
+      depth -= 1
+      if (depth === 0) return i
+    }
+  }
+  return -1
+}
+
+/**
+ * 提取函数:返回 [{ name, body, params }]。
+ * 只认两种声明形态,`export` 前缀不影响 —— 名字取声明名。
+ */
+export function extractFunctions(src) {
+  const out = []
+  const seen = new Set()
+  const push = (name, params, bodyStart, bodyEnd) => {
+    if (seen.has(bodyStart)) return
+    seen.add(bodyStart)
+    out.push({ name, params, body: src.slice(bodyStart, bodyEnd + 1) })
+  }
+
+  // function NAME(params) { ... }
+  const fnRe = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)\s*\{/g
+  let m
+  while ((m = fnRe.exec(src))) {
+    const open = m.index + m[0].length - 1
+    const close = matchBrace(src, open)
+    if (close > 0) push(m[1], m[2], open, close)
+  }
+
+  // const NAME = (params) => { ... }   /   const NAME = (params) => expr
+  const arrowRe = /\bconst\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*\(([^)]*)\)\s*=>\s*/g
+  while ((m = arrowRe.exec(src))) {
+    const after = m.index + m[0].length
+    if (src[after] === '{') {
+      const close = matchBrace(src, after)
+      if (close > 0) push(m[1], m[2], after, close)
+    } else {
+      // 表达式体:到行尾为止(够用,且不会把整个文件拖进比较)
+      const eol = src.indexOf('\n', after)
+      push(m[1], m[2], after, eol > 0 ? eol - 1 : src.length - 1)
+    }
+  }
+  return out
+}
+
+/** 扫全仓,返回按"归一化函数体 + 参数个数"分桶后跨文件的重复组。 */
+export function scan(root = ROOT, { minChars = 40 } = {}) {
+  const buckets = new Map()
+  for (const abs of listFiles(root)) {
+    const rel = path.relative(root, abs).split(path.sep).join('/')
+    if (rel.includes('.test.') || rel.includes('.spec.') || rel.includes('__tests__')) continue
+    let src
+    try {
+      src = fs.readFileSync(abs, 'utf8')
+    } catch {
+      continue
+    }
+    for (const fn of extractFunctions(src)) {
+      const normalized = NORMALIZE(fn.body)
+      if (normalized.length < minChars) continue
+      const key = `${fn.params.trim()}|${normalized}`
+      const entry = buckets.get(key) ?? { params: fn.params.trim(), body: normalized, hits: [] }
+      entry.hits.push({ file: rel, name: fn.name })
+      buckets.set(key, entry)
+    }
+  }
+
+  const groups = []
+  for (const entry of buckets.values()) {
+    const files = new Set(entry.hits.map((h) => h.file))
+    if (files.size < 2) continue
+    groups.push(entry)
+  }
+  // 函数体越大越值得看,排前面
+  groups.sort((a, b) => b.body.length - a.body.length)
+  return groups
+}
+
+/** 打印报告。 */
+export function report(groups, { json = false } = {}) {
+  if (json) {
+    console.log(JSON.stringify(groups, null, 2))
+    return groups.length
+  }
+  console.log(`重复函数体:${groups.length} 组(函数体归一化后逐字相同,跨文件)\n`)
+  groups.forEach((group, index) => {
+    const names = [...new Set(group.hits.map((h) => h.name))].join(' / ')
+    console.log(`[${index + 1}] ${group.body.length} 字符 · 参数(${group.params}) · 名字 ${names}`)
+    for (const hit of group.hits) console.log(`    ${hit.file}  →  ${hit.name}`)
+  })
+  console.log(`\n判定提示:名字相同且实现相同 ⇒ 可直接合并;名字不同但实现相同 ⇒ 看两端是否同一语义,`)
+  console.log(`语义相同就该收成一个,语义不同(同名不同义)要在调用点注释里写清为什么不能合。`)
+  return groups.length
+}
+
+function selfTest() {
+  const sample = `
+    function alpha(a, b) {
+      // 注释不计入比较
+      if (!a) return b
+      return a + b
+    }
+    const beta = (a, b) => {
+      if (!a) return b
+      return a + b
+    }
+    function gamma(x) {
+      return x * 2
+    }
+  `
+  const fns = extractFunctions(sample)
+  const byName = (name) => fns.find((fn) => fn.name === name)
+  const assert = (cond, label) => {
+    if (!cond) throw new Error(`自检失败:${label}`)
+  }
+  assert(fns.length === 3, `应提取 3 个函数,实际 ${fns.length}`)
+  // 提取顺序是「先 function、后 arrow」,所以按名字取,不按下标
+  const alpha = byName('alpha')
+  const beta = byName('beta')
+  const gamma = byName('gamma')
+  assert(alpha && beta && gamma, '三个样本函数都应被提取')
+  assert(
+    NORMALIZE(alpha.body) === NORMALIZE(beta.body),
+    'alpha 与 beta 归一化后应相同(注释与空白不计)',
+  )
+  assert(NORMALIZE(alpha.body) !== NORMALIZE(gamma.body), 'gamma 应与 alpha 不同')
+  console.log('✅ 自检通过:3 个函数、注释与空白不影响比较、不同实现不被判同')
+  return 0
+}
+
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isDirectRun) {
+  const argv = process.argv.slice(2)
+  if (argv.includes('--self-test')) {
+    process.exitCode = selfTest()
+  } else {
+    const minIdx = argv.indexOf('--min')
+    const minChars = minIdx >= 0 ? Number(argv[minIdx + 1]) || 40 : 40
+    report(scan(ROOT, { minChars }), { json: argv.includes('--json') })
+  }
+}

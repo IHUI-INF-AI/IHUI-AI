@@ -12,6 +12,9 @@
 // 用法: node scripts/check-shared-layer-duplication.mjs            全量档(判 HEAD blob)
 //       node scripts/check-shared-layer-duplication.mjs --staged   提交档(判索引 blob)
 //       node scripts/check-shared-layer-duplication.mjs --worktree 人工逃生舱(判磁盘)
+//       node scripts/scan-duplicate-bodies.mjs      补盲区:本门只按「导出名与 shared 同名」判,
+//                                                   抓不到"名字不同、实现一字不差"的第二套实现;
+//                                                   那个面用这个脚本按**实现内容**扫(实测 266 组)
 //       node scripts/check-shared-layer-duplication.mjs --help     显示帮助
 // 退出码: 0=通过, 1=发现重复, 2=无法判定(被审面取不到 / 枚举到 0,不冒红也不记绿)
 //
@@ -566,6 +569,13 @@ const WHITELIST = [
     name: 'getTimelineShareInfo',
     file: 'apps/miniapp-taro/src/utils/share.ts',
     reason: '小程序端已按 2026-12 定案冻结(不再维护)',
+    reviewBy: '2027-06-30',
+  },
+  {
+    app: 'miniapp-taro',
+    name: 'useSearchHistory',
+    file: 'apps/miniapp-taro/src/hooks/use-search-history.ts',
+    reason: '小程序端已按 2026-12 定案冻结(不再维护);web 与 RN 两侧已收进 shared 工厂',
     reviewBy: '2027-06-30',
   },
 ]

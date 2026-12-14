@@ -98,13 +98,24 @@ export function tryAcquire(repoRoot, name) {
       // —— 有进程短暂持有读句柄时 unlink 会失败且文件仍占着原名，后续 openSync 永远 EEXIST，
       // 实测表现为"stale=true 却等满 150 秒仍拿不到锁"。rename 对挂起文件有效
       // （本机既有经验：这类文件只能 Move、不能 Remove），挪走后原名立即空出。
+      // rename 之后立刻尝试删除被挪走的副本：rename 已释放在原名的句柄，通常能一次删干净，
+      // 避免每回收一次就在 gitdir 里留一个 .stale-* 空文件（实测会累积）。
+      let moved = null;
       try {
-        renameSync(p, `${p}.stale-${Date.now()}`);
+        moved = `${p}.stale-${Date.now()}`;
+        renameSync(p, moved);
       } catch {
         try {
           unlinkSync(p);
         } catch {
           return false;
+        }
+      }
+      if (moved) {
+        try {
+          rmSync(moved, { force: true });
+        } catch {
+          /* 删不掉就留着（0 字节、不影响 git），不因清理失败影响取锁 */
         }
       }
     }
@@ -119,7 +130,18 @@ export function release(repoRoot) {
     try {
       unlinkSync(p);
     } catch {
-      /* 已被别人回收，忽略 */
+      // 删除挂起时改用 rename 走，避免自己留一把"看着还在、其实已放弃"的锁
+      try {
+        const moved = `${p}.stale-${Date.now()}`;
+        renameSync(p, moved);
+        try {
+          rmSync(moved, { force: true });
+        } catch {
+          /* 无害残留 */
+        }
+      } catch {
+        /* 已被别人回收，忽略 */
+      }
     }
   }
 }
