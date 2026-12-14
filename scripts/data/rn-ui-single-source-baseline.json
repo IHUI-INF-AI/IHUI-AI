@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-14T23:28:57.267Z",
+  "generatedAt": "2026-12-14T23:31:47.043Z",
   "fileCount": 1286,
   "rules": [
     {
