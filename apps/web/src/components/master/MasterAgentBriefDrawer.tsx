@@ -14,13 +14,14 @@
  * 不做的事：不在这里改配置（那是 MasterAgentEditor），不在这里看运行日志全文
  * （那是任务详情）。这一层只回答「它靠谱吗、上次为什么失败」。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Activity, ArrowRight, Bot, Loader2, MessageCircle, X } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import {
@@ -62,6 +63,9 @@ const STATUS_TEXT: Record<string, { label: string; tone: string }> = {
   blocked: { label: '受阻', tone: 'text-master-gold' },
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+
 export function MasterAgentBriefDrawer({
   item,
   ctx,
@@ -75,6 +79,50 @@ export function MasterAgentBriefDrawer({
   // registry 项的 id 就是定义 id；工作台项的定义另挂在 definitionId 上。
   const definitionId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
   const reg = ctx.defById.get(definitionId) ?? ctx.defById.get(item.id)
+
+  // 键盘可达（2026-12-14）：抽屉视觉上是「盖住整页」的模态，就得真按模态来 ——
+  // 之前 Esc 关不掉、Tab 会跑到背后的清单上、关掉后焦点掉回页面顶部，
+  // 键盘用户每看一次履历都要重新摸一遍位置。
+  const panelRef = useRef<HTMLElement | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
+  const stackId = `agent-brief:${useId()}`
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    pushOverlay(stackId)
+    triggerRef.current = document.activeElement as HTMLElement | null
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        // 只让栈顶那一层消费 Esc：同时开着别的浮层时，一次 Esc 只退最上面这层。
+        if (!isTopOverlay(stackId)) return
+        onCloseRef.current()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]!
+      const last = focusable[focusable.length - 1]!
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      popOverlay(stackId)
+      // 还给「点开履历的那颗按钮」，不是页面顶部。
+      triggerRef.current?.focus()
+    }
+  }, [stackId])
 
   const [runs, setRuns] = useState<DefinitionRun[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -138,6 +186,8 @@ export function MasterAgentBriefDrawer({
         onClick={onClose}
       />
       <section
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`${label.title}的履历`}

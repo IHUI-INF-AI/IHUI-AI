@@ -3,8 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { __resetOverlayStack } from '@/lib/overlay-stack'
 import { MasterAgentBriefDrawer } from '../MasterAgentBriefDrawer'
 import type { CreatedAgentsCtx } from '../created-agents-data'
 import type { UnifiedAgentItem } from '../master-types'
@@ -210,6 +212,68 @@ describe('MasterAgentBriefDrawer', () => {
     expect(spies.masterApi).toHaveBeenCalledWith(
       '/api/agent-registry/definitions/def-9/runs?limit=12',
     )
+  })
+})
+
+/**
+ * 键盘可达（2026-12-14）。这三件肉眼验收完全看不出来，只有键盘/读屏用户会撞到：
+ * Esc 该能关、Tab 不该跑到背后的清单上、关掉后焦点该回到点开它的那颗按钮。
+ */
+describe('MasterAgentBriefDrawer 键盘可达', () => {
+  beforeEach(() => {
+    __resetOverlayStack()
+  })
+
+  it('按 Esc 就关', async () => {
+    const onClose = vi.fn()
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={onClose} />)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('打开后焦点在面板里，Tab 到头会绕回面板内', async () => {
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+    const panel = screen.getByTestId('agent-brief-drawer')
+    expect(panel.contains(document.activeElement)).toBe(true)
+
+    const focusable = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
+      ),
+    )
+    expect(focusable.length).toBeGreaterThan(1)
+    const first = focusable[0]
+    focusable[focusable.length - 1]?.focus()
+    await userEvent.keyboard('{Tab}')
+    expect(document.activeElement).toBe(first)
+  })
+
+  it('关掉之后焦点回到点开它的那颗按钮', () => {
+    const trigger = document.createElement('button')
+    trigger.textContent = '看履历'
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    const { unmount } = render(
+      <MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />,
+    )
+    unmount()
+    expect(document.activeElement).toBe(trigger)
+    trigger.remove()
+  })
+
+  it('跑成了几件产物就标几件，0 件不写', async () => {
+    spies.masterApi.mockResolvedValue({
+      items: [
+        { ...RUNS[0], id: 'art-1', goal: '写一份周报', artifactCount: 3 },
+        { ...RUNS[0], id: 'art-0', goal: '只回一句话', artifactCount: 0 },
+      ],
+    })
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText('写一份周报')).toBeTruthy()
+    expect(screen.getByText('· 3 个产物')).toBeTruthy()
+    expect(screen.getAllByText(/个产物/)).toHaveLength(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
