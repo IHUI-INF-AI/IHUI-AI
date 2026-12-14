@@ -1,0 +1,282 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 智能体履历抽屉（2026-12-14）。
+ *
+ * 为什么要有：清单里每只智能体只有「名字 + 一句话 + 跑了多少次」，
+ * 用户想判断「这只到底靠不靠得住」时无处可点 —— 要么去任务页（137 条混在一起翻），
+ * 要么干脆不敢派活。这里把它自己最近跑过什么、卡在哪，一次摆清。
+ *
+ * 不做的事：不在这里改配置（那是 MasterAgentEditor），不在这里看运行日志全文
+ * （那是任务详情）。这一层只回答「它靠谱吗、上次为什么失败」。
+ */
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Activity, ArrowRight, Bot, Loader2, MessageCircle, X } from 'lucide-react'
+
+import { TapTarget } from '@ihui/ui-react'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { masterApi } from './master-api'
+import type { CreatedAgentsCtx } from './created-agents-data'
+import { unifiedRowLabel } from './created-agents-unified-label'
+import { MasterButton } from './master-button'
+import type { UnifiedAgentItem } from './master-types'
+
+/** 后端 `/definitions/:id/runs` 的形状（只取这里用得到的字段）。 */
+interface DefinitionRun {
+  id: string
+  status: string
+  goal: string
+  startedAt: string | null
+  endedAt: string | null
+  errorMessage: string | null
+  createdAt: string
+}
+
+/** 结论 → 人话 + 颜色。没登记的结论原样显示，不吞掉信息。 */
+const STATUS_TEXT: Record<string, { label: string; tone: string }> = {
+  succeeded: { label: '完成', tone: 'text-master-green' },
+  failed: { label: '失败', tone: 'text-master-red' },
+  timeout: { label: '超时', tone: 'text-master-red' },
+  // 后端落库用的是单 l 的 `canceled`（见 agent-registry-runs-service 的终态集合），
+  // 写 `cancelled` 会漏成一个英文原文，实测踩到过一次。
+  canceled: { label: '取消', tone: 'text-master-ink-faint' },
+  cancelled: { label: '取消', tone: 'text-master-ink-faint' },
+  running: { label: '在跑', tone: 'text-master-gold' },
+  queued: { label: '排队', tone: 'text-master-ink-subtle' },
+  paused: { label: '暂停', tone: 'text-master-gold' },
+  blocked: { label: '受阻', tone: 'text-master-gold' },
+}
+
+const timeFmt = new Intl.DateTimeFormat('zh-CN', {
+  month: 'numeric',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+function whenText(iso: string | null): string {
+  if (!iso) return '—'
+  const t = new Date(iso)
+  return Number.isNaN(t.getTime()) ? '—' : timeFmt.format(t)
+}
+
+function durationText(run: DefinitionRun): string {
+  if (!run.startedAt || !run.endedAt) return ''
+  const ms = new Date(run.endedAt).getTime() - new Date(run.startedAt).getTime()
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const sec = Math.round(ms / 1000)
+  return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`
+}
+
+export function MasterAgentBriefDrawer({
+  item,
+  ctx,
+  onClose,
+}: {
+  item: UnifiedAgentItem
+  ctx: CreatedAgentsCtx
+  onClose: () => void
+}) {
+  const label = unifiedRowLabel(item)
+  // registry 项的 id 就是定义 id；工作台项的定义另挂在 definitionId 上。
+  const definitionId = item.source === 'registry' ? item.id : (item.definitionId ?? '')
+  const reg = ctx.defById.get(definitionId) ?? ctx.defById.get(item.id)
+
+  const [runs, setRuns] = useState<DefinitionRun[] | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    if (!definitionId) return
+    setLoading(true)
+    setError('')
+    try {
+      const payload = await masterApi<{ items: DefinitionRun[] }>(
+        `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/runs?limit=12`,
+      )
+      setRuns(Array.isArray(payload?.items) ? payload.items : [])
+    } catch (err) {
+      // 履历读不到不影响别的操作：说清原因、给重试，不挡「派一件活」。
+      setError(err instanceof Error ? err.message : '读取失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [definitionId])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const stats = item.stats ?? reg?.stats
+  const dispatch = () => {
+    setPendingAiPrompt(`@${label.title} `)
+    useAiPanelStore.getState().openMaster()
+    onClose()
+  }
+
+  return (
+    <div className="fixed inset-0 z-modal flex justify-end">
+      <button
+        type="button"
+        aria-label="关闭履历"
+        className="absolute inset-0 bg-black/35"
+        onClick={onClose}
+      />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${label.title}的履历`}
+        data-testid="agent-brief-drawer"
+        className="relative flex h-full w-full max-w-[520px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl"
+      >
+        <header className="flex shrink-0 items-center gap-3 border-b border-master-soft-3 px-4 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
+            <Bot className="h-4 w-4 text-master-gold" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-size-body font-semibold text-master-ink">{label.title}</p>
+            <p className="truncate text-size-caption text-master-ink-subtle">
+              {item.sourceLabel} · {item.status === 'active' ? '在用' : item.status}
+              {stats?.lastRunAt ? ` · 最近 ${whenText(stats.lastRunAt)}` : ''}
+            </p>
+          </div>
+          <TapTarget
+            type="button"
+            aria-label="关闭"
+            onClick={onClose}
+            className="rounded-md p-1 text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          >
+            <X className="h-4 w-4" />
+          </TapTarget>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          {label.description ? (
+            <p className="text-size-label leading-6 text-master-ink-muted">{label.description}</p>
+          ) : null}
+
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <div className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2">
+              <p className="text-size-badge text-master-ink-faint">累计跑了</p>
+              <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
+                {stats ? `${stats.runsTotal} 次` : '—'}
+              </p>
+            </div>
+            <div className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2">
+              <p className="text-size-badge text-master-ink-faint">近 7 天</p>
+              <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
+                {stats ? `${stats.runs7d} 次` : '—'}
+              </p>
+            </div>
+            <div className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2">
+              <p className="text-size-badge text-master-ink-faint">近 7 天成功率</p>
+              <p className="mt-0.5 text-size-strong font-semibold tabular-nums text-master-ink">
+                {stats && stats.runs7d > 0 ? `${Math.round(stats.successRate * 100)}%` : '—'}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-size-caption font-medium text-master-ink-muted">
+              <Activity className="h-3.5 w-3.5" aria-hidden />
+              最近跑过什么
+            </span>
+            <TapTarget
+              type="button"
+              onClick={() => void load()}
+              className="rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+            >
+              刷新
+            </TapTarget>
+          </div>
+
+          {loading && !runs ? (
+            <p className="mt-3 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              正在读履历…
+            </p>
+          ) : error ? (
+            <p className="mt-3 text-size-caption text-master-ink-faint">
+              这次没读到履历（{error}）。
+              <TapTarget
+                type="button"
+                onClick={() => void load()}
+                className="ml-1 rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
+              >
+                重试
+              </TapTarget>
+            </p>
+          ) : !definitionId ? (
+            <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
+              这只还没接进总管调度，所以没有自己的运行记录。先接调度，派过的活才会记在这。
+            </p>
+          ) : runs && runs.length === 0 ? (
+            <p className="mt-3 text-size-caption leading-6 text-master-ink-faint">
+              一次都没跑过 —— 战绩栏空着不代表它不行，是还没派过活。
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1.5">
+              {(runs ?? []).map((run) => {
+                const meta = STATUS_TEXT[run.status] ?? {
+                  label: run.status,
+                  tone: 'text-master-ink-subtle',
+                }
+                return (
+                  <li
+                    key={run.id}
+                    data-testid={`brief-run-${run.id}`}
+                    className="rounded-md border border-master-line bg-master-canvas px-2.5 py-2"
+                  >
+                    <div className="flex items-center gap-2 text-size-caption">
+                      <span className={`shrink-0 font-medium ${meta.tone}`}>{meta.label}</span>
+                      <span className="shrink-0 text-master-ink-faint">
+                        {whenText(run.startedAt ?? run.createdAt)}
+                      </span>
+                      {durationText(run) ? (
+                        <span className="shrink-0 text-master-ink-faint">{durationText(run)}</span>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-muted">
+                      {run.goal || '（没说目标）'}
+                    </p>
+                    {run.errorMessage ? (
+                      <p className="mt-1 line-clamp-2 rounded-md bg-master-red-soft px-2 py-1 text-size-caption leading-5 text-master-red">
+                        {run.errorMessage}
+                      </p>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-master-soft-3 px-4 py-3">
+          <MasterButton tone="inkSolid" onClick={dispatch}>
+            派一件活
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </MasterButton>
+          {reg ? (
+            <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
+              <MessageCircle className="h-3.5 w-3.5" />
+              对话
+            </MasterButton>
+          ) : null}
+          <Link
+            href="/master?view=tasks"
+            className="rounded-md px-1 py-0.5 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
+          >
+            去任务页看全部
+          </Link>
+        </footer>
+      </section>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

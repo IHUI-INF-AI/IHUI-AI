@@ -1,0 +1,190 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { MasterAgentBriefDrawer } from '../MasterAgentBriefDrawer'
+import type { CreatedAgentsCtx } from '../created-agents-data'
+import type { UnifiedAgentItem } from '../master-types'
+
+/**
+ * 履历抽屉的回归锁（2026-12-14）。
+ *
+ * 锁的是「它靠谱吗、这次为什么失败」这条判断链：
+ *  1. 读不到履历不能挡「派一件活」—— 抽屉的用处是帮人决定派不派，不是拦人。
+ *  2. 没接调度的条目要说清「没有记录」而不是「没有数据」。
+ *  3. 点「派一件活」仍旧只预填不发消息。
+ */
+
+const spies = vi.hoisted(() => ({
+  masterApi: vi.fn(),
+  setPendingAiPrompt: vi.fn(),
+  openMaster: vi.fn(),
+}))
+
+vi.mock('../master-api', () => ({ masterApi: spies.masterApi }))
+vi.mock('@/lib/ai-handoff-pending', () => ({
+  setPendingAiPrompt: spies.setPendingAiPrompt,
+}))
+vi.mock('@/stores/ai-panel', () => ({
+  useAiPanelStore: { getState: () => ({ openMaster: spies.openMaster }) },
+}))
+
+function makeItem(over: Partial<UnifiedAgentItem> = {}): UnifiedAgentItem {
+  return {
+    id: 'd1',
+    source: 'registry',
+    sourceLabel: '注册表',
+    name: '代码助手',
+    displayName: '',
+    description: '实现功能、修复 bug、写代码',
+    status: 'active',
+    role: '',
+    updatedAt: '2026-12-14T02:00:00.000Z',
+    tools: [],
+    actions: [],
+    stats: {
+      runs7d: 5,
+      runsTotal: 12,
+      successRate: 0.4,
+      costPoints7d: '0',
+      lastRunAt: '2026-12-14T02:00:00.000Z',
+      lastRunStatus: 'failed',
+    },
+    ...over,
+  }
+}
+
+function makeCtx(over: Record<string, unknown> = {}) {
+  return {
+    defById: new Map(),
+    setChatTarget: vi.fn(),
+    ...over,
+  } as unknown as CreatedAgentsCtx
+}
+
+const RUNS = [
+  {
+    id: 'r1',
+    status: 'succeeded',
+    goal: '把登录页的按钮对齐修一下',
+    startedAt: '2026-12-14T01:00:00.000Z',
+    endedAt: '2026-12-14T01:01:00.000Z',
+    errorMessage: null,
+    createdAt: '2026-12-14T01:00:00.000Z',
+  },
+  {
+    id: 'r2',
+    status: 'failed',
+    goal: '跑一遍全量回归',
+    startedAt: '2026-12-13T10:00:00.000Z',
+    endedAt: '2026-12-13T10:00:30.000Z',
+    errorMessage: '上游模型返回了失败标记但没给原因',
+    createdAt: '2026-12-13T10:00:00.000Z',
+  },
+]
+
+beforeEach(() => {
+  spies.masterApi.mockReset()
+  spies.setPendingAiPrompt.mockReset()
+  spies.openMaster.mockReset()
+  spies.masterApi.mockResolvedValue({ items: RUNS })
+})
+
+afterEach(() => cleanup())
+
+describe('MasterAgentBriefDrawer', () => {
+  it('把战绩与最近运行摆出来（含失败原因）', async () => {
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(screen.getByText('代码助手')).toBeTruthy()
+    expect(screen.getByText('12 次')).toBeTruthy()
+    expect(screen.getByText('40%')).toBeTruthy()
+
+    expect(await screen.findByText('把登录页的按钮对齐修一下')).toBeTruthy()
+    expect(screen.getByText('跑一遍全量回归')).toBeTruthy()
+    expect(screen.getByText('上游模型返回了失败标记但没给原因')).toBeTruthy()
+    expect(screen.getByText('完成')).toBeTruthy()
+    expect(screen.getByText('失败')).toBeTruthy()
+  })
+
+  it('请求带上定义 id，一次取 12 条', async () => {
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    await screen.findByText('把登录页的按钮对齐修一下')
+    expect(spies.masterApi).toHaveBeenCalledWith('/api/agent-registry/definitions/d1/runs?limit=12')
+  })
+
+  it('读不到履历时不挡「派一件活」', async () => {
+    spies.masterApi.mockRejectedValue(new Error('请求过于频繁'))
+    const onClose = vi.fn()
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={onClose} />)
+
+    expect(await screen.findByText(/这次没读到履历/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /派一件活/ }))
+    expect(spies.setPendingAiPrompt).toHaveBeenCalledWith('@代码助手 ')
+    expect(spies.openMaster).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('没跑过就说「一次都没跑过」，不显示成空数据', async () => {
+    spies.masterApi.mockResolvedValue({ items: [] })
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText(/一次都没跑过/)).toBeTruthy()
+  })
+
+  it('后端用单 l 的 canceled 也要翻成「取消」，不能漏成英文原文', async () => {
+    spies.masterApi.mockResolvedValue({
+      items: [
+        {
+          id: 'r9',
+          status: 'canceled',
+          goal: '中途被用户停掉的那条',
+          startedAt: '2026-12-14T03:00:00.000Z',
+          endedAt: '2026-12-14T03:02:00.000Z',
+          errorMessage: '用户取消执行',
+          createdAt: '2026-12-14T03:00:00.000Z',
+        },
+      ],
+    })
+    render(<MasterAgentBriefDrawer item={makeItem()} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText('取消')).toBeTruthy()
+    expect(screen.queryByText('canceled')).toBeNull()
+  })
+
+  it('没接调度的工作台条目：说明没有记录，而不是「没有数据」', async () => {
+    const item = makeItem({
+      id: 'ws-1',
+      source: 'workspace',
+      sourceLabel: '工作台',
+      definitionId: null,
+      stats: undefined,
+    })
+    render(<MasterAgentBriefDrawer item={item} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    expect(await screen.findByText(/还没接进总管调度/)).toBeTruthy()
+    expect(spies.masterApi).not.toHaveBeenCalled()
+  })
+
+  it('工作台条目接了调度时，用 definitionId 去取履历', async () => {
+    const item = makeItem({
+      id: 'ws-2',
+      source: 'workspace',
+      sourceLabel: '工作台',
+      definitionId: 'def-9',
+      stats: undefined,
+    })
+    render(<MasterAgentBriefDrawer item={item} ctx={makeCtx()} onClose={vi.fn()} />)
+
+    await screen.findByText('把登录页的按钮对齐修一下')
+    expect(spies.masterApi).toHaveBeenCalledWith(
+      '/api/agent-registry/definitions/def-9/runs?limit=12',
+    )
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
