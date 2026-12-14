@@ -35,7 +35,7 @@ vi.mock('react-native', () => {
     Text: el('span'),
     ScrollView: el('div'),
     Pressable: el('button'),
-    // GlassScreen 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
+    // PageFrame 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
     FlatList: () => null,
     StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s },
     PixelRatio: {
@@ -138,7 +138,7 @@ describe('ExamResultScreen(共享屏)', () => {
     fireEvent.click(back)
     expect(onBack).toHaveBeenCalledTimes(1)
 
-    // 页头进入 GlassScreen 后返回钮也在 button 集合里;动作区只取非页头按钮。
+    // 页头进入 PageFrame 后返回钮也在 button 集合里;动作区只取非页头按钮。
     const buttons = container.querySelectorAll('button:not([data-back])')
 
     fireEvent.click(buttons[0]!)

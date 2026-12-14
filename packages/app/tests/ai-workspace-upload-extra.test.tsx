@@ -52,13 +52,6 @@ vi.mock('react-native', () => {
   }
 })
 
-vi.mock('../src/components/GlassHeader', () => ({
-  GlassHeader: ({ children }: { children?: unknown }) =>
-    createElement('div', null, children as never),
-  // GlassPage 统一入口会取玻璃壳表面;缺这个出口会在模块求值期直接抛。
-  GlassHeaderSurface: ({ children }: { children?: unknown }) =>
-    createElement('div', null, children as never),
-}))
 vi.mock('../src/components/BackChevron', () => ({
   BackChevron: () => createElement('i', { 'data-back': '' }),
 }))

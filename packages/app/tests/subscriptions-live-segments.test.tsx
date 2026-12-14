@@ -142,7 +142,7 @@ vi.mock('react-native', async (importOriginal) => {
       }),
     ActivityIndicator: () => createElement('div', { 'data-spinner': '' }),
     RefreshControl: () => null,
-    // GlassScreen 会同时探测 ScrollView/FlatList;本屏主滚动体是 FlatList,ScrollView 空桩即可。
+    // PageFrame 会同时探测 ScrollView/FlatList;本屏主滚动体是 FlatList,ScrollView 空桩即可。
     ScrollView: (p: { children?: ReactNode }) => createElement('div', {}, p.children),
     FlatList: (p: {
       data: unknown[]

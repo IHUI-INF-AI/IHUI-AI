@@ -30,7 +30,7 @@ vi.mock('react-native', () => {
     Text: el('span'),
     Pressable: el('button'),
     ScrollView: el('div'),
-    // GlassScreen 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
+    // PageFrame 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
     FlatList: () => null,
     StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s },
   }
