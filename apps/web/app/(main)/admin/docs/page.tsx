@@ -30,7 +30,8 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 type DocCategory = 'api' | 'guide' | 'development' | 'faq'
@@ -169,7 +170,91 @@ export default function AdminDocsPage() {
     month: '2-digit',
     day: '2-digit',
   })
-  const th = 'px-4 py-2.5 font-medium'
+
+  const columns: Column<Doc>[] = [
+    {
+      key: 'title',
+      title: t('colTitle'),
+      render: (d) => <span className="font-medium">{d.title}</span>,
+    },
+    {
+      key: 'category',
+      title: t('colCategory'),
+      render: (d) => (
+        <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground">
+          {t(DOC_CATEGORY_KEY[d.category as keyof typeof DOC_CATEGORY_KEY] ?? 'categories.unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'slug',
+      title: t('colSlug'),
+      render: (d) => <span className="font-mono text-label text-muted-foreground">{d.slug}</span>,
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (d) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+            d.status === 'published'
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-md',
+              d.status === 'published' ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+            )}
+          />
+          {t(DOC_STATUS_KEYS[d.status as keyof typeof DOC_STATUS_KEYS]!)}
+        </span>
+      ),
+    },
+    {
+      key: 'viewCount',
+      title: t('colViews'),
+      render: (d) => <span className="text-muted-foreground">{d.viewCount ?? 0}</span>,
+    },
+    {
+      key: 'updatedAt',
+      title: t('colUpdatedAt'),
+      render: (d) => (
+        <span className="text-muted-foreground">
+          {d.updatedAt ? dateFmt.format(new Date(d.updatedAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (d) => (
+        <div className="flex justify-end gap-1">
+          <Button size="sm" variant="ghost" onClick={() => openEdit(d)}>
+            <Edit className="h-4 w-4" />
+            {t('edit')}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:text-destructive"
+            disabled={delMut.isPending}
+            onClick={() => {
+              void confirm({ title: t('deleteConfirm'), variant: 'destructive' }).then((ok) => {
+                if (ok) delMut.mutate(d.id)
+              })
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+            {t('delete')}
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -187,101 +272,13 @@ export default function AdminDocsPage() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className={th}>{t('colTitle')}</th>
-              <th className={th}>{t('colCategory')}</th>
-              <th className={th}>{t('colSlug')}</th>
-              <th className={th}>{t('colStatus')}</th>
-              <th className={th}>{t('colViews')}</th>
-              <th className={th}>{t('colUpdatedAt')}</th>
-              <th className={cn(th, 'text-right')}>{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={7} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="empty-state">
-                  {t('noData')}
-                </td>
-              </tr>
-            ) : (
-              list.map((d) => (
-                <tr key={d.id} className="transition-colors hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-medium">{d.title}</td>
-                  <td className="px-4 py-2.5">
-                    <span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground">
-                      {t(
-                        DOC_CATEGORY_KEY[d.category as keyof typeof DOC_CATEGORY_KEY] ??
-                          'categories.unknown',
-                      )}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                    {d.slug}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        d.status === 'published'
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-md',
-                          d.status === 'published' ? 'bg-emerald-500' : 'bg-muted-foreground/50',
-                        )}
-                      />
-                      {t(DOC_STATUS_KEYS[d.status as keyof typeof DOC_STATUS_KEYS]!)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{d.viewCount ?? 0}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {d.updatedAt ? dateFmt.format(new Date(d.updatedAt)) : '-'}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(d)}>
-                        <Edit className="h-4 w-4" />
-                        {t('edit')}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        disabled={delMut.isPending}
-                        onClick={() => {
-                          void confirm({ title: t('deleteConfirm'), variant: 'destructive' }).then(
-                            (ok) => {
-                              if (ok) delMut.mutate(d.id)
-                            },
-                          )
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        {t('delete')}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(d) => d.id}
+        loading={isLoading}
+        emptyState={<span className="text-muted-foreground">{t('noData')}</span>}
+      />
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
         <DialogContent>
           <form onSubmit={submit} className="space-y-4">

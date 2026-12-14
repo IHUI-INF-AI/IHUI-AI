@@ -42,6 +42,7 @@ import { requirePermission } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { collectInsuranceAdvisories, validateInsuranceConfig } from '../services/hr-payroll.js'
+import { loadUnitPackage } from '../services/social-insurance-unit-package.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -203,6 +204,39 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           ],
         }),
       )
+    },
+  )
+
+  // 0.1 单位办理包:逐人参保基数、五险一金应缴、阻断项一次算清
+  server.get(
+    '/unit/package',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '单位社保逐人办理包' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          period: z
+            .string()
+            .regex(/^\d{4}-(0[1-9]|1[0-2])$/, '账期格式必须是 YYYY-MM')
+            .optional(),
+          region: z.string().trim().max(100).optional(),
+        })
+        .safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      const now = new Date(Date.now() + 8 * 60 * 60 * 1000)
+      const period =
+        parsed.data.period ??
+        `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
+      try {
+        reply.send(success(await loadUnitPackage(period, parsed.data.region)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
     },
   )
 

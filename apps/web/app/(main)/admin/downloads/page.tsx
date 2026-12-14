@@ -23,7 +23,8 @@ import type { EChartsOption } from 'echarts'
 import { fetchApi } from '@/lib/api'
 import { EChart } from '@/components/charts/EChart'
 import { DOWNLOADS_CONFIG, PLATFORM_META } from '@/config/downloads.config'
-import { PageShell, AdminTable } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type PlatformKey =
@@ -180,6 +181,69 @@ export default function DownloadsPage() {
 
   const platformRows = Object.entries(byPlatform).sort((a, b) => b[1] - a[1])
 
+  const platformColumns: Column<[string, number]>[] = [
+    { key: 'platform', title: t('platform'), render: ([k]) => platformLabel(k) },
+    {
+      key: 'count',
+      title: t('count'),
+      align: 'right',
+      render: ([, v]) => <span className="tabular-nums">{v.toLocaleString()}</span>,
+    },
+    {
+      key: 'ratio',
+      title: t('ratio'),
+      align: 'right',
+      render: ([, v]) => (
+        <span className="tabular-nums text-emerald-600">
+          {total > 0 ? ((v / total) * 100).toFixed(1) : '0.0'}%
+        </span>
+      ),
+    },
+  ]
+
+  const pendingColumns: Column<(typeof PENDING_PLATFORMS)[number]>[] = [
+    {
+      key: 'platform',
+      title: t('platform'),
+      render: (p) => <span className="font-medium">{t(p.labelKey)}</span>,
+    },
+    {
+      key: 'field',
+      title: t('pendingField'),
+      render: (p) => <code className="rounded bg-muted px-1.5 py-0.5 text-label">{p.field}</code>,
+    },
+    {
+      key: 'status',
+      title: t('pendingStatus'),
+      render: (p) => {
+        const hasAssets = PLATFORM_META[p.platformKey].assets.length > 0
+        return (
+          <>
+            {p.value ? (
+              <span className="rounded bg-emerald-600/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
+                {t('pendingConnected')}
+              </span>
+            ) : (
+              <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-label font-medium text-destructive">
+                {t('pendingNotConnected')}
+              </span>
+            )}
+            {hasAssets && (
+              <span className="ml-1 text-label text-muted-foreground">
+                ({PLATFORM_META[p.platformKey].assets.length})
+              </span>
+            )}
+          </>
+        )
+      },
+    },
+    {
+      key: 'guide',
+      title: t('pendingGuide'),
+      render: (p) => <span className="text-label text-muted-foreground">{t(p.guideKey)}</span>,
+    },
+  ]
+
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <AdminPageTitle>{t('title')}</AdminPageTitle>
@@ -277,26 +341,11 @@ export default function DownloadsPage() {
                 <CardTitle className="text-base">{t('detail')}</CardTitle>
               </CardHeader>
               <CardContent>
-                <AdminTable className="w-full text-body">
-                  <thead>
-                    <tr className="text-left text-label text-muted-foreground">
-                      <th className="pb-2 font-medium">{t('platform')}</th>
-                      <th className="pb-2 text-right font-medium">{t('count')}</th>
-                      <th className="pb-2 text-right font-medium">{t('ratio')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {platformRows.map(([k, v]) => (
-                      <tr key={k}>
-                        <td className="py-1.5">{platformLabel(k)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{v.toLocaleString()}</td>
-                        <td className="py-1.5 text-right tabular-nums text-emerald-600">
-                          {total > 0 ? ((v / total) * 100).toFixed(1) : '0.0'}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
+                <DataTable
+                  columns={platformColumns}
+                  data={platformRows}
+                  rowKey={([k]) => k}
+                />
               </CardContent>
             </Card>
           </div>
@@ -309,46 +358,11 @@ export default function DownloadsPage() {
           <p className="text-label text-muted-foreground">{t('pendingDesc')}</p>
         </CardHeader>
         <CardContent>
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr className="text-left text-label text-muted-foreground">
-                <th className="pb-2 font-medium">{t('platform')}</th>
-                <th className="pb-2 font-medium">{t('pendingField')}</th>
-                <th className="pb-2 font-medium">{t('pendingStatus')}</th>
-                <th className="pb-2 font-medium">{t('pendingGuide')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PENDING_PLATFORMS.map((p) => {
-                const hasAssets = PLATFORM_META[p.platformKey].assets.length > 0
-                return (
-                  <tr key={p.field}>
-                    <td className="py-1.5 pr-3 font-medium">{t(p.labelKey)}</td>
-                    <td className="py-1.5 pr-3">
-                      <code className="rounded bg-muted px-1.5 py-0.5 text-label">{p.field}</code>
-                    </td>
-                    <td className="py-1.5 pr-3">
-                      {p.value ? (
-                        <span className="rounded bg-emerald-600/10 px-1.5 py-0.5 text-label font-medium text-emerald-600">
-                          {t('pendingConnected')}
-                        </span>
-                      ) : (
-                        <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-label font-medium text-destructive">
-                          {t('pendingNotConnected')}
-                        </span>
-                      )}
-                      {hasAssets && (
-                        <span className="ml-1 text-label text-muted-foreground">
-                          ({PLATFORM_META[p.platformKey].assets.length})
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-1.5 text-label text-muted-foreground">{t(p.guideKey)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </AdminTable>
+          <DataTable
+            columns={pendingColumns}
+            data={PENDING_PLATFORMS}
+            rowKey={(p) => p.field}
+          />
           <p className="mt-3 text-label text-muted-foreground">
             {t('pendingConfigFile')}:{' '}
             <code className="rounded bg-muted px-1.5 py-0.5">
