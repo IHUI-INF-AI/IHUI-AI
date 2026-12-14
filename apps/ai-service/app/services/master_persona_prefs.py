@@ -18,10 +18,13 @@
 
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from dataclasses import dataclass
 from typing import Any, Final
+
+logger = logging.getLogger(__name__)
 
 GROUP: Final = "master_profile"
 STYLE_KEY: Final = "style"
@@ -138,7 +141,10 @@ async def get_master_persona(user_id: Any) -> MasterPersona:
 
     try:
         persona = _parse(await _fetch_rows(uid))
-    except Exception:  # noqa: BLE001 - 偏好是增强项，失败回落默认人格
+    except Exception as exc:  # noqa: BLE001 - 偏好是增强项，失败回落默认人格
+        # 静默吞掉会让「改了档位没反应」无从归因：读库失败时用户档位整组丢失，
+        # 表现就是模型永远走 auto。留一行 warning + 明确降级文案，排查有据可查。
+        logger.warning("master persona lookup failed; fallback to default persona: %s", exc)
         return EMPTY_PERSONA
 
     _cache[uid] = (time.monotonic() + _CACHE_TTL_SECONDS, persona)

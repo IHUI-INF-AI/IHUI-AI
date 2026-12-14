@@ -374,8 +374,13 @@ class MasterScheduleTool:
         for key, value in arguments.items():
             # 与 registry/ops/teams 同一判据:占位值当「没给」,否则 strict 面回填的
             # "None" 会被当成真的时间/任务名,建出一条跑不起来的定时任务。
-            if key in _ALLOWED_ARGS and key != "action" and not _is_blank_tool_value(value):
-                payload[key] = value
+            # 例外:`dispatchTo` 的空串是**明确意图**(把派活退回纯提醒),不是「没给」——
+            # 若也当没给过滤,update 就永远清不掉旧派活目标(2026-12-14 实测)。
+            if key in _ALLOWED_ARGS and key != "action":
+                if key == "dispatchTo" and isinstance(value, str) and not value.strip():
+                    payload[key] = ""
+                elif not _is_blank_tool_value(value):
+                    payload[key] = value
         if action in ("create", "update"):
             payload = self._normalize_schedule_payload(payload, for_update=(action == "update"))
             if action == "create":
