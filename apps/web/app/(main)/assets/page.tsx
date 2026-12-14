@@ -58,17 +58,17 @@ function TabLoading() {
   )
 }
 
-const WalletView = dynamic(() => import('../wallet/page'), { ssr: false, loading: () => <TabLoading /> })
-const PointsView = dynamic(() => import('../points/page'), { ssr: false, loading: () => <TabLoading /> })
-const EduPointsView = dynamic(() => import('../edu-points/page'), {
+const WalletView = dynamic(() => import('@/features/assets/views/wallet'), { ssr: false, loading: () => <TabLoading /> })
+const PointsView = dynamic(() => import('@/features/assets/views/points'), { ssr: false, loading: () => <TabLoading /> })
+const EduPointsView = dynamic(() => import('@/features/assets/views/edu-points'), {
   ssr: false,
   loading: () => <TabLoading />,
 })
-const TokenValueView = dynamic(() => import('../token-value/page'), {
+const TokenValueView = dynamic(() => import('@/features/assets/views/token-value'), {
   ssr: false,
   loading: () => <TabLoading />,
 })
-const CreditsView = dynamic(() => import('../vip/credits/page'), {
+const CreditsView = dynamic(() => import('@/features/assets/views/credits'), {
   ssr: false,
   loading: () => <TabLoading />,
 })
