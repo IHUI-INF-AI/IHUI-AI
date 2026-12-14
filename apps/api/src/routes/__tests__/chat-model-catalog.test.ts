@@ -90,7 +90,7 @@ describe('GET /api/chat/models', () => {
   it('平台行与号池行按模型名聚成一行,routes 展开两腿通道', async () => {
     hoisted.upstreamModels = [
       { id: 'stepfun/step-3.7-flash', name: 'Step 3.7', provider: 'stepfun' },
-      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek' },
+      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek', public_name: '推理 V4' },
     ]
     hoisted.poolItems = [
       {
@@ -98,6 +98,7 @@ describe('GET /api/chat/models', () => {
         id: 'workbuddy/deepseek/deepseek-v4-flash',
         name: '池里的 DeepSeek',
         provider: 'workbuddy',
+        public_name: '推理 V4',
         accountCount: 2,
         source: 'preset',
         verified: true,
@@ -110,6 +111,7 @@ describe('GET /api/chat/models', () => {
         id: 'workbuddy/hy4flash-free',
         name: 'HY4 Flash',
         provider: 'workbuddy',
+        public_name: '创作 HY4',
         accountCount: 1,
         source: 'upstream',
         verified: true,
@@ -145,9 +147,9 @@ describe('GET /api/chat/models', () => {
 
     const deepseek = body.data.models[0]!
     expect(deepseek.channel).toBe('platform')
-    // 2026-12-14:普通用户只看到中性能力档名,不暴露上游 DeepSeek 名;
+    // 2026-12-14:普通用户只看到正式产品名,不暴露上游 DeepSeek 名;
     // 品牌由整站承载,模型名不再重复加「智汇AI」前缀。
-    expect(String(deepseek.name)).toMatch(/^推理 /)
+    expect(String(deepseek.name)).toBe('推理 V4')
     expect(String(deepseek.name)).not.toContain('智汇AI')
     expect(deepseek.provider).toBe('zhihui')
     expect(deepseek.public_brand).toBe(true)
@@ -182,6 +184,7 @@ describe('GET /api/chat/models', () => {
       id: 'glm-5.3-flash',
       name: 'GLM-5.3-Flash',
       provider,
+      public_name: '极速 5.3',
       accountCount: 1,
       source: 'preset',
       verified: true,
@@ -224,6 +227,7 @@ describe('GET /api/chat/models', () => {
         id: 'workbuddy/hy4flash-free',
         name: 'HY4 Flash',
         provider: 'workbuddy',
+        public_name: '创作 HY4',
         accountCount: 1,
         source: 'upstream',
         verified: true,
@@ -243,7 +247,7 @@ describe('GET /api/chat/models', () => {
 
   it('平台腿判死保留给平台通道,同模型的号池通道仍可选中', async () => {
     hoisted.upstreamModels = [
-      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek' },
+      { id: 'deepseek/deepseek-v4-flash', name: 'DeepSeek V4', provider: 'deepseek', public_name: '推理 V4' },
     ]
     hoisted.upstreamUnavailable = [{ id: 'deepseek/deepseek-v4-flash', reason: 'quota' }]
     hoisted.poolItems = [
@@ -251,6 +255,7 @@ describe('GET /api/chat/models', () => {
         id: 'workbuddy/deepseek/deepseek-v4-flash',
         name: '池里的 DeepSeek',
         provider: 'workbuddy',
+        public_name: '推理 V4',
         accountCount: 2,
         source: 'preset',
         verified: true,
@@ -275,6 +280,7 @@ describe('GET /api/chat/models', () => {
         id: 'workbuddy/hy4flash-free',
         name: 'HY4 Flash',
         provider: 'workbuddy',
+        public_name: '创作 HY4',
         accountCount: 1,
         source: 'upstream',
         verified: true,
@@ -290,6 +296,27 @@ describe('GET /api/chat/models', () => {
     expect(body.data.models[0]?.channel).toBe('pool')
     // 平台目录整体失败时不能再把 default 指回 'auto'(auto 仍要走平台腿)
     expect(body.data.default).toBe('workbuddy/hy4flash-free')
+  })
+
+  it('普通用户目录不展示没有正式产品名的历史内部别名', async () => {
+    hoisted.upstreamModels = [
+      { id: 'auto', name: 'Auto', provider: 'ihui' },
+      { id: 'dmodel', name: 'Default Model', provider: 'ihui' },
+    ]
+    hoisted.poolItems = [
+      {
+        id: 'workbuddy/legacy-alias',
+        name: 'Legacy Alias',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'upstream',
+        verified: true,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
+    expect(body.data.models).toHaveLength(0)
   })
 })
 // [IHUI-AI-PROVENANCE]: 版权所有者 李春川 (Li Chunchuan) · https://aizhs.top

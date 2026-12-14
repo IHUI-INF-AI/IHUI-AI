@@ -136,6 +136,7 @@ function mapPoolModel(
   knownVendorCodes?: ReadonlySet<string>,
 ): ChatModelCatalogItem {
   const identity = poolModelIdentity(item.provider, item.id, knownVendorCodes)
+  const publicName = asString((item as unknown as Record<string, unknown>).public_name)
   return {
     id: item.id,
     name: item.name,
@@ -144,6 +145,7 @@ function mapPoolModel(
     pool_scope: item.poolScope,
     model_key: identity.key,
     bare_model: identity.bareModel,
+    ...(publicName ? { public_name: publicName } : {}),
     // 2026-12-03:号池登记行已有 context_length 和真实价;上游补缺行没有登记值时
     // 才回落 0/缺省,前端据 undefined 不显示价格,不再把全表当"免费/无窗口"。
     context_length: item.contextLength ?? 0,
@@ -295,26 +297,9 @@ function fallbackPublicBrand(id: string): string | undefined {
   return undefined
 }
 
-/** 统一白标:未登记品牌名的平台/运营池模型,普通用户也只看到中性能力档名。 */
-const PUBLIC_BRAND_FAMILY: ReadonlyArray<readonly [RegExp, string]> = [
-  [/image|imagen|seedream|flux|recraft|dall-?e/i, '生图'],
-  [/video|sora|kling|seedance|veo|runway/i, '视频'],
-  [/code|coder|deepseek/i, '推理'],
-  [/kimi|moonshot|long/i, '长文'],
-  [/minimax|mimo|hunyuan|hy\d/i, '创作'],
-  [/qwen|glm|gpt|claude|grok|gemini|llama/i, '通用'],
-]
-
-function genericPublicName(id: string): string | undefined {
-  let h = 0
-  for (let i = 0; i < id.length; i += 1) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0
-  const code = (h % 1296).toString(36).toUpperCase().padStart(2, '0')
-  for (const [re, family] of PUBLIC_BRAND_FAMILY) {
-    if (re.test(id)) return `${family} ${code}`
-  }
-  // 2026-12-14:上游模型名形如 auto/dmodel/default、@cf/ibm-granite 等,
-  // 不命中任何能力族也必须白标;否则普通用户仍会看到上游原始模型名。
-  return `通用 ${code}`
+/** 普通用户目录只收有正式产品名的档位;没有 public_name 的历史内部别名不露给用户。 */
+function hasPublicName(model: Record<string, unknown>): boolean {
+  return Boolean(asString(model.public_name) ?? fallbackPublicBrand(String(model.id ?? '')))
 }
 
 export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
@@ -449,31 +434,34 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     }
 
     const models = aggregateCatalog(rawRoutes)
-    // 2026-12-14:普通用户只看到中性能力档名,不暴露上游供应商/模型名;
-    // 品牌由整站与「官方」标识承载,不在每个模型名前重复「智汇AI」。
-    // 管理员保留真实 display_name/provider 用于运维核对。个人号池是用户自己的
-    // BYOK 资产,保留原名;平台腿与运营池一律白标。
+    // 2026-12-14:普通用户目录只保留有正式产品名的档位,不暴露上游供应商/模型名,
+    // 也不把 auto/dmodel 这类历史内部别名硬翻成「通用 XX」占位名塞给用户。
+    // 管理员保留真实 display_name/provider 用于运维核对;个人号池是用户自己的
+    // BYOK 资产,保留原名。
     const usedPublicNames = new Map<string, number>()
     const visibleModels = admin
       ? models
-      : models.map((model) => {
-          if (model.channel === 'pool' && model.poolScope === 'personal') return model
-          const baseName =
-            asString(model.public_name) ??
-            fallbackPublicBrand(model.id) ??
-            genericPublicName(model.id)
-          if (!baseName) return model
-          // 兜底短码按 id 哈希生成,不同 id 可能撞名;同一次响应内追加序号保证可区分。
-          const seen = usedPublicNames.get(baseName) ?? 0
-          usedPublicNames.set(baseName, seen + 1)
-          const publicName = seen === 0 ? baseName : `${baseName} ${seen + 1}`
-          return {
-            ...model,
-            name: publicName,
-            provider: 'zhihui',
-            public_brand: true,
-          }
-        })
+      : models
+          .filter(
+            (model) =>
+              (model.channel === 'pool' && model.poolScope === 'personal') ||
+              hasPublicName(model),
+          )
+          .map((model) => {
+            if (model.channel === 'pool' && model.poolScope === 'personal') return model
+            const baseName = asString(model.public_name) ?? fallbackPublicBrand(model.id)
+            if (!baseName) return model
+            // 不同 id 登记了同名产品名时,同一次响应内追加序号保证可区分。
+            const seen = usedPublicNames.get(baseName) ?? 0
+            usedPublicNames.set(baseName, seen + 1)
+            const publicName = seen === 0 ? baseName : `${baseName} ${seen + 1}`
+            return {
+              ...model,
+              name: publicName,
+              provider: 'zhihui',
+              public_brand: true,
+            }
+          })
     try {
       // 目录响应与发送判定共用这份通道快照:用户选中后立刻发送时不必再跑一遍号池清单。
       // 记全部号池路线(含被平台行聚合进去的),发送端才能按 poolScope 跨端口选号。
