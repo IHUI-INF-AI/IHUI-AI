@@ -506,6 +506,9 @@ describe('运营后台与开发者控制台原生化（侧栏可点豁免清零�
     // App 内必须有可达入口：目录段列出全部后台页并点选切段
     expect(s).toContain("{ key: 'directory', label: '全部页面' }")
     expect(s).toContain('Object.entries(ADMIN_PAGES)')
+    expect(s).toContain('ADMIN_DESKTOP_ONLY.length')
+    // 通用承载段不猜后端 query 契约：关键词只在本地过滤已取回的列表
+    expect(s).toContain('关键词只在本地过滤已取回的列表')
     const gen = read('src/screens/admin-pages.generated.ts')
     // 表里必须真有读端点，且都是 GET 形态的后台路径
     expect(gen).toContain('export const ADMIN_PAGES: Record<string, AdminPageDef> = {')

@@ -22,7 +22,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { ADMIN_PAGES } from './admin-pages.generated'
+import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -145,9 +145,8 @@ export function AdminConsoleScreen({
       if (key === 'page') {
         const def = pageDef
         if (!def) return '/api/admin/stats/detailed'
-        if (!keyword.trim()) return def.endpoint
-        const qs = new URLSearchParams({ search: keyword.trim() })
-        return `${def.endpoint}${def.endpoint.includes('?') ? '&' : '?'}${qs.toString()}`
+        // 通用承载段不猜后端 query 契约：一律原样取，搜索在本地对这页已取回的列表做过滤
+        return def.endpoint
       }
       return '/api/hr-attendance/employees'
     },
@@ -363,6 +362,10 @@ export function AdminConsoleScreen({
                   </Text>
                 </Tappable>
               ))}
+            <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+              另有 {ADMIN_DESKTOP_ONLY.length}{' '}
+              个桌面专属工作台（表单、图表、批量写操作）不在手机端承载。
+            </Text>
           </View>
         ) : null}
 
@@ -482,25 +485,35 @@ export function AdminConsoleScreen({
                 这一段没有数据。
               </Text>
             ) : null}
-            {rows.slice(0, 60).map((row, index) => (
-              <View
-                key={`${text(row, ['id'])}-${index}`}
-                style={[styles.row, { borderColor: tk.stroke.subtle }]}
-              >
-                <Text
-                  style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
-                  numberOfLines={1}
+            {rows
+              .filter((row) => {
+                // page 段是通用承载，服务端 query 契约未知 ⇒ 关键词只在本地过滤已取回的列表
+                if (active !== 'page') return true
+                const kw = keyword.trim().toLowerCase()
+                if (!kw) return true
+                const hay = `${text(row, primaryKeys)} ${text(row, secondaryKeys)}`.toLowerCase()
+                return hay.includes(kw)
+              })
+              .slice(0, 60)
+              .map((row, index) => (
+                <View
+                  key={`${text(row, ['id'])}-${index}`}
+                  style={[styles.row, { borderColor: tk.stroke.subtle }]}
                 >
-                  {text(row, primaryKeys)}
-                </Text>
-                <Text
-                  style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
-                  numberOfLines={1}
-                >
-                  {text(row, secondaryKeys)}
-                </Text>
-              </View>
-            ))}
+                  <Text
+                    style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
+                    numberOfLines={1}
+                  >
+                    {text(row, primaryKeys)}
+                  </Text>
+                  <Text
+                    style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                    numberOfLines={1}
+                  >
+                    {text(row, secondaryKeys)}
+                  </Text>
+                </View>
+              ))}
           </View>
         )}
 
