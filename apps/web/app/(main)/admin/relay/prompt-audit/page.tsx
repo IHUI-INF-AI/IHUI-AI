@@ -38,7 +38,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface AuditRule {
@@ -205,6 +206,106 @@ export default function PromptAuditPage() {
   }
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
+
+  const ruleColumns: Column<AuditRule>[] = [
+    { key: 'name', title: '规则名', render: (rule) => <TruncatedText value={rule.name} /> },
+    {
+      key: 'keyword',
+      title: '关键字',
+      render: (rule) => (
+        <span className="font-mono">
+          <TruncatedText value={rule.keyword} />
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '动作',
+      render: (rule) => (
+        <Badge variant={rule.action === 'block' ? 'destructive' : 'outline'}>
+          {ACTION_LABEL[rule.action] ?? rule.action}
+        </Badge>
+      ),
+    },
+    { key: 'severity', title: '严重度', render: (rule) => <span className="tabular-nums">{rule.severity}</span> },
+    {
+      key: 'enabled',
+      title: '启用',
+      render: (rule) => (
+        <Switch
+          checked={rule.enabled}
+          onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
+          disabled={busy}
+          aria-label={`启用 ${rule.name}`}
+        />
+      ),
+    },
+    {
+      key: 'action2',
+      title: '操作',
+      render: (rule) => (
+        <div className="flex gap-1">
+          <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
+            <span>编辑</span>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              void confirm({
+                title: '确认删除规则',
+                description: `确认删除「${rule.name}」?历史命中记录会级联删除。`,
+                variant: 'destructive',
+              }).then((ok) => {
+                if (ok) deleteMut.mutate(rule.id)
+              })
+            }}
+          >
+            <Trash2 className="h-3 w-3" aria-hidden />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
+  const hitColumns: Column<AuditHit>[] = [
+    { key: 'ruleName', title: '规则', render: (hit) => <span className="font-medium">{hit.ruleName ?? '已删除规则'}</span> },
+    { key: 'keyword', title: '关键字', render: (hit) => <span className="font-mono">{hit.keyword ?? '—'}</span> },
+    {
+      key: 'actionTaken',
+      title: '动作',
+      render: (hit) => (
+        <Badge variant={hit.actionTaken === 'block' ? 'destructive' : 'outline'}>
+          {ACTION_LABEL[hit.actionTaken] ?? hit.actionTaken}
+        </Badge>
+      ),
+    },
+    {
+      key: 'who',
+      title: '用户/SDK Key',
+      render: (hit) => (
+        <span className="font-mono text-muted-foreground">{hit.userId ?? hit.apiKeyId ?? '—'}</span>
+      ),
+    },
+    {
+      key: 'model',
+      title: '模型',
+      render: (hit) => <span className="text-muted-foreground">{hit.model ?? '—'}</span>,
+    },
+    {
+      key: 'snippet',
+      title: '片段',
+      render: (hit) => (hit.snippet ? <TruncatedText value={hit.snippet} /> : '—'),
+    },
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (hit) => (
+        <span className="text-muted-foreground">{new Date(hit.createdAt).toLocaleString('zh-CN')}</span>
+      ),
+    },
+  ]
   const groups = statsQ.data ?? []
   const totalHits = groups.reduce((sum, g) => sum + g.count, 0)
 
@@ -254,125 +355,24 @@ export default function PromptAuditPage() {
         </div>
       )}
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">规则名</th>
-              <th className="px-3 py-2 font-medium">关键字</th>
-              <th className="px-3 py-2 font-medium">动作</th>
-              <th className="px-3 py-2 font-medium">严重度</th>
-              <th className="px-3 py-2 font-medium">启用</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(rulesQ.data ?? []).length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  {rulesQ.isLoading ? '加载中...' : '暂无审计规则,未配置时不产生任何拦截'}
-                </td>
-              </tr>
-            ) : (
-              (rulesQ.data ?? []).map((rule) => (
-                <tr key={rule.id}>
-                  <td className="px-3 py-2">
-                    <TruncatedText value={rule.name} />
-                  </td>
-                  <td className="px-3 py-2 font-mono">
-                    <TruncatedText value={rule.keyword} />
-                  </td>
-                  <td className="px-3 py-2">
-                    <Badge variant={rule.action === 'block' ? 'destructive' : 'outline'}>
-                      {ACTION_LABEL[rule.action] ?? rule.action}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">{rule.severity}</td>
-                  <td className="px-3 py-2">
-                    <Switch
-                      checked={rule.enabled}
-                      onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
-                      disabled={busy}
-                      aria-label={`启用 ${rule.name}`}
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1">
-                      <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-                        <span>编辑</span>
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          void confirm({
-                            title: '确认删除规则',
-                            description: `确认删除「${rule.name}」?历史命中记录会级联删除。`,
-                            variant: 'destructive',
-                          }).then((ok) => {
-                            if (ok) deleteMut.mutate(rule.id)
-                          })
-                        }}
-                      >
-                        <Trash2 className="h-3 w-3" aria-hidden />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable
+        columns={ruleColumns}
+        data={rulesQ.data ?? []}
+        rowKey={(rule) => rule.id}
+        loading={rulesQ.isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">暂无审计规则，未配置时不产生任何拦截</span>}
+      />
 
       <h2 className="pt-2 text-base font-medium">最近命中记录(最近 50 条)</h2>
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">规则</th>
-              <th className="px-3 py-2 font-medium">关键字</th>
-              <th className="px-3 py-2 font-medium">动作</th>
-              <th className="px-3 py-2 font-medium">用户/SDK Key</th>
-              <th className="px-3 py-2 font-medium">模型</th>
-              <th className="px-3 py-2 font-medium">片段</th>
-              <th className="px-3 py-2 font-medium">时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(hitsQ.data ?? []).length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                  {hitsQ.isLoading ? '加载中...' : '暂无命中记录'}
-                </td>
-              </tr>
-            ) : (
-              (hitsQ.data ?? []).map((hit) => (
-                <tr key={hit.id}>
-                  <td className="px-3 py-2 font-medium">{hit.ruleName ?? '已删除规则'}</td>
-                  <td className="px-3 py-2 font-mono">{hit.keyword ?? '—'}</td>
-                  <td className="px-3 py-2">
-                    <Badge variant={hit.actionTaken === 'block' ? 'destructive' : 'outline'}>
-                      {ACTION_LABEL[hit.actionTaken] ?? hit.actionTaken}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2 font-mono text-muted-foreground">
-                    {hit.userId ?? hit.apiKeyId ?? '—'}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{hit.model ?? '—'}</td>
-                  <td className="px-3 py-2">
-                    {hit.snippet ? <TruncatedText value={hit.snippet} /> : '—'}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {new Date(hit.createdAt).toLocaleString('zh-CN')}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable
+        columns={hitColumns}
+        data={hitsQ.data ?? []}
+        rowKey={(hit) => hit.id}
+        loading={hitsQ.isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">暂无命中记录</span>}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
