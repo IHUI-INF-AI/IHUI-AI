@@ -481,6 +481,12 @@ const SERVICES = [
     recheckDelayMs: 5000,
     // 不参与"先杀后起":见 startSvc 的 noKillStale 注释。
     noKillStale: true,
+    // 8803 由生产自愈独占管理（2026-12-14 定）。dev 侧同时 start 会各拉一个 python 抢
+    // 同一端口：抢输的那个 uvicorn 直接 shutdown（实测 Application shutdown failed.
+    // Exiting.），赢的那个下一轮又被对方的去重判成多余实例 —— 每 5 分钟换一次血。
+    // 同端口只能有一个管理者：dev 侧只探活、只报状态，不拉起。
+    // 逃生档（只在生产自愈确实没跑时用）：DEV_STACK_AI_SELF_MANAGED=1
+    externalManaged: process.env.DEV_STACK_AI_SELF_MANAGED !== '1',
     describe: 'FastAPI AI 服务(可选)',
     start: () =>
       launchDetached(
@@ -773,6 +779,17 @@ async function ensure(svc, results) {
   }
   if (checkOnly) {
     results.push({ name: svc.name, port: svc.port, status: 'down', action: 'skipped(check)', hint: svc.hint });
+    return false;
+  }
+  // 外管腿：只探活、不拉起（同端口只能有一个管理者，见 ai-service 定义处注释）。
+  if (svc.externalManaged) {
+    results.push({
+      name: svc.name,
+      port: svc.port,
+      status: 'down',
+      action: 'external',
+      hint: `${svc.hint}（该服务由生产自愈 deploy\\local-prod\\ensure-prod-stack.ps1 独占管理，dev 侧只探活不拉起；确需 dev 侧自管时设 DEV_STACK_AI_SELF_MANAGED=1）`,
+    });
     return false;
   }
   // 2026-11-08 根因修复:受管树还活着就不杀。旧实现这里无条件 startSvc→killStale,
