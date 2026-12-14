@@ -14,6 +14,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { rnControlHeight } from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
   title: { fontSize: 22, fontWeight: '700' },
   subtitle: { fontSize: 13 },
-  search: { height: 40, borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
+  search: { height: rnControlHeight.medium, borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
   sorts: { flexDirection: 'row', gap: 8 },
   sort: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
   list: { padding: 16, gap: 10 },
