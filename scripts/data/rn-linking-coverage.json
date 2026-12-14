@@ -401,6 +401,7 @@
         "vip/details"
       ]
     },
+    "VipTrader": "vip/trader",
     "Wallet": "wallet",
     "BankCard": "wallet/bank-cards",
     "TopupFail": "wallet/recharge/fail",

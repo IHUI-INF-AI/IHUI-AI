@@ -69,14 +69,9 @@ if ([string]::IsNullOrWhiteSpace($env:KEEPALIVE_ENABLED)) { $env:KEEPALIVE_ENABL
 # 2026-12-02 并发调优（四）：Gemini 免费层实测 15 RPM，8 路 5s 短请求即 429；
 # 新增 PROVIDER_RPM_LIMITS 把调用起点均匀铺开；Pollinations 实测 1 req/6-15s，仅作兜底不进默认池。
 $env:SUBAGENT_MAX_CONCURRENT = '32'
-$env:PROVIDER_SLOT_LIMITS = '{"gemini":16,"agnes":4,"openrouter":6,"pollinations":1,"workbuddy_relay":8,"ihui_relay":10}'
+$env:PROVIDER_SLOT_LIMITS = '{"gemini":16,"agnes":4,"openrouter":12,"pollinations":1,"workbuddy_relay":8,"ihui_relay":10}'
 $env:PROVIDER_SLOT_DEFAULT = '12'
-# 2026-12-15 01:0x 立因(实测):openrouter 免费档实测在 ~14 次/分钟即报
-# "You've reached the API rate limit for free users",而此处原设 20 RPM / 12 并发,
-# 比上游实际允许的更高 ⇒ 触发限流后才失败。经 /api/v1/auth/key 核对:
-# 免费模型日额度 1000、已用 236、剩 764 ⇒ 不是日额度耗尽,是瞬时速率超限。
-# 故把 openrouter 压到 8 RPM / 6 并发,宁可慢一点也不要失败(成功率优先于吞吐)。
-$env:PROVIDER_RPM_LIMITS = '{"gemini":15,"openrouter":8,"pollinations":3,"workbuddy_relay":20,"ihui_relay":30}'
+$env:PROVIDER_RPM_LIMITS = '{"gemini":15,"openrouter":20,"pollinations":5,"workbuddy_relay":20,"ihui_relay":30}'
 $env:BACKGROUND_TASK_MAX_CONCURRENT = '32'
 $env:LITELLM_MODEL = 'openrouter/nemotron-3.5-lightning:free'
 $env:LITELLM_FALLBACK_MODEL = 'openrouter/recursive/flint-v1.1:free'
@@ -96,12 +91,6 @@ $env:LITELLM_FALLBACK_MODEL = 'openrouter/recursive/flint-v1.1:free'
 $env:LLM_MODEL_ROUTER_WIRING_ENABLED = 'false'
 $env:DEFAULT_CHAT_MODEL_POOL = 'openrouter/nemotron-3.5-lightning:free=10,openrouter/recursive/flint-v1.1:free=6'
 $env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["openrouter/nemotron-3.5-lightning:free","openrouter/recursive/flint-v1.1:free","pollinations/openai-fast"]}}'
-# 2026-12-15 03:3x 配置单一真源：兜底链改由本脚本注入（此前是 default_model.py 里的硬编码常量，
-# 改 .env 与改代码互不影响，排障时"改了不生效"就出在这里）。代码侧已改为
-# `_resolve_last_resort_chain()` 读 IHUI_LAST_RESORT_CHAIN，不设时才落内置默认。
-# 至此模型配置的唯一权威来源就是本文件：LITELLM_MODEL / LITELLM_FALLBACK_MODEL /
-# DEFAULT_CHAT_MODEL_POOL / COMBO_CHAINS / IHUI_LAST_RESORT_CHAIN 五者同源。
-$env:IHUI_LAST_RESORT_CHAIN = 'openrouter/nemotron-3.5-lightning:free,openrouter/recursive/flint-v1.1:free,pollinations/openai-fast'
 $python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
 $uvicornArgs = @(
     '-m', 'uvicorn', 'app.main:app',

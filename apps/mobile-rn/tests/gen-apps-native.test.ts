@@ -444,18 +444,17 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
     expect(NAV).toContain('AgentCanvas: undefined')
   })
 
-  it('能力总览并入能力市场，REA 能力清单仍读共享派生数据', () => {
-    const rea = read('src/screens/ReaCapabilitiesScreen.tsx')
-    expect(rea).toContain('CapabilityDocList')
-    expect(rea).toContain("from '@ihui/shared'")
-    expect(rea).not.toContain('WEB_BASE_URL')
-
-    const market = read('src/screens/CapabilityMarketScreen.tsx')
-    expect(market).toContain('CapabilityDocList')
-    expect(market).toContain('能力总览')
-    expect(market).toContain("from '@ihui/shared'")
-
-    expect(NAV).not.toContain('IhuiCapabilities')
+  it('两个能力清单屏读共享派生数据，不内嵌 Web', () => {
+    for (const file of [
+      'src/screens/IhuiCapabilitiesScreen.tsx',
+      'src/screens/ReaCapabilitiesScreen.tsx',
+    ]) {
+      const s = read(file)
+      expect(s).toContain('CapabilityDocList')
+      expect(s).toContain("from '@ihui/shared'")
+      expect(s).not.toContain('WEB_BASE_URL')
+    }
+    expect(NAV).toContain('IhuiCapabilities: undefined')
     expect(NAV).toContain('ReaCapabilities: undefined')
   })
 
@@ -1539,11 +1538,11 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(63)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(808)
+    expect(ledgerExcluded.length).toBe(64)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(807)
     expect(DATA).toContain('total: 871')
-    expect(DATA).toContain('native: 808')
-    expect(DATA).toContain('desktop: 63')
+    expect(DATA).toContain('native: 807')
+    expect(DATA).toContain('desktop: 64')
   })
 
   it('十类归类都出现，路径映射补齐 admin 前缀与根页', () => {

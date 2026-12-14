@@ -5,7 +5,7 @@
 /**
  * 能力矩阵的分类中文名（端内唯一一份，2026-12-14 立）。
  *
- * 立因：`CapabilityMarketScreen` 的能力总览与 `ReaCapabilitiesScreen` 共用同一张能力清单分类映射
+ * 立因：`IhuiCapabilitiesScreen` 与 `ReaCapabilitiesScreen` 是同一张能力清单的两个入口
  * （IHUI 落位路径 / REA 取证路径），各抄一份逐字相同的 15 项映射，
  * `dup-defs-exact` 判据（跨文件逐字相同的定义只允许一份）红。
  *
