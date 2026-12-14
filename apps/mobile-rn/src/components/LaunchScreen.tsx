@@ -28,7 +28,7 @@ import { useOptionalI18n } from '../i18n'
 import { paletteFor } from '../theme/launch-palette'
 import { LaunchMark } from './LaunchMark'
 
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
 type LaunchLocale = 'zh' | 'en'
 
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
       android: 'serif',
       default: 'serif',
     }),
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.normal,
     marginRight: -1.2,
     textAlign: 'center',
   },
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
       android: 'serif',
       default: 'serif',
     }),
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.normal,
     letterSpacing: 1.2,
     marginRight: -rnSpacing['2xs'],
   },
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
       android: 'sans-serif',
       default: 'sans-serif',
     }),
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.normal,
     letterSpacing: 0.6,
     textAlign: 'center',
     paddingHorizontal: rnSpacing['2xl'],
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
       android: 'serif',
       default: 'serif',
     }),
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.normal,
     fontSize: rnType.label.size,
     letterSpacing: 1.8,
   },
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
       android: 'serif',
       default: 'serif',
     }),
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.normal,
     fontSize: rnType.badge.size,
     letterSpacing: 1.4,
     marginTop: rnSpacing.xs,
