@@ -4,19 +4,12 @@
 
 'use client'
 
-import { Loader2, Building2, Edit, Trash2 } from 'lucide-react'
+import { Building2, Edit, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Company } from './types'
 
@@ -38,98 +31,85 @@ export function CompaniesTable({
   onDelete,
 }: CompaniesTableProps) {
   const t = useTranslations('admin.member')
+  const columns: Column<Company>[] = [
+    {
+      key: 'name',
+      title: t('colName'),
+      render: (company) => <span className="font-medium">{company.name}</span>,
+    },
+    { key: 'contactName', title: t('colContact'), render: (company) => company.contactName ?? '—' },
+    { key: 'contactPhone', title: t('colPhone'), render: (company) => company.contactPhone ?? '—' },
+    { key: 'address', title: t('colAddress'), render: (company) => company.address ?? '—' },
+    { key: 'sort', title: t('colSort'), render: (company) => company.sort },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (company) => {
+        const enabled = company.status === 1
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              enabled
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
+              )}
+            />
+            {enabled ? t('enabled') : t('disabled')}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (company) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content={t('edit')}>
+            <Button variant="ghost" size="sm" onClick={() => onEdit(company)}>
+              <Edit className="h-4 w-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip content={t('delete')}>
+            <span className="inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onDelete(company)}
+                className="text-destructive hover:text-destructive"
+                disabled={deletePending}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colName')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colContact')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPhone')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAddress')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSort')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={7} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Building2 className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((company) => {
-              const enabled = company.status === 1
-              return (
-                <TableRow key={company.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5 font-medium">{company.name}</TableCell>
-                  <TableCell className="px-4 py-2.5">{company.contactName ?? '—'}</TableCell>
-                  <TableCell className="px-4 py-2.5">{company.contactPhone ?? '—'}</TableCell>
-                  <TableCell className="px-4 py-2.5">{company.address ?? '—'}</TableCell>
-                  <TableCell className="px-4 py-2.5">{company.sort}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        enabled
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
-                        )}
-                      />
-                      {enabled ? t('enabled') : t('disabled')}
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(company)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(company)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<Company>
+      columns={columns}
+      data={list}
+      rowKey={(company) => company.id}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      rowClassName="hover:bg-muted/30"
+      emptyState={
+        <span className="inline-flex items-center gap-2">
+          <Building2 className="h-4 w-4" />
+          {t('noData')}
+        </span>
+      }
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
