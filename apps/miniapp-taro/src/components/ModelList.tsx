@@ -230,14 +230,14 @@ export default function ModelList({
     // ===== popup 模式:对齐原项目 ModelList.vue(分类弹出列表 + slideUp 动画)=====
     if (loading) {
       return (
-        <View id={measureId} style={{ padding: '10rpx 0 0', ...(style ?? {}) }}>
+        <View id={measureId} style={{ padding: `${toUnit(5)} 0 0`, ...(style ?? {}) }}>
           {Array.from({ length: 3 }).map((_, i) => (
             <View
               key={i}
               className="flex items-center"
               style={{
                 height: '44px', // 与 RN 图标块 44 同档:骨架行高不再用 80rpx(=40px)另立一档
-                margin: '5rpx 0',
+                margin: `${toUnit(2.5)} 0`,
                 padding: '0 15rpx',
                 background: 'var(--color-muted)',
                 borderRadius: rnRadius.lg,
@@ -257,7 +257,7 @@ export default function ModelList({
                   width: rpx(160),
                   height: rpx(16),
                   background: 'var(--color-border)',
-                  borderRadius: rnRadius.xs,
+                  borderRadius: rnRadius.lg,
                 }}
               />
             </View>
