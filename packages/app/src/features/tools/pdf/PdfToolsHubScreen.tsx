@@ -9,7 +9,6 @@ import {
   ChevronUp,
   Download,
   FileText,
-  FileType2,
   Layers,
   Scissors,
   Stamp,
@@ -25,8 +24,8 @@ import { GlassPage } from '../../../components/GlassPage'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
 import { Button, Tappable } from '@ihui/ui-native'
-/** 四入口(对齐 web /tools/pdf/{merge,split,watermark,convert} 四路由)。 */
-export type PdfToolTab = 'merge' | 'split' | 'watermark' | 'convert'
+/** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
+export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
 /** 已选取并上传到服务端的文件(id = /files/upload/base64 返回的 fileId)。 */
 export interface PdfPickedFile {
@@ -66,13 +65,12 @@ export interface PdfToolsHubScreenProps {
   onDownload: (taskId: string) => void
 }
 
-const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark', 'convert']
+const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark']
 
 const TAB_META: Record<PdfToolTab, { labelKey: string; Icon: typeof Layers }> = {
   merge: { labelKey: 'pdfToolsPage.tabMerge', Icon: Layers },
   split: { labelKey: 'pdfToolsPage.tabSplit', Icon: Scissors },
   watermark: { labelKey: 'pdfToolsPage.tabWatermark', Icon: Stamp },
-  convert: { labelKey: 'pdfToolsPage.tabConvert', Icon: FileType2 },
 }
 
 /** 拆分三模式(对齐 web MODE_KEYS:range/every/bookmarks;后端仅实现 range)。 */
@@ -207,8 +205,6 @@ export function PdfToolsHubScreen({
     merge: IDLE,
     split: IDLE,
     watermark: IDLE,
-    // convert 段是说明位、永不提交，保留一条空闲态只是为了让 Record 键集与 TAB_ORDER 对齐
-    convert: IDLE,
   })
 
   // useProcessApi 进度模拟计时器(web 同源:150ms +5%,封顶 90)
@@ -653,20 +649,6 @@ export function PdfToolsHubScreen({
     </>
   )
 
-  /**
-   * 转换入口（对齐 web `/tools/pdf/convert`，2026-12-14 对齐轮补）。
-   * web 侧该页目前也只有标题与一句描述（后端只有 GET /api/tools/pdf/convert 的操作元数据，
-   * 转换实现未落地），因此这里如实渲染同一条说明，不给假按钮。
-   */
-  const convertContent = (
-    <>
-      <Text style={styles.desc}>{t('pdfToolsPage.convertDesc')}</Text>
-      <View style={styles.fileRow}>
-        <Text style={styles.fileName}>{t('pdfToolsPage.convertPending')}</Text>
-      </View>
-    </>
-  )
-
   return (
     <GlassPage
       style={styles.container}
@@ -701,7 +683,6 @@ export function PdfToolsHubScreen({
         {tab === 'merge' ? mergeContent : null}
         {tab === 'split' ? splitContent : null}
         {tab === 'watermark' ? watermarkContent : null}
-        {tab === 'convert' ? convertContent : null}
       </ScrollView>
     </GlassPage>
   )

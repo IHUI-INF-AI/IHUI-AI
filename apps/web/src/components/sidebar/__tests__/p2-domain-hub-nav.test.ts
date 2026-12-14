@@ -12,6 +12,7 @@ import {
   EDU_HUB_ITEMS,
   CONTENT_HUB_ITEMS,
   TRADE_HUB_ITEMS,
+  PERSONAL_HUB_ITEMS,
   isHrefActive,
 } from '@/components/sidebar/nav-data'
 import { resolveDomainSlugForPath } from '@/components/layout/domain-registry'
@@ -21,6 +22,7 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     expect(Array.isArray(EDU_HUB_ITEMS)).toBe(true)
     expect(Array.isArray(CONTENT_HUB_ITEMS)).toBe(true)
     expect(Array.isArray(TRADE_HUB_ITEMS)).toBe(true)
+    expect(Array.isArray(PERSONAL_HUB_ITEMS)).toBe(true)
   })
 
   it('条目数量与 P2 收敛前的规模相符(清单一条不能丢)', () => {
@@ -28,12 +30,18 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //  edu    = 8 条顶层 + EDU_ITEMS 29 条 = 37
     //           (2026-12-04 P1-25 把资讯/公告/话题/问答/圈子/资源 6 条移入内容域,故 43→37)
     //  content= 22 条顶层(2026-12-04 P1-25 从教育域迁入 6 条后 16→22;/messages 带 6 个 children,children 不计入本数)
-    //  trade  = 14 条顶层 + MEMBER_ITEMS 11 条 = 25
+    //  trade  = 14 条顶层 + MEMBER_ITEMS 10 条 = 24
     //           (2026-12-11 会员订阅页 308 归一后退役重复入口,12→11)
+    //           (2026-12-14 设置属账户能力,移入个人域,11→10)
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
     expect(EDU_HUB_ITEMS.length).toBe(37)
     expect(CONTENT_HUB_ITEMS.length).toBe(22)
-    expect(TRADE_HUB_ITEMS.length).toBe(25)
+    expect(TRADE_HUB_ITEMS.length).toBe(24)
+  })
+
+  it('设置入口归个人域,不得回到交易域', () => {
+    expect(PERSONAL_HUB_ITEMS.some((i) => i.href === '/settings')).toBe(true)
+    expect(TRADE_HUB_ITEMS.some((i) => i.href === '/settings')).toBe(false)
   })
 
   it('侧边栏三组各只留 1 个域入口', () => {
