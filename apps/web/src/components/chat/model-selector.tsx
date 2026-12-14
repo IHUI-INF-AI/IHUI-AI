@@ -309,9 +309,11 @@ function formatMultiplier(value: number): string {
 
 /**
  * 单个模型行(默认区与历史模型区共用,2026-08-29 抽出)。
- * 左侧:选中勾 + 厂商图标 + 名称 + 未验证/未配置/分类/能力徽章(均可选)
+ * 左侧:厂商图标 + 名称 + 未验证/未配置/分类/能力徽章(均可选)
  * 右侧:会员/正式版/补贴 徽章 + 锁 + 积分倍数
  * 2026-11-11:未验证(未探测通过)的行整体降权,但 hover/focus 时恢复可读性。
+ * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
+ * 改为选中行浅底,模型图标左侧不再空一块。
  */
 function ModelOptionRow({
   opt,
@@ -352,12 +354,12 @@ function ModelOptionRow({
       className={cn(
         'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-md px-2 py-1.5 text-body outline-none',
         'focus:bg-accent focus:text-accent-foreground',
+        active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}
     >
       <div className="flex w-full min-w-0 items-center gap-2">
-        <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
         <BrandIconDeferred
           vendor={iconVendor}
           iconUrl={opt.iconUrl}
@@ -611,7 +613,7 @@ function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boo
       : null
   return (
     <div
-      className="ml-10 mt-1 space-y-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-2 py-1.5"
+      className="ml-6 mt-1 space-y-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-2 py-1.5"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
