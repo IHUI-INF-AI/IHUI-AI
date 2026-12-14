@@ -4346,6 +4346,20 @@ export function auditEgressIpDrift(opts = {}) {
       heal: heal && !heal.missing ? heal.state : 'skipped',
     }
   }
+  // 2026-12-14: 台账所有面均"登记不判"(judge=false,EdgeOne 停用后无期望值可比)时,
+  // 0 个可判面不是"看守层瞎了",而是没有这一维要判 —— 干净跳过并清起点账,不按未判定到人。
+  // 判据取探测器 JSON 的 verdicts(单一真相源输出,本层不复算台账)。
+  if (
+    parsed.state === 'unjudged' &&
+    Array.isArray(parsed.verdicts) &&
+    parsed.verdicts.length > 0 &&
+    parsed.verdicts.every((v) => v && v.state === 'registered')
+  ) {
+    logger('ℹ️ 出口 IP 巡检:台账无判据面(全部登记不判)⇒ 本轮干净跳过,不记为看守层瞎了')
+    clearUndeterminedStreak(driftFile)
+    clearUndeterminedStreak(undetFile)
+    return { state: 'clean' }
+  }
   if (parsed.state === 'unjudged') {
     logger('❓ 出口 IP 巡检未判定(探测源交叉不足或台账不可读/过期),不记为通过')
     notifyEnvUndetermined(
