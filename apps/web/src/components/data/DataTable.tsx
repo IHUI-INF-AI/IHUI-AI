@@ -14,7 +14,8 @@ import { AdminTable } from '@/components/common/AdminTable'
 
 export interface Column<T> {
   key: string
-  title: string
+  /** 表头文字；传节点可用于在表头内附状态说明（如"续期能力未判定"角标） */
+  title: React.ReactNode
   render?: (row: T, index: number) => React.ReactNode
   sortable?: boolean
   width?: string
@@ -29,6 +30,12 @@ interface DataTableProps<T> {
   onPageChange?: (page: number) => void
   selectable?: boolean
   onSelect?: (selectedRows: T[]) => void
+  /**
+   * 受控选中（按 rowKey）。传入即视为受控：选中态由页面持有，跨页/跨表批量
+   * 操作与「取消选择」按钮才能与表格同步，组件不再自己存一份。
+   */
+  selectedKeys?: ReadonlyArray<string | number>
+  onSelectionChange?: (keys: Array<string | number>) => void
   loading?: boolean
   /** 加载时骨架行数；不传默认 3 行，避免整表只显示一行「加载中」 */
   loadingRows?: number
@@ -79,6 +86,8 @@ function DataTableImpl<T>({
   onPageChange,
   selectable = false,
   onSelect,
+  selectedKeys,
+  onSelectionChange,
   loading = false,
   loadingRows = 3,
   emptyState,
@@ -99,6 +108,17 @@ function DataTableImpl<T>({
   const activeSort = controlled ? (sort ?? null) : innerSort
   // 选中态以 rowKey 为准,与排序/翻页解耦,避免"排序后勾选错行""跨页残留"
   const [selected, setSelected] = React.useState<Set<string | number>>(new Set())
+  // 传入 selectedKeys 即受控:选中态由页面持有,组件只读不写
+  const selectionControlled = selectedKeys !== undefined
+  const selectedSet = React.useMemo(
+    () => (selectionControlled ? new Set(selectedKeys) : selected),
+    [selectionControlled, selectedKeys, selected],
+  )
+  const applySelection = (next: Set<string | number>) => {
+    if (selectionControlled) onSelectionChange?.(Array.from(next))
+    else setSelected(next)
+    onSelect?.(data.filter((row, i) => next.has(rowKey(row, i))))
+  }
 
   const sortedData = React.useMemo(() => {
     const indexed = data.map((row, i) => ({ row, index: i }))
@@ -127,25 +147,23 @@ function DataTableImpl<T>({
     else setInnerSort(next)
   }
 
-  const allChecked = data.length > 0 && data.every((row, i) => selected.has(rowKey(row, i)))
+  const allChecked = data.length > 0 && data.every((row, i) => selectedSet.has(rowKey(row, i)))
   const toggleAll = () => {
-    const next = new Set(selected)
+    const next = new Set(selectedSet)
     if (allChecked) {
       data.forEach((row, i) => next.delete(rowKey(row, i)))
     } else {
       data.forEach((row, i) => next.add(rowKey(row, i)))
     }
-    setSelected(next)
-    onSelect?.(data.filter((row, i) => next.has(rowKey(row, i))))
+    applySelection(next)
   }
 
   const toggleRow = (row: T, idx: number) => {
     const key = rowKey(row, idx)
-    const next = new Set(selected)
+    const next = new Set(selectedSet)
     if (next.has(key)) next.delete(key)
     else next.add(key)
-    setSelected(next)
-    onSelect?.(data.filter((r, i) => next.has(rowKey(r, i))))
+    applySelection(next)
   }
 
   const alignMap = { left: 'text-left', center: 'text-center', right: 'text-right' }
@@ -248,7 +266,7 @@ function DataTableImpl<T>({
                       {selectable && (
                         <td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                           <Checkbox
-                            checked={selected.has(key)}
+                            checked={selectedSet.has(key)}
                             onChange={() => toggleRow(row, index)}
                           />
                         </td>
