@@ -17,7 +17,7 @@ import { FeaturePageShell } from '@/components/layout'
 import { IMPORT_RESOURCE, IMPORT_PERM, currentMonth } from './helpers'
 import type { ImportBatch, UploadResult } from './types'
 import { api } from './types'
-import { BatchDetail, SettleTab, PayrollTab } from './parts'
+import { Badge, BatchDetail, SettleTab, PayrollTab } from './parts'
 import { TodosTab } from './todos-tab'
 import { inputCls } from './parts'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -48,21 +48,6 @@ const BATCH_STATUS_KEY: Record<string, string> = {
 }
 
 /** 批次状态徽章 */
-function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
-  const cls =
-    tone === 'ok'
-      ? 'bg-success/10 text-success'
-      : tone === 'danger'
-        ? 'bg-destructive/10 text-destructive'
-        : tone === 'warn'
-          ? 'bg-warning/10 text-warning'
-          : 'bg-muted text-muted-foreground'
-  return (
-    <span className={`inline-flex rounded-md px-1.5 py-0.5 text-label font-medium ${cls}`}>
-      {children}
-    </span>
-  )
-}
 
 export default function HrDataPage() {
   const t = useTranslations('hrData')

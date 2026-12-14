@@ -36,7 +36,7 @@ export const inputCls =
   'rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 /** Badge 在 page.tsx 里也有,这里需要独立一份(跨文件不复用内部组件) */
-function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
+export function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
   const cls =
     tone === 'ok'
       ? 'bg-success/10 text-success'
