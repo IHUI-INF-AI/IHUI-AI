@@ -271,6 +271,9 @@ describe('GET /api/chat/models', () => {
     expect(row.route_count).toBe(2)
     expect(body.data.unavailable).toHaveLength(1)
     expect(body.data.unavailable[0]?.id).toBe('deepseek/deepseek-v4-flash')
+    // 平台通道已判死:顶层发送值改走还有账号的号池,不再默认打官方 key
+    expect(row.channel).toBe('pool')
+    expect(row.id).toBe('workbuddy/deepseek/deepseek-v4-flash')
   })
 
   it('平台目录整体失败时仍返回号池行,不把两边一起判死', async () => {

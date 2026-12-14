@@ -97,6 +97,7 @@ import { recordUsage } from '../services/channel-quota-service.js'
 import { recordChannelResult, type SelectedChannelKey } from '../services/relay-channel-router.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
+import { isAccountPoolOnly } from '../services/account-pool-gateway.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
 import { startStopwatch, type ElapsedSample, type Stopwatch } from '../utils/elapsed-ms.js'
 import { persistableLatency } from '../utils/latency-persistence.js'
@@ -1391,6 +1392,20 @@ async function streamChatCompletion(
   //   无渠道/无号池行 ⇒ 这个模型压根没配上游,是我们没接通;
   //   有渠道但候选全失败 ⇒ 上游/账号侧问题。
   const streamLoopbackFamily = poolFailure ? relayLoopbackFamily(model) : null
+  // ai-service 改写过来的官方厂商模型:账号池失败就地收尾,禁止再回打 ai-service。
+  if (poolFailure && isAccountPoolOnly(request.headers)) {
+    const poolOnlyReason = relayNoUpstreamMessage(poolFailure, 'admin 账号池')
+    writeChunk({ content: `[error] ${poolOnlyReason}` }, 'stop')
+    raw.write('data: [DONE]\n\n')
+    request.raw.off('close', onClose)
+    raw.end()
+    settleAbortedChannelStream({
+      reason: poolOnlyReason,
+      channel: null,
+      clientDisconnected: false,
+    })
+    return
+  }
   if (streamLoopbackFamily) {
     const loopbackReason = relayNoUpstreamMessage(poolFailure as string, streamLoopbackFamily.label)
     writeChunk({ content: `[error] ${loopbackReason}` }, 'stop')
@@ -2520,6 +2535,11 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         // api→ai-service→api 的循环,带 tools 时实测要挂满 api 侧 60s 才 503。
         // 这里就地如实返回号池原因,不再兜底。
         const loopbackFam = mode === 'relay' ? relayLoopbackFamily(resolvedModel) : null
+        if (!loopbackFam && isAccountPoolOnly(request.headers)) {
+          return reply
+            .status(502)
+            .send(error(502, relayNoUpstreamMessage(poolFailure ?? '', 'admin 账号池')))
+        }
         if (loopbackFam) {
           resp = new Response(
             JSON.stringify({
