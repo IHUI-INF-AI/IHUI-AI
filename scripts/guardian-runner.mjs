@@ -7236,6 +7236,35 @@ const checks = [
       '     应急放行:HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
+  // 编号取现读最大 + 1(347 ⇒ 348)。判据本体 R0–R8 全在 scripts/check-web-rn-sync-contract.mjs,
+  // 本层只负责派发与留痕。2026-12-14 立:此前 R0–R8 既没进提交链也没进 guardian,只有 302r
+  // (warn 只报数)与 289(gap 棘轮判一部分)⇒ `AGENTS.md §0c` 写的「同步门接 pre-commit」是
+  // 空头承诺(§0.9 造好没装车),制度形同虚设。
+  {
+    id: '348',
+    label:
+      '🔗 web↔RN 页面同生命周期(blocking:新增 web 页同批原生屏/删页同批清台账与门户/门户只减不增/直连 WebView 零容忍)',
+    script: 'check-web-rn-sync-contract.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'scripts/check-web-rn-sync-contract.mjs',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/check-web-rn-screen-parity.mjs',
+      'packages/shared/src/constants/web-portal.ts',
+      'packages/shared/src/data/',
+      'packages/app/src/',
+      'apps/web/app/',
+      'apps/mobile-rn/src/',
+    ],
+    skipEnv: 'HUSKY_SKIP_WEB_RN_SYNC_CONTRACT',
+    onFailHint: [
+      '  💡 单独复验:node scripts/check-web-rn-sync-contract.mjs [--staged|--worktree|--json|--full]',
+      '     自检:node scripts/check-web-rn-sync-contract.mjs --self-test',
+      '     新增页 → 同批建 RN 原生屏 + 登记台账;删页 → 同批删门户条目与台账行(R7);',
+      '     静音:HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

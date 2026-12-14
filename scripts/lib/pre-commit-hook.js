@@ -1778,6 +1778,34 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_AUTH_REFRESH !== '1') {
   console.log(`⏭  auth refresh 单例守门(${skipCause('HUSKY_SKIP_AUTH_REFRESH')}, 跳过)`)
 }
 
+// 🔗 web↔RN 页面同生命周期守门(2026-12-14 立,blocking)
+// 背景:AGENTS.md §0c 定「一个 web 页面 = 一张 RN 原生屏」——新增 web 页面必须同批建 RN
+//   原生屏并登记台账,删 web 页面必须同批删门户条目/台账行/RN 路由,门户只许减不许增。
+//   判据本体在 scripts/check-web-rn-sync-contract.mjs(R0–R8),此前只挂了 302r(warn 报数)
+//   与 289(gap 棘轮),R0–R8 本身既没进提交链也没进 guardian ⇒ 制度"造好没装车"(§0.9)。
+// 判定面:--staged 判索引 blob(红点只可能来自本次提交);取不到索引面由脚本自己 exit 2「未判定」。
+// 跳过方法(紧急):HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1 git commit ...(须在提交信息写定向说明)
+if (!TOOL_ONLY && process.env.HUSKY_SKIP_WEB_RN_SYNC_CONTRACT !== '1') {
+  if (
+    !run(
+      '🔗 web↔RN 页面同生命周期守门(新增页同批原生屏/删除同批清台账,2026-12-14 立,判定面=索引 blob)',
+      'node scripts/check-web-rn-sync-contract.mjs --staged',
+    )
+  ) {
+    console.error('❌ web↔RN 同步契约守门失败,提交已阻止')
+    console.error(
+      '   修复方法:按脚本输出定位 —— 新增 web 页要同批建 RN 原生屏并登记 scripts/data/web-rn-screen-map.jsonl;',
+    )
+    console.error(
+      '            删除 web 页要同批删 web-portal.ts 条目与台账行(R7);不要把新页面塞进 WebView 门户(R0)。',
+    )
+    console.error('   紧急跳过:HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1 git commit ...(须写定向说明)')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  web↔RN 同步契约守门(${skipCause('HUSKY_SKIP_WEB_RN_SYNC_CONTRACT')}, 跳过)`)
+}
+
 // 16. staged typecheck 闸门(全端,2026-07-30 立,2026-08-18 根治)
 // 全量 typecheck 的"失败阻塞"只针对 staged 文件:scripts/check-staged-typecheck.mjs
 // 按 package 分组 + 临时 tsconfig 沿用全量 include(加载完整模块扩展,避免 TS2339

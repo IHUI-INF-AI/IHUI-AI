@@ -68,7 +68,7 @@
 - **新增同批**:新增 web 页面必须同批建 RN 原生屏(共享屏 + 端内薄壳 + 路由注册)并在 `scripts/data/web-rn-screen-map.jsonl` 登记;禁止把新页面塞进 WebView 门户,也不许登记成 `gap` 拖账(「先上网页、原生以后补」同样算违约)。
 - **删除同批**:web 页面删除/改名,必须同批删门户条目、台账行与 RN 路由/屏映射;删 web 留 RN 死屏或台账仍留旧键同样算违约(R7 判红)。
 - **门户卫生**:门户条目必须指向在位路由;与原生屏重叠的存量债务与死链已按批清偿(现读以基线为准),之后只许保持 0;`knownDeadLinks` 到期日(2026-12-31)前必须清零。
-- 守门:`scripts/check-web-rn-sync-contract.mjs`(`--staged` 判索引面、默认 HEAD、`--worktree` 仅人工;自检 `--self-test`);判据复用 `check-web-rn-screen-parity.mjs` 的 `__test__`(零复算)。基线 `scripts/data/web-rn-sync-contract-baseline.json`。应急 `HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1`(须在提交信息写定向说明)。
+- 守门:`scripts/check-web-rn-sync-contract.mjs`(`--staged` 判索引面、默认 HEAD、`--worktree` 仅人工;自检 `--self-test`);判据复用 `check-web-rn-screen-parity.mjs` 的 `__test__`(零复算)。基线 `scripts/data/web-rn-sync-contract-baseline.json`。应急 `HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1`(须在提交信息写定向说明)。**已装车(2026-12-14)**:提交链 `scripts/lib/pre-commit-hook.js` 里跑 `--staged`(blocking),guardian 门 **348**(blocking,`stagedTriggers` 覆盖 `apps/web/app/`、`apps/mobile-rn/src/`、`packages/app/src/`、`packages/shared/src/data/`、台账与门户表),判面登记在 `scripts/data/gate-face-declarations.json`。
 ## 1. 任务计划文档规则(强制)
 - 唯一任务计划文档 = `PROJECT_PLAN.md`(根目录)。所有计划/进度/待办**只写**此文件,禁止在别处新建计划/TODO/ROADMAP 文件(唯一例外:`/goal` 模式的 `.ihui-agent/goal-runtime/STATE.md` + `loop-run-log.md`,以及 `.ihui-agent/skills/SKILL.md`)。
 - **完成即整行删除**(2026-10-28 起结清即删:`live-doc-edit` 把 `[ ]`→`[x]` 默认转成删行;回退 `LIVE_KEEP_CLOSED_ROW=1` 才写已勾形态);新增任务追加到对应优先级末尾;commit message 用 `feat/fix/docs/chore/test/refactor` 前缀。
