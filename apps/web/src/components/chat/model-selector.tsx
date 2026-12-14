@@ -22,7 +22,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from 'lucide-react'
-import { SearchInput, TapTarget, Button } from '@ihui/ui-react'
+import { SearchInput, TapTarget, Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -314,11 +314,29 @@ function formatMultiplier(value: number): string {
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
  * 2026-12-15:整行放大(名称 16px、图标 20px、徽章 12px/24px、详情钮 32px)。
- * 徽章几何只在本文件定义一次:固定 24px 高 + leading-none,并用 pt-0.5 补掉
- * 中文字形墨迹比行盒高约 1px 的视觉偏差;不要改回 py-0.5 + leading-tight。
+ * 徽章几何不再在本文件手写:统一走 @ihui/ui-react 的 <Badge size="md">,
+ * 固定 24px 高 + leading-none + 顶部光学补偿,中文墨迹才真正居中。
  */
-const MODEL_ROW_BADGE_CLASS =
-  'inline-flex h-6 shrink-0 items-center justify-center rounded-md px-2 pt-0.5 text-label font-medium leading-none'
+/**
+ * 模型行徽章唯一出口(2026-12-15 立)。
+ * 几何全部交给 @ihui/ui-react 的 <Badge size="md">:
+ * 固定 24px 高 + leading-none + 顶部光学补偿;这里只补颜色与不占边框。
+ * 禁止在调用点再写 py-0.5 / leading-tight / px-* 这套手搓几何。
+ */
+function ModelRowBadge({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof Badge>, 'size' | 'variant'>) {
+  return (
+    <Badge
+      size="md"
+      variant="outline"
+      className={cn('shrink-0 border-transparent', className)}
+      {...props}
+    />
+  )
+}
+
 function ModelOptionRow({
   opt,
   active,
@@ -374,42 +392,32 @@ function ModelOptionRow({
             {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
           {active && (
-            <span className={cn(MODEL_ROW_BADGE_CLASS, 'bg-primary/10 text-primary')}>
+            <ModelRowBadge className="bg-primary/10 text-primary">
               {t('modelSelected')}
-            </span>
+            </ModelRowBadge>
           )}
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
               为什么点不了,而不是点完才吃 429。2026-11-18 晚些取消"未验证"这一档:
               无证据的行由服务端直接不返回,页面不再摆"没探测过"的模型。 */}
           {unusable && (
-            <span
+            <ModelRowBadge
               data-model-unusable={unusable}
-              className={cn(MODEL_ROW_BADGE_CLASS, 'bg-destructive/10 text-destructive')}
+              className="bg-destructive/10 text-destructive"
             >
               {unusableLabel}
-            </span>
+            </ModelRowBadge>
           )}
           {/* 智汇AI 官方模型徽章 */}
           {opt.vendor === 'ihui_relay' && (
-            <span
-              className={cn(
-                MODEL_ROW_BADGE_CLASS,
-                'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
-              )}
-            >
+            <ModelRowBadge className="bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
               {t('modelOfficialBadge')}
-            </span>
+            </ModelRowBadge>
           )}
           {/* 智汇 Auto-Model 专属卖点徽章:服务端随机低档池,标称倍率全场最低,省钱入口(2026-08-31 立) */}
           {opt.id?.toLowerCase() === 'ihui/auto-model' && (
-            <span
-              className={cn(
-                MODEL_ROW_BADGE_CLASS,
-                'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
-              )}
-            >
+            <ModelRowBadge className="bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
               {t('modelSmartSaveBadge')}
-            </span>
+            </ModelRowBadge>
           )}
           {/* 未配置时的琥珀 ⚠ 徽章(2026-08-06 调整位置:从右移到名称旁,腾出右侧给倍数) */}
           {warning && (
@@ -501,20 +509,15 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {items.map((item) => (
-        <span
+        <ModelRowBadge
           key={item.key}
-          className={cn(
-            MODEL_ROW_BADGE_CLASS,
-            'bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
-          )}
+          className="bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
         >
           {item.label}
-        </span>
+        </ModelRowBadge>
       ))}
       {priceText && (
-        <span className={cn(MODEL_ROW_BADGE_CLASS, 'bg-muted text-muted-foreground')}>
-          {priceText}
-        </span>
+        <ModelRowBadge className="bg-muted text-muted-foreground">{priceText}</ModelRowBadge>
       )}
     </div>
   )
@@ -559,14 +562,9 @@ function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
   const cat = normalizeCategory(category)
   if (cat === 'chat') return null
   return (
-    <span
-      className={cn(
-        MODEL_ROW_BADGE_CLASS,
-        'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
-      )}
-    >
+    <ModelRowBadge className="bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
       {t(MODEL_CATEGORY_META[cat].labelKey)}
-    </span>
+    </ModelRowBadge>
   )
 }
 
@@ -623,24 +621,21 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
     <div className="flex shrink-0 items-center gap-1.5">
       {/* 正式版(灰色徽章) */}
       {opt.isOfficial && !opt.subsidy && (
-        <span
-          className={cn(MODEL_ROW_BADGE_CLASS, 'bg-muted text-muted-foreground')}
+        <ModelRowBadge
+          className="bg-muted text-muted-foreground"
           aria-label={t('modelTagOfficial')}
         >
           {t('modelTagOfficial')}
-        </span>
+        </ModelRowBadge>
       )}
       {/* 专属补贴(橙红徽章) */}
       {opt.subsidy && (
-        <span
-          className={cn(
-            MODEL_ROW_BADGE_CLASS,
-            'bg-orange-500/15 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
-          )}
+        <ModelRowBadge
+          className="bg-orange-500/15 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400"
           aria-label={t('modelTagSubsidy')}
         >
           {t('modelTagSubsidy')}
-        </span>
+        </ModelRowBadge>
       )}
       {/* 锁定(锁图标) */}
       {opt.locked && (

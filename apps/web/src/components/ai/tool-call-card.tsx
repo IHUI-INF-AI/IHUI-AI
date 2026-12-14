@@ -266,7 +266,7 @@ export function RollbackPreviewBadge({ state }: { state: RollbackPreviewState })
     <span
       data-testid={style.testId}
 
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-size-badge font-medium leading-4 ${style.chip}`}
+      className={`inline-flex h-5 items-center gap-1 rounded border px-1.5 pt-px text-size-badge font-medium leading-none ${style.chip}`}
     >
       <Icon className="h-3 w-3" />
       <span>{t(style.key)}</span>

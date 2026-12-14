@@ -114,7 +114,7 @@ export function ConversationAttentionBadges({
       {waiting && (
         <span
           data-testid="attention-badge-waiting"
-          className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1 py-px text-size-badge font-medium leading-4 text-amber-700 dark:text-amber-400"
+          className="inline-flex h-5 items-center gap-0.5 rounded bg-amber-500/10 px-1 pt-px text-size-badge font-medium leading-none text-amber-700 dark:text-amber-400"
         >
           <Hourglass className="h-3 w-3" />
           <span>{t('attentionWaiting')}</span>

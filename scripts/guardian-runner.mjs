@@ -5946,6 +5946,28 @@ const checks = [
     ].join('\n'),
   },
 
+  // --- 徽章文字垂直居中(1 项,blocking)---
+  // 为什么要有它:flex 只居中文字行盒,不居中中文字形墨迹;旧徽章 py-0.5 +
+  // leading-tight/leading-4 会让文字天然偏上约 1px,放大后肉眼可见。2026-12-15
+  // 用户连续两次报同一问题,根因是徽章几何长期由各组件手写。
+  {
+    id: '350',
+    label: '🔖 徽章文字垂直居中(flex 徽章禁止非 none 行高, 2026-12-15 立)',
+    script: 'check-badge-vertical-center.mjs',
+    args: [],
+    mode: 'blocking',
+    skipEnv: 'HUSKY_SKIP_BADGE_VERTICAL_CENTER',
+    stagedTriggers: ['apps/web/', 'packages/ui-react/'],
+    onFailHint: [
+      '',
+      '修复:模型行/菜单行徽章改用 <Badge size="md">;',
+      '      或 h-* + items-center + justify-center + leading-none + pt-px。',
+      '自检:node scripts/check-badge-vertical-center.mjs --self-test',
+      '紧急跳过:HUSKY_SKIP_BADGE_VERTICAL_CENTER=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
+
   // --- 图标按钮无障碍名(1 项,blocking)---
   // 为什么要有它:图标按钮只画图标不写字,读屏用户听到的是「按钮」——等于没名字。
   // 只审 `<Button size="icon*">`(含 icon-2xs/icon-xs/icon-sm/icon),必须自带

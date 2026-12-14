@@ -2147,6 +2147,31 @@ if (process.env.HUSKY_SKIP_BUTTON_HEIGHT_GUARD !== '1') {
   console.log(`⏭  Button 高度/宽度覆盖守门(${skipCause('HUSKY_SKIP_BUTTON_HEIGHT_GUARD')}, 跳过)`)
 }
 
+// 🔖 徽章文字垂直居中守门(2026-12-15 立,blocking)
+// 背景:模型行徽章用 `py-0.5 + leading-tight` 时,flex 只居中行盒,中文字形墨迹
+//      比行盒中心高约 1px;放大字号后用户连续两次报「文字偏上」。根因不是某个页面,
+//      而是徽章几何长期靠各组件手写。本门禁止横排小徽章出现非 none 行高,并禁止
+//      `leading-tight` 旧几何;正确出口是 <Badge size="md"> 或 h-* + leading-none + pt-px。
+// 本地只读暂存 tsx(<1s),工具/文档提交 0 候选直接绿,不受 TOOL_ONLY 跳过影响。
+// 跳过方法(紧急):HUSKY_SKIP_BADGE_VERTICAL_CENTER=1 git commit ...
+if (process.env.HUSKY_SKIP_BADGE_VERTICAL_CENTER !== '1') {
+  if (
+    !run(
+      '🔖 徽章文字垂直居中守门(flex 徽章禁止非 none 行高, 2026-12-15 立)...',
+      'node scripts/check-badge-vertical-center.mjs --staged',
+    )
+  ) {
+    console.error('❌ 徽章文字垂直居中守门失败,提交已阻止')
+    console.error('   修复:模型行/菜单行徽章改用 <Badge size="md">;')
+    console.error('        或 h-* + items-center + justify-center + leading-none + pt-px。')
+    console.error('   自检: node scripts/check-badge-vertical-center.mjs --self-test')
+    console.error('   紧急跳过:HUSKY_SKIP_BADGE_VERTICAL_CENTER=1 git commit ...')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  徽章文字垂直居中守门(${skipCause('HUSKY_SKIP_BADGE_VERTICAL_CENTER')}, 跳过)`)
+}
+
 // 🧭 toggle 图标语义守门(2026-11-21 立,blocking)
 // 背景:常驻开关(aria-pressed + 高亮)的真值态画了"解除型"图标(PinOff/EyeOff…),
 //      视觉上与开启态正好相反 —— 用户实报「桌面端窗口置顶按钮逻辑正好相反」。

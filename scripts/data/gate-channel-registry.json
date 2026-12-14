@@ -81,6 +81,7 @@
     "check-brand-foreground.mjs",
     "check-button-border-color.mjs",
     "check-button-height.mjs",
+    "check-badge-vertical-center.mjs",
     "check-bypass-landing-scope.mjs",
     "check-c-drive-paths.mjs",
     "check-c-drive-pollution.mjs",

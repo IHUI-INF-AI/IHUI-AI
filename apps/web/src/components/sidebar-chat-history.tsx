@@ -1028,7 +1028,7 @@ export function SidebarChatHistory({
                 data-testid="attention-badge-running"
                 role="status"
                 aria-label={tTask('activityRunning')}
-                className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-px text-size-badge font-medium leading-4 text-emerald-700 dark:text-emerald-400"
+                className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded bg-emerald-500/10 px-1 pt-px text-size-badge font-medium leading-none text-emerald-700 dark:text-emerald-400"
               >
                 <span
                   aria-hidden

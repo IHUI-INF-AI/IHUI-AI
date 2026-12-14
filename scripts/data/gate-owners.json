@@ -204,6 +204,10 @@
       "owner": null
     },
     {
+      "script": "check-badge-vertical-center.mjs",
+      "owner": null
+    },
+    {
       "script": "check-button-text-wrap.mjs",
       "owner": null
     },

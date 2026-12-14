@@ -33,8 +33,34 @@ import { cn } from '../lib/utils'
  */
 const RADIUS_CLASS: Record<typeof BADGE_RADIUS_TIER, string> = { md: 'rounded-md' }
 const PADDING_X_CLASS: Record<number, string> = { 10: 'px-2.5' }
-const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-0.5' }
+/**
+ * spec 的 2px 是上下内距基准;中文字形墨迹比行盒中心高约 1px,
+ * 所以这里落成“上 3px / 下 1px”的光学补偿,盒总高保持不变。
+ * 键必须是 spec 常量 2(改动 spec 时由 badge-wiring 判据拦下)。
+ */
+const PADDING_Y_CLASS: Record<number, string> = {
+  2: 'pt-[3px] pb-[1px]',
+}
 const TEXT_CLASS: Record<typeof BADGE_TEXT_TIER, string> = { xs: 'text-xs' }
+
+/**
+ * 尺寸档(2026-12-15 立,徽章文字垂直居中单一源):
+ * - default 固定 22px 视觉高度(与历史一致,不改全站布局),用 `leading-none` 把行盒
+ *   压到 12px,再用 `pt-[3px] pb-[1px]` 做 1px 顶部光学补偿;
+ * - md 是模型行/菜单行专用的 24px 档,固定 24px 高 + `leading-none` + `pt-0.5`。
+ * 两档都靠固定高度 + `leading-none` 让 flex 居中作用在字形上,而不是 16px 行盒上。
+ * 禁止调用方再手写 `py-0.5 + leading-tight` 这套旧几何(门 350 会报错)。
+ */
+const SIZE_CLASS = {
+  default: [
+    PADDING_X_CLASS[BADGE_PADDING_X_PX],
+    PADDING_Y_CLASS[BADGE_PADDING_Y_PX],
+    'h-[22px] justify-center',
+    TEXT_CLASS[BADGE_TEXT_TIER],
+    'leading-none',
+  ].join(' '),
+  md: 'h-6 justify-center px-2 pt-0.5 pb-0 text-label font-medium leading-none',
+} as const
 
 /**
  * 档名集合的消费形态:**类型级**键约束(Record<typeof BADGE_VARIANT_TIERS[number], …>)。
@@ -53,16 +79,15 @@ const badgeVariants = cva(
     'inline-flex items-center border font-semibold transition-colors',
     'focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus',
     RADIUS_CLASS[BADGE_RADIUS_TIER],
-    PADDING_X_CLASS[BADGE_PADDING_X_PX],
-    PADDING_Y_CLASS[BADGE_PADDING_Y_PX],
-    TEXT_CLASS[BADGE_TEXT_TIER],
   ].join(' '),
   {
     variants: {
       variant: VARIANT_CLASS,
+      size: SIZE_CLASS,
     },
     defaultVariants: {
       variant: BADGE_DEFAULT_VARIANT,
+      size: 'default',
     },
   },
 )
@@ -73,8 +98,8 @@ export interface BadgeProps
     BadgeBaseProps,
     Omit<VariantProps<typeof badgeVariants>, 'variant'> {}
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />
+function Badge({ className, variant, size, ...props }: BadgeProps) {
+  return <div className={cn(badgeVariants({ variant, size }), className)} {...props} />
 }
 
 export { Badge, badgeVariants }
