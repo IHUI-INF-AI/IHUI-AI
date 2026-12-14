@@ -466,6 +466,15 @@ const SERVICES = [
     required: false,
     probe: 'http',
     path: '/health',
+    // 2026-12-14：这个腿单独给 20 秒探测窗口，并校验应答体身份标记。
+    // 实测该服务冷启动要加载 Playwright + 模型同步，/health 首探 2108ms 直接 ERR、
+    // 次探 3226ms 才 200；在 8 秒全局阈值下仍会被判一次假死，而「判死 → killStale →
+    // 重拉」正是 8803 每 5 分钟一轮重启的来源之一。放宽到 20 秒只影响判死延迟。
+    // healthExpect 防的是「别的进程占着 8803 也算活」：/health 自带
+    // {"status":"ok","service":"ihui-ai-service"}，标记对不上就按占位者处理。
+    probeTimeoutMs: 20000,
+    healthExpect: 'ihui-ai-service',
+    recheckDelayMs: 5000,
     describe: 'FastAPI AI 服务(可选)',
     start: () =>
       launchDetached(
@@ -632,10 +641,22 @@ function httpProbe(host, port, urlPath = '/health', timeout = 8000) {
 const FOREIGN_PORT_HOLDERS = new Map();
 
 async function isUp(svc) {
+  if (await probeOnce(svc)) return true;
+  // 复判（2026-12-14）：生产自愈与 dev 看守同时探同一个端口时，单次 false 常常只是
+  // "旧实例刚退、新的还没 bind"的真空段（实测 8803 每轮有 10-15s 真空）。直接判死
+  // 就会 killStale + 起新实例，前后两个抢同一端口，卡住的那个变成"非监听野实例"，
+  // 下一轮被生产 reap 掉 —— 现场表现是每 5 分钟一轮无谓重启。慢启动腿给一次复判机会。
+  if (!svc.recheckDelayMs) return false;
+  await new Promise((r) => setTimeout(r, svc.recheckDelayMs));
+  return probeOnce(svc);
+}
+
+/** 单次探活（isUp 的判据核心，复判时原样再跑一遍，不派生第二份逻辑） */
+async function probeOnce(svc) {
   const host = await tcpOpen(svc.port);
   if (!host) return false;
   if (svc.probe !== 'http') return true;
-  const r = await httpProbe(host, svc.port, svc.path || '/health');
+  const r = await httpProbe(host, svc.port, svc.path || '/health', svc.probeTimeoutMs || 8000);
   if (!r.ok) return false;
   if (healthMatches(r.body, svc.healthExpect)) {
     FOREIGN_PORT_HOLDERS.delete(svc.name);

@@ -104,13 +104,16 @@ $psi.UseShellExecute = $false
 $psi.CreateNoWindow = $true
 [void][System.Diagnostics.Process]::Start($psi)
 
-for ($i = 1; $i -le 40; $i++) {
+for ($i = 1; $i -le 75; $i++) {
     Start-Sleep -Seconds 2
     try {
         $status = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 5
         if ($status.status -eq 'ok') { exit 0 }
     } catch {
-        # 还在加载依赖，继续等；40 轮约 80 秒，超过就交给看门狗下一轮。
+        # 还在加载依赖，继续等；75 轮约 150 秒。原值 40 轮(80 秒)在冷启动时会误判：
+        # 2026-12-14 实测该服务要加载 Playwright + 模型同步，80 秒只是「看起来够」，
+        # 判失败后 watchdog 下一轮又拉一个，前后两个实例抢同一端口，前者卡在 bind 阶段
+        # 变成「活着但不监听」的野实例。放宽到 150 秒，只影响「判死」延迟。
     }
 }
 Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} run-ai 启动失败: 80 秒内 /health 未就绪, python={1}, err 尾部={2}" -f (Get-Date), $Python, ((Get-Content -LiteralPath $err -Tail 6 -ErrorAction SilentlyContinue) -join ' | '))

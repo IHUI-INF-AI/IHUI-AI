@@ -219,7 +219,18 @@ try {
     }
   }
 
-  if (-not (Test-Port 8803)) {
+  # 二次确认（2026-12-14 实测）：dev 栈/watchdog 重启同一个服务时有十几秒真空期（旧树已退、
+  # 新树还没 bind）。单次 Test-Port 撞进这段窗口就会再拉一个实例抢端口，它抢不到便一直卡在
+  # 启动阶段，直到下一轮被当「非监听野实例」收掉 —— 现场表现是每 5 分钟一次无谓重启。
+  # 判据改成「等 6 秒再确认一次」：真掉线最多晚 6 秒拉起，误判则整轮跳过。
+  $aiUp = Test-Port 8803
+  $aiDeferred = $false
+  if (-not $aiUp) {
+    Start-Sleep -Seconds 6
+    $aiUp = Test-Port 8803
+    $aiDeferred = $aiUp
+  }
+  if (-not $aiUp) {
     Rotate-LogPair 'ai'
     # 这里不要再给 launcher 加 -RedirectStandardOutput/-RedirectStandardError：
     # 一旦有重定向，Start-Process 会忽略 -WindowStyle Hidden，弹出一个可见的 pwsh 控制台；
@@ -231,7 +242,8 @@ try {
     ) -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803)" -f (Get-Date))
   } else {
-    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service ok (8803)" -f (Get-Date))
+    $aiNote = if ($aiDeferred) { '，二次确认通过（首次探测撞上重启真空期）' } else { '' }
+    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service ok (8803){1}" -f (Get-Date), $aiNote)
   }
 } finally {
   if ($mutex -and $held) { try { $mutex.ReleaseMutex() } catch { } }
