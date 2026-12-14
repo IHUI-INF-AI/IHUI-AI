@@ -71,12 +71,14 @@ if {f"{code}/" for code in RETIRED_PROVIDERS} != set(RETIRED_MODEL_PREFIXES):
         f"(providers={sorted(RETIRED_PROVIDERS)}, prefixes={sorted(RETIRED_MODEL_PREFIXES)})"
     )
 
-# 末位兜底链(2026-12-07):生产实测 200 腿;原 agnes 末位链已耗尽免费额度,整体摘除。
-# 2026-12-11:旧 `ihui_relay/raccoon/*` 已封禁,末位链改为 workbuddy 快档互备,
-# 再垫 pollinations 免费腿(每 IP 45 秒 1 次,只能垫底)。
+# 末尾兜底链。2026-12-15 00:4x 按逐条实测重写(经 8802 带双密钥,三条 200 其余全失败):
+#   openrouter/nemotron-3.5-lightning:free 200 / openrouter/recursive/flint-v1.1:free 200 /
+#   pollinations/openai-fast 200;agnes/* 实测 403 不在白名单,workbuddy/* 实测 502 上游未配置。
+# 历史教训:2026-12-14 22:17~23:12 这条链前三档是 workbuddy 同一家(整体 BadGateway),
+# 兜底链全押一家 = 没有兜底,生产失败率冲到 100% 持续 55 分钟。现只放实测 200 的腿。
 _LAST_RESORT_CHAIN: tuple[str, ...] = (
-    "workbuddy/deepseek-v4-flash",
-    "workbuddy/deepseek-v4.1-flash",
+    "openrouter/nemotron-3.5-lightning:free",
+    "openrouter/recursive/flint-v1.1:free",
     "pollinations/openai-fast",
 )
 

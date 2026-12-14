@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -73,15 +73,24 @@ $env:PROVIDER_SLOT_LIMITS = '{"gemini":16,"agnes":4,"openrouter":12,"pollination
 $env:PROVIDER_SLOT_DEFAULT = '12'
 $env:PROVIDER_RPM_LIMITS = '{"gemini":15,"openrouter":20,"pollinations":5,"workbuddy_relay":20,"ihui_relay":30}'
 $env:BACKGROUND_TASK_MAX_CONCURRENT = '32'
-# 2026-12-11:主/备模型对齐生产实测可用腿。旧 `ihui_relay/raccoon/sn-sensenova-6-8-flash-lite`
-# 与 `sn-qwen4-max` 已封禁，保留在出厂脚本里会让新机器第一次启动就落到死腿。
-$env:LITELLM_MODEL = 'workbuddy/deepseek-v4-flash'
-$env:LITELLM_FALLBACK_MODEL = 'workbuddy/deepseek-v4.1-flash'
+$env:LITELLM_MODEL = 'openrouter/nemotron-3.5-lightning:free'
+$env:LITELLM_FALLBACK_MODEL = 'openrouter/recursive/flint-v1.1:free'
 # 成本感知重排只认 default_models.json 目录内模型;号池新模型不在目录,开启会把旧渠道
 # agnes 提到号池首档前。切号池期间关闭,按预设链顺序选号池首档;应急改回 true。
+# 2026-12-15 00:5x 立因(实测,非推测):下面这几个 $env: 赋值**优先于 apps\ai-service\.env**
+# 与 app/core/default_model.py 里的常量 —— pydantic 读 .env 不会覆盖已存在的进程环境变量。
+# 所以 12-14 夜里改了 .env 的 COMBO_CHAINS / LITELLM_MODEL、改了代码里的 _LAST_RESORT_CHAIN,
+# 请求却仍然全打 WorkBuddy:本文件才是服务真正的模型配置来源。这是"改了不生效"的机制本身。
+# 旧值里 5 档 workbuddy + 4 档 ihui_relay + 6 档 raccoon,经 8802 带双密钥逐条实测:
+#   openrouter/nemotron-3.5-lightning:free  200
+#   openrouter/recursive/flint-v1.1:free     200
+#   pollinations/openai-fast                 200
+#   agnes/*  403 模型不在白名单 ; workbuddy/* 502 上游未配置 ; raccoon/* 已封禁
+# 故链路只保留实测 200 的三条,pollinations 因每 IP 45 秒 1 次限速垫底。
+# 恢复任一 provider 后应按同样方式先实测再前置,不要凭印象排链。
 $env:LLM_MODEL_ROUTER_WIRING_ENABLED = 'false'
-$env:DEFAULT_CHAT_MODEL_POOL = 'workbuddy/deepseek-v4-flash=6,workbuddy/deepseek-v4.1-flash=5,workbuddy/fast-model=4,workbuddy/deepseek-v4-pro=3,workbuddy/default=3,workbuddy/auto=3,ihui_relay/raccoon/sn-deepseek-v4-1-flash-1017=4,ihui_relay/raccoon/sn-glm-5-3=4,ihui_relay/raccoon/sn-glm-5-3-flash=4,ihui_relay/raccoon/sn-kimi-k3-1-pro=3,ihui_relay/doubao/person-qwen4-max=3,ihui_relay/loomy/qwen3.8-flash=2,ihui_relay/loomy/GLM-5.3-Flash=2,ihui_relay/trae/DeepSeek-V4-Pro=2,ihui_relay/qoder/kmodel=1'
-$env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["workbuddy/deepseek-v4-flash","workbuddy/deepseek-v4.1-flash","workbuddy/fast-model","workbuddy/deepseek-v4-pro","workbuddy/default","workbuddy/auto","ihui_relay/raccoon/sn-deepseek-v4-1-flash-1017","ihui_relay/raccoon/sn-glm-5-3","ihui_relay/raccoon/sn-glm-5-3-flash","ihui_relay/raccoon/sn-kimi-k3-1-pro","ihui_relay/doubao/person-qwen4-max","ihui_relay/codearts/kimi-k3.1-pro","ihui_relay/loomy/qwen3.8-flash","ihui_relay/loomy/GLM-5.3-Flash","ihui_relay/trae/DeepSeek-V4-Pro","ihui_relay/qoder/kmodel"]}}'
+$env:DEFAULT_CHAT_MODEL_POOL = 'openrouter/nemotron-3.5-lightning:free=10,openrouter/recursive/flint-v1.1:free=6'
+$env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["openrouter/nemotron-3.5-lightning:free","openrouter/recursive/flint-v1.1:free","pollinations/openai-fast"]}}'
 $python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
 $uvicornArgs = @(
     '-m', 'uvicorn', 'app.main:app',
