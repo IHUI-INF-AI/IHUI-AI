@@ -92,6 +92,21 @@ describe('GenAppViewScreen 生成式应用原生浏览', () => {
   })
 })
 
+describe('CapabilityMarketScreen 原生能力市场', () => {
+  const SCREEN = read('src/screens/CapabilityMarketScreen.tsx')
+
+  it('同源取 MCP 能力并原生启停', () => {
+    expect(SCREEN).toContain('getCapabilities({ page: 1, page_size: 100, category: cat, q: search })')
+    expect(SCREEN).toContain('enableCapability(cap.id)')
+    expect(SCREEN).toContain('disableCapability(cap.id)')
+  })
+
+  it('路由已注册', () => {
+    expect(NAV).toContain('CapabilityMarket: undefined')
+    expect(NAV).toContain('name="CapabilityMarket" component={CapabilityMarketScreen}')
+  })
+})
+
 describe('GenAppDataScreen / GenAppSettingsScreen 数据与设置', () => {
   const DATA = read('src/screens/GenAppDataScreen.tsx')
   const SETTINGS = read('src/screens/GenAppSettingsScreen.tsx')

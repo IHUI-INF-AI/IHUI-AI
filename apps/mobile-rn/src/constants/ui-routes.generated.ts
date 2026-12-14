@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: f8eea799fc6dd0272f9c403e9cac858c66c19fd2
-// inputsSha256: 5fda7d310e7891113de1f57498c041c692afbfd7a598a1dbc6e731f502b324d8
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx c505299763d12ac2ae40e1251bf405f840aa5e57b5be5a046326aa34fb4923d9
+// sourceCommit: 7ab6bac0d9765ad7c0478ea05878d6f9411d2684
+// inputsSha256: 477a512fe6d9783b970e4dde40fee7e2b889d3c064b1c2f7078279d73212592c
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 7590edcdaf093a68008c7b19cebfbc3c29a27d830a49423de1976fd3e121a0e2
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T02:05:36.769Z
+// generatedAt: 2026-12-14T02:10:32.195Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 387 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 388 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -115,6 +115,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
     requiredParams: ['appId', 'collectionKey'],
   },
   { name: 'GenAppSettings', tab: false, requiresParams: true, requiredParams: ['appId'] },
+  { name: 'CapabilityMarket', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },
