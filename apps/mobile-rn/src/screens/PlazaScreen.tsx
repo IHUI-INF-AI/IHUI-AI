@@ -440,7 +440,7 @@ export function PlazaScreen() {
         />
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
         <NavBar
           title={t('plaza.index.title')}
           // 根 tab 没有上一页:传了 onBack 会与 leftActions 的抽屉菜单键并列渲染成两条返回键

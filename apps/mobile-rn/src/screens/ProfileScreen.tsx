@@ -150,6 +150,7 @@ import {
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
+  Button,
   buttonAppearance,
   AppImage,
   FadeSlideIn,
@@ -745,17 +746,17 @@ export function ProfileScreen() {
                       </Tappable>
                       {user.isVip === 1 ? (
                         <>
-                          <Tappable
+                          <Button
+                            variant="default"
                             style={[styles.accountAction, styles.accountActionPrimary]}
                             onPress={() => rootNav?.navigate('Wallet')}
-                            accessibilityRole="button"
                             accessibilityLabel={t('wallet.recharge')}
                           >
                             <Wallet size={15} color={tokens.brand.ctaForeground} />
                             <Text style={styles.accountActionTextPrimary}>
                               {t('wallet.recharge')}
                             </Text>
-                          </Tappable>
+                          </Button>
                           <Tappable
                             style={[styles.accountAction, styles.accountActionGhost]}
                             onPress={() => setUnsubscribeVisible(true)}
@@ -778,33 +779,28 @@ export function ProfileScreen() {
                               {t('wallet.recharge')}
                             </Text>
                           </Tappable>
-                          <Tappable
+                          <Button
+                            variant="default"
                             style={[styles.accountAction, styles.accountActionPrimary]}
                             onPress={() => rootNav?.navigate('Vip')}
-                            accessibilityRole="button"
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
                             <Crown size={15} color={tokens.brand.ctaForeground} />
                             <Text style={styles.accountActionTextPrimary}>
                               {t('vipTrader.openTitle')}
                             </Text>
-                          </Tappable>
+                          </Button>
                         </>
                       )}
                     </View>
                   ) : (
-                    <Tappable
-                      style={[
-                        styles.accountAction,
-                        styles.accountActionPrimary,
-                        styles.accountActionGuest,
-                      ]}
+                    <Button
+                      style={[styles.accountAction, styles.accountActionGuest]}
                       onPress={() => rootNav?.navigate('Login')}
-                      accessibilityRole="button"
                       accessibilityLabel={t('uiText.oneTapLogin')}
                     >
-                      <Text style={styles.accountActionTextPrimary}>{t('uiText.oneTapLogin')}</Text>
-                    </Tappable>
+                      {t('uiText.oneTapLogin')}
+                    </Button>
                   )
                 }
               >
@@ -906,7 +902,7 @@ export function ProfileScreen() {
         </ScrollView>
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
         <NavBar
           title={t('profile.title')}
           /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
@@ -2374,7 +2370,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(2),
     paddingVertical: rpx(16),
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
   },
   // 2026-12-12 修:「全部功能」的三枚子元素(宫格图标 / 文字 / 箭头)原先是竖排三层 ——
   // quickAllRow 的 flexDirection:'row' 通过 containerStyle 落在了 PressScale 的外层
@@ -2733,7 +2729,6 @@ const styles = StyleSheet.create({
   // ── 视频空态(对齐 Uniapp video-popup,无有效视频源时弹窗内提示) ──
   videoEmptyState: {
     flex: 1,
-    backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
     padding: rpx(32),
