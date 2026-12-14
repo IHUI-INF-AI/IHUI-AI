@@ -8426,10 +8426,7 @@
   },
   "fundScreen": {
     "type": "類型",
-    "status": "狀態",
-    "searchPlaceholder": "搜尋基金名稱或代碼",
-    "netHistory": "歷史淨值",
-    "noNetHistory": "暫無淨值記錄"
+    "status": "狀態"
   },
   "dramaScreen": {
     "scriptId": "劇本 ID",
@@ -8538,5 +8535,41 @@
     "paid": "已結算",
     "refunded": "已退款",
     "empty": "暫無收益記錄"
+  },
+  "outboundScreen": {
+    "title": "AI 外呼",
+    "create": "新建外呼任務",
+    "name": "任務名稱",
+    "script": "話術腳本",
+    "phones": "號碼清單（逗號或換行分隔）",
+    "createAction": "建立任務",
+    "creating": "建立中…",
+    "total": "總呼叫",
+    "answered": "已接聽",
+    "failed": "失敗",
+    "start": "啟動",
+    "stop": "停止",
+    "stats": "統計",
+    "pending": "待呼叫",
+    "answerRate": "接通率",
+    "empty": "暫無外呼任務"
+  },
+  "tboxScreen": {
+    "title": "TBox 裝置",
+    "register": "註冊裝置",
+    "deviceNo": "裝置編號",
+    "deviceName": "裝置名稱",
+    "deviceType": "裝置類型（預設 tbox）",
+    "registerAction": "註冊",
+    "registering": "註冊中…",
+    "signal": "訊號",
+    "battery": "電量",
+    "commands": "指令記錄",
+    "noCommands": "暫無指令",
+    "empty": "暫無裝置",
+    "cmdReboot": "重新啟動",
+    "cmdLock": "鎖定",
+    "cmdUnlock": "解鎖",
+    "cmdUpgrade": "升級"
   }
 }

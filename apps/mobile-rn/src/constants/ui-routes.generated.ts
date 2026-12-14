@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 794844f66c33e15fee9c46540e72d05e5cf576f4
-// inputsSha256: d5aa4feacca0596951c8ddc22de126ab7cde4aa13e64af80b042aab0745f61d9
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 4cc7d53f1a114730182ab897196d8845c21829e7ff2fa9f68c4c0e6747dce5ce
+// sourceCommit: 8d23fa8b5501782bfb3103aa932d605744a29157
+// inputsSha256: 063d8afbf12168ba9ee718299b5eb0ced8fda5ca98a59328134afa2785dd4f61
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e99ae94a8aa01547d1af32b9457a8287216d8adb467ca6505d8db0d1469c1894
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-13T23:14:06.340Z
+// generatedAt: 2026-12-14T00:44:56.386Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 375 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 377 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -175,6 +175,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'AiWorldFavorites', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiWorldHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAi', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduOutbound', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduTbox', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'FinanceAi', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAiVideoCompose', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAiMarking', tab: false, requiresParams: false, requiredParams: [] },
