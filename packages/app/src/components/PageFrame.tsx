@@ -20,7 +20,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06)。
@@ -114,6 +114,11 @@ export function PageFrame({
     setHeaderHeight((prev) => (prev === next ? prev : next))
   }, [])
 
+  // 页头下沿到正文必须有呼吸。此前只补「页头高度」,于是内容第一块与页头严丝合缝贴死
+  // (2026-12-15 李总指出的真实缺陷:智汇值的余额卡直接贴上标题栏)。
+  // 页面自己已经给了顶部内边距的屏保持原样,只有 baseTop=0 的屏补这一档,
+  // 避免把本来就有留白的屏再整体往下推。
+  const headerGap = rnSpacing["2xl"]
   const items = Children.toArray(children)
   const scrollIndex = items.findIndex(isScrollable)
   const hasScrollable = scrollIndex >= 0
@@ -127,7 +132,10 @@ export function PageFrame({
     const baseTop = topPaddingOf(child.props.contentContainerStyle)
     // 有固定顶部区时,让位量已经由外层 paddingTop 提供,不能再给滚动内容重复补,
     // 否则正文会多空出一条页头高度。
-    const extraTop = index === scrollIndex && before.length === 0 ? effectiveHeaderHeight : 0
+    const extraTop =
+      index === scrollIndex && before.length === 0
+        ? effectiveHeaderHeight + (baseTop > 0 ? 0 : headerGap)
+        : 0
     return cloneElement(child, {
       style: [child.props.style, styles.scroll],
       contentContainerStyle: [
@@ -144,7 +152,7 @@ export function PageFrame({
   const body = hasScrollable ? (
     <>
       {before.length > 0 ? (
-        <View style={[styles.fixedTop, { paddingTop: effectiveHeaderHeight }]}>
+        <View style={[styles.fixedTop, { paddingTop: effectiveHeaderHeight + headerGap }]}>
           {content.slice(0, scrollIndex + 1)}
         </View>
       ) : (
@@ -153,7 +161,7 @@ export function PageFrame({
       {content.slice(scrollIndex + 1)}
     </>
   ) : (
-    <View style={[styles.content, { paddingTop: effectiveHeaderHeight, paddingHorizontal: gut }]}>
+    <View style={[styles.content, { paddingTop: effectiveHeaderHeight + headerGap, paddingHorizontal: gut }]}>
       {content}
     </View>
   )
