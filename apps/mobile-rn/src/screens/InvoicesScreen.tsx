@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -162,12 +162,12 @@ export default function InvoicesScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.headerRow}>
           <Text style={styles.subtitle}>{t('invoices.subtitle')}</Text>
-          <Tappable style={styles.applyBtn} onPress={() => setFormOpen((v) => !v)}>
+          <Button variant="default" style={styles.applyBtn} onPress={() => setFormOpen((v) => !v)}>
             <Plus size={14} color={tokens.brand.ctaForeground} />
             <Text style={styles.applyBtnText}>
               {formOpen ? t('common.cancel') : t('invoices.apply')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
 
         {formOpen ? (
@@ -219,7 +219,7 @@ export default function InvoicesScreen() {
               style={styles.input}
               editable={!submitting}
             />
-            <Tappable
+            <Button variant="default"
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}
@@ -227,7 +227,7 @@ export default function InvoicesScreen() {
               <Text style={styles.submitBtnText}>
                 {submitting ? t('invoices.submitting') : t('invoices.submit')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
 

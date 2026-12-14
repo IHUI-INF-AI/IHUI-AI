@@ -50,7 +50,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, buttonForeground, AppModal, Loading, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -281,15 +281,14 @@ export function LlmSettingsScreen({
           {/* BYOK 向导入口按厂商清单存在与否决定:Web 端不用四步向导(用表单弹窗),
               传空清单 ⇒ 此处不渲染,避免出现点了没反应的入口 */}
           {wizardProviders.length > 0 ? (
-            <Tappable
+            <Button variant="default"
               onPress={onWizardOpen}
               style={styles.fab}
               pressedStyle={styles.btnPressed}
-              accessibilityRole="button"
             >
               <MagicIcon size={16} color={tk.brand.ctaForeground} />
               <Text style={styles.fabText}>{t('byok.fab')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </GlassPage.Header>
       }
@@ -641,12 +640,11 @@ export function LlmSettingsScreen({
                       <View style={styles.cardActions}>
                         <View style={styles.cardActionsLeft}>
                           {onTestProvider ? (
-                            <Tappable
+                            <Button variant="ghost"
                               onPress={() => onTestProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                               disabled={isPend(`test:${p.id}`) || p.hasApiKey === false}
-                              accessibilityRole="button"
                             >
                               {isPend(`test:${p.id}`) ? (
                                 <Loading size={20} color={tk.text.medium} />
@@ -654,15 +652,14 @@ export function LlmSettingsScreen({
                                 <ShieldCheck size={12} color={tk.text.medium} />
                               )}
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.test')}</Text>
-                            </Tappable>
+                            </Button>
                           ) : null}
                           {onFetchUpstream ? (
-                            <Tappable
+                            <Button variant="ghost"
                               onPress={() => onFetchUpstream(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
                               disabled={isPend(`fetch:${p.id}`)}
-                              accessibilityRole="button"
                             >
                               {isPend(`fetch:${p.id}`) ? (
                                 <Loading size={20} color={tk.text.medium} />
@@ -672,18 +669,17 @@ export function LlmSettingsScreen({
                               <Text style={styles.minorBtnText}>
                                 {t('llmSettings.v2.fetchModels')}
                               </Text>
-                            </Tappable>
+                            </Button>
                           ) : null}
                           {onEditProvider ? (
-                            <Tappable
+                            <Button variant="ghost"
                               onPress={() => onEditProvider(p)}
                               style={styles.minorBtn}
                               pressedStyle={styles.btnPressed}
-                              accessibilityRole="button"
                             >
                               <Edit3 size={12} color={tk.text.medium} />
                               <Text style={styles.minorBtnText}>{t('llmSettings.v2.edit')}</Text>
-                            </Tappable>
+                            </Button>
                           ) : null}
                         </View>
                         {onDeleteProvider ? (
@@ -825,7 +821,7 @@ export function LlmSettingsScreen({
           </ScrollView>
 
           <View style={styles.wizardFooter}>
-            <Tappable
+            <Button variant="default"
               onPress={
                 wizardStep === 3
                   ? onWizardClose
@@ -843,7 +839,6 @@ export function LlmSettingsScreen({
               }
               style={[styles.primaryBtn, actionPending && styles.btnDisabled]}
               pressedStyle={styles.btnPressed}
-              accessibilityRole="button"
             >
               {actionPending ? (
                 <Loading size={20} color={tk.brand.ctaForeground} />
@@ -860,7 +855,7 @@ export function LlmSettingsScreen({
                   )}
                 </Text>
               )}
-            </Tappable>
+            </Button>
           </View>
         </View>
       </AppModal>
@@ -893,7 +888,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    body: { padding: rnSpacing.lg, gap: rnSpacing.md },
+    body: { paddingVertical: rnSpacing.lg, gap: rnSpacing.md },
     toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     emptyWrap: { gap: rnSpacing.md },
@@ -901,7 +896,6 @@ function createStyles(tk: AppThemeTokens) {
 
     chipRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingVertical: rnSpacing.xs },
     chip: {
-      paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,

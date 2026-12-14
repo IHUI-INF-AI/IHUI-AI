@@ -22,7 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Input, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 export interface PersonalHubScreenProps {
@@ -139,8 +139,7 @@ export function PersonalHubScreen({
             maxLength={8000}
           />
           <View style={styles.composerRow}>
-            <Tappable
-              accessibilityRole="button"
+            <Button variant="default"
               style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
               onPress={onSubmit}
               disabled={!canSubmit}
@@ -151,7 +150,7 @@ export function PersonalHubScreen({
               ) : (
                 <Text style={styles.submitText}>{t('hub.submit')}</Text>
               )}
-            </Tappable>
+            </Button>
             <Text style={styles.hint}>{t('hub.submitHint')}</Text>
           </View>
         </View>

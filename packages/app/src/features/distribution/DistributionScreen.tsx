@@ -25,7 +25,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
-import { buttonAppearance, buttonForeground, AppImage, Dialog, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppImage, Dialog, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 export type {
@@ -259,8 +259,7 @@ export function DistributionScreen({
                 <Text style={styles.earningsLabel}>{t('distribution.pending')}</Text>
               </View>
             </View>
-            <Tappable
-              accessibilityRole="button"
+            <Button variant="default"
               style={[styles.withdrawBtn, !canWithdrawNow && styles.withdrawBtnDisabled]}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
@@ -268,7 +267,7 @@ export function DistributionScreen({
               <Text style={styles.withdrawBtnText}>
                 {withdrawing ? t('common.loading') : t('distribution.withdrawBtn')}
               </Text>
-            </Tappable>
+            </Button>
             <Text style={styles.withdrawHint}>
               {t('distribution.withdrawMin', { amount: formatPrice(info.withdrawMin ?? 0) })}
             </Text>
@@ -324,10 +323,9 @@ export function DistributionScreen({
       )}
 
       {serviceFloat ? (
-        <Tappable
+        <Button variant="default"
           style={styles.serviceFloat}
           onPress={serviceFloat.onPress}
-          accessibilityRole="button"
           accessibilityLabel={serviceFloat.label}
         >
           <Wallet size={18} color={tk.brand.ctaForeground} />
@@ -335,7 +333,7 @@ export function DistributionScreen({
             <Text style={styles.serviceFloatLabel}>{serviceFloat.label}</Text>
             <Text style={styles.serviceFloatAmount}>{formatPrice(serviceFloat.amount)}</Text>
           </View>
-        </Tappable>
+        </Button>
       ) : null}
 
       {qrSheet?.visible ? (
@@ -379,16 +377,15 @@ export function DistributionScreen({
             </View>
 
             {qrSheet.linkText && qrSheet.onCopy ? (
-              <Tappable
+              <Button variant="ghost"
                 style={styles.qrLinkBtn}
                 onPress={qrSheet.onCopy}
-                accessibilityRole="button"
                 accessibilityLabel={qrSheet.linkText}
               >
                 <Text style={styles.qrLinkText} numberOfLines={1}>
                   {qrSheet.linkText}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
 
             {qrSheet.tips?.length
@@ -404,14 +401,13 @@ export function DistributionScreen({
             <View style={styles.qrActions}>
               {qrSheet.shareAction ??
                 (qrSheet.shareLabel && qrSheet.onShare ? (
-                  <Tappable
+                  <Button variant="default"
                     style={styles.qrActionBtn}
                     onPress={qrSheet.onShare}
-                    accessibilityRole="button"
                     accessibilityLabel={qrSheet.shareLabel}
                   >
                     <Text style={styles.qrActionText}>{qrSheet.shareLabel}</Text>
-                  </Tappable>
+                  </Button>
                 ) : null)}
               {qrSheet.copyLabel && qrSheet.onCopy ? (
                 <Tappable
@@ -423,17 +419,16 @@ export function DistributionScreen({
                   <Text style={styles.qrActionGhostText}>{qrSheet.copyLabel}</Text>
                 </Tappable>
               ) : null}
-              <Tappable
+              <Button
                 style={[styles.qrActionBtn, qrSheet.saving ? styles.qrActionDisabled : null]}
                 onPress={qrSheet.onSave}
                 disabled={qrSheet.saving}
-                accessibilityRole="button"
                 accessibilityLabel={qrSheet.saveLabel}
               >
                 <Text style={styles.qrActionText}>
                   {qrSheet.saving ? (qrSheet.savingLabel ?? qrSheet.saveLabel) : qrSheet.saveLabel}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         </Dialog>

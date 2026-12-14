@@ -22,7 +22,7 @@ import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Button, Tappable } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
 
@@ -175,8 +175,7 @@ export function RegisterScreen({
               maxLength={6}
               autoCapitalize="none"
             />
-            <Tappable
-              accessibilityRole="button"
+            <Button
               style={[
                 styles.codeBtn,
                 (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -187,7 +186,7 @@ export function RegisterScreen({
               <Text style={styles.codeBtnText}>
                 {countdown > 0 ? t('register.resendIn', { countdown }) : t('register.sendCode')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
           {codeSendErrorProp || codeSendError ? (
             <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
@@ -262,8 +261,7 @@ export function RegisterScreen({
               ) : null}
             </View>
           ) : null}
-          <Tappable
-            accessibilityRole="button"
+          <Button variant="default"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
             disabled={loading}
@@ -271,7 +269,7 @@ export function RegisterScreen({
             <Text style={styles.submitText}>
               {loading ? t('register.registering') : t('register.submit')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
     </GlassPage>

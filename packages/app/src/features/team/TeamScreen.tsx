@@ -40,7 +40,7 @@ import {
   Loading,
   DIALOG_HEIGHT_RATIOS,
   Sheet,
-  Tappable,
+  Button, Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
@@ -445,15 +445,14 @@ export function TeamScreen({
                       <Text style={styles.metricJoinText} numberOfLines={1}>
                         {memberMetrics.joinTime}: {item.createdAtLabel ?? ''}
                       </Text>
-                      <Tappable
+                      <Button variant="default"
                         onPress={() => onPressMember?.(item.id)}
-                        accessibilityRole="button"
                         style={styles.viewSubordinatesBtn}
                       >
                         <Text style={styles.viewSubordinatesText}>
                           {memberMetrics.viewSubordinates}
                         </Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   </>
                 ) : (
@@ -545,13 +544,9 @@ function TeamTreeSection({
         <View style={styles.treeStateRow}>
           <Text style={styles.treeError}>{t('distribution.treeLoadFailed')}</Text>
           {onRetryTree ? (
-            <Tappable onPress={onRetryTree} accessibilityRole="button" style={styles.treeRetryBtn}>
-              {({ pressed }) => (
-                <Text style={[styles.treeRetryText, pressed && styles.treeRetryBtnPressed]}>
-                  {t('distribution.treeRetry')}
-                </Text>
-              )}
-            </Tappable>
+            <Button variant="ghost" onPress={onRetryTree} style={styles.treeRetryBtn}>
+              <Text style={styles.treeRetryText}>{t('distribution.treeRetry')}</Text>
+            </Button>
           ) : null}
         </View>
       ) : nodes.length === 0 ? (

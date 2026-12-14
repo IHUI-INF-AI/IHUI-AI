@@ -18,7 +18,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, buttonForeground, AppModal, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Button, Tappable } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
 
@@ -108,8 +108,7 @@ export function AccountCancelScreen({
               keyboardType="number-pad"
               maxLength={6}
             />
-            <Tappable
-              accessibilityRole="button"
+            <Button variant="default"
               style={[styles.smsBtn, countdown > 0 && styles.smsBtnDisabled]}
               onPress={onSendSms}
               disabled={countdown > 0}
@@ -117,7 +116,7 @@ export function AccountCancelScreen({
               <Text style={[styles.smsBtnText, countdown > 0 && styles.smsBtnTextDisabled]}>
                 {countdown > 0 ? `${countdown}s` : t('settings.accountDeletionSendCode')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
 
@@ -133,8 +132,7 @@ export function AccountCancelScreen({
           />
         </View>
 
-        <Tappable
-          accessibilityRole="button"
+        <Button variant="destructive"
           style={[styles.submitBtn, submitDisabled && styles.btnDisabled]}
           onPress={onSubmit}
           disabled={submitDisabled}
@@ -146,7 +144,7 @@ export function AccountCancelScreen({
                 ? t('settings.accountDeletionSubmitting')
                 : t('settings.accountDeletionSubmit')}
           </Text>
-        </Tappable>
+        </Button>
       </ScrollView>
 
       {/* 安卓返回键与"取消"按钮同语义关窗(缺 onRequestClose 时返回键会穿透弹"确认退出应用") */}
@@ -160,15 +158,13 @@ export function AccountCancelScreen({
             <Text style={styles.modalTitle}>{t('settings.accountDeletionConfirmTitle')}</Text>
             <Text style={styles.modalBody}>{t('settings.accountDeletionWarning')}</Text>
             <View style={styles.modalActions}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
                 style={styles.modalCancel}
                 onPress={onCloseModal}
               >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
+              </Button>
+              <Button variant="destructive"
                 style={[styles.modalConfirm, confirmCountdown > 0 && styles.modalConfirmDisabled]}
                 onPress={onSubmit}
                 disabled={confirmCountdown > 0}
@@ -178,7 +174,7 @@ export function AccountCancelScreen({
                     ? `${confirmCountdown}s`
                     : t('settings.accountDeletionSubmit')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         </View>
@@ -192,7 +188,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
     scrollContent: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.lg,
     },

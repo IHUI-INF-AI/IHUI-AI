@@ -32,7 +32,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, Tappable } from '@ihui/ui-native'
 export interface ChatDrawerConversation {
   id: string
   title: string
@@ -125,9 +125,9 @@ export function ChatDrawer({
           </View>
 
           {showClaimFree && onClaimFree ? (
-            <Tappable style={styles.claimFree} onPress={onClaimFree} accessibilityRole="button">
+            <Button variant="ghost" style={styles.claimFree} onPress={onClaimFree}>
               <Text style={styles.claimFreeText}>{t('drawer.claimFree')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
 
           {tabs.length > 0 ? (
@@ -142,15 +142,14 @@ export function ChatDrawer({
             />
           ) : null}
 
-          <Tappable
+          <Button variant="ghost"
             style={styles.newChat}
             accessibilityLabel={t('drawer.newChat')}
             onPress={onCreateNewChat}
-            accessibilityRole="button"
           >
             <Text style={styles.newChatGlyph}>{'+'}</Text>
             <Text style={styles.newChatText}>{t('drawer.newChat')}</Text>
-          </Tappable>
+          </Button>
 
           <Text style={styles.sectionLabel}>{t('drawer.history')}</Text>
 
@@ -192,25 +191,23 @@ export function ChatDrawer({
                   </Tappable>
 
                   {onToggleFavorite ? (
-                    <Tappable
+                    <Button variant="ghost"
                       style={styles.actionButton}
                       onPress={() => onToggleFavorite(conversation.id, !conversation.favorited)}
-                      accessibilityRole="button"
                     >
                       <Text style={styles.actionText}>
                         {conversation.favorited ? t('drawer.collected') : t('drawer.collect')}
                       </Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
 
                   {onDeleteConversation ? (
-                    <Tappable
+                    <Button variant="ghost"
                       style={styles.actionButton}
                       onPress={() => onDeleteConversation(conversation.id)}
-                      accessibilityRole="button"
                     >
                       <Text style={styles.deleteText}>{t('drawer.delete')}</Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
               ))}
@@ -219,36 +216,33 @@ export function ChatDrawer({
 
           <View style={styles.footer}>
             {onHandoffToDevice ? (
-              <Tappable
+              <Button variant="ghost"
                 style={styles.footerButton}
                 onPress={onHandoffToDevice}
-                accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('drawer.handoffToDevice')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onOpenSettings ? (
-              <Tappable
+              <Button variant="ghost"
                 style={styles.footerButton}
                 onPress={onOpenSettings}
-                accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('menu.settings')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onOpenMessages ? (
-              <Tappable
+              <Button variant="ghost"
                 style={styles.footerButton}
                 onPress={onOpenMessages}
-                accessibilityRole="button"
               >
                 <Text style={styles.footerText}>{t('menu.messageCenter')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
             {onGoHome ? (
-              <Tappable style={styles.footerButton} onPress={onGoHome} accessibilityRole="button">
+              <Button variant="ghost" style={styles.footerButton} onPress={onGoHome}>
                 <Text style={styles.footerText}>{t('profile.backHome')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         </Pressable>

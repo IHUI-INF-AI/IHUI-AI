@@ -26,7 +26,7 @@ import {
   AppModal,
   GlassModalSurface,
   glassModalScrim,
-  Tappable,
+  Button, Tappable,
   Refreshable,
 } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -174,14 +174,13 @@ export function AppTopupScreen({
           </View>
         </View>
 
-        <Tappable
-          accessibilityRole="button"
+        <Button variant="default"
           style={[styles.submitBtn, (!seg.canSubmit || submitting) && styles.submitBtnDisabled]}
           onPress={onSubmit}
           disabled={!seg.canSubmit || submitting}
         >
           <Text style={styles.submitBtnText}>{submitLabel}</Text>
-        </Tappable>
+        </Button>
       </ScrollView>
 
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}

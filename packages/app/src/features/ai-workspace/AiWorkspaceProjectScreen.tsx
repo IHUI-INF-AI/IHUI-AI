@@ -28,7 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 export type {
@@ -224,17 +224,16 @@ export function AiWorkspaceProjectScreen({
           </View>
 
           {onUpload ? (
-            <Tappable
+            <Button variant="default"
               style={[styles.uploadBtn, uploading ? styles.btnDisabled : null]}
               onPress={onUpload}
               disabled={uploading}
-              accessibilityRole="button"
             >
               <Upload size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
               <Text style={styles.uploadBtnText}>
                 {uploading ? t('aiWorkspace.uploading') : t('aiWorkspace.upload')}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
 
           {uploadError ? <Text style={styles.errorText}>{uploadError}</Text> : null}
@@ -246,9 +245,9 @@ export function AiWorkspaceProjectScreen({
             <View style={styles.filesErrorBox}>
               <Text style={styles.errorText}>{filesError}</Text>
               {onRetryFiles ? (
-                <Tappable style={styles.retryBtn} onPress={onRetryFiles} accessibilityRole="button">
+                <Button variant="outline" style={styles.retryBtn} onPress={onRetryFiles}>
                   <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ) : filesLoading ? (
@@ -270,11 +269,10 @@ export function AiWorkspaceProjectScreen({
                   </Text>
                   <View style={styles.fileActions}>
                     {onConvert ? (
-                      <Tappable
+                      <Button variant="outline"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onConvert(file)}
                         disabled={busy}
-                        accessibilityRole="button"
                       >
                         <Sparkles size={13} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
@@ -282,20 +280,19 @@ export function AiWorkspaceProjectScreen({
                             ? t('aiWorkspace.converting')
                             : t('aiWorkspace.convertToMarkdown')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                     {onRemove ? (
-                      <Tappable
+                      <Button variant="outline"
                         style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
                         onPress={() => onRemove(file)}
                         disabled={busy}
-                        accessibilityRole="button"
                       >
                         <Trash2 size={13} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </View>
                 </View>
@@ -360,7 +357,6 @@ function createStyles(tk: AppThemeTokens) {
       width: 32,
     },
     scroll: {
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
     },
     /* 项目头 */

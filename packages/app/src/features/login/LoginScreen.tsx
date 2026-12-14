@@ -35,7 +35,7 @@ import type {
   ThirdPartyLoginOption,
   ThirdPartyPlatform,
 } from '@ihui/types'
-import { buttonAppearance, buttonForeground, Loading, Tappable, openExternal } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Button, Tappable, openExternal } from '@ihui/ui-native'
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
  *
@@ -352,16 +352,15 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Tappable
+    <Button variant="default"
       style={[styles.loginBtn, loading && styles.btnDisabled]}
       onPress={onPress}
       disabled={loading}
-      accessibilityRole="button"
     >
       <Text style={styles.loginBtnText}>
         {loading ? t('auth.loginBtnLoading') : t('auth.loginBtn')}
       </Text>
-    </Tappable>
+    </Button>
   )
 }
 
@@ -482,11 +481,10 @@ function WeChatLoginButton({
 }) {
   const disabled = !opt.enabled || opt.forceDisabled === true
   return (
-    <Tappable
+    <Button
       style={[styles.wechatLoginBtn, disabled ? styles.btnDisabled : null]}
       onPress={() => !disabled && onPress?.('wechat')}
       disabled={disabled}
-      accessibilityRole="button"
       accessibilityLabel={t('auth.wechatLoginBtn')}
     >
       {loading ? (
@@ -505,7 +503,7 @@ function WeChatLoginButton({
           <Text style={styles.wechatLoginBtnText}>{t('auth.wechatLoginBtn')}</Text>
         </>
       )}
-    </Tappable>
+    </Button>
   )
 }
 
@@ -659,11 +657,10 @@ function EmailTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Tappable
+          <Button variant="outline"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
-            accessibilityRole="button"
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
@@ -675,7 +672,7 @@ function EmailTabContent({
                   : t('auth.getVerificationCode')}
               </Text>
             )}
-          </Tappable>
+          </Button>
         </View>
       </View>
       <AgreementRow
@@ -860,11 +857,10 @@ function PhoneTabContent({
             maxLength={6}
             textContentType="oneTimeCode"
           />
-          <Tappable
+          <Button variant="outline"
             style={[styles.sendCodeBtn, sendDisabled && styles.btnDisabled]}
             onPress={onSendCode}
             disabled={sendDisabled}
-            accessibilityRole="button"
             accessibilityLabel={t('auth.getVerificationCode')}
           >
             {sending ? (
@@ -876,7 +872,7 @@ function PhoneTabContent({
                   : t('auth.getVerificationCode')}
               </Text>
             )}
-          </Tappable>
+          </Button>
         </View>
       </View>
       <AgreementRow
@@ -1149,27 +1145,25 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {/* 操作行:刷新 + 打开网页 */}
         <View style={styles.qrActionRow}>
           {showRefresh ? (
-            <Tappable
+            <Button
               style={styles.qrRefreshBtn}
               onPress={() => {
                 setRefreshKey((k) => k + 1)
                 qrConfig?.onRefresh?.()
               }}
-              accessibilityRole="button"
               accessibilityLabel={t('auth.qrRefresh')}
             >
               <Text style={styles.qrRefreshText}>{t('auth.qrRefresh')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {currentPlatform?.webUrl ? (
-            <Tappable
+            <Button variant="default"
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
-              accessibilityRole="button"
               accessibilityLabel={t('auth.qrOpenWeb')}
             >
               <Text style={styles.qrOpenWebText}>{t('auth.qrOpenWeb')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       </View>
@@ -1190,14 +1184,13 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
       </View>
       <Text style={styles.qrStatusText}>{qrStatusText(status, t, qrConfig)}</Text>
       {showRefresh && qrConfig?.onRefresh ? (
-        <Tappable
+        <Button
           style={styles.qrRefreshBtn}
           onPress={qrConfig.onRefresh}
-          accessibilityRole="button"
           accessibilityLabel={t('auth.qrRefresh')}
         >
           <Text style={styles.qrRefreshText}>{t('auth.qrRefresh')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )
@@ -1503,16 +1496,15 @@ export function LoginScreen(props: LoginScreenProps) {
 
         {/* SSO 按钮(对齐 web outline 按钮);无回跳通道的平台不传 onSsoLogin,不渲染 */}
         {onSsoLogin ? (
-          <Tappable
+          <Button variant="outline"
             style={[styles.ssoBtn, disabled && styles.btnDisabled]}
             onPress={onSsoLogin}
             disabled={disabled}
-            accessibilityRole="button"
           >
             <Text style={styles.ssoBtnText}>
               {ssoLoading ? t('auth.ssoLoginLoading') : t('auth.ssoLogin')}
             </Text>
-          </Tappable>
+          </Button>
         ) : null}
 
         {/* 注册链接(卡片底部水平排列) */}

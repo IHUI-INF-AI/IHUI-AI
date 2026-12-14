@@ -18,7 +18,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Switch, Tappable } from '@ihui/ui-native'
+import { Switch, Button, Tappable } from '@ihui/ui-native'
 import { ChevronDown, Code2, Copy, Settings2, Sparkles, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -539,8 +539,7 @@ export function LlmModelFormSheet({
           borderTopColor: tone.border.light,
         }}
       >
-        <Tappable
-          accessibilityRole="button"
+        <Button
           onPress={submit}
           disabled={submitting}
           style={{
@@ -563,7 +562,7 @@ export function LlmModelFormSheet({
               submitting ? 'llmSettings.v2.modelDialog.saving' : 'llmSettings.v2.modelDialog.save',
             )}
           </Text>
-        </Tappable>
+        </Button>
       </View>
     </>
   )

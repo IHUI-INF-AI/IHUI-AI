@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -317,7 +317,7 @@ export default function PurchaseScreen() {
                           ? t('purchase.modelWhitelist', { count: plan.modelWhitelist.length })
                           : t('purchase.allModels')}
                       </Text>
-                      <Tappable
+                      <Button variant="default"
                         style={[
                           styles.payBtn,
                           (current || subscribingId !== null) && styles.btnDisabled,
@@ -332,7 +332,7 @@ export default function PurchaseScreen() {
                               ? t('purchase.creating')
                               : t('purchase.subscribeNow')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   )
                 })
@@ -387,7 +387,7 @@ export default function PurchaseScreen() {
               <Text style={styles.noteText}>{t('purchase.topupNote')}</Text>
             </View>
 
-            <Tappable
+            <Button variant="default"
               style={[styles.payBtn, paying && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={paying}
@@ -395,7 +395,7 @@ export default function PurchaseScreen() {
               <Text style={styles.payBtnText}>
                 {paying ? t('purchase.creating') : t('purchase.payNow')}
               </Text>
-            </Tappable>
+            </Button>
 
             {paid ? (
               <View style={styles.qrBox}>

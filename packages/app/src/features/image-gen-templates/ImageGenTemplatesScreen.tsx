@@ -14,7 +14,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { buttonAppearance, buttonForeground, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -162,14 +162,13 @@ export function ImageGenTemplatesScreen({
             ) : errorText ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{errorText}</Text>
-                <Tappable
+                <Button variant="outline"
                   style={styles.retryBtn}
                   onPress={onRetry}
-                  accessibilityRole="button"
                   accessibilityLabel={t('imageGenTemplates.retry')}
                 >
                   <Text style={styles.retryText}>{t('imageGenTemplates.retry')}</Text>
-                </Tappable>
+                </Button>
               </View>
             ) : (
               renderChips()
@@ -214,18 +213,17 @@ export function ImageGenTemplatesScreen({
               </Text>
             </ScrollView>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-            <Tappable
+            <Button variant="default"
               style={[styles.button, !preview?.prompt && styles.buttonDisabled]}
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
               }}
-              accessibilityRole="button"
               accessibilityLabel={t('imageGenTemplates.copy')}
             >
               <Text style={styles.buttonText}>{t('imageGenTemplates.copy')}</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button variant="outline"
               style={[
                 styles.button,
                 styles.secondaryButton,
@@ -235,11 +233,10 @@ export function ImageGenTemplatesScreen({
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)
               }}
-              accessibilityRole="button"
               accessibilityLabel={t('imageGenTemplates.goCreate')}
             >
               <Text style={styles.secondaryButtonText}>{t('imageGenTemplates.goCreate')}</Text>
-            </Tappable>
+            </Button>
           </Pressable>
         </Pressable>
       </AppModal>

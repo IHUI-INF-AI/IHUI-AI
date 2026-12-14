@@ -27,7 +27,7 @@ import {
   buttonAppearance,
   AppModal,
   DIALOG_HEIGHT_RATIOS,
-  Tappable,
+  Button, Tappable,
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -154,21 +154,21 @@ export function ChatVoiceTurn({
 
       <View style={styles.actions}>
         {onCancel && phase === 'listening' ? (
-          <Tappable style={styles.actionButton} onPress={onCancel} accessibilityRole="button">
+          <Button style={styles.actionButton} onPress={onCancel}>
             <Text style={styles.actionText}>{t('common.cancel')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
 
         {onRetry && phase === 'error' ? (
-          <Tappable style={styles.actionButton} onPress={onRetry} accessibilityRole="button">
+          <Button style={styles.actionButton} onPress={onRetry}>
             <Text style={styles.actionText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
 
         {onClose ? (
-          <Tappable style={styles.actionButton} onPress={onClose} accessibilityRole="button">
+          <Button style={styles.actionButton} onPress={onClose}>
             <Text style={styles.actionText}>{t('common.close')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
     </View>
@@ -250,9 +250,9 @@ export function ChatVoicePanel({
             })}
           </View>
 
-          <Tappable style={styles.confirmButton} onPress={onConfirm} accessibilityRole="button">
+          <Button style={styles.confirmButton} onPress={onConfirm}>
             <Text style={styles.confirmText}>{t('common.confirm')}</Text>
-          </Tappable>
+          </Button>
 
           <Tappable style={styles.cancelButton} onPress={onClose} accessibilityRole="button">
             <Text style={styles.actionText}>{t('common.cancel')}</Text>

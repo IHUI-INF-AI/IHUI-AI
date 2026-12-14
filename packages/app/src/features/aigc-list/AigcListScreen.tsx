@@ -22,7 +22,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
   0: ImageIcon,
@@ -265,9 +265,9 @@ export function AigcListScreen({
         renderItem={renderItem}
       />
 
-      <Tappable accessibilityRole="button" style={styles.fab} onPress={onPublish}>
+      <Button style={styles.fab} onPress={onPublish}>
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
-      </Tappable>
+      </Button>
     </GlassPage>
   )
 }

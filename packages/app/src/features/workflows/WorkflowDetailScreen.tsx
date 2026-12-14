@@ -27,7 +27,7 @@ import type { WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 export interface WorkflowInfoInput {
   name: string
@@ -138,9 +138,9 @@ export function WorkflowDetailScreen({
       <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
+          <Button variant="ghost" style={styles.secondaryBtn} onPress={onRefresh}>
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </GlassPage>
     )
@@ -284,54 +284,49 @@ export function WorkflowDetailScreen({
                 ))}
               </View>
               <View style={styles.formActions}>
-                <Tappable
+                <Button variant="ghost"
                   style={styles.secondaryBtn}
-                  accessibilityRole="button"
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
-                </Tappable>
-                <Tappable
+                </Button>
+                <Button variant="default"
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
-                  accessibilityRole="button"
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
                 >
                   <Text style={styles.primaryBtnText}>{t('workflowsPage.saveInfo')}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
           ) : (
             <View style={styles.actionRow}>
-              <Tappable
+              <Button variant="ghost"
                 style={styles.outlineBtn}
-                accessibilityRole="button"
                 disabled={busy}
                 onPress={startEditInfo}
               >
                 <Info size={13} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button variant="ghost"
                 style={styles.outlineBtn}
-                accessibilityRole="button"
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
               >
                 <Text style={styles.outlineBtnText}>
                   {wf.isActive ? t('workflowsPage.deactivate') : t('workflowsPage.activate')}
                 </Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button variant="default"
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
-                accessibilityRole="button"
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
               >
                 <Play size={13} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
-              </Tappable>
+              </Button>
               <Tappable
                 style={[styles.dangerBtn, styles.iconSquare]}
                 accessibilityRole="button"
@@ -353,13 +348,12 @@ export function WorkflowDetailScreen({
                 {t('workflowsPage.deleteConfirmText', { name: wf.name })}
               </Text>
               <View style={styles.formActions}>
-                <Tappable
+                <Button variant="ghost"
                   style={styles.secondaryBtn}
-                  accessibilityRole="button"
                   onPress={() => setDeleteConfirm(false)}
                 >
                   <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
-                </Tappable>
+                </Button>
                 <Tappable
                   style={[styles.dangerBtn, busy && styles.btnDisabled]}
                   accessibilityRole="button"
@@ -505,31 +499,28 @@ export function WorkflowDetailScreen({
               </Text>
               {editStepsMode ? (
                 <View style={styles.formActions}>
-                  <Tappable
+                  <Button variant="ghost"
                     style={styles.secondaryBtn}
-                    accessibilityRole="button"
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
                   >
                     <Text style={styles.secondaryBtnText}>{t('workflowsPage.cancelAction')}</Text>
-                  </Tappable>
-                  <Tappable
+                  </Button>
+                  <Button variant="default"
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
-                    accessibilityRole="button"
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
                   >
                     <Text style={styles.primaryBtnText}>{t('workflowsPage.save')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
               ) : (
-                <Tappable
+                <Button variant="ghost"
                   style={styles.outlineBtn}
-                  accessibilityRole="button"
                   onPress={startEditSteps}
                 >
                   <Text style={styles.outlineBtnText}>{t('workflowsPage.editSteps')}</Text>
-                </Tappable>
+                </Button>
               )}
             </View>
             {editStepsMode ? (
@@ -577,11 +568,11 @@ export function WorkflowDetailScreen({
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing['sm-loose'] },

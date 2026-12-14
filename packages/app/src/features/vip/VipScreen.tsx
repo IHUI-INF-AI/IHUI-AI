@@ -37,7 +37,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 
 import {
   DIALOG_HEIGHT_RATIOS,
-  Tappable,
+  Button, Tappable,
   Refreshable,
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
@@ -228,9 +228,9 @@ export function VipScreen({
             <Text style={styles.buyPriceSymbol}>¥</Text>
             <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
           </View>
-          <Tappable accessibilityRole="button" style={styles.buyBtn} onPress={buyBar.onPress}>
+          <Button style={styles.buyBtn} onPress={buyBar.onPress}>
             <Text style={styles.buyBtnText}>{buyBar.label}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -317,13 +317,12 @@ export function VipScreen({
                 ))}
               </View>
             ) : null}
-            <Tappable
-              accessibilityRole="button"
+            <Button
               style={styles.overlayPrimary}
               onPress={overlay.onPrimary}
             >
               <Text style={styles.overlayPrimaryText}>{overlay.primaryLabel}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : null}

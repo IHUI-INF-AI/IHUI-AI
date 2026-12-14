@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { buttonAppearance, buttonForeground, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading as Spinner, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -410,13 +410,13 @@ export default function SecurityCenterScreen() {
                 style={styles.input}
                 editable={!busy}
               />
-              <Tappable
+              <Button
                 style={[styles.button, busy && styles.buttonDisabled]}
                 onPress={onVerify2fa}
                 disabled={busy}
               >
                 <Text style={styles.buttonText}>{t('securityCenter.twoFactor.verify')}</Text>
-              </Tappable>
+              </Button>
             </>
           ) : (
             <>

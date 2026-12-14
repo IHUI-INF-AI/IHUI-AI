@@ -13,7 +13,7 @@ import {
   type AutomationTerminalTone,
 } from '@ihui/shared/utils/automation-terminal-reason'
 
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -126,9 +126,9 @@ export function AutomationsScreen({
     ) : (
       <View style={styles.stateWrap}>
         <Text style={styles.errorText}>{text}</Text>
-        <Tappable accessibilityRole="button" style={styles.outlineBtn} onPress={onRefresh}>
+        <Button variant="outline" style={styles.outlineBtn} onPress={onRefresh}>
           <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
-        </Tappable>
+        </Button>
       </View>
     )
 

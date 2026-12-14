@@ -9,7 +9,7 @@ import { darkTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 指标项:label/value 均为端内已求值文本(t()、数字/日期格式化在平台侧完成后传入,共享层不做本地化) */
 export interface DashboardMetricItem {
   /** 稳定 id(onOpen 回调与 key 用) */
@@ -109,9 +109,9 @@ export function DashboardScreen({
       {error && !isEmpty ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable accessibilityRole="button" style={styles.retryBtn} onPress={onRefresh}>
+          <Button variant="outline" style={styles.retryBtn} onPress={onRefresh}>
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 

@@ -31,7 +31,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
 export type { ApiKeyUsage }
 
@@ -217,21 +217,19 @@ export function ApiKeysScreen({
             {secret.value}
           </Text>
           <View style={styles.secretRow}>
-            <Tappable
-              accessibilityRole="button"
+            <Button variant="default"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
             >
               <Text style={styles.buttonText}>{t('apiKeys.copySecret')}</Text>
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
+            </Button>
+            <Button variant="default"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
             >
               <Text style={styles.buttonText}>{t('apiKeys.secretDone')}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : null}
@@ -296,8 +294,7 @@ export function ApiKeysScreen({
           keyboardType="numeric"
         />
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
-        <Tappable
-          accessibilityRole="button"
+        <Button variant="default"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
@@ -307,7 +304,7 @@ export function ApiKeysScreen({
           ) : (
             <Text style={styles.buttonText}>{t('apiKeys.createButton')}</Text>
           )}
-        </Tappable>
+        </Button>
       </View>
 
       <View style={styles.card}>
@@ -320,9 +317,9 @@ export function ApiKeysScreen({
         ) : error ? (
           <View style={styles.centerBox}>
             <Text style={styles.error}>{error}</Text>
-            <Tappable accessibilityRole="button" style={styles.outlineButton} onPress={onReload}>
+            <Button variant="outline" style={styles.outlineButton} onPress={onReload}>
               <Text style={styles.outlineText}>{t('apiKeys.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : list.length === 0 ? (
           <View style={styles.centerBox}>

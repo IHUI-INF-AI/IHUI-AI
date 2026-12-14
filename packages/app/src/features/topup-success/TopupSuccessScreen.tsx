@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnRadiusFor
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Button, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
 
@@ -89,9 +89,9 @@ export function TopupSuccessScreen({
           <Tappable accessibilityRole="button" style={styles.secondaryBtn} onPress={onViewOrder}>
             <Text style={styles.secondaryText}>{secondaryLabel ?? '查看订单'}</Text>
           </Tappable>
-          <Tappable accessibilityRole="button" style={styles.primaryBtn} onPress={onGoHome}>
+          <Button variant="default" style={styles.primaryBtn} onPress={onGoHome}>
             <Text style={styles.primaryText}>{primaryLabel ?? '返回首页'}</Text>
-          </Tappable>
+          </Button>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
             <Tappable
               accessibilityRole="button"

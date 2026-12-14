@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppModal, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
 
@@ -103,8 +103,7 @@ export function LivePlaybackScreen({
               </Text>
             </View>
             <View style={styles.cardFooter}>
-              <Tappable
-                accessibilityRole="button"
+              <Button variant="default"
                 style={[styles.playBtn, !item.playUrl && styles.playBtnDisabled]}
                 onPress={() => onPressItem(item)}
                 disabled={!item.playUrl}
@@ -112,7 +111,7 @@ export function LivePlaybackScreen({
                 <Text style={styles.playBtnText}>
                   {item.playUrl ? t('livePlayback.play') : t('livePlayback.noReplay')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         )}

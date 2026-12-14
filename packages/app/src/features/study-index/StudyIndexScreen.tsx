@@ -42,7 +42,7 @@ import {
   rnControlHeight,
   FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
-import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
 export type { StudyTrackCategory, StudyVideoItem }
 
 /** 赛道分类 */
@@ -184,14 +184,13 @@ export function StudyIndexScreen({
               <Text style={styles.tipText}>{TIP_TEXT}</Text>
             </Animated.View>
           </View>
-          <Tappable
+          <Button
             style={styles.tipMyModel}
             onPress={onPressMyModel}
-            accessibilityRole="button"
             accessibilityLabel="我的合集"
           >
             <Text style={styles.tipMyModelText}>我的合集</Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
     )

@@ -24,7 +24,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Sheet, Tappable, Refreshable } from '@ihui/ui-native'
+import { Sheet, Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
 export interface MemoryScreenProps {
   t: TFunction
@@ -225,23 +225,21 @@ export function MemoryScreen({
         </Tappable>
         <View style={styles.rowActions}>
           {onOpenDetail ? (
-            <Tappable
+            <Button variant="outline"
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
-              accessibilityRole="button"
               accessibilityLabel={t('memory.detail')}
             >
               <Text style={styles.detailText}>{t('memory.detail')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
-          <Tappable
-            accessibilityRole="button"
+          <Button variant="outline"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
           >
             <Text style={styles.deleteText}>{t('memory.delete')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
     )
@@ -272,22 +270,20 @@ export function MemoryScreen({
       </Text>
       <View style={styles.rowActions}>
         {onLongTermImportant ? (
-          <Tappable
-            accessibilityRole="button"
+          <Button variant="outline"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
           >
             <Text style={styles.detailText}>{t('memory.longTerm.upgrade')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
         {onLongTermDelete ? (
-          <Tappable
-            accessibilityRole="button"
+          <Button variant="outline"
             style={styles.deleteBtn}
             onPress={() => onLongTermDelete(item.memory_id)}
           >
             <Text style={styles.deleteText}>{t('memory.delete')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
     </View>
@@ -506,14 +502,13 @@ export function MemoryScreen({
           style={styles.chipsRowTight}
           testID="memory-new-scope-bar"
         />
-        <Tappable
-          accessibilityRole="button"
+        <Button
           style={styles.saveBtn}
           onPress={onCreateSubmit}
           disabled={saving}
         >
           <Text style={styles.saveBtnText}>{saving ? t('common.loading') : t('memory.save')}</Text>
-        </Tappable>
+        </Button>
       </Sheet>
     </GlassPage>
   )

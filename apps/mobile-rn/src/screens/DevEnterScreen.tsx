@@ -55,7 +55,7 @@ import {
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -346,7 +346,7 @@ export default function DevEnterScreen() {
               >
                 <Text style={styles.promptCancelText}>{t('common.cancel')}</Text>
               </Tappable>
-              <Tappable
+              <Button
                 style={[styles.promptBtn, styles.promptConfirm]}
                 onPress={() => void confirmOffline()}
                 disabled={offlining}
@@ -354,7 +354,7 @@ export default function DevEnterScreen() {
                 <Text style={styles.promptConfirmText}>
                   {offlining ? t('devEnter.processing') : t('devEnter.confirmOk')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         </View>

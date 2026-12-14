@@ -61,7 +61,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, AppImage, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 export type CommunityHomeLabelKey =
   | 'title'
@@ -483,13 +483,12 @@ export function CommunityHomeScreen({
             <Text style={[styles.subtitle, { color: txt.secondary }]}>{labels.subtitle}</Text>
           </View>
           {onPressPosts ? (
-            <Tappable
+            <Button variant="outline"
               style={[
                 styles.postsBtn,
                 { borderColor: tk.border.light, backgroundColor: surface.card },
               ]}
               onPress={onPressPosts}
-              accessibilityRole="button"
             >
               <Plus size={16} color={txt.primary} />
               <Text
@@ -501,7 +500,7 @@ export function CommunityHomeScreen({
               >
                 {labels.posts}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
 

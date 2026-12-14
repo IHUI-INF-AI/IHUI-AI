@@ -26,7 +26,7 @@ import {
   groupedListSectionTitle,
 } from '../../components/grouped-list/GroupedList'
 
-import { buttonAppearance, AppImage, AppModal, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, AppModal, Switch, Button, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -245,9 +245,9 @@ export function SettingsScreen({
           ))}
         </Section>
 
-        <Tappable accessibilityRole="button" style={styles.logoutBtn} onPress={onLogoutPress}>
+        <Button style={styles.logoutBtn} onPress={onLogoutPress}>
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
-        </Tappable>
+        </Button>
 
         {appVersion ? (
           <Text style={styles.versionText}>
@@ -296,16 +296,14 @@ export function SettingsScreen({
               hideLabel={t('a11y.hidePassword')}
             />
             <View style={styles.modalActions}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
                 style={[styles.modalBtn, styles.modalBtnSecondary]}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
               >
                 <Text style={styles.modalBtnSecondaryText}>{t('common.cancel')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
+              </Button>
+              <Button variant="default"
                 style={[styles.modalBtn, styles.modalBtnPrimary]}
                 onPress={submitChangePassword}
                 disabled={changingPwd}
@@ -313,7 +311,7 @@ export function SettingsScreen({
                 <Text style={styles.modalBtnPrimaryText}>
                   {changingPwd ? t('common.loading') : t('common.confirm')}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         </View>

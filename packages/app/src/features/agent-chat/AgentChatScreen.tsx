@@ -13,7 +13,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight, rnRadiusFor
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Button, Tappable } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
 
@@ -141,14 +141,13 @@ export function AgentChatScreen({
               <Text style={styles.stopBtnText}>{t('agentChat.stop')}</Text>
             </Tappable>
           ) : (
-            <Tappable
-              accessibilityRole="button"
+            <Button variant="default"
               style={[styles.sendBtn, !input.trim() || sending ? styles.sendBtnDisabled : null]}
               onPress={onSend}
               disabled={!input.trim() || sending}
             >
               <Text style={styles.sendBtnText}>{t('agentChat.send')}</Text>
-            </Tappable>
+            </Button>
           )}
         </View>
       )}
