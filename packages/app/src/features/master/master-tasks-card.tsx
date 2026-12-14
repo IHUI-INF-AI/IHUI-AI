@@ -22,7 +22,7 @@ import {
   type MasterRunView,
 } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { fmtDuration, shortTime, toneBg, toneColor } from './master-tasks-meta'
+import { fmtDuration, runAgentName, shortTime, toneBg, toneColor } from './master-tasks-meta'
 import type { createTaskStyles } from './master-tasks-styles'
 
 export function MasterTaskCard({
@@ -86,9 +86,7 @@ export function MasterTaskCard({
       </Text>
 
       <View style={styles.metaRow}>
-        <Text style={styles.metaItem}>
-          {readableAgentName(run.metadata?.leadAgent) || t('masterTasks.agentFallback')}
-        </Text>
+        <Text style={styles.metaItem}>{runAgentName(run, t('masterTasks.agentFallback'))}</Text>
         {run.artifactCount > 0 ? (
           <Text style={styles.metaItem}>
             {t('masterTasks.artifacts', { count: run.artifactCount })}

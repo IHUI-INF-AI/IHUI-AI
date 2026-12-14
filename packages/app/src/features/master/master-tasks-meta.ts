@@ -6,10 +6,28 @@
  * 「我的任务」共享屏的状态色 / 时间 / 分组常量（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
 import {
+  readableAgentName,
   stripInternalIds,
+  type MasterRunView,
   type MasterStatusTone,
 } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
+
+/**
+ * 这条运行该署谁的名（2026-12-15）。
+ *
+ * 病灶：行里只读 `metadata.leadAgent`，而它是英文 slug（或压根没写）时
+ * `readableAgentName` 会回落到「一个已停用或已删除的智能体」—— 于是四条不同任务的
+ * 署名一模一样，还撒谎说人家被删了；其实 `definitionName` 就是「调研员」。
+ * 顺序：先认 leadAgent 的中文展示名，再认定义名，两样都没有才说「智能体」。
+ */
+export function runAgentName(run: MasterRunView, fallback: string): string {
+  return (
+    readableAgentName(run.metadata?.leadAgent, '') ||
+    readableAgentName(run.definitionName, '') ||
+    fallback
+  )
+}
 
 export function toneColor(tk: AppThemeTokens, tone: MasterStatusTone): string {
   switch (tone) {
@@ -84,4 +102,3 @@ export function taskTitle(goal: string, definitionName: string): string {
   if (firstLine.length <= 42) return firstLine
   return `${firstLine.slice(0, 41)}…`
 }
-

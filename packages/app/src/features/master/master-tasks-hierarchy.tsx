@@ -15,11 +15,10 @@ import {
   isMasterRunActive,
   masterStatusLabel,
   masterStatusTone,
-  readableAgentName,
   type MasterHierarchyView,
 } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { shortTime, taskTitle, toneBg, toneColor } from './master-tasks-meta'
+import { runAgentName, shortTime, taskTitle, toneBg, toneColor } from './master-tasks-meta'
 import type { createTaskStyles } from './master-tasks-styles'
 
 /**
@@ -103,8 +102,7 @@ export function MasterTaskHierarchy({
               </Text>
               <View style={styles.metaRow}>
                 <Text style={styles.metaItem}>
-                  {readableAgentName(child.run.metadata?.leadAgent) ||
-                    t('masterTasks.agentFallback')}
+                  {runAgentName(child.run, t('masterTasks.agentFallback'))}
                 </Text>
                 {child.steps.length > 0 ? (
                   <Text style={styles.metaItem}>
