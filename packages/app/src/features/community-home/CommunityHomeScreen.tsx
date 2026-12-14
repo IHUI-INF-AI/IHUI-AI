@@ -347,7 +347,7 @@ function createStyles(tk: AppThemeTokens) {
     empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
     skeletonLine: { height: rnType.body.size, borderRadius: rnRadius.xs },
-    avatar: { width: 32, height: 32, borderRadius: 16 },
+    avatar: { width: 32, height: 32, borderRadius: RADIUS_FULL },
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
       width: 224,

@@ -7,7 +7,7 @@
  */
 import { Text, View } from 'react-native'
 import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 // color-literal-exempt: 删除类操作的专用红(比 danger 档更深更沉,三端历史一致);换 token 会与危险提示红糊在一起
@@ -27,7 +27,7 @@ export function MasterPulseInline({ pulse, tk }: { pulse: MasterPulseCounts; tk:
           style={{
             width: 6,
             height: 6,
-            borderRadius: 3,
+            borderRadius: rnRadiusFor.full,
             backgroundColor: tk.success.deepText,
           }}
         />

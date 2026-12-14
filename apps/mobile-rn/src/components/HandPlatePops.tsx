@@ -4,7 +4,7 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { rnControlHeight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useState } from 'react'
 import { Check } from 'lucide-react-native'
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   radioDot: {
     width: 10,
     height: 10,
-    borderRadius: 10 / 2,
+    borderRadius: rnRadiusFor.full,
     backgroundColor: tokens.success.DEFAULT,
   } as ViewStyle,
   purchaseAgreement: {

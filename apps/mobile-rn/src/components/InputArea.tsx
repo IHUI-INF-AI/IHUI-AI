@@ -994,7 +994,7 @@ const styles = StyleSheet.create({
     right: -6,
     width: 18,
     height: 18,
-    borderRadius: 18 / 2,
+    borderRadius: rnRadiusFor.full,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',

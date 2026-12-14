@@ -21,7 +21,7 @@ import {
   X as CloseIcon,
 } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
 import { AppImage, Input, Loading, PressScale, Tappable } from '@ihui/ui-native'
@@ -427,7 +427,7 @@ function createStyles(tk: AppThemeTokens) {
       right: 2.5,
       width: 15,
       height: 15,
-      borderRadius: 7.5,
+      borderRadius: rnRadiusFor.full,
       backgroundColor: tk.danger.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',

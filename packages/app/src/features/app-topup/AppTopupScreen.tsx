@@ -14,7 +14,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  ELEVATION_STEPS,
+  ELEVATION_STEPS, rnRadiusFor
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
     },
-    userAvatar: { width: 48, height: 48, borderRadius: 24 },
+    userAvatar: { width: 48, height: 48, borderRadius: rnRadiusFor.full },
     userAvatarPlaceholder: {
       alignItems: 'center',
       justifyContent: 'center',

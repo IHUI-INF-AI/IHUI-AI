@@ -19,7 +19,7 @@ import type {
   DistributionQrSheet,
 } from '../../types'
 
-import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -531,7 +531,7 @@ function createStyles(tk: AppThemeTokens) {
     overviewAvatar: {
       width: 48,
       height: 48,
-      borderRadius: 24,
+      borderRadius: rnRadiusFor.full,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

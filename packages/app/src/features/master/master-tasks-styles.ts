@@ -5,7 +5,7 @@
 /**
  * 「我的任务」共享屏的样式表（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -156,7 +156,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    dot: { width: 6, height: 6, borderRadius: 3 },
+    dot: { width: 6, height: 6, borderRadius: rnRadiusFor.full },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium },
     pulse: { marginLeft: rnSpacing['2xs'] },
     time: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.secondary },

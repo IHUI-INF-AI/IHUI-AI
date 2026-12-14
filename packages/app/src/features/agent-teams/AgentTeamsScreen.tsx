@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassPage } from '../../components/GlassPage'
@@ -457,7 +457,7 @@ function UserDot({ tk, agent }: { tk: AppThemeTokens; agent: boolean }) {
       style={{
         width: 26,
         height: 26,
-        borderRadius: 13,
+        borderRadius: rnRadiusFor.full,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: agent ? tk.surface.muted : tk.surface.light,

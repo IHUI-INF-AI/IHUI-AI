@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { NoteCreateScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
     switchTrackOff: { backgroundColor: tk.text.secondary },
     // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
     // surface-light-exempt: 开关旋钮 —— 20px 白圆点压在 success/secondary 轨道上,是控件本体不是区域底色 until 2027-12-10
-    switchThumb: { width: 20, height: 20, borderRadius: 20 / 2, backgroundColor: tk.surface.light },
+    switchThumb: { width: 20, height: 20, borderRadius: rnRadiusFor.full, backgroundColor: tk.surface.light },
     switchThumbOn: { alignSelf: 'flex-end' },
     switchThumbOff: { alignSelf: 'flex-start' },
     submitBtn: {

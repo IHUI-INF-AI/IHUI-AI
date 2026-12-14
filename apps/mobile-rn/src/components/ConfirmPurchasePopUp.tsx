@@ -28,7 +28,7 @@ import { Check, ShoppingCart } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 
-import { ELEVATION_STEPS, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ELEVATION_STEPS, FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { modalGlassSurface, modalScrim, modalSheen } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Loading, Tappable } from '@ihui/ui-native'
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   radioDot: {
     width: 10,
     height: 10,
-    borderRadius: 10 / 2,
+    borderRadius: rnRadiusFor.full,
     backgroundColor: tokens.success.DEFAULT,
   } as ViewStyle,
   agreementRow: {

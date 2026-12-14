@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderWidth: 1, borderRadius: 12, padding: rnSpacing.lg, gap: rnSpacing.sm },
+  card: { borderWidth: 1, borderRadius: rnRadiusFor.panel, padding: rnSpacing.lg, gap: rnSpacing.sm },
   cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   label: { fontSize: rnType.label.size },
   input: {
