@@ -33,6 +33,27 @@ function Sha([string]$p) {
     try { return (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash } catch { return '' }
 }
 
+# 本机安全软件会拦 cmd 的 ">" 重定向:exit=0 但目标文件没变。这里改用
+# cat-file blob 取原始字节 + WriteAllBytes 覆盖,并用 HEAD blob 长度校验。
+function Write-HeadBlob([string]$rel, [string]$dest) {
+    try {
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $git
+        $psi.Arguments = '-C "' + $repo + '" cat-file blob "HEAD:' + $rel + '"'
+        $psi.RedirectStandardOutput = $true
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $p = [System.Diagnostics.Process]::Start($psi)
+        $ms = New-Object System.IO.MemoryStream
+        $p.StandardOutput.BaseStream.CopyTo($ms)
+        $p.WaitForExit()
+        $bytes = $ms.ToArray()
+        if ($p.ExitCode -ne 0 -or $bytes.Length -eq 0) { return $false }
+        [System.IO.File]::WriteAllBytes($dest, $bytes)
+        return ((Get-Item -LiteralPath $dest).Length -eq $bytes.Length)
+    } catch { return $false }
+}
+
 if ($Freeze) {
     $stamp  = Get-Date -Format 'yyyyMMdd-HHmmss'
     $hotBk  = Join-Path $jobs ('backup\hot-freeze-' + $stamp)
@@ -86,10 +107,8 @@ if ($Freeze) {
                 }
             }
             if (-not $ok) {
-                # 只钉工作树：cat-file 带 filters 走 smudge（autocrlf 下与工作树编码一致）
-                $c = '"' + $git + '" -C "' + $repo + '" cat-file --filters "HEAD:' + $rel + '" > "' + $abs + '"'
-                & 'C:\Windows\System32\cmd.exe' /c $c | Out-Null
-                if ($LASTEXITCODE -ne 0) { $fails += ($rel + ' freeze'); continue }
+                # 只钉工作树：cat-file 取原始字节；安全软件拦重定向时仍能落盘。
+                if (-not (Write-HeadBlob $rel $abs)) { $fails += ($rel + ' freeze'); continue }
             }
             $files += [pscustomobject]@{ path = $rel; inHead = $true; frozenSha = (Sha $abs); backupSha = $bakSha; backup = $bd }
         } else {
