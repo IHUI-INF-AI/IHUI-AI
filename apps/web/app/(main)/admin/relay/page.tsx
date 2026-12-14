@@ -39,7 +39,8 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ProviderDist {
   providerCode: string
@@ -183,6 +184,49 @@ export default function AdminRelayOverviewPage() {
   const maxProviderCount = Math.max(1, ...stats.providerDistribution.map((p) => p.count))
   const commissionList = commissionQ.data ?? []
 
+  const commissionColumns: Column<CommissionProvider>[] = [
+    {
+      key: 'providerCode',
+      title: 'Provider',
+      render: (p) => <span className="font-mono text-label">{p.providerCode}</span>,
+    },
+    {
+      key: 'rate',
+      title: '抽成率',
+      align: 'right',
+      render: (p) => <span className="tabular-nums">{(p.byokCommissionRate * 100).toFixed(1)}%</span>,
+    },
+    {
+      key: 'enabled',
+      title: '状态',
+      render: (p) =>
+        p.isEnabled ? (
+          <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+            启用
+          </Badge>
+        ) : (
+          <Badge variant="secondary">禁用</Badge>
+        ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (p) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          className="px-2 text-label"
+          onClick={() => openCommissionEdit(p)}
+        >
+          <Pencil className="mr-1 h-3 w-3" />
+          编辑
+        </Button>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div>
@@ -283,51 +327,11 @@ export default function AdminRelayOverviewPage() {
               暂无全局 provider 配置
             </p>
           ) : (
-            <div className="overflow-hidden rounded-md border border-border">
-              <div className="overflow-x-auto">
-                <AdminTable className="w-full text-body">
-                  <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 text-left">Provider</th>
-                      <th className="px-3 py-2 text-right">抽成率</th>
-                      <th className="px-3 py-2 text-left">状态</th>
-                      <th className="px-3 py-2 text-right">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {commissionList.map((p) => (
-                      <tr key={p.providerCode}>
-                        <td className="px-3 py-2 font-mono text-label">{p.providerCode}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {(p.byokCommissionRate * 100).toFixed(1)}%
-                        </td>
-                        <td className="px-3 py-2">
-                          {p.isEnabled ? (
-                            <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                              启用
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary">禁用</Badge>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="xs"
-                            className="px-2 text-label"
-                            onClick={() => openCommissionEdit(p)}
-                          >
-                            <Pencil className="mr-1 h-3 w-3" />
-                            编辑
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
-            </div>
+            <DataTable
+              columns={commissionColumns}
+              data={commissionList}
+              rowKey={(p) => p.providerCode}
+            />
           )}
         </CardContent>
       </Card>
