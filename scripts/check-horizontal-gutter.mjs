@@ -195,18 +195,18 @@ function assertHomeSpec() {
  * 为什么必须有这三段:
  *   2026-12-14 实测,全仓 `rnSpacingFor.pagePadX` 消费 **0 处** —— 页面留白这个角色
  *   只写在 SPACING_ROLES 里、没有任何一个屏用它。页容器于是各自取档:10(31 处)/
- *   12(11)/16(6)/14(4),而页头 GlassHeader 写 16 ⇒ **每个页面标题都比正文左边缘多 6dp**。
+ *   12(11)/16(6)/14(4),而页头 PageHeader 写 16 ⇒ **每个页面标题都比正文左边缘多 6dp**。
  *   只修一次值挡不住下一次:必须让「页面留白只由骨架给」成为结构约束。
  *
  * 判据(全部 BLOCK):
- *   RULE-3a 页根容器:挂到 `<GlassPage|GlassScreen style={styles.X}>` 的样式块
+ *   RULE-3a 页根容器:挂到 `<PageShell|PageFrame style={styles.X}>` 的样式块
  *            不得带 paddingHorizontal / padding(水平分量已由骨架的 gutter 给)。
  *   RULE-3b 主滚动体:同一屏内第一个**非横向** ScrollView/FlatList 的
  *            contentContainerStyle 样式块同样不得带水平留白。
- *   RULE-3c 页头:GlassHeader.host 的 paddingHorizontal 必须写 `rnSpacingFor.pagePadX`,
+ *   RULE-3c 页头:PageHeader.host 的 paddingHorizontal 必须写 `rnSpacingFor.pagePadX`,
  *            NavBar 侧槽必须走 `NAVBAR_SIDE_PADDING_PX`。
  *
- * 豁免:页面显式 `<GlassPage|GlassScreen gutter={0}>`(全宽/沉浸页,页面自己管留白)。
+ * 豁免:页面显式 `<PageShell|PageFrame gutter={0}>`(全宽/沉浸页,页面自己管留白)。
  *       行内 `page-gutter-exempt: <原因>` 亦放行,原因必填。
  *
  * 边界:本判据只认"挂骨架的页"。不用骨架的独立实现不在射程内(它们没有骨架给的 gutter,
@@ -234,13 +234,13 @@ function assertPageGutter() {
     if (/page-gutter-exempt:/.test(raw)) continue
 
     const keys = new Map()
-    // 只取 GlassPage/GlassScreen 标签**自身**属性区里的 style(不含 `<`/`>`),
+    // 只取 PageShell/PageFrame 标签**自身**属性区里的 style(不含 `<`/`>`),
     // 否则 `[\s\S]*?` 会跨过子节点吃到页内元素(筛选行/页头/创建按钮)的 style,
     // 把"页面留白"误判成"页内元素留白"——与 glass-screen-layout.test 头注记的是同一型。
-    for (const m of source.matchAll(/<(?:GlassPage|GlassScreen)\b[^<>]*?style=\{\[?\s*styles\.([A-Za-z0-9_]+)/g)) {
+    for (const m of source.matchAll(/<(?:PageShell|PageFrame)\b[^<>]*?style=\{\[?\s*styles\.([A-Za-z0-9_]+)/g)) {
       keys.set(m[1], '3a')
     }
-    // 第一个非横向滚动体(与 GlassScreen.isScrollable 同口径)
+    // 第一个非横向滚动体(与 PageFrame.isScrollable 同口径)
     const tagRe = /<(ScrollView|FlatList)\b([^>]*)>/g
     let tm
     let firstVertical = null
@@ -263,10 +263,10 @@ function assertPageGutter() {
       const value = horizontalOf(block[1])
       if (value === null) continue
       const line =
-        `${rel} [${rule}] ${key} 带水平留白 ${value}:页面留白已由 GlassScreen.gutter 统一承担` +
+        `${rel} [${rule}] ${key} 带水平留白 ${value}:页面留白已由 PageFrame.gutter 统一承担` +
         `(全宽页请显式传 gutter={0},或行内写 page-gutter-exempt: <原因>)`
       // 3a 是页根容器(View,在 ScrollView 外面)与 gutter 真叠加 ⇒ 双重留白,必须阻断;
-      // 3b 是主滚动体的旧值,GlassScreen 把 gutter 追加在 contentContainerStyle 末尾会
+      // 3b 是主滚动体的旧值,PageFrame 把 gutter 追加在 contentContainerStyle 末尾会
       // 覆盖它 ⇒ 视觉上是死代码,只作清理提示(warn),避免几十个存量屏一次判红成恒红门。
       if (rule === '3b') warnings.push(line)
       else failures.push(line)
@@ -274,13 +274,13 @@ function assertPageGutter() {
   }
 
   // RULE-3c:页头与导航栏必须引用页面留白角色,不得回落到裸档/裸数字
-  const header = readOne('packages/app/src/components/GlassHeader.tsx')
-  if (header === null) failures.push('GlassHeader.tsx 取不到 ⇒ 未判定')
+  const header = readOne('packages/app/src/components/PageHeader.tsx')
+  if (header === null) failures.push('PageHeader.tsx 取不到 ⇒ 未判定')
   else {
     const host = /host:\s*\{([\s\S]*?)\n\s{2}\}/.exec(header)
-    if (!host) failures.push('GlassHeader.host 样式块取不到 ⇒ 未判定')
+    if (!host) failures.push('PageHeader.host 样式块取不到 ⇒ 未判定')
     else if (!/paddingHorizontal:\s*rnSpacingFor\.pagePadX/.test(host[1])) {
-      failures.push('GlassHeader.host.paddingHorizontal 未走 rnSpacingFor.pagePadX')
+      failures.push('PageHeader.host.paddingHorizontal 未走 rnSpacingFor.pagePadX')
     }
   }
   const navbar = readOne('apps/mobile-rn/src/components/NavBar.tsx')
@@ -321,6 +321,9 @@ const failures = []
 const warnings = []
 const baseline = readBaseline()
 for (const [key, count] of actual) {
+  // 显式写 0 = 明确声明"这块不留横向边距"(页头 hostStack、嵌套在已给留白的宿主里),
+  // 它不会造出第二条横向边线,不算散值;拦的是 1~40 这类会真的错位的裸数字。
+  if (key.endsWith('|0')) continue
   const allowed = baseline.get(key) || 0
   if (count > allowed) failures.push(`${key}（基线 ${allowed}，现读 ${count}）`)
 }

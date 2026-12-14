@@ -169,18 +169,18 @@ function normalizeHeaderChildren(
 
   return [
     ...normalizedLeading,
-    <View key="glass-header-text" pointerEvents="none" style={styles.textGroup}>
+    <View key="page-header-text" pointerEvents="none" style={styles.textGroup}>
       {titleNode}
       {subtitles.map((subtitle, index) =>
         cloneElement(subtitle, {
-          key: subtitle.key ?? `glass-header-subtitle-${index}`,
+          key: subtitle.key ?? `page-header-subtitle-${index}`,
           style: [styles.subtitle, { color: colors.subtitle }] as StyleProp<TextStyle>,
           numberOfLines: subtitle.props.numberOfLines ?? 1,
         }),
       )}
     </View>,
     trailing.length > 0 ? (
-      <View key="glass-header-trailing" style={styles.trailing}>
+      <View key="page-header-trailing" style={styles.trailing}>
         {trailing}
       </View>
     ) : null,
