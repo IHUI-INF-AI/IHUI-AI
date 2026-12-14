@@ -1820,6 +1820,8 @@
     "sendFailed": "Failed to send"
   },
   "agentCreate": {
+    "fieldModel": "Model",
+    "modelDefault": "Use default model",
     "namePlaceholder": "Name your agent",
     "categoryPlaceholder": "e.g. Office Assistant",
     "descPlaceholder": "Describe what this agent does",

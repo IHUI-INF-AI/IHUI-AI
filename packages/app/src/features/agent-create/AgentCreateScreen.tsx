@@ -4,6 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentCreateScreenProps } from '../../types'
 
@@ -108,9 +109,12 @@ export function AgentCreateScreen({
         {onPressModel ? (
           <Tappable accessibilityRole="button" style={styles.rowToggle} onPress={onPressModel}>
             <Text style={styles.rowLabel}>{t('agentCreate.fieldModel')}</Text>
-            <Text style={styles.rowValue} numberOfLines={1}>
-              {modelLabel || t('agentCreate.modelDefault')}
-            </Text>
+            <View style={styles.rowValueWrap}>
+              <Text style={styles.rowValue} numberOfLines={1}>
+                {modelLabel || t('agentCreate.modelDefault')}
+              </Text>
+              <ChevronRight size={16} color={tk.text.secondary} strokeWidth={2} />
+            </View>
           </Tappable>
         ) : null}
         {variant === 'market' ? (
@@ -183,9 +187,15 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     rowLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    rowValue: {
+    rowValueWrap: {
+      flexDirection: 'row',
+      alignItems: 'center',
       flexShrink: 1,
       marginLeft: rnSpacing.md,
+      gap: rnSpacing.xs,
+    },
+    rowValue: {
+      flexShrink: 1,
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,

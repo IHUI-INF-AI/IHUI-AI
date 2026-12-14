@@ -1820,6 +1820,8 @@
     "sendFailed": "전송 실패"
   },
   "agentCreate": {
+    "fieldModel": "모델",
+    "modelDefault": "기본 모델 사용",
     "namePlaceholder": "에이전트 이름을 지어주세요",
     "categoryPlaceholder": "예: 업무 어시스턴트",
     "descPlaceholder": "에이전트를 소개해 주세요",

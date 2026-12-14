@@ -1820,6 +1820,8 @@
     "sendFailed": "發送失敗"
   },
   "agentCreate": {
+    "fieldModel": "模型",
+    "modelDefault": "跟隨預設模型",
     "namePlaceholder": "幫智能體取個名字",
     "categoryPlaceholder": "如:辦公助手",
     "descPlaceholder": "介紹一下這個智能體",

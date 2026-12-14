@@ -1820,6 +1820,8 @@
     "sendFailed": "送信に失敗しました"
   },
   "agentCreate": {
+    "fieldModel": "モデル",
+    "modelDefault": "デフォルトモデルを使用",
     "namePlaceholder": "エージェントの名前を入力",
     "categoryPlaceholder": "例:オフィスアシスタント",
     "descPlaceholder": "このエージェントを紹介してください",
