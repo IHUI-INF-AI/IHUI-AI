@@ -5,16 +5,11 @@
 import {
   Children,
   cloneElement,
-  createContext,
   isValidElement,
   useCallback,
-  useContext,
-  useId,
-  useRef,
   useState,
   type ReactElement,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import {
   FlatList,
@@ -28,14 +23,15 @@ import {
 import { rnSpacingFor } from '@ihui/design-tokens'
 
 /**
- * GlassScreen —— 共享屏页头悬浮布局(2026-12-06,二级页真折射第一批)。
+ * GlassScreen —— 共享屏页头悬浮布局(2026-12-06)。
  *
- * 解决的问题:GlassHeader 原来在普通流里,正文从页头下方开始,玻璃背后只有页面底色。
+ * 解决的问题:GlassHeader 原来在普通流里,正文从页头下方开始,页头背后只有页面底色。
  * 这里把页头改成绝对悬浮层,再给唯一的滚动子节点补 paddingTop = 页头高度,正文
- * 才能滚到玻璃后方;页头高度由 onLayout 实测,不写死 44/56。
+ * 才能滚到页头后方;页头高度由 onLayout 实测,不写死 44/56。
  *
- * 共享层不依赖原生玻璃包:页头由调用方传入,RN 宿主仍由 GlassHeaderProvider 注入
- * 真玻璃;Web / 小程序没有 Provider 时,页头保持原样,布局仍按悬浮条工作。
+ * 2026-12-14 李总「本项目彻底不用液态玻璃了」:取样源 / BlurTargetView /
+ * 模糊 ref 注入全部摘除。页头现在是不透明的纯色面,正文不再从它背后穿过,
+ * 因此滚动内容不会再透出 —— 悬浮布局保留,只负责"页头钉在顶部 + 正文让位"。
  *
  * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
  * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
@@ -65,47 +61,6 @@ export interface GlassScreenProps {
    */
   gutter?: number
   testID?: string
-}
-
-/**
- * 宿主注入的“页面级取样源”渲染器。
- *
- * Android 13–16 的原生玻璃要折射真实正文,取样源必须包住正文、玻璃再作为它的
- * 兄弟层压在下面;共享层不能直接 import 原生包,所以由 RN 宿主在根部注入。
- */
-export type GlassScreenBackdropRenderer = (props: {
-  sourceId: string
-  children: ReactNode
-  /**
-   * expo-blur 取样源 ref(2026-12-14,李总要「原生液态玻璃」)。
-   *
-   * AGSL 折射在 Android 13~16 被系统 hidden API 拒掉后,原生取样源拿不到像素;
-   * 唯一还能落地的原生玻璃是 expo-blur 的 BlurTargetView → BlurView 真模糊。
-   * 宿主把正文包进 BlurTargetView 并把这个 ref 回填,页头玻璃就能对真实内容取样。
-   */
-  blurTargetRef?: RefObject<View | null>
-}) => ReactNode
-
-const GlassScreenBackdropContext = createContext<GlassScreenBackdropRenderer | null>(null)
-const GlassScreenSourceContext = createContext<string | undefined>(undefined)
-
-/** 当前页面的取样源名;页头包装组件不用手抄 backdropSource,GlassHeader 直接读。 */
-export function useGlassScreenSource(): string | undefined {
-  return useContext(GlassScreenSourceContext)
-}
-
-export function GlassScreenBackdropProvider({
-  renderBackdropSource,
-  children,
-}: {
-  renderBackdropSource: GlassScreenBackdropRenderer
-  children: ReactNode
-}) {
-  return (
-    <GlassScreenBackdropContext.Provider value={renderBackdropSource}>
-      {children}
-    </GlassScreenBackdropContext.Provider>
-  )
 }
 
 type ScrollableProps = {
@@ -153,10 +108,6 @@ export function GlassScreen({
   // 初值取统一页头的 minHeight,避免首帧内容先顶到屏幕顶端再跳下 56;实测有变化再覆盖。
   const [headerHeight, setHeaderHeight] = useState(hasHeader ? 56 : 0)
   const effectiveHeaderHeight = hasHeader ? headerHeight : 0
-  const renderBackdropSource = useContext(GlassScreenBackdropContext)
-  const sourceId = `ihui-screen-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  // 正文取样源 ref:宿主(手机端)把正文包进 BlurTargetView 时回填,页头玻璃用它真模糊取样。
-  const blurTargetRef = useRef<View | null>(null)
 
   const onHeaderLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height)
@@ -206,33 +157,23 @@ export function GlassScreen({
       {content}
     </View>
   )
-  const sourced = renderBackdropSource
-    ? renderBackdropSource({ sourceId, children: body, blurTargetRef })
-    : body
+  const sourced = body
   const headerNode =
     hasHeader && isValidElement(header)
-      ? cloneElement(
-          header as ReactElement<{ backdropSource?: string; blurTarget?: RefObject<View | null> }>,
-          {
-            backdropSource: sourceId,
-            blurTarget: blurTargetRef,
-          },
-        )
+      ? (header as ReactElement<Record<string, unknown>>)
       : null
 
   return (
     <View style={[styles.root, style]} testID={testID}>
       {sourced}
-      {hasHeader ? (
-        <GlassScreenSourceContext.Provider value={sourceId}>
-          <View
-            pointerEvents="box-none"
-            style={[styles.headerLayer, headerStyle]}
-            onLayout={onHeaderLayout}
-          >
-            {headerNode}
-          </View>
-        </GlassScreenSourceContext.Provider>
+      {headerNode ? (
+        <View
+          pointerEvents="box-none"
+          style={[styles.headerLayer, headerStyle]}
+          onLayout={onHeaderLayout}
+        >
+          {headerNode}
+        </View>
       ) : null}
     </View>
   )

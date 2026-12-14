@@ -15,7 +15,6 @@ import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
   GLASS_BAR_CLIP,
-  GLASS_BAR_NATIVE_OVERRIDE,
   GLASS_BAR_SURFACE,
 } from '../theme/glass-bar-surface'
 import {
@@ -128,13 +127,9 @@ export function tabBarDockSpacer(
   return tabBarHeightFor(fontScale) + TAB_BAR_FLOAT_GAP_TOP + tabBarFloatGap(insetsBottom)
 }
 
-/**
- * 液态玻璃模糊半径(px)。web 预览(react-native-web)原生支持 View 的 backdropFilter,
- * 零依赖真模糊;原生端暂不引入 expo-blur,退化为 glass.bg 半透明底(仍"若隐若现",无模糊)。
- * 与 miniapp custom-tab-bar 的 backdrop-blur-xl(24px)同值,两端观感一致。
- *
- * 2026-11-24 起本段并入 `theme/glass-bar-surface.ts`:顶栏与底栏共用同一枚玻璃面,
- * 模糊半径/背景/描边/圆角/阴影不再各写一份。
+/*
+ * 2026-12-14 李总「本项目彻底不用液态玻璃了」:模糊半径常量已随材质一并摘除,
+ * 顶栏与底栏现在共用 `theme/glass-bar-surface.ts` 的不透明 `surface.card` 停靠面。
  */
 
 export const tabBarStyles = {
@@ -157,60 +152,19 @@ export const tabBarStyles = {
     bottom: 0,
   } satisfies ViewStyle,
 
-  /**
-   * 液态玻璃胶囊外框:高度 + 背景/描边/圆角/**四向投影**。
-   * 2026-11-27 投影修复:外框不再 `overflow:hidden`(那会把投影裁在盒子里);
-   * 圆角裁内容下沉到 `clip` 子层,BlurView/GlassBarLighting 仍被 12 圆角收住。
-   */
+  /** 纯色胶囊外框:圆角 + 卡面底色,与顶栏同一枚面(theme/glass-bar-surface.ts)。 */
   container: {
     height: TAB_BAR_HEIGHT,
-    // 背景 / 描边 / 圆角 / 阴影 / web 模糊与顶栏共用同一枚玻璃面(theme/glass-bar-surface.ts)
     ...GLASS_BAR_SURFACE,
   } satisfies ViewStyle,
 
-  /** 内容裁剪层:玻璃圆角内裁 BlurView/GlassBarLighting/图标行,投影仍由外层 container 投出 */
+  /** 内容裁剪层:圆角内裁图标行。 */
   clip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    // 与顶栏同一枚圆角裁剪;不得把 overflow 写回 container
     ...GLASS_BAR_CLIP,
-  } satisfies ViewStyle,
-
-  /**
-   * 真玻璃外框:背景/描边由原生材质(AndroidGlassView / GlassView)自己画,
-   * 这里只保留圆角与投影,避免 GLASS_BAR_SURFACE 的半透明底把折射层盖住。
-   */
-  nativeContainer: {
-    ...GLASS_BAR_SURFACE,
-    ...GLASS_BAR_NATIVE_OVERRIDE,
-  } satisfies ViewStyle,
-
-  /**
-   * 真玻璃内容层:圆角由原生材质承担,不再用 overflow:hidden ——
-   * 那会把 iOS 玻璃的边缘折射/高光一起裁掉。行布局与 clip 保持一致。
-   */
-  nativeClip: {
-    flex: 1,
-    flexDirection: 'column',
-    borderRadius: TAB_BAR_RADIUS,
-  } satisfies ViewStyle,
-
-  /** 原生玻璃内的图标行:固定 barHeight,下方由真实子节点补满手势区 */
-  nativeTabRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-  } satisfies ViewStyle,
-
-  /** 真背景模糊层(expo-blur BlurView 的 absolute fill,仅 iOS 端渲染,置于图标行之下) */
-  blurFill: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
   } satisfies ViewStyle,
 
   item: {

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import './global.css'
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Animated,
   AppRegistry,
@@ -39,32 +39,14 @@ import { LaunchScreen } from './src/components/LaunchScreen'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
-import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
-// 共享屏「问 AI」全局打开器桥(2026-12-08):RN 端注册一次,packages/app 空态/错误态自动有出口
 import { registerAiAskOpener } from '@ihui/rn-app'
+// 2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色」:
+// GlassHeaderProvider / GlassScreenBackdropProvider / GlassHeaderBackdrop /
+// GlassScreenBackdrop / GlassBarLighting 与 expo-blur 取样全部摘除,
+// 页头与弹层改用不透明纯色面。
 import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
 import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
-import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
-import { GlassBarLighting } from './src/components/GlassBarLighting'
-import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
-// 弹层玻璃取样(2026-12-14):原生 AGSL 在 Android 16 上被 hidden API 拒绝(真机日志
-// `setBackdropRenderEffect ... denied`),改走 expo-blur 的 BlurTargetView → BlurView 通道:
-// 导航树整体包进取样视图,弹层的 BlurView 直接糊它,拿得到真像素、也真出磨砂。
-import { BlurTargetView, BlurView } from './src/platform/blur'
-
-/**
- * 弹层取样走哪条通道(2026-12-14 立,李总要"真液态玻璃"):
- * true  = Skia BackdropFilter(Blur + 透镜位移场),边缘像素真被掰弯 = 有折射;
- * false = expo-blur 的 BlurView 旧通道(只糊不弯),作为 Skia 模块缺失时的回退。
- *
- * **2026-12-14 关停**:26160223 真机实测 Skia BackdropFilter 会整屏发黑
- * (登录页 mWakefulness=Awake 却全黑、只剩状态栏),属 Skia 在 Android 上
- * 对「跨 Modal 的 backdrop 采样」不可用。管线代码保留,等改成「面板内自绘
- * 快照位移」再开,不拿用户手机当试验台。
- */
-/** 导出而非模块私有：管线复位时要读它，导出后 `tsc` 的 TS6133(声明未使用)也不再误报 */
-export const GLASS_LENS_ENABLED = false
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -364,9 +346,6 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
    * 以全屏覆盖层压在最上层,直到 onNavReady(导航 state 就绪)才撤,撤的时候下面已经是真界面。
    */
   const initialDeepLinkHandled = useRef(false)
-  // 根级取样源 ref(弹层玻璃用):整棵导航树包在 <BlurTargetView ref={modalBackdropRef}> 里,
-  // 弹层按同一枚 ref 取名字,原生 shader 就能采到「弹层背后的页面」而不是纯色兜底。
-  const modalBackdropRef = useRef<View>(null)
   // 共享屏「问 AI」出口(2026-12-08):提示词先落待发槽,再跳 Chat 屏;
   // ChatScreen 挂载时 takePendingAskPrompt() 消费一次并预填输入框(不自动发送)。
   useEffect(() => {
@@ -418,31 +397,20 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   // 导航树不再为它让路。
   return (
     <View style={APP_ROOT_STYLE}>
-      {/* 弹层玻璃取样:把原生真折射塞进 ui-native 的 GlassModalSurface 插槽,
-          让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
+      {/* 弹层材质(2026-12-14 纯色化):renderBackdrop 只给一块不透明纯色面,
+          renderSheen 不再传 —— 弹层没有任何模糊/受光/折射,就是实底。 */}
       <GlassModalProvider
-        renderBackdrop={({ cornerRadius, colorScheme }) => {
-          // 2026-12-14 Skia 透镜方案已撤:当前 APK 原生栈没有 RNSkiaModule,
-          // 那个模块只要被打进 bundle 就会在运行时整包崩(实测黑屏 + FATAL
-          // TurboModuleRegistry.getEnforcing RNSkiaModule)。弹层这里回到
-          // expo-blur 真模糊 + GlassBarLighting 柔光受光层 —— 边是光影不是描边。
-          const dark = colorScheme === 'dark'
-          return (
-            <BlurView
-              blurTarget={modalBackdropRef}
-              intensity={dark ? 34 : 30}
-              blurReductionFactor={1}
-              tint={dark ? 'systemUltraThinMaterialDark' : 'systemUltraThinMaterial'}
-              blurMethod="dimezisBlurViewSdk31Plus"
-              style={{ flex: 1, borderRadius: cornerRadius, overflow: 'hidden' }}
-            />
-          )
-        }}
-        renderSheen={({ cornerRadius }) => <GlassBarLighting radius={cornerRadius} />}
+        renderBackdrop={({ colorScheme: modalScheme }) => (
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: modalScheme === 'dark' ? SOLID_MODAL_DARK : SOLID_MODAL_LIGHT,
+            }}
+          />
+        )}
       >
         {ready ? (
-          <BlurTargetView ref={modalBackdropRef} style={APP_ROOT_STYLE}>
-            <NavigationContainer
+          <NavigationContainer
             ref={navigationRef}
             linking={linking}
             theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
@@ -463,7 +431,6 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
           >
             <RootNavigator />
             </NavigationContainer>
-          </BlurTargetView>
         ) : null}
         {/* 同窗口弹层宿主:压在导航树之上,玻璃取样读得到背后的页面像素 */}
         <SameWindowModalHost />
@@ -555,43 +522,12 @@ function PushClickBridge(): null {
 }
 
 /**
- * 共享屏 GlassHeader 的 RN 侧真玻璃渲染器。
- * 定义在模块级,避免 AppInner 每次网络横幅变化时换掉 Context value,
- * 让 180 个共享页头跟着整树重渲染。
+ * 弹层纯色面(2026-12-14 李总「本项目彻底不用液态玻璃了」)。
+ * 亮档取 #FFFFFF、暗档取 #1A1A1A,与 `surface.card` 同值 —— 弹层是实底卡片,
+ * 不再有任何模糊、受光、折射、投影。
  */
-function renderGlassHeaderBackdrop({
-  borderRadius,
-  backdropSource,
-  blurTarget,
-}: {
-  borderRadius?: number
-  backdropSource?: string
-  blurTarget?: RefObject<unknown>
-}) {
-  return (
-    <GlassHeaderBackdrop
-      borderRadius={borderRadius}
-      backdropSource={backdropSource}
-      blurTarget={blurTarget}
-    />
-  )
-}
-
-function renderGlassScreenBackdrop({
-  sourceId,
-  children,
-  blurTargetRef,
-}: {
-  sourceId: string
-  children: ReactNode
-  blurTargetRef?: RefObject<View | null>
-}) {
-  return (
-    <GlassScreenBackdrop sourceId={sourceId} blurTargetRef={blurTargetRef}>
-      {children}
-    </GlassScreenBackdrop>
-  )
-}
+const SOLID_MODAL_LIGHT = '#FFFFFF'
+const SOLID_MODAL_DARK = '#1A1A1A'
 
 function AppInner({
   privacyResolved,
@@ -635,11 +571,7 @@ function AppInner({
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <PushClickBridge />
         <PushRegistrar />
-        <GlassHeaderProvider renderBackdrop={renderGlassHeaderBackdrop}>
-          <GlassScreenBackdropProvider renderBackdropSource={renderGlassScreenBackdrop}>
-            <ThemedNavigation onNavReady={() => setNavReady(true)} />
-          </GlassScreenBackdropProvider>
-        </GlassHeaderProvider>
+        <ThemedNavigation onNavReady={() => setNavReady(true)} />
         <DevErrorToast />
         {/* OTA 更新提示(对齐 web PWAUpdatePrompt):expo-updates 静默下载就绪后弹出,
             [更新]=reloadAsync 立即生效;自身判 __DEV__/web 返回 null */}

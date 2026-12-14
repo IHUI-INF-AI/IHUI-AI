@@ -19,9 +19,9 @@
  * 兜底:原生端没有注入渲染器时回落 `surface.card` 实底 —— 宁可实底,也不做
  * "透过去但看不糊"的半透明白卡(那是用户反复点名的最丑形态)。
  */
-import { createContext, useContext, type ComponentProps, type ReactNode } from 'react'
-import { Platform, View, type StyleProp, type ViewStyle } from './rn'
-import { rnDarkTokens, rnLightTokens, rnRadiusFor, withAlpha } from '@ihui/design-tokens'
+import { createContext, type ComponentProps, type ReactNode } from 'react'
+import { View, type StyleProp, type ViewStyle } from './rn'
+import { rnDarkTokens, rnLightTokens, rnRadiusFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from './color-scheme'
 
 /** 原生端玻璃取样渲染器;由 RN 宿主注入(如 `NativeGlassSurface`)。 */
@@ -58,8 +58,6 @@ export function GlassModalProvider({
   )
 }
 
-/** web 的玻璃模糊:与顶部标签栏同一档(24px),不另立第二档值。 */
-const WEB_BLUR = 'blur(24px) saturate(1.5)'
 
 /**
  * 弹层遮罩浓度(全项目唯一源,2026-12-14 立)。
@@ -69,11 +67,12 @@ const WEB_BLUR = 'blur(24px) saturate(1.5)'
  * (李总原话「也不透,也没折射」)。这里收到 亮 0.12 / 暗 0.3,只做层级提醒。
  */
 export function glassModalScrim(dark: boolean): string {
-  return withAlpha('#000000', dark ? 0.3 : 0.12)
+  // 2026-12-14 纯色化:弹层不再透,遮罩回到通用档(亮 0.4 / 暗 0.6),
+  // 把背后内容压到不影响阅读。
+  return dark ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.4)'
 }
 
 /** 铺满父容器的绝对层(RN 无 StyleSheet.absoluteFill 依赖时手写同等值)。 */
-const ABSOLUTE_FILL: ViewStyle = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }
 
 export interface GlassModalSurfaceProps extends Omit<
   ComponentProps<typeof View>,
@@ -87,7 +86,11 @@ export interface GlassModalSurfaceProps extends Omit<
 }
 
 /**
- * 提示弹窗的玻璃面板本体。直接把内容放进来即可,面层/受光层/取样三档全包。
+ * 提示弹窗面板(纯色模式,2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色」)。
+ *
+ * 原实现:玻璃面板 = 极轻染色 + 宿主注入的取样模糊层 + 受光层。
+ * 现在:不透明 `surface.card` + 一条 `stroke.default` 描边,**没有** backdrop / sheen /
+ * 底缘薄影,也没有 web backdropFilter。文件名保留,避免 Dialog / Sheet / 47 处调用连锁改动。
  */
 export function GlassModalSurface({
   children,
@@ -99,10 +102,6 @@ export function GlassModalSurface({
   const scheme = useAppColorScheme()
   const dark = scheme === 'dark'
   const tk = dark ? rnDarkTokens : rnLightTokens
-  const renderBackdrop = useContext(GlassModalBackdropContext)
-  const renderSheen = useContext(GlassModalSheenContext)
-  const onWeb = Platform.OS === 'web'
-  const useBackdrop = onWeb || renderBackdrop !== null
 
   return (
     <View
@@ -114,41 +113,11 @@ export function GlassModalSurface({
           overflow: 'hidden',
           borderRadius: cornerRadius,
           borderColor: tk.stroke.default,
+          backgroundColor: tk.surface.card,
         },
-        useBackdrop
-          ? // 玻璃面只留极轻染色,透感交给取样层;原生端由原生模块染色
-            { backgroundColor: onWeb ? tk.glass.bg : 'transparent' }
-          : { backgroundColor: tk.surface.card },
-        onWeb ? ({ backdropFilter: WEB_BLUR } as unknown as ViewStyle) : null,
         style,
       ]}
     >
-      {renderBackdrop ? (
-        <View
-          pointerEvents="none"
-          style={[ABSOLUTE_FILL, { borderRadius: cornerRadius, overflow: 'hidden' }]}
-        >
-          {renderBackdrop({ cornerRadius, colorScheme: dark ? 'dark' : 'light' })}
-        </View>
-      ) : null}
-      {/* 受光层(2026-12-14 换向):李总原话「顶部亮线太难看,要玻璃感觉,左上角阳光射入、
-          右下角落光射出」—— 撤掉那道横贯全宽的 1.5px 白线,改由宿主注入一层斜向光:
-          左上角起光、向右下衰减,右下一道极淡落光,底缘压一道薄影。本包只留插槽。 */}
-      {renderSheen ? (
-        <View pointerEvents="none" style={[ABSOLUTE_FILL, { borderRadius: cornerRadius, overflow: 'hidden' }]}>
-          {renderSheen({ cornerRadius, colorScheme: dark ? 'dark' : 'light' })}
-        </View>
-      ) : null}
-      {/* 无宿主受光层时只留底缘一道薄影,不画顶线 */}
-      {renderSheen ? null : (
-        <View
-          pointerEvents="none"
-          style={[
-            ABSOLUTE_FILL,
-            { borderRadius: cornerRadius, borderBottomWidth: 1, borderBottomColor: withAlpha('#000000', dark ? 0.35 : 0.1) },
-          ]}
-        />
-      )}
       {children}
     </View>
   )

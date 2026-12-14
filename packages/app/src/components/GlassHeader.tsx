@@ -5,9 +5,7 @@
 import {
   Children,
   cloneElement,
-  createContext,
   isValidElement,
-  useContext,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -24,7 +22,6 @@ import {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
-import { useGlassScreenSource } from './GlassScreen'
 
 /**
  * 只取页头标题真正消费的字段。
@@ -37,100 +34,41 @@ interface GlassHeaderTextProps {
   children?: ReactNode
 }
 
-/**
- * 共享屏页头的玻璃插槽(2026-12-06,二级页边界第二批)。
- *
- * `packages/app` 要同时跑 Web / 小程序,不能直接依赖 iOS / Android 原生玻璃包;
- * 这里只留一个渲染插槽:RN 宿主在根部注入真玻璃,Web / 小程序没有注入就是普通 View。
- * 页头自己一行布局不动,插槽只往它背后铺绝对定位的背景层。
- *
- * 2026-12-06 第二刀:页头布局收成单一事实源。
- * 全仓 200+ 个调用点都传 `style={styles.header}`,各页 padding / 字体 / 是否换行
- * 各写一套,视觉永远追不齐。这里不再合并调用方的内边距、背景和圆角,统一成
- * 一条 56 高的行:返回键 + 标题区(标题 18/600,副标题 12) + 右侧动作。
- * 调用方不再能传 style —— 想改页头只改本文件。
- */
-export interface GlassHeaderBackdropProps {
-  /** 页头圆角;共享屏默认 rnRadius.xl(12),通栏页头由 GlassScreen 显式覆盖。 */
-  borderRadius?: number
-  /** Android 13–16 页面级取样源名;有它时玻璃折射真实正文,不再吃环境光兜底。 */
-  backdropSource?: string
-  /**
-   * Android 真模糊取样目标(expo-blur 的 BlurTargetView ref)。
-   * 只有"内容会滚到页头背后"的悬浮页头需要传;二级页不传,继续走静态玻璃面。
-   */
-  blurTarget?: RefObject<unknown>
-}
-
-export type GlassHeaderBackdropRenderer = (props: GlassHeaderBackdropProps) => ReactNode
-
-const GlassHeaderContext = createContext<GlassHeaderBackdropRenderer | null>(null)
-
-/**
- * 玻璃页头统一左右留边(px)。
- *
- * 与原生 `TAB_BAR_MARGIN_H_PX`(input-area 容器 10)同值:原生 NavBar 页、
- * 共享 GlassScreen 页、普通 GlassHeader 页的玻璃壳都必须离屏幕左右各 10,
- * 不再出现「关于我们贴边、搜索页有边」的分叉(2026-12-06 用户实报)。
- */
+/** 页头圆角/高度/留白常量(名字沿用历史,当前为纯色模式)。 */
 export const GLASS_HEADER_INSET_PX = 10
-
-/**
- * 玻璃页头统一高度(px)。
- *
- * 共享 `<GlassHeader>` 与原生 `<NavChrome>` 必须同高:原生 `NavBar` 的内容行
- * 仍是 44(标题/副标题各自的既有行高),由 `NavChrome` 在玻璃壳内垂直居中,
- * 玻璃壳本身统一撑到 56 —— 用户看到的是同一根页头,不是两套壳。
- */
 export const GLASS_HEADER_HEIGHT_PX = 56
-
-export interface GlassHeaderProviderProps {
-  renderBackdrop: GlassHeaderBackdropRenderer
-  children: ReactNode
-}
-
-export function GlassHeaderProvider({ renderBackdrop, children }: GlassHeaderProviderProps) {
-  return (
-    <GlassHeaderContext.Provider value={renderBackdrop}>{children}</GlassHeaderContext.Provider>
-  )
-}
 
 export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
   /** 显式圆角;不传时取 style 里的圆角,再退回 0。 */
   borderRadius?: number
-  /** 页面级取样源名;由 GlassScreen 自动注入,页面不手写。 */
+  /** 历史取样源字段,纯色模式已不使用(保留签名避免 400+ 屏连锁改动)。 */
   backdropSource?: string
-  /**
-   * expo-blur 取样源 ref(2026-12-14);由 GlassScreen 自动注入,页面不手写。
-   * AGSL 折射被拒时,页头玻璃靠它做真模糊取样。
-   */
+  /** 历史模糊取样字段,纯色模式已不使用。 */
   blurTarget?: RefObject<unknown>
   /**
    * 页面明暗。不传时从第一个带 `colorScheme` 的子节点(通常是 BackChevron)推断,
    * 再退回系统值 —— App 内手动切主题时,系统值和页面主题可能相反。
    */
   colorScheme?: 'light' | 'dark'
-  /**
-   * 玻璃壳距屏幕左右的安全留边(px),默认 10 —— 与原生 NavChrome 的
-   * TAB_BAR_MARGIN_H_PX 同值。页面父容器自己已经有 10 左右内边距时传 0,
-   * 避免双层边距;0 仍表示“玻璃壳贴父容器”,不是贴屏幕。
-   */
+  /** 页头距屏幕左右的留边(px),默认 10。 */
   inset?: number
   /**
    * 第二行插槽:页签条、筛选条等(2026-12-14,李总「所有页面都得统一」)。
    *
-   * 与标题行共用同一块玻璃壳 —— 页签条不再单独铺在正文上,整个头是一个
-   * 悬浮玻璃容器,正文从它背后穿过,受光仍沿这一个壳的圆角走。
+   * 与标题行共用同一个容器 —— 页签条不再单独铺在正文上,整个头是一个
+   * 悬浮容器,正文从它背后穿过。
    */
   footer?: ReactNode
 }
 
 /**
- * 统一玻璃壳:只负责玻璃背景/描边/圆角与取样源,不决定行内布局。
+ * 统一页头外壳:只负责背景色/描边/圆角,不决定行内布局。
  *
- * `GlassHeader` 用它铺共享屏页头;RN 的 `NavChrome` 也用它铺原生导航行。
- * 两套页面因此共用同一枚玻璃面,不再各画一套 NativeGlassSurface。
+ * 2026-12-14 李总「本项目彻底不用液态玻璃了…给我设置为纯色」:
+ * 原实现是一枚玻璃面(取样源 + 受光层 + 冷调染色 + 顶缘白线 + 底缘暗线 + 投影)。
+ * 全部摘除,现在就是一块纯色面:`surface.card` + 一条 `stroke.subtle` 细描边。
+ * 没有 backdrop、没有模糊、没有光影、没有投影 —— 改色只改下面的 style。
  */
 export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
@@ -139,28 +77,25 @@ export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'chil
   blurTarget?: RefObject<unknown>
   style?: StyleProp<ViewStyle>
   colorScheme?: 'light' | 'dark'
-  /** 玻璃壳距父容器左右的留边(px);默认 0,共享页由 GlassHeader 传 10。 */
+  /** 容器距父容器左右的留边(px);默认 0,共享页由 GlassHeader 传 10。 */
   inset?: number
 }
 
 export function GlassHeaderSurface({
   children,
   borderRadius,
-  backdropSource,
-  blurTarget,
+  // 纯色模式:这两个字段来自历史 API,解构出来但不参与渲染(避免透传到 View)。
+  backdropSource: _backdropSource,
+  blurTarget: _blurTarget,
   style,
   colorScheme,
   inset = 0,
   ...rest
 }: GlassHeaderSurfaceProps) {
-  const renderBackdrop = useContext(GlassHeaderContext)
   const systemScheme = useAppColorScheme()
   const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
-  const glassRadius = borderRadius ?? rnRadius.xl
-  // 没注入原生玻璃的宿主(Web / 小程序 / Expo Go / 旧二进制)给一层同 token 的玻璃底:
-  // 页头迁移后页面自己那块背景已经被删,透明头会让标题直接浮在正文上。
-  const fallbackGlass = !renderBackdrop
+  const shellRadius = borderRadius ?? rnRadius.xl
 
   return (
     <View
@@ -168,69 +103,15 @@ export function GlassHeaderSurface({
       style={[
         styles.surface,
         {
-          borderRadius: glassRadius,
-          // 2026-12-09 二次实拍修正:连 hairline 也去掉。安卓 3x 屏上 hairline 就是一条
-          // 1px 实线,绕一圈仍旧是"描边卡片"。边界改由下面的受光层负责:整块冷调染色
-          // 定"介质",顶缘白线/底缘暗线定厚度,圆角由裁剪层保证。
-          // 显式 0:防止任何上游宿主把 border 透传进来(真机实测 1dp rgba(0,0,0,.16) 线)。
-          borderWidth: 0,
-          borderColor: 'transparent',
+          borderRadius: shellRadius,
+          backgroundColor: tk.surface.card,
+          borderWidth: 1,
+          borderColor: tk.stroke.subtle,
         },
         inset > 0 && { marginHorizontal: inset },
-        fallbackGlass && styles.fallbackGlass,
-        fallbackGlass && { backgroundColor: tk.glass.bg },
         style,
       ]}
     >
-      {renderBackdrop ? (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {renderBackdrop({ borderRadius: glassRadius, backdropSource, blurTarget })}
-        </View>
-      ) : null}
-      {/* 玻璃受光层(纯 View,Web/小程序/RN 三端同渲染):
-          - 冷调染色:品牌冷蓝极淡一层,让白底页也能读出"介质"而不是"白卡";
-          - 顶缘受光:1px 近白线,左右各缩 10,不把圆角切出直边;
-          - 底缘暗边:1px 近黑线,给下沿一点厚度,页头不再"贴"在正文上。
-          2026-12-13 材质单源(李总:「圆角都没统一」):原生玻璃宿主(renderBackdrop 已注入,
-          RN 的 GlassHeaderBackdrop)自己会叠 GlassBarLighting —— 那套是中性黑厚度 + 贴合圆角的
-          1px 白 rim。此处在有宿主时再画一层冷蓝 0.02 + 直边白/黑线,顶栏就比底栏多出一层
-          「冷调 + 两条直边」,顶底读成两种材质。故本层只留给 fallback(Web/小程序/Expo Go,
-          没有原生玻璃宿主时的兜底介质),有宿主时一律交给宿主那一套,顶底同源。 */}
-      {fallbackGlass ? (
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundColor: tk.brandAccent.deep,
-              opacity: scheme === 'dark' ? 0.12 : 0.02,
-            },
-          ]}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 10,
-            right: 10,
-            height: StyleSheet.hairlineWidth,
-            backgroundColor: tk.surface.light,
-            opacity: 0.5,
-          }}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 10,
-            right: 10,
-            height: StyleSheet.hairlineWidth,
-            backgroundColor: tk.text.primary,
-            opacity: 0.06,
-          }}
-        />
-      </View>
-      ) : null}
       {children}
     </View>
   )
@@ -407,7 +288,6 @@ export function GlassHeader({
   const scheme =
     colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
-  const inheritedSource = useGlassScreenSource()
   const row = normalizeHeaderChildren(children, {
     title: tk.text.primary,
     subtitle: tk.text.secondary,
@@ -417,8 +297,6 @@ export function GlassHeader({
       {...rest}
       colorScheme={scheme}
       borderRadius={borderRadius}
-      backdropSource={backdropSource ?? inheritedSource}
-      blurTarget={blurTarget}
       inset={inset}
       style={footer ? styles.hostStack : styles.host}
     >
@@ -438,15 +316,8 @@ const styles = StyleSheet.create({
   surface: {
     position: 'relative',
     overflow: 'hidden',
-    backgroundColor: 'transparent',
-    // 2026-12-14 厚度:外投影让壳从页面上"立"起来。
-    // 前几轮只有内含的受光边,没有落影,顶栏读成"贴纸"而不是"一片玻璃"。
-    // overflow:hidden 裁的是子节点,不裁自己的阴影,所以两者可以共存。
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    elevation: 6,
+    // 2026-12-14 纯色化:外投影、受光层、冷调染色全部摘除。
+    // 一块纯色面不需要靠光影"立"起来,层次由 surface.card 与页底的色差给出。
   },
   host: {
     flexDirection: 'row',
@@ -464,10 +335,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: 0,
   },
-  fallbackGlass: {
-    backdropFilter: 'blur(14px)',
-    WebkitBackdropFilter: 'blur(14px)',
-  } as ViewStyle,
   back: { marginBottom: 0, marginTop: 0 },
   titleContainer: {
     flexGrow: 0,
