@@ -44,6 +44,9 @@ const PUSH_MERGE_MAIN = join(ROOT, 'scripts', 'push-merge-main.mjs')
 const SYNC_CONVERGE = join(ROOT, 'scripts', 'git-sync-converge.mjs')
 const KPI = join(ROOT, 'scripts', 'autonomy-kpi.mjs')
 const POST_HEALTH = join(ROOT, 'scripts', 'post-release-health.mjs')
+// 2026-12-14 立：gitee 凭据自愈器。凭据丢了/换机/被清理，环自己把 .env 的 GITEE_TOKEN
+// 重新落到 ~/.git-credentials（LF 行尾）再重试一次，不再靠人记。
+const GITEE_HEAL = join(ROOT, 'scripts', 'gitee-credential-heal.mjs')
 // 降级交付的连续计数：连续这么多轮"只有一个远端收到"就不再当抖动，升级成真故障。
 const DEGRADED_FILE = join(STATE, 'push-degraded.json')
 const DEGRADED_LIMIT = 12
@@ -164,6 +167,7 @@ function selfTest() {
     console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
   }
   assert('七段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI, POST_HEALTH].every((p) => existsSync(p)))
+  assert('gitee 凭据自愈器在位', existsSync(GITEE_HEAL))
   assert('同步收敛器在位', existsSync(SYNC_CONVERGE))
   assert('多行 JSON 可解析', parseJsonOutput('{\n  "ok": true\n}')?.ok === true)
   assert('单行末尾 JSON 可回退', parseJsonOutput('log\n{"ok":true}')?.ok === true)
@@ -230,8 +234,20 @@ function main() {
         ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
         : run(PUSH_DUAL, ['--json'], 60_000)
       rec.pushDual = { rc: dual.rc, ms: dual.ms, json: dual.json }
-      // 2026-12-14: gitee 凭据缺失（本机从未配 GITEE_TOKEN）是永久态，同步收敛器解决不了它，
-      // 每轮白跑 2 分钟。只对"可能收敛得动"的 code 才走收敛；gitee-unknown 直接按降级交付收口。
+      // 2026-12-14: gitee 凭据失效（丢了/换机/被清理）不是"推不动"，是可以自己修的事。
+      // 实测根因有两条：.env 的 GITEE_TOKEN 没落到凭据库；落进去但用了 CRLF，git 的
+      // store 读不到。自愈器把 .env 的令牌重新写一遍（强制 LF）再重试一次，仍失败才认。
+      if (dual.json?.code === 'gitee-unknown' || dual.json?.code === 'gitee-behind') {
+        const heal = run(GITEE_HEAL, ['--json'], 180_000)
+        rec.giteeHeal = { rc: heal.rc, code: heal.json?.code ?? null, changed: heal.json?.changed ?? null }
+        console.log(`④~ gitee 凭据自愈: ${heal.json?.code ?? 'unparsed'}${heal.json?.changed ? '（已重写凭据）' : ''}`)
+        if (heal.rc === 0) {
+          dual = run(PUSH_DUAL, ['--apply', '--json'], 300_000)
+          rec.pushDualHealed = { rc: dual.rc, ms: dual.ms, json: dual.json }
+          console.log(`④~ 自愈后复核: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}`)
+        }
+      }
+      // 2026-12-14: 收敛器解决不了凭据问题，只对"可能收敛得动"的 code 才走收敛。
       if (!(dual.rc === 0 && dual.json?.ok === true) && dual.json?.code !== 'gitee-unknown') {
         const sync = run(SYNC_CONVERGE, ['--branch', 'main', '--rounds', '2'], 1_800_000, { PUSH_WINDOW: '1' })
         rec.syncConverge = { rc: sync.rc, ms: sync.ms, tail: `${sync.out}\n${sync.err}`.slice(-800) }
