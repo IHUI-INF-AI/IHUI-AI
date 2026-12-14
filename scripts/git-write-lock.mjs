@@ -93,13 +93,16 @@ export function tryAcquire(repoRoot, name) {
       if (e.code !== 'EEXIST') throw e;
       const info = readLock(p);
       if (!isStale(info)) return false;
-      // 回收陈旧锁：先删；Windows 上常出现"删除挂起"(句柄未释放)导致删不掉，
-      // 此时改用改名把它挪开 —— 本机既有经验是这类文件只能 Move、不能 Remove。
+      // 回收陈旧锁（2026-12-15 修正）：
+      // 先 rename、再 unlink，顺序不能反。Windows 上锁文件常处于"删除挂起"(DeletePending)
+      // —— 有进程短暂持有读句柄时 unlink 会失败且文件仍占着原名，后续 openSync 永远 EEXIST，
+      // 实测表现为"stale=true 却等满 150 秒仍拿不到锁"。rename 对挂起文件有效
+      // （本机既有经验：这类文件只能 Move、不能 Remove），挪走后原名立即空出。
       try {
-        unlinkSync(p);
+        renameSync(p, `${p}.stale-${Date.now()}`);
       } catch {
         try {
-          renameSync(p, `${p}.stale-${Date.now()}`);
+          unlinkSync(p);
         } catch {
           return false;
         }
