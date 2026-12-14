@@ -28,10 +28,17 @@ import { Check, ShoppingCart } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppModal } from './common/AppModal'
 
-import { ELEVATION_STEPS, FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { modalGlassSurface, modalScrim, modalSheen } from '../theme/modal-surface'
+import {
+  ELEVATION_STEPS,
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { modalSurface, modalScrim, modalSheen } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
 export interface ConfirmPurchaseProduct {
   name: string
@@ -188,7 +195,7 @@ export function ConfirmPurchasePopUp({
           onPress={loading ? undefined : onCancel}
           accessibilityLabel={t('purchaseNotice.closeA11y')}
         />
-        <View style={[styles.card, modalGlassSurface(dark)]}>
+        <View style={[styles.card, modalSurface(dark)]}>
           {/* 受光层:顶部内高光 + 底部暗边,读「玻璃厚度」 */}
           <View
             pointerEvents="none"
@@ -293,24 +300,14 @@ export function ConfirmPurchasePopUp({
                 interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
                 (守门 131 那一型)。外框拿盒与布局,面层只拿 pressed。
                 这一处的按压态是背景色,所以圆角必须与外框同档,否则按压底色会露出方角。 */}
-            <Tappable
+            <Button
               style={styles.cancelButton}
               onPress={onCancel}
               disabled={loading}
-              accessibilityRole="button"
               accessibilityLabel={cancelLabel}
             >
-              {({ pressed }) => (
-                <View
-                  style={[
-                    styles.buttonFace,
-                    pressed && !loading ? styles.cancelButtonPressed : null,
-                  ]}
-                >
-                  <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
-                </View>
-              )}
-            </Tappable>
+              <Text style={styles.cancelButtonText}>{cancelLabel}</Text>
+            </Button>
             <Tappable
               style={[styles.confirmButton, payDisabled ? styles.confirmButtonDisabled : null]}
               onPress={handlePay}
@@ -502,7 +499,7 @@ const styles = StyleSheet.create({
   paymentIcon: {
     width: 24,
     height: 24,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.success.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -547,7 +544,7 @@ const styles = StyleSheet.create({
   agreementCheckbox: {
     width: CHECKBOX_SIZE,
     height: CHECKBOX_SIZE,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
     alignItems: 'center',
@@ -582,7 +579,7 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     height: BUTTON_HEIGHT,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.card,
@@ -601,7 +598,7 @@ const styles = StyleSheet.create({
   confirmButton: {
     flex: 1,
     height: BUTTON_HEIGHT,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.success.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',

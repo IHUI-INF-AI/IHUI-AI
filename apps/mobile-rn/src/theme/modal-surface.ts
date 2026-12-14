@@ -26,7 +26,7 @@ function bag(dark: boolean): SurfaceTokens {
 }
 
 /** 居中弹窗 / 模态卡:不透明卡面 + 描边。 */
-export function modalGlassSurface(dark: boolean): ViewStyle {
+export function modalSurface(dark: boolean): ViewStyle {
   const tk = bag(dark)
   return {
     backgroundColor: tk.surface.card,
@@ -37,7 +37,7 @@ export function modalGlassSurface(dark: boolean): ViewStyle {
 }
 
 /** 底部上滑弹层:不透明卡面,下沿贴屏,只留上沿圆角。 */
-export function sheetGlassSurface(dark: boolean): ViewStyle {
+export function sheetSurface(dark: boolean): ViewStyle {
   const tk = bag(dark)
   return {
     backgroundColor: tk.surface.card,
