@@ -5,6 +5,7 @@
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import type { MessageInputAgentVariable, MessageInputFile, MessageInputProps } from '../../types'
 import {
@@ -17,11 +18,18 @@ import {
   Play,
   Plus,
   X,
-  ChevronLeft,
   X as CloseIcon,
 } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnGeometry,
+  rnRadius,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
 import { AppImage, Input, Loading, PressScale, Tappable } from '@ihui/ui-native'
@@ -84,15 +92,13 @@ export function MessageInput({
       {/* 全屏模式 header(返回按钮 + 提示) */}
       {isFullscreen ? (
         <View style={styles.fullscreenHeader}>
-          <Tappable
-            accessibilityRole="button"
+          <BackChevron
             onPress={onFullscreenToggle}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            label={t('messageInput.fullscreenBack')}
+            colorScheme={colorScheme}
+            color={tk.text.secondary}
             style={styles.fullscreenBackBtn}
-            accessibilityLabel={t('messageInput.fullscreenBack')}
-          >
-            <ChevronLeft size={16} color={tk.text.secondary} />
-          </Tappable>
+          />
           <Text style={styles.fullscreenHint}>{t('messageInput.fullscreenHint')}</Text>
         </View>
       ) : null}
@@ -328,7 +334,8 @@ function createStyles(tk: AppThemeTokens) {
   const primary = tk.brand.DEFAULT
   return StyleSheet.create({
     container: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 与消息列表/页头同一条页面留白边线(原写 10,比列表的 12 还窄 2dp)
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: 5,
       paddingBottom: rnSpacing['sm-loose'],
       backgroundColor: tk.surface.bg,

@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   canComputeJumpVisibility,
   computeJumpVisibility,
@@ -461,7 +461,7 @@ export function ChatMessageList({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     list: { flex: 1 },
-    listContent: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.sm },
     listGap: { height: rnSpacing.sm },
     rowUser: { alignItems: 'flex-end' },
     rowAi: { alignItems: 'flex-start' },

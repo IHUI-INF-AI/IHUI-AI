@@ -17,14 +17,23 @@ import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
 import { ChatMessageList } from './ChatMessageList'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
-import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import {
+  scrollJumpCenteredAnchor,
+  scrollJumpInsetPx,
+} from '@ihui/shared/ui/scroll-jump-spec'
 import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from '@ihui/shared/chat'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnCssLight } from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
 export type { ChatScreenMessage, ChatScreenModel, ChatScreenNavItem, ChatScreenProps }
+
+/**
+ * 浮动箭头的水平居中锚点(左 50% + 负半宽)。数字与结构唯一来自 scroll-jump-spec,
+ * 本层不得再写 `'50%'` / `-16`。单位恒等:RN 的 dp 与逻辑 px 1:1。
+ */
+const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 
 /**
  * AI 主聊天共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)
@@ -252,7 +261,7 @@ export function ChatScreen({
           label={t('common.backToTop')}
           colorScheme={colorScheme}
           testID="chat-jump-top"
-          style={{ position: 'absolute', ...SCROLL_JUMP_CENTER_PX, top: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...JUMP_CENTER, top: scrollJumpInsetPx() }}
         />
       ) : null}
       {jump.bottom ? (
@@ -262,7 +271,7 @@ export function ChatScreen({
           label={t('planPage.backToLatest')}
           colorScheme={colorScheme}
           testID="chat-jump-latest"
-          style={{ position: 'absolute', ...SCROLL_JUMP_CENTER_PX, bottom: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...JUMP_CENTER, bottom: scrollJumpInsetPx() }}
         />
       ) : null}
 
@@ -327,7 +336,7 @@ function createStyles(tk: AppThemeTokens) {
     navRow: { flexDirection: 'row', gap: rnSpacing.md },
     navText: { fontSize: rnType.body.size, color: tk.text.secondary },
     modelBar: {
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     },
     modelText: { fontSize: rnType.body.size, color: tk.text.secondary },
