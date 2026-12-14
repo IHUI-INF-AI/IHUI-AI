@@ -76,4 +76,28 @@ describe('首屏性能修复不得回潮', () => {
       .join('\n')
     expect(src).not.toMatch(/requestAnimationFrame\s*\(/)
   })
+
+  it('AI 空态的档位判断留在 CSS 容器查询里,不再水合后测量再归位', () => {
+    const src = read('src/components/chat/message-list/EmptyState.tsx')
+    const body = src
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('//') && !line.trim().startsWith('*'))
+      .join('\n')
+    // 旧写法:ResizeObserver 量完高度 setBoxHeight 再切 justify → 水合后整块上跳 125px
+    expect(body).not.toMatch(/ResizeObserver/)
+    expect(body).not.toMatch(/setBoxHeight/)
+    expect(body).toMatch(/ihui-empty-inner/)
+    const css = read('app/empty-state.css')
+    expect(css).toMatch(/container-type:\s*size/)
+    expect(css).toMatch(/@container ihui-empty/)
+    // 样式必须真的被根布局引入,否则容器查询不生效
+    expect(read('app/layout.tsx')).toMatch(/import '\.\/empty-state\.css'/)
+  })
+
+  it('定价卡片顺序不随接口数据到达而换位', () => {
+    const src = read('app/(main)/pricing/PricingContent.tsx')
+    // 旧写法:sort((a, b) => a.levelValue - b.levelValue) —— DB 档位号与兜底不同,卡片互换
+    expect(src).not.toMatch(/sort\(\(a,\s*b\)\s*=>\s*a\.levelValue\s*-\s*b\.levelValue\s*\)/)
+    expect(src).toMatch(/catalogRank/)
+  })
 })
