@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Gift, Loader2 } from 'lucide-react'
@@ -89,18 +88,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
               <Card key={item.id}>
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex h-20 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                    {item.cover ? (
-                      <Image
-                        src={item.cover}
-                        alt=""
-                        width={80}
-                        height={80}
-                        className="h-20 w-20 object-cover"
-                        unoptimized
-                      />
-                    ) : (
-                      <Gift className="h-8 w-8 text-muted-foreground" />
-                    )}
+                    <Gift className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <p className="line-clamp-2 text-body font-medium">{item.name}</p>
                   <p className="line-clamp-1 text-label text-muted-foreground">{item.description}</p>
