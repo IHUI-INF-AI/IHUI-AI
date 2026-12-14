@@ -52,7 +52,8 @@ import { logger } from '@/lib/logger'
  * - isDesktop:当前是否在 Tauri 客户端运行(非浏览器)
  * - appInfo:客户端应用信息(名称/版本/平台)
  * - isMaximized:主窗口是否最大化(实时同步)
- * - autostartEnabled:开机自启状态
+ * - autostartEnabled:开机自启状态(以宿主回读为准)
+ * - autostartBusy:自启开关切换中(控件禁用,防连点)
  * - trayAlwaysVisible:托盘图标是否常驻任务栏(2026-09-02 #2 立)
  * - desktopPrefs / desktopPrefsLoading:托盘与关闭行为偏好(2026-09-28 立,桌面设置卡用)
  * - 操作:minimize / toggleMaximize / close / toggleAutostart / toggleTrayAlwaysVisible / resetWindow / notify / updateDesktopPrefs
@@ -115,6 +116,8 @@ export function useDesktop() {
   const [appInfo, setAppInfo] = React.useState<DesktopAppInfo | null>(null)
   const [isMaximized, setIsMaximized] = React.useState(false)
   const [autostartEnabled, setAutostartEnabled] = React.useState(false)
+  // 自启开关切换中:控件禁用,防连点把 enable/disable 叠成竞态(2026-12-14 立)
+  const [autostartBusy, setAutostartBusy] = React.useState(false)
   const [trayAlwaysVisible, setTrayAlwaysVisibleState] = React.useState(true)
   const [loading, setLoading] = React.useState(true)
   // 桌面偏好(2026-09-28 立):初值是默认档,拉到宿主真值前 UI 一律 disabled
@@ -216,13 +219,29 @@ export function useDesktop() {
     await closeWindow()
   }, [])
 
-  const toggleAutostart = React.useCallback(async () => {
-    if (autostartEnabled) {
-      await disableAutostart()
-      setAutostartEnabled(false)
-    } else {
-      await enableAutostart()
-      setAutostartEnabled(true)
+  /**
+   * 切换开机自启,返回宿主回读的真实状态(「null」= 本次没改成,调用方必须提示失败)。
+   *
+   * 2026-12-14 立:此前"点了就报已启用"不看结果 —— 注册表被组策略拦、旧客户端没有该命令时,
+   * 用户看到成功提示而系统里根本没写进去。现在两条路径都回读 isAutostartEnabled:
+   * 成功以回读为准(插件 resolve 不等于系统已认账),失败先把本地状态纠回宿主真值再返回 null。
+   */
+  const toggleAutostart = React.useCallback(async (): Promise<boolean | null> => {
+    const next = !autostartEnabled
+    setAutostartBusy(true)
+    try {
+      if (next) await enableAutostart()
+      else await disableAutostart()
+      const actual = await isAutostartEnabled().catch(() => next)
+      setAutostartEnabled(actual)
+      return actual
+    } catch (err) {
+      logger.warn('[desktop] 开机自启切换失败', err)
+      const actual = await isAutostartEnabled().catch(() => autostartEnabled)
+      setAutostartEnabled(actual)
+      return null
+    } finally {
+      setAutostartBusy(false)
     }
   }, [autostartEnabled])
 
@@ -275,6 +294,7 @@ export function useDesktop() {
     appInfo,
     isMaximized,
     autostartEnabled,
+    autostartBusy,
     trayAlwaysVisible,
     loading,
     desktopPrefs,
