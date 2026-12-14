@@ -56,7 +56,7 @@ test.describe('社区模块冒烟', () => {
 test.describe('教育模块冒烟', () => {
   test('/learn 学习列表', async ({ page }) => smokeTest(page, '/learn'))
   test('/exam 考试列表', async ({ page }) => smokeTest(page, '/exam'))
-  test('/edu-points 积分页', async ({ page }) => smokeTest(page, '/edu-points'))
+  test('/edu-points 积分页', async ({ page }) => smokeTest(page, '/assets?tab=edu-points'))
 })
 
 test.describe('工作流模块冒烟', () => {

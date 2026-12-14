@@ -107,7 +107,7 @@ export function PointsSummary({
             {t('signInLink')}
           </Button>
         ) : (
-          <Link href="/points?tab=signin" className="shrink-0">
+          <Link href="/assets?tab=points" className="shrink-0">
             <Button variant="outline" size="sm" className="whitespace-nowrap">
               <Calendar className="h-4 w-4 shrink-0" />
               {t('signInLink')}

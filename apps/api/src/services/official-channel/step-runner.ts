@@ -135,16 +135,46 @@ function buildFetchFileExpression(url: string): string {
   })()`
 }
 
+/**
+ * 电子税务局的业务页面几乎都嵌在 iframe 里(主文档只是外壳):
+ * 只在顶层 document 上找按钮会一直 MISSING。每次求值前注入这段,
+ * 递归收集同源 frame 的 document,并提供拼接后的整页正文。
+ */
+const FRAME_HELPER = [
+  'const __ihuiDocs = (() => {',
+  '  const out = [];',
+  '  const walk = (doc) => {',
+  '    out.push(doc);',
+  '    let frames = [];',
+  "    try { frames = Array.from(doc.querySelectorAll('iframe,frame')); } catch (e) {}",
+  '    for (const f of frames) {',
+  '      try { if (f.contentDocument) walk(f.contentDocument); } catch (e) {}',
+  '    }',
+  '  };',
+  '  walk(document);',
+  '  return out;',
+  '})();',
+  "const __ihuiText = () => __ihuiDocs.map((d) => { try { return d.body ? d.body.innerText : '' } catch (e) { return '' } }).join('\\n');",
+].join('\n')
+
+/** 把常见的主文档取值改写成跨 frame 取值 */
+function crossFrameExpression(expression: string): string {
+  return expression
+    .replace(/document\.body\.innerText/g, '__ihuiText()')
+    .replace(/document\.body\.textContent/g, '__ihuiText()')
+}
+
 async function waitUntil(
   session: CdpSession,
   expression: string,
   timeoutMs: number,
 ): Promise<boolean> {
+  const wrapped = `(() => { ${FRAME_HELPER} return Boolean(${crossFrameExpression(expression)}); })()`
   const deadline = Date.now() + timeoutMs
   let last = false
   while (Date.now() < deadline) {
     try {
-      last = Boolean(await session.evaluate(`Boolean(${expression})`, 8000))
+      last = Boolean(await session.evaluate(wrapped, 8000))
     } catch {
       last = false
     }
@@ -189,8 +219,12 @@ export async function runSteps(
           const text = JSON.stringify(step.text ?? '')
           const result = await session.evaluate<string>(
             `(() => {
+              ${FRAME_HELPER}
               const needle = ${text};
-              const nodes = Array.from(document.querySelectorAll('a,button,[role=button],li,span,div,label'));
+              const nodes = [];
+              for (const d of __ihuiDocs) {
+                nodes.push(...Array.from(d.querySelectorAll('a,button,[role=button],li,span,div,label')));
+              }
               const hits = nodes
                 .filter((el) => (el.innerText || '').trim().includes(needle))
                 .filter((el) => (el.innerText || '').trim().length <= needle.length + 12)
@@ -211,9 +245,11 @@ export async function runSteps(
           const value = JSON.stringify(substitutePlaceholders(step.value ?? '', vars))
           const result = await session.evaluate<string>(
             `(() => {
+              ${FRAME_HELPER}
               const needle = ${labelText};
               const value = ${value};
-              const fields = Array.from(document.querySelectorAll('input,textarea,select'));
+              const fields = [];
+              for (const d of __ihuiDocs) fields.push(...Array.from(d.querySelectorAll('input,textarea,select')));
               const byMeta = fields.find((el) => {
                 const meta = (el.getAttribute('aria-label') || '') + (el.getAttribute('placeholder') || '') + (el.getAttribute('name') || '');
                 return meta.includes(needle);
@@ -226,7 +262,7 @@ export async function runSteps(
                 byMeta.dispatchEvent(new Event('change', { bubbles: true }));
                 return 'OK';
               }
-              const labels = Array.from(document.querySelectorAll('label,span,div,th,td'))
+              const labels = __ihuiDocs.flatMap((d) => Array.from(d.querySelectorAll('label,span,div,th,td')))
                 .filter((el) => {
                   const t = (el.innerText || '').trim();
                   return t.includes(needle) && t.length <= needle.length + 10;
@@ -256,7 +292,7 @@ export async function runSteps(
         case 'click': {
           const selector = JSON.stringify(step.selector)
           const result = await session.evaluate<string>(
-            `(() => { const el = document.querySelector(${selector}); if (!el) return 'MISSING'; el.click(); return 'OK'; })()`,
+            `(() => { ${FRAME_HELPER} for (const d of __ihuiDocs) { const el = d.querySelector(${selector}); if (el) { el.click(); return 'OK'; } } return 'MISSING'; })()`,
           )
           if (result !== 'OK') throw new StepError('页面上找不到要点击的元素', index, step.type)
           log.push(`${label} 已点击`)
@@ -268,7 +304,9 @@ export async function runSteps(
           const value = JSON.stringify(substitutePlaceholders(step.value ?? '', vars))
           const result = await session.evaluate<string>(
             `(() => {
-              const el = document.querySelector(${selector});
+              ${FRAME_HELPER}
+              let el = null;
+              for (const d of __ihuiDocs) { el = d.querySelector(${selector}); if (el) break; }
               if (!el) return 'MISSING';
               const proto = Object.getPrototypeOf(el);
               const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
@@ -284,7 +322,9 @@ export async function runSteps(
         }
         case 'extract': {
           const expression = substitutePlaceholders(step.expression ?? '', vars)
-          const value = await session.evaluate<unknown>(expression)
+          const value = await session.evaluate<unknown>(
+            `(() => { ${FRAME_HELPER} return (${crossFrameExpression(expression)}); })()`,
+          )
           const text = value == null ? '' : String(value).trim()
           if (!text) throw new StepError('没有取到值', index, step.type)
           if (step.expect) {
@@ -299,7 +339,9 @@ export async function runSteps(
         }
         case 'assertText': {
           const expression = substitutePlaceholders(step.expression ?? '', vars)
-          const text = await session.evaluate<string>(`String(${expression} ?? '')`)
+          const text = await session.evaluate<string>(
+            `(() => { ${FRAME_HELPER} return String((${crossFrameExpression(expression)}) ?? ''); })()`,
+          )
           if (step.expect && !String(text ?? '').includes(step.expect)) {
             throw new StepError(`页面没有出现“${step.expect}”`, index, step.type)
           }

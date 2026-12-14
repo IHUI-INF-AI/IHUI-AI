@@ -45,17 +45,17 @@ export default function PointsPage() {
   const [tab, setTab] = React.useState<TabKey>('tx')
   const currentUserId = useAuthStore((s) => s.user?.id)
 
-  // 深链 /points?tab=signin：首屏后读取一次，避免 useSearchParams 触发静态化 Suspense 约束。
+  // 深链 /assets?tab=points&view=signin：首屏后读取一次，避免 useSearchParams 触发静态化 Suspense 约束。
   React.useEffect(() => {
     if (typeof window === 'undefined') return
-    const q = new URLSearchParams(window.location.search).get('tab')
+    const q = new URLSearchParams(window.location.search).get('view')
     if (isTabKey(q)) setTab(q)
   }, [])
 
   const changeTab = React.useCallback((next: TabKey) => {
     setTab(next)
     if (typeof window === 'undefined') return
-    const url = next === 'tx' ? '/points' : `/points?tab=${next}`
+    const url = next === 'tx' ? '/assets?tab=points' : `/assets?tab=points&view=${next}`
     window.history.replaceState(null, '', url)
   }, [])
 

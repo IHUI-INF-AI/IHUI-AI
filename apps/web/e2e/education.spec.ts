@@ -60,9 +60,9 @@ test.describe('教育完整流程', () => {
   })
 
   test('积分页可访问', async ({ page }) => {
-    await page.goto('/edu-points')
+    await page.goto('/assets?tab=edu-points')
     await page.waitForLoadState('domcontentloaded')
-    if (page.url().includes('/edu-points')) {
+    if (page.url().includes('/assets?tab=edu-points')) {
       const main = page.locator('main, [role="main"]').first()
       await expect(main).toBeVisible({ timeout: 10000 })
     }

@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 32afa77f0740d2ea57a53e20f1e4c04f35f24175
-// inputsSha256: be6308005a9a15d385e04a7f1fa978f15761fe2571da552c6411e2ebe29bb256
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx de93ca6999ecce027926fc6a938639782ac753bbe2b03512c7324ea14e1bdc9c
+// sourceCommit: d260be170b128c72b621faa7430aef54de73b439
+// inputsSha256: 4d75a84d9176fcb2998976e6420e73dffeb0791f82ce63dcb8949656287e17b3
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e5c0098f85fb6de675caf6d78d59b37fad7da2de95f4fd417c760e82996ff662
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T09:16:41.242Z
+// generatedAt: 2026-12-14T15:38:35.096Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 428 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 378 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -104,60 +104,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'DeveloperConversations', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelsPrompts', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelsPricing', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Assets', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'MyApps', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AppSquare', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'GenAppView', tab: false, requiresParams: false, requiredParams: [] },
-  {
-    name: 'GenAppData',
-    tab: false,
-    requiresParams: true,
-    requiredParams: ['appId', 'collectionKey'],
-  },
-  { name: 'GenAppSettings', tab: false, requiresParams: true, requiredParams: ['appId'] },
-  { name: 'CapabilityMarket', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'RecruitmentDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
-  { name: 'CapabilityAppView', tab: false, requiresParams: true, requiredParams: ['appId'] },
-  { name: 'Forbidden', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'FeatureCenter', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'FeatureCenterList', tab: false, requiresParams: true, requiredParams: ['section'] },
-  { name: 'WithdrawalRecords', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ChatSettings', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EduAiVoice', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ExamSignUp', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'VideoTasks', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'KnowledgeGraph', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'SubagentDispatchCreate', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'PublishAiDraft', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'LearnTopics', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EduHomeworkManagement', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EduCanteenProcurement', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EduHistory', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EarningsHub', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'A2AConsole', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AiPersonas', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AiOrchestration', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'TenantApps', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'McpProjects', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AgentTimeline', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AgentStepRecorder', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ModelsEval', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AgentKanban', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AgentCanvas', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'IhuiCapabilities', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ReaCapabilities', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Playground', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ComputerUse', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AdminConsole', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'DeveloperConsole', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'EcosystemHub', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Forge', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'FigmaImport', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'OauthPlatform', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Docs', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduMyAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendanceQr', tab: false, requiresParams: false, requiredParams: [] },
@@ -475,7 +421,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'VipCredits', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipEnterprise', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipRefund', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'VipLicense', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExchangeRates', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SkillEarnings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StockAnalysis', tab: false, requiresParams: false, requiredParams: [] },

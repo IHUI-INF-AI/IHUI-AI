@@ -273,7 +273,7 @@ export default function WithdrawRecordsPage() {
           )}
 
           <div className="flex justify-center">
-            <Link href="/wallet">
+            <Link href="/assets?tab=wallet">
               <Button variant="outline">{t('backToWallet')}</Button>
             </Link>
           </div>

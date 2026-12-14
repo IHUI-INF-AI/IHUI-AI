@@ -125,7 +125,7 @@ export function MemberCard() {
             {
               key: 'balance',
               label: t('balance'),
-              href: '/wallet',
+              href: '/assets?tab=wallet',
               value: wallet ? String(wallet.balance) : '—',
               unavailable: walletSection?.status === 'unavailable',
               droppedCount: walletDropped?.count ?? 0,

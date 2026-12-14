@@ -151,7 +151,7 @@ export default function ProfilePage() {
   }
 
   const quickLinks = [
-    { href: '/wallet', label: tNav('wallet'), icon: Wallet },
+    { href: '/assets?tab=wallet', label: tNav('wallet'), icon: Wallet },
     { href: '/orders', label: tNav('orders'), icon: ReceiptText },
     { href: '/notifications', label: tNav('notifications'), icon: Bell },
     { href: '/settings', label: tNav('settings'), icon: Settings },

@@ -116,6 +116,7 @@ const legacyExactPaths = [
   '/distribution/withdraw/records',
   '/edu',
   '/edu-ai',
+  '/edu-points',
   '/edu/certificates',
   '/edu/certificates/:id',
   '/edu/courses',
@@ -135,6 +136,7 @@ const legacyExactPaths = [
   '/models/referral',
   '/models/skills',
   '/models/users',
+  '/points',
   '/points/mall',
   '/points/sign-in',
   '/points/tasks',
@@ -148,11 +150,14 @@ const legacyExactPaths = [
   '/start',
   '/settings/dashboard',
   '/student/my-comments',
+  '/token-value',
   '/tools/pdf/convert',
   '/user/comment',
   '/user/fans',
   '/user/follow',
   '/user/security',
+  '/vip/credits',
+  '/wallet',
 ] as const
 
 const legacyRedirectShellPaths = [

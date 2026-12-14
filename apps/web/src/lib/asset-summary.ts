@@ -125,7 +125,7 @@ export function buildAssetCards(s: AssetSnapshot): AssetCard[] {
     {
       id: 'earnings',
       title: '收益',
-      href: '/wallet',
+      href: '/assets?tab=wallet',
       value: earnings ? money(earnings.balance) : ASSET_UNKNOWN,
       hint: earnings ? `冻结 ${money(earnings.frozen)} · 可提现口径` : '接口暂不可用 · 点这里查看',
       tone: earningsTone,

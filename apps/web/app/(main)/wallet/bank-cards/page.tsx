@@ -114,7 +114,7 @@ export default function BankCardsPage() {
             refreshing={refreshing}
             error={error}
             onRefresh={() => void load('refresh')}
-            onBack={() => router.push('/wallet')}
+            onBack={() => router.push('/assets?tab=wallet')}
             onAddCard={addCard}
             onDeleteCard={deleteCard}
             onSetDefaultCard={setDefaultCard}

@@ -22,7 +22,7 @@ test.describe('积分和会员', () => {
     page.on('response', (resp) => {
       if (resp.status() >= 500) serverErrors.push(`${resp.url()} ${resp.status()}`)
     })
-    await page.goto('/points')
+    await page.goto('/assets?tab=points')
     await page.waitForLoadState('domcontentloaded')
     expect(
       serverErrors.filter(
@@ -32,7 +32,7 @@ test.describe('积分和会员', () => {
           !/(\/sso\/(login|register)|\/login|\/register).*\b500\b/.test(e),
       ),
     ).toHaveLength(0)
-    if (page.url().includes('/points')) {
+    if (page.url().includes('/assets')) {
       const main = page.locator('main, [role="main"]').first()
       await expect(main).toBeVisible({ timeout: 10000 })
     }
@@ -47,9 +47,9 @@ test.describe('积分和会员', () => {
   })
 
   test('签到按钮存在(若可访问)', async ({ page }) => {
-    await page.goto('/points')
+    await page.goto('/assets?tab=points')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/points')) return
+    if (!page.url().includes('/assets')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     const checkinBtn = page
@@ -63,9 +63,9 @@ test.describe('积分和会员', () => {
   })
 
   test('积分显示存在(若可访问)', async ({ page }) => {
-    await page.goto('/points')
+    await page.goto('/assets?tab=points')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/points')) return
+    if (!page.url().includes('/assets')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     const pointsText = page.locator('text=/积分|points/i').first()
@@ -74,9 +74,9 @@ test.describe('积分和会员', () => {
   })
 
   test('等级显示存在(若可访问)', async ({ page }) => {
-    await page.goto('/points')
+    await page.goto('/assets?tab=points')
     await page.waitForLoadState('domcontentloaded')
-    if (!page.url().includes('/points')) return
+    if (!page.url().includes('/assets')) return
 
     await page.waitForLoadState('load', { timeout: 6000 }).catch(() => {})
     const levelText = page.locator('text=/等级|level|Lv/i').first()
@@ -127,7 +127,7 @@ test.describe('积分和会员', () => {
   test('积分和会员页无控制台未捕获异常', async ({ page }) => {
     const consoleErrors: string[] = []
     page.on('pageerror', (err) => consoleErrors.push(err.message))
-    await page.goto('/points')
+    await page.goto('/assets?tab=points')
     await page.waitForLoadState('domcontentloaded').catch(() => {})
     const realErrors = consoleErrors.filter(
       (e) => !e.includes('favicon') && !e.includes('React DevTools'),

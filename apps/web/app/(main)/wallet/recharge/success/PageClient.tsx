@@ -156,12 +156,12 @@ function SuccessContent() {
               </div>
             )}
             <div className="flex w-full gap-2">
-              <Link href="/wallet" className="flex-1">
+              <Link href="/assets?tab=wallet" className="flex-1">
                 <Button variant="outline" className="w-full">
                   {t('backToWallet')}
                 </Button>
               </Link>
-              <Link href="/wallet" className="flex-1">
+              <Link href="/assets?tab=wallet" className="flex-1">
                 <Button className="w-full">{t('viewRecords')}</Button>
               </Link>
             </div>
@@ -187,7 +187,7 @@ function SuccessContent() {
               </p>
               {orderNo && <p className="font-mono text-label text-muted-foreground">{orderNo}</p>}
             </div>
-            <Link href="/wallet" className="w-full">
+            <Link href="/assets?tab=wallet" className="w-full">
               <Button variant="outline" className="w-full">
                 {t('backToWallet')}
               </Button>
@@ -228,7 +228,7 @@ function SuccessContent() {
           {orderNo && (
             <p className="font-mono text-label text-muted-foreground">订单号：{orderNo}</p>
           )}
-          <Link href="/wallet" className="w-full">
+          <Link href="/assets?tab=wallet" className="w-full">
             <Button variant="outline" className="w-full">
               {t('backToWallet')}
             </Button>
