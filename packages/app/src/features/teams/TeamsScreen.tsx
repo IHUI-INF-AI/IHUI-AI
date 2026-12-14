@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     newBtn: {
-      alignSelf: 'flex-start',
+      alignSelf: 'flex-end',
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.md,
