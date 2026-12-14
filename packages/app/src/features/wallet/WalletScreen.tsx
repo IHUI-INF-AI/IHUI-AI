@@ -63,12 +63,13 @@ export function WalletScreen({
           onFlowsPageChange(Math.floor((flows?.items.length ?? 0) / FALLBACK_FLOWS_PAGE_SIZE) + 1)
       : undefined)
 
-  const cards: Array<{ label: string; value: number | null; tone: 'primary' | 'muted' }> = balance
+  // 四个金额同属「账户余额概览」,同层级同色;此前 primary/muted 交替是随手给的色,真机上看起来是两档不相干的数据。
+  const cards: Array<{ label: string; value: number | null }> = balance
     ? [
-        { label: t('wallet.balance'), value: balance.balance, tone: 'primary' },
-        { label: t('wallet.frozen'), value: balance.frozenBalance, tone: 'muted' },
-        { label: t('wallet.totalRecharge'), value: balance.totalRecharge, tone: 'primary' },
-        { label: t('wallet.totalWithdraw'), value: balance.totalWithdraw, tone: 'muted' },
+        { label: t('wallet.balance'), value: balance.balance },
+        { label: t('wallet.frozen'), value: balance.frozenBalance },
+        { label: t('wallet.totalRecharge'), value: balance.totalRecharge },
+        { label: t('wallet.totalWithdraw'), value: balance.totalWithdraw },
       ]
     : []
 
@@ -87,20 +88,26 @@ export function WalletScreen({
         refreshControl={<Refreshable refreshing={loading && !!balance} onRefresh={onRefresh} />}
       >
         {loading && !balance ? (
-          <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
+          <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
         ) : cards.length === 0 ? (
           <View style={styles.center}>
             <Text style={styles.muted}>{t('wallet.loadFailed')}</Text>
           </View>
         ) : (
-          cards.map((c) => (
-            <View key={c.label} style={styles.card}>
-              <Text style={styles.cardLabel}>{c.label}</Text>
-              <Text style={[styles.cardValue, c.tone === 'muted' && styles.cardValueMuted]}>
-                {c.value !== null && c.value !== undefined ? `¥ ${c.value.toFixed(2)}` : '—'}
-              </Text>
+          // 原先四张整卡各占一行(每张只放一个数),首屏被吃掉半屏、且和下方「统一账户」的 2×2 网格
+          // 形成两种形态;2026-12-15 真机复看后收成一张卡内的 2×2 网格,与统一账户同构。
+          <View style={styles.overviewSection}>
+            <View style={styles.overviewGrid}>
+              {cards.map((c) => (
+                <View key={c.label} style={styles.overviewCard}>
+                  <Text style={styles.overviewLabel}>{c.label}</Text>
+                  <Text style={styles.overviewValue}>
+                    {c.value !== null && c.value !== undefined ? `¥ ${c.value.toFixed(2)}` : '—'}
+                  </Text>
+                </View>
+              ))}
             </View>
-          ))
+          </View>
         )}
 
         {overview ? (
@@ -288,19 +295,6 @@ function createStyles(tk: AppThemeTokens) {
     body: { paddingVertical: rnSpacing['sm-loose'] },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
-    card: {
-      ...cardSurfaceRaised(tk, 'subtle'),
-      paddingVertical: rnSpacing.md,
-      marginBottom: rnSpacing.md,
-    },
-    cardLabel: { fontSize: rnType.body.size, color: tk.text.medium },
-    cardValue: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    cardValueMuted: { color: tk.text.secondary },
     overviewSection: {
       ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
