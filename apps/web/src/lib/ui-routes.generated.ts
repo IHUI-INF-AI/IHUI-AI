@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 68c7ea71d8491e2583d42fba85fcc5edfcc7dcbd
-// inputsSha256: 9a1b5c183c73831141110fc8cb2a36e1e8d6edd5e4860aaac4d3495ca0a085a3
+// sourceCommit: 3696c88f3723e1bd5ac932e71752cfc4d3f06b31
+// inputsSha256: 8852c25893dc94ee1a3807f0c2d258e2136b034808f99b9082da00dc97b458c5
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -883,9 +883,7 @@
 // input: apps/web/app/(main)/zh-TW/use-cases/ai-research/page.tsx 0d4ad81477e9279799647d77beaa86e672de86500b7cc1ee5f7442f92dd50cc1
 // input: apps/web/app/(main)/zh-TW/use-cases/ai-translation/page.tsx 24c4d7ebd95ca0ce175013fff7538a1aa4cc0ea810574b571d4f36cb0d771243
 // input: apps/web/app/(marketing)/page.tsx 74088d1161d184463680c0d55c4f4b61d623a4c80d4a6c3206cf11cf41da5d3d
-// input: apps/web/app/(pilot)/shared-pilot/page.tsx bc55f74a3df9675511bf5b0f9f295448dd9d92ba834235b35c5fcc08e817a6ef
 // input: apps/web/app/browser-pip/page.tsx a698e3124224fcc0ef69cadd6004e91a50090b2ba44a55ed2db654a74810526a
-// input: apps/web/app/e2e-harness/markdown-stream/page.tsx da979112451fb93b65b21a631fb27e6c3fcfeb2d8f9a89f7f69d12a52cd98f13
 // input: apps/web/app/en/agents/page.tsx 1f60fa092a419d939057230dd57c71fce0d6ac90cedbcb8ce176ad0fc1c90ae4
 // input: apps/web/app/en/docs/page.tsx 52571b8e33f8b5890886b06d6842ab70c23e222d38151d6c2af8aea2a0fa5ce4
 // input: apps/web/app/en/models/page.tsx 36e19d738362fe71e211f50a6e44764b8a1d5d0810d70f682e8b4a72659617ef
@@ -1435,7 +1433,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/domains/trade', param: false, group: 'domains' },
   { path: '/download/:platform', param: true, group: 'download' },
   { path: '/drama', param: false, group: 'drama' },
-  { path: '/e2e-harness/markdown-stream', param: false, group: 'e2e-harness' },
   { path: '/earnings', param: false, group: 'earnings' },
   { path: '/ecosystem', param: false, group: 'ecosystem' },
   { path: '/ecosystem/connectors/:key', param: true, group: 'ecosystem' },
@@ -1702,7 +1699,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/settings/tenant-apps', param: false, group: 'settings' },
   { path: '/settings/usage', param: false, group: 'settings' },
   { path: '/share/:code', param: true, group: 'share' },
-  { path: '/shared-pilot', param: false, group: 'shared-pilot' },
   { path: '/skills/market', param: false, group: 'skills' },
   { path: '/skills/market/earnings', param: false, group: 'skills' },
   { path: '/skills/market/purchases', param: false, group: 'skills' },

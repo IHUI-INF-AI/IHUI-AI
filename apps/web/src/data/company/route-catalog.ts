@@ -38,7 +38,6 @@ const EXCLUDED_EXACT = new Set([
   '/google/callback',
   '/agent-step-recorder',
   '/channel-status',
-  '/e2e-harness/markdown-stream',
   '/gen-ui-audit-verify',
   '/m/master',
 ])
@@ -170,7 +169,6 @@ const TOP_DEPT: Record<string, CompanyDeptId> = {
   'super-agent': 'tech',
   'deep-research': 'tech',
   search: 'tech',
-  'shared-pilot': 'tech',
   'play-beta': 'tech',
   playground: 'tech',
   sag2: 'tech',
