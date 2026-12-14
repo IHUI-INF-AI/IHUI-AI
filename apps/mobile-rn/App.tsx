@@ -47,11 +47,19 @@ import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassBarLighting } from './src/components/GlassBarLighting'
+import { GlassLensBackdrop, GLASS_LENS_AVAILABLE } from './src/components/GlassLensBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
 // 弹层玻璃取样(2026-12-14):原生 AGSL 在 Android 16 上被 hidden API 拒绝(真机日志
 // `setBackdropRenderEffect ... denied`),改走 expo-blur 的 BlurTargetView → BlurView 通道:
 // 导航树整体包进取样视图,弹层的 BlurView 直接糊它,拿得到真像素、也真出磨砂。
 import { BlurTargetView, BlurView } from './src/platform/blur'
+
+/**
+ * 弹层取样走哪条通道(2026-12-14 立,李总要"真液态玻璃"):
+ * true  = Skia BackdropFilter(Blur + 透镜位移场),边缘像素真被掰弯 = 有折射;
+ * false = expo-blur 的 BlurView 旧通道(只糊不弯),作为 Skia 模块缺失时的回退。
+ */
+const GLASS_LENS_ENABLED = true
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -409,6 +417,12 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
           让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
       <GlassModalProvider
         renderBackdrop={({ cornerRadius, colorScheme }) => {
+          // 2026-12-14 换真折射:Skia BackdropFilter(Blur + DisplacementMap 透镜位移场)。
+          // expo-blur 那版只能把背景糊掉,边缘读不出"背景被掰弯",李总反馈"没折射、没厚度"。
+          // 保留 BlurView 分支做回退开关:Skia 原生模块缺失时立刻退回旧通道,不让弹层变实心。
+          if (GLASS_LENS_ENABLED && GLASS_LENS_AVAILABLE) {
+            return <GlassLensBackdrop cornerRadius={cornerRadius} colorScheme={colorScheme} />
+          }
           const dark = colorScheme === 'dark'
           return (
             <BlurView
