@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/date-utils'
 import { MARKDOWN_CONVERT_EXTS, previewExtOf } from '@/lib/file-preview-kind'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
+import { formatFileSize } from '@ihui/shared/utils/format'
 
 export interface FileItem {
   id: string
@@ -34,17 +35,7 @@ export interface FileListProps {
   convertingId?: string | null
 }
 
-function formatSize(bytes: number): string {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let i = 0
-  let n = bytes
-  while (n >= 1024 && i < units.length - 1) {
-    n /= 1024
-    i++
-  }
-  return `${n.toFixed(i === 0 ? 0 : 1)} ${units[i]}`
-}
+const formatSize = formatFileSize
 
 export function FileList({
   files,

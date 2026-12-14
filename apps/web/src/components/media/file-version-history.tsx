@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
 import { fetchApi, fetchRaw } from '@/lib/api'
 import { TapTarget, Button } from '@ihui/ui-react'
+import { formatFileSize } from '@ihui/shared/utils/format'
 
 /**
  * 文件版本历史(2026-11-28 立)。
@@ -25,17 +26,7 @@ interface VersionRow {
   createdAt: string
 }
 
-function formatBytes(bytes: number): string {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit += 1
-  }
-  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
-}
+const formatBytes = formatFileSize
 
 export function FileVersionHistory({ fileId, name }: { fileId: string; name?: string }) {
   const t = useTranslations('docs.projectFiles')

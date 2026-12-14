@@ -145,6 +145,22 @@ export function formatDateTime(
   }).format(date)
 }
 
+/**
+ * 月-日 时:分(两位数字,主控台与会话时间戳口径)。
+ * 这是 `MM-DD HH:mm` 这一格的整体唯一实现:此前 master 域四个文件各写一份逐字相同的副本
+ * (`timeText` ×3 + `formatSessionTime`),改了精度就会一处变、三处不变。
+ */
+export function formatMonthDayTime(value: unknown): string {
+  const date = toValidDate(value)
+  if (!date) return ''
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
 /** 仅日期。 */
 export function formatDate(
   value: unknown,

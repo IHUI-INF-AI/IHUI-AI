@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
 import { agentLabel } from './my-tasks-labels'
+import { formatMonthDayTime } from '@/lib/format'
 import {
   desktopNotifyActive,
   desktopNotifySupported,
@@ -53,17 +54,7 @@ const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 const DIGEST_PROMPT =
   '复盘一下最近七天的运行：用 run_summary 取真实数字，先说成功率与一共几件，再把失败的活逐件讲清楚错在哪、原因归成哪几类，最后给最多三条能当场执行的建议。数字取不到就直说取不到，不要编。'
 
-function timeText(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
-}
+const timeText = formatMonthDayTime
 
 /**
  * 「已经跑了多久」（2026-12-13 补）。

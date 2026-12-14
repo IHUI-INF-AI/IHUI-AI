@@ -13,6 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatDateOnly } from '@/lib/date-utils'
 import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
+import { formatFileSize } from '@ihui/shared/utils/format'
 
 /**
  * 文档中心的「我的项目文件」板块(2026-11-26 立)。
@@ -67,17 +68,7 @@ async function fetchProjectFiles(): Promise<ProjectFile[]> {
   return groups.flat().sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
 }
 
-function formatSize(bytes: number): string {
-  if (!bytes) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit += 1
-  }
-  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
-}
+const formatSize = formatFileSize
 
 export function ProjectFilesSection() {
   const t = useTranslations('docs.projectFiles')

@@ -43,6 +43,7 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterRunErrorNotice, cleanRunError } from './master-run-error'
+import { formatMonthDayTime } from '@/lib/format'
 
 /**
  * 四档的读法：色、词、图标三样都要对得上，不能只靠颜色区分（色弱用户读不到色差）。
@@ -72,17 +73,7 @@ const VERDICT_META: Record<
   },
 }
 
-function timeText(value: string | null): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
-}
+const timeText = formatMonthDayTime
 
 /** 平均耗时给人看的形态：不到 1 秒说毫秒，1 分钟内说秒，再往上说分。 */
 function durationText(ms: number | null): string {
