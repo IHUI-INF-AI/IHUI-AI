@@ -372,3 +372,27 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### AI 增量
 
 以前被问「为什么这个页面 App 里没有」只能靠人翻台账解释。现在 App 自己有一屏答案：880 个页面里哪些有原生屏、64 个为什么没有、数据在哪儿看，逐条可点开对照；台账和这份清单由单测锁成一份，不会各说各话。
+
+## 追加批次（同日第 21 批，考勤台残余缺口清零：导出 CSV + 轮换扫码密钥）
+
+### 做了什么
+
+第 17 批留下的**最后一条残余缺口**（`edu/edu-management/attendance` 的「导出 CSV 与 rotate-qr-secret 仍只在 web」）在本批清零，台账 `residualGap` 现读 0 条。
+
+考勤页在 App 早已有原生屏（`EduAttendanceScreen`：清单 + 统计 + 趋势 + 整班点名 + 代签/签退 + 扫码与请假入口），本批只补两端点并保持单一入口、不新造第二张屏：
+
+- **导出 CSV**：`GET /api/edu-ai-management/attendance/export?classId&startDate&endDate&format=csv`（与 web `ExportButton.tsx` 同端点同参数），取回文本写进缓存目录再交系统分享；安卓部分机型忽略文件附件的机型退化成纯文本分享，内容一样全。
+- **轮换扫码密钥**：`POST .../attendance/rule/rotate-qr-secret`，先弹规则投影（迟到线/早退线/缺勤线/是否启用/密钥是否已配置）再给「轮换」按钮，二次确认后才发 —— 因为轮换后旧码立刻失效、学生必须重新扫。
+- **阈值修改仍留在网页端**并在屏上写明原因：手机上没有可靠的时间点输入，选错会按错误阈值判全班。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 816 / excluded 64 / unmapped 0`，`gapStats.residual = 0`，`residualGaps = []`
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 缺口=0 未登记=0 死链=0 陈旧台账=0`
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **120 passed**（原 117 + 本批 3）
+- `npx tsc -p apps/mobile-rn --noEmit` → 本批文件 0 错；`npx eslint` 0 错 0 警告
+- `node scripts/check-i18n-parity.mjs` → 五语言一致（`eduAttendance` 下 +16 键 × 5）
+
+### AI 增量
+
+老师把手机拿出来就能把当天考勤表导出并直接分享给年级群；扫码密钥失效时也能在手机上当场轮换，不用回办公室开电脑。改阈值这种「一次选错、全班判错」的动作，仍然只在能看清时间控件的网页端做。

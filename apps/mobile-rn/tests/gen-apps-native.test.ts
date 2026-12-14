@@ -1596,3 +1596,33 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
     for (const lang of ['zh-TW', 'en', 'ja', 'ko']) expect(keysOf(lang)).toEqual(base)
   })
 })
+
+describe('考勤台残余缺口清零（导出 CSV + 轮换扫码密钥）', () => {
+  const SCREEN = read('src/screens/EduAttendanceScreen.tsx')
+
+  it('导出走 web 同一端点与同一参数集', () => {
+    expect(SCREEN).toContain('eduAttendanceExport')
+    expect(SCREEN).toContain("format: 'csv'")
+    expect(SCREEN).toContain('startDate: day')
+    expect(SCREEN).toContain('File(Paths.cache, name)')
+    expect(SCREEN).toContain('Share.share')
+  })
+
+  it('规则只读投影 + 轮换密钥（二次确认后才发）', () => {
+    expect(SCREEN).toContain('eduAttendanceRule<')
+    expect(SCREEN).toContain('eduAttendanceRuleRotateQrSecret')
+    expect(SCREEN).toContain("t('eduAttendance.rotateConfirm')")
+    expect(SCREEN).toContain("t('eduAttendance.ruleEditHint')")
+  })
+
+  it('台账考勤行已无残余缺口', () => {
+    const row = readFileSync(join(ROOT, '../../scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => JSON.parse(l))
+      .find((r) => r.web === 'edu/edu-management/attendance')
+    expect(row).toBeTruthy()
+    expect(row.residualGap).toBeUndefined()
+    expect(row.status).toBe('aligned')
+  })
+})

@@ -26,14 +26,17 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native'
 import { QrCode } from 'lucide-react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import {
   eduAttendanceBatchCheckIn,
   eduAttendanceCheckIn,
   eduAttendanceCheckOut,
+  eduAttendanceExport,
   eduAttendanceList,
+  eduAttendanceRule,
+  eduAttendanceRuleRotateQrSecret,
   eduAttendanceStats,
 } from '@ihui/api-client'
 import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ihui/rn-app'
@@ -41,6 +44,7 @@ import { getTokens } from '@ihui/rn-app'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
 import { Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
+import { File, Paths } from '../platform/fs'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
 import {
   attendanceBizDay,
@@ -315,6 +319,141 @@ function EduAttendanceScreen() {
     ])
   }, [classIds, runBatch, t])
 
+  /**
+   * 导出考勤 CSV（端点 GET /attendance/export，参数 classId+startDate+endDate+format=csv，
+   * 后端带 BOM）。手机端把文本落到缓存目录再交系统分享 —— 没有桌面下载目录，只能这样交给用户。
+   */
+  const runExport = useCallback(
+    async (classId: string) => {
+      const day = attendanceBizDay()
+      try {
+        const blob = (await eduAttendanceExport({
+          classId,
+          startDate: day,
+          endDate: day,
+          format: 'csv',
+        })) as unknown as Blob
+        const text = await blob.text()
+        const name = `attendance-${classId}-${day}.csv`
+        const file = new File(Paths.cache, name)
+        if (file.exists) file.delete()
+        file.create()
+        file.write(text)
+        // 系统分享：iOS 走文件，Android 部分机型忽略 url ⇒ 退化成纯文本分享（内容一样全）
+        try {
+          await Share.share({ title: name, message: text, url: file.uri })
+        } catch {
+          await Share.share({ title: name, message: text })
+        }
+      } catch (e) {
+        appAlert(
+          t('eduAttendance.exportTitle'),
+          `${t('eduAttendance.exportFailed')}:${e instanceof Error ? e.message : '-'}`,
+        )
+      }
+    },
+    [t],
+  )
+
+  const openExport = useCallback(() => {
+    if (classIds.length === 0) {
+      appAlert(t('eduAttendance.exportTitle'), t('eduAttendance.noClass'))
+      return
+    }
+    void appAlert(t('eduAttendance.exportTitle'), t('eduAttendance.chooseClass'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      ...classIds.map((classId) => ({ text: classId, onPress: () => void runExport(classId) })),
+    ])
+  }, [classIds, runExport, t])
+
+  /** 轮换扫码密钥（POST .../rule/rotate-qr-secret）：旧码立即失效，必须二次确认后才发 */
+  const runRotate = useCallback(
+    async (classId: string) => {
+      try {
+        const res = await eduAttendanceRuleRotateQrSecret({ classId })
+        appAlert(
+          t('eduAttendance.ruleTitle'),
+          res.success
+            ? t('eduAttendance.rotateDone')
+            : `${t('eduAttendance.actionFailed')}:${res.error ?? '-'}`,
+        )
+      } catch (e) {
+        appAlert(
+          t('eduAttendance.ruleTitle'),
+          `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+        )
+      }
+    },
+    [t],
+  )
+
+  /** 查看该班考勤规则（只读投影，不含密钥原文）+ 就地轮换密钥入口；阈值修改仍回网页端 */
+  const loadRuleFor = useCallback(
+    async (classId: string) => {
+      try {
+        const res = await eduAttendanceRule<{
+          rule: {
+            lateAfter: string | null
+            earlyBefore: string | null
+            absentAfter: string | null
+            enabled: boolean
+            qrSecretConfigured: boolean
+          } | null
+        }>({ classId })
+        if (!res.success) {
+          appAlert(
+            t('eduAttendance.ruleTitle'),
+            `${t('eduAttendance.actionFailed')}:${res.error ?? '-'}`,
+          )
+          return
+        }
+        const rule = res.data?.rule
+        if (!rule) {
+          appAlert(t('eduAttendance.ruleTitle'), t('eduAttendance.ruleMissing'))
+          return
+        }
+        const body = [
+          `${t('eduAttendance.ruleLateAfter')}: ${rule.lateAfter ?? '-'}`,
+          `${t('eduAttendance.ruleEarlyBefore')}: ${rule.earlyBefore ?? '-'}`,
+          `${t('eduAttendance.ruleAbsentAfter')}: ${rule.absentAfter ?? '-'}`,
+          rule.enabled ? t('eduAttendance.ruleEnabled') : t('eduAttendance.ruleDisabled'),
+          rule.qrSecretConfigured
+            ? t('eduAttendance.qrSecretReady')
+            : t('eduAttendance.qrSecretMissing'),
+          t('eduAttendance.ruleEditHint'),
+        ].join('\n')
+        appAlert(t('eduAttendance.ruleTitle'), body, [
+          { text: t('common.confirm'), style: 'cancel' },
+          {
+            text: t('eduAttendance.rotateQr'),
+            onPress: () =>
+              void appAlert(t('eduAttendance.rotateQr'), t('eduAttendance.rotateConfirm'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                { text: t('common.confirm'), onPress: () => void runRotate(classId) },
+              ]),
+          },
+        ])
+      } catch (e) {
+        appAlert(
+          t('eduAttendance.ruleTitle'),
+          `${t('eduAttendance.actionFailed')}:${e instanceof Error ? e.message : '-'}`,
+        )
+      }
+    },
+    [runRotate, t],
+  )
+
+  const openRule = useCallback(() => {
+    if (classIds.length === 0) {
+      appAlert(t('eduAttendance.ruleTitle'), t('eduAttendance.noClass'))
+      return
+    }
+    void appAlert(t('eduAttendance.ruleTitle'), t('eduAttendance.chooseClass'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      ...classIds.map((classId) => ({ text: classId, onPress: () => void loadRuleFor(classId) })),
+    ])
+  }, [classIds, loadRuleFor, t])
+
   const columns: ConsoleColumn[] = [
     { key: 'student', title: t('eduAttendance.student'), render: 'mono', flex: 2 },
     { key: 'status', title: t('eduAttendance.statusTitle'), render: 'badge' },
@@ -351,6 +490,24 @@ function EduAttendanceScreen() {
         style={action.secondaryBtn}
       >
         <Text style={action.secondaryBtnText}>{t('eduAttendance.leaveTitle')}</Text>
+      </Tappable>
+      {/* 导出 CSV:web ExportButton 同端点(classId+startDate+endDate+format=csv),落盘后交系统分享 */}
+      <Tappable
+        onPress={openExport}
+        pressedStyle={action.pressed}
+        accessibilityRole="button"
+        style={action.secondaryBtn}
+      >
+        <Text style={action.secondaryBtnText}>{t('eduAttendance.exportCsv')}</Text>
+      </Tappable>
+      {/* 考勤规则:web AttendanceRulePanel 的同一条读投影 + 轮换扫码密钥(阈值修改仍回网页端) */}
+      <Tappable
+        onPress={openRule}
+        pressedStyle={action.pressed}
+        accessibilityRole="button"
+        style={action.secondaryBtn}
+      >
+        <Text style={action.secondaryBtnText}>{t('eduAttendance.ruleTitle')}</Text>
       </Tappable>
       {/* 统计区 + 趋势区:与 web 统计 Tab / 小程序面板同一份数据源、同一档形态。
           RN 侧 ConsoleTableScreen 自带滚动且无可插槽位 ⇒ 本端用限高滚动区承载同一份内容
