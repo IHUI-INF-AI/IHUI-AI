@@ -387,6 +387,29 @@ export function runSelfTest() {
     })(),
   )
   t(
+    'S-AR1 抬锚的唯一合法通道 = 额度搬家:有登记且覆盖新值才放行,否则照旧拒',
+    (() => {
+      const prior = { counts: { X: 5 } }
+      const next = { counts: { X: 7 } }
+      const covered = anchorRegression(prior, next, delegatedDiffAnchors([okEntry('X', 'geometry', 7)]))
+      const tooLow = anchorRegression(prior, next, delegatedDiffAnchors([okEntry('X', 'geometry', 6)]))
+      const none = anchorRegression(prior, next, delegatedDiffAnchors([]))
+      return covered.length === 0 && tooLow.length === 1 && none.length === 1
+    })(),
+  )
+  t(
+    'S-AR2 键消失:原值 0 放行(锚点 0→缺键仍是 0,只是清空账),原值非 0 一律拒',
+    (() => {
+      const r1 = anchorRegression({ counts: { A: 0, B: 3 } }, { counts: { B: 3 } })
+      const r2 = anchorRegression({ counts: { B: 3 } }, { counts: {} })
+      return r1.length === 0 && r2.length === 1 && /整键消失/.test(r2[0])
+    })(),
+  )
+  t(
+    'S-AR3 下降永远放行(收紧方向不设闸)',
+    anchorRegression({ counts: { X: 9 } }, { counts: { X: 5 } }).length === 0,
+  )
+  t(
     'S-MX6 台账高于登记 ⇒ 有效锚点报较大者,且只报下调不报红',
     (() => {
       const f = {
@@ -672,15 +695,21 @@ export function runSelfTest() {
   t(
     '㊺ 重出台账必须拒绝"任一既有锚点上升或消失",只允许下降(覆盖面一放宽就是一次无声放松)',
     (() => {
+      /**
+       * RE 维夹具取**非 0** 值(2026-12-15):`emitBaseline` 只按本轮 findings 建键,所以
+       * "这一族本轮真的一致、没进 findings"会让键消失,而键消失后锚点仍是 0 —— 那种消失
+       * 是清理不是放松(由 S-AR2 单独钉住)。本条的语义是"钉过的存量凭空消失",必须用
+       * 非 0 值才测得到;用 0 值当夹具等于拿一条空账去验"锚点蒸发"。
+       */
       const prior = {
         counts: { A: 2 },
         radiusCounts: { A: 1 },
-        elementRadiusCounts: { A: 0 },
+        elementRadiusCounts: { A: 1 },
       }
       const rose = anchorRegression(prior, {
         counts: { A: 3 },
         radiusCounts: { A: 1 },
-        elementRadiusCounts: { A: 0 },
+        elementRadiusCounts: { A: 1 },
       })
       const gone = anchorRegression(prior, { counts: {}, radiusCounts: { A: 1 } })
       const fell = anchorRegression(prior, {
@@ -692,7 +721,7 @@ export function runSelfTest() {
       const fresh = anchorRegression(prior, {
         counts: { A: 2 },
         radiusCounts: { A: 1 },
-        elementRadiusCounts: { A: 0, B: 0 },
+        elementRadiusCounts: { A: 1, B: 0 },
       })
       // 两把锚点同时缺键(counts 与 elementRadiusCounts),radiusCounts 那维仍在 ⇒ 恰 2 条
       return (
