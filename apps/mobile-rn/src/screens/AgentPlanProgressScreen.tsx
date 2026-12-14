@@ -12,6 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import Loading from '../components/common/Loading'
 
 interface PlanTask {
   task_id: string
@@ -102,7 +103,7 @@ export function AgentPlanProgressScreen() {
         </View>
 
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('planProgress.error')}</Text>
         ) : !detail ? (

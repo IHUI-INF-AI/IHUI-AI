@@ -12,6 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import Loading from '../components/common/Loading'
 
 interface Device {
   id: string
@@ -183,7 +184,7 @@ export function EduTboxScreen() {
         </View>
 
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
           <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
             <Text style={[styles.retryText, { color: tk.text.primary }]}>{t('common.retry')}</Text>

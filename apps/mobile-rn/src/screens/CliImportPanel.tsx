@@ -31,6 +31,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
 import { rnDarkTokens, rnLightTokens, rnSpacing } from '@ihui/design-tokens'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
+import Loading from '../components/common/Loading'
 
 interface SourceOption {
   source: CliConfigSource
@@ -214,7 +215,7 @@ export function CliImportPanel() {
         </Text>
         <Text className="mt-1 text-xs text-neutral-500">{t('cliImport.sourceHint')}</Text>
         {loading ? (
-          <Text className="mt-3 text-xs text-neutral-500">{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : (
           <CategoryMenu
             items={sources.map((item) => ({

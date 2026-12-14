@@ -437,7 +437,9 @@ export function PressableCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // 骨架
-    skeletonWrap: { padding: rnSpacing.lg, gap: rnSpacing.md },
+    // alignSelf:'stretch'：宿主常用 <View style={{flex:1, alignItems:'center'}}> 包裹加载态，
+  // 骨架根若沿默认交叉轴对齐会被压成内容宽；stretch 让骨架撑满，不依赖宿主改布局。
+  skeletonWrap: { padding: rnSpacing.lg, gap: rnSpacing.md, alignSelf: 'stretch' },
     skeletonRow: {
       ...cardSurface(tk),
       flexDirection: 'row',

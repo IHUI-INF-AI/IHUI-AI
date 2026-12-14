@@ -40,6 +40,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { statusBadgeClass, statusLabel } from './subagents-status'
+import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -185,7 +186,7 @@ export function SubagentsScreen() {
           <NavBar title={t('subagents.title')} onBack={() => navigation.goBack()} />
         </NavChrome>
         <View className="flex-1 items-center justify-center">
-          <Text className={`text-sm ${textSecondary}`}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         </View>
       </View>
     )

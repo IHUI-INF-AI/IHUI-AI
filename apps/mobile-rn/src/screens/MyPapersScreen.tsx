@@ -19,6 +19,7 @@ import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import Loading from '../components/common/Loading'
 
 /**
  * 我的试卷 —— 对齐 web /student/papers。
@@ -188,7 +189,7 @@ export default function MyPapersScreen() {
       ) : null}
 
       {list.loading && list.items.length === 0 ? (
-        <Text style={styles.centerText}>{t('common.loading')}</Text>
+        <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
       ) : list.error && list.items.length === 0 ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{t('myPapers.loadFailed')}</Text>

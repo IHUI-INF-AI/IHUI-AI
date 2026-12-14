@@ -14,6 +14,7 @@ import { Button, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import Loading from '../components/common/Loading'
 
 interface CreditProduct {
   id: string
@@ -74,7 +75,7 @@ export function VipCreditsScreen() {
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
           <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
             <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>

@@ -39,6 +39,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import Loading from '../components/common/Loading'
 
 const SESSION_PAGE_SIZE = 50
 const DANGER_LEVELS = ['read', 'write', 'dangerous'] as const
@@ -338,7 +339,7 @@ export function AgentRuntimeScreen() {
 
         {loading ? (
           <View className="items-center py-12">
-            <Text className="text-sm text-neutral-500">{t('common.loading')}</Text>
+            <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
           <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">

@@ -26,6 +26,7 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { PageShell, TextField } from '@ihui/rn-app'
+import Loading from '../components/common/Loading'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -233,7 +234,7 @@ export function KnowledgeRagScreen() {
       >
         {docLoading ? (
           <View className="flex-1 items-center justify-center">
-            <Text className="text-gray-500">{t('common.loading')}</Text>
+            <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
           </View>
         ) : docError ? (
           renderError(docError, () => {
@@ -306,7 +307,7 @@ export function KnowledgeRagScreen() {
         {view === 'docs' ? (
           loading ? (
             <View className="flex-1 items-center justify-center">
-              <Text className="text-gray-500">{t('common.loading')}</Text>
+              <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
             </View>
           ) : listError ? (
             renderError(listError, () => {

@@ -22,6 +22,7 @@ import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import Loading from '../components/common/Loading'
 
 /**
  * 文章新建/编辑 —— 对齐 web /articles/edit。
@@ -134,7 +135,7 @@ export default function ArticleEditScreen() {
       </NavChrome>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {loading ? (
-          <Text style={styles.muted}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : loadFailed ? (
           <Text style={styles.errorText}>{t('articleEdit.loadFailed')}</Text>
         ) : (

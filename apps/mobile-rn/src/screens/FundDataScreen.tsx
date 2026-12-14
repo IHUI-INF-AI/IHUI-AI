@@ -12,6 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import Loading from '../components/common/Loading'
 
 interface Fund {
   id: string
@@ -157,7 +158,7 @@ export function FundDataScreen() {
         ) : null}
 
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         ) : error ? (
           <Tappable
             accessibilityRole="button"
