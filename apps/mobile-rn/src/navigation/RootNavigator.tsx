@@ -399,10 +399,9 @@ import { MemoryScreen } from '../screens/MemoryScreen'
 import { MemoryDetailScreen } from '../screens/MemoryDetailScreen'
 import { AiWorldScreen } from '../screens/AiWorldScreen'
 import { PublishScreen } from '../screens/PublishScreen'
-// M4(2026-08-26):通用 WebView 承载页
-import { WebViewScreen } from '../screens/WebViewScreen'
 // 手机→电脑远程控制入口(2026-12-05)
 import { RemoteScreen } from '../screens/RemoteScreen'
+import { RemoteControlScreen } from '../screens/RemoteControlScreen'
 import { ImageGenHistoryScreen } from '../screens/ImageGenHistoryScreen'
 import { ImageGenCreateScreen } from '../screens/ImageGenCreateScreen'
 // M3 第三批(2026-09-05):规范模板库 + 自媒体助手 + 上下文概览 + 文档转 Markdown
@@ -874,8 +873,8 @@ export type RootStackParamList = {
   SelfMedia: undefined
   Context: undefined
   PdfTools: undefined
-  // M4(2026-08-26):通用 WebView 承载页
-  WebView: { url: string; title?: string; immersive?: boolean }
+  // 手机→电脑远控画面：只此一屏，通用 WebView 路由已摘除（禁止内嵌自有业务页）
+  RemoteControl: { url: string; title?: string; immersive?: boolean }
   // 手机→电脑远程控制入口：原生设备列表，点进去用 WebView 承载 web /remote
   Remote: undefined
   // P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏(复用 web /chat,补齐工具能力)
@@ -1558,9 +1557,12 @@ function RootNavigatorInner() {
             <RootStack.Screen name="SelfMedia" component={SelfMediaScreen} />
             <RootStack.Screen name="Context" component={ContextScreen} />
             <RootStack.Screen name="PdfTools" component={PdfToolsScreen} />
-            {/* M4(2026-08-26):通用 WebView 承载页 */}
-            <RootStack.Screen name="WebView" component={WebViewScreen} />
-            {/* 手机→电脑远程控制(2026-12-05):原生设备列表 + 全屏 WebView 承载 web /remote */}
+            {/* 手机→电脑远控画面：专用屏，通用 WebView 路由不再存在 */}
+            <RootStack.Screen
+              name="RemoteControl"
+              component={RemoteControlScreen}
+              options={{ headerShown: false }}
+            />
             <RootStack.Screen
               name="Remote"
               component={RemoteScreen}
@@ -1724,7 +1726,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ChangePwd" component={ChangePwdScreen} />
             {/* XUI-068:忘记密码已改原生 ForgotPassword 屏,未登录分支也要能打开 */}
             <RootStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-            <RootStack.Screen name="WebView" component={WebViewScreen} />
           </>
         )}
       </RootStack.Navigator>
