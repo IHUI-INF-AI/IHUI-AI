@@ -8898,7 +8898,7 @@
       "seo-shell": "Site entry shell"
     },
     "why": {
-      "detail-page": "Opened by the id in the path for one record; the app reads the same data in its list, while single-record actions stay on desktop.",
+      "detail-page": "Single-record views opened by the id in the path belong to the desktop admin console; the app does not provide that single-record entry.",
       "canvas-editor": "Drag-to-arrange layouts, code panels and color panels are mouse and keyboard work with no phone equivalent.",
       "desktop-console": "Admin consoles: wide tables, charts and bulk actions are desktop only; the user-facing data stays readable in the matching app list.",
       "desktop-float": "Electron floating windows and picture-in-picture monitoring need a desktop window host.",
