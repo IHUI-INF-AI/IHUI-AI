@@ -94,14 +94,7 @@ export default function TaskDeveloperPage() {
   const rows = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / 10))
-  const allChecked = rows.length > 0 && rows.every((r) => ids.includes(r.id))
 
-  function toggleAll() {
-    setIds(allChecked ? [] : rows.map((r) => r.id))
-  }
-  function toggleOne(id: string) {
-    setIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]))
-  }
 
   function openCreate() {
     setEditId(null)
@@ -184,10 +177,8 @@ export default function TaskDeveloperPage() {
       <TaskDeveloperTable
         list={rows}
         isLoading={isLoading}
-        ids={ids}
-        allChecked={allChecked}
-        onToggleAll={toggleAll}
-        onToggleOne={toggleOne}
+        selectedKeys={ids}
+        onSelectionChange={setIds}
         onEdit={openEdit}
         onDelete={(id) => delMut.mutate(id)}
       />

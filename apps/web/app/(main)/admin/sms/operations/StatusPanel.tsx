@@ -16,7 +16,7 @@ import {
   type BadgeTone,
 } from './helpers'
 import type { SmsStatus } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 function Flag({ ok, label }: { ok: boolean; label: string }) {
   const t = useTranslations('admin.smsOperations')
@@ -55,6 +55,61 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
         key: tencent.signId ? 'review.unknown' : 'status.signIdNotRegistered',
         tone: 'outline' as BadgeTone,
       }
+
+  type TemplateRow = SmsStatus['templates'][number]
+  const columns: Column<TemplateRow>[] = [
+    {
+      key: 'category',
+      title: t('field.category'),
+      render: (row) => t(CATEGORY_LABEL_KEYS[row.category]),
+    },
+    {
+      key: 'key',
+      title: t('field.usage'),
+      render: (row) => codeLabel(TEMPLATE_LABEL_KEYS, row.key, t),
+    },
+    {
+      key: 'envKey',
+      title: t('status.colEnvKey'),
+      render: (row) => (
+        <span className="font-mono text-label text-muted-foreground">{row.envKey}</span>
+      ),
+    },
+    {
+      key: 'templateId',
+      title: t('status.colTencentTemplateId'),
+      render: (row) => <span className="font-mono">{row.templateId ?? '-'}</span>,
+    },
+    {
+      key: 'ready',
+      title: t('status.colBackfilled'),
+      render: (row) => (
+        <Badge variant={row.ready ? 'default' : 'outline'}>
+          {t(row.ready ? 'status.backfilled' : 'status.notBackfilled')}
+        </Badge>
+      ),
+    },
+    {
+      key: 'reviewStatus',
+      title: t('status.colReviewStatus'),
+      render: (row) => {
+        const review = reviewLabel(row.reviewStatus)
+        return <Badge variant={review.tone}>{t(review.key)}</Badge>
+      },
+    },
+    {
+      key: 'reviewReply',
+      title: t('status.colReviewReply'),
+      render: (row) => (
+        <span
+          className="block max-w-72 truncate text-label text-muted-foreground"
+          title={row.reviewReply ?? ''}
+        >
+          {row.reviewReply ?? '-'}
+        </span>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4">
@@ -184,48 +239,12 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
           </p>
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="text-left text-label text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">{t('field.category')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.usage')}</th>
-                <th className="px-3 py-2 font-medium">{t('status.colEnvKey')}</th>
-                <th className="px-3 py-2 font-medium">{t('status.colTencentTemplateId')}</th>
-                <th className="px-3 py-2 font-medium">{t('status.colBackfilled')}</th>
-                <th className="px-3 py-2 font-medium">{t('status.colReviewStatus')}</th>
-                <th className="px-3 py-2 font-medium">{t('status.colReviewReply')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {status.templates.map((row) => {
-                const review = reviewLabel(row.reviewStatus)
-                return (
-                  <tr key={`${row.category}-${row.key}`} className="even:bg-muted/30">
-                    <td className="px-3 py-2">{t(CATEGORY_LABEL_KEYS[row.category])}</td>
-                    <td className="px-3 py-2">{codeLabel(TEMPLATE_LABEL_KEYS, row.key, t)}</td>
-                    <td className="px-3 py-2 font-mono text-label text-muted-foreground">
-                      {row.envKey}
-                    </td>
-                    <td className="px-3 py-2 font-mono">{row.templateId ?? '-'}</td>
-                    <td className="px-3 py-2">
-                      <Badge variant={row.ready ? 'default' : 'outline'}>
-                        {t(row.ready ? 'status.backfilled' : 'status.notBackfilled')}
-                      </Badge>
-                    </td>
-                    <td className="px-3 py-2">
-                      <Badge variant={review.tone}>{t(review.key)}</Badge>
-                    </td>
-                    <td
-                      className="max-w-72 truncate px-3 py-2 text-label text-muted-foreground"
-                      title={row.reviewReply ?? ''}
-                    >
-                      {row.reviewReply ?? '-'}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </AdminTable>
+          <DataTable
+            columns={columns}
+            data={status.templates}
+            rowKey={(row) => row.category + '-' + row.key}
+            emptyState={t('status.noTemplates')}
+          />
         </CardContent>
       </Card>
     </div>

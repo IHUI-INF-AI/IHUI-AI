@@ -4,20 +4,18 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, Terminal } from 'lucide-react'
+import { Edit, Trash2, Terminal } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { STATUS_MAP, TH_CLS, fmtDate } from './helpers'
+import { STATUS_MAP, fmtDate } from './helpers'
 import { PERMS } from './helpers'
 import type { TaskDeveloper } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Props {
   list: TaskDeveloper[]
   isLoading: boolean
-  ids: string[]
-  allChecked: boolean
-  onToggleAll: () => void
-  onToggleOne: (id: string) => void
+  selectedKeys: string[]
+  onSelectionChange: (keys: string[]) => void
   onEdit: (row: TaskDeveloper) => void
   onDelete: (id: string) => void
 }
@@ -25,115 +23,94 @@ interface Props {
 export function TaskDeveloperTable({
   list,
   isLoading,
-  ids,
-  allChecked,
-  onToggleAll,
-  onToggleOne,
+  selectedKeys,
+  onSelectionChange,
   onEdit,
   onDelete,
 }: Props) {
+  const columns: Column<TaskDeveloper>[] = [
+    { key: 'taskId', title: '任务ID', render: (row) => <span className="font-medium">{row.taskId}</span> },
+    { key: 'accept', title: '接单人', render: (row) => row.accept },
+    { key: 'amount', title: '金额', render: (row) => row.amount },
+    { key: 'discount', title: '折扣', render: (row) => row.discount },
+    { key: 'realAmount', title: '实付', render: (row) => row.realAmount },
+    {
+      key: 'nodes',
+      title: '节点',
+      render: (row) => <span className="text-muted-foreground">{row.nodes}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (row) => {
+        const st = STATUS_MAP[row.status] ?? {
+          label: '未知',
+          cls: 'bg-muted text-muted-foreground',
+        }
+        return (
+          <span className={'inline-flex rounded-md px-2 py-0.5 text-label font-medium ' + st.cls}>
+            {st.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'publisher',
+      title: '发布者',
+      render: (row) => <span className="text-muted-foreground">{row.publisher}</span>,
+    },
+    {
+      key: 'creator',
+      title: '创建者',
+      render: (row) => <span className="text-muted-foreground">{row.creator}</span>,
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (row) => (
+        <span className="text-label text-muted-foreground">{fmtDate(row.createdAt)}</span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      render: (row) => (
+        <div className="flex gap-2">
+          <HasPermi code={PERMS.edit}>
+            <button onClick={() => onEdit(row)} className="text-primary hover:underline">
+              <Edit className="h-3.5 w-3.5" />
+            </button>
+          </HasPermi>
+          <HasPermi code={PERMS.remove}>
+            <button
+              onClick={() => onDelete(row.id)}
+              className="text-red-600 hover:underline"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2.5">
-              <input
-                type="checkbox"
-                checked={allChecked}
-                onChange={onToggleAll}
-                className="rounded-md"
-              />
-            </th>
-            <th className={TH_CLS}>任务ID</th>
-            <th className={TH_CLS}>接单人</th>
-            <th className={TH_CLS}>金额</th>
-            <th className={TH_CLS}>折扣</th>
-            <th className={TH_CLS}>实付</th>
-            <th className={TH_CLS}>节点</th>
-            <th className={TH_CLS}>状态</th>
-            <th className={TH_CLS}>发布者</th>
-            <th className={TH_CLS}>创建者</th>
-            <th className={TH_CLS}>创建时间</th>
-            <th className={TH_CLS}>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={12} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                加载中...
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={12} className="empty-state">
-                <Terminal className="empty-state-icon" />
-                暂无数据
-              </td>
-            </tr>
-          ) : (
-            list.map((row) => {
-              const st = STATUS_MAP[row.status] ?? {
-                label: '未知',
-                cls: 'bg-muted text-muted-foreground',
-              }
-              return (
-                <tr key={row.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5">
-                    <input
-                      type="checkbox"
-                      checked={ids.includes(row.id)}
-                      onChange={() => onToggleOne(row.id)}
-                      className="rounded-md"
-                    />
-                  </td>
-                  <td className="px-4 py-2.5 font-medium">{row.taskId}</td>
-                  <td className="px-4 py-2.5">{row.accept}</td>
-                  <td className="px-4 py-2.5">{row.amount}</td>
-                  <td className="px-4 py-2.5">{row.discount}</td>
-                  <td className="px-4 py-2.5">{row.realAmount}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{row.nodes}</td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={`inline-flex rounded-md px-2 py-0.5 text-label font-medium ${st.cls}`}
-                    >
-                      {st.label}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{row.publisher}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{row.creator}</td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    {fmtDate(row.createdAt)}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex gap-2">
-                      <HasPermi code={PERMS.edit}>
-                        <button
-                          onClick={() => onEdit(row)}
-                          className="text-primary hover:underline"
-                        >
-                          <Edit className="h-3.5 w-3.5" />
-                        </button>
-                      </HasPermi>
-                      <HasPermi code={PERMS.remove}>
-                        <button
-                          onClick={() => onDelete(row.id)}
-                          className="text-red-600 hover:underline"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </HasPermi>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })
-          )}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(row) => row.id}
+      loading={isLoading}
+      selectable
+      selectedKeys={selectedKeys}
+      onSelectionChange={(keys) => onSelectionChange(keys.map(String))}
+      emptyState={
+        <span className="inline-flex flex-col items-center gap-2">
+          <Terminal className="h-6 w-6 opacity-40" />
+          暂无数据
+        </span>
+      }
+    />
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
