@@ -644,13 +644,21 @@ export function radiusFormsInLine(line, table, consts) {
     const quoted = /^['"](.*)['"]$/.exec(raw)
     const role = quoted ? quoted[1] : raw
     const px = table[`role:${role}`]
-    push({
-      kind: 'role',
-      dir: '',
-      role: role || null,
-      form: m[0],
-      ...(Number.isFinite(px) ? describe(px) : { px: null, steps: [], offScale: true }),
-    })
+    if (Number.isFinite(px)) {
+      const v = Math.round(px * 100) / 100
+      /**
+       * 角色入口**自带取值**,不是"绕档位表写死数字",所以这里 offScale 一律 false。
+       * `offScale` 的语义是"这个 px 不在档位表上"(绕档那维归守门 77),可 `rnRadiusFor.full`
+       * 取的正是真圆哨兵 999 —— RADIUS_STEPS 里**刻意没有** full 这一档(有了 `rounded-full`
+       * 就会被当档名收进来,把真圆头像一律判红)。按档位表判它绕档,等于把 radius.js
+       * 2026-12-02 登记在册的合法角色读成"写错",与 §6 单一真相源相悖。
+       * 角色名拼错时 px 不是有限数,走下面那条未判定支路 —— 放宽的只是"合法角色自带哨兵值",
+       * 不是"任何解不出值的写法"。
+       */
+      push({ kind: 'role', dir: '', role: role || null, form: m[0], px: v, steps: stepsForPx(table, v), offScale: false })
+      continue
+    }
+    push({ kind: 'role', dir: '', role: role || null, form: m[0], px: null, steps: [], offScale: true })
   }
   // 5) RN 驼峰属性(含方向):`borderRadius` / `borderTopLeftRadius` / `borderBottomRadius` …
   const rnPropNum = new RegExp(

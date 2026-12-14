@@ -250,8 +250,19 @@ export function radiusLookup(radiusSrc) {
     const n = Number(v)
     if (Number.isFinite(n)) table[k] = n
   }
+  /**
+   * `RADIUS_FULL` 是「真圆哨兵」:RADIUS_STEPS 里**没有** full 档,角色表写的是 `full: 'full'`,
+   * 由 `rnRadiusFor` 内部特判成 999(`step === 'full' ? RADIUS_FULL : …`)。
+   * 以前这段只认 `table[step] !== undefined`,于是 `full` 整族被静默跳过 —— 表现不是"少一个数",
+   * 而是 `rnRadiusFor.full` 被门读成「角色不在档位表上」并落「未判定」,可它在 radius.js 里是
+   * 2026-12-02 登记在册、运行时取 999 的合法角色,守门 77 的 B3 也按 999 认。
+   * 角色表与真圆哨兵必须一起读,否则合法写法被尺子判成写错(§0.3 静默少一档的同一课)。
+   * 只补角色键、不把 `full` 混进档位名集:档位名仍由 RADIUS_STEPS 唯一决定。
+   */
+  const fullPx = Number((/RADIUS_FULL\s*=\s*(-?[\d.]+)/.exec(masked) || [])[1])
   for (const [role, step] of objectEntries(masked, 'RADIUS_ROLES')) {
     if (table[step] !== undefined) table[`role:${role}`] = table[step]
+    else if (step === 'full' && Number.isFinite(fullPx)) table[`role:${role}`] = fullPx
   }
   return Object.keys(table).length ? table : null
 }
