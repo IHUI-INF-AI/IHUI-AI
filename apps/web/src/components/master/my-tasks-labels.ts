@@ -4,20 +4,12 @@
 /** 「我的任务」的文案与编号（2026-12-10 O76 拆分，口径不变） */
 'use client'
 
-import { masterStatusLabel, stripInternalIds } from './master-utils'
+import { agentDisplayName, masterStatusLabel, stripInternalIds } from '@ihui/shared'
 
-export const AGENT_LABELS: Record<string, string> = {
-  master: '总管',
-  researcher: '调研员',
-  architect: '架构师',
-  coder: '开发工程师',
-  reviewer: '审核员',
-  debugger: '调试员',
-  'test-engineer': '测试工程师',
-  tester: '测试员',
-  writer: '文案',
-  'conversation-task': '任务执行',
-}
+/**
+ * 角色表已上收到 `@ihui/shared`（2026-12-15）：三端同一条运行不能三种叫法。
+ * 这里只保留 Web 的兜底称呼「执行者」，其余原样委托。
+ */
 
 export const MODE_LABELS: Record<string, string> = {
   single: '单任务',
@@ -44,10 +36,7 @@ export function statusLabel(status?: string | null): string {
 }
 
 export function agentLabel(name?: string | null): string {
-  const raw = String(name ?? '').trim()
-  if (!raw) return '执行者'
-  const normalized = raw.toLowerCase()
-  return AGENT_LABELS[normalized] ?? (/\p{Script=Han}/u.test(raw) ? raw : '执行者')
+  return agentDisplayName(name, '执行者')
 }
 
 export const TASK_NUMBERS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']

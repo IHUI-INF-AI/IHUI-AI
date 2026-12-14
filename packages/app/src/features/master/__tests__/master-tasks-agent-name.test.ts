@@ -34,16 +34,22 @@ describe('任务行署谁的名', () => {
     expect(runAgentName(run({ metadata: { leadAgent: 'researcher' } as never }), '智能体')).toBe(
       '调研员',
     )
+    expect(
+      runAgentName(
+        run({ definitionName: 'researcher', metadata: { leadAgent: 'unknown-role' } as never }),
+        '智能体',
+      ),
+    ).toBe('调研员')
   })
 
   it('压根没记 leadAgent 也用定义名', () => {
-    expect(runAgentName(run({ definitionName: '代码助手' }), '智能体')).toBe('代码助手')
+    expect(runAgentName(run({ definitionName: 'coder' }), '智能体')).toBe('开发工程师')
   })
 
-  it('两样都不可读才说「智能体」', () => {
+  it('两样都译不出才说「智能体」', () => {
     expect(
       runAgentName(
-        run({ definitionName: 'researcher', metadata: { leadAgent: 'x' } as never }),
+        run({ definitionName: 'unknown-role', metadata: { leadAgent: 'x' } as never }),
         '智能体',
       ),
     ).toBe('智能体')

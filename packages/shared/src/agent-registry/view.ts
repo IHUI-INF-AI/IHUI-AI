@@ -227,6 +227,37 @@ export function readableAgentName(
   return fallback
 }
 
+/**
+ * 编排角色的英文 slug → 中文称呼（2026-12-15 从 Web 的 AGENT_LABELS 上收）。
+ *
+ * 病灶：同一批运行，Web「我的任务」详情能译成「调研员」，共享屏列表却译不出，
+ * 因为这张表只长在 Web 一个文件里。三端要同一套说法，所以唯一源放这里。
+ */
+export const AGENT_ROLE_LABELS: Record<string, string> = {
+  master: '总管',
+  researcher: '调研员',
+  architect: '架构师',
+  coder: '开发工程师',
+  reviewer: '审核员',
+  debugger: '调试员',
+  'test-engineer': '测试工程师',
+  tester: '测试员',
+  writer: '文案',
+  'conversation-task': '任务执行',
+}
+
+/**
+ * 一个智能体标识该显示成什么（三端唯一入口）。
+ *
+ * 顺序：登记过的英文角色名 → 原名里本来就有中文 → 调用方给的兜底话术。
+ * 兜底传 `''` 就能拿到"译不出"的空串，交给上层继续找下一个候选（如定义名）。
+ */
+export function agentDisplayName(value?: string | null, fallback = '智能体'): string {
+  const raw = String(value ?? '').trim()
+  if (!raw) return fallback
+  return AGENT_ROLE_LABELS[raw.toLowerCase()] ?? (hasHan(raw) ? raw : fallback)
+}
+
 // ---------------------------------------------------------------------------
 // 状态 → 中文名 + 语义色档
 // ---------------------------------------------------------------------------

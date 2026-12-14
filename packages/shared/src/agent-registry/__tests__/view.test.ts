@@ -13,6 +13,7 @@ import {
   MASTER_LAST_RUN_LABELS,
   MASTER_ROLE_LABELS,
   MASTER_STATUS_LABELS,
+  agentDisplayName,
   cleanRunErrorText,
   isMasterRunActive,
   isTestDefinition,
@@ -93,6 +94,16 @@ describe('脱敏与可读性', () => {
     expect(readableAgentName('researcher')).toBe('一个已停用或已删除的智能体')
     expect(readableAgentName('researcher', '未知智能体')).toBe('未知智能体')
     expect(readableAgentName(null)).toBe('一个已停用或已删除的智能体')
+  })
+
+  it('登记过的英文角色名译成中文，未登记且无中文才走兜底', () => {
+    expect(agentDisplayName('researcher')).toBe('调研员')
+    expect(agentDisplayName('Coder')).toBe('开发工程师')
+    expect(agentDisplayName('调研员')).toBe('调研员')
+    expect(agentDisplayName('whatever', '执行者')).toBe('执行者')
+    // 兜底传空串 = 明确要"译不出"的信号，交给上层继续找下一个候选。
+    expect(agentDisplayName('whatever', '')).toBe('')
+    expect(agentDisplayName(null, '')).toBe('')
   })
 })
 
