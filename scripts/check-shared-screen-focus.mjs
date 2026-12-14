@@ -16,6 +16,7 @@
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { listTsxFiles } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -50,18 +51,7 @@ function readTag(src, start) {
 }
 
 function listFiles(dir) {
-  const out = []
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) {
-      out.push(...listFiles(full))
-      continue
-    }
-    if (!/\.tsx$/.test(name) || /\.test\./.test(name)) continue
-    out.push(full)
-  }
-  return out
+  return listTsxFiles(dir)
 }
 
 /**

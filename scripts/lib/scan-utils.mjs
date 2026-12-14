@@ -1,0 +1,58 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 门脚本共用的小工具 —— 只放「多个门逐字同体、且语义确凿」的那几个。
+ *
+ * 抽出来的起因：`scripts/check-*.mjs` 里有 4 个 shared-screen-* 门各写一份
+ * `listFiles`（递归列 .tsx、跳过测试文件），另有 2 组共 4 个门各写一份
+ * `stripComments`（一组只剥块注释、一组连行注释一起剥）。
+ *
+ * 与 face-reader 的分工：face-reader 管「按被审面取内容」，这里管「在已取到的文本上
+ * 做纯字符串预处理」。两者都不含业务判据 —— 判据必须留在各自的门里，否则改一处就
+ * 影响一片门，比重复更危险。
+ */
+
+import { readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * 递归列出目录下的 `.tsx` 文件（绝对路径），跳过 `.test.` 文件。
+ *
+ * 只认 `.tsx`：这 4 个门判的都是「屏幕组件的可访问性/焦点/文本框」，`.ts` 里没有 JSX 结构。
+ */
+export function listTsxFiles(dir) {
+  const out = []
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return out
+  }
+  for (const name of names) {
+    const full = join(dir, name)
+    let st
+    try {
+      st = statSync(full)
+    } catch {
+      continue
+    }
+    if (st.isDirectory()) {
+      out.push(...listTsxFiles(full))
+      continue
+    }
+    if (!/\.tsx$/.test(name) || /\.test\./.test(name)) continue
+    out.push(full)
+  }
+  return out
+}
+
+/** 只剥 `/* … *\/` 块注释，保留行注释与字符串原样。 */
+export function stripBlockComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+/** 剥块注释与 `//` 行注释（行注释只剥行首起算的整行，不碰 `http://` 这类字符串内的双斜杠）。 */
+export function stripLineAndBlockComments(text) {
+  return stripBlockComments(text).replace(/(^|\n)\s*\/\/[^\n]*/g, '$1')
+}
