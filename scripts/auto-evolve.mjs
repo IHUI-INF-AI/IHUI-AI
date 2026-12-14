@@ -477,6 +477,30 @@ export function classOfTicket(rowText, patterns, explicitClasses = null) {
  * 判据口径(§0.3):只认"连续"——中间出现一次 session-ok 就清零;行序取不到时间的一律不参与,
  * 取不到类名的不拦(不拿"判不出"去饿死环)。
  */
+/**
+ * 「这一班真没产出」的单行判据（2026-12-14 抽出，票类与票键两处共用同一把尺子）。
+ *
+ * 口径沿用 2026-12-09/12-11 两次改判的实证结论：只有"这一类票干不动"才计连败，
+ * 401 凭据、模型无权限、429 锁号、runner 不在位这类"通路坏了"不计 —— 否则会把
+ * 唯一可派类冻死 24h，自治环自己锁死自己。
+ * 补 `session-no-write-retry`：它是 no-write 的重试形态，同样是零产出；
+ * 原口径漏计它，实测 12-14 的 `0ec8ce9b5a5185cd` 因此只累计到 2 次、冻不住。
+ */
+export function isNoOutputSession(r) {
+  const a = String(r?.action ?? '')
+  if (a === 'session-no-progress' || a === 'session-no-write' || a === 'session-no-write-retry')
+    return true
+  if (a !== 'session-failed') return false
+  // 2026-12-11 立(实证 G-74):max_iterations 截断不是"这一类票干不动"。
+  // 当日实证:模型 16 轮里把 pnpm-lock.yaml 三处 vm2 全部改到 3.11.7、3.11.6 零残留,
+  // 收尾却误报"没有变化。现在改成剩下两处"⇒ exit=1 + stopReason=max_iterations
+  // ⇒ 记成 session-failed,三张票就足以把整类冻 12 小时(当日实测 8 枚冷却)。
+  // 失效方向安全:少冻一次,不等于放过真退化 —— 真退化仍以 no-progress 或
+  // 非 max_iterations 的 session-failed 计入;而"截断但改完了"本来就该由调度器回读结清。
+  if (String(r?.stopReason ?? '') === 'max_iterations') return false
+  return String(r?.failureKind ?? 'session') === 'session'
+}
+
 export function classCoolingOf(
   rows,
   klass,
@@ -503,22 +527,8 @@ export function classCoolingOf(
   // 2026-12-09 二次改判(实证):当日 7 连败里 6 次是施工级故障 —— 401 机器凭据不配套、
   // 会话模型无权限、429 锁号、runner-unavailable、收场审查 untracked-over-cap。那是"通路坏了",
   // 不是"这一类票干不动";记在票类头上就把唯一可派类冻死 24h,自治环自己锁死自己。
-  // 现口径:只有 session-no-progress,或 failureKind=session 的 session-failed 才计连败。
-  const counts = (r) => {
-    const a = String(r.action ?? '')
-    // 2026-12-11 补:`session-no-write`(整班零写盘)与 no-progress 同属"这类票真没产出",
-    // 原先漏计 ⇒ 三条 no-write 也冻不住一类,与 Ⓡ 用例"连续三轮没产出必须冷却"相悖。
-    if (a === 'session-no-progress' || a === 'session-no-write') return true
-    if (a !== 'session-failed') return false
-    // 2026-12-11 立(实证 G-74):max_iterations 截断不是"这一类票干不动"。
-    // 当日实证:模型 16 轮里把 pnpm-lock.yaml 三处 vm2 全部改到 3.11.7、3.11.6 零残留,
-    // 收尾却误报"没有变化。现在改成剩下两处"⇒ exit=1 + stopReason=max_iterations
-    // ⇒ 记成 session-failed,三张票就足以把整类冻 12 小时(当日实测 8 枚冷却)。
-    // 失效方向安全:少冻一次,不等于放过真退化 —— 真退化仍以 no-progress 或
-    // 非 max_iterations 的 session-failed 计入;而"截断但改完了"本来就该由调度器回读结清。
-    if (String(r.stopReason ?? '') === 'max_iterations') return false
-    return String(r.failureKind ?? 'session') === 'session'
-  }
+  // 现口径:判据单源见 `isNoOutputSession`（票类与票键共用同一把尺子）。
+  const counts = (r) => isNoOutputSession(r)
   for (let i = mine.length - 1; i >= 0; i--) {
     if (String(mine[i].action) === 'session-ok') break
     if (!counts(mine[i])) continue
@@ -555,6 +565,89 @@ export function classCoolingOf(
     why: cooling
       ? `连续 ${streak} 轮无产出(末次 ${last.action})`
       : `连续 ${streak} 轮 < 门限 ${limit} 或已到期`,
+  }
+}
+
+/**
+ * 票键级「这一班零产出」的判据（2026-12-14 立）。
+ *
+ * 为什么不能只复用 `isNoOutputSession`：Q39（票键 88a24414f6ef6412）的台账现读是
+ *   `session-ok(stopReason=error)` → `artifact-manifest-stale` → `artifact-retry-skipped`
+ * —— 会话起了但模型报错，落账时又撞上上一轮遗留的同名清单，`git status` 打回"没改动"。
+ * 这两条都不在 session-* 判据里，于是票键级连败永远是 0，Q39 被派到第 8 次。
+ * 现口径：`session-ok + stopReason=error`、`artifact-manifest-stale`、`artifact-commit-failed`、
+ * `no-progress-local-only` 全部计入"这一轮白烧"；只有真交付（artifact-committed 或
+ * 正常 end_turn 的 session-ok）才清零。
+ */
+const ZERO_OUTPUT_ACTIONS = new Set([
+  'artifact-manifest-stale',
+  'artifact-commit-failed',
+  'no-progress-local-only',
+])
+
+export function isNoOutputRow(r) {
+  const a = String(r?.action ?? '')
+  if (a === 'session-ok') return String(r?.stopReason ?? '') === 'error'
+  if (ZERO_OUTPUT_ACTIONS.has(a)) return true
+  return isNoOutputSession(r)
+}
+
+/**
+ * 票键级零产出熔断（2026-12-14 立，实证：Q39 文档票被派到第 8 次仍零产出）。
+ *
+ * 为什么票类冷却不够：`classCoolingOf` 从后往前数，遇到任一条 `session-ok` 就 break 重置。
+ * 只要同一类里别的票成功过一次，这张干不动的票就被"洗白"，可以无限重派 —— 12-14 日报
+ * 记的 Q39「真派第 8 次」正是这个形态。票类冷却管的是"这一类有没有救"，
+ * 票键冷却管的是"这一张还值不值得再烧一轮"。
+ *
+ * 失效方向：判不出票键就不拦（同 classCoolingOf 的 `classOf` 缺失口径），宁可多派一轮
+ * 也不拿"判不出"去饿死派单面；冷却到期自动回到派单面，不留永久黑名单。
+ */
+export function ticketKeyCoolingOf(
+  rows,
+  ticketKey,
+  { limit = 3, cooldownHours = 24, now = new Date() } = {},
+) {
+  const blank = { cooling: false, streak: 0, until: null, lastAction: null, why: '' }
+  if (!ticketKey) return { ...blank, why: '无票键 ⇒ 不拦' }
+  const mine = (Array.isArray(rows) ? rows : [])
+    .filter(
+      (r) =>
+        r &&
+        String(r.ticketKey ?? '') === String(ticketKey) &&
+        (String(r.action ?? '').startsWith('session') ||
+          ZERO_OUTPUT_ACTIONS.has(String(r.action ?? ''))),
+    )
+    .sort((a, b) => {
+      const ta = Date.parse(a.ts)
+      const tb = Date.parse(b.ts)
+      return (Number.isFinite(ta) ? ta : 0) - (Number.isFinite(tb) ? tb : 0)
+    })
+  if (!mine.length) return { ...blank, why: '该票无历史执行行 ⇒ 不拦' }
+  let streak = 0
+  for (let i = mine.length - 1; i >= 0; i--) {
+    // 真交付才算这一票站住了；`session-ok` 但 stopReason=error 不算（见 isNoOutputRow）。
+    if (String(mine[i].action) === 'session-ok' && String(mine[i].stopReason ?? '') !== 'error')
+      break
+    if (!isNoOutputRow(mine[i])) continue
+    streak++
+  }
+  const last = mine[mine.length - 1]
+  const lastTs = Date.parse(last.ts)
+  if (!Number.isFinite(lastTs)) return { ...blank, streak, why: '末次时刻不可解析 ⇒ 不拦' }
+  const untilMs = lastTs + Number(cooldownHours) * 3600_000
+  // now 允许 Date 或毫秒数：调用方是脚本、自检、外部工具三种写法，传错格式不该崩，
+  // 判不出就放行（与"判不出票键 ⇒ 不拦"同一条失效方向）。
+  const nowMs = now instanceof Date ? now.getTime() : Number(now)
+  const cooling = streak >= Number(limit) && Number.isFinite(nowMs) && nowMs < untilMs
+  return {
+    cooling,
+    streak,
+    until: cooling ? new Date(untilMs).toISOString() : null,
+    lastAction: String(last.action),
+    why: cooling
+      ? `本票连续 ${streak} 轮无产出(末次 ${last.action})`
+      : `本票连续 ${streak} 轮 < 门限 ${limit} 或已到期`,
   }
 }
 
@@ -2664,14 +2757,29 @@ export function buildArtifactCommitMessage({ ticketKey, ticketText }) {
  * 口径:只对 `missing` 复核(其他状态如 `undetermined`/`template-empty` 是"判不出/没配",
  * 重试不会改变输入,不许拿来当兜底);复核次数与间隔都是常量级、有上界,不引入无界等待。
  */
-export function preflightRecheckPlan(state, attempt, { maxRechecks = 2, delayMs = 4000 } = {}) {
+export function preflightRecheckPlan(
+  state,
+  attempt,
+  { maxRechecks = 3, delayMs = 4000, backoff = 8, maxDelayMs = 90_000 } = {},
+) {
   const a = Number(attempt)
   const max = Number(maxRechecks)
   if (!Number.isFinite(a) || !Number.isFinite(max)) return { recheck: false, delayMs: 0 }
   if (state !== 'missing') return { recheck: false, delayMs: 0 }
   // attempt 从 1 起(首次核验),复核第 N 次对应 attempt = N+1
   if (a < 1 || a > max + 1) return { recheck: false, delayMs: 0 }
-  return { recheck: a <= max, delayMs: a <= max ? Math.max(0, Number(delayMs) || 0) : 0 }
+  if (a > max) return { recheck: false, delayMs: 0 }
+  // 2026-12-14 改：固定 4 秒 ×2（总窗口 8 秒）挡不住 `pnpm install` 重挂 symlink 的几分钟。
+  // 实测 12-08 21:30~12-09 05:32 连续 8 轮停在 `ERR_MODULE_NOT_FOUND`，
+  // 而事后复核 `packages/shared/src/index.ts` 与 `apps/api/node_modules/@ihui/shared`
+  // 全都在位 —— 那 8 小时不是产物没了，是复核窗口太短、每轮都撞在 install 的缝隙里。
+  // 现口径：4s → 32s → 90s 封顶，三次合计约 2 分钟，覆盖一次常规 install。
+  const raw = Number(delayMs) * Math.pow(Number(backoff) || 1, a - 1)
+  const cap = Number(maxDelayMs)
+  return {
+    recheck: true,
+    delayMs: Math.max(0, Math.min(Number.isFinite(cap) && cap > 0 ? cap : raw, raw)),
+  }
 }
 
 /**
@@ -4225,7 +4333,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     // 都被记成「票失败」并计入连败,3 次即封票 48h —— 调度器自伤却把债摊派给真工作。
     let pf = preflightSessionRunner(gates.sessionCommandTemplate, ROOT, preflightOpts(gates))
     // 瞬时不在位(别席 install 正把 tsx 重挂)先复核再停派——判据单源见 `preflightRecheckPlan`。
-    for (let attempt = 1; attempt <= 3; attempt++) {
+    for (let attempt = 1; attempt <= 4; attempt++) {
       const plan = preflightRecheckPlan(pf.state, attempt)
       if (!plan.recheck) break
       // 同步等:本器整轮就是同步流程(取票/起会话都阻塞),异步等待不会让任何人受益。
@@ -4255,6 +4363,22 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
           `判据:scripts/lib/autonomy-runner.mjs preflightSessionRunner\nstate=${pf.state}｜${pf.why}\n逐枚核验:${(pf.checked ?? []).map((c) => `${c.inPlace ? '✓' : '✗'} ${c.token}`).join('\n')}\n出路:改 scripts/data/auto-evolve-gates.json 的 sessionCommandTemplate(仓根写 \${REPO_ROOT} 令牌,别钉盘符),或补齐缺失产物。本轮未派任何票,票面连败计数未受影响。`,
         )
         if (delivered) markEscape(undefined, 'auto-evolve:runner-preflight')
+      }
+      // 2026-12-14: 依赖瞬时不在位（node_modules / *.mjs 产物被别席 install 移走）不复判为
+      // 自治环失败。前面已按指数退避复核到约 2 分钟；仍不在位说明包确实被拆了或装坏了，
+      // 那是「产物缺失」这另一件事，账不该记在自治环头上。记 skip、邮件照发、人补装即好；
+      // 长期不在位会每轮寄一次（带节流窗口），不会静默。
+      const missingList = pf.missing ?? []
+      const transientDeps =
+        pf.state === 'missing' &&
+        missingList.length > 0 &&
+        missingList.every((m) => /node_modules[\\/]|\.m?c?js$|\.tsx?$/i.test(String(m)))
+      if (transientDeps) {
+        console.log(
+          `⏸ 依赖瞬时不在位（记 skip，非自治环故障）：${missingList.join(', ')}；已复核约 2 分钟仍缺，邮件已寄`,
+        )
+        process.exitCode = 0
+        return
       }
       process.exitCode = 2
       return
@@ -4544,6 +4668,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     let supplyHoldSkipped = 0
     let placeholderSkipped = 0
     let classCooled = 0
+    let ticketCooled = 0
     let closedHistorySkipped = 0
     const closedTicketKeys = closedTicketKeysFromHistory()
     for (const ticket of rows) {
@@ -4630,6 +4755,28 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
             ticketKey: key,
             ticketLine: ticket.text.slice(0, 200),
             why: `票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until}`,
+          })
+          continue
+        }
+      }
+      // 2026-12-14 立：票键级熔断 —— 同一张票连续 3 轮零产出就退票冷却，别再无限重派。
+      // 实证：Q39 文档票被派到第 8 次仍零产出（日报 2026-12-14 第 3 节），而票类冷却
+      // 从后往前数、遇到同类别任一 `session-ok` 就 break 重置，这张票从未被单独拦住。
+      // 票类管"这一类有没有救"，票键管"这一张还值不值得再烧一轮"，两者不同源。
+      {
+        const tk = ticketKeyCoolingOf(ledger, key, {
+          limit: gates.ticketFailureStreakLimit ?? 3,
+          cooldownHours: gates.ticketCooldownHours ?? 24,
+        })
+        if (tk.cooling) {
+          ticketCooled++
+          console.log(`⏭ L${ticket.line} ${tk.why} ⇒ 退票冷却至 ${tk.until}`)
+          record({
+            mode: dryRun ? 'dryrun' : 'dispatch',
+            action: 'ticket-cooled',
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            why: `${tk.why} ⇒ 冷却至 ${tk.until}`,
           })
           continue
         }

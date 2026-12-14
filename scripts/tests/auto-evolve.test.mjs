@@ -1470,9 +1470,14 @@ test('ⓠ preflightRecheckPlan:只对 missing 复核,有上界,其他状态一�
   const ae = await import('../auto-evolve.mjs')
   // 首次(missing) ⇒ 复核,且带间隔
   assert.deepEqual(ae.preflightRecheckPlan('missing', 1), { recheck: true, delayMs: 4000 })
-  // 复核第 2 次仍允许;第 3 次(= maxRechecks+1)⇒ 停,不再无限等
+  // 2026-12-14 改口径：固定 4s×2（总窗口 8 秒）挡不住 pnpm install 重挂 symlink 的几分钟，
+  // 实测 12-08 21:30~12-09 05:32 连续 8 轮全废在这条缝隙里。改为三次指数退避：
+  // 4s → 32s → 90s（封顶），第 4 次(= maxRechecks+1) 才停，不在无限等。
   assert.equal(ae.preflightRecheckPlan('missing', 2).recheck, true)
-  assert.equal(ae.preflightRecheckPlan('missing', 3).recheck, false)
+  assert.equal(ae.preflightRecheckPlan('missing', 2).delayMs, 32_000)
+  assert.equal(ae.preflightRecheckPlan('missing', 3).recheck, true)
+  assert.equal(ae.preflightRecheckPlan('missing', 3).delayMs, 90_000, '退避必须封顶')
+  assert.equal(ae.preflightRecheckPlan('missing', 4).recheck, false)
   // 成对反向:非 missing 的状态一律不复核 —— `undetermined` 是"判不出"、`template-empty` 是"没配",
   // 重试不改变输入,拿它们重试等于把无界等待伪装成稳健。
   for (const s of ['undetermined', 'template-empty', 'ready']) {
@@ -2029,6 +2034,53 @@ test('Ⓡ 票类冷却:同类连续 N 轮无产出 ⇒ 停 H 小时;中间出一
   // 别的类不受牵连
   assert.equal(
     ae.classCoolingOf(rows, 'i18n', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+})
+
+// 2026-12-14 立：票键级熔断。实证 Q39（票键 88a24414f6ef6412）被派到第 8 次仍零产出，
+// 而票类冷却因为同类别别的票成功过而一直被重置 —— 票类管"这一类有没有救"，
+// 票键管"这一张还值不值得再烧一轮"，两者必须分开。
+test('Ⓡ ticketKeyCoolingOf:只认真交付清零，模型报错与清单陈旧都算白烧', async () => {
+  const ae = await import('../auto-evolve.mjs')
+  const NOW = Date.parse('2026-12-14T12:00:00Z')
+  const K = '88a24414f6ef6412'
+  const row = (ts, action, extra = {}) => ({ ts, ticketKey: K, action, ...extra })
+  // Q39 现读形态：会话起了但模型报错 → 清单列了文件但工作树无改动 → 搁置
+  const q39 = [
+    row('2026-12-13T08:34:00Z', 'session-ok', { stopReason: 'end_turn' }),
+    row('2026-12-13T08:37:00Z', 'artifact-commit-failed'),
+    row('2026-12-13T09:03:00Z', 'no-progress-local-only'),
+    row('2026-12-14T01:31:00Z', 'session-ok', { stopReason: 'error' }),
+    row('2026-12-14T01:31:30Z', 'artifact-manifest-stale'),
+    row('2026-12-14T01:52:00Z', 'artifact-retry-skipped'),
+  ]
+  const cooled = ae.ticketKeyCoolingOf(q39, K, { limit: 3, cooldownHours: 24, now: NOW })
+  assert.equal(cooled.cooling, true, 'Q39 形态必须被冻住，否则会继续派到第 9 次')
+  assert.equal(cooled.streak, 4, 'end_turn 之后的三白烧 + 一次清单陈旧 = 4')
+
+  // 中间有一次真交付（end_turn 的 session-ok）⇒ 从零重数，不冻
+  const recovered = [...q39, row('2026-12-14T02:10:00Z', 'session-ok', { stopReason: 'end_turn' })]
+  assert.equal(
+    ae.ticketKeyCoolingOf(recovered, K, { limit: 3, cooldownHours: 24, now: NOW }).cooling,
+    false,
+    '真交付过就该重新给机会',
+  )
+
+  // 判不出票键 / 冷却到期 ⇒ 都不拦（失效方向：不拿"判不出"饿死派单面）
+  assert.equal(ae.ticketKeyCoolingOf(q39, null, { limit: 3, now: NOW }).cooling, false)
+  assert.equal(
+    ae.ticketKeyCoolingOf(q39, K, {
+      limit: 3,
+      cooldownHours: 24,
+      now: Date.parse('2026-12-20T00:00:00Z'),
+    }).cooling,
+    false,
+    '豁免必须会到期',
+  )
+  // 别的票不受牵连
+  assert.equal(
+    ae.ticketKeyCoolingOf(q39, 'ffffffffffffffff', { limit: 3, now: NOW }).cooling,
     false,
   )
 })

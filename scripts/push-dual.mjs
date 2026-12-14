@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const RECEIPT_DIR = join(ROOT, '.ihui-agent', 'state', 'push-receipts')
+const PENDING_DIR = join(ROOT, '.ihui-agent', 'state', 'push-pending')
 const BLOCKED_FILE = join(ROOT, '.ihui-agent', 'state', 'push-blocked.json')
 
 export function parseLsRemote(text = '') {
@@ -40,24 +41,51 @@ export function parseLsRemote(text = '') {
   return /^[0-9a-f]{40}$/.test(sha) ? sha : null
 }
 
-/** 纯判据：不给结论留模糊地带。 */
+/**
+ * 纯判据：不给结论留模糊地带。
+ *
+ * 2026-12-14 扩字段（不改 ok 语义）：`ok` 仍然只在两端同 sha 时为 true，
+ * 但额外给出 `delivered`（至少一个远端已收到 local）与 `pending`（还差谁）。
+ * 立因（实测 12-03~12-14，54 次失败里 26 次卡在推送）：GitHub 出口一抖，
+ * `origin` 读不到 ⇒ 旧逻辑直接短路，连 gitee 一次都不推 ⇒ 两个远端同时停在旧 sha，
+ * 代码只剩本机一份，却把整轮记成"自治环失败"。判据要能区分"交付没达成"与
+ * "一个远端不可达、另一个已收"，否则备份腿被最脆弱的那条腿拖着一起死。
+ */
 export function judgeDual({ local, origin, gitee } = {}) {
-  if (!local) return { ok: false, code: 'local-unknown' }
-  if (!origin) return { ok: false, code: 'origin-unknown' }
-  if (!gitee) return { ok: false, code: 'gitee-unknown' }
+  const pendingOf = (o, g) => [...(o === local ? [] : ['origin']), ...(g === local ? [] : ['gitee'])]
+  if (!local)
+    return { ok: false, code: 'local-unknown', delivered: false, pending: ['origin', 'gitee'] }
+  if (!origin)
+    return {
+      ok: false,
+      code: 'origin-unknown',
+      delivered: gitee === local,
+      pending: pendingOf(null, gitee),
+    }
+  if (!gitee)
+    return {
+      ok: false,
+      code: 'gitee-unknown',
+      delivered: origin === local,
+      pending: pendingOf(origin, null),
+    }
   if (origin !== local)
     return {
       ok: false,
       code: 'origin-behind',
       detail: `${origin.slice(0, 12)} != ${local.slice(0, 12)}`,
+      delivered: gitee === local,
+      pending: pendingOf(origin, gitee),
     }
   if (gitee !== local)
     return {
       ok: false,
       code: 'gitee-behind',
       detail: `${gitee.slice(0, 12)} != ${local.slice(0, 12)}`,
+      delivered: origin === local,
+      pending: pendingOf(origin, gitee),
     }
-  return { ok: true, code: 'same-sha' }
+  return { ok: true, code: 'same-sha', delivered: true, pending: [] }
 }
 
 function defaultRun(args, { env = {}, timeoutMs = 120_000 } = {}) {
@@ -110,6 +138,18 @@ function writeBlocked(payload, file = BLOCKED_FILE) {
 }
 
 /**
+ * 待补队列：交付已达成（至少一个远端同 sha），但有远端没收到。
+ * 与 blocked 的区别是「要不要人管」——blocked 是"一个都没推出去"，要人看；
+ * pending 是"备份已落地、差一条腿"，等出口恢复自动补推即可。
+ */
+function writePending(sha, payload, dir = PENDING_DIR) {
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, `pending-${sha.slice(0, 12)}.json`)
+  writeFileSync(file, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
+  return file
+}
+
+/**
  * 复核+补推。`run` 可注入，自检不碰真远端。
  * 前置：origin 必须已等于 local；否则说明调用方没跑推送门，直接 blocked。
  */
@@ -118,6 +158,7 @@ export function applyDual({
   now = () => new Date().toISOString(),
   retryWaitMs = 0,
   receiptDir = RECEIPT_DIR,
+  pendingDir = PENDING_DIR,
   blockedFile = BLOCKED_FILE,
 } = {}) {
   const local = readLocal(run)
@@ -125,13 +166,27 @@ export function applyDual({
   const before = { local, origin: readRemote(run, 'origin'), gitee: readRemote(run, 'gitee') }
   const first = judgeDual(before)
   const pushed = []
-  if (first.code === 'origin-behind') {
-    writeBlocked({ ts: now(), ...before, code: first.code, detail: first.detail }, blockedFile)
-    return { ok: false, code: first.code, detail: first.detail, before, pushed }
-  }
-  if (first.code === 'gitee-behind') {
+  // 2026-12-14: gitee 是独立备份腿，不再挂在 origin 的结论上。
+  // 旧逻辑只在 `gitee-behind` 时推 gitee；一旦 origin 不可达（origin-unknown）或落后
+  // （origin-behind）就提前返回，gitee 一次都不推 ⇒ 两个远端同时停在旧 sha。
+  // 现口径：只要 gitee 还没到 local 就先推；origin 那条腿走它自己的收敛器。
+  if (before.gitee !== local) {
     const r = run(['push', 'gitee', 'main'], { env: { PUSH_WINDOW: '1' }, timeoutMs: 180_000 })
     pushed.push({ remote: 'gitee', status: r.status, tail: `${r.stderr || r.stdout}`.slice(-400) })
+  }
+  if (first.code === 'origin-behind') {
+    const giteeNow = readRemote(run, 'gitee')
+    writeBlocked({ ts: now(), ...before, code: first.code, detail: first.detail }, blockedFile)
+    return {
+      ok: false,
+      code: first.code,
+      detail: first.detail,
+      before,
+      pushed,
+      giteeOk: giteeNow === local,
+      delivered: giteeNow === local,
+      pending: giteeNow === local ? ['origin'] : ['origin', 'gitee'],
+    }
   }
 
   const readBack = () => ({
@@ -165,6 +220,8 @@ export function applyDual({
     }
   }
 
+  const giteeOk = after.gitee === local
+  const originOk = after.origin === local
   const receipt = {
     ts: now(),
     kind: 'dual-remote-receipt/v1',
@@ -172,11 +229,21 @@ export function applyDual({
     ok: verdict.ok,
     code: verdict.code,
     detail: verdict.detail ?? null,
+    delivered: giteeOk || originOk,
+    giteeOk,
+    originOk,
+    pending: [...(originOk ? [] : ['origin']), ...(giteeOk ? [] : ['gitee'])],
     pushed,
     attempts,
   }
-  if (verdict.ok) {
+  // 2026-12-14: 交付已达成（至少一个远端同 sha）就留回执，只差的那条腿挂 pending 等补推；
+  // 一个远端都没收到才写 blocked。旧口径只在 ok=true 时写回执，于是 origin 一断就把
+  // "gitee 已经收到、代码有两份"也记成一次失败。
+  if (verdict.ok || receipt.delivered) {
     receipt.receiptPath = writeReceipt(after.local, receipt, receiptDir)
+    if (!verdict.ok && receipt.pending.length) {
+      receipt.pendingPath = writePending(after.local, receipt, pendingDir)
+    }
   } else {
     writeBlocked(receipt, blockedFile)
   }

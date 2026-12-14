@@ -2445,7 +2445,16 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
     display: none;
   }
 }
-@container (max-width: 485px) {
+/**
+ * 停靠列预占的撤销(2026-12-14):GlobalShell 在水合前渲染 [data-ai-panel-slot] 按
+ * --ai-panel-width 占住右侧停靠列,避免「SSR 关闭态 width:0 → 客户端 rehydrate 强制
+ * open:true」把工作区从 1274px 压到 794px(/pricing 实测 3210ms、CLS 0.384,网格 4 列变 2 列)。
+ * 真实面板一进 DOM 就在同一帧撤掉占位,净宽度变化为 0;浮窗态(:not 排除 .ai-float-glow)不占列。
+ * 只在 ≥1280(停靠档)生效,与 lib/ai-panel-bucket 的断点一致。
+ */
+[data-ai-row]:has(> [data-testid='ai-panel-root']:not(.ai-float-glow)) > [data-ai-panel-slot] {
+  display: none;
+}@container (max-width: 485px) {
   .ai-input-toolbar .model-selector-badge {
     display: none;
   }
