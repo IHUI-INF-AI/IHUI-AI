@@ -45,13 +45,12 @@ import { registerAiAskOpener } from '@ihui/rn-app'
 import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
 import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
-import { NativeGlassSurface } from './src/components/NativeGlassSurface'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
-// 弹层玻璃取样:同窗口弹层要读「它背后的页面像素」,导航树必须整体包在一层取样源里
-// (2026-12-14)。各屏自己的取样源只覆盖屏内容、且名字随 ref 变,根部无法预知;
-// 这里在根上手挂一枚固定 ref,弹层的 NativeGlassSurface 按同一枚 ref 取名字。
-import { BlurTargetView, backdropSourceFor } from './src/platform/blur'
+// 弹层玻璃取样(2026-12-14):原生 AGSL 在 Android 16 上被 hidden API 拒绝(真机日志
+// `setBackdropRenderEffect ... denied`),改走 expo-blur 的 BlurTargetView → BlurView 通道:
+// 导航树整体包进取样视图,弹层的 BlurView 直接糊它,拿得到真像素、也真出磨砂。
+import { BlurTargetView, BlurView } from './src/platform/blur'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -408,11 +407,13 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
       {/* 弹层玻璃取样:把原生真折射塞进 ui-native 的 GlassModalSurface 插槽,
           让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
       <GlassModalProvider
-        renderBackdrop={({ cornerRadius }) => (
-          <NativeGlassSurface
-            cornerRadius={cornerRadius}
-            variant="clear"
-            backdropSource={backdropSourceFor(modalBackdropRef)}
+        renderBackdrop={({ cornerRadius, colorScheme }) => (
+          <BlurView
+            blurTarget={modalBackdropRef}
+            intensity={colorScheme === 'dark' ? 45 : 65}
+            tint={colorScheme === 'dark' ? 'dark' : 'light'}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            style={{ flex: 1, borderRadius: cornerRadius, overflow: 'hidden' }}
           />
         )}
       >

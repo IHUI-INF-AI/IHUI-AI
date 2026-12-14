@@ -15,13 +15,19 @@ import {
   rnType,
   rnControlHeight,
   ELEVATION_STEPS,
-  withAlpha,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  buttonAppearance,
+  AppImage,
+  AppModal,
+  GlassModalSurface,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -184,10 +190,9 @@ export function AppTopupScreen({
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseIntro}
         >
-          <View style={styles.modalContent}>
-            {/* 液态玻璃受光层:顶部斜向高光 + 顶缘 1px 亮线,压在文字之下(先渲染) */}
-            <View pointerEvents="none" style={styles.modalSheen} />
-            <View pointerEvents="none" style={styles.modalRim} />
+          {/* 面层走统一玻璃出口(顶栏/底栏/共享 Dialog 同一套令牌):同窗口承载后
+              BlurView 直接糊背后的充值页真像素,受光层读得出玻璃厚度 */}
+          <GlassModalSurface style={styles.modalContent} cornerRadius={rnRadius['2xl']}>
             <Text style={styles.modalTitle}>{tx.introTitle ?? '充值说明'}</Text>
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
@@ -195,7 +200,7 @@ export function AppTopupScreen({
             <Tappable accessibilityRole="button" style={styles.modalClose} onPress={onCloseIntro}>
               <Text style={styles.modalCloseText}>{tx.gotIt ?? t('common.gotIt')}</Text>
             </Tappable>
-          </View>
+          </GlassModalSurface>
         </View>
       </AppModal>
     </GlassPage>
@@ -374,36 +379,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalContent: {
       width: '100%',
-      // 2026-12-14 三面统一:面底取 surface.card 0.86(与 RN 端 modal-surface 同一档)。
-      // 此前写死冷蓝 #edf5fd 0.99 —— 暗色主题下卡面仍是浅色、标题却跟着翻白,真机看不见标题;
-      // 而 0.6 的玻璃底又会「字叠字」。0.86 只留色块,边缘受光透出玻璃厚度。
-      backgroundColor: withAlpha(tk.surface.card, 0.86),
-      borderRadius: rnRadius['2xl'],
-      borderWidth: 0,
-      borderColor: 'transparent',
+      // 面底/描边/圆角交给 GlassModalSurface(玻璃令牌单一源),这里只留布局与投影
       ...ELEVATION_STEPS.lg,
       padding: rnSpacing['2xl'],
       gap: rnSpacing.md,
-      overflow: 'hidden',
-    },
-    modalSheen: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 64,
-      backgroundColor: 'rgba(255,255,255,0.26)',
-      borderTopLeftRadius: rnRadius['2xl'],
-      borderTopRightRadius: rnRadius['2xl'],
-    },
-    modalRim: {
-      position: 'absolute',
-      top: 0,
-      left: 16,
-      right: 16,
-      height: StyleSheet.hairlineWidth,
-      // 受光边取 glass.highlight(亮 0.72 / 暗 0.16),与顶栏/底栏/共享弹层同一枚令牌
-      backgroundColor: tk.glass.highlight,
     },
     modalTitle: {
       fontSize: rnType.heading.size,
