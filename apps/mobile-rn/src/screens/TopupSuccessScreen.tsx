@@ -32,7 +32,11 @@ export default function TopupSuccessScreen() {
   const { t, locale } = useI18n()
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
-  const { amount, orderId } = route.params
+  // 深链 /wallet/recharge/success 无参数段，裸解构会让 amount.toFixed 抛 TypeError 并把整屏打成空白
+  // （与 CircleMember 同一类缺陷）。缺参按 0 元 / 空订单号渲染，页面本身仍可读。
+  const params = (route.params ?? {}) as Partial<TopupSuccessParams['TopupSuccess']>
+  const amount = typeof params.amount === 'number' && Number.isFinite(params.amount) ? params.amount : 0
+  const orderId = params.orderId ?? ''
   // 2026-11-07 DBG-36 收口: 原 toLocaleString('zh-CN') 硬编码中文,改随应用当前语言。
   const time = new Date().toLocaleString(locale)
   const [faqVisible, setFaqVisible] = useState(false)

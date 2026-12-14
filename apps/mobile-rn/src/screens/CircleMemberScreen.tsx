@@ -31,7 +31,9 @@ export function CircleMemberScreen() {
   const { t } = useI18n()
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
-  const { circleId } = route.params
+  // 深链 /student/my-circles 无参数段，直接解构 undefined 会抛 TypeError 并把整屏打成空白
+  // （实测 Android 16 上白屏后 back 也回不来）。这里按"缺参即空态"处理。
+  const { circleId } = (route.params ?? {}) as { circleId?: string }
   const [items, setItems] = useState<CircleMemberItem[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -39,6 +41,12 @@ export function CircleMemberScreen() {
 
   const load = useCallback(async () => {
     setError('')
+    if (!circleId) {
+      setError(t('circleMember.loadFailed'))
+      setLoading(false)
+      setRefreshing(false)
+      return
+    }
     try {
       /** 后端回 success({ list, total, page, pageSize }),整串信封不是数组 —— 按数组读会得到空列表。 */
       const res = await fetchApi<{ list: ApiMember[]; total: number }>(
