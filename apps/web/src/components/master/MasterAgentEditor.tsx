@@ -16,7 +16,7 @@
 'use client'
 
 import { History, Loader2, Save, X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 
 import { createAgentEditorActions } from './master-agent-editor-actions'
@@ -26,6 +26,7 @@ import { AgentEditorRollbackDialog } from './master-agent-editor-rollback-dialog
 import { AgentEditorVersions } from './master-agent-editor-versions'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { TapTarget, Button } from '@ihui/ui-react'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { MasterButton } from '@/components/master/master-button'
 
 export interface MasterAgentEditorProps {
@@ -51,15 +52,23 @@ export function MasterAgentEditor({
   const { detail, error, loading, saving, setTab, tab } = src
   // 2026-12-13 真实页面：抽屉开着按 Esc 没反应，只能去点右上角。
   // 有嵌套的版本回滚确认时先让内层处理，避免一次按键关掉两层。
+  // 2026-12-14：接入浮层层栈 —— 编辑器常叠在驾驶舱工作区之上，两个监听器
+  // 各自收 Esc 会把编辑器和底下的工作区一起关掉；只有栈顶这层才配消费。
+  const stackId = `agent-editor:${useId()}`
   useEffect(() => {
+    pushOverlay(stackId)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || saving) return
+      if (!isTopOverlay(stackId)) return
       if (document.querySelector('[role="alertdialog"]')) return
       onClose()
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose, saving])
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      popOverlay(stackId)
+    }
+  }, [onClose, saving, stackId])
   // 内置定义常把「名字:技术栈」整段塞在 name/displayName 里；抽屉头只留前半段，
   // 否则 560px 宽会被截成“……React/Next.js/Tailwi…”，看不清到底在看哪个智能体。
   const titleLabel = detail

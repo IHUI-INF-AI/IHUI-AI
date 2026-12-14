@@ -13,9 +13,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterScheduleDialog } from '@/components/master/MasterScheduleDialog'
+import { __resetOverlayStack, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 afterEach(() => {
   cleanup()
+  __resetOverlayStack()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -181,6 +183,24 @@ describe('MasterScheduleDialog', () => {
 
     rerender(<MasterScheduleDialog open onClose={() => {}} pendingCount={0} />)
     await waitFor(() => expect(screen.queryByText(/件等你确认/)).toBeNull())
+  })
+
+  /**
+   * Esc 互斥（2026-12-14）：弹窗常叠在驾驶舱工作区之上，
+   * 上面再压一层时按 Esc 只能退最上面那层，不能连带把定时任务弹窗也关掉。
+   */
+  it('Esc 关自己；上面还压着一层时不关', async () => {
+    stubSchedule([])
+    const onClose = vi.fn()
+    render(<MasterScheduleDialog open onClose={onClose} />)
+
+    pushOverlay('agent-brief:above')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+
+    popOverlay('agent-brief:above')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
