@@ -272,7 +272,7 @@ const FAMILIES: Family[] = [
     ariaLabel: '钱包导航',
     ariaLabelKey: 'walletNavAria',
     items: [
-      { href: '/wallet', label: '钱包', labelKey: 'walletNav' },
+      { href: '/assets?tab=wallet', label: '钱包', labelKey: 'walletNav' },
       { href: '/wallet/recharge', label: '充值', labelKey: 'rechargeNav' },
       { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
       { href: '/wallet/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },

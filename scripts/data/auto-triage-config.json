@@ -4,9 +4,9 @@
   "sources": [
     "mail-failure",
     "index-unmerged",
-    "api-logs",
     "grafana-alerts"
   ],
+  "sourcesNoteApiLogsRetired": "2026-12-14 停用 api-logs 源(显式停用,不是忘了配)。实测:apiLogs.jsonl 为空 ⇒ 适配器回退连库,而本机唯一 DSN 指向 8810 生产 SSH 隧道(库 ihui_dev),被 guardDbDsn 按隔离库白名单(ihui_e2e/ihui_ci_test)正确拒绝 —— 那道守门是对的,自治环不该读生产库。于是每轮都留一条'未判定':它既不等于'24h 内没有 5xx',也不等于'接上了但没发现',读数无法自证。API 错误面已由 Alertmanager 侧的 ApiHighErrorRate / SloApiErrorBudgetFastBurn / AiLlmHighFailureRate 覆盖,增量价值不足以新造第二套采集。若将来确需错误签名聚类,正解是给隔离库建 api_logs 夹具或让 Loki 导出 jsonl,再把本条改回 'api-logs'。",
   "clustering": {
     "windowHours": 24,
     "minOccurrences": 2

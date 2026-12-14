@@ -109,7 +109,7 @@ export default function DistributionHomePage() {
     { href: '/distribution/commission', label: t('myCommission'), icon: DollarSign },
     { href: '/distribution/orders', label: t('commissionOrders'), icon: TrendingUp },
     { href: '/distribution/team', label: t('distributionTeam'), icon: Users },
-    { href: '/distribution/withdraw/records', label: t('withdrawRecords'), icon: Gift },
+    { href: '/wallet/withdraw/records', label: t('withdrawRecords'), icon: Gift },
     { href: '/distribution/token', label: t('tokenWallet'), icon: Wallet },
   ]
 
