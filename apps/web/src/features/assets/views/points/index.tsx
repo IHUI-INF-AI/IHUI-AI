@@ -55,7 +55,7 @@ export default function PointsPage() {
   const changeTab = React.useCallback((next: TabKey) => {
     setTab(next)
     if (typeof window === 'undefined') return
-    const url = next === 'tx' ? '/points' : `/points?tab=${next}`
+    const url = '/assets?tab=points'
     window.history.replaceState(null, '', url)
   }, [])
 

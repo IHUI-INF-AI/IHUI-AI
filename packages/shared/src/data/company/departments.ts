@@ -583,7 +583,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '钱包',
             summary: '余额、充值、提现与流水。',
-            href: '/wallet',
+            href: '/assets?tab=wallet',
           },
           {
             name: '发票',
@@ -610,8 +610,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
               p('意见反馈', '/feedback'),
               p('帮助中心', '/help'),
               p('设置', '/settings'),
-              p('积分', '/points'),
-              p('教育积分', '/edu-points'),
+              p('积分', '/assets?tab=points'),
+              p('教育积分', '/assets?tab=edu-points'),
               p('VIP', '/vip'),
             ],
           },
@@ -696,7 +696,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '收支总览',
             summary: '钱包余额、收益与流水。',
-            href: '/wallet',
+            href: '/assets?tab=wallet',
             pages: [p('收益中心', '/earnings')],
           },
           {
