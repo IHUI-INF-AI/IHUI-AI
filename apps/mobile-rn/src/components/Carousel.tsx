@@ -33,7 +33,7 @@ import {
   carouselDotStyle,
 } from '@ihui/shared/ui/carousel-spec'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
 /**
  * 轮播图源:远端 URL(string)或打包进应用的本地资源(require 返回 number)。
  * bspapp 云存储 CDN 已整体不可达,外链图本地化后经 require 引入(2026-10-15);
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: rnCssLight.black50,
   },
   bannerTitle: {
     fontSize: rnType.bodySm.size,
@@ -289,11 +289,12 @@ export default function Carousel({
     // 此前 RN 端的圆角落在各屏的外层 wrapper 上,于是:同名组件在两端声明在不同层 →
     // 跨端对账门读到的两个集合恒等而屏幕上并不等;而没包 wrapper 的那一屏干脆是方角。
     // 端内各屏的 wrapper 不再需要补圆角(边距仍归各屏)。
-    // 底色取 surface.muted:图未到/图是透明底时这一格是"占位灰",不是把页面掏出一个白洞
-    // (2026-12-15 真机:首页运营位 5 张图既未画出来也未触发 onError,读者看到的是一大片白)。
+    // 底色取 surface.card(而不是 muted):图未到/图是透明底时这一格是"一张待图的卡片",
+    // 与全站卡片同底。2026-12-15 真机:用 muted 时亮档比页底更暗,首屏是"一块陷下去的灰洞",
+    // 而灰洞正是李总说的「轮播空灰块」观感来源;暗档 muted 又比卡片亮,两档都不像卡片。
     <View
       className="w-full overflow-hidden rounded-2xl"
-      style={{ height, backgroundColor: tokens.surface.muted }}
+      style={{ height, backgroundColor: tokens.surface.card }}
       onLayout={onLayoutRoot}
     >
       <ScrollView
@@ -315,7 +316,7 @@ export default function Carousel({
               source={toImageSource(item.img)}
               onError={() => markSourceFailed(slideKey(item.img))}
               onLoad={() => markSourceLoaded(slideKey(item.img))}
-              style={{ width: slideWidth, height, resizeMode: 'cover', backgroundColor: tokens.surface.muted }}
+              style={{ width: slideWidth, height, resizeMode: 'cover', backgroundColor: tokens.surface.card }}
             />
             {/* course 变体:底部叠加课程标题 + 价格/免费(与小程序端同一语义槽位) */}
             {variant === 'course' && courseMeta?.[index] ? (
