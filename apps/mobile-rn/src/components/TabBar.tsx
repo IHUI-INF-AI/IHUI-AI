@@ -6,8 +6,9 @@
  * TabBar 底部导航组件 (mobile-rn 端)
  * 对齐历史项目 customTabBar/index.vue 5 主 Tab 结构，现行顺序:
  *   - AI应用 / 社区 / 公司 / 资讯 / 我的
- * 液态玻璃停靠栏(2026-10-27 用户定稿):玻璃面板从图标行延伸到屏幕底边,
- * 手势区收进面板内 —— 删掉原先图标行下面独立的白色透明带。
+ * 停靠栏(2026-10-27 用户定稿;2026-12-14 起纯色化,液态玻璃整体下线):面板从图标行
+ * 延伸到屏幕底边,手势区收进面板内 —— 删掉原先图标行下面独立的白色透明带。
+ * 现行材质为不透明实底 + 中性描边,端内不再有任何模糊/透明取样。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'

@@ -795,7 +795,7 @@ export function HomeScreen() {
   const [showBackTop, setShowBackTop] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
 
-  // ── 底部玻璃停靠区(2026-10-16 用户定稿:整个底部菜单栏液态玻璃,内容若隐若现)──
+  // ── 底部停靠区(2026-10-16 用户定稿:整个底部菜单栏,内容若隐若现)──
   // 输入区 + 底部导航整块绝对定位悬浮;ScrollView 预留 = 停靠区实测高度 + 呼吸距。
   // 首帧用估值兜底(输入区约 104dp + 胶囊让位区),onLayout 后按实测校正。
   const insets = useSafeAreaInsets()
@@ -1639,9 +1639,9 @@ export function HomeScreen() {
           style={shellStyles.scroll}
           contentContainerStyle={[
             shellStyles.scrollContent,
-            // 顶栏改为 overlay 液态玻璃:首屏内容顶部让出导航高度,滚动后内容从玻璃背后穿过供真实取样
+            // 顶栏改为 overlay 壳:首屏内容顶部让出导航高度,滚动后内容从顶栏背后穿过
             { paddingTop: NAV_CHROME_OVERLAY_HEIGHT },
-            // 底部玻璃停靠区让位:内容可滚到输入区/胶囊底下若隐若现(2026-10-16)
+            // 底部停靠区让位:内容可滚到输入区/胶囊底下若隐若现(2026-10-16)
             { paddingBottom: dockHeight + 16 },
           ]}
           onScroll={handleScroll}
@@ -1745,7 +1745,7 @@ export function HomeScreen() {
         </ScrollView>
       </View>
       {/* toodown 返回顶部悬浮按钮:外观与几何一律不在此设定,由 ScrollJumpButton 单一源给出;
-       *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部玻璃停靠区实测高度上浮 */}
+       *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部停靠区实测高度上浮 */}
       {showBackTop ? (
         <ScrollJumpButton
           direction="top"
@@ -2203,7 +2203,7 @@ export function HomeScreen() {
          *  组件默认 collapsible=false → 永久展开,无「×」回折按钮)。
          *  大输入框(2026-09-22 用户定稿):麦克风+文本+发送同框,长按麦克风「按住说出你的问题」。
          *  提交跳 Chat(对齐 Uniapp handleSendMessageabc → 跳 ai_index2)。
-         *  transparentBackground:底色/顶描边由停靠区玻璃统一提供(2026-10-16)。
+         *  transparentBackground:底色/顶描边由停靠区实底统一提供(2026-10-16)。
          *  inputLayer:停靠区内的固定 UI 必须压在 TabBar 自带 BottomFadeMask 之上 ——
          *  遮罩高 160 而底边只落在胶囊顶沿,输入框(高 62 + 顶隙 6)整条都落在它的
          *  0.7→0.98 不透明段里;遮罩溶解的对象是滚动内容,不是这张输入框。
@@ -2242,7 +2242,7 @@ export function HomeScreen() {
             transparentBackground
           />
         </View>
-        {/* 悬浮胶囊让位区:透明,停靠区玻璃透出;TabBar 绝对定位在其中浮起 */}
+        {/* 悬浮胶囊让位区:透明,停靠区实底透出;TabBar 绝对定位在其中浮起 */}
         <View style={{ height: tabBarDockSpacer(insets.bottom) }} />
         <TabBar activeTab="home" onChange={handleTabChange} />
       </View>

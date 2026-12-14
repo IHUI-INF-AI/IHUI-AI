@@ -4,9 +4,9 @@
 
 /**
  * TabBar 样式定义 (mobile-rn 端)
- * 液态玻璃停靠栏(2026-10-27 用户定稿「删掉底下单独的白底,菜单栏整体液态玻璃」):
- * 玻璃面板从图标行一直延伸到屏幕底边,把底部手势区收进面板 —— 图标行下面不再有
- * 独立的白色透明带;实底(card 面 + 中性描边),2026-12-15 起不再有半透明玻璃底。
+ * 停靠栏(2026-10-27 用户定稿「删掉底下单独的白底,菜单栏整体液态玻璃」):
+ * 面板从图标行一直延伸到屏幕底边,把底部手势区收进面板 —— 图标行下面不再有
+ * 独立的白色透明带;实底(card 面 + 中性描边),2026-12-15 起不再有半透明实底。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
@@ -106,7 +106,7 @@ export function tabBarFloatGap(insetsBottom: number, docked = false): number {
 
 /**
  * 各屏滚动内容区的底部预留(px):内容滚到底时末项仍完整露在胶囊之上,
- * 继续滚动则内容钻到胶囊底下被玻璃半透出。insetsBottom 传 useSafeAreaInsets().bottom;
+ * 继续滚动则内容钻到胶囊底下被实底遮住。insetsBottom 传 useSafeAreaInsets().bottom;
  * 底部无安全区的屏传 0。
  */
 export function tabBarScrollReserve(
@@ -119,7 +119,7 @@ export function tabBarScrollReserve(
 }
 
 /**
- * 玻璃停靠区(HomeScreen 底部 InputArea + TabBar 整块玻璃)内给悬浮胶囊让位的 spacer 高度:
+ * 停靠区(HomeScreen 底部 InputArea + TabBar 整块面板)内给悬浮胶囊让位的 spacer 高度:
  * 胶囊自身高 + 与上方输入区的间隙 + 底部安全区悬浮量。停靠区高度 = 输入区高度 + 本值。
  */
 export function tabBarDockSpacer(
@@ -242,7 +242,7 @@ export const tabBarStyles = {
 
   /**
    * 选中态文字指示条(2026-12-09 停用):保留样式定义给守门/回归对照,
-   * 渲染处已删 —— 3px 实色横杠会溢出胶囊圆角,画成一条浮在玻璃外的蓝线。
+   * 渲染处已删 —— 3px 实色横杠会溢出胶囊圆角,画成一条浮在面板外的蓝线。
    */
   activeIndicator: {
     position: 'absolute',
