@@ -3330,13 +3330,17 @@ function restoreSessionSnapshot(ticketKey, wanted = []) {
     return { restored: [], why: '无会话快照' }
   }
   const head = gitRead(['rev-parse', 'HEAD'])
-  if (!head || meta.head !== head) {
-    return { restored: [], why: 'HEAD 已前移,拒绝用旧快照回填' }
-  }
+  if (!head) return { restored: [], why: 'HEAD 取不到,拒绝回填' }
   const restored = []
   for (const raw of wanted) {
     const rel = safeSnapshotRel(raw)
     if (!rel) continue
+    // HEAD 前移不等于这份文件被改过:只要 meta.head..HEAD 没碰它,回填仍然安全。
+    // 只拦“这个文件在别处已被改/提交”的情形,避免在繁忙共享工作树里让快照永远失效。
+    if (meta.head !== head) {
+      const touched = gitRead(['diff', '--name-only', meta.head, head, '--', rel])
+      if (touched === null || touched.trim() !== '') continue
+    }
     let porcelain = ''
     try {
       porcelain = gitPorcelainOf(rel).trim()

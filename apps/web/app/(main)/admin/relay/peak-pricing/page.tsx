@@ -32,7 +32,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface PeakRule {
@@ -251,6 +252,80 @@ export default function PeakPricingPage() {
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
 
+  const columns: Column<PeakRule>[] = [
+    { key: 'name', title: '规则名', render: (rule) => <TruncatedText value={rule.name} /> },
+    {
+      key: 'scope',
+      title: '适用范围',
+      render: (rule) => (
+        <span className="text-muted-foreground">
+          {rule.modelId ? (
+            <TruncatedText value={rule.modelId} />
+          ) : rule.providerCode ? (
+            `渠道 ${rule.providerCode}`
+          ) : (
+            '全局'
+          )}
+        </span>
+      ),
+    },
+    { key: 'days', title: '生效日', render: (rule) => formatDays(rule.daysOfWeek) },
+    {
+      key: 'window',
+      title: '时段',
+      render: (rule) => (
+        <span className="tabular-nums">
+          {formatHHMM(rule.startMinute)} - {formatHHMM(rule.endMinute)}
+        </span>
+      ),
+    },
+    {
+      key: 'multiplier',
+      title: '倍率',
+      render: (rule) => <span className="tabular-nums font-medium">×{rule.multiplier}</span>,
+    },
+    { key: 'priority', title: '优先级', render: (rule) => <span className="tabular-nums">{rule.priority}</span> },
+    {
+      key: 'enabled',
+      title: '启用',
+      render: (rule) => (
+        <Switch
+          checked={rule.enabled}
+          onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
+          disabled={busy}
+          aria-label={`启用 ${rule.name}`}
+        />
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (rule) => (
+        <div className="flex gap-1">
+          <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
+            <span>编辑</span>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              void confirm({
+                title: '确认删除规则',
+                description: `确认删除「${rule.name}」?删除后该时段立即恢复基准价。`,
+                variant: 'destructive',
+              }).then((ok) => {
+                if (ok) deleteMut.mutate(rule.id)
+              })
+            }}
+          >
+            <Trash2 className="h-3 w-3" aria-hidden />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -270,88 +345,18 @@ export default function PeakPricingPage() {
         </Button>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">规则名</th>
-              <th className="px-3 py-2 font-medium">适用范围</th>
-              <th className="px-3 py-2 font-medium">生效日</th>
-              <th className="px-3 py-2 font-medium">时段</th>
-              <th className="px-3 py-2 font-medium">倍率</th>
-              <th className="px-3 py-2 font-medium">优先级</th>
-              <th className="px-3 py-2 font-medium">启用</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(rulesQ.data ?? []).length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
-                  {rulesQ.isLoading
-                    ? '加载中...'
-                    : '暂无分时规则,未配置时全部时段按基准价 1.0 计费(存量账单不变)'}
-                </td>
-              </tr>
-            ) : (
-              (rulesQ.data ?? []).map((rule) => (
-                <tr key={rule.id}>
-                  <td className="px-3 py-2">
-                    <TruncatedText value={rule.name} />
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {rule.modelId ? (
-                      <TruncatedText value={rule.modelId} />
-                    ) : rule.providerCode ? (
-                      `渠道 ${rule.providerCode}`
-                    ) : (
-                      '全局'
-                    )}
-                  </td>
-                  <td className="px-3 py-2">{formatDays(rule.daysOfWeek)}</td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {formatHHMM(rule.startMinute)} - {formatHHMM(rule.endMinute)}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums font-medium">×{rule.multiplier}</td>
-                  <td className="px-3 py-2 tabular-nums">{rule.priority}</td>
-                  <td className="px-3 py-2">
-                    <Switch
-                      checked={rule.enabled}
-                      onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
-                      disabled={busy}
-                      aria-label={`启用 ${rule.name}`}
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1">
-                      <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-                        <span>编辑</span>
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          void confirm({
-                            title: '确认删除规则',
-                            description: `确认删除「${rule.name}」?删除后该时段立即恢复基准价。`,
-                            variant: 'destructive',
-                          }).then((ok) => {
-                            if (ok) deleteMut.mutate(rule.id)
-                          })
-                        }}
-                      >
-                        <Trash2 className="h-3 w-3" aria-hidden />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
+      <DataTable
+        columns={columns}
+        data={rulesQ.data ?? []}
+        rowKey={(rule) => rule.id}
+        loading={rulesQ.isLoading}
+        loadingRows={6}
+        emptyState={
+          <span className="text-muted-foreground">
+            暂无分时规则，未配置时全部时段按基准价 1.0 计费（存量账单不变）
+          </span>
+        }
+      />
       <div className="rounded-lg border p-3">
         <h2 className="text-body font-medium">命中预览</h2>
         <p className="mt-1 text-label text-muted-foreground">
