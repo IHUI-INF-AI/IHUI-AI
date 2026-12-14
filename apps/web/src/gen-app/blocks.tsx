@@ -151,7 +151,7 @@ export function HeroBlock({ block }: { block: GenAppBlock }) {
       }}
     >
       <div className="relative z-10 max-w-3xl">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-label font-medium backdrop-blur">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-label font-medium">
           <ShieldCheck className="h-3.5 w-3.5" />
           生成式应用
         </span>
@@ -1324,7 +1324,7 @@ export function PageNav({
 }) {
   const normalized = currentPath.replace(/^\/+|\/+$/g, '')
   return (
-    <nav className="flex flex-wrap items-center gap-1 bg-white/80 px-3 py-2 backdrop-blur">
+    <nav className="flex flex-wrap items-center gap-1 bg-card px-3 py-2">
       {pages
         .filter((page) => !page.nav.hidden)
         .map((page) => {

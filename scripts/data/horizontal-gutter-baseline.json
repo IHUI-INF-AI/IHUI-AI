@@ -99,7 +99,7 @@
       "count": 1
     },
     {
-      "file": "packages/app/src/components/GlassHeader.tsx",
+      "file": "packages/app/src/components/PageHeader.tsx",
       "prop": "paddingHorizontal",
       "value": "0",
       "count": 1

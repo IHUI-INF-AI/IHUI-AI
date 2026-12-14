@@ -1257,7 +1257,7 @@ export function WallboardView({ headerExtra }: { headerExtra: React.ReactNode })
         ) : null}
 
         {/* ===== 顶部横梁 ===== */}
-        <header className="wb-header sticky top-0 z-20 flex items-center gap-3 bg-shell-panel px-4 py-2 backdrop-blur">
+        <header className="wb-header sticky top-0 z-20 flex items-center gap-3 bg-shell-panel px-4 py-2">
           <div className="wb-hdr-title flex min-w-0 items-center gap-2.5">
             {/* 豁免类别:大屏页头图标的状态灯效果光(取 --color-info 同色 12px 外扩,非层级投影) */}
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-info/40 bg-info/10 shadow-[0_0_12px_color-mix(in_srgb,var(--color-info)_28%,transparent)]">

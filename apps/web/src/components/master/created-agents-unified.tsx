@@ -15,7 +15,8 @@ import { useState } from 'react'
 import { EmptyState } from './created-agents-card-meta'
 import { MasterOrgChart } from './MasterOrgChart'
 import { UnifiedAgentRow } from './created-agents-unified-row'
-import { isMasterAgent } from './created-agents-unified-label'
+import { isMasterAgent, matchesUnifiedFilter } from './created-agents-unified-label'
+import type { UnifiedStatusFilter } from './created-agents-unified-label'
 import {
   DEGRADED_LABELS,
   UNIFIED_SOURCE_HINT,
@@ -51,15 +52,31 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
       return next
     })
   const keywordLc = keyword.trim().toLowerCase()
+  /**
+   * 状态档（2026-12-14）：137 条平铺时，「现在谁能派活 / 哪只我给停了 / 哪只最近跑挂」
+   * 只能下眼扫。档位与关键字叠加生效；计数按全量算（不随关键字变），
+   * 否则点了档位看到 0 会以为是「这一档空了」。
+   */
+  const [statusFilter, setStatusFilter] = useState<UnifiedStatusFilter>('all')
+  const matchedByStatus = (unified?.items ?? []).filter((item) =>
+    matchesUnifiedFilter(item, statusFilter),
+  )
   const shownItems = keywordLc
-    ? (unified?.items ?? []).filter((item) =>
+    ? matchedByStatus.filter((item) =>
         [item.displayName, item.name, item.description, item.sourceLabel]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
           .includes(keywordLc),
       )
-    : (unified?.items ?? [])
+    : matchedByStatus
+  const filterCounts = {
+    all: (unified?.items ?? []).length,
+    dispatchable: (unified?.items ?? []).filter((item) => matchesUnifiedFilter(item, 'dispatchable'))
+      .length,
+    stopped: (unified?.items ?? []).filter((item) => matchesUnifiedFilter(item, 'stopped')).length,
+    failed: (unified?.items ?? []).filter((item) => matchesUnifiedFilter(item, 'failed')).length,
+  }
   return (
     <div className="pt-5">
       {unifiedLoading && !unified ? (
@@ -113,6 +130,34 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 </TapTarget>
               ))}
             </div>
+          </div>
+          {/* 状态档：一份清单三种看法（2026-12-14）。计数按全量给，不随关键字变。 */}
+          <div className="mb-3 flex flex-wrap items-center gap-1">
+            {(
+              [
+                { key: 'all', label: '全部' },
+                { key: 'dispatchable', label: '能派活' },
+                { key: 'stopped', label: '已停用' },
+                { key: 'failed', label: '最新一次跑挂' },
+              ] as const
+            ).map((option) => (
+              <TapTarget
+                key={option.key}
+                type="button"
+                onClick={() => setStatusFilter(option.key)}
+                aria-pressed={statusFilter === option.key}
+                className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
+                  statusFilter === option.key
+                    ? 'border-master-line-2 bg-master-soft-3 text-master-ink'
+                    : 'border-master-line bg-master-surface/60 text-master-ink-muted hover:text-master-ink'
+                }`}
+              >
+                {option.label}
+                <span className="ml-1 text-master-ink-faint tabular-nums">
+                  {filterCounts[option.key]}
+                </span>
+              </TapTarget>
+            ))}
           </div>
           {picked.size > 0 ? (
             <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-master-line bg-master-soft px-3 py-2">
@@ -209,7 +254,11 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
             <MasterOrgChart items={unified.items} />
           ) : shownItems.length === 0 ? (
             <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
-              没有匹配「{keyword.trim()}」的智能体。换个词，或清空搜索看全部。
+              {keywordLc
+                ? `没有匹配「${keyword.trim()}」的智能体。换个词，或清空搜索看全部。`
+                : statusFilter === 'all'
+                  ? '三套体系这次都没读到条目。'
+                  : '这一档现在没有条目；点「全部」看全量，或换一档。'}
             </p>
           ) : (
             UNIFIED_SOURCE_ORDER.map((source) => {
@@ -227,7 +276,12 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                       {UNIFIED_SOURCE_TITLE[source] ?? group[0]?.sourceLabel}
                     </h3>
                     <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
-                      {group.length}
+                      {/* 2026-12-14 实测口径冲突：这一组标题写着「能直接派活的 11」，
+                          而上面「能派活」档给的是 10 —— 差的正是总管本人（不能派给自己）。
+                          两处数字并排却各算一套，用户不知道信哪个；这里与档位同一个判据。 */}
+                      {source === 'registry'
+                        ? group.filter((item) => matchesUnifiedFilter(item, 'dispatchable')).length
+                        : group.length}
                     </span>
                     <span className="text-size-caption text-master-ink-faint">
                       {UNIFIED_SOURCE_HINT[source]}

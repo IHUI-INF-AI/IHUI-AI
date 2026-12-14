@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 // 行/结果类型直接取 @ihui/types(app 的 types.ts barrel 尚未增列这两枚,不在本票允许改动面内)
 import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
@@ -35,7 +35,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { Loading, Dialog, openExternal } from '@ihui/ui-native'
+import { cardSurface, Loading, Dialog, openExternal } from '@ihui/ui-native'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
 
@@ -576,14 +576,12 @@ function createStyles(tk: AppThemeTokens) {
     // 统计卡:两列自适应(flexBasis 定宽格必须带 minWidth,读数才不被压折)
     statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     statCard: {
+      // 2026-12-14 收编:卡面取 cardSurface(原透明描边是隐形边,删掉观感不变)
+      ...cardSurface(tk),
       flexBasis: '47%',
       flexGrow: 1,
       minWidth: 140,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing['xs-loose'],
     },
     statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
@@ -595,11 +593,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 查询卡
     sectionCard: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.md,
     },
     sectionTitle: {
@@ -655,25 +650,19 @@ function createStyles(tk: AppThemeTokens) {
     pressedSoft: { backgroundColor: tk.surface.muted },
     countLine: { fontSize: rnType.label.size, color: tk.text.secondary },
     stateBox: {
+      ...cardSurface(tk),
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['3xl'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     stateText: { fontSize: rnType.body.size, color: tk.text.medium },
     stateError: { fontSize: rnType.body.size, color: tk.danger.deepText, textAlign: 'center' },
     listBody: { gap: rnSpacing.md },
     // 记录卡片
     recordCard: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.md,
     },
     recordHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
@@ -749,11 +738,8 @@ function createStyles(tk: AppThemeTokens) {
     pagerInfo: { fontSize: rnType.label.size, color: tk.text.secondary },
     // 备案公示图片
     imageCard: {
+      ...cardSurface(tk),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     imageWrap: { marginBottom: rnSpacing.md },
     imageWrapLast: { marginBottom: rnSpacing.none },
@@ -762,14 +748,11 @@ function createStyles(tk: AppThemeTokens) {
     imageFallback: { aspectRatio: 0.62 },
     // 底部公告
     noticeCard: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     noticeText: {
       flexShrink: 1,

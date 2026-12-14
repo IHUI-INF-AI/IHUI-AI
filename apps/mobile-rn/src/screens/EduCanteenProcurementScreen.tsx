@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, cardSurfaceRaised, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { errText } from '../utils/error-text'
@@ -242,7 +242,7 @@ function AiTab({
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <PageError text={error} tk={tk} onRetry={() => void analyze()} /> : null}
       <View
-        style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+        style={[styles.card, cardSurfaceRaised(tk)]}
       >
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
           拍小票，AI 三轮核对后落台账
@@ -285,7 +285,7 @@ function AiTab({
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            cardSurfaceRaised(tk),
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>识别结果</Text>
@@ -409,7 +409,7 @@ function LedgerTab({
             key={row.id}
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              cardSurfaceRaised(tk),
             ]}
           >
             <View style={styles.rowBetween}>
@@ -550,7 +550,7 @@ function SupplierTab({
     <ScrollView contentContainerStyle={styles.body}>
       {error ? <PageError text={error} tk={tk} onRetry={() => void load()} /> : null}
       <View
-        style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+        style={[styles.card, cardSurfaceRaised(tk)]}
       >
         <Text style={[styles.cardTitle, { color: tk.text.primary }]}>新增供应商</Text>
         <Field
@@ -593,7 +593,7 @@ function SupplierTab({
             key={row.id}
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              cardSurfaceRaised(tk),
             ]}
           >
             <View style={styles.rowBetween}>
@@ -666,7 +666,7 @@ function StatsTab({
                 key={item.label}
                 style={[
                   styles.metric,
-                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                  cardSurfaceRaised(tk),
                 ]}
               >
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>{item.label}</Text>
@@ -677,7 +677,7 @@ function StatsTab({
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              cardSurfaceRaised(tk),
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>品类排行</Text>
@@ -710,7 +710,7 @@ function StatsTab({
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              cardSurfaceRaised(tk),
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>供应商排行</Text>
@@ -730,7 +730,7 @@ function StatsTab({
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              cardSurfaceRaised(tk),
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>月度走势</Text>
@@ -836,8 +836,8 @@ const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
   card: {
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
+    // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.default 描边)统一取 cardSurfaceRaised,
+    // 原来 9 处调用各自重复写同一串内联色值;这里只留间距与内边距。
     gap: rnSpacing.sm,
     padding: rnSpacing.md,
   },

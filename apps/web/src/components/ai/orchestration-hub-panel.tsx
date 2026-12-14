@@ -435,7 +435,7 @@ function EventFeedTab() {
             return (
               <div
                 key={id}
-                className="rounded-md border border-border bg-card px-2.5 py-2 backdrop-blur-sm"
+                className="rounded-md border border-border bg-card px-2.5 py-2"
               >
                 <div className="flex items-center gap-2">
                   <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', sevStyle.dot)} />
@@ -557,7 +557,7 @@ function DecisionsTab() {
             return (
               <div
                 key={id}
-                className="rounded-md border border-border bg-card px-2.5 py-2 backdrop-blur-sm"
+                className="rounded-md border border-border bg-card px-2.5 py-2"
               >
                 <div className="flex flex-wrap items-center gap-2 text-label">
                   <span className="text-muted-foreground">{relativeTime(d.ts)}</span>
@@ -627,7 +627,7 @@ function DecisionsTab() {
             return (
               <div
                 key={pb.id}
-                className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-2 backdrop-blur-sm"
+                className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-2"
               >
                 <Shield
                   className={cn(
@@ -720,7 +720,7 @@ function BudgetTab() {
   return (
     <div className="flex flex-col gap-3">
       {/* 顶部用量汇总 */}
-      <div className="rounded-md border border-border bg-card p-3 backdrop-blur-sm">
+      <div className="rounded-md border border-border bg-card p-3">
         <div className="mb-2 flex items-center gap-1.5 text-label font-medium">
           <DollarSign className="h-3.5 w-3.5 text-emerald-400" />
           <span>{t('budget.todayUsage')}</span>
@@ -769,7 +769,7 @@ function BudgetTab() {
       </div>
 
       {/* 7 天趋势 */}
-      <div className="rounded-md border border-border bg-card p-3 backdrop-blur-sm">
+      <div className="rounded-md border border-border bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">{t('budget.trend')}</div>
         {trend.length === 0 ? (
           <Unavailable message={t('unavailable')} />
@@ -799,7 +799,7 @@ function BudgetTab() {
       </div>
 
       {/* 支柱预算 */}
-      <div className="rounded-md border border-border bg-card p-3 backdrop-blur-sm">
+      <div className="rounded-md border border-border bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">
           {t('budget.pillarBudget')}
         </div>
@@ -841,7 +841,7 @@ function BudgetTab() {
       </div>
 
       {/* 成本分解 */}
-      <div className="rounded-md border border-border bg-card p-3 backdrop-blur-sm">
+      <div className="rounded-md border border-border bg-card p-3">
         <div className="mb-2 text-label font-medium text-muted-foreground">
           {t('budget.costBreakdown')}
         </div>
@@ -947,7 +947,7 @@ function TelemetryTab() {
               return (
                 <div
                   key={key}
-                  className="rounded-md border border-border bg-card p-2 backdrop-blur-sm"
+                  className="rounded-md border border-border bg-card p-2"
                 >
                   <div className="flex items-center gap-1.5">
                     <span className={cn('h-1.5 w-1.5 rounded-full', hs.dot)} />
@@ -999,7 +999,7 @@ function TelemetryTab() {
             return (
               <div
                 key={id}
-                className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 backdrop-blur-sm"
+                className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5"
               >
                 {ok ? (
                   <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-400" />
@@ -1061,7 +1061,7 @@ export function OrchestrationHubPanel() {
   const [activeTab, setActiveTab] = React.useState<TabKey>('events')
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background backdrop-blur-md">
+    <div className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background">
       {/* 标题栏 */}
       <header className="flex h-11 shrink-0 items-center gap-2 bg-muted/30 px-3">
         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-cta text-cta-foreground">

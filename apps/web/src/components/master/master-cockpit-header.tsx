@@ -72,7 +72,7 @@ export function MasterCockpitHeader({
   return (
     <header
       className={cn(
-        'flex h-11 shrink-0 items-center gap-2 overflow-hidden px-4 font-normal backdrop-blur-xl @container',
+        'flex h-11 shrink-0 items-center gap-2 overflow-hidden px-4 font-normal @container',
         BAR_BG,
       )}
     >

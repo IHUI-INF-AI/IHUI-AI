@@ -41,11 +41,11 @@ import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
 import { registerAiAskOpener } from '@ihui/rn-app'
 // 2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色」:
-// GlassHeaderProvider / GlassScreenBackdropProvider / GlassHeaderBackdrop /
-// GlassScreenBackdrop / GlassBarLighting 与 expo-blur 取样全部摘除,
+// PageHeaderProvider / PageFrameBackdropProvider / PageHeaderBackdrop /
+// PageFrameBackdrop / GlassBarLighting 与 expo-blur 取样全部摘除,
 // 页头与弹层改用不透明纯色面。
 import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
-import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
+import { SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
@@ -397,19 +397,7 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
   // 导航树不再为它让路。
   return (
     <View style={APP_ROOT_STYLE}>
-      {/* 弹层材质(2026-12-14 纯色化):renderBackdrop 只给一块不透明纯色面,
-          renderSheen 不再传 —— 弹层没有任何模糊/受光/折射,就是实底。 */}
-      <GlassModalProvider
-        renderBackdrop={({ colorScheme: modalScheme }) => (
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: modalScheme === 'dark' ? SOLID_MODAL_DARK : SOLID_MODAL_LIGHT,
-            }}
-          />
-        )}
-      >
-        {ready ? (
+      {ready ? (
           <NavigationContainer
             ref={navigationRef}
             linking={linking}
@@ -432,9 +420,8 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
             <RootNavigator />
             </NavigationContainer>
         ) : null}
-        {/* 同窗口弹层宿主:压在导航树之上,玻璃取样读得到背后的页面像素 */}
+        {/* 同窗口弹层宿主:压在导航树之上 */}
         <SameWindowModalHost />
-      </GlassModalProvider>
     </View>
   )
 }
@@ -520,14 +507,6 @@ function PushClickBridge(): null {
   }, [])
   return null
 }
-
-/**
- * 弹层纯色面(2026-12-14 李总「本项目彻底不用液态玻璃了」)。
- * 亮档取 #FFFFFF、暗档取 #1A1A1A,与 `surface.card` 同值 —— 弹层是实底卡片,
- * 不再有任何模糊、受光、折射、投影。
- */
-const SOLID_MODAL_LIGHT = '#FFFFFF'
-const SOLID_MODAL_DARK = '#1A1A1A'
 
 function AppInner({
   privacyResolved,

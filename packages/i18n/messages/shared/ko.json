@@ -961,6 +961,7 @@
     "modelDetailShow": "모델 상세 보기",
     "modelDetailHide": "모델 상세 접기",
     "modelDetailTitle": "모델 상세",
+    "modelDetailEmpty": "능력 정보 없음",
     "capPriceHint": "실제 단가. 모델 비교 시 기준",
     "duplicatePendingTitle": "중복 대기",
     "duplicatePendingDesc": "다음 항목에 중복이 있습니다. 처리 후 계속하세요",

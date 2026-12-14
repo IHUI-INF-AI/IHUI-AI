@@ -28,12 +28,10 @@ import { TapTarget } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
+import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 
 const SHOW_LIMIT = 4
-/** 状态里这些值表示「这只已经不能派活了」，空态不该把它们摆出来当选项。 */
-const HIDDEN_STATUS = new Set(['archived', 'deleted', 'disabled'])
 /**
  * 三句「开口就能跑」的话。
  *

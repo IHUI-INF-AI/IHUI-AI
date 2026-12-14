@@ -109,7 +109,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   return (
     <nav
       aria-label="工作台分区"
-      className="border-border bg-background/95 sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4 backdrop-blur"
+      className="border-border bg-background sticky top-0 z-20 -mx-4 mb-4 overflow-x-auto border-b px-4"
     >
       <div className="flex min-w-max items-center gap-1 py-2">
         {tabs.map((item) => {

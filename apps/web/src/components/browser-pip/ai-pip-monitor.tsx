@@ -777,13 +777,13 @@ export function AiPipMonitor({
       )}
 
       {tooSmall && (
-        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950/75 px-2 py-0.5 text-size-badge text-amber-200 backdrop-blur-md">
+        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-full border border-amber-400/30 bg-amber-950 px-2 py-0.5 text-size-badge text-amber-200">
           {labels.tooSmall}
         </div>
       )}
 
       <header
-        className="absolute inset-x-0 top-0 z-30 flex h-8 flex-none items-center gap-1.5 px-2 backdrop-blur-md"
+        className="absolute inset-x-0 top-0 z-30 flex h-8 flex-none items-center gap-1.5 px-2"
         style={{ backgroundColor: HEADER_BG[status.kind] }}
       >
         <div
@@ -877,7 +877,7 @@ export function AiPipMonitor({
               onClick={() => setTaskExpanded(true)}
               aria-expanded={false}
               aria-label={labels.expandTask}
-              className={`flex h-9 w-full items-center gap-1.5 px-2.5 text-left backdrop-blur-sm transition-colors ${warn ? 'hover:bg-amber-900/90' : 'hover:bg-slate-800/90'}`}
+              className={`flex h-9 w-full items-center gap-1.5 px-2.5 text-left transition-colors ${warn ? 'hover:bg-amber-900/90' : 'hover:bg-slate-800/90'}`}
               style={{
                 backgroundColor: warn ? 'rgba(69,26,3,0.92)' : 'rgba(7,10,15,0.92)',
               }}
@@ -904,7 +904,7 @@ export function AiPipMonitor({
               <ChevronDown className="h-3 w-3 flex-none text-slate-400" />
             </TapTarget>
           ) : (
-            <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0d1117]/95 px-2 py-1.5 shadow-elevation-xl backdrop-blur-xl">
+            <section className="mx-2 mt-1 max-h-[46vh] overflow-y-auto rounded-lg border border-white/10 bg-[#0d1117] px-2 py-1.5 shadow-elevation-xl">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="flex-none text-size-badge uppercase tracking-[0.18em] text-slate-500">
                   {labels.task}
@@ -993,7 +993,7 @@ export function AiPipMonitor({
               variant="outline"
               type="button"
               onClick={() => void onHandover()}
-              className="inline-flex flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 backdrop-blur-sm transition-colors hover:bg-white/15"
+              className="inline-flex flex-none items-center gap-1 rounded-md border border-white/20 bg-white/[0.08] px-2.5 text-size-badge font-semibold text-slate-100 transition-colors hover:bg-white/15"
             >
               <Maximize2 className="h-2.5 w-2.5" />
               {labels.handover}

@@ -90,8 +90,8 @@ export const SPACING_ROLES = {
    * 引档只能改到一个数值,引角色才能改到「页面留白」这个位置。
    *
    * 已接线的五条腿(同一角色、同一值):
-   *   ① 页容器        — GlassPage/GlassScreen 内容与各屏 container/root/content
-   *   ② 页头          — GlassHeader.host / NavBar 标题区
+   *   ① 页容器        — PageShell/PageFrame 内容与各屏 container/root/content
+   *   ② 页头          — PageHeader.host / NavBar 标题区
    *   ③ 导航栏侧边    — navbar-spec 的 NAVBAR_SIDE_PADDING_PX
    *   ④ 底部输入区    — input-area-spec 的 INPUT_AREA_CONTAINER_PADDING_X_PX
    *   ⑤ 悬浮 TabBar   — tab-bar-spec 的 TAB_BAR_MARGIN_H_PX → home-layout-spec 的 HOME_PAGE_GUTTER_X_PX

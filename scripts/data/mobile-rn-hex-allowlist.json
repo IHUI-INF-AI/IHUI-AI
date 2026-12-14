@@ -290,42 +290,6 @@
       "evidence": "launch-palette.ts paletteFor(#0b0b0f)"
     },
     {
-      "component": "GlassBarLighting",
-      "value": "#ffffff",
-      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
-      "evidence": "GlassBarLighting.tsx SVG stopColor(#ffffff)"
-    },
-    {
-      "component": "GlassBarLighting",
-      "value": "#67c8ff",
-      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
-      "evidence": "GlassBarLighting.tsx SVG stopColor(#67c8ff)"
-    },
-    {
-      "component": "GlassBarLighting",
-      "value": "#b79cff",
-      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
-      "evidence": "GlassBarLighting.tsx SVG stopColor(#b79cff)"
-    },
-    {
-      "component": "GlassBarLighting",
-      "value": "#000000",
-      "file": "apps/mobile-rn/src/components/GlassBarLighting.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "液态玻璃受光层的 SVG 渐变停靠色，属材质插画色；tokens 无同值档，换 token 会改变明暗受光层次",
-      "evidence": "GlassBarLighting.tsx SVG stopColor(#000000)"
-    },
-    {
       "component": "LiveVideoWebView",
       "value": "#000",
       "file": "apps/mobile-rn/src/components/LiveVideoWebView.tsx",
@@ -342,24 +306,6 @@
       "expires": "2027-06-30",
       "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
       "evidence": "SpecAdvancedPanel.tsx:134 green/red tone text"
-    },
-    {
-      "component": "glass-bar-surface",
-      "value": "#ffffff",
-      "file": "apps/mobile-rn/src/theme/glass-bar-surface.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "玻璃材质底色：亮档冷蓝 / 暗档深蓝与 tab tint 均为插画材质，tokens.glass 无同值档",
-      "evidence": "glass-bar-surface.ts #ffffff"
-    },
-    {
-      "component": "glass-bar-surface",
-      "value": "#dbe9f6",
-      "file": "apps/mobile-rn/src/theme/glass-bar-surface.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "玻璃材质底色：亮档冷蓝 / 暗档深蓝与 tab tint 均为插画材质，tokens.glass 无同值档",
-      "evidence": "glass-bar-surface.ts #dbe9f6"
     },
     {
       "component": "CategoryMenu",
