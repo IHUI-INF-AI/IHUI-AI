@@ -2,15 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  cardSurface,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
@@ -22,7 +14,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Button, buttonForeground, Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Input, Tappable, Refreshable } from '@ihui/ui-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }

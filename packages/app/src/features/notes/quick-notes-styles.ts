@@ -7,11 +7,10 @@
  * 圆角只走 rnRadiusFor 档位;描边只取 tk.border.*(墨档禁用,守门 83 R8)。
  */
 
-import {
-  cardSurface, StyleSheet, type TextStyle } from 'react-native'
+import { StyleSheet, type TextStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance } from '@ihui/ui-native'
+import { cardSurface, buttonAppearance } from '@ihui/ui-native'
 
 export function formatQuickNoteStamp(ts: number): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(

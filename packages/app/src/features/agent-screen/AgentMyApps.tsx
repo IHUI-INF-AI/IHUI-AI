@@ -9,8 +9,7 @@
  * 两端各写一遍的标题 + 入口 + 头像卡 + 空态在此收口;导航/登录/付费拦截仍由各端 onItemClick 负责。
  */
 
-import {
-  cardSurface, useMemo } from 'react'
+import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { avatarInitial } from '@ihui/shared'
@@ -19,7 +18,7 @@ import type { AgentMyAppsProps } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
 export function AgentMyApps({

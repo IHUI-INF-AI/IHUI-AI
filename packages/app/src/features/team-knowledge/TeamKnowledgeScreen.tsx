@@ -15,8 +15,7 @@
  * 默认条目列表(类型筛选 / 新建 / 发布与归档二次确认)。
  * 内部零平台判断(无 Platform.OS / window / navigator / Clipboard / 原生弹窗)。
  */
-import {
-  cardSurface, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
 import {
@@ -31,7 +30,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'

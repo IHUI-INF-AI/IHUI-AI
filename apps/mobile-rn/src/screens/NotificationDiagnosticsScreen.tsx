@@ -4,10 +4,9 @@
 
 // 通知可达性自检：把"能不能收到"拆成可验证的四项，而不是让用户猜。
 
-import {
-  cardSurface, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Button, Loading } from '@ihui/ui-native'
+import { cardSurface, Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'

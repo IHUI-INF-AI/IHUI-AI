@@ -13,8 +13,7 @@
  *   否则进话题详情
  * - 样式:getRnTokens 语义 token(零 hex,过 check:rn-parity);图标 lucide-react-native(无 emoji)
  */
-import {
-  cardSurface, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   FlatList,
   StyleSheet,
@@ -23,7 +22,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash, Search } from 'lucide-react-native'

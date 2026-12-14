@@ -18,8 +18,7 @@
  * 「重新授权」走真实扫码链路:start → 轮询 status → 展示服务端截图二维码 → 成功自动刷新。
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
-import {
-  cardSurface, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -42,7 +41,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {

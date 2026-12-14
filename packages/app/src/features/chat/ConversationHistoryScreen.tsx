@@ -15,8 +15,7 @@
  *   从而不在端内留第二处排序出口。
  */
 
-import {
-  cardSurface, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
@@ -27,7 +26,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, Button, Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Button, Input, Tappable, Refreshable } from '@ihui/ui-native'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,

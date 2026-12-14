@@ -1,5 +1,4 @@
-import {
-  cardSurfaceRaised, useI18n } from '../i18n'
+import { useI18n } from '../i18n'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // i18n-content-exempt-file: RN端组件UI文案,按AGENTS §19 RN端不强制t(),硬编码中文为历史常态(2026-11-15全量豁免清零) until 2027-05-31
@@ -18,7 +17,7 @@ import {
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 import { rnSpacing, rnRadiusFor } from '@ihui/design-tokens'

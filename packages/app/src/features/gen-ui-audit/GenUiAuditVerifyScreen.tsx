@@ -13,11 +13,10 @@
  *
  * `GEN_UI_VERIFY_REASONS` 与 web 的 `REASON_TEXT` 十六个原因码逐条同值，单测直接读 web 文件比对。
  */
-import {
-  cardSurfaceRaised, useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'

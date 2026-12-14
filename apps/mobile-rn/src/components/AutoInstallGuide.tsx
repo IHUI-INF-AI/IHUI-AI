@@ -19,8 +19,7 @@
  * 显示时机由 UpdatePrompt 决定:只在没有别的更新卡占浮层时出现(不叠卡)。
  */
 
-import {
-  cardSurface, t as tStatic } from '../i18n'
+import { t as tStatic } from '../i18n'
 import * as React from 'react'
 import { AppState, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
@@ -35,7 +34,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 // 2026-12-12 玻璃回退:浮层卡与确认弹窗回实底 surface.card(见 modal-surface 说明)
-import { Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 import {
   ackAutoInstallGuide,
   getAutoInstallStatus,

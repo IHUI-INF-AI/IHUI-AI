@@ -13,8 +13,7 @@
  * 能力并集:创建带描述、编辑、按 ownerId 过滤 mine、成员面板内联展开、
  * 类型徽章 + 成员数 + 创建时间同时保留 —— 不允许为了复用让任何一端丢能力。
  */
-import {
-  cardSurface, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
   ChevronDown,
@@ -40,7 +39,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {

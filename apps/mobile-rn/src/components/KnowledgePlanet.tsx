@@ -16,8 +16,7 @@
  * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(列表 gap 间距)
  * - 配色仅走 brand 黑 / success 绿 / warning 橙 / danger 红(禁用 purple/indigo)
  */
-import {
-  cardSurfaceRaised, useState } from 'react'
+import { useState } from 'react'
 import {
   FlatList,
   StyleSheet,
@@ -36,7 +35,7 @@ import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-re
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurfaceRaised, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 
 export interface KnowledgePlanetItem {
   id: string

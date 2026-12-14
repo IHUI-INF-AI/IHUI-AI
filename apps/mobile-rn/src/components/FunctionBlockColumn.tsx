@@ -17,15 +17,8 @@
  *   interface FunctionBlock { id: string; title: string; icon?: string; description?: string }
  *   interface FunctionBlockColumnProps { blocks: FunctionBlock[]; onBlockPress?: (id: string) => void; columns?: number }
  */
-import {
-  cardSurface,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { Star } from 'lucide-react-native'
 import type { AppIcon } from '@ihui/types'

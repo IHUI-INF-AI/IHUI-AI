@@ -19,8 +19,7 @@
  *
  * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
  */
-import {
-  cardSurfaceRaised, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { ProviderHealthStatus } from '@ihui/types'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
@@ -51,7 +50,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, buttonAppearance, buttonForeground, AppModal, Loading, Switch, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 

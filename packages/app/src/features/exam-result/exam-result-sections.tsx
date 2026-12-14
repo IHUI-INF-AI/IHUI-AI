@@ -10,15 +10,14 @@
  * - 三操作只接收注入回调,段内不触碰任何平台 API(小程序 share 的 openType 由宿主壳承担);
  * - `normalizeExamAnswer` 是跨端答案口径唯一实现(数组答案以 "、" 连接,空答案回落空串)。
  */
-import {
-  cardSurface, useMemo, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
-import { Button } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 /** 跨端答案文本口径 —— web/mobile-rn 共用,禁止在任一端另写一份 */
 export function normalizeExamAnswer(value?: string | string[] | null): string {

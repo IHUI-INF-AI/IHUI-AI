@@ -15,16 +15,7 @@
  */
 
 import * as React from 'react'
-import {
-  cardSurface,
-  Animated,
-  AppState,
-  Easing,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Animated, AppState, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { RefreshCw, Sparkles, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
@@ -53,7 +44,7 @@ import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '../lib/update-mini'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */

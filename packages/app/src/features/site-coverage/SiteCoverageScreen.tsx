@@ -8,11 +8,10 @@
  * 数据源 `@ihui/shared/data/site-coverage`（逐条镜像台账 excluded 行，单测把两边键集与归类比对）。
  * 本屏只读不写：点任一条路径交系统浏览器打开对应网页（`onOpenWeb` 注入），让用户自己能对照。
  */
-import {
-  cardSurfaceRaised, useMemo } from 'react'
+import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import {
   SITE_COVERAGE_EXCLUDED,
   SITE_COVERAGE_KINDS,

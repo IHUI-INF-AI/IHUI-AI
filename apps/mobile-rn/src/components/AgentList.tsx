@@ -16,8 +16,7 @@
  *
  * 平台特有:依赖 react-native Animated/ScrollView,不适合共享层。
  */
-import {
-  cardSurfaceRaised, useDialogHeightStyle } from '../lib/use-dialog-height'
+import { useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useEffect, useRef } from 'react'
 import {
   Animated,
@@ -28,7 +27,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurfaceRaised, AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 

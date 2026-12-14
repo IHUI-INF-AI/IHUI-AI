@@ -13,15 +13,14 @@
  * 观感零漂移:样式值逐值搬运自 VipScreen 原内联实现(含 vip.gold 金色档),不在此另立新档。
  */
 
-import {
-  cardSurface, useMemo } from 'react'
+import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
-import { Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 export interface VipBenefitsSectionProps {
   t: TFunction
   /** 权益条目;空数组 ⇒ 整段不渲染(调用方无需自己判空) */

@@ -4,8 +4,7 @@
 
 // P
 
-import {
-  cardSurface, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import { appAlert } from '../BottomPops'
@@ -27,7 +26,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 

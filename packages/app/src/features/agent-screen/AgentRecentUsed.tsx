@@ -9,8 +9,7 @@
  * 两端各写一遍的标题 + 头像卡 + 横向滚动在此收口;导航/登录/付费拦截仍由各端 onItemClick 负责。
  */
 
-import {
-  cardSurface, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { avatarInitial } from '@ihui/shared'
@@ -18,7 +17,7 @@ import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentRecentUsedProps } from '@ihui/types'
 
 export function AgentRecentUsed({

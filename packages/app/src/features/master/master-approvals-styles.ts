@@ -5,11 +5,10 @@
 /**
  * 「待你确认」共享屏的样式表（2026-12-10 O76 第二十六刀），从屏内原样抽出。
  */
-import {
-  cardSurfaceRaised, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance } from '@ihui/ui-native'
+import { cardSurfaceRaised, buttonAppearance } from '@ihui/ui-native'
 
 export function createApprovalStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

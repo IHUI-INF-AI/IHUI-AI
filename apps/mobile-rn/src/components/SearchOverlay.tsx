@@ -27,8 +27,7 @@
  *
  * 全屏 SearchScreen 路由保留(直链仍可达),本组件只是三处入口统一的弹窗形态。
  */
-import {
-  cardSurface, memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useNavigation } from '@react-navigation/native'
@@ -45,7 +44,7 @@ import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useSearchHistory } from '../hooks/use-search-history'
 import { useAppFrameWidth } from './Carousel'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 面板水平留白(对应 web `calc(100% - 2rem)` 的 2×16px) */

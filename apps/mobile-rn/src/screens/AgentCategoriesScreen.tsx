@@ -15,8 +15,7 @@
  * 分类详情 + 分类下智能体收进一个详情弹层(web 是独立路由,移动端不复制路由层级)。
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
-import {
-  cardSurface, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -31,7 +30,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 

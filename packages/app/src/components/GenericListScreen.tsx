@@ -16,8 +16,7 @@
  * 桌面优先:宽屏(numColumns>1 或宽度≥900)用多列 / 全列;窄屏自动折成单列。
  */
 
-import {
-  cardSurfaceRaised, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
@@ -27,7 +26,7 @@ import { CategoryMenu } from './category/CategoryMenu'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import type { TFunction } from '../types'
 
-import { Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button, Tappable, Refreshable, FadeSlideIn } from '@ihui/ui-native'
 type Scheme = 'light' | 'dark'
 
 function readItemLabel(item: unknown): string {

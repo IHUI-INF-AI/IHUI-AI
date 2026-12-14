@@ -14,8 +14,7 @@
  * 能力并集:modulePath、model、生成时间、文件数同时保留;
  * 详情正文渲染由宿主注入(web MarkdownStream / RN 纯文本),不让任何一端丢渲染能力。
  */
-import {
-  cardSurface, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
 import {
@@ -31,6 +30,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
 import {
+  cardSurface,
   Button,
   buttonAppearance,
   buttonForeground,

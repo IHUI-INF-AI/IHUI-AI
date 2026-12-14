@@ -12,8 +12,7 @@
  *
  * 平台特有:依赖 react-native / lucide-react-native API,不适合共享。
  */
-import {
-  cardSurface, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -25,7 +24,7 @@ import { useI18n } from '../../i18n'
 import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 
 export interface TaskStatusBarProps {
   /** 最后一条带 planSteps 的 assistant 消息的步骤快照(plan_updated 权威整体替换) */

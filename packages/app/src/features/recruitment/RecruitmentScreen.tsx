@@ -32,8 +32,7 @@
  * `privileges`/`incomeEstimates` 字段与 `POST /recruitment/apply` 后端都不存在)。三处没有一处
  * 是这个语义的真相 ⇒ 以完整实现提升为真相源(AGENTS §0.6)。
  */
-import {
-  cardSurface, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import {
   TRADER_PLAN_PROMO_KEYS,
@@ -45,7 +44,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
 export interface TraderPlanPromoProps {

@@ -12,8 +12,7 @@
  * 能力并集:编辑、prompt、会话深链、结构化 rrule(频率/时间/周天)+ 原始 rrule 输入
  * 同时保留 —— 不允许为了复用让任何一端丢能力。
  */
-import {
-  cardSurface, TYPE_OPTIONS } from './patrol-types'
+import { TYPE_OPTIONS } from './patrol-types'
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -42,6 +41,7 @@ import { TextField } from '../../components/TextField'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 import {
+  cardSurface,
   Button,
   buttonAppearance,
   buttonForeground,

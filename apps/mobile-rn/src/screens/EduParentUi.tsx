@@ -13,11 +13,10 @@
  * 读数行一律 `space-between`,读数文本 `flexShrink: 0`(行宽不够时不先压数字);
  * 标签侧 `flexShrink: 1` 让位。
  */
-import {
-  cardSurface, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { cardSurface, buttonAppearance, Tappable } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
 export type ParentStyles = ReturnType<typeof createParentStyles>

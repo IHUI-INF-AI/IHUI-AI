@@ -10,15 +10,14 @@
  * 不碰平台 API、不做取数、不认识导航 —— 宿主注入 onPress 才渲染。
  */
 
-import {
-  cardSurfaceRaised, useMemo } from 'react'
+import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ArrowRight, Building2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { Button } from '@ihui/ui-native'
+import { cardSurfaceRaised, Button } from '@ihui/ui-native'
 export interface VipEnterpriseEntryProps {
   t: TFunction
   onPress: () => void

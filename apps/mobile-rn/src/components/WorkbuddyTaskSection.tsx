@@ -22,10 +22,9 @@
  *     2026-10-31 收三抄漂移),本端只留「档位 → i18n 键」与「档位 → 配色」两张映射表;
  *  ③ unjudged=true 不冒充成功:reason 原样摆出来;取不到巡检态写「状态未知」,不写成「未启用」。
  */
-import {
-  cardSurface, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { cardSurface, Tappable } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'

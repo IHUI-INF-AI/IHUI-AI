@@ -15,10 +15,9 @@
  * 任务入参以 ai-service `TaskCreate` 为准:不接受 tags/summary(web 传了也会被 Pydantic 忽略),
  * 本屏不制造"填了会生效"的假字段。formats: md/html 走正文,docx/pdf/image/video 走上传文件。
  */
-import {
-  cardSurface, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'

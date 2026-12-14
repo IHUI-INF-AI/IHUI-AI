@@ -32,9 +32,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
-import {
-  cardSurface,
-  cardSurfaceRaised, mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
+import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -181,7 +179,7 @@ import {
   resendTargetText,
   conversationMetaLedger,
 } from '@ihui/shared/chat'
-import type { ModelConfigType } from '@ihui/ui-native'
+import type { cardSurface, cardSurfaceRaised, ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen,
   ChatCollapsibleCard,

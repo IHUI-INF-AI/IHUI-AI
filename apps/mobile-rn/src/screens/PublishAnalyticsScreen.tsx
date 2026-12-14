@@ -15,10 +15,9 @@
  * 这些是真实聚合端点,不是占位:overview 在 ai-service 不可达时回全 0,
  * 本屏按"有数据才画图"处理,全 0 且无账号时显示空态而不是一张全 0 的假报表。
  */
-import {
-  cardSurface, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BarChart3 } from 'lucide-react-native'

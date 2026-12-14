@@ -8,8 +8,7 @@
 // 只换掉 `tokens` 直取、改成 `createStyles(tk)`,数值档位逐字不动:
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
-import {
-  cardSurface, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -19,7 +18,7 @@ import {
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { cardSurface, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({

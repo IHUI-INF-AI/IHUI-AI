@@ -13,12 +13,11 @@
  *
  * 平台特有:依赖 react-native FlatList/不适合共享层。
  */
-import {
-  cardSurface, tokens } from '../theme/active-tokens'
+import { tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
