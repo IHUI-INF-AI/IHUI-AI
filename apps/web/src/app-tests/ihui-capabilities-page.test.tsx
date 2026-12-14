@@ -3,7 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * IHUI 能力矩阵 · PageClient 渲染 + 过滤锁。
+ * IHUI 能力矩阵 · 能力总览渲染 + 过滤锁。
+ *
+ * 2026-12-14 合并后,能力总览不再是独立路由 /capabilities,而是
+ * /capability-market 的「能力总览」标签内容;本测试直接测该内容组件。
  *
  * 静态目录无后端,过滤全在客户端。三条判据:
  *  ① 全量渲染锁:默认无过滤,卡片数 == IHUI_CAPABILITIES 长度,每张卡带
@@ -14,12 +17,8 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 
-vi.mock('@/components/common', () => ({
-  BackButton: () => <button type="button">返回</button>,
-}))
-
 // 真实 Badge 内部包 Radix Tooltip(需 TooltipProvider,由全局 layout 提供);
-// 本测试只验 PageClient 的渲染/过滤逻辑,不验 Badge 本身,故 mock 成纯展示 span。
+// 本测试只验内容组件的渲染/过滤逻辑,不验 Badge 本身,故 mock 成纯展示 span。
 vi.mock('@/components/data', () => ({
   Badge: ({
     children,
@@ -36,7 +35,7 @@ vi.mock('@/components/data', () => ({
   ),
 }))
 
-import PageClient from '../../app/(main)/capabilities/PageClient'
+import { CapabilitiesOverview } from '../../app/(main)/capability-market/CapabilitiesOverview'
 import { IHUI_CAPABILITIES } from '@/data/ihui-capabilities'
 
 const cards = () => screen.getAllByTestId('ihui-capability-card')
@@ -45,14 +44,14 @@ afterEach(() => {
   cleanup()
 })
 
-describe('IHUI 能力矩阵 · PageClient', () => {
+describe('IHUI 能力矩阵 · 能力总览', () => {
   it('①默认渲染全部能力卡片', () => {
-    render(<PageClient />)
+    render(<CapabilitiesOverview />)
     expect(cards().length).toBe(IHUI_CAPABILITIES.length)
   })
 
   it('①每张卡片展示名称 + 分类徽章 + 落位路径', () => {
-    render(<PageClient />)
+    render(<CapabilitiesOverview />)
     for (const c of IHUI_CAPABILITIES) {
       expect(screen.getByText(c.name), `缺 ${c.name}`).toBeTruthy()
       expect(screen.getAllByText(c.target).length, `缺落位 ${c.target}`).toBeGreaterThan(0)
@@ -60,7 +59,7 @@ describe('IHUI 能力矩阵 · PageClient', () => {
   })
 
   it('②关键词"快照"过滤到只剩 snapshot 类', () => {
-    render(<PageClient />)
+    render(<CapabilitiesOverview />)
     const box = screen.getByPlaceholderText(/搜索名称/)
     fireEvent.change(box, { target: { value: '快照' } })
     const shown = cards()
@@ -71,7 +70,7 @@ describe('IHUI 能力矩阵 · PageClient', () => {
   })
 
   it('②无匹配关键词出空态提示,不崩', () => {
-    render(<PageClient />)
+    render(<CapabilitiesOverview />)
     const box = screen.getByPlaceholderText(/搜索名称/)
     fireEvent.change(box, { target: { value: 'zzz-不存在的词-zzz' } })
     expect(screen.getByText(/无匹配能力/)).toBeTruthy()
@@ -79,7 +78,7 @@ describe('IHUI 能力矩阵 · PageClient', () => {
   })
 
   it('③分类下拉选 terminal 只剩 terminal 卡', () => {
-    render(<PageClient />)
+    render(<CapabilitiesOverview />)
     const sel = screen.getByLabelText('按分类筛选') as HTMLSelectElement
     fireEvent.change(sel, { target: { value: 'terminal' } })
     const shown = cards()
@@ -91,7 +90,7 @@ describe('IHUI 能力矩阵 · PageClient', () => {
 
   it('③计数徽章随过滤更新(terminal 数)', () => {
     const expected = IHUI_CAPABILITIES.filter((c) => c.category === 'terminal').length
-    render(<PageClient />)
+    render(<CapabilitiesOverview />)
     const sel = screen.getByLabelText('按分类筛选') as HTMLSelectElement
     fireEvent.change(sel, { target: { value: 'terminal' } })
     expect(screen.getByText(`${expected} 项`)).toBeTruthy()

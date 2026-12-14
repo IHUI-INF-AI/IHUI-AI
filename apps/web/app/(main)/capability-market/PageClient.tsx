@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
   Boxes,
+  BadgeCheck,
   Wrench,
   FileText,
   Sparkles,
@@ -33,8 +34,9 @@ import {
   type CapabilityListResponse,
 } from '@ihui/api-client/endpoints/mcp'
 import { Badge } from '@/components/data'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Button, SearchInput, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
+import { CapabilitiesOverview } from './CapabilitiesOverview'
 
 /** 能力类型 → 图标 */
 const KIND_ICON: Record<CapabilityKind, LucideIcon> = {
@@ -68,9 +70,14 @@ export default function CapabilityMarketPageClient() {
   const [q, setQ] = React.useState('')
   const [category, setCategory] = React.useState('')
   const [actingId, setActingId] = React.useState<string | null>(null)
+  // 2026-12-14 合并:能力总览原为独立路由 /capabilities,与能力市场同族同义,
+  // 收成同一页的两个标签;默认停在可操作的能力市场。
+  const [tab, setTab] = React.useState<'market' | 'overview'>('market')
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['capability-market', 'list', { q, category }],
+    // 总览标签是静态目录,不需要拉市场接口;切回市场时再取。
+    enabled: tab === 'market',
     queryFn: async (): Promise<CapabilityListResponse> => {
       const r = await getCapabilities({ page: 1, page_size: 100, category, q })
       if (!r.success || !r.data) throw new Error(r.error ?? 'load failed')
@@ -114,12 +121,32 @@ export default function CapabilityMarketPageClient() {
     <PageShell className="mx-auto w-full max-w-6xl space-y-5">
       <header className="space-y-1">
         <div className="flex items-center gap-2">
-          <Boxes className="h-6 w-6 text-primary" />
-          <h1 className="page-title">{t('title')}</h1>
-          {!isLoading && !error && <Badge variant="primary">{t('count', { count: total })}</Badge>}
+          {tab === 'market' ? (
+            <Boxes className="h-6 w-6 text-primary" />
+          ) : (
+            <BadgeCheck className="h-6 w-6 text-primary" />
+          )}
+          <h1 className="page-title">{tab === 'market' ? t('title') : '能力总览'}</h1>
+          {tab === 'market' && !isLoading && !error && (
+            <Badge variant="primary">{t('count', { count: total })}</Badge>
+          )}
         </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        <p className="text-label text-muted-foreground">
+          {tab === 'market'
+            ? t('subtitle')
+            : '按 IHUI 落位路径整理的能力清单，成熟度按 A/B/C 标注。'}
+        </p>
       </header>
+
+      <Tabs value={tab} onValueChange={(v) => setTab(v as 'market' | 'overview')}>
+        <TabsList variant="underline" className="border-b-0">
+          <TabsTrigger value="market">能力市场</TabsTrigger>
+          <TabsTrigger value="overview">能力总览</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {tab === 'market' ? (
+        <>
 
       {/* 过滤栏:关键词搜索 + 分类下拉 */}
       <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
@@ -168,6 +195,10 @@ export default function CapabilityMarketPageClient() {
             />
           ))}
         </div>
+      )}
+        </>
+      ) : (
+        <CapabilitiesOverview />
       )}
     </PageShell>
   )
