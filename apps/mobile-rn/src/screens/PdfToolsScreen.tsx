@@ -15,7 +15,6 @@ import * as FileSystem from '@/platform/fs'
 import { convertFileToMarkdown, uploadFileBase64 } from '@ihui/api-client'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { GlassPage } from '@ihui/rn-app'
 import {
@@ -50,8 +49,6 @@ export function PdfToolsScreen() {
   const [converting, setConverting] = useState(false)
   const [markdown, setMarkdown] = useState('')
   const [outName, setOutName] = useState('')
-
-  const dark = resolvedTheme === 'dark'
 
   const onPick = async () => {
     const picked = await DocumentPicker.getDocumentAsync({
