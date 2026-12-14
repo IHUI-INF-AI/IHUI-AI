@@ -2175,13 +2175,17 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
             // 首次 add_child 后页面的 CoreWebView2 才真正就绪；这里不重复建 webview。
             let _ = wv;
         });
-    // 每个标签独立 WebView2 数据目录：主窗已占用默认 profile，子 webview 再用同一
-    // 目录会报 0x8007139F（用户数据文件夹被另一个浏览器实例锁住）。
-    // 目录必须**跨启动稳定**：旧实现拼了 `std::process::id()`，每次重启都换新目录，
-    // 税局/商店登录态必然丢失。标签 id 在进程内单调且首个标签恒为 1，用 `tab-<id>`
-    // 就能让“右侧第一个浏览器标签”长期复用同一份 Cookie/LocalStorage。
+    // 停靠标签共用**同一份** WebView2 profile（`dock-profile`）。
+    //
+    // 2026-12-14 立（根治“登录完还是未登录”）：旧实现每个标签一份 `tab-<id>` 数据目录，
+    // 于是每个标签各有独立 Cookie 罐。而税局/商店的登录都是「弹窗里登录、主标签用票」——
+    // SSO 在弹窗标签里种下的会话票全落在弹窗自己的罐里，主标签永远拿不到，
+    // 表现就是用户扫码/输密码明明成功、回到主标签仍显示未登录。
+    // 主窗已占用默认 profile，子 webview 再用同一目录会 0x8007139F（文件夹被锁），
+    // 故这里用**专属的 dock-profile**：与主窗隔离，但所有停靠标签之间共享。
+    // 目录跨启动稳定（不带 pid），登录态才能留住。
     if let Some(base) = browser_data_dir(app) {
-        let dir = base.join(format!("tab-{id}"));
+        let dir = base.join("dock-profile");
         builder = builder.data_directory(dir);
     }
     // 先把标签行放进去，再 add_child：page_load 回调可能在 add_child 返回前就来，
@@ -3054,9 +3058,21 @@ pub fn embedded_browser_dock_url(app: AppHandle) -> Result<String, String> {
 }
 
 /// 新建标签页。
+///
+/// 2026-12-14 立（根治“第二个标签永久白屏/未响应”）：`create_tab` 内部要调
+/// `WindowBuilder::add_child`，而 add_child **必须等主线程**执行。同步 `#[tauri::command]`
+/// 恰好就在主线程上跑 ⇒ 第二个标签一建就把自己锁死（日志停在 `add_child id=N`，
+/// 再也没有 `add_child ok`，用户侧看到窗口出来但一直未响应）。
+/// 首个标签不出问题是因为它由 `open_default`（async）在异步线程上建。
+/// 这里统一挪到阻塞线程池，与 `open_default` 走同一条安全路径。
 #[tauri::command]
-pub fn embedded_browser_dock_new_tab(app: AppHandle, url: Option<String>) -> Result<Value, String> {
-    new_tab(&app, url)
+pub async fn embedded_browser_dock_new_tab(
+    app: AppHandle,
+    url: Option<String>,
+) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || new_tab(&app, url))
+        .await
+        .map_err(|e| format!("新建标签失败: {e}"))?
 }
 
 /// 切换到指定的标签页。
