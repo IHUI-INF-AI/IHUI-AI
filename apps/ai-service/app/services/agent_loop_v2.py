@@ -2644,6 +2644,12 @@ def _instructional_fragments_enabled_from_env() -> bool:
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
+# 2026-12-15:cap 补课注入的最小历史门槛(字符,4 字符≈1 token ⇒ 6000 字符≈1500
+# token)。短于此的历史原样就够模型读,再生成一份摘要只是把近义文本灌第二遍;
+# BFCL A/B 铁证:同模型零注入 3/5 vs 四族全开 1/5,注入把单轮任务工具面稀释到 1/3。
+_RECAP_MIN_HISTORY_CHARS = 6000
+
+
 # ---------------------------------------------------------------------------
 # 装载口补齐批(2026-11-01):参数化指令片段的**声明面**(承载层 → 构造入参)
 # ---------------------------------------------------------------------------
@@ -13726,11 +13732,21 @@ class AgentLoopV2:
             return
         if self._context_fragments_injected:
             return
+        # 2026-12-15 第三道/第四道门:补课的语义是「回到任务时交代历史」,不是
+        # 「每次会话开头把任务原文复述一遍」。
+        # 3. 历史里还没有一轮完整往返(无 assistant 消息)⇒ 单轮任务,补课纯噪声;
+        # 4. 历史本身 < _RECAP_MIN_HISTORY_CHARS ⇒ 原样历史就够读,摘要只是近义重灌。
+        # BFCL A/B:同模型零注入 3/5 vs 四族全开 1/5,注入把单轮任务工具面稀释到 1/3。
+        if not any(
+            isinstance(_m, dict) and _m.get("role") == "assistant"
+            for _m in messages or []
+        ):
+            return
         try:
             from app.core.context_fragments import build_recap_prompt
 
             _history = self._derive_recap_history(messages)
-            if not _history.strip():
+            if len(_history.strip()) < _RECAP_MIN_HISTORY_CHARS:
                 return
             _recap = build_recap_prompt(_history)
             if _recap:

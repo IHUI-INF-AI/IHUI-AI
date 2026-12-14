@@ -52,6 +52,19 @@ def _make_loop(monkeypatch, env=None):
 # ---------------------------------------------------------------------------
 # 1. context_fragments
 # ---------------------------------------------------------------------------
+def _long_multiturn_msgs():
+    """超过 _RECAP_MIN_HISTORY_CHARS(6000) 的多轮历史,含 assistant 往返。
+
+    2026-12-15 起补课注入有两道新门:无 assistant 不注入、短历史不注入。
+    本 helper 是「两道门都放行」的基线形态,凡验证注入生效的用例都用它。
+    """
+    filler = "x" * 3100
+    return [
+        {"role": "user", "content": filler},
+        {"role": "assistant", "content": filler},
+    ]
+
+
 def test_context_fragments_off_no_injection(monkeypatch):
     # 2026-12-05 放量后默认开,off 必须显式
     loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "false"})
@@ -73,20 +86,44 @@ def test_context_fragments_empty_history_no_injection(monkeypatch):
 def test_context_fragments_injects_once_only(monkeypatch):
     """同一会话只贴一次:第二轮回不再追加(否则历史整段重贴)。"""
     loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
-    msgs = [{"role": "user", "content": "hi"}]
+    msgs = _long_multiturn_msgs()
     loop._inject_context_fragments(msgs)
-    assert len(msgs) == 2
+    assert len(msgs) == 3
     loop._inject_context_fragments(msgs)
-    assert len(msgs) == 2
+    assert len(msgs) == 3
+
+
+def test_context_fragments_first_request_no_injection(monkeypatch):
+    """2026-12-15 第三道门:无 assistant 往返 = 单轮任务,补课纯噪声不注入。
+
+    BFCL A/B 铁证:同模型零注入 3/5 vs 四族全开 1/5。
+    """
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "hi"}]
+    before = [dict(m) for m in msgs]
+    loop._inject_context_fragments(msgs)
+    assert msgs == before
+
+
+def test_context_fragments_short_history_no_injection(monkeypatch):
+    """2026-12-15 第四道门:短于 6000 字符的历史原样就够读,摘要只是近义重灌。"""
+    loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
+    msgs = [
+        {"role": "user", "content": "hi"},
+        {"role": "assistant", "content": "hello"},
+    ]
+    before = [dict(m) for m in msgs]
+    loop._inject_context_fragments(msgs)
+    assert msgs == before
 
 
 def test_context_fragments_on_injects_recap(monkeypatch):
     loop = _make_loop(monkeypatch, {"AGENT_CONTEXT_FRAGMENTS_ENABLED": "on"})
-    msgs = [{"role": "user", "content": "hi"}]
+    msgs = _long_multiturn_msgs()
     loop._inject_context_fragments(msgs)
-    assert len(msgs) == 2
-    assert msgs[1]["role"] == "developer"
-    assert "回到本任务" in msgs[1]["content"]
+    assert len(msgs) == 3
+    assert msgs[2]["role"] == "developer"
+    assert "回到本任务" in msgs[2]["content"]
 
 
 def test_context_fragments_exception_isolated(monkeypatch):
@@ -97,7 +134,7 @@ def test_context_fragments_exception_isolated(monkeypatch):
         raise RuntimeError("boom")
 
     monkeypatch.setattr(cf, "build_recap_prompt", _raise)
-    msgs = [{"role": "user", "content": "hi"}]
+    msgs = _long_multiturn_msgs()
     before = [dict(m) for m in msgs]
     loop._inject_context_fragments(msgs)
     assert msgs == before
