@@ -48,7 +48,7 @@ const ICON_KF = require('../../assets/images/common/kf.png')
 const ICON_FANKUI = require('../../assets/images/common/yijianfankui.png')
 
 const FLOAT_BOX_WIDTH = 59 // 118rpx
-const ARROW_WIDTH = 36 // 2026-09-04:双箭头 30dp + gap + 竖线 3dp,原 20 放不下大箭头
+const ARROW_WIDTH = 32 // 2026-12-14:双箭头 24dp + gap + 竖线 3dp(原 30dp/2.75 描边偏重于全端 2.0 线稿基调)
 const ARROW_HEIGHT = 50 // 100rpx
 const BORDER_RADIUS = rnRadius['2xl'] // 原 30rpx(15),吸附 16dp 档位
 const ICON_SIZE = 36 // 72rpx
@@ -114,9 +114,9 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
         accessibilityLabel={isOpen ? t('globalBox.collapse') : t('globalBox.expand')}
       >
         {isOpen ? (
-          <ChevronsRight size={30} strokeWidth={2.75} color={ARROW_GRAY} style={styles.arrowIcon} />
+          <ChevronsRight size={24} strokeWidth={2} color={ARROW_GRAY} style={styles.arrowIcon} />
         ) : (
-          <ChevronsLeft size={30} strokeWidth={2.75} color={ARROW_GRAY} style={styles.arrowIcon} />
+          <ChevronsLeft size={24} strokeWidth={2} color={ARROW_GRAY} style={styles.arrowIcon} />
         )}
         <View style={styles.arrowBar} />
       </Tappable>
@@ -180,12 +180,12 @@ const styles = StyleSheet.create({
   // -6 → -7.8(2026-09-29 用户定档):图标盒右缘离竖条右缘从 1.5 收到 0.6
   // (竖条本身已贴屏幕边,这一档只调图标在竖条内的位置)
   arrowIcon: {
-    marginRight: -7.8,
+    marginRight: -6,
   },
   // 竖线(原图片右侧的竖条,独立渲染保证翻转箭头时位置不动)
   arrowBar: {
     width: 3,
-    height: 40,
+    height: 34,
     borderRadius: rnRadius.xs,
     backgroundColor: ARROW_GRAY,
   },
