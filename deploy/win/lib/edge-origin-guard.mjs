@@ -43,7 +43,7 @@ export function resolveEdgeGuardMode(raw) {
  * @param {Record<string, unknown>} input.headers 请求头(小写键或大小写混写都认)
  * @returns {{action: 'pass'|'observe'|'deny', reason: string}}
  */
-export function decideEdgeGuard({ mode, secret, loopback, headers }) {
+export function decideEdgeGuard({ mode, secret, loopback, headers, allowIps, peerAddress }) {
   if (mode === 'off') return { action: 'pass', reason: 'off' }
   if (!secret) {
     // 配了 observe/enforce 却没给密钥 = 配置错。这里**放行**而不是全拦:
@@ -51,6 +51,10 @@ export function decideEdgeGuard({ mode, secret, loopback, headers }) {
     return { action: 'pass', reason: 'no-secret-configured' }
   }
   if (loopback) return { action: 'pass', reason: 'loopback' }
+  // 2026-12-14 国内加速:新启年 CDN 香港边缘固定从 45.136.15.27 回源,
+  // 它不会带自定义回源头。只放行这一个明确列出的 CDN 出口 IP,不放开其他直连。
+  const peer = String(peerAddress || '').replace(/^::ffff:/i, '').trim()
+  if (allowIps && allowIps.has(peer)) return { action: 'pass', reason: 'allow-ip' }
 
   const raw = headerValue(headers, HEADER)
   if (raw && timingSafeEqual(raw, secret)) return { action: 'pass', reason: 'match' }

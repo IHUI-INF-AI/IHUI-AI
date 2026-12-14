@@ -4855,7 +4855,10 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         // 2026-12-09:兜底不再是单条写死腿,而是号池里其余可用腿依次再试(≤4 条);读不到就退回静态兜底。
         const tries = poolFallbackModels({ ...gates, sessionModel: usedModel }, { limit: 4 })
         for (const fallbackModel of tries) {
-          if (quota === false) break
+          // 只有“真成功”才停;一条腿 error / 空转 / 非配额失败都不能代表整个号池不可用。
+          // 2026-12-14 Q39 实证:person-qwen4-max 10 秒报错,旧逻辑 quota=false 直接 break,
+          // 后面 3 条可用腿一次都没试,台账看起来像“那么多号都用不了”。
+          if (quota === false && res.action === 'session-ok') break
           console.error(`⏳ ${gates.sessionModel} 额度受限,切换零成本备用 ${fallbackModel} 再试一次`)
           res = dispatchSession(gates, ticket, dryRun, fallbackModel, sessionToken)
           quota = isProviderQuotaFailure(res)

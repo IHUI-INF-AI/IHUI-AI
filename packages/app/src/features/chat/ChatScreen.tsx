@@ -17,7 +17,10 @@ import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
 import { ChatMessageList } from './ChatMessageList'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
-import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import {
+  scrollJumpCenteredAnchor,
+  scrollJumpInsetPx,
+} from '@ihui/shared/ui/scroll-jump-spec'
 import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from '@ihui/shared/chat'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
@@ -25,6 +28,12 @@ import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
 export type { ChatScreenMessage, ChatScreenModel, ChatScreenNavItem, ChatScreenProps }
+
+/**
+ * 浮动箭头的水平居中锚点(左 50% + 负半宽)。数字与结构唯一来自 scroll-jump-spec,
+ * 本层不得再写 `'50%'` / `-16`。单位恒等:RN 的 dp 与逻辑 px 1:1。
+ */
+const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 
 /**
  * AI 主聊天共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)
@@ -240,7 +249,9 @@ export function ChatScreen({
         - 显隐判据同源 computeJumpVisibility(阈值 800 与严格不等都只有一份)。
         - 小程序 Taro ScrollView 不供给视口高 ⇒ visibility 为 null ⇒ 本端只有「跳顶」会亮,
           「跳到最新」仍由 followStream 贴底机制负责。这是保守少亮,不是恒亮一枚无用按钮。
-        - 定位用 spec 的 scrollJumpInsetPx(),不用裸数字;它排在输入区之前渲染,
+        - 定位用 spec 的 scrollJumpInsetPx() / scrollJumpCenteredAnchor(),不用裸数字;
+          2026-12-14 机主定案:上/下翻箭头水平方向对齐对话列正中(left-1/2 - 半宽),
+          不再贴屏幕右缘(与 web 2026-11-15 的同一档判据同源)。它排在输入区之前渲染,
           故不会浮到输入控件之上挡住交互。
       */}
       {jump.top ? (
@@ -250,7 +261,7 @@ export function ChatScreen({
           label={t('common.backToTop')}
           colorScheme={colorScheme}
           testID="chat-jump-top"
-          style={{ position: 'absolute', right: scrollJumpInsetPx(), top: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...JUMP_CENTER, top: scrollJumpInsetPx() }}
         />
       ) : null}
       {jump.bottom ? (
@@ -260,7 +271,7 @@ export function ChatScreen({
           label={t('planPage.backToLatest')}
           colorScheme={colorScheme}
           testID="chat-jump-latest"
-          style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...JUMP_CENTER, bottom: scrollJumpInsetPx() }}
         />
       ) : null}
 
