@@ -10,6 +10,7 @@
  * 订单自动完成并激活订阅)/ 合同列表与签署。
  */
 import * as React from 'react'
+import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Loader2 } from 'lucide-react'
 
@@ -17,7 +18,6 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/u
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { cn } from '@/lib/utils'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -72,16 +72,7 @@ const BADGE: Record<string, string> = {
 }
 
 function Badge({ status }: { status: string }) {
-  return (
-    <span
-      className={cn(
-        'rounded-md px-2 py-0.5 text-label font-medium',
-        BADGE[status] ?? 'bg-muted text-muted-foreground',
-      )}
-    >
-      {status}
-    </span>
-  )
+  return <ToneBadge status={status} tone={BADGE} />
 }
 
 export default function DeveloperEnterprisePage() {

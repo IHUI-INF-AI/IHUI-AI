@@ -10,6 +10,7 @@
  * 对公确认后端复用既有支付闭环(completeOrder + activateOrderSubscription,订阅自动激活)。
  */
 import * as React from 'react'
+import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Loader2, RefreshCw } from 'lucide-react'
 
@@ -95,16 +96,7 @@ const BADGE: Record<string, string> = {
 }
 
 function Badge({ status }: { status: string }) {
-  return (
-    <span
-      className={cn(
-        'rounded-md px-2 py-0.5 text-label font-medium',
-        BADGE[status] ?? 'bg-muted text-muted-foreground',
-      )}
-    >
-      {status}
-    </span>
-  )
+  return <ToneBadge status={status} tone={BADGE} />
 }
 
 function Row({ children }: { children: React.ReactNode }) {

@@ -10,6 +10,7 @@
  * upstream_header_inject(上游头注入);安装默认停用,验证后手动启用。
  */
 import * as React from 'react'
+import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Blocks, Loader2, RefreshCw } from 'lucide-react'
 
@@ -47,16 +48,7 @@ const BADGE: Record<string, string> = {
 }
 
 function Badge({ status }: { status: string }) {
-  return (
-    <span
-      className={cn(
-        'rounded-md px-2 py-0.5 text-label font-medium',
-        BADGE[status] ?? 'bg-muted text-muted-foreground',
-      )}
-    >
-      {status}
-    </span>
-  )
+  return <ToneBadge status={status} tone={BADGE} />
 }
 
 export default function RelayPluginsPage() {

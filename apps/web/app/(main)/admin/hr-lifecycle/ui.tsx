@@ -4,7 +4,7 @@
 
 'use client'
 
-import * as React from 'react'
+import { SectionCard } from '@/components/common/section-card'
 
 import { hrTone } from './types'
 
@@ -13,25 +13,7 @@ export const field =
   'rounded-md border border-stroke-default bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
 
 /** 区块卡片:标题 + 可选操作区 + 内容 */
-export function Card({
-  title,
-  actions,
-  children,
-}: {
-  title: string
-  actions?: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <section className="rounded-lg border border-stroke-subtle bg-card p-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="section-title-sm">{title}</h2>
-        {actions}
-      </div>
-      {children}
-    </section>
-  )
-}
+export const Card = SectionCard
 
 export function Empty({ text }: { text: string }) {
   return (
