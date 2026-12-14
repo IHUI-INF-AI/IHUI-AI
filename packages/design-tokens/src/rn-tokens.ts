@@ -140,8 +140,12 @@ export const rnTokens = {
     muted: '#EBEBEB',
     card: '#FFFFFF',
     dark: '#262626',
-    /** 输入框背景:2026-09-04 对齐 web 中性灰(原 #f0f7ff 对齐 miniapp,已切换)。 */
-    inputBg: '#F5F5F5',
+    /**
+     * 输入框背景。2026-09-04 曾对齐 web 中性灰 #F5F5F5;2026-12-15 真机实测改为白:
+     * 亮档页底也是 #F5F5F5,输入框直接落在页底时与背景完全重合、只剩描边可见(资讯页搜索框即此症)。
+     * 改白后:灰页底上是白块、白卡上靠描边区分,两处都读得出来。
+     */
+    inputBg: '#FFFFFF',
     onBrand: '#FFFFFF',
   },
   text: {
@@ -370,7 +374,7 @@ export const rnLightTokens: RnThemeTokens = {
     muted: '#EBEBEB',
     card: '#FFFFFF',
     dark: '#262626',
-    inputBg: '#F5F5F5',
+    inputBg: '#FFFFFF',
     chrome: '#FFFFFF',
     onBrand: '#FFFFFF',
   },

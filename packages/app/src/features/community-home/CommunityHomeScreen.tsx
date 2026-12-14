@@ -506,7 +506,7 @@ export function CommunityHomeScreen({
               colorScheme={colorScheme}
               style={[
                 styles.input,
-                { borderColor: tk.stroke.default, backgroundColor: surface.card },
+                { borderColor: tk.stroke.default, backgroundColor: surface.inputBg },
                 { color: txt.primary },
                 onVoiceHint || onImageHint
                   ? { paddingRight: rnSpacing['6xl'] + rnSpacing.md }
