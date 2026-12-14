@@ -251,12 +251,11 @@ export default function TabBar({
             backgroundColor: tokens.surface.bg,
           }}
         />
-        {/* 2026-12-13 第六轮定谳（李总：「我就要液态玻璃」）：这块矩形实底**必须留**，
-            但它只负责几何、不参与玻璃成像。原因：玻璃容器自带 12dp 圆角，圆角之外
-            不绘制底色 —— 主页白卡(surface.card #FFFFFF)滚到胶囊左/右下角时，
-            那圈 2~8px 的缝隙会直接露白（v34 实测 (30,2310) 回到 255 纯白）。
-            玻璃采的是 BlurTargetView（正文），不采自己脚下这层，所以垫底不影响
-            模糊/厚度/受光 —— v34 实拍玻璃主体仍是 (500,2250)=234 的模糊色块。 */}
+        {/* 2026-12-13 定谳：这块矩形实底**必须留**，它只负责几何、不参与任何成像。
+            原因：胶囊容器自带圆角，圆角之外不绘制底色 —— 主页白卡（surface.card）
+            滚到胶囊左/右下角时，那圈 2~8px 的缝隙会直接露出页底外的空洞。
+            现在是纯色模式（2026-12-14 李总叫停液态玻璃），垫底与胶囊同为 surface.bg /
+            surface.card 两层纯色，不存在任何取样与模糊。 */}
         <View
           pointerEvents="none"
           style={{
@@ -268,15 +267,9 @@ export default function TabBar({
             backgroundColor: tokens.surface.bg,
           }}
         />
-        {/* 液态玻璃停靠栏:图标行 + 底部手势净空组成同一块玻璃。
-          七稿(Android 真模糊补全,2026-10-28):六稿查明五稿白块真因 = expo-blur SDK 55+
-          的 Android dimezis 模糊必须配 blurTarget(缺 target 即禁用模糊并退实心 LIGHT tint
-          白块)。各屏已把胶囊背后的内容包进 BlurTargetView 并把 ref 传进来 ⇒ Android 上真
-          模糊,容器底色调回 0.5 半透(模糊层负责质感);若某屏漏传 target,Android 仍走
-          0.88 磨砂实底兜底,绝不再出实心白。iOS 用 UIVisualEffectView(无需 target)不变;
-          web 走 backdropFilter 不变。 */}
         {/* 2026-12-14 纯色化(李总「本项目彻底不用液态玻璃了,给我设置为纯色」):
-            原生材质 / expo-blur / 受光层 / scrim 全部摘除。
+            原生材质 / expo-blur / 受光层 / scrim 全部摘除,取样链（BlurTargetView /
+            backdropSource / blurTarget）也已在同批删除。
             底栏现在就是一块 surface.card 纯色胶囊 —— 圆角、位置、高度都不变,
             只是不再有任何模糊、透光、亮边、暗边与投影。 */}
         <View style={[tabBarStyleSheet.container, { height: barHeight, marginBottom: floatGap }]}>
