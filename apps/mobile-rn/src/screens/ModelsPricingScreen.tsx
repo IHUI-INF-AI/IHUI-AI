@@ -17,7 +17,7 @@ import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, Input } from '@ihui/ui-native'
 import { BackChevron , GlassPage } from '@ihui/rn-app'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -162,17 +162,17 @@ export function ModelsPricingScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
-  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   search: { height: 40, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, fontSize: rnType.body.size },
   list: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-  model: { fontSize: rnType.strong.size, fontWeight: '600', flex: 1 },
+  model: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   vendor: { fontSize: rnType.label.size },
   price: { fontSize: rnType.body.size },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },
-  retry: { fontSize: rnType.body.size, fontWeight: '600' },
+  retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

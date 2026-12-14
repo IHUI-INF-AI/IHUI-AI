@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron , GlassPage } from '@ihui/rn-app'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -217,26 +217,26 @@ const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: rnType.headline.size, fontWeight: '700' },
-  link: { fontSize: rnType.body.size, fontWeight: '600' },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
+  link: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   subtitle: { fontSize: rnType.bodySm.size },
   list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
   capSection: { gap: rnSpacing.sm, paddingBottom: rnSpacing.xs },
-  sectionTitle: { fontSize: rnType.title.size, fontWeight: '600' },
+  sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   capRow: { gap: rnSpacing.sm },
   capCard: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: 190, gap: rnSpacing.xs },
-  capTitle: { fontSize: rnType.body.size, fontWeight: '600' },
+  capTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   capDesc: { fontSize: 12, lineHeight: 17 },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
-  name: { fontSize: rnType.title.size, fontWeight: '600', flex: 1 },
+  name: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size },
   desc: { fontSize: 13, lineHeight: 19 },
   meta: { fontSize: rnType.label.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
   action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
-  retry: { fontSize: rnType.body.size, fontWeight: '600' },
+  retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

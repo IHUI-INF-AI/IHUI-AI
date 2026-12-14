@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
 import { BackChevron , GlassPage } from '@ihui/rn-app'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -114,7 +114,7 @@ export function RecruitmentDetailScreen() {
                     style={{
                       color: index === highlight ? tk.brand.ctaForeground : tk.text.primary,
                       fontSize: 20,
-                      fontWeight: '700',
+                      fontWeight: FONT_WEIGHTS.bold,
                     }}
                   >
                     {item.value}
@@ -165,15 +165,15 @@ const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.xs },
   body: { padding: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
-  title: { fontSize: rnType.display.size, fontWeight: '700' },
+  title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.body.size },
   bodyText: { fontSize: 14, lineHeight: 22 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginVertical: rnSpacing.xs },
   stat: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, minWidth: 100, gap: rnSpacing['2xs'] },
   section: { gap: rnSpacing.sm, marginTop: rnSpacing.sm },
-  sectionTitle: { fontSize: rnType.subtitle.size, fontWeight: '600' },
+  sectionTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing.xs },
-  itemTitle: { fontSize: rnType.strong.size, fontWeight: '600' },
+  itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

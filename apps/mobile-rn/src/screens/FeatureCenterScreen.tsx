@@ -17,7 +17,7 @@ import { Bot, Code2, Cpu, FileText, Package, type LucideIcon } from 'lucide-reac
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron , GlassPage } from '@ihui/rn-app'
-import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -128,15 +128,15 @@ export function FeatureCenterScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
-  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: 13, lineHeight: 19 },
   body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], flexDirection: 'row', gap: rnSpacing.md, alignItems: 'center' },
   iconBox: { width: 40, height: 40, borderRadius: rnRadiusFor.card, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, gap: rnSpacing['2xs'] },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.md },
-  cardTitle: { fontSize: rnType.title.size, fontWeight: '600' },
-  count: { fontSize: rnType.heading.size, fontWeight: '700' },
+  cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+  count: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
   cardDesc: { fontSize: 13, lineHeight: 19 },
   hint: { fontSize: 14, textAlign: 'center', lineHeight: 21 },
   retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
