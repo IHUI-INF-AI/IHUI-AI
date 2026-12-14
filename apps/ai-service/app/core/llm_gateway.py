@@ -282,6 +282,11 @@ async def _get_pool() -> asyncpg.Pool:
 # P0-5c(2026-07-30):中转站 Key 池选择器(查 ai_relay_key_pool 表,多 key 负载均衡 + 故障转移)
 # 模块级导入安全:key_pool_selector.py 内部对 llm_gateway 符号用懒导入,无循环依赖
 from ..services.key_pool_selector import KeyPoolSelector
+from .account_pool_route import (
+    account_pool_resolution,
+    apply_account_pool_call,
+    is_account_pool_base,
+)
 
 # ---------------------------------------------------------------------------
 # 解密失败告警去重(2026-10-18 立)
@@ -3245,17 +3250,19 @@ class LLMGateway:
         model: str,
         owner_uuid: str | None = None,
     ) -> tuple[str | None, str | None, str | None, str | None, int | None]:
-        """优先 BYOK → 号池 → .env(三层优先级)。
+        """优先 BYOK → admin 账号池反代 → 平台 key 池 → .env。
 
         1. BYOK 用户私有配置(_resolve_from_db 查 ai_model_config WHERE owner_uuid=?)
-        2. 中转站号池(KeyPoolSelector 查 ai_relay_key_pool WHERE provider_code=?)
-        3. .env 单 key(_resolve_provider 兜底)
+        2. admin 账号池反代(account_pool_route:官方厂商形态改写到本机 /v1)
+           未配置 IHUI_API_KEY 时跳过,不拿空凭据打网关。
+        3. 平台 key 池(KeyPoolSelector 查 ai_relay_key_pool)。这不是 admin 账号池。
+        4. .env 单 key(_resolve_provider 兜底)
 
         Returns:
             (api_key, api_base, litellm_model, key_pool_id, config_id)
-            key_pool_id 非空表示命中号池,供 complete/astream 故障转移标记用。
+            key_pool_id 非空表示命中平台 key 池,供 complete/astream 故障转移标记用。
             config_id 非空表示 key/base 来自哪一行 ai_model_config(llm_call_logs.config_id);
-            号池腿与环境变量兜底腿都没有配置行 ⇒ None(不拿 provider 猜 id)。
+            账号池反代、平台 key 池与环境变量兜底都没有配置行 ⇒ None。
             2026-08-01 P0 修复:改为返回值而非设置类属性,消除并发共享状态。
         """
         # 1. BYOK 用户私有配置
@@ -3264,7 +3271,13 @@ class LLMGateway:
             api_key, api_base, litellm_model, config_id = db_result
             return (api_key, api_base, litellm_model, None, config_id)
 
-        # 2. 号池(中转站模式):查 ai_relay_key_pool
+        # 2. admin 账号池反代:官方厂商形态先走本机 /v1 选号
+        account_pool = account_pool_resolution(model)
+        if account_pool is not None:
+            pool_key, pool_base, pool_model = account_pool
+            return pool_key, pool_base, pool_model, None, None
+
+        # 3. 平台 key 池(不是 admin 账号池):查 ai_relay_key_pool
         provider_code = KeyPoolSelector.model_to_provider_code(model)
         pool_key = await KeyPoolSelector.select_key(provider_code)
         if pool_key is not None:
@@ -3690,6 +3703,10 @@ class LLMGateway:
             # 按 provider capability 设默认 timeout(NVIDIA NIM=120s / Cloudflare=60s / 其他=30s)
             # 替代旧硬编码 nvidia 前缀 120s timeout 判断(P0 Phase A)
             provider_code = _model_to_provider_code(used_model)
+            # admin 账号池反代是 OpenAI 兼容网关,工具参数要原样到达选号层。
+            # 按原厂商(如 zhipu)过滤会把 tools 拆掉,或按 ihui_relay 改走文本桥。
+            if is_account_pool_base(api_base):
+                provider_code = "openai"
             # developer/tool 角色降级(2026-12-01):第三方兼容网关只认 system/user/assistant。
             call_kwargs["messages"] = _degrade_openai_compat_messages(
                 call_kwargs["messages"], provider_code
@@ -3709,6 +3726,7 @@ class LLMGateway:
                 _apply_responses_headers(call_kwargs)
             # 按 capability 过滤不支持的参数(stream_usage/tools/response_format/temperature)
             filter_call_kwargs(call_kwargs, provider_code, used_model)
+            apply_account_pool_call(call_kwargs, api_base)
             # P3-3(2026-07-30):openrouter/ 前缀请求临时设置专用代理
             # 2026-08-01 P0:改为 async with + asyncio.Lock 防止并发 env var 竞态
             # 2026-10-19:provider_slot 并发槽(灭自伤:stepfun 免费档上游并发 5,
@@ -4982,6 +5000,9 @@ class LLMGateway:
             # 按 provider capability 设默认 timeout(NVIDIA NIM=120s / Cloudflare=60s / 其他=30s)
             # 替代旧硬编码 nvidia 前缀 120s timeout 判断(P0 Phase A)
             provider_code = _model_to_provider_code(used_model)
+            # 与 complete() 同一口径:账号池反代按 OpenAI 兼容网关保留 tools。
+            if is_account_pool_base(api_base):
+                provider_code = "openai"
             # developer/tool 角色降级(2026-12-01):第三方兼容网关只认 system/user/assistant。
             call_kwargs["messages"] = _degrade_openai_compat_messages(
                 call_kwargs["messages"], provider_code
@@ -5024,6 +5045,7 @@ class LLMGateway:
                 _text_tool_bridge = True
             # 按 capability 过滤不支持的参数(stream_usage/tools/response_format/temperature)
             filter_call_kwargs(call_kwargs, provider_code, used_model)
+            apply_account_pool_call(call_kwargs, api_base)
             # P3-3(2026-07-30):openrouter/ 前缀请求临时设置专用代理
             # 2026-08-01 P0:改为 async with + asyncio.Lock 防止并发 env var 竞态
             # 2026-10-19:provider_slot 并发槽(同 complete 路径理由)

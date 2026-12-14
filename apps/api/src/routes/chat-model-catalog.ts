@@ -206,6 +206,7 @@ function routeRank(route: ChatModelRoute): number {
  * 旧行为是「同 id 平台行优先,号池行丢掉」,结果同名模型在不同端口各出一条;
  * 现在平台与号池通道都挂到同一行,发送端按 routes 选通道。
  * 顶层 id 仍取一条真实句柄(优先平台,其次本人号池,再运营池),旧客户端零破坏。
+ * 平台通道已在判死清单里时,由 preferLiveAccountPool 把顶层改到有账号的号池通道。
  */
 function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[] {
   const groups = new Map<string, ChatModelCatalogItem[]>()
@@ -246,6 +247,31 @@ function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[
     return ap - bp
   })
   return out
+}
+
+/**
+ * 平台通道已被判死(quota/auth 等)且同一行还有可调度账号时,顶层发送值改走号池。
+ * 健康的平台通道保持原样。routes 顺序不变,选择器仍能看到两条通道。
+ */
+function preferLiveAccountPool(
+  models: ChatModelCatalogItem[],
+  unavailableIds: ReadonlySet<string>,
+): ChatModelCatalogItem[] {
+  return models.map((model) => {
+    const routes = model.routes ?? []
+    const platform = routes.find((route) => route.channel === 'platform')
+    if (!platform || !unavailableIds.has(platform.id)) return model
+    const pool = routes.find((route) => route.channel === 'pool' && (route.account_count ?? 0) > 0)
+    if (!pool) return model
+    return {
+      ...model,
+      id: pool.id,
+      channel: 'pool',
+      pool_scope: pool.pool_scope,
+      bare_model: pool.bare_model ?? model.bare_model,
+      ...(model.public_brand ? {} : { provider: pool.provider }),
+    }
+  })
 }
 
 /**
@@ -469,6 +495,14 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       // 只属于号池的 id:平台判死清单里的同名条目是上游平台的结论,不适用。
       return !(id && poolRouteIds.has(id) && !platformRouteIds.has(id))
     })
+    const unavailableIds = new Set(
+      unavailable.flatMap((row) => {
+        const obj = asRecord(row)
+        const id = obj ? asString(obj.id) : undefined
+        return id ? [id] : []
+      }),
+    )
+    const routedModels = preferLiveAccountPool(visibleModels, unavailableIds)
 
     // 平台目录失败时 default 不能继续指向 'auto'(auto 仍要平台路由),否则降级态
     // 选中的默认项一点发送就失败;有号池行就落到第一条号池模型,没有才退回 auto。
@@ -478,7 +512,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
 
     return reply.send(
       success({
-        models: visibleModels,
+        models: routedModels,
         unavailable,
         default: defaultModel,
         stub_mode: payload.stub_mode === true,
