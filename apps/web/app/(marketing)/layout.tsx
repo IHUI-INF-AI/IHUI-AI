@@ -55,9 +55,9 @@ const MARKETING_TITLES: Record<LocaleKey, string> = {
 }
 
 const MARKETING_DESCRIPTIONS: Record<LocaleKey, string> = {
-  zh: '8 端全覆盖(Web/桌面/移动/小程序/CLI/扩展/API/AI-Service)企业级 AI 平台,覆盖范围较广。100+ LLM 大模型一个 API Key 全访问(国际 30+/国产 15+/云 40+),LangGraph+MCP+A2A 三栈合一,11 MCP 工具+5 A2A 端点+6 ACP 扩展,17 项 pre-commit 守门+122+ migrations 工业级严谨。5 大决策者场景(降本/提效/学习/创新/决策)· 8 项可量化 ROI(省 ¥18-30 万/年 · 10× 加速 · 60% 降本 · 99.9% SLA)· 8 行竞品对比多维度可对齐统一规范。限 18 席决策者 · 早鸟价 ¥6000/年(3.3 折)· 不满意全额退款 · 1v1 AI 顾问 + AI 文化落地陪跑。',
+  zh: '8 端全覆盖(Web/桌面/移动/小程序/CLI/扩展/API/AI-Service)企业级 AI 平台,覆盖范围较广。100+ LLM 大模型一个 API Key 全访问(国际 30+/国产 15+/云 40+),LangGraph+MCP+A2A 三栈合一,11 MCP 工具+5 A2A 端点+6 ACP 扩展,17 项 pre-commit 守门+122+ migrations 工业级严谨。5 大决策者场景(降本/提效/学习/创新/决策)· 8 项可量化 ROI(省 ¥18-30 万/年 · 10× 加速 · 60% 降本 · 99.9% SLA)· 8 行竞品对比多维度可对齐统一规范。免费版每天 100 点,创作者版 ¥69/月起(体验月 ¥19.9),专业版 ¥199/月起,企业版支持私有化与按范围报价。',
   'zh-TW':
-    '8 端全覆蓋(Web/桌面/行動/小程式/CLI/擴充/API/AI-Service)企業級 AI 平台。100+ LLM 大模型一個 API Key 全存取(國際 30+/國產 15+/雲 40+),LangGraph+MCP+A2A 三棧合一,11 MCP 工具+5 A2A 端點+6 ACP 擴充。5 大決策者場景(降本/提效/學習/創新/決策)· 8 項可量化 ROI(省 ¥18-30 萬/年 · 10× 加速 · 60% 降本 · 99.9% SLA)。限 18 席決策者 · 早鳥價 ¥6000/年 · 不滿意全額退款 · 1v1 AI 顧問。',
+    '8 端全覆蓋(Web/桌面/行動/小程式/CLI/擴充/API/AI-Service)企業級 AI 平台。100+ LLM 大模型一個 API Key 全存取(國際 30+/國產 15+/雲 40+),LangGraph+MCP+A2A 三棧合一,11 MCP 工具+5 A2A 端點+6 ACP 擴充。5 大決策者場景(降本/提效/學習/創新/決策)· 8 項可量化 ROI(省 ¥18-30 萬/年 · 10× 加速 · 60% 降本 · 99.9% SLA)。免費版每天 100 點,創作者版 ¥69/月起(體驗月 ¥19.9),專業版 ¥199/月起,企業版支持私有化與按範圍報價。',
   en: 'Enterprise AI platform across 8 platforms (Web, Desktop, Mobile, Mini Program, CLI, Extension, API, AI-Service). 100+ LLMs through one API key, LangGraph + MCP + A2A in one stack, 11 MCP tools, 5 A2A endpoints and 6 ACP extensions. Five decision-maker scenarios and eight quantifiable ROI levers — save ¥180K-300K per year, 10x speed-up, 60% cost reduction, 99.9% SLA.',
   ja: '8 プラットフォーム(Web/デスクトップ/モバイル/ミニプログラム/CLI/拡張/API/AI-Service)対応のエンタープライズ AI プラットフォーム。100+ LLM を 1 つの API キーで利用、LangGraph + MCP + A2A の三段構成、11 の MCP ツールと 5 の A2A エンドポイント。5 つの意思決定シーンと 8 つの定量 ROI(年間 ¥18-30 万の削減、10 倍高速化、60% コスト削減、99.9% SLA)。',
   ko: '8개 플랫폼(Web/데스크톱/모바일/미니프로그램/CLI/확장/API/AI-Service)을 지원하는 엔터프라이즈 AI 플랫폼. 하나의 API 키로 100+ LLM 사용, LangGraph + MCP + A2A 통합, 11개 MCP 도구와 5개 A2A 엔드포인트. 5대 의사결정 시나리오와 8가지 정량 ROI(연 ¥18-30만 절감, 10배 가속, 60% 비용 절감, 99.9% SLA).',
