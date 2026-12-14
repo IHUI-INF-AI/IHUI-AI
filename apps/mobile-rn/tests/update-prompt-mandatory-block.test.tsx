@@ -110,6 +110,13 @@ vi.mock('@ihui/design-tokens', () => ({
 // accessibilityLabel 必须映射到 aria-label:共享 RN mock 的 mk() 做了这件事(替身 API 面纪律),
 // 这里自建的 Tappable 替身同样要补,否则 getByLabelText 检索不到 [重启]/关闭钮。
 vi.mock('@ihui/ui-native', () => ({
+  // 2026-12-15:徽标单源(badgeBox/badgeTextStyle + 三档几何)同属 ui-native 公共出口。
+  // 整包 mock 后缺一枚,徽标一渲染就抛「No "badgeBox" export」。
+  badgeBox: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  badgeTextStyle: { fontSize: 11, fontWeight: '500' },
+  BADGE_PADDING_X: 6,
+  BADGE_PADDING_Y: 2,
+  BADGE_RADIUS: 6,
   // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
   // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
   // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。

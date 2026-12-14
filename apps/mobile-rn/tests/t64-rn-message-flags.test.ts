@@ -40,7 +40,9 @@ function chatBlockOf(locale: string): Record<string, unknown> {
 
 describe('票64 RN 腿 · 写链与读面接缝', () => {
   it('① 走 @ihui/api-client 的 setMessageFlags,不在端内重写一遍 fetch', () => {
-    expect(SCREEN).toContain('  setMessageFlags,\n')
+    // 2026-12-15:import 段排版可能被压缩成单行(格式化工具有权重排),断言改成
+    // 排版无关形态,仍只判「setMessageFlags 是从 @ihui/api-client 引进来的」这一件事。
+    expect(SCREEN).toMatch(/\bsetMessageFlags\b[\s\S]{0,2000}?from '@ihui\/api-client'/)
     expect(API_CLIENT).toContain('/api/chat/messages/${encodeURIComponent(input.messageId)}/flags`')
     expect(API_CLIENT).toContain("method: 'PATCH'")
   })

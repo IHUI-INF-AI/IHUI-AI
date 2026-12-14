@@ -38,6 +38,13 @@ vi.mock('@ihui/api-client', () => ({
 // tests/__mocks__/react-native.ts(含 Appearance/Platform/Animated/ref)。本文件曾自带
 // 一份 6 键 stub,主题层一旦在模块求值期取 Appearance 就整文件加载失败(0 用例、红而不响)。
 vi.mock('@ihui/ui-native', () => ({
+  // 2026-12-15:徽标单源(badgeBox/badgeTextStyle + 三档几何)同属 ui-native 公共出口。
+  // 整包 mock 后缺一枚,徽标一渲染就抛「No "badgeBox" export」。
+  badgeBox: { alignSelf: 'flex-start', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
+  badgeTextStyle: { fontSize: 11, fontWeight: '500' },
+  BADGE_PADDING_X: 6,
+  BADGE_PADDING_Y: 2,
+  BADGE_RADIUS: 6,
   // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
   // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
   // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。
