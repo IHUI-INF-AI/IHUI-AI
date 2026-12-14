@@ -12,7 +12,8 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface TableInfo {
   id: string
@@ -73,6 +74,21 @@ export default function DatabaseOptimizationPage() {
 
   const tablesList = tables ?? []
   const slowQueriesList = slowQueries ?? []
+
+  const tableColumns: Column<TableInfo>[] = [
+    {
+      key: 'name',
+      title: t('dbOpt.colTable'),
+      render: (tb) => <span className="font-mono text-label font-medium">{tb.name}</span>,
+    },
+    { key: 'rows', title: t('dbOpt.colRows'), render: (tb) => formatNumber(tb.rows) },
+    { key: 'size', title: t('dbOpt.colSize'), render: (tb) => tb.size },
+    {
+      key: 'indexSize',
+      title: t('dbOpt.colIndexSize'),
+      render: (tb) => <span className="text-muted-foreground">{tb.indexSize}</span>,
+    },
+  ]
   const suggestionsList = suggestions ?? []
 
   return (
@@ -101,28 +117,12 @@ export default function DatabaseOptimizationPage() {
             {t('dbOpt.noData')}
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">{t('dbOpt.colTable')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('dbOpt.colRows')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('dbOpt.colSize')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('dbOpt.colIndexSize')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tablesList.map((tb) => (
-                  <tr key={tb.id} className="transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-2.5 font-mono text-label font-medium">{tb.name}</td>
-                    <td className="px-4 py-2.5">{formatNumber(tb.rows)}</td>
-                    <td className="px-4 py-2.5">{tb.size}</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{tb.indexSize}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={tableColumns}
+            data={tablesList}
+            rowKey={(tb) => tb.id}
+            emptyState={<span className="text-muted-foreground">{t('dbOpt.noData')}</span>}
+          />
         )}
       </section>
 
