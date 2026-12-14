@@ -168,6 +168,18 @@ export const TAX_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/tax-session', label: '会话托管' },
 ]
 
+/** 中转站:站点首页与运行总览统一入口。 */
+export const RELAY_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/relay', label: '中转站' },
+  { href: '/admin/relay/overview', label: '运行总览' },
+]
+
+/** 资金:用户钱包与提现审核统一入口(两页此前均零入口)。 */
+export const FUNDS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/wallet', label: '用户钱包' },
+  { href: '/admin/withdrawal', label: '提现审核' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -191,6 +203,8 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   MONITOR_TABS,
   SCHEDULE_TABS,
   TAX_TABS,
+  RELAY_TABS,
+  FUNDS_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
