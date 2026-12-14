@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Bot, Code2, Cpu, FileText, Package, type LucideIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -68,17 +68,17 @@ export function FeatureCenterScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="功能中心" />
           <Text style={[styles.title, { color: tk.text.primary }]}>功能中心</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             接口、智能体、文档、模型与 SDK，一处看全
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -121,7 +121,7 @@ export function FeatureCenterScreen() {
           })}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: 13, lineHeight: 19 },
-  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], flexDirection: 'row', gap: rnSpacing.md, alignItems: 'center' },
   iconBox: { width: 40, height: 40, borderRadius: rnRadiusFor.card, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, gap: rnSpacing['2xs'] },

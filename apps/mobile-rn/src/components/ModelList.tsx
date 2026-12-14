@@ -427,7 +427,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   listBody: {
-    backgroundColor: tokens.surface.bg,
+    // 列表区不铺底(L1 契约):它落在页面里、由 page 底透出;刷 surface.bg 只会在
+    // 卡片/弹层变体里打出一块与页底同色的"洞",两个变体各透一层底,看着就是两套灰。
     // 底部留白唯一源在 spec(小程序端同档补在 popup 容器上,规则 3)
     paddingBottom: MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   },
@@ -452,10 +453,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.md,
     gap: rnSpacing.md,
-    backgroundColor: tokens.surface.bg,
+    // 行容器不铺底(L1 契约):它落在列表/弹层里,底色由父卡透出。
+    // 2026-12-14:原刷 surface.bg,在弹层卡里每行都是一条与页底同色的灰洞。
+    backgroundColor: 'transparent',
   },
   rowSelected: {
-    backgroundColor: tokens.surface.card,
+    // 选中态用「小块灰底」而不是卡面白:透明行→卡面白之后在卡里几乎看不出来;
+    // muted 在亮档比卡暗、暗档比卡亮,两主题都能读出选中。
+    backgroundColor: tokens.surface.muted,
   },
   iconWrap: {
     width: 40,

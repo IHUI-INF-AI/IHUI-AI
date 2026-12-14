@@ -11,9 +11,9 @@ import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps }
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 钱包/Props 类型 re-export(单一来源 @ihui/types) */
 export type { WalletBalance, WalletOverview, WalletScreenProps }
 
@@ -73,7 +73,7 @@ export function WalletScreen({
     : []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('wallet.title')}
       onBack={onBack}
@@ -132,27 +132,31 @@ export function WalletScreen({
 
         {onAction && balance ? (
           <View style={styles.actions}>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="default"
               style={styles.rechargeBtn}
               onPress={() => onAction('recharge')}
             >
               <Text style={styles.rechargeBtnText}>{t('wallet.recharge')}</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
               accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('withdraw')}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.withdraw')}</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
               accessibilityRole="button"
               style={styles.withdrawBtn}
               onPress={() => onAction('income')}
             >
               <Text style={styles.withdrawBtnText}>{t('wallet.incomeDetail')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
 
@@ -164,14 +168,13 @@ export function WalletScreen({
               <View style={styles.flowState}>
                 <Text style={styles.muted}>{flowsLoginText}</Text>
                 {onLogin ? (
-                  <Tappable
-                    style={styles.loginBtn}
+                  <Button
+                    variant="default"
                     onPress={onLogin}
-                    accessibilityRole="button"
                     accessibilityLabel={t('wallet.goLogin')}
                   >
                     <Text style={styles.loginBtnText}>{t('wallet.goLogin')}</Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             ) : flows.loading ? (
@@ -207,23 +210,24 @@ export function WalletScreen({
             flows.items.length > 0 &&
             flows.items.length < flows.total &&
             moreFlows ? (
-              <Tappable
-                style={[styles.moreBtn, flows.loadingMore && styles.moreBtnDisabled]}
+              <Button
+                variant="outline"
+                size="md"
+                style={flows.loadingMore ? styles.moreBtnDisabled : undefined}
                 onPress={moreFlows}
                 disabled={!!flows.loadingMore}
-                accessibilityRole="button"
                 accessibilityLabel={t('wallet.flowsLoadMore')}
               >
                 <Text style={styles.moreText}>
                   {flows.loadingMore ? t('wallet.loading') : t('wallet.flowsLoadMore')} (
                   {flows.items.length}/{flows.total})
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -281,11 +285,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    body: { padding: rnSpacing['sm-loose'] },
+    body: { paddingVertical: rnSpacing['sm-loose'] },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
@@ -335,7 +339,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     rechargeBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
       // 验收硬要求: 充值/提现并排同一视觉高度 50dp(44 的通用触控档会与提现按钮错位)
     },
@@ -345,8 +348,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     withdrawBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
+      backgroundColor: tk.surface.card,
+      borderWidth: 1,
+      borderColor: tk.border.light,
     },
     withdrawBtnText: {
       fontSize: rnType.title.size,
@@ -386,17 +391,10 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    loginBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
-      paddingHorizontal: rnSpacing['2xl'],
-    },
     loginBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
-    },
-    moreBtn: {
-      ...buttonAppearance(tk, 'outline', 'medium'),
     },
     moreBtnDisabled: { opacity: 0.5 },
     moreText: { fontSize: rnType.label.size, color: tk.text.primary },

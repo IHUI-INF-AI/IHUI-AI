@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { UsageRulesScreenProps } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export type { UsageRulesScreenProps }
 
@@ -291,7 +291,7 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('settings.usageRules', { fallback: '使用规范' })}
       onBack={onBack}
@@ -341,7 +341,7 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
           </View>
         ))}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -349,11 +349,11 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    body: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    body: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     introCard: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       borderWidth: 1,
       borderColor: 'transparent',
     },

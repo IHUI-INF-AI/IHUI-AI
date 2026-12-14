@@ -6,9 +6,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterAgentEditor } from '../MasterAgentEditor'
+import { __resetOverlayStack, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 afterEach(() => {
   cleanup()
+  __resetOverlayStack()
   vi.restoreAllMocks()
 })
 
@@ -230,6 +232,35 @@ describe('MasterAgentEditor 只读查看（内置定义）', () => {
       />,
     )
     await screen.findByDisplayValue('前端开发专家')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  /**
+   * Esc 互斥（2026-12-14）：编辑器叠在驾驶舱工作区之上时，
+   * 上面再压一层（如履历抽屉）按 Esc 只退最上面那层，
+   * 不能一次把编辑器和底下的工作区一起关掉。
+   */
+  it('上面还压着一层时 Esc 不关自己', async () => {
+    mockFetch([], { name: 'frontend-dev', displayName: '前端开发专家' })
+    const onClose = vi.fn()
+    render(
+      <MasterAgentEditor
+        definitionId="def-1"
+        knownTools={[]}
+        knownSkills={[]}
+        readOnly
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />,
+    )
+    await screen.findByDisplayValue('前端开发专家')
+
+    pushOverlay('agent-brief:above')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+
+    popOverlay('agent-brief:above')
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
   })

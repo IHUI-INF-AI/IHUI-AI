@@ -23,9 +23,9 @@ import {
 import { rnSpacingFor } from '@ihui/design-tokens'
 
 /**
- * GlassScreen —— 共享屏页头悬浮布局(2026-12-06)。
+ * PageFrame —— 共享屏页头悬浮布局(2026-12-06)。
  *
- * 解决的问题:GlassHeader 原来在普通流里,正文从页头下方开始,页头背后只有页面底色。
+ * 解决的问题:PageHeader 原来在普通流里,正文从页头下方开始,页头背后只有页面底色。
  * 这里把页头改成绝对悬浮层,再给唯一的滚动子节点补 paddingTop = 页头高度,正文
  * 才能滚到页头后方;页头高度由 onLayout 实测,不写死 44/56。
  *
@@ -40,7 +40,7 @@ import { rnSpacingFor } from '@ihui/design-tokens'
  * 横向 ScrollView / FlatList 只当页内标签条,不是页面主滚动体,不会被拉成
  * flex:1,也不会被补页头内边距。
  */
-export interface GlassScreenProps {
+export interface PageFrameProps {
   /** 传 null 表示本屏当前不显示页头(如沉浸播放、宿主已带导航栏),正文不再预留页头高度。 */
   header?: ReactNode
   children: ReactNode
@@ -93,14 +93,14 @@ function topPaddingOf(style: StyleProp<ViewStyle>): number {
   return 0
 }
 
-export function GlassScreen({
+export function PageFrame({
   header,
   children,
   style,
   headerStyle,
   gutter,
   testID,
-}: GlassScreenProps) {
+}: PageFrameProps) {
   // 页面水平留白:默认走唯一角色,页面不再各写一份(见 gutter 注释)。
   const gut = gutter ?? rnSpacingFor.pagePadX
   // 允许显式不显示页头:此时正文不预留 56,沉浸页/宿主自带导航栏的页不会被顶出一条空白。

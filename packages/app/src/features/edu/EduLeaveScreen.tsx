@@ -6,13 +6,20 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
 export interface EduLeaveItem {
   id: string
@@ -63,7 +70,7 @@ export function EduLeaveScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('eduAttendance.leaveTitle') || '请假审批'}
       onBack={onBack}
@@ -124,24 +131,20 @@ export function EduLeaveScreen({
               <View style={styles.actions}>
                 {item.status === 'pending' ? (
                   <>
-                    <Tappable
-                      accessibilityRole="button"
-                      style={styles.approveBtn}
-                      onPress={() => onApprove(item.id, 'approved')}
-                    >
+                    <Button variant="default" onPress={() => onApprove(item.id, 'approved')}>
                       <Text style={styles.approveText}>
                         {t('eduAttendance.leaveApprove') || '通过'}
                       </Text>
-                    </Tappable>
-                    <Tappable
-                      accessibilityRole="button"
+                    </Button>
+                    <Button
+                      variant="outline"
                       style={styles.rejectBtn}
                       onPress={() => onApprove(item.id, 'rejected')}
                     >
                       <Text style={styles.rejectText}>
                         {t('eduAttendance.leaveReject') || '驳回'}
                       </Text>
-                    </Tappable>
+                    </Button>
                   </>
                 ) : null}
                 <Tappable
@@ -156,7 +159,7 @@ export function EduLeaveScreen({
           ))}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -217,19 +220,12 @@ function createStyles(tk: AppThemeTokens) {
     meta: { fontSize: rnType.label.size, color: tk.text.secondary },
     reason: { fontSize: rnType.body.size, color: tk.text.medium, marginTop: rnSpacing.xs },
     actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
-    approveBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.md,
-    },
     approveText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    rejectBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.md,
-    },
+    rejectBtn: { paddingHorizontal: rnSpacing.md },
     rejectText: { fontSize: rnType.body.size, color: tk.text.primary },
     deleteBtn: {
       height: rnControlHeight.regular,

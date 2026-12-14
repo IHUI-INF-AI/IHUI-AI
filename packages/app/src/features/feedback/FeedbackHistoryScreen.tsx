@@ -9,7 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import type { FeedbackHistoryScreenProps, FeedbackStatus } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 export function FeedbackHistoryScreen({
@@ -40,7 +40,7 @@ export function FeedbackHistoryScreen({
         : tk.text.secondary
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={titleText ?? t('feedbackHistory.title')}
       onBack={onBack}
@@ -99,7 +99,7 @@ export function FeedbackHistoryScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -112,10 +112,10 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['md-loose'] },
+    listBody: { paddingVertical: rnSpacing['md-loose'] },
     topSlot: { paddingHorizontal: rnSpacing['md-loose'], paddingTop: rnSpacing.sm },
     card: {
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',

@@ -8,7 +8,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /**
@@ -67,7 +67,7 @@ export function SecurityAuditScreen({
     return <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('securityAudit.title')}
       onBack={onBack}
@@ -99,7 +99,7 @@ export function SecurityAuditScreen({
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

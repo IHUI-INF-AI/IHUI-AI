@@ -18,7 +18,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -376,7 +376,7 @@ export function LlmBulkDialog({
                 </Tappable>
               ))}
             </View>
-            <Tappable accessibilityRole="button" style={btnStyle} onPress={doExport}>
+            <Button style={{ marginTop: rnSpacing.sm }} onPress={doExport}>
               <Text
                 style={{
                   fontSize: rnType.body.size,
@@ -386,7 +386,7 @@ export function LlmBulkDialog({
               >
                 {t('llmSettings.v2.bulk.exportAction')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         ) : (
           <View>
@@ -438,7 +438,8 @@ export function LlmBulkDialog({
               placeholder='{"version":2,"providers":[...]}'
               style={{ minHeight: 160 }}
             />
-            <Tappable
+            <Button
+              className="h-auto px-0"
               accessibilityRole="button"
               style={{ ...btnStyle, backgroundColor: tone.surface.muted }}
               onPress={doParse}
@@ -452,10 +453,9 @@ export function LlmBulkDialog({
               >
                 {t('llmSettings.v2.bulk.parseAction')}
               </Text>
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
-              style={{ ...btnStyle, opacity: parsed && !busy ? 1 : 0.5 }}
+            </Button>
+            <Button
+              style={{ marginTop: rnSpacing.sm }}
               disabled={!parsed || busy}
               onPress={() => void doImport()}
             >
@@ -468,7 +468,7 @@ export function LlmBulkDialog({
               >
                 {t('llmSettings.v2.bulk.importAction')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         )}
       </ScrollView>

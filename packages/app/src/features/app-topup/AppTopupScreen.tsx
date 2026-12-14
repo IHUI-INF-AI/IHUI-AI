@@ -18,14 +18,14 @@ import {
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import {
   buttonAppearance,
   AppImage,
   AppModal,
-  GlassModalSurface,
-  glassModalScrim,
+  ModalPanel,
+  modalScrim,
   Button, Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -80,7 +80,7 @@ export function AppTopupScreen({
   const submitLabel = submitting ? (tx.submitting ?? '充值中…') : (tx.submit ?? '立即充值')
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={tx.title ?? '充值'}
       onBack={onBack}
@@ -186,13 +186,13 @@ export function AppTopupScreen({
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}
       <AppModal sameWindow visible={introVisible} variant="fade" onRequestClose={onCloseIntro}>
         <View
-          style={[styles.modalOverlay, { backgroundColor: glassModalScrim(colorScheme === 'dark') }]}
+          style={[styles.modalOverlay, { backgroundColor: modalScrim(colorScheme === 'dark') }]}
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseIntro}
         >
           {/* 面层走统一玻璃出口(顶栏/底栏/共享 Dialog 同一套令牌):同窗口承载后
               BlurView 直接糊背后的充值页真像素,受光层读得出玻璃厚度 */}
-          <GlassModalSurface style={styles.modalContent} cornerRadius={rnRadius['2xl']}>
+          <ModalPanel style={styles.modalContent} cornerRadius={rnRadius['2xl']}>
             <Text style={styles.modalTitle}>{tx.introTitle ?? '充值说明'}</Text>
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
@@ -200,10 +200,10 @@ export function AppTopupScreen({
             <Tappable accessibilityRole="button" style={styles.modalClose} onPress={onCloseIntro}>
               <Text style={styles.modalCloseText}>{tx.gotIt ?? t('common.gotIt')}</Text>
             </Tappable>
-          </GlassModalSurface>
+          </ModalPanel>
         </View>
       </AppModal>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -379,7 +379,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalContent: {
       width: '100%',
-      // 面底/描边/圆角交给 GlassModalSurface(玻璃令牌单一源),这里只留布局与投影
+      // 面底/描边/圆角交给 ModalPanel(玻璃令牌单一源),这里只留布局与投影
       ...ELEVATION_STEPS.lg,
       padding: rnSpacing['2xl'],
       gap: rnSpacing.md,

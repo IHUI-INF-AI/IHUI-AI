@@ -20,7 +20,7 @@ import {
   type Capability,
 } from '@ihui/api-client/endpoints/mcp'
 import { Button, Loading } from '@ihui/ui-native'
-import { BackChevron, CategoryMenu, TextField , GlassPage } from '@ihui/rn-app'
+import { BackChevron, CategoryMenu, TextField , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -90,11 +90,11 @@ export function CapabilityMarketScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -104,7 +104,7 @@ export function CapabilityMarketScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             MCP 工具 / 资源 / 提示词，共 {total} 项
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.head}>
@@ -192,7 +192,7 @@ export function CapabilityMarketScreen() {
           ))}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -215,11 +215,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
   },
-  list: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  list: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   card: {
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
-    padding: rnSpacing['md-loose'],
+    paddingVertical: rnSpacing['md-loose'],
     gap: rnSpacing['xs-loose'],
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },

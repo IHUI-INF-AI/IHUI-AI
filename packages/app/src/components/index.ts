@@ -17,22 +17,22 @@ export type { SectionHeaderProps } from './SectionHeader'
 export { BackChevron } from './BackChevron'
 export type { BackChevronProps } from './BackChevron'
 
-export { GlassScreen } from './GlassScreen'
-export type { GlassScreenProps } from './GlassScreen'
+export { PageFrame } from './PageFrame'
+export type { PageFrameProps } from './PageFrame'
 
-export { GlassPage } from './GlassPage'
-export type { GlassPageProps } from './GlassPage'
+export { PageShell } from './PageShell'
+export type { PageShellProps } from './PageShell'
 
 export {
-  GLASS_HEADER_HEIGHT_PX,
-  GLASS_HEADER_INSET_PX,
-  GlassHeader,
-  GlassHeaderSurface,
-} from './GlassHeader'
+  HEADER_HEIGHT_PX,
+  HEADER_INSET_PX,
+  PageHeader,
+  HeaderSurface,
+} from './PageHeader'
 export type {
-  GlassHeaderProps,
-  GlassHeaderSurfaceProps,
-} from './GlassHeader'
+  PageHeaderProps,
+  HeaderSurfaceProps,
+} from './PageHeader'
 
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'

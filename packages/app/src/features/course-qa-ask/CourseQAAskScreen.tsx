@@ -9,9 +9,9 @@ import type { CourseQAAskScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
 export type { CourseQAAskScreenProps }
 
@@ -30,7 +30,7 @@ export function CourseQAAskScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('courseQAAsk.title')}
       onBack={onBack}
@@ -51,21 +51,17 @@ export function CourseQAAskScreen({
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {success ? <Text style={styles.toast}>{t('courseQAAsk.success')}</Text> : null}
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.btn, submitting && styles.btnDisabled]}
+        <Button
+          style={styles.btn}
           onPress={onSubmit}
           disabled={submitting}
+          loading={submitting}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
-          {submitting ? (
-            <Loading size={20} color={tk.brand.ctaForeground} />
-          ) : (
-            <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
-          )}
-        </Tappable>
+          <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -93,14 +89,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     toast: { fontSize: rnType.body.size, color: tk.success.deepText, marginTop: rnSpacing.sm },
-    btn: {
-      marginTop: rnSpacing.lg,
-      backgroundColor: tk.brand.cta,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      alignItems: 'center',
-    },
-    btnDisabled: { opacity: 0.6 },
+    btn: { marginTop: rnSpacing.lg },
     btnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

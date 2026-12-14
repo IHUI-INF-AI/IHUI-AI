@@ -30,7 +30,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createChatWorkbenchStyles } from './chat-workbench-styles'
 import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 export interface ChatWorkbenchScreenProps {
@@ -101,10 +101,10 @@ export function ChatWorkbenchScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('chatWorkbenchPage.title')}</Text>
           <View style={styles.headerActions}>
@@ -140,7 +140,7 @@ export function ChatWorkbenchScreen({
               </Tappable>
             ) : null}
           </View>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {onKeywordChange ? (
@@ -179,7 +179,7 @@ export function ChatWorkbenchScreen({
           onSelect={(id) => onSelectConversation?.(id)}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

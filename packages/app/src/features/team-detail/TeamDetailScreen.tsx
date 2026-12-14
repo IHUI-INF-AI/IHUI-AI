@@ -3,13 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { avatarInitial } from '@ihui/shared'
 
@@ -62,7 +63,7 @@ export function TeamDetailScreen({
   // 加载中/失败/空态(不渲染 member 卡片,避免访问空对象字段)
   if (!member) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.root}
         title={t('teamDetail.title') || '团队成员详情'}
         onBack={onBack}
@@ -86,12 +87,12 @@ export function TeamDetailScreen({
             colorScheme={colorScheme}
           />
         )}
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.root}
       title={t('teamDetail.title') || '团队成员详情'}
       onBack={onBack}
@@ -124,37 +125,27 @@ export function TeamDetailScreen({
         </View>
 
         <View style={styles.actionRow}>
-          {/* 同上(守门 131):flex/height 是外层在 actionRow 里占槽位的**布局档**,必须留在外层;
-              视觉档(底色/圆角/居中)随 pressed 一起落到撑满的内层 ⇒ 两个按钮各占一半、等高 44 不变。 */}
-          <Pressable
-            style={styles.actionBtnBox}
+          <Button
+            variant="default"
+            size="lg"
+            style={styles.actionSlot}
             onPress={onContact}
-            accessibilityRole="button"
             accessibilityLabel={t('teamDetail.contact') || '联系成员'}
           >
-            {({ pressed }) => (
-              <View
-                style={[styles.actionBtn, styles.actionBtnPrimary, pressed ? styles.pressed : null]}
-              >
-                <Text style={styles.actionBtnPrimaryText}>{t('teamDetail.contact') || '联系'}</Text>
-              </View>
-            )}
-          </Pressable>
-          <Pressable
-            style={styles.actionBtnBox}
+            {t('teamDetail.contact') || '联系'}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
+            style={styles.actionSlot}
             onPress={onViewOrders}
-            accessibilityRole="button"
             accessibilityLabel={t('teamDetail.viewOrders') || '查看订单'}
           >
-            {({ pressed }) => (
-              <View style={[styles.actionBtn, pressed ? styles.pressed : null]}>
-                <Text style={styles.actionBtnText}>{t('teamDetail.viewOrders') || '查看订单'}</Text>
-              </View>
-            )}
-          </Pressable>
+            {t('teamDetail.viewOrders') || '查看订单'}
+          </Button>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -167,13 +158,13 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: { flex: 1 },
-    scrollContent: { padding: rnSpacing['md-loose'], gap: rnSpacing.md },
+    scrollContent: { paddingVertical: rnSpacing['md-loose'], gap: rnSpacing.md },
     memberCard: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       gap: rnSpacing.md,
     },
     avatar: {
@@ -211,32 +202,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
     actionRow: { flexDirection: 'row', gap: rnSpacing.md },
-    // 外层 = 在 actionRow 里占一半 + 定高的布局档;视觉档在下面的 actionBtn(内层面)。
-    // 拆两层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型),数值逐字搬移未新增。
-    actionBtnBox: {
-      flex: 1,
-      height: rnControlHeight.touch,
-    },
-    actionBtn: {
-      width: '100%',
-      height: '100%',
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: tk.surface.card,
-    },
-    actionBtnPrimary: { backgroundColor: tk.brand.cta },
-    actionBtnText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
-    actionBtnPrimaryText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
-    pressed: { opacity: 0.6 },
+    actionSlot: { flex: 1 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

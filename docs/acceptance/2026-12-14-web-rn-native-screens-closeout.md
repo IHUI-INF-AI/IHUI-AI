@@ -413,3 +413,41 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### AI 增量
 
 以后谁再往后台加一个「只在桌面端」的页面，两处清单会同时被要求更新；不会出现 App 里说 36 条、台账里 37 条这种没人发现的分叉。
+
+## 追加批次（同日第 23 批，收口：「屏在、但用户点不到」）
+
+### 发现了什么
+
+台账 880 条全部对齐之后，我做了一次**可达性**核查（不是对齐核查）：屏注册了路由、数据也对，但全仓没有任何一处导航指向它 —— 用户根本走不进去，等于没交付。核查口径先后修正三次：
+
+1. 第一版「路由名作为字符串出现即算引用」→ 报 230 条，全是假红（生成文件 `ui-routes.generated.ts` 每条路由都出现一次）；
+2. 第二版排除生成/注册文件、只认 `navigate/onNavigate/push/replace/navigateTo` 调用 → 报 68 条，但只扫了 `.tsx`；
+3. 第三版把 `.ts` 也纳入扫描（`drawer-nav.ts`、`profileMenuData.ts` 这类入口表就在 `.ts` 里）→ 真实死屏 **24 条**，其中 12 条是参数型/错误页/内部验证页（本就该由父屏带参进入或不该有菜单），**13 条是真缺入口的功能屏**。
+
+顺带核实了 6 个标题取自 `webViewPortal.*` 词键的屏（基金数据 / 定时任务 / 股票 / 音色 / 短剧 / 抖音工作台）：逐个读源码确认**都是原生自绘屏**（`fetchApi` + `GlassPage` + `ScrollView`），不是 WebView 壳，只是标题词键沿用了旧命名 —— 没有隐藏的内嵌页。
+
+### 做了什么
+
+新建**「全部功能」目录屏**（共享屏 + 端壳 + 数据表），把 53 条可无参进入的原生屏按 6 个域分组列出，带搜索；入口挂在设置页。这样 13 条死屏一次性全部可达，且以后谁再注册一个"没入口"的屏，单测会红。
+
+- 数据表 `packages/shared/src/data/function-catalog/index.ts`：53 条 `FUNCTION_CATALOG`（edu/work/content/trade/account/developer 六组）+ 12 条 `FUNCTION_CATALOG_DEEPLINK_ONLY`（分享落地、孩子子页、协议详情、`VipLevel`）+ 3 条 `FUNCTION_CATALOG_NON_MENU`（403 页、首次引导、内部组件验证页）。三张清单分工写进文件头。
+- 共享屏 `packages/app/src/features/function-catalog/FunctionCatalogScreen.tsx`：`GlassPage` + 搜索框 + 分组卡片，点条目交 `onOpen(route)`，自己不依赖导航容器。
+- 端壳 `apps/mobile-rn/src/screens/FunctionCatalogScreen.tsx` + 路由 `FunctionCatalog` + 设置页入口（`SettingsScreen` 的 `SubPackageIndex`「更多功能」之后）。
+- 词包 `functionCatalog` 62 键 × 五语言。
+
+### 验证证据（现读）
+
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **126 passed**（原 121 + 本批 5），新增 5 组判据：目录路由全部真实注册 / 62 个 labelKey 五语言齐备 / **死屏集合必须落在目录或两张白名单内（uncovered=[]）** / 白名单不夹带可无参屏 / 目录屏已注册并挂设置入口。
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn --noEmit` → 三包 0 错。
+- `npx eslint` 四文件 → 0 错 0 警告；`npx prettier --write` 已落。
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 缺口=0 未登记=0 死链=0 陈旧台账=0 直连WebView=0`。
+- `node scripts/check-rn-ui-single-source.mjs --worktree` → R1–R26 全 0，✅ 无新增。
+- `node scripts/check-rn-surface-layers.mjs` → 0 处违规（1300 文件）。
+- `node scripts/check-i18n-parity.mjs` + `check-i18n-messages-exist.mjs` → 五语言一致、35 份 JSON 全合法。
+- `node scripts/watermark.mjs inject` 三个新文件 + `check-watermark-coverage.mjs --worktree` → 已补齐。
+
+### AI 增量
+
+用户（尤其新用户）不必再靠记忆或别人发链接找功能：设置 → 全部功能，一屏看全 53 个原生功能，输入两个字就能过滤。对我们是把"没入口"从一次性人工核查变成了常驻判据 —— 下一个人注册路由忘了挂入口，CI 直接点名那条路由。
+
+制度已同批写进 `AGENTS.md §0c`「有屏必有点得到的入口（强制）」：三张清单分工、判据口径（必须含 `.ts`、必须排除三个生成文件）与单一真相源路径全部点名，不靠口头约定。

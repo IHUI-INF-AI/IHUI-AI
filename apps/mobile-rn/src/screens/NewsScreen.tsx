@@ -10,7 +10,6 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View, type FlatList, type ViewStyle } from 'react-native'
-import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -81,7 +80,6 @@ export default function NewsScreenWrapper() {
   const rootNav = navigation.getParent<RootNav>()
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
-  const tabBarBlurTargetRef = useRef<View>(null)
 
   /** 底部 Tab 切换(对齐原 customTabBar 5 主 Tab;News 为 RootStack 独立路由) */
   const handleTabChange = (key: TabBarKey): void => {
@@ -405,8 +403,7 @@ export default function NewsScreenWrapper() {
 
   return (
     <View style={styles.container}>
-      {/* Android 真模糊:背景内容包进 BlurTargetView 供 TabBar 胶囊取样 */}
-      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
+      <View style={StyleSheet.absoluteFill}>
         <SharedArticleListScreen
           t={t}
           onRetry={list.refresh}
@@ -460,9 +457,9 @@ export default function NewsScreenWrapper() {
           onOpenMessages={handleDrawerOpenMessages}
           onGoHome={handleDrawerGoHome}
         />
-      </BlurTargetView>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
+      <NavChrome overlay>
         <NavBar
           title={t('news.title')}
           leftActions={leftActions}
@@ -471,7 +468,7 @@ export default function NewsScreenWrapper() {
         />
       </NavChrome>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="news" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
+      <TabBar activeTab="news" onChange={handleTabChange} docked />
     </View>
   )
 }

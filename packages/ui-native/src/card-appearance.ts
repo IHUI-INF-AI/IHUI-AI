@@ -3,43 +3,47 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 顶栏 / 底栏**共用的停靠面**(纯色模式)。
+ * RN 卡片表面唯一档案(2026-12-14 立)。
  *
- * 2026-12-14 李总「本项目彻底不用液态玻璃了,给我设置为纯色,别给我留任何残留」:
- * 本文件原有玻璃材质(半透明底 + web backdropFilter + 冷调 scrim + 原生覆盖层)全部撤销,
- * 现在只剩三样东西:
- * - `GLASS_BAR_SURFACE`:不透明 `surface.card` 底 + panel 圆角;
- * - `GLASS_BAR_CLIP`:圆角裁内容(几何,不是材质);
- * - `GLASS_FLOAT_SHADOW`:真正悬浮的提示条用的投影(不是停靠栏)。
+ * 立因:`<Card>` 组件已存在却几乎零消费(三根面实测 0 个文件 import),
+ * 屏里各写 `backgroundColor: surface.card + borderRadius: rnRadius.lg +
+ * borderWidth:1 + borderColor: border.light` —— 光描边一项就有「有边/无边/透明边」
+ * 三种写法并存,叠在一起就是李总说的「乱七八糟」。
  *
- * 文件名与导出名沿用以避免 400+ 调用点连锁改动,但里面**没有任何玻璃实现**:
- * 没有模糊、没有透光、没有受光层、没有折射、没有 scrim。
+ * 本档只回答卡片表面三件事(与 buttonAppearance 同构):
+ *   cardSurface(tk)        → 卡片底:surface.card + 卡片圆角档(无描边)
+ *   cardSurfaceRaised(tk)  → 需要抬起可辨时:卡片底 + 中性描边 stroke.default
+ *   cardPadding            → 卡片内边距唯一档(12),需要另加行盒时再叠加
+ *
+ * 静息卡片不画描边是 2026-11-23 定档(与 <Card> 组件的 bg-card rounded-lg 一致),
+ * 靠页底与卡面的色差分层的;叠在图片/画布上的浮层卡片才用 raised 档。
  */
-import { type ViewStyle } from 'react-native'
-import { ELEVATION_STEPS, rnRadiusFor } from '@ihui/design-tokens'
-import { tokens as tk } from './active-tokens'
+import type { ViewStyle } from 'react-native'
+import { rnRadiusFor } from '@ihui/design-tokens'
 
-/** 顶栏 / 底栏共用的停靠面:纯色卡面 + 圆角。改色只改这一处。 */
-export const GLASS_BAR_SURFACE: ViewStyle = {
-  backgroundColor: tk.surface.card,
-  borderRadius: rnRadiusFor.panel,
+/** 只取本档真正用到的色槽(结构性最小集) */
+export interface CardSurfaceTokens {
+  surface: { card: string }
+  stroke?: { default: string }
 }
 
-/** 圆角裁剪层:只裁内部内容,不承担任何材质。 */
-export const GLASS_BAR_CLIP: ViewStyle = {
-  borderRadius: rnRadiusFor.panel,
-  overflow: 'hidden',
+/** 卡片内边距唯一档(px):与 card-spec 的 CARD_PADDING_PX 同值,屏内不再写 12/14/16 */
+export const CARD_PADDING = 12
+
+/** 静息卡片表面:只是「一块卡片」,不要描边 */
+export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
+  return {
+    backgroundColor: _tk.surface.card,
+    borderRadius: rnRadiusFor.card,
+  }
 }
 
-/**
- * 悬浮提示(网络提示条 / 居中 Toast)的投影。停靠栏不用它 ——
- * 纯色停靠栏靠与页底的色差分层,不需要阴影把它"抬起来"。
- */
-export const GLASS_FLOAT_SHADOW: ViewStyle = {
-  ...ELEVATION_STEPS.lg,
-  shadowOpacity: 0.14,
-  shadowRadius: 18,
-  // 豁免类别:悬浮提示效果影(浓度减半)
-  elevation: 10,
+/** 需要与同底色浮层区分时才加中性描边;禁止传 border.light 之外的强调色 */
+export function cardSurfaceRaised(tk: CardSurfaceTokens): ViewStyle {
+  return {
+    ...cardSurface(tk),
+    borderWidth: 1,
+    borderColor: tk.stroke?.default ?? 'transparent',
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

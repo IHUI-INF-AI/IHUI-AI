@@ -18,13 +18,20 @@
 import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -289,8 +296,8 @@ export function TeamKnowledgeScreen({
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={[styles.primaryBtn, !canOperate && styles.disabled]}
             disabled={!canOperate}
             onPress={() => {
@@ -303,18 +310,18 @@ export function TeamKnowledgeScreen({
               <Search size={14} color={tk.brand.ctaForeground} />
             )}
             <Text style={styles.primaryBtnText}>{t('teamKnowledge.searchBtn')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="outline"
           style={[styles.outlineBtn, styles.selfStart, !canOperate && styles.disabled]}
           disabled={!canOperate}
           onPress={() => setSpaceForm((open) => !open)}
         >
           <Plus size={14} color={tk.text.primary} />
           <Text style={styles.outlineBtnText}>{t('teamKnowledge.newSpaceBtn')}</Text>
-        </Tappable>
+        </Button>
 
         {shownError ? <Text style={styles.error}>{shownError}</Text> : null}
         {!teamId.trim() ? <Text style={styles.muted}>{t('teamKnowledge.needTeam')}</Text> : null}
@@ -351,8 +358,8 @@ export function TeamKnowledgeScreen({
             </View>
             {spaceError ? <Text style={styles.error}>{spaceError}</Text> : null}
             <View style={styles.actions}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="default"
                 style={[styles.primaryBtn, (savingSpace || !spaceName.trim()) && styles.disabled]}
                 disabled={savingSpace || !spaceName.trim()}
                 onPress={() => {
@@ -361,9 +368,9 @@ export function TeamKnowledgeScreen({
               >
                 {savingSpace ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
                 <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
+              </Button>
+              <Button
+                variant="outline"
                 style={[styles.outlineBtn, savingSpace && styles.disabled]}
                 disabled={savingSpace}
                 onPress={() => {
@@ -372,7 +379,7 @@ export function TeamKnowledgeScreen({
                 }}
               >
                 <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         ) : null}
@@ -444,15 +451,15 @@ export function TeamKnowledgeScreen({
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>{t('teamKnowledge.itemsTitle')}</Text>
                   {onCreateItem ? (
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="outline"
                       style={[styles.outlineBtn, (!canEdit || loading) && styles.disabled]}
                       disabled={!canEdit || loading}
                       onPress={() => setItemForm((open) => !open)}
                     >
                       <Plus size={14} color={tk.text.primary} />
                       <Text style={styles.outlineBtnText}>{t('teamKnowledge.newItemBtn')}</Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
 
@@ -476,8 +483,8 @@ export function TeamKnowledgeScreen({
                     />
                     {itemError ? <Text style={styles.error}>{itemError}</Text> : null}
                     <View style={styles.actions}>
-                      <Tappable
-                        accessibilityRole="button"
+                      <Button
+                        variant="default"
                         style={[
                           styles.primaryBtn,
                           (savingItem || !itemTitle.trim()) && styles.disabled,
@@ -489,9 +496,9 @@ export function TeamKnowledgeScreen({
                       >
                         {savingItem ? <Loading size={20} color={tk.brand.ctaForeground} /> : null}
                         <Text style={styles.primaryBtnText}>{t('teamKnowledge.saveBtn')}</Text>
-                      </Tappable>
-                      <Tappable
-                        accessibilityRole="button"
+                      </Button>
+                      <Button
+                        variant="outline"
                         style={[styles.outlineBtn, savingItem && styles.disabled]}
                         disabled={savingItem}
                         onPress={() => {
@@ -500,7 +507,7 @@ export function TeamKnowledgeScreen({
                         }}
                       >
                         <Text style={styles.outlineBtnText}>{t('teamKnowledge.cancelBtn')}</Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   </View>
                 ) : null}
@@ -556,8 +563,8 @@ export function TeamKnowledgeScreen({
                       ) : null}
                       {onSetItemStatus && onConfirm ? (
                         <View style={styles.actions}>
-                          <Tappable
-                            accessibilityRole="button"
+                          <Button
+                            variant="default"
                             style={[
                               styles.primaryBtn,
                               (busyId === item.id || !canEdit) && styles.disabled,
@@ -575,9 +582,9 @@ export function TeamKnowledgeScreen({
                             <Text style={styles.primaryBtnText}>
                               {t('teamKnowledge.publishBtn')}
                             </Text>
-                          </Tappable>
-                          <Tappable
-                            accessibilityRole="button"
+                          </Button>
+                          <Button
+                            variant="outline"
                             style={[
                               styles.outlineBtn,
                               (busyId === item.id || !canEdit) && styles.disabled,
@@ -589,7 +596,7 @@ export function TeamKnowledgeScreen({
                           >
                             <Archive size={14} color={tk.danger.deepText} />
                             <Text style={styles.dangerText}>{t('teamKnowledge.archiveBtn')}</Text>
-                          </Tappable>
+                          </Button>
                         </View>
                       ) : null}
                     </View>
@@ -629,8 +636,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     textarea: { height: 96, paddingTop: rnSpacing.sm, paddingBottom: rnSpacing.sm },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
     primaryBtnText: {
@@ -639,11 +644,10 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     outlineBtn: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline')},
+    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline') },
     dangerText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

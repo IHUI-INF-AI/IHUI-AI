@@ -14,7 +14,7 @@ import {
   View,
 } from './rn'
 import { AppModal } from './app-modal'
-import { glassModalScrim } from './glass-modal-surface'
+import { modalScrim } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
 import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
@@ -138,7 +138,7 @@ export function Sheet({
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable
         className="flex-1"
-        style={{ backgroundColor: glassModalScrim(dark) }}
+        style={{ backgroundColor: modalScrim(dark) }}
         onPress={close}
       >
         <Animated.View

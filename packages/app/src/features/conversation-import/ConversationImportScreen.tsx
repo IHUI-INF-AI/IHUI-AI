@@ -15,11 +15,18 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -319,8 +326,8 @@ export function ConversationImportScreen({
         </View>
 
         {/* Step 2:选文件 + 解析 */}
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={styles.pickButton}
           onPress={() => void pickAndParse()}
           disabled={picking || committing}
@@ -333,7 +340,7 @@ export function ConversationImportScreen({
           <Text style={styles.pickButtonText}>
             {picking ? t('conversationImport.parsing') : t('conversationImport.pickFile')}
           </Text>
-        </Tappable>
+        </Button>
         {file ? (
           <Text style={styles.fileLine}>
             {t('conversationImport.fileSelected', { name: file.name })}
@@ -399,8 +406,8 @@ export function ConversationImportScreen({
               )
             })}
 
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="default"
               style={[
                 styles.commitButton,
                 selected.size === 0 ? styles.commitButtonDisabled : null,
@@ -417,7 +424,7 @@ export function ConversationImportScreen({
                     })
                   : t('conversationImport.commit')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
 
@@ -444,19 +451,20 @@ export function ConversationImportScreen({
                 </View>
                 <View style={styles.resultActions}>
                   {onOpenConversation && (
-                    <Tappable
-                      accessibilityRole="button"
-                      style={styles.resultBtnOutline}
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onPress={() => onOpenConversation(c.conversationId)}
                     >
                       <Text style={styles.resultBtnOutlineText}>
                         {t('conversationImport.resultOpen')}
                       </Text>
-                    </Tappable>
+                    </Button>
                   )}
                   {onAnalyze && (
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="default"
+                      size="sm"
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}
                     >
@@ -464,7 +472,7 @@ export function ConversationImportScreen({
                       <Text style={styles.resultBtnText}>
                         {t('conversationImport.analysisOpen')}
                       </Text>
-                    </Tappable>
+                    </Button>
                   )}
                 </View>
               </View>
@@ -611,7 +619,6 @@ function createStyles(tk: AppThemeTokens) {
     sourceLabelActive: { color: tk.text.primary },
     sourceHint: { fontSize: rnType.badge.size, lineHeight: 14, color: tk.text.medium },
     pickButton: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
       gap: rnSpacing['xs-loose'],
     },
     pickButtonText: {
@@ -637,7 +644,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowMeta: { fontSize: rnType.caption.size, lineHeight: 15, color: tk.text.medium },
     commitButton: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
       gap: rnSpacing['xs-loose'],
     },
     commitButtonDisabled: { backgroundColor: tk.border.medium },
@@ -669,9 +675,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     resultBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     resultBtnText: {
       fontSize: rnType.label.size,

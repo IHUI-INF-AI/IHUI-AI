@@ -22,7 +22,7 @@ const NATIVE_HOST_SHARED_SCREENS = new Set([
   'ProfileScreen.tsx',
   'SettingsScreen.tsx',
   'StudyPublishScreen.tsx',
-  // 总管在途面板:真实页头由宿主 MasterScreen 的 GlassPage.Header 承担,面板内 BackChevron
+  // 总管在途面板:真实页头由宿主 MasterScreen 的 PageShell.Header 承担,面板内 BackChevron
   // 只是二级返回;与 glass-screen-layout 豁免清单一致,收编后必须从本表移除(见该表复核日期)。
   'MasterTasksScreen.tsx',
   'MasterApprovalsScreen.tsx',
@@ -32,8 +32,8 @@ const NATIVE_HOST_SHARED_SCREENS = new Set([
  * 原生屏里只保留两种自绘返回形态:
  * - CommunityScreen:整屏只有一枚返回键,没有标题栏,属于沉浸外壳;
  * - WebViewScreen 的 immersive 分支:远程控制独占画面,标题栏会压掉画面,
- *   非 immersive 分支已经走 GlassHeader(本清单不豁免它,靠源码含 GlassHeader 自然放行)。
- * 其余原生屏只要出现 BackChevron / ChevronLeft,必须走 GlassHeader 或 NavChrome。
+ *   非 immersive 分支已经走 PageHeader(本清单不豁免它,靠源码含 PageHeader 自然放行)。
+ * 其余原生屏只要出现 BackChevron / ChevronLeft,必须走 PageHeader 或 NavChrome。
  */
 const NATIVE_SELF_HEADER_EXCEPTIONS = new Set(['CommunityScreen.tsx'])
 
@@ -49,16 +49,16 @@ function walk(dir: string): string[] {
 }
 
 describe('玻璃页头全端统一', () => {
-  it('共享屏凡有返回键,必须使用 GlassHeader 或登记为原生宿主接管页', () => {
+  it('共享屏凡有返回键,必须使用 PageHeader 或登记为原生宿主接管页', () => {
     const offenders: string[] = []
     for (const file of walk(sharedFeaturesDir)) {
       const source = readFileSync(file, 'utf8')
-      // GlassPage 是 2026-12-06 收口后的单一页面入口,内部只由 GlassHeader /
-      // GlassHeaderSurface 画页头;直接 GlassHeader 与 GlassPage 都算已覆盖。
+      // PageShell 是 2026-12-06 收口后的单一页面入口,内部只由 PageHeader /
+      // HeaderSurface 画页头;直接 PageHeader 与 PageShell 都算已覆盖。
       if (
         !source.includes('BackChevron') ||
-        source.includes('GlassHeader') ||
-        source.includes('GlassPage')
+        source.includes('PageHeader') ||
+        source.includes('PageShell')
       )
         continue
       const name = file.split(/[\\/]/).pop() ?? file
@@ -77,18 +77,18 @@ describe('玻璃页头全端统一', () => {
     expect(offenders).toEqual([])
   })
 
-  it('原生屏不得绕过 GlassHeader / NavChrome / GlassPage 自绘标题返回行', () => {
+  it('原生屏不得绕过 PageHeader / NavChrome / PageShell 自绘标题返回行', () => {
     const offenders: string[] = []
     for (const file of walk(nativeScreensDir)) {
       const source = readFileSync(file, 'utf8')
       if (!/<BackChevron|<ChevronLeft/.test(source)) continue
-      // GlassPage 是 2026-12-06 收口后的单一页面入口,其 header 槽内部就是 GlassHeader;
-      // 此前只认字面量 <GlassHeader/<NavChrome,会把已走 GlassPage 的屏(EduAttendanceQr、
+      // PageShell 是 2026-12-06 收口后的单一页面入口,其 header 槽内部就是 PageHeader;
+      // 此前只认字面量 <PageHeader/<NavChrome,会把已走 PageShell 的屏(EduAttendanceQr、
       // WebView 非 immersive 分支)误判成自绘头 —— 判据要与唯一入口同步,不是放水。
       if (
-        source.includes('<GlassHeader') ||
+        source.includes('<PageHeader') ||
         source.includes('<NavChrome') ||
-        source.includes('<GlassPage')
+        source.includes('<PageShell')
       )
         continue
       const name = file.split(/[\\/]/).pop() ?? file
@@ -102,14 +102,14 @@ describe('玻璃页头全端统一', () => {
       join(repoRoot, 'apps', 'mobile-rn', 'src', 'components', 'NavChrome.tsx'),
       'utf8',
     )
-    expect(source).toContain('GlassHeaderSurface')
+    expect(source).toContain('HeaderSurface')
     expect(source).not.toContain('NativeGlassSurface')
     expect(source).not.toContain('GlassBarLighting')
   })
 
   it('共享页与原生页共用同一条 10px 左右留边,不再出现贴屏幕的分叉', () => {
     const glass = readFileSync(
-      join(repoRoot, 'packages', 'app', 'src', 'components', 'GlassHeader.tsx'),
+      join(repoRoot, 'packages', 'app', 'src', 'components', 'PageHeader.tsx'),
       'utf8',
     )
     const nav = readFileSync(
@@ -123,7 +123,7 @@ describe('玻璃页头全端统一', () => {
 
   it('共享页与原生页共用同一条 56px 页头高度', () => {
     const glass = readFileSync(
-      join(repoRoot, 'packages', 'app', 'src', 'components', 'GlassHeader.tsx'),
+      join(repoRoot, 'packages', 'app', 'src', 'components', 'PageHeader.tsx'),
       'utf8',
     )
     const nav = readFileSync(

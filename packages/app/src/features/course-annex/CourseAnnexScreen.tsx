@@ -4,14 +4,14 @@
 
 import type { CourseAnnexItem, CourseAnnexScreenProps } from '../../types'
 import { formatFileSize } from '@ihui/shared/utils/format'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CourseFileListBody } from '../course-files/CourseFileListBody'
 
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
 
 /**
- * 课程附件共享屏 — 页头由 GlassPage 声明,正文委托 CourseFileListBody
+ * 课程附件共享屏 — 页头由 PageShell 声明,正文委托 CourseFileListBody
  * (与课程资源共用一套排布),本文件只声明"行内说明 / 动作文案 / 可否点击"。
  *
  * 下载动作:仅在 wrapper 注入 onOpen 且本行有 url 时才可点;否则保持纯文案
@@ -29,7 +29,7 @@ export function CourseAnnexScreen({
   colorScheme = 'light',
 }: CourseAnnexScreenProps) {
   return (
-    <GlassPage
+    <PageShell
       title={t('courseAnnex.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -49,7 +49,7 @@ export function CourseAnnexScreen({
         urlOf={(item) => item.url}
         onOpen={onOpen ? (item) => onOpen(item.url) : undefined}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

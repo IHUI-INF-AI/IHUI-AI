@@ -37,7 +37,6 @@ import { captureRef } from 'react-native-view-shot'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useAudioPlayer, useAudioPlayerStatus } from '@/platform/audio'
-import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
@@ -152,6 +151,7 @@ import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
   Button,
   buttonAppearance,
+  cardSurface,
   AppImage,
   FadeSlideIn,
   PressScale,
@@ -257,8 +257,6 @@ export function ProfileScreen() {
   // 返回顶部按钮(对齐 Uniapp user/index.vue toodown:滚动超过阈值显示,点击回顶)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const profileScrollRef = useRef<ScrollView>(null)
-  /** Android 真模糊:页面内容包进 BlurTargetView 供 TabBar 胶囊取样(缺 ref 则退 0.88 磨砂实底) */
-  const tabBarBlurTargetRef = useRef<View>(null)
   const handleProfileScroll = useCallback(
     (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       setShowBackToTop(e.nativeEvent.contentOffset.y > 300)
@@ -601,7 +599,7 @@ export function ProfileScreen() {
 
   return (
     <View style={styles.profileRoot}>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
+      <View style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
@@ -900,9 +898,9 @@ export function ProfileScreen() {
             </>
           )}
         </ScrollView>
-      </BlurTargetView>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
+      <NavChrome overlay>
         <NavBar
           title={t('profile.title')}
           /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
@@ -995,7 +993,7 @@ export function ProfileScreen() {
         onConfirm={handleConfirmUnsubscribe}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="mine" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
+      <TabBar activeTab="mine" onChange={handleTabChange} docked />
     </View>
   )
 }
@@ -2393,11 +2391,10 @@ const styles = StyleSheet.create({
   },
   /** 会员权益折叠卡:标题行与「等级介绍」并列,展开内容不再单独长出一张卡 */
   membershipCard: {
+    // 2026-12-14 收编:卡面三件套取 cardSurface(卡底 + 卡片圆角,静息无描边);
+    // 原「borderWidth:1 + borderColor:'transparent'」是隐形边,删掉不改变观感。
+    ...cardSurface(tokens),
     padding: rpx(28),
-    borderRadius: rnRadius.lg,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
     gap: rpx(20),
   },
   membershipHeader: {
@@ -2543,12 +2540,9 @@ const styles = StyleSheet.create({
     height: 12,
   },
   contentItem: {
-    // 原 Uniapp border-radius:20rpx(≈10px)→ 档位 lg(8px);padding:28rpx(≈14px) border:1px #EEEEEE
-    borderRadius: rnRadius.lg,
-    backgroundColor: tokens.surface.card,
+    // 2026-12-14 收编:卡面取 cardSurface;原「borderRadius lg + 透明边」由它统一。
+    ...cardSurface(tokens),
     padding: rpx(28),
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
   contentHeader: {
     flexDirection: 'row',
@@ -2668,6 +2662,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // button-exempt: 头像大图预览浮层上的白色半透明钮(压纯黑画布用),不是页面级 CTA,
+  // 六变体的实底/描边在这里都会破坏浮层观感;高度已取 rnControlHeight.medium。
   previewShareBtn: {
     position: 'absolute',
     top: 48,
@@ -2945,8 +2941,8 @@ const styles = StyleSheet.create({
     marginBottom: rpx(32),
   },
   levelIntroItem: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.lg,
+    // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角)。
+    ...cardSurface(tokens),
     // 对齐 Uniapp 8rpx(≈4px)benefit-item padding
     padding: rpx(8),
     marginBottom: rpx(20),

@@ -16,9 +16,9 @@ import {
   tagCloudColorAt,
   tagFontTierAt,
 } from './tags-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 export interface TagCloudItem {
   id: string
   slug: string
@@ -87,36 +87,37 @@ export function TagsScreen({
   }, [list])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{L.title}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <Tappable
+            <Button
+              variant="default"
+              className="h-auto px-0"
               style={styles.refreshBtn}
-              accessibilityRole="button"
               accessibilityLabel={L.refresh}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{L.refresh}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (loading && !tags) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
@@ -126,12 +127,12 @@ export function TagsScreen({
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -213,7 +214,7 @@ export function TagsScreen({
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

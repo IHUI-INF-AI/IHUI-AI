@@ -17,13 +17,20 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as DocumentPicker from '@/platform/document-picker'
 import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -385,7 +392,8 @@ export default function PublishNewScreen() {
               ) : null}
             </View>
 
-            <Tappable
+            <Button
+              variant="default"
               style={[styles.primaryBtn, (submitting || accounts.length === 0) && styles.disabled]}
               onPress={() => void onSubmit()}
               disabled={submitting || accounts.length === 0}
@@ -398,7 +406,7 @@ export default function PublishNewScreen() {
               <Text style={styles.primaryBtnText}>
                 {submitting ? t('publishNew.submitting') : t('publishNew.submit')}
               </Text>
-            </Tappable>
+            </Button>
           </>
         )}
       </ScrollView>
@@ -530,7 +538,6 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     primaryBtn: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
       gap: rnSpacing.sm,
     },
     primaryBtnText: {

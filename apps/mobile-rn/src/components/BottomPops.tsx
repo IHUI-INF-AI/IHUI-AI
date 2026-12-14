@@ -49,11 +49,13 @@ import {
   FONT_WEIGHTS,
   rnType,
   ELEVATION_STEPS,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
-import { modalScrim, modalSheen, sheetGlassSurface } from '../theme/modal-surface'
+import { modalScrim, modalSheen, sheetSurface } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import {
+  Button,
   KeyboardAware,
   Tappable,
   setOpenAppSettingsFailureHandler,
@@ -252,7 +254,7 @@ export function BottomPops({
         <Animated.View
           style={[
             styles.sheet,
-            sheetGlassSurface(dark),
+            sheetSurface(dark),
             { transform: [{ translateY }] },
             { paddingBottom: insets.bottom },
           ]}
@@ -425,6 +427,20 @@ export function AppConfirmHost() {
         {btns.map((btn, i) => {
           const isDanger = btn.style === 'destructive'
           const isCancel = btn.style === 'cancel'
+          const isCommit =
+            !isDanger && !isCancel && /提交|确定|保存|购买|登录|开通|确认|支付/.test(btn.text)
+          if (isCommit) {
+            return (
+              <Button
+                key={i}
+                style={{ flex: 1 }}
+                onPress={() => handlePress(btn)}
+                accessibilityLabel={btn.text}
+              >
+                {btn.text}
+              </Button>
+            )
+          }
           return (
             <Tappable
               key={i}
@@ -548,7 +564,7 @@ const styles = StyleSheet.create({
     // 角色=control ⇒ 必须取 sm 档(RADIUS_ROLES.control→sm,门 150);这里原来取 lg,
     // 是"按元素大就配大圆角"的直觉 —— 两端各按直觉选档时,门 77(档位表)和门 150(角色档)
     // 互相指认、无人看守,这一型就是本门立项的立因。
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

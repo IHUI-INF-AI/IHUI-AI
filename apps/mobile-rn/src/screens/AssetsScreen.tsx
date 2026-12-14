@@ -22,7 +22,7 @@ import {
 } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { GlassPage } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -148,7 +148,7 @@ export function AssetsScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       title="我的资产"
       subtitle="账号、任务、素材、知识、记忆、收益，一次看全"
@@ -178,7 +178,7 @@ export function AssetsScreen() {
           </Text>
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  list: { paddingVertical: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },
   value: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },

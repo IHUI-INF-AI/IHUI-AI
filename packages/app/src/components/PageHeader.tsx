@@ -8,7 +8,6 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import {
   StyleSheet,
@@ -28,24 +27,20 @@ import { useAppColorScheme } from '../theme/color-scheme'
  * 不能直接用 `TextProps`:小程序端把 react-native 别名到 Taro 组件,
  * 那套 `TextProps` 没有 style/numberOfLines,整包 tsc 会在这里断。
  */
-interface GlassHeaderTextProps {
+interface PageHeaderTextProps {
   style?: StyleProp<TextStyle>
   numberOfLines?: number
   children?: ReactNode
 }
 
 /** 页头圆角/高度/留白常量(名字沿用历史,当前为纯色模式)。 */
-export const GLASS_HEADER_INSET_PX = 10
-export const GLASS_HEADER_HEIGHT_PX = 56
+export const HEADER_INSET_PX = rnSpacingFor.pagePadX
+export const HEADER_HEIGHT_PX = 56
 
-export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
+export interface PageHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
   /** 显式圆角;不传时取 style 里的圆角,再退回 0。 */
   borderRadius?: number
-  /** 历史取样源字段,纯色模式已不使用(保留签名避免 400+ 屏连锁改动)。 */
-  backdropSource?: string
-  /** 历史模糊取样字段,纯色模式已不使用。 */
-  blurTarget?: RefObject<unknown>
   /**
    * 页面明暗。不传时从第一个带 `colorScheme` 的子节点(通常是 BackChevron)推断,
    * 再退回系统值 —— App 内手动切主题时,系统值和页面主题可能相反。
@@ -67,31 +62,30 @@ export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> 
  *
  * 2026-12-14 李总「本项目彻底不用液态玻璃了…给我设置为纯色」:
  * 原实现是一枚玻璃面(取样源 + 受光层 + 冷调染色 + 顶缘白线 + 底缘暗线 + 投影)。
- * 全部摘除,现在就是一块纯色面:`surface.card` + 一条 `stroke.subtle` 细描边。
+ * 全部摘除,现在就是一块纯色面:`surface.card` + 一条 `stroke.default` 细描边。
  * 没有 backdrop、没有模糊、没有光影、没有投影 —— 改色只改下面的 style。
+ *
+ * 描边档 2026-12-14 由 `stroke.subtle`(6%) 提到 `stroke.default`(10%):
+ * 纯色化后 #FFFFFF 面与 #F5F5F5 页底只有 4% 亮度差,6% 描边在真机上几乎看不见;
+ * 与底栏 `BAR_SURFACE`(theme/bar-surface.ts) 同档,顶底一致。
  */
-export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
+export interface HeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
   borderRadius?: number
-  backdropSource?: string
-  blurTarget?: RefObject<unknown>
   style?: StyleProp<ViewStyle>
   colorScheme?: 'light' | 'dark'
-  /** 容器距父容器左右的留边(px);默认 0,共享页由 GlassHeader 传 10。 */
+  /** 容器距父容器左右的留边(px);默认 0,共享页由 PageHeader 传 10。 */
   inset?: number
 }
 
-export function GlassHeaderSurface({
+export function HeaderSurface({
   children,
   borderRadius,
-  // 纯色模式:这两个字段来自历史 API,解构出来但不参与渲染(避免透传到 View)。
-  backdropSource: _backdropSource,
-  blurTarget: _blurTarget,
   style,
   colorScheme,
   inset = 0,
   ...rest
-}: GlassHeaderSurfaceProps) {
+}: HeaderSurfaceProps) {
   const systemScheme = useAppColorScheme()
   const scheme = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
@@ -106,7 +100,7 @@ export function GlassHeaderSurface({
           borderRadius: shellRadius,
           backgroundColor: tk.surface.card,
           borderWidth: 1,
-          borderColor: tk.stroke.subtle,
+          borderColor: tk.stroke.default,
         },
         inset > 0 && { marginHorizontal: inset },
         style,
@@ -138,7 +132,7 @@ function normalizeHeaderChildren(
 
   const leading = nodes.slice(0, contentIndex)
   const contentNode = nodes[contentIndex] as
-    | ReactElement<GlassHeaderTextProps>
+    | ReactElement<PageHeaderTextProps>
     | ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>
   if (!isValidElement(contentNode)) return nodes
   const rest = nodes.slice(contentIndex + 1)
@@ -193,7 +187,7 @@ function normalizeHeaderChildren(
   ]
 }
 
-function isTextNode(node: ReactNode): node is ReactElement<GlassHeaderTextProps> {
+function isTextNode(node: ReactNode): node is ReactElement<PageHeaderTextProps> {
   if (!isValidElement(node)) return false
   // 不能只比 `node.type === Text`:NativeWind 的 css-interop 会把 Text 包成
   // `CssInterop.Text`(displayName 带前缀,真机日志实证),身份与显示名都不等于 `Text`,
@@ -274,16 +268,14 @@ function schemeFromChildren(children: ReactNode): 'light' | 'dark' | undefined {
   return undefined
 }
 
-export function GlassHeader({
+export function PageHeader({
   children,
   footer,
   borderRadius,
-  backdropSource,
-  blurTarget,
   colorScheme,
-  inset = GLASS_HEADER_INSET_PX,
+  inset = HEADER_INSET_PX,
   ...rest
-}: GlassHeaderProps) {
+}: PageHeaderProps) {
   const systemScheme = useAppColorScheme()
   const scheme =
     colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
@@ -293,7 +285,7 @@ export function GlassHeader({
     subtitle: tk.text.secondary,
   })
   return (
-    <GlassHeaderSurface
+    <HeaderSurface
       {...rest}
       colorScheme={scheme}
       borderRadius={borderRadius}
@@ -308,7 +300,7 @@ export function GlassHeader({
       ) : (
         row
       )}
-    </GlassHeaderSurface>
+    </HeaderSurface>
   )
 }
 
@@ -322,7 +314,7 @@ const styles = StyleSheet.create({
   host: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: GLASS_HEADER_HEIGHT_PX,
+    minHeight: HEADER_HEIGHT_PX,
     // 页头横线与页面内容/输入区/胶囊同一条垂直边线(2026-12-14 改判):
     // 此前写 rnSpacing.lg(16),而内容区主流写 10 ⇒ 每个页面标题比正文左边缘多 6dp。
     // 现统一引用页面留白角色,改档只改 spacing.ts 一处。

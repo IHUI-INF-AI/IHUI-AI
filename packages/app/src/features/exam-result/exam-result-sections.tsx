@@ -17,7 +17,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/de
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /** 跨端答案文本口径 —— web/mobile-rn 共用,禁止在任一端另写一份 */
 export function normalizeExamAnswer(value?: string | string[] | null): string {
@@ -171,32 +171,53 @@ export function ExamResultActions({
   const shareSlot =
     shareAction ??
     (onShare ? (
-      <Tappable
+      <Button
         key="share"
-        accessibilityRole="button"
+        className="h-auto px-0 bg-transparent"
         onPress={onShare}
         style={[styles.actionButton, styles.actionGhost]}
       >
         <Text style={styles.actionGhostText}>{t('examResult.share')}</Text>
-      </Tappable>
+      </Button>
     ) : null)
 
   if (actions.length === 0 && !shareSlot) return null
 
   return (
     <View style={styles.actionsRow}>
-      {actions.map((action) => (
-        <Tappable
-          key={action.key}
-          accessibilityRole="button"
-          onPress={action.onPress}
-          style={[styles.actionButton, action.primary ? styles.actionPrimary : styles.actionGhost]}
-        >
+      {actions.map((action) => {
+        const style = [
+          styles.actionButton,
+          action.primary ? styles.actionPrimary : styles.actionGhost,
+        ]
+        const label = (
           <Text style={action.primary ? styles.actionPrimaryText : styles.actionGhostText}>
             {action.label}
           </Text>
-        </Tappable>
-      ))}
+        )
+        if (action.primary) {
+          return (
+            <Button
+              key={action.key}
+              variant="default"
+              onPress={action.onPress}
+              style={styles.actionGrow}
+            >
+              {label}
+            </Button>
+          )
+        }
+        return (
+          <Button
+            key={action.key}
+            className="h-auto px-0 bg-transparent"
+            onPress={action.onPress}
+            style={style}
+          >
+            {label}
+          </Button>
+        )
+      })}
       {shareSlot}
     </View>
   )
@@ -260,7 +281,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
     },
     analysisLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     analysisText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.primary },
@@ -275,6 +295,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.md,
     },
+    actionGrow: { flexGrow: 1, minWidth: 96 },
     actionButton: {
       flexGrow: 1,
       minWidth: 96,

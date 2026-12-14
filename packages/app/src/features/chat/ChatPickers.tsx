@@ -14,7 +14,14 @@
  */
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -22,7 +29,7 @@ import { DIALOG_HEIGHT_RATIOS } from '@ihui/ui-native/dialog-geometry'
 import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, AppModal, Tappable } from '@ihui/ui-native'
+import { AppImage, AppModal, Button, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon, Check } from 'lucide-react-native'
 export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
@@ -277,17 +284,18 @@ export function ChatPickers({
                       ) : null}
                     </View>
                     {onMaterialRemove ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        className="h-auto px-0"
                         style={styles.removeButton}
                         onPress={(event) => {
                           event.stopPropagation()
                           onMaterialRemove(material.id)
                         }}
-                        accessibilityRole="button"
                         accessibilityLabel={t('common.delete')}
                       >
                         <Text style={styles.removeText}>{t('common.delete')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </Tappable>
                 ))}

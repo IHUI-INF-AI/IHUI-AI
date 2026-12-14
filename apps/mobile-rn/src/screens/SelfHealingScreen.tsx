@@ -28,7 +28,6 @@ import { useI18n } from '../i18n'
 export function SelfHealingScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
 
   const [task, setTask] = useState('')
   const [targetPath, setTargetPath] = useState('')
@@ -91,7 +90,7 @@ export function SelfHealingScreen() {
     : null
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('selfHealing.title')} subtitle={t('selfHealing.subtitle')} />
       </NavChrome>
@@ -101,7 +100,7 @@ export function SelfHealingScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
           <Text className="mb-1 text-xs text-neutral-600 dark:text-neutral-400">
             {t('selfHealing.taskLabel')}
           </Text>
@@ -170,13 +169,13 @@ export function SelfHealingScreen() {
         {outcome ? (
           <>
             <View className="mx-4 mb-3 flex-row">
-              <View className="mr-2 flex-1 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mr-2 flex-1 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-1 text-xs text-neutral-500">{t('selfHealing.attempts')}</Text>
                 <Text className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
                   {outcome.attempts}
                 </Text>
               </View>
-              <View className="mr-2 flex-1 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mr-2 flex-1 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-1 text-xs text-neutral-500">{t('selfHealing.status')}</Text>
                 <Text
                   className={`text-base font-bold ${
@@ -186,7 +185,7 @@ export function SelfHealingScreen() {
                   {outcome.final_passed ? t('selfHealing.healed') : t('selfHealing.notHealed')}
                 </Text>
               </View>
-              <View className="flex-1 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="flex-1 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-1 text-xs text-neutral-500">{t('selfHealing.lastRun')}</Text>
                 <Text className="text-base font-bold">
                   <Text className="text-emerald-600">{lastRun?.passed ?? 0}</Text>
@@ -196,7 +195,7 @@ export function SelfHealingScreen() {
               </View>
             </View>
 
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
               <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('selfHealing.history')}
               </Text>
@@ -255,7 +254,7 @@ export function SelfHealingScreen() {
             </View>
 
             {outcome.suggestions.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('selfHealing.suggestions')}
                 </Text>

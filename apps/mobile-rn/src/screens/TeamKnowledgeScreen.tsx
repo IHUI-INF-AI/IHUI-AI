@@ -175,7 +175,7 @@ export function TeamKnowledgeScreen() {
   )
 
   return (
-    <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('teamKnowledge.title')} />
       </NavChrome>

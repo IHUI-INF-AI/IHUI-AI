@@ -10,10 +10,10 @@ import type { IncomeCommissionItem, IncomeData, IncomeScreenProps } from '@ihui/
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground } from '@ihui/ui-native'
 /** 收益记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { IncomeCommissionItem, IncomeData, IncomeScreenProps }
 
@@ -86,7 +86,7 @@ export function IncomeScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('income.title')}
         onBack={onBack}
@@ -94,13 +94,13 @@ export function IncomeScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('income.title')}
         onBack={onBack}
@@ -108,12 +108,12 @@ export function IncomeScreen({
         colorScheme={colorScheme}
       >
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('income.title')}
       onBack={onBack}
@@ -147,14 +147,13 @@ export function IncomeScreen({
               <Text style={styles.summaryValue}>¥{formatPrice(data.withdrawnCommission)}</Text>
             </View>
           </View>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             onPress={onWithdraw}
-            style={styles.withdrawBtn}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.withdrawBtnText}>{t('income.withdraw')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
         <Text style={styles.sectionTitle}>{t('income.sectionTitle')}</Text>
@@ -199,7 +198,8 @@ export function IncomeScreen({
                     {t('income.relatedOrder', { orderNo: item.orderId ?? '—' })}
                   </Text>
                   {item.orderId ? (
-                    <Tappable
+                    <Button
+                      className="h-auto px-0"
                       style={styles.copyBtn}
                       onPress={() => handleCopy(item)}
                       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -207,7 +207,7 @@ export function IncomeScreen({
                       accessibilityLabel={t('income.copy')}
                     >
                       <Text style={styles.copyBtnText}>{t('income.copy')}</Text>
-                    </Tappable>
+                    </Button>
                   ) : null}
                 </View>
               </View>
@@ -215,7 +215,7 @@ export function IncomeScreen({
           }}
         />
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -227,9 +227,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingVertical: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     summaryCard: {
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },
@@ -244,9 +244,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    withdrawBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     withdrawBtnText: {
       fontSize: rnType.title.size,

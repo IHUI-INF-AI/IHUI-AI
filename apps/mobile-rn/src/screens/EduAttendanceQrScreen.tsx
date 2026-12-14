@@ -21,14 +21,14 @@
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
-import { getTokens, BackChevron, GlassPage } from '@ihui/rn-app'
-import { Loading, Tappable, openAppSettings } from '@ihui/ui-native'
+import { getTokens, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
+import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
   rnRadius,
@@ -189,11 +189,11 @@ export function EduAttendanceQrScreen() {
   }, [classes, classId])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             onPress={() => navigation.goBack()}
             label={t('common.back')}
@@ -203,7 +203,7 @@ export function EduAttendanceQrScreen() {
             <QrCode size={16} color={tk.text.primary} />
             {`  ${t('eduAttendanceQr.title')}`}
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loadingClasses ? (
@@ -217,27 +217,17 @@ export function EduAttendanceQrScreen() {
       ) : (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('eduAttendance.selectClass')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.classRow}>
-            {classes.map((c) => {
-              const on = c.id === classId
-              return (
-                <Tappable
-                  key={c.id}
-                  onPress={() => setClassId(c.id)}
-                  pressedStyle={styles.pressed}
-                  accessibilityRole="button"
-                  style={[styles.classChip, on ? styles.classChipOn : null]}
-                >
-                  <Text
-                    style={[styles.classChipText, on ? styles.classChipOnText : null]}
-                    numberOfLines={1}
-                  >
-                    {c.grade ? `${c.name}·${c.grade}` : c.name}
-                  </Text>
-                </Tappable>
-              )
-            })}
-          </ScrollView>
+          <CategoryMenu
+            items={classes.map((c) => ({
+              id: c.id,
+              label: c.grade ? `${c.name}·${c.grade}` : c.name,
+            }))}
+            selectedId={classId}
+            onSelect={setClassId}
+            colorScheme={resolvedTheme}
+            placeholder={t('eduAttendance.selectClass')}
+            testID="edu-attendance-class"
+          />
         </View>
       )}
 
@@ -258,15 +248,14 @@ export function EduAttendanceQrScreen() {
             <Text style={styles.readout}>{t('eduAttendanceQr.expiresIn', { s: remaining })}</Text>
             {selectedName ? <Text style={styles.subtitle}>{selectedName}</Text> : null}
             <Text style={styles.hint}>{t('eduAttendanceQr.qrTip')}</Text>
-            <Tappable
+            <Button
+              variant="default"
               onPress={() => classId && void fetchQr(classId)}
-              pressedStyle={styles.pressed}
-              accessibilityRole="button"
               style={styles.refreshBtn}
             >
               <RefreshCw size={14} color={tk.brand.ctaForeground} />
               <Text style={styles.refreshBtnText}>{t('eduAttendanceQr.refresh')}</Text>
-            </Tappable>
+            </Button>
           </>
         ) : (
           <View style={styles.errorBox}>
@@ -278,7 +267,7 @@ export function EduAttendanceQrScreen() {
           </View>
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -358,14 +347,9 @@ export function EduAttendanceScanScreen() {
       <View style={styles.plainSafe}>
         <Text style={styles.plainTitle}>{t('eduAttendance.qrPanelTitle')}</Text>
         <Text style={styles.plainHint}>{t('eduAttendanceQr.needLogin')}</Text>
-        <Tappable
-          onPress={() => navigation.navigate('Login')}
-          pressedStyle={styles.pressed}
-          accessibilityRole="button"
-          style={styles.ctaBtn}
-        >
-          <Text style={styles.ctaBtnText}>{t('common.login')}</Text>
-        </Tappable>
+        <Button variant="default" onPress={() => navigation.navigate('Login')}>
+          {t('common.login')}
+        </Button>
       </View>
     )
   }
@@ -386,16 +370,12 @@ export function EduAttendanceScanScreen() {
         <Text style={styles.plainHint}>
           {denied ? t('scanLogin.deniedHint') : t('scanLogin.permissionHint')}
         </Text>
-        <Tappable
+        <Button
+          variant="default"
           onPress={() => (denied ? void openAppSettings() : void requestPermission())}
-          pressedStyle={styles.pressed}
-          accessibilityRole="button"
-          style={styles.ctaBtn}
         >
-          <Text style={styles.ctaBtnText}>
-            {denied ? t('scanLogin.openSettings') : t('scanLogin.grant')}
-          </Text>
-        </Tappable>
+          {denied ? t('scanLogin.openSettings') : t('scanLogin.grant')}
+        </Button>
       </View>
     )
   }
@@ -519,7 +499,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       justifyContent: 'center',
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacing.xl,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.bg,
     },
     plainTitle: {
       color: tk.text.primary,

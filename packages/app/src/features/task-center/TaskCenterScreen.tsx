@@ -9,10 +9,10 @@ import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../..
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
 
@@ -54,7 +54,7 @@ export function TaskCenterScreen({
   const filtered = tasks.filter((task) => task.type === activeTab)
 
   return (
-    <GlassPage
+    <PageShell
       title={t('taskCenter.title')}
       onBack={onBack}
       subtitle={t('taskCenter.subtitle')}
@@ -122,8 +122,8 @@ export function TaskCenterScreen({
                       <Text style={styles.claimedBtnText}>{t('taskCenter.claimed')}</Text>
                     </View>
                   ) : task.completed ? (
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      size="lg"
                       style={styles.actionBtn}
                       onPress={() => onClaim(task)}
                       disabled={claimingId === task.id}
@@ -132,16 +132,17 @@ export function TaskCenterScreen({
                       <Text style={styles.actionBtnText}>
                         {claimingId === task.id ? t('common.loading') : t('taskCenter.claim')}
                       </Text>
-                    </Tappable>
+                    </Button>
                   ) : (
-                    <Tappable
-                      accessibilityRole="button"
+                    <Button
+                      variant="ghost"
+                      size="lg"
                       style={[styles.actionBtn, styles.goBtn]}
                       onPress={() => onAction(task)}
                       hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                     >
                       <Text style={styles.actionBtnText}>{t('taskCenter.goToDo')}</Text>
-                    </Tappable>
+                    </Button>
                   )}
                 </View>
               )
@@ -149,7 +150,7 @@ export function TaskCenterScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -227,13 +228,15 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.DEFAULT,
     },
     progressText: { fontSize: rnType.caption.size, color: tk.text.medium },
-    actionBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-      marginTop: rnSpacing['sm-loose'],
-    },
+    actionBtn: { marginTop: rnSpacing['sm-loose'] },
     goBtn: { backgroundColor: tk.surface.card },
-    claimedBtn: { backgroundColor: tk.surface.card },
-    actionBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'primary')},
+    claimedBtn: {
+      backgroundColor: tk.surface.card,
+      borderRadius: rnRadiusFor.control,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    actionBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'primary') },
     claimedBtnText: { fontSize: rnType.body.size, color: tk.text.medium },
   })
 }

@@ -1910,7 +1910,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 前景取 OAUTH_BUTTON_FOREGROUND 而非 tk.surface.light —— 后者是随主题反转的档,
     // 深色档案下 = #262626,压在恒定的品牌绿上就成了"绿底深灰字"(2026-09-29 真机实拍),
     // 而同枚按钮的图标(wx-white.svg)是白的。品牌底恒定 ⇒ 其上前景也必须恒定。
-    wechatLoginBtn: {
+    // button-exempt: 微信品牌绿是第三方登录的身份色(OAUTH_BRAND_COLORS.wechat),
+  // 六变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
+        wechatLoginBtn: {
       flexDirection: 'row',
       height: rnControlHeight.medium,
       borderRadius: rnRadius.md,

@@ -11,10 +11,10 @@ import { Star } from 'lucide-react-native'
 import { rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
 
@@ -70,16 +70,16 @@ export function FavoriteScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('favorite.title')}</Text>
           <Text style={styles.statsText}>
             {t('favorite.total')} {items.length} {t('favorite.items_unit')}
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 收藏类型切换走全仓唯一分段页签(六格走 dense 档,不另立第二种形态) */}
@@ -149,18 +149,19 @@ export function FavoriteScreen({
                 {item.targetType} · {t('favorite.collected_at')} {item.createdAt}
               </Text>
             </View>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="ghost"
+              className="h-auto px-0"
               onPress={() => onDelete(item)}
               style={styles.deleteBtn}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
               <Text style={styles.deleteBtnText}>{t('favorites.remove')}</Text>
-            </Tappable>
+            </Button>
           </View>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

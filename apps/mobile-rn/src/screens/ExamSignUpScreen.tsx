@@ -16,7 +16,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { cancelSignUp, getMySignUps, submitSignUp } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -106,11 +106,11 @@ export function ExamSignUpScreen() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -118,7 +118,7 @@ export function ExamSignUpScreen() {
           />
           <Text style={[styles.title, { color: tk.text.primary }]}>我的考试报名</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>共 {total} 条报名记录</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -220,7 +220,7 @@ export function ExamSignUpScreen() {
         />
       )}
       {error && !loading ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: rnSpacing.md,
   },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: rnSpacing['2xl'] },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingTop: rnSpacing['2xl'] },
   error: { fontSize: rnType.bodySm.size, textAlign: 'center', padding: rnSpacing.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

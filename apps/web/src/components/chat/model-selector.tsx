@@ -52,7 +52,7 @@ import {
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
 // @lobehub/icons(现读单 chunk 1,541KB / gzip 258KB)。图标改走 React.lazy 边界。
 import type { BrandIconProps } from '@/components/ai/brand-icon'
-import { inferVendor, publicModelLabel, resolveModelVendor } from '@/components/ai/vendor-infer'
+import { inferVendor, publicModelLabel } from '@/components/ai/vendor-infer'
 import {
   VENDOR_LABEL,
   resolveVendorDisplayName,
@@ -66,6 +66,7 @@ import {
   formatModelDisplayLabel,
   groupByCategory,
   idProbeKeys,
+  modelIconVendorOf,
   sortByCategoryOrder,
   splitByTier,
   type CapsVerified,
@@ -332,9 +333,8 @@ function ModelOptionRow({
 }) {
   const t = useTranslations('chat')
   const unusable = unusableReasonOf(opt)
-  const iconVendor = opt.publicBrand
-    ? undefined
-    : (modelBrandOf(opt) ?? (platformIconFallback ? (opt.provider ?? opt.vendor) : undefined))
+  const iconVendor = modelIconVendorOf(opt, platformIconFallback)
+  const [detailsOpen, setDetailsOpen] = React.useState(false)
   const unusableLabel =
     unusable === 'quota'
       ? t('modelQuotaExhausted')
@@ -349,22 +349,22 @@ function ModelOptionRow({
       disabled={unusable !== null}
       title={opt.healthError || undefined}
       className={cn(
-        'flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-md px-2 py-1.5 text-body outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}
     >
-      <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
-      <BrandIconDeferred
-        vendor={iconVendor}
-        iconUrl={opt.iconUrl}
-        size={14}
-        className="shrink-0 text-muted-foreground"
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium">
+      <div className="flex w-full min-w-0 items-center gap-2">
+        <Check className={cn('h-4 w-4 shrink-0', active ? 'opacity-100' : 'opacity-0')} />
+        <BrandIconDeferred
+          vendor={iconVendor}
+          iconUrl={opt.iconUrl}
+          size={14}
+          className="shrink-0 text-muted-foreground"
+        />
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className="min-w-0 flex-1 truncate font-medium">
             {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
           {/* 不可用原因徽章(2026-11-18 立):额度已尽/密钥失效/已下线 —— 开口说清
@@ -398,14 +398,43 @@ function ModelOptionRow({
             />
           )}
           {showCategory && <ModelCategoryBadge category={opt.category} />}
-          {/* 2026-09-19 D23 立:能力徽章(vision/fim,紫色系与用途分类天蓝区分;缺失时整体不显示=未知不标注) */}
-          <ModelCapBadges capabilities={opt.capabilities} />
         </div>
-        {/* 2026-11-11 立:名称下方实测能力摘要(流式 · 工具 · 长上下文),未知也显示问号保持行结构一致 */}
-        <ModelCapsSummary opt={opt} showScope={platformIconFallback} />
+        {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
+        <ModelTierTags opt={opt} />
+        {/* 2026-12-14 立:名称独占一行,流式/工具/上下文等细节收进详情按钮,
+            避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
+        <Button
+          type="button"
+          size="icon-3xs"
+          variant="ghost"
+          className={cn(
+            'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
+            detailsOpen && 'bg-muted text-foreground',
+          )}
+          aria-label={detailsOpen ? t('modelDetailHide') : t('modelDetailShow')}
+          aria-expanded={detailsOpen}
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            setDetailsOpen((open) => !open)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              e.stopPropagation()
+              setDetailsOpen((open) => !open)
+            }
+          }}
+        >
+          <ChevronDown
+            className={cn('h-3.5 w-3.5 transition-transform', detailsOpen && 'rotate-180')}
+            aria-hidden
+          />
+        </Button>
       </div>
-      {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
-      <ModelTierTags opt={opt} />
+      {detailsOpen && <ModelDetailPanel opt={opt} showScope={platformIconFallback} />}
     </DropdownMenu.Item>
   )
 }
@@ -523,6 +552,95 @@ export function ModelCapsSummary({
   )
 }
 
+/**
+ * 模型详情里的能力徽章(2026-12-14 立)。
+ *
+ * 把原来名称下方那排「流式 · 工具 · 上下文」文本改成和「视觉」同形的徽章,
+ * 折叠在详情按钮里;状态色沿用原摘要行的口径。
+ */
+function ModelCapsBadges({ opt }: { opt: ModelOption }) {
+  const t = useTranslations('chat')
+  const segments = buildCapabilitySegments(opt, {
+    stream: t('capStream'),
+    tools: t('capTools'),
+    context: t('capContext'),
+  })
+  const priceText = pricePerMillionText(opt)
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {segments.map((seg) => (
+        <span
+          key={seg.key}
+          className={cn(
+            'inline-flex shrink-0 items-center rounded-md border px-1 py-px text-size-badge font-medium leading-tight',
+            seg.state === 'ok' && 'border-border bg-background/60 text-muted-foreground',
+            seg.state === 'fail' &&
+              'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+            seg.state === 'unknown' && 'border-dashed border-border/70 text-muted-foreground/60',
+          )}
+        >
+          {seg.text}
+        </span>
+      ))}
+      {priceText && (
+        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1 py-px text-size-badge font-medium leading-tight text-muted-foreground">
+          {priceText}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** 模型详情面板:点名称右侧的箭头展开,把能力、上下文、价格、接入档一次看全。 */
+function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boolean }) {
+  const t = useTranslations('chat')
+  const caps = opt.capabilities
+  const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
+  const scopeLabel =
+    showScope && opt.channel === 'pool'
+      ? opt.poolScope === 'personal'
+        ? t('modelPoolPersonal')
+        : t('modelPoolOps')
+      : null
+  return (
+    <div
+      className="mt-1.5 w-full space-y-1.5 rounded-md bg-muted/40 px-2 py-1.5"
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+    >
+      <ModelCapsBadges opt={opt} />
+      <div className="flex flex-wrap items-center gap-1">
+        {CAP_FILTER_ITEMS.filter((item) => item.key !== 'tools').map(({ key, labelKey }) => {
+          const on = caps?.[key] === true
+          return (
+            <span
+              key={key}
+              className={cn(
+                'inline-flex shrink-0 items-center rounded-md border px-1 py-px text-size-badge font-medium leading-tight',
+                on
+                  ? 'border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                  : 'border-dashed border-border/70 text-muted-foreground/50',
+              )}
+            >
+              {t(labelKey)}
+            </span>
+          )
+        })}
+      </div>
+      {showScope && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-muted-foreground/70">
+          {scopeLabel ? <span>{scopeLabel}</span> : null}
+          {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
+          <span className="min-w-0 truncate">ID: {opt.value}</span>
+        </div>
+      )}
+      {opt.healthError ? (
+        <div className="break-words text-size-badge text-destructive">{opt.healthError}</div>
+      ) : null}
+    </div>
+  )
+}
+
 /** 用途分类徽章(对话类不显示,避免"对话"标签满屏刷屏;
  *  2026-11-21 起默认区也用它标注图像/视频/语音/OCR 等非对话用途) */
 function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
@@ -541,36 +659,6 @@ function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
   )
 }
 
-/** 能力徽章(2026-09-19 D23 立,紫色系与用途分类天蓝徽章区分)
- *  只展示区分度高的 vision/fim —— reasoning/tools 在 latest 对话模型上几乎恒真,
- *  行内常显等于刷屏,它们只参与历史区能力过滤。 */
-const MODEL_CAP_BADGES: Array<{ key: ModelCapabilityKey; labelKey: string }> = [
-  { key: 'vision', labelKey: 'modelCapVision' },
-  { key: 'fim', labelKey: 'modelCapFim' },
-]
-
-function ModelCapBadges({ capabilities }: { capabilities?: ModelOption['capabilities'] }) {
-  const t = useTranslations('chat')
-  if (!capabilities) return null
-  return (
-    <>
-      {MODEL_CAP_BADGES.map(({ key, labelKey }) =>
-        capabilities[key] === true ? (
-          <span
-            key={key}
-            className={cn(
-              'inline-flex shrink-0 items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
-              'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-            )}
-          >
-            {t(labelKey)}
-          </span>
-        ) : null,
-      )}
-    </>
-  )
-}
-
 /** 历史模型区能力过滤 chips(2026-09-19 D23 立):与搜索框组合使用,多项 AND */
 const CAP_FILTER_ITEMS: Array<{ key: ModelCapabilityKey; labelKey: string }> = [
   { key: 'vision', labelKey: 'modelCapVision' },
@@ -584,23 +672,6 @@ interface VendorGroup {
   label: string
   vendor: string
   items: ModelOption[]
-}
-
-/**
- * 模型行图标只认“模型品牌”,不认“接入平台”。
- * 2026-12-03 立:WorkBuddy 组里的 GLM/Kimi/MiniMax 以前全挂 WorkBuddy 图标,
- * 用户看到的是“每个模型 logo 都不对”。这里从裸模型名/真实句柄推断品牌;
- * 平台前缀(豆包的 person-、Raccoon 的 sn-)先剥掉,再交给 inferVendor。
- */
-function modelBrandOf(
-  opt: Pick<ModelOption, 'value' | 'bareModel' | 'label' | 'provider'>,
-): string | undefined {
-  return resolveModelVendor({
-    id: opt.value,
-    name: opt.label,
-    provider: opt.provider,
-    bareModel: opt.bareModel,
-  })
 }
 
 /** 按厂商分组模型
@@ -1130,11 +1201,7 @@ export function ModelSelector({
     [displayOptions, value, isAuto],
   )
   // 普通用户触发器也只露模型品牌图标;平台图标只在管理员视图里作为兜底。
-  const currentIconVendor = current
-    ? current.publicBrand
-      ? undefined
-      : (modelBrandOf(current) ?? (isAdmin ? current.vendor : undefined))
-    : undefined
+  const currentIconVendor = current ? modelIconVendorOf(current, isAdmin) : undefined
   // 2026-11-11 用户要求:auto 模式下 trigger 显示「当前对话实际用的模型」而非「自动」——
   // auto 是路由模式没有固定名字,但对话里已经跑过一轮,真实模型由宿主(autoResolvedModel)传入,
   // 与最小化 FAB 图标同一信号源(消息 model → usage 真实计费模型 → 选择器)。
@@ -1146,9 +1213,7 @@ export function ModelSelector({
     if (opt) {
       return {
         label: opt.label,
-        vendor: opt.publicBrand
-          ? undefined
-          : (modelBrandOf(opt) ?? (isAdmin ? opt.vendor : undefined)),
+        vendor: modelIconVendorOf(opt, isAdmin),
         iconUrl: opt.iconUrl,
       }
     }

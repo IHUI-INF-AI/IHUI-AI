@@ -4,17 +4,16 @@
 
 import { useMemo } from 'react'
 import { ScrollView, Text, View, StyleSheet } from 'react-native'
-import { ChevronLeft, Check } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AskDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Tappable } from '@ihui/ui-native'
 /** 问答详情共享屏 — props 注入式跨端组件 */
 export type { AskDetailScreenProps }
 
@@ -36,25 +35,23 @@ export function AskDetailScreen({
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{error || t('askDetail.loadFailed')}</Text>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.btn}
+        <BackChevron
           onPress={onBack}
-          accessibilityLabel={t('common.back')}
-        >
-          <ChevronLeft size={16} color={tk.brand.ctaForeground} />
-        </Tappable>
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          style={styles.btn}
+        />
       </View>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.title}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -88,7 +85,7 @@ export function AskDetailScreen({
           ))
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -114,13 +111,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       textAlign: 'center',
     },
-    btn: {
-      marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
+    btn: { marginTop: rnSpacing.md },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

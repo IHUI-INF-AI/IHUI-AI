@@ -25,9 +25,10 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import {
+  Button,
   buttonAppearance,
   buttonForeground,
   KeyboardAware,
@@ -179,39 +180,39 @@ export function EduTeacherStudyPlanScreen({
     `${dayOf(plan.startDate)} ~ ${dayOf(plan.endDate)}`
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('eduTeacherStudyPlan.title')}</Text>
       {/* 右侧占位:与返回键等宽,标题才是真居中 */}
       <View style={styles.headerSpacer} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && terms.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && terms.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   const formOpen = form !== null
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
 
@@ -268,14 +269,14 @@ export function EduTeacherStudyPlanScreen({
             <Text style={styles.selectHint}>{t('eduTeacherStudyPlan.select')}</Text>
           </Tappable>
 
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.createBtn, canCreate ? null : styles.btnDisabled]}
             onPress={onOpenCreate}
             disabled={!canCreate}
-            accessibilityRole="button"
           >
             <Text style={styles.createBtnText}>{t('eduTeacherStudyPlan.createPlan')}</Text>
-          </Tappable>
+          </Button>
         </View>
 
         {/* ── 计划列表 ── */}
@@ -337,29 +338,33 @@ export function EduTeacherStudyPlanScreen({
                   </View>
 
                   <View style={styles.actionRow}>
-                    <Tappable
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="px-0"
                       style={styles.actionBtn}
                       onPress={() => onOpenEdit(plan)}
-                      accessibilityRole="button"
                     >
                       <Text style={styles.actionText}>{t('eduTeacherStudyPlan.edit')}</Text>
-                    </Tappable>
+                    </Button>
                     {isUnsplitted(plan) ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="px-0"
                         style={[
                           styles.actionBtn,
                           splittingPlanId === plan.id ? styles.btnDisabled : null,
                         ]}
                         onPress={() => onAutoSplit(plan)}
                         disabled={splittingPlanId === plan.id}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.actionText}>
                           {splittingPlanId === plan.id
                             ? t('eduTeacherStudyPlan.splitting')
                             : t('eduTeacherStudyPlan.autoSplit')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                     {confirmingId === plan.id ? (
                       <>
@@ -378,22 +383,26 @@ export function EduTeacherStudyPlanScreen({
                               : t('eduTeacherStudyPlan.deleteConfirm')}
                           </Text>
                         </Tappable>
-                        <Tappable
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="px-0"
                           style={styles.actionBtn}
                           onPress={() => setConfirmingId(null)}
-                          accessibilityRole="button"
                         >
                           <Text style={styles.actionText}>{t('common.cancel')}</Text>
-                        </Tappable>
+                        </Button>
                       </>
                     ) : (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="px-0"
                         style={styles.actionBtn}
                         onPress={() => setConfirmingId(plan.id)}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.actionText}>{t('eduTeacherStudyPlan.delete')}</Text>
-                      </Tappable>
+                      </Button>
                     )}
                   </View>
                 </Tappable>
@@ -465,21 +474,22 @@ export function EduTeacherStudyPlanScreen({
             </View>
 
             {isUnsplitted(selectedPlan) ? (
-              <Tappable
+              <Button
+                variant="outline"
+                size="lg"
                 style={[
                   styles.splitBtn,
                   splittingPlanId === selectedPlan.id ? styles.btnDisabled : null,
                 ]}
                 onPress={() => onAutoSplit(selectedPlan)}
                 disabled={splittingPlanId === selectedPlan.id}
-                accessibilityRole="button"
               >
                 <Text style={styles.splitBtnText}>
                   {splittingPlanId === selectedPlan.id
                     ? t('eduTeacherStudyPlan.splitting')
                     : t('eduTeacherStudyPlan.autoSplit')}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
 
             <Text style={styles.filterLabel}>
@@ -776,18 +786,14 @@ export function EduTeacherStudyPlanScreen({
                 ) : null}
 
                 <View style={styles.formActions}>
-                  <Tappable
-                    style={[styles.ghostBtn, styles.rowCell]}
-                    onPress={onCloseForm}
-                    accessibilityRole="button"
-                  >
+                  <Button variant="outline" size="lg" style={styles.rowCell} onPress={onCloseForm}>
                     <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
-                  </Tappable>
-                  <Tappable
-                    style={[styles.submitBtn, styles.rowCell, saving ? styles.btnDisabled : null]}
+                  </Button>
+                  <Button
+                    variant="default"
+                    style={[styles.rowCell, saving ? styles.btnDisabled : null]}
                     onPress={onSubmitForm}
                     disabled={saving}
-                    accessibilityRole="button"
                   >
                     <Text style={styles.submitBtnText}>
                       {saving
@@ -796,27 +802,26 @@ export function EduTeacherStudyPlanScreen({
                           ? t('common.save')
                           : t('eduTeacherStudyPlan.create')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
               </ScrollView>
             </View>
           </KeyboardAware>
         </View>
       </AppModal>
-    </GlassPage>
+    </PageShell>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    scroll: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
+    scroll: { paddingBottom: rnSpacing['3xl'] },
     /* 顶栏 */
     headerBar: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },
@@ -888,14 +893,13 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     selectRowDisabled: { opacity: 0.5 },
     selectValue: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
     selectPlaceholder: { flex: 1, fontSize: rnType.body.size, color: tk.text.medium },
     selectHint: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
     createBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     createBtnText: {
@@ -1000,7 +1004,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       marginLeft: rnSpacing.lg,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
     },
     childRowActive: { backgroundColor: tk.surface.muted },
     childTitle: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
@@ -1046,12 +1049,6 @@ function createStyles(tk: AppThemeTokens) {
     statusChipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     splitBtn: {
       marginTop: rnSpacing.md,
-      minHeight: rnControlHeight.medium,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     splitBtnText: {
       fontSize: rnType.body.size,
@@ -1134,19 +1131,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 68, maxHeight: 140 },
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1 },
     formActions: { marginTop: rnSpacing.lg, flexDirection: 'row', gap: rnSpacing.sm },
-    ghostBtn: {
-      ...buttonAppearance(tk, 'outline', 'touch'),
-    },
     ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     submitBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

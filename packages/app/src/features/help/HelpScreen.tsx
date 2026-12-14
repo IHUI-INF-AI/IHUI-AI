@@ -15,13 +15,13 @@ import { useMemo, useState } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
-import { buttonAppearance, buttonForeground, Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Input, Tappable, Refreshable } from '@ihui/ui-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
@@ -80,7 +80,7 @@ export function HelpScreen({
     const a = articleDetail.article
     const dateText = a.updatedAt && formatArticleDate ? formatArticleDate(a.updatedAt) : a.updatedAt
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('help.title')}
         onBack={onCloseArticle ?? onBack}
@@ -136,12 +136,12 @@ export function HelpScreen({
             </View>
           ) : null}
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('help.title')}
       onBack={onBack}
@@ -220,8 +220,8 @@ export function HelpScreen({
                   multiline
                 />
                 <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="default"
                   style={[
                     styles.feedbackBtn,
                     feedbackStatus === 'submitting' && styles.feedbackBtnOff,
@@ -234,7 +234,7 @@ export function HelpScreen({
                       ? t('feedback.submitting')
                       : t('feedback.submit')}
                   </Text>
-                </Tappable>
+                </Button>
                 {feedbackError ? <Text style={styles.errorText}>{feedbackError}</Text> : null}
                 {feedbackStatus === 'success' ? (
                   <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
@@ -242,14 +242,15 @@ export function HelpScreen({
               </View>
             ) : null}
             {footerText && onPressFooter ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                size="sm"
                 accessibilityLabel={footerText}
                 style={styles.footerBtn}
                 onPress={onPressFooter}
               >
                 <Text style={styles.footerBtnText}>{footerText}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </>
         }
@@ -300,7 +301,7 @@ export function HelpScreen({
           </View>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -360,12 +361,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     footerBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       alignSelf: 'center',
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    footerBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'outline')},
+    footerBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'outline') },
     toggle: { fontSize: rnType.heading.size, color: tk.success.deepText, marginLeft: rnSpacing.sm },
     answerText: {
       marginTop: rnSpacing.sm,
@@ -374,7 +374,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     articleBody: {
-      paddingHorizontal: rnSpacing['md-loose'],
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['5xl'],
     },
@@ -458,7 +457,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
     },
     feedbackBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     feedbackBtnOff: { opacity: 0.5 },

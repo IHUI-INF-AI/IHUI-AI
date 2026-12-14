@@ -19,7 +19,7 @@ import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-na
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
 /** LearnScreen props re-export(单一来源 @ihui/types) */
@@ -70,7 +70,7 @@ export function LearnScreen({
   })
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="学习"
       onBack={onBack}
@@ -224,7 +224,7 @@ export function LearnScreen({
           </View>
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -250,7 +250,6 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-around',
       paddingVertical: rnSpacing.xl,
       marginBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.card,
     } as ViewStyle,
     progressItem: {
       alignItems: 'center',
@@ -269,7 +268,6 @@ function createStyles(tk: AppThemeTokens) {
     section: {
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.card,
     } as ViewStyle,
 
     horizontalList: {

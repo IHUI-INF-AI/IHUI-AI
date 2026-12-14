@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, NativeModules, Platform, Text, useWindowDimensions, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import WebViewRN, { type WebViewNavigation } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import { useNavigation } from '@react-navigation/native'
@@ -24,7 +24,7 @@ import {
 import { canStepBackInAdminHistory } from '../lib/webview-history'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, GlassPage } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 
 // react-native-webview 的类型把带 ref 的 props 折叠成 never,这里按运行时能力声明句柄
 type WebViewHandle = {
@@ -472,7 +472,7 @@ export function WebViewScreen({
     })()
 
   return (
-    <GlassPage
+    <PageShell
       style={{ flex: 1, backgroundColor: tokens.surface.bg }}
       header={immersive ? null : undefined}
       title={headerTitle}
@@ -534,17 +534,17 @@ export function WebViewScreen({
             style={{ backgroundColor: tokens.surface.bg }}
           >
             <Text className="mb-3 text-sm text-gray-500">{t('webView.loadFailed')}</Text>
-            <Tappable
+            <Button
               onPress={retry}
               accessibilityLabel={t('webView.retry')}
-              className="rounded-md bg-gray-200 px-4 py-2"
+              className="h-auto rounded-md bg-gray-200 px-4 py-2"
             >
               <Text className="text-sm">{t('webView.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

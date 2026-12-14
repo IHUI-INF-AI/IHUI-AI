@@ -16,9 +16,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
+import { Button, Loading, Input } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -68,8 +68,16 @@ const PLATFORM_META: Record<string, PlatformMeta> = {
       { key: 'redirect_uri', label: '回调地址' },
     ],
   },
-  wechat: { label: '微信开放平台', appIdLabel: 'AppID', extra: [{ key: 'redirect_uri', label: '回调地址' }] },
-  wechat_mp: { label: '微信公众号', appIdLabel: 'AppID', extra: [{ key: 'redirect_uri', label: '回调地址' }] },
+  wechat: {
+    label: '微信开放平台',
+    appIdLabel: 'AppID',
+    extra: [{ key: 'redirect_uri', label: '回调地址' }],
+  },
+  wechat_mp: {
+    label: '微信公众号',
+    appIdLabel: 'AppID',
+    extra: [{ key: 'redirect_uri', label: '回调地址' }],
+  },
 }
 
 const SOURCE_TEXT: Record<TenantAppItem['source'], string> = {
@@ -152,7 +160,11 @@ export function TenantAppsScreen() {
     setBusy(app.platform)
     setMessage(null)
     try {
-      const body: Record<string, unknown> = { appId: app.appId, enabled: app.enabled, extra: app.extra }
+      const body: Record<string, unknown> = {
+        appId: app.appId,
+        enabled: app.enabled,
+        extra: app.extra,
+      }
       const secretInput = (secrets[app.platform] ?? '').trim()
       if (secretInput) body.appSecret = secretInput
       const res = await fetchApi<TenantAppItem>(`/api/tenant-platform-apps/${app.platform}`, {
@@ -165,7 +177,10 @@ export function TenantAppsScreen() {
         return
       }
       setSecrets((prev) => ({ ...prev, [app.platform]: '' }))
-      setMessage({ type: 'success', text: `${PLATFORM_META[app.platform]?.label ?? app.platform} 已保存` })
+      setMessage({
+        type: 'success',
+        text: `${PLATFORM_META[app.platform]?.label ?? app.platform} 已保存`,
+      })
       await load()
     } catch (e) {
       setMessage({ type: 'error', text: (e as Error).message || '保存失败' })
@@ -190,7 +205,10 @@ export function TenantAppsScreen() {
                 headers,
               })
               if (!res.success) {
-                setMessage({ type: 'error', text: describeFailure(res.error, res.status, '删除失败') })
+                setMessage({
+                  type: 'error',
+                  text: describeFailure(res.error, res.status, '删除失败'),
+                })
                 return
               }
               await load()
@@ -229,7 +247,7 @@ export function TenantAppsScreen() {
   }
 
   return (
-    <GlassPage
+    <PageShell
       title="企业应用凭据"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -240,12 +258,18 @@ export function TenantAppsScreen() {
           每个企业客户填写本企业自建的飞书/钉钉/企微/微信应用；密钥只以密文落库，列表只回掩码。
         </Text>
 
-        <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+          ]}
+        >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>当前租户</Text>
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             访问租户子域名时可留空；主域访问时填租户 UUID 或 slug。
           </Text>
-          <Input plain
+          <Input
+            plain
             value={tenantKey}
             onChangeText={saveTenantKey}
             placeholder="租户 UUID 或 slug，例如 acme"
@@ -253,7 +277,11 @@ export function TenantAppsScreen() {
             autoCapitalize="none"
             style={[
               styles.input,
-              { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+              {
+                backgroundColor: tk.surface.inputBg,
+                borderColor: tk.stroke.default,
+                color: tk.text.primary,
+              },
             ]}
           />
           <View style={styles.actionRow}>
@@ -261,7 +289,10 @@ export function TenantAppsScreen() {
               onPress={() => void load()}
               disabled={loading}
               className="h-auto"
-              style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+              style={[
+                styles.action,
+                { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+              ]}
             >
               <Text style={{ color: tk.text.primary }}>刷新</Text>
             </Button>
@@ -269,7 +300,10 @@ export function TenantAppsScreen() {
               onPress={() => void importEnv()}
               disabled={busy === 'import'}
               className="h-auto"
-              style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+              style={[
+                styles.action,
+                { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+              ]}
             >
               <Text style={{ color: tk.text.primary }}>
                 {busy === 'import' ? '导入中…' : '导入现有环境凭据'}
@@ -305,7 +339,10 @@ export function TenantAppsScreen() {
           return (
             <View
               key={app.platform}
-              style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+              ]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{meta.label}</Text>
@@ -314,7 +351,8 @@ export function TenantAppsScreen() {
                 </Text>
               </View>
 
-              <Input plain
+              <Input
+                plain
                 value={app.appId}
                 onChangeText={(v) => patchApp(app.platform, { appId: v })}
                 placeholder={meta.appIdLabel}
@@ -322,10 +360,15 @@ export function TenantAppsScreen() {
                 autoCapitalize="none"
                 style={[
                   styles.input,
-                  { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+                  {
+                    backgroundColor: tk.surface.inputBg,
+                    borderColor: tk.stroke.default,
+                    color: tk.text.primary,
+                  },
                 ]}
               />
-              <Input plain
+              <Input
+                plain
                 value={secrets[app.platform] ?? ''}
                 onChangeText={(v) => setSecrets((prev) => ({ ...prev, [app.platform]: v }))}
                 placeholder={
@@ -336,11 +379,16 @@ export function TenantAppsScreen() {
                 autoCapitalize="none"
                 style={[
                   styles.input,
-                  { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+                  {
+                    backgroundColor: tk.surface.inputBg,
+                    borderColor: tk.stroke.default,
+                    color: tk.text.primary,
+                  },
                 ]}
               />
               {meta.extra.map((field) => (
-                <Input plain
+                <Input
+                  plain
                   key={field.key}
                   value={app.extra[field.key] ?? ''}
                   onChangeText={(v) =>
@@ -351,25 +399,26 @@ export function TenantAppsScreen() {
                   autoCapitalize="none"
                   style={[
                     styles.input,
-                    { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+                    {
+                      backgroundColor: tk.surface.inputBg,
+                      borderColor: tk.stroke.default,
+                      color: tk.text.primary,
+                    },
                   ]}
                 />
               ))}
 
               <View style={styles.actionRow}>
-                <Tappable
-                  onPress={() => void save(app)}
-                  disabled={isBusy}
-                  style={[styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
-                >
-                  <Text style={{ color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold }}>
-                    {isBusy ? '保存中…' : '保存'}
-                  </Text>
-                </Tappable>
+                <Button onPress={() => void save(app)} disabled={isBusy}>
+                  {isBusy ? '保存中…' : '保存'}
+                </Button>
                 <Button
                   onPress={() => patchApp(app.platform, { enabled: !app.enabled })}
                   className="h-auto"
-                  style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+                  style={[
+                    styles.action,
+                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                  ]}
                 >
                   <Text style={{ color: tk.text.primary }}>{app.enabled ? '停用' : '启用'}</Text>
                 </Button>
@@ -378,7 +427,10 @@ export function TenantAppsScreen() {
                     onPress={() => remove(app)}
                     disabled={isBusy}
                     className="h-auto"
-                    style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.danger.DEFAULT }]}
+                    style={[
+                      styles.action,
+                      { backgroundColor: tk.surface.muted, borderColor: tk.danger.DEFAULT },
+                    ]}
                   >
                     <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>
                   </Button>
@@ -391,7 +443,7 @@ export function TenantAppsScreen() {
           )
         })}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -402,7 +454,12 @@ const styles = StyleSheet.create({
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
-  input: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
+  input: {
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    fontSize: rnType.bodySm.size,
+    padding: rnSpacing.sm,
+  },
   actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   action: {
     borderRadius: rnRadius.md,

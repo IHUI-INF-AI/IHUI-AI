@@ -10,9 +10,9 @@ import type { AgentSettingScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Switch } from '@ihui/ui-native'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentSettingScreenProps }
 
@@ -40,7 +40,7 @@ export function AgentSettingScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('agentSetting.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -81,8 +81,8 @@ export function AgentSettingScreen({
           </View>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
             onPress={onSave}
             disabled={saving}
@@ -90,10 +90,10 @@ export function AgentSettingScreen({
             <Text style={styles.saveBtnText}>
               {saving ? t('common.loading') : t('agentSetting.save')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -112,7 +112,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     switchRow: {
       marginTop: rnSpacing.md,
@@ -123,7 +123,6 @@ function createStyles(tk: AppThemeTokens) {
     error: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.error.onBg },
     toast: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
     saveBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.lg,
     },
     saveBtnDisabled: { opacity: 0.5 },

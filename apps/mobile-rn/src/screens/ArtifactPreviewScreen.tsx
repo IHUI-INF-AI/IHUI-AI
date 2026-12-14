@@ -7,7 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { getArtifactDownload } from '@ihui/api-client'
-import { GlassPage } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -50,7 +50,7 @@ export function ArtifactPreviewScreen() {
   }, [load])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={name}
       onBack={() => navigation.goBack()}
@@ -77,7 +77,7 @@ export function ArtifactPreviewScreen() {
           key={resolvedTheme}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

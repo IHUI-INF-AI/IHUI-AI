@@ -8,7 +8,7 @@ import { ScrollView, View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** Agent 评价详情共享屏 — props 注入式跨端组件 */
 export type { AgentReviewDetailItem, AgentReviewDetailScreenProps }
@@ -27,7 +27,7 @@ export function AgentReviewDetailScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('agentReviewDetail.title')}
         onBack={onBack}
@@ -35,13 +35,13 @@ export function AgentReviewDetailScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error || !item) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('agentReviewDetail.title')}
         onBack={onBack}
@@ -54,14 +54,14 @@ export function AgentReviewDetailScreen({
           retryLabel={t('common.back')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   const stars = '\u2605'.repeat(Math.max(1, Math.min(5, item.rating || 0)))
 
   return (
-    <GlassPage
+    <PageShell
       title={t('agentReviewDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -80,7 +80,7 @@ export function AgentReviewDetailScreen({
           <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -66,7 +66,6 @@ function reportStatusKey(report: ResearchReportDto): string {
 export function DeepResearchScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
 
   const [query, setQuery] = useState('')
   const [iterations, setIterations] = useState(4)
@@ -166,7 +165,7 @@ export function DeepResearchScreen() {
   const evidence = report?.evidence ?? []
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('deepResearch.title')} />
       </NavChrome>
@@ -176,7 +175,7 @@ export function DeepResearchScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
           <TextField
             colorScheme={resolvedTheme}
             value={query}
@@ -191,21 +190,21 @@ export function DeepResearchScreen() {
             <Text className="mr-2 text-xs text-neutral-600 dark:text-neutral-400">
               {t('deepResearch.maxIterations')}
             </Text>
-            <Tappable
+            <Button
               onPress={() => clampIterations(iterations - 1)}
-              className="rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
+              className="h-auto rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
             >
               <Text className="text-xs text-neutral-700 dark:text-neutral-300">-</Text>
-            </Tappable>
+            </Button>
             <Text className="mx-3 min-w-6 text-center text-sm text-neutral-900 dark:text-neutral-100">
               {iterations}
             </Text>
-            <Tappable
+            <Button
               onPress={() => clampIterations(iterations + 1)}
-              className="rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
+              className="h-auto rounded-md bg-neutral-200 px-2.5 py-1 dark:bg-neutral-800"
             >
               <Text className="text-xs text-neutral-700 dark:text-neutral-300">+</Text>
-            </Tappable>
+            </Button>
             <View className="flex-1" />
             <Tappable
               disabled={starting || query.trim().length === 0}
@@ -241,7 +240,7 @@ export function DeepResearchScreen() {
           </View>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
               <View className="flex-row items-center justify-between">
                 <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('deepResearch.status')}
@@ -264,7 +263,7 @@ export function DeepResearchScreen() {
             </View>
 
             {stages.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('deepResearch.stages')}
                 </Text>
@@ -286,7 +285,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {subquestions.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('deepResearch.subquestions')}
                 </Text>
@@ -302,7 +301,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {evidence.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('deepResearch.evidence', { count: evidence.length })}
                 </Text>
@@ -321,7 +320,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {report.markdown ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <View className="mb-2 flex-row items-center justify-between">
                   <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                     {t('deepResearch.reportTitle')}
@@ -344,7 +343,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {sources.length > 0 ? (
-              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
                 <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                   {t('deepResearch.sources')}
                 </Text>

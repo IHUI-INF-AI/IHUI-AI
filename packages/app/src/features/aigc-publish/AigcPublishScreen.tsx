@@ -7,13 +7,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
@@ -78,12 +78,12 @@ export function AigcPublishScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('aigcPublish.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -145,16 +145,12 @@ export function AigcPublishScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              <Tappable
-                accessibilityRole="button"
-                style={styles.urlAddBtn}
-                onPress={onAddFileByUrl}
-              >
+              <Button variant="default" onPress={onAddFileByUrl}>
                 <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
-              </Tappable>
+              </Button>
             </View>
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              className="h-auto px-0 bg-transparent"
               style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
               onPress={onPickImage}
               disabled={uploading}
@@ -173,7 +169,7 @@ export function AigcPublishScreen({
               ) : (
                 <Text style={styles.pickerBtnText}>{t('aigcPublish.pickFromAlbum')}</Text>
               )}
-            </Tappable>
+            </Button>
             {uploading && typeof uploadProgress === 'number' ? (
               <View style={styles.progressTrack} testID="aigc-upload-progress">
                 <View
@@ -198,8 +194,8 @@ export function AigcPublishScreen({
                 </View>
               ))}
               {files.length < 5 ? (
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  className="h-auto flex-col px-0 bg-transparent"
                   style={styles.fileAdd}
                   onPress={onPickImage}
                   disabled={uploading}
@@ -208,7 +204,7 @@ export function AigcPublishScreen({
                   <Text style={styles.fileAddText}>
                     {uploading ? t('aigcPublish.uploadingShort') : t('aigcPublish.fileAddText')}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </>
@@ -253,8 +249,8 @@ export function AigcPublishScreen({
           </>
         ) : null}
 
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={[styles.submitBtn, saving && styles.submitDisabled]}
           onPress={onSubmit}
           disabled={saving}
@@ -264,10 +260,10 @@ export function AigcPublishScreen({
           ) : (
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
-        </Tappable>
+        </Button>
         <View style={{ height: 32 }} />
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -324,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 88, maxHeight: 180, textAlignVertical: 'top' },
     urlRow: {
@@ -342,13 +338,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
-    },
-    urlAddBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: primary,
+      backgroundColor: tk.surface.inputBg,
     },
     urlAddText: {
       color: tk.surface.light,
@@ -438,11 +428,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtn: {
       marginTop: rnSpacing['2xl'],
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: primary,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
     submitText: {

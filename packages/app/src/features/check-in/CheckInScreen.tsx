@@ -10,9 +10,9 @@ import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CheckInDay, CheckInInfo, CheckInScreenProps }
 
@@ -56,7 +56,7 @@ export function CheckInScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('checkIn.title')}
       onBack={onBack}
       subtitle={t('checkIn.subtitle')}
@@ -84,8 +84,8 @@ export function CheckInScreen({
                   <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
                 </View>
               </View>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="default"
                 style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
                 onPress={onSign}
                 disabled={info.todaySigned || signing}
@@ -97,7 +97,7 @@ export function CheckInScreen({
                       ? t('checkIn.checkedIn')
                       : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
                 </Text>
-              </Tappable>
+              </Button>
             </View>
 
             <Text style={styles.calendarTitle}>{t('checkIn.calendar')}</Text>
@@ -133,7 +133,7 @@ export function CheckInScreen({
           <EmptyState title={t('checkIn.empty')} colorScheme={colorScheme} />
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -157,7 +157,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
     signBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
     },
     signBtnDisabled: { backgroundColor: tk.surface.muted },

@@ -17,7 +17,7 @@ import type {
   ImportAnalysisScenario,
 } from '@ihui/shared/import-analysis/scenarios'
 
-import { DIALOG_HEIGHT_RATIOS, Loading, Sheet, Tappable } from '@ihui/ui-native'
+import { Button, DIALOG_HEIGHT_RATIOS, Loading, Sheet, Tappable } from '@ihui/ui-native'
 /**
  * 导入会话「用场景分析」弹层(RN 端,2026-10-03)
  *
@@ -283,15 +283,14 @@ export function ImportAnalysisSheet({
                 })
               : t('conversationImport.analysisPickFirst')}
           </Text>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.submit, !selected || !preview ? styles.submitDisabled : null]}
+          <Button
+            style={{ gap: rnSpacing['xs-loose'] }}
             onPress={handleSubmit}
             disabled={!selected || !preview}
           >
             <Sparkles size={15} color={tk.brand.ctaForeground} />
-            <Text style={styles.submitText}>{t('conversationImport.analysisSubmit')}</Text>
-          </Tappable>
+            {t('conversationImport.analysisSubmit')}
+          </Button>
         </View>
       )}
     </Sheet>
@@ -417,21 +416,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
     },
     footerHint: { flex: 1, fontSize: rnType.caption.size, color: tk.text.medium },
-    submit: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
-      height: rnControlHeight.regular,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    submitDisabled: { backgroundColor: tk.border.medium },
-    submitText: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

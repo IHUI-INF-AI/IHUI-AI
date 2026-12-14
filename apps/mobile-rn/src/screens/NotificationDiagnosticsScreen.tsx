@@ -6,11 +6,11 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as Notifications from 'expo-notifications'
-import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { fetchApi } from '@ihui/api-client'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -243,13 +243,14 @@ function ActionButton({
   disabled?: boolean
 }) {
   return (
-    <Tappable
+    <Button
+      className="h-auto"
       style={[styles.button, disabled && styles.buttonDisabled]}
       onPress={onPress}
       disabled={disabled}
     >
       <Text style={styles.buttonText}>{label}</Text>
-    </Tappable>
+    </Button>
   )
 }
 
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
   hint: { ...rnType.bodySm, color: tokens.text.medium, marginTop: rnSpacing.xs, lineHeight: 20 },
   button: {
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     paddingVertical: rnSpacing.md,
     alignItems: 'center',
     marginTop: rnSpacing.sm,

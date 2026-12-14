@@ -9,9 +9,9 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
  * 平台无关:GET/DELETE /api/search/history 与时间 Intl 格式化由薄壳注入。
@@ -58,9 +58,9 @@ export function SearchHistoryScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('searchHistoryPage.back')}
@@ -74,17 +74,17 @@ export function SearchHistoryScreen({
             <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
           </View>
           {rows.length > 0 && !loginRequiredText ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="outline"
               style={styles.clearBtn}
               onPress={onClearAll}
               disabled={clearPending}
             >
               <Trash2 size={14} color={tk.text.primary} />
               <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.container}>
@@ -134,7 +134,7 @@ export function SearchHistoryScreen({
           </View>
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -157,11 +157,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
     },
     clearText: {
       fontSize: rnType.label.size,

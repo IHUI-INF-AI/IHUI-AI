@@ -29,7 +29,7 @@ import { TextField } from '../../components/TextField'
 import { QuickNoteEditor } from './QuickNoteEditor'
 import { createQuickNotesStyles, formatQuickNoteStamp } from './quick-notes-styles'
 import type { QuickNote } from '@ihui/shared/stores'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 export interface QuickNoteDraft {
@@ -86,10 +86,10 @@ export function QuickNotesScreen({
   const styles = useMemo(() => createQuickNotesStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('quickNotes.title')}</Text>
           <Tappable
@@ -102,7 +102,7 @@ export function QuickNotesScreen({
             <Plus size={16} color={tk.brand.ctaForeground} />
             <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.searchRow}>
@@ -214,7 +214,7 @@ export function QuickNotesScreen({
         onSave={onSaveDraft}
         onClose={onCloseEditor}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,14 +4,14 @@
 
 import type { CourseResourceItem, CourseResourceScreenProps } from '../../types'
 import { formatFileSize } from '@ihui/shared/utils/format'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CourseFileListBody } from '../course-files/CourseFileListBody'
 
 /** 课程资源共享屏 — props 注入式跨端组件 */
 export type { CourseResourceItem, CourseResourceScreenProps }
 
 /**
- * 课程资源共享屏 — 页头由 GlassPage 声明,正文委托 CourseFileListBody
+ * 课程资源共享屏 — 页头由 PageShell 声明,正文委托 CourseFileListBody
  * (与课程附件共用一套排布),本文件只声明行内说明与动作文案。
  */
 export function CourseResourceScreen({
@@ -25,7 +25,7 @@ export function CourseResourceScreen({
   colorScheme = 'light',
 }: CourseResourceScreenProps) {
   return (
-    <GlassPage
+    <PageShell
       title={t('courseResource.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -45,7 +45,7 @@ export function CourseResourceScreen({
         }
         actionKey="courseResource.open"
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

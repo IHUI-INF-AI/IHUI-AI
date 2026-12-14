@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
@@ -163,7 +163,7 @@ export function DocsScreen() {
   if (openKey) {
     const entry = CATALOG.find((e) => e.key === openKey)
     return (
-      <GlassPage
+      <PageShell
         title={entry?.title ?? '文档'}
         onBack={() => {
           setOpenKey(null)
@@ -195,12 +195,12 @@ export function DocsScreen() {
             </View>
           ) : null}
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       title="文档中心"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -259,7 +259,7 @@ export function DocsScreen() {
           )
         })}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

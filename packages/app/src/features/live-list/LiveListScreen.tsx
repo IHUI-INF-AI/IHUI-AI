@@ -18,7 +18,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
@@ -84,10 +84,10 @@ export function LiveListScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -96,7 +96,7 @@ export function LiveListScreen({
           />
           <Text style={styles.title}>{t('liveList.title')}</Text>
           <Text style={styles.subtitle}>{t('liveList.subtitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {quickActions ? <LiveQuickActions {...quickActions} /> : null}
@@ -171,7 +171,7 @@ export function LiveListScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

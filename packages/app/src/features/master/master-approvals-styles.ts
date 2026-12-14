@@ -95,13 +95,10 @@ export function createApprovalStyles(tk: AppThemeTokens) {
     },
     ghostText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     dangerButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      // 外观收编 R26:危险操作取唯一档案的 danger 变体(mini 档与相邻 ghostButton 同高)。
+      ...buttonAppearance(tk, 'danger', 'mini'),
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.danger.deepText,
     },
     dangerText: {
       fontSize: rnType.badge.size,

@@ -18,9 +18,9 @@ import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { BackChevron } from '../../components/BackChevron'
 import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /**
  * 财务部板块共享屏(RP-46 miniapp-taro/RN 镜像,2026-11-12 立)。
  *
@@ -143,14 +143,14 @@ export function FinanceAiHubScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           {cardIcon(Wallet)}
           <Text numberOfLines={1}>{t(k('title'))}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* keyboardShouldPersistTaps="handled":本屏滚动区内有代账/问答两类输入框,
@@ -186,15 +186,15 @@ export function FinanceAiHubScreen({
             multiline
             accessibilityLabel={t(k('txLabel'))}
           />
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.cta, busy ? styles.ctaDisabled : null]}
             disabled={busy !== null}
-            accessibilityRole="button"
             onPress={onBookkeepingLaunch}
           >
             <MessageSquare size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('bookkeeping', t(k('bookkeepingCta')))}</Text>
-          </Tappable>
+          </Button>
           <Text style={styles.note}>{t(k('pluginHint'))}</Text>
         </View>
 
@@ -300,15 +300,15 @@ export function FinanceAiHubScreen({
             multiline
             accessibilityLabel={t(k('wagesLabel'))}
           />
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.cta, busy ? styles.ctaDisabled : null]}
             disabled={busy !== null}
-            accessibilityRole="button"
             onPress={onTaxLaunch}
           >
             <MessageSquare size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('taxFiling', t(k('taxCta')))}</Text>
-          </Tappable>
+          </Button>
           <Text style={styles.note}>{t(k('draftNote'))}</Text>
         </View>
 
@@ -392,18 +392,18 @@ export function FinanceAiHubScreen({
             autoCapitalize="none"
             accessibilityLabel={t(k('portalLabel'))}
           />
-          <Tappable
+          <Button
+            variant="default"
             style={[
               styles.cta,
               busy || automation.selected.length === 0 ? styles.ctaDisabled : null,
             ]}
             disabled={busy !== null || automation.selected.length === 0}
-            accessibilityRole="button"
             onPress={onAutomationLaunch}
           >
             <MessageSquare size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
             <Text style={styles.ctaText}>{ctaLabel('automation', t(k('automationCta')))}</Text>
-          </Tappable>
+          </Button>
           <Text style={styles.note}>{t(k('browserPrereq'))}</Text>
           <Text style={styles.note}>{t(k('automationTrust'))}</Text>
         </View>
@@ -429,7 +429,7 @@ export function FinanceAiHubScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

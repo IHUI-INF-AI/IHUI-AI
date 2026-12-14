@@ -7,8 +7,15 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import {
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 通用控制台列表屏 —— 61 条控制台类页面(models/developer 网关族)的规模化杠杆:
@@ -78,7 +85,7 @@ export function ConsoleTableScreen({
           : tk.text.secondary
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={title}
       onBack={onBack}
@@ -138,19 +145,19 @@ export function ConsoleTableScreen({
               </Tappable>
             ))}
             {hasMore && onLoadMore ? (
-              <Tappable
+              <Button
+                variant="ghost"
+                className="h-auto px-0"
                 onPress={onLoadMore}
                 style={styles.moreBtn}
-                pressedStyle={styles.btnPressed}
-                accessibilityRole="button"
               >
                 <Text style={styles.moreBtnText}>{t('common.loadMore')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -158,7 +165,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
-    body: { padding: rnSpacing.lg },
+    body: { paddingVertical: rnSpacing.lg },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     list: { gap: rnSpacing.md },
     card: {
@@ -166,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
       gap: rnSpacing.sm,
     },
     cellRow: {
@@ -187,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary')},
+    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary') },
     btnPressed: { opacity: 0.6 },
   })
 }

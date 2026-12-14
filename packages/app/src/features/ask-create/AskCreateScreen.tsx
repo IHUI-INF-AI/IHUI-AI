@@ -9,7 +9,7 @@ import type { AskCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
@@ -17,7 +17,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
 import { useAskDraft } from './ask-draft'
 
-import { Loading, Switch, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Switch } from '@ihui/ui-native'
 /**
  * 问答创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理)。
  *
@@ -125,12 +125,12 @@ export function AskCreateScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askCreate.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -231,18 +231,11 @@ export function AskCreateScreen({
           onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
           onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.submitBtn, saving && styles.submitDisabled]}
-          onPress={onSubmit}
-          disabled={saving}
-        >
-          <Text style={styles.submitText}>
-            {saving ? t('common.loading') : t('askCreate.submit')}
-          </Text>
-        </Tappable>
+        <Button style={{ marginTop: rnSpacing.xl }} onPress={onSubmit} disabled={saving}>
+          {saving ? t('common.loading') : t('askCreate.submit')}
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -280,22 +273,9 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 120, maxHeight: 240 },
-    submitBtn: {
-      marginTop: rnSpacing.xl,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
     counter: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,

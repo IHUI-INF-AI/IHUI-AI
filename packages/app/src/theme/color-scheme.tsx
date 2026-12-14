@@ -7,7 +7,7 @@
  *
  * 为什么住在那侧:消费方里的 AppImage / Input / Refreshable / Switch 都在 ui-native 包内,
  * 而本包(packages/app)反过来依赖 ui-native。Provider 必须比所有消费方更低,否则基件用不上。
- * 这里只做转发,保住 `@ihui/rn-app` 这一层的取用路径不变(GlassPage / GlassHeader 从这里取)。
+ * 这里只做转发,保住 `@ihui/rn-app` 这一层的取用路径不变(PageShell / PageHeader 从这里取)。
  */
 
 export {

@@ -10,7 +10,7 @@ import type { FollowScreenProps, FollowTab, FollowUserItem } from '@ihui/types'
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { AppImage, Button, Refreshable } from '@ihui/ui-native'
@@ -64,7 +64,7 @@ export function FollowScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('follow.title')}
       onBack={onBack}
@@ -169,7 +169,7 @@ export function FollowScreen({
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

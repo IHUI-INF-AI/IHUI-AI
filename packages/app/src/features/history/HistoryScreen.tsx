@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -69,10 +69,10 @@ export function HistoryScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('history.title')}</Text>
           {onClear ? (
@@ -95,7 +95,7 @@ export function HistoryScreen({
           >
             <Text style={styles.refreshText}>{t('history.refresh')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -163,7 +163,7 @@ export function HistoryScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -184,9 +184,8 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: { paddingVertical: rnSpacing['sm-loose'] },
     subtitle: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,
       color: tk.text.medium,

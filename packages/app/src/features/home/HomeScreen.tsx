@@ -18,20 +18,14 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import {
-  FONT_WEIGHTS,
-  GLYPH_BOX_SIZES,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   HOME_CARD_PADDING_PX,
   HOME_PAGE_GUTTER_X_PX,
   HOME_PROGRESS_BAR_HEIGHT_PX,
 } from '@ihui/shared/ui/home-layout-spec'
 
-import { Tappable, Refreshable, FadeSlideIn, PressScale } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable, FadeSlideIn, PressScale } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
 function getGreetingKey():
@@ -161,14 +155,15 @@ export function HomeScreen({
       {error && nothingToShow ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
+          <Button
+            variant="destructive"
+            className="h-auto px-0"
             onPress={onRefresh}
             style={styles.errorRetry}
-            accessibilityRole="button"
             accessibilityLabel={t('common.retry')}
           >
             <Text style={styles.errorRetryText}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 

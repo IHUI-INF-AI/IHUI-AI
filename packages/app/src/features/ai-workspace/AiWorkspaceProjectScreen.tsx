@@ -26,7 +26,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
@@ -95,45 +95,45 @@ export function AiWorkspaceProjectScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('aiWorkspace.title')}</Text>
       {/* 右侧占位：与左侧返回键等宽，标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && !project) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && !project) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (!project) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={t('aiWorkspace.notFound')}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -141,7 +141,7 @@ export function AiWorkspaceProjectScreen({
   const memberCount = project.memberCount ?? members.length
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* 项目头 —— 对齐 web ProjectHeader（名称 + 描述，描述空则回退到「项目描述」） */}
         <View style={styles.projectCard}>
@@ -329,7 +329,7 @@ export function AiWorkspaceProjectScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

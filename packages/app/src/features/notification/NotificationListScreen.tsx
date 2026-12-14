@@ -14,7 +14,7 @@ import type {
   NotificationListScreenProps,
   NotificationType,
 } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
@@ -146,7 +146,7 @@ export function NotificationListScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, hideHeader && styles.containerBare]}
       hideHeader={hideHeader}
       title={t('notificationList.title')}
@@ -251,7 +251,7 @@ export function NotificationListScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -276,7 +276,6 @@ function createStyles(tk: AppThemeTokens) {
     // 横向内边距必须保留:卡片自身没有 marginHorizontal,只留 paddingVertical 会让卡片贴到屏幕左右沿
     listBody: {
       paddingVertical: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacing['sm-loose'],
       width: '100%',
     },
     segment: {

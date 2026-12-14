@@ -13,7 +13,14 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ArrowRight, Search } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -24,7 +31,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Refreshable } from '@ihui/ui-native'
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
@@ -86,15 +93,15 @@ export function LiveLecturerListScreen({
   const showError = !loading && error.length > 0 && items.length === 0
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('lecturer.title')}</Text>
           {/* 右侧占位:与左侧返回键等宽,标题才是真居中 */}
           <View style={styles.headerSpacer} />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* header 常驻:加载/错误也不连导航一起消失 */}
@@ -181,7 +188,7 @@ export function LiveLecturerListScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -230,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.regular,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     searchInput: {
       flex: 1,

@@ -16,7 +16,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
@@ -99,7 +99,7 @@ export function NewsCategoryScreen({
   const showNotFound = !loading && !showError && !categoryName && items.length === 0
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron
         onPress={onBack}
         label={t('news.categoryBackToList')}
@@ -108,33 +108,33 @@ export function NewsCategoryScreen({
       <Text numberOfLines={1}>{categoryName || t('news.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (showSkeleton) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (showError) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (showNotFound) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <EmptyState
           glyph="◍"
           title={t('news.categoryNotFound')}
@@ -142,12 +142,12 @@ export function NewsCategoryScreen({
           onAction={onBack}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <FlatList<NewsCategoryArticle>
         data={items}
         keyExtractor={(item) => item.id}
@@ -230,7 +230,7 @@ export function NewsCategoryScreen({
           </PressableCard>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

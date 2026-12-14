@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { CategoryMenu, GlassPage, getTokens } from '@ihui/rn-app'
+import { CategoryMenu, PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -115,7 +115,7 @@ export function AgentKanbanScreen() {
   )
 
   return (
-    <GlassPage
+    <PageShell
       title="Agent 看板"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -227,7 +227,7 @@ export function AgentKanbanScreen() {
           刷新
         </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

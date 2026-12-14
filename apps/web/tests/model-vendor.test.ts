@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { publicModelLabel, resolveModelVendor, resolveModelVendorAsset } from '../src/components/ai/vendor-infer'
+import { modelIconVendorOf } from '../src/components/chat/model-tier-utils'
 
 describe('resolveModelVendor', () => {
   it('resolves known model families from bare model names', () => {
@@ -49,6 +50,29 @@ describe('resolveModelVendor', () => {
     expect(resolveModelVendor({ id: 'space-bunny', provider: 'loomy' })).toBeUndefined()
   })
 })
+describe('modelIconVendorOf', () => {
+  it('keeps the real model brand even when the provider is white-labelled', () => {
+    const base = { provider: 'zhihui', vendor: 'zhihui' }
+    expect(modelIconVendorOf({ ...base, value: 'glm-5.4', label: 'glm-5.4' }, false)).toBe('zhipu')
+    expect(
+      modelIconVendorOf({ ...base, value: 'claude-sonnet-5', label: 'claude-sonnet-5' }, false),
+    ).toBe('anthropic')
+    expect(
+      modelIconVendorOf({ ...base, value: 'gpt-5.6-luna', label: 'gpt-5.6-luna' }, false),
+    ).toBe('openai')
+    expect(modelIconVendorOf({ ...base, value: 'grok-4.6', label: 'grok-4.6' }, false)).toBe('xai')
+    expect(
+      modelIconVendorOf({ ...base, value: 'MiniMax-M2.7', label: 'MiniMax-M2.7' }, false),
+    ).toBe('minimax')
+  })
+
+  it('only falls back to the platform icon for admins when the brand is unknown', () => {
+    const unknown = { value: 'space-bunny', label: 'space-bunny', provider: 'zhihui', vendor: 'zhihui' }
+    expect(modelIconVendorOf(unknown, false)).toBeUndefined()
+    expect(modelIconVendorOf(unknown, true)).toBe('zhihui')
+  })
+})
+
 describe('resolveModelVendorAsset + publicModelLabel', () => {
   it('collapses upstream vendor codes to one shared asset key', () => {
     expect(resolveModelVendorAsset({ name: 'Grok-4' })).toBe('grok')

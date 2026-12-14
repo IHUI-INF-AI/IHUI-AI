@@ -5,24 +5,24 @@
 import { type ReactNode } from 'react'
 import { Text } from 'react-native'
 import { BackChevron } from './BackChevron'
-import { GlassScreen, type GlassScreenProps } from './GlassScreen'
-import { GlassHeader, GlassHeaderSurface } from './GlassHeader'
+import { PageFrame, type PageFrameProps } from './PageFrame'
+import { PageHeader, HeaderSurface } from './PageHeader'
 import { useAppColorScheme } from '../theme/color-scheme'
 import type { AppThemeMode } from '../theme/tokens'
 
 /**
- * GlassPage —— 全端页面唯一入口(2026-12-06,页头统一最后一刀)。
+ * PageShell —— 全端页面唯一入口(2026-12-06,页头统一最后一刀)。
  *
- * 页面不再直接 import GlassScreen / GlassHeader:
+ * 页面不再直接 import PageFrame / PageHeader:
  *  - `header` 传节点时完全兼容旧写法(页面自定义头、局部 Header 包装、条件头);
  *  - 只传 `title` / `subtitle` / `onBack` / `actions` 时由本组件生成标准页头;
  *  - `header={null}` 或 `hideHeader` 时不画页头,正文不预留 56(沉浸页/宿主 NavBar);
  *  - 没有页头配置时也不画头,登录、嵌入流程等无头页不会被凭空顶出一条空白。
  *
- * 玻璃材质、标题字号、返回键位置、浮边仍只由 GlassHeader / GlassHeaderSurface 决定;
+ * 玻璃材质、标题字号、返回键位置、浮边仍只由 PageHeader / HeaderSurface 决定;
  * 页面只提供内容与动作,不再各写一套 styles.header。
  */
-export interface GlassPageProps extends Omit<GlassScreenProps, 'header'> {
+export interface PageShellProps extends Omit<PageFrameProps, 'header'> {
   /** 自定义页头节点;不传时按 title/subtitle/onBack/actions 生成标准页头。 */
   header?: ReactNode | null
   /** 标准页头标题;只在没有传 header 时生效。 */
@@ -46,13 +46,13 @@ function hasStandardHeader({
   subtitle,
   onBack,
   actions,
-}: Pick<GlassPageProps, 'title' | 'subtitle' | 'onBack' | 'actions'>): boolean {
+}: Pick<PageShellProps, 'title' | 'subtitle' | 'onBack' | 'actions'>): boolean {
   return (
     title !== undefined || subtitle !== undefined || onBack !== undefined || actions !== undefined
   )
 }
 
-function GlassPageRoot({
+function PageShellRoot({
   header,
   title,
   subtitle,
@@ -63,35 +63,35 @@ function GlassPageRoot({
   hideHeader,
   children,
   ...screenProps
-}: GlassPageProps) {
+}: PageShellProps) {
   const systemScheme = useAppColorScheme()
   const scheme: AppThemeMode = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const standardHeader = hasStandardHeader({ title, subtitle, onBack, actions })
   const effectiveHeader = hideHeader ? null : header !== undefined ? (
     header
   ) : standardHeader ? (
-    <GlassHeader colorScheme={scheme}>
+    <PageHeader colorScheme={scheme}>
       {onBack ? <BackChevron onPress={onBack} label={backLabel} colorScheme={scheme} /> : null}
       {title !== undefined ? <Text>{title}</Text> : null}
       {subtitle !== undefined ? <Text>{subtitle}</Text> : null}
       {actions}
-    </GlassHeader>
+    </PageHeader>
   ) : null
 
   return (
-    <GlassScreen {...screenProps} header={effectiveHeader}>
+    <PageFrame {...screenProps} header={effectiveHeader}>
       {children}
-    </GlassScreen>
+    </PageFrame>
   )
 }
 
 /**
  * 静态子组件让页面只保留一个 import:
- * `GlassPage.Header` 等价旧 GlassHeader,`GlassPage.Surface` 等价旧 GlassHeaderSurface。
+ * `PageShell.Header` 等价旧 PageHeader,`PageShell.Surface` 等价旧 HeaderSurface。
  * 旧页面迁移期用它们承载自定义头,页面入口仍只有一个。
  */
-export const GlassPage = Object.assign(GlassPageRoot, {
-  Header: GlassHeader,
-  Surface: GlassHeaderSurface,
+export const PageShell = Object.assign(PageShellRoot, {
+  Header: PageHeader,
+  Surface: HeaderSurface,
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

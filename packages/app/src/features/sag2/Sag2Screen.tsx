@@ -17,21 +17,14 @@
  * 故不在本屏(web 独占分支);本屏覆盖三端同构的检索工作台面。
  */
 import { useMemo } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { View, Text, ScrollView, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
 export type { Sag2ScreenProps }
@@ -190,17 +183,17 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Tappable
-        accessibilityRole="button"
+      <Button
+        variant="default"
+        className="h-auto px-0"
         style={styles.primaryBtn}
-        pressedStyle={styles.primaryBtnPressed}
         onPress={onSearch}
         disabled={loading}
       >
         <Text style={styles.primaryBtnText}>
           {loading ? t('sag2Lexical.loading') : t(mode === 'quick' ? 'quick' : 'deep')}
         </Text>
-      </Tappable>
+      </Button>
 
       {/* 纯词法判定(modelCalls=0)时如实展示,不把 BM25 分数伪装成模型证据。 */}
       {modelCalls === 0 ? (
@@ -233,14 +226,9 @@ function SearchPanel({
       {/* 融合:只在深度结果非空时可触发 */}
       {mode === 'deep' && deepRows.length > 0 ? (
         <View style={styles.fuseBlock}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.fuseBtn}
-            pressedStyle={styles.fuseBtnPressed}
-            onPress={onFuse}
-          >
+          <Button variant="outline" className="h-auto px-0" style={styles.fuseBtn} onPress={onFuse}>
             <Text style={styles.fuseBtnText}>{t('sag2Lexical.fuse')}</Text>
-          </Tappable>
+          </Button>
           {fused ? (
             <View style={styles.fuseResult}>
               <Text style={styles.meta}>
@@ -333,7 +321,7 @@ export function Sag2Screen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.screen}
       title={t('sag2Lexical.title')}
       onBack={onBack}
@@ -374,7 +362,7 @@ export function Sag2Screen({
           <EmptyState title={t('sag2Lexical.empty')} colorScheme={colorScheme} />
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -396,10 +384,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     body: { flex: 1 } as ViewStyle,
-    bodyContent: { padding: rnSpacing.md, gap: rnSpacing.md } as ViewStyle,
+    bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.md } as ViewStyle,
     notice: {
-      backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,
     noticeText: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
@@ -483,7 +469,6 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnPressed: { opacity: 0.6 } as ViewStyle,
     modelCalls: { fontSize: rnType.caption.size, color: tk.text.secondary } as TextStyle,
     judgeOff: {
-      backgroundColor: tk.surface.muted,
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
     } as ViewStyle,

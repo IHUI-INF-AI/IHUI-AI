@@ -13,7 +13,7 @@ import type { CircleListItem, CircleListScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleListItem, CircleListScreenProps }
@@ -109,14 +109,14 @@ export function CircleIndexScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         !hideHeader ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{title}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -186,7 +186,7 @@ export function CircleIndexScreen({
           <Plus size={24} color={tk.brand.ctaForeground} />
         </Tappable>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

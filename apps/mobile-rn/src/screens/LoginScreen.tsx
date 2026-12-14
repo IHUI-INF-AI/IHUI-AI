@@ -94,7 +94,7 @@ import { rnAuthStore } from '../stores/auth-store'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { buttonAppearance, KeyboardAware, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -765,26 +765,16 @@ export function LoginScreen() {
     void performCarrierOneClickLogin()
   }, [checkAgreement, performCarrierOneClickLogin])
 
-  // "本机号码一键登录"按钮节点(wrapper 注入 SharedLoginScreen phone tab 置顶首选 CTA)。
-  // 颜色严格取自 AppThemeTokens(getTokens),禁止硬编码;未配置则不注入节点(hidden)。
+  // 本机号码一键登录：品牌实底主按钮。未配置则不注入节点。
   const carrierEntryNode = useMemo(() => {
-    const tk = getTokens(resolvedTheme)
-    // 底色与文字取品牌 CTA 成对档(brand.cta / brand.ctaForeground,明暗同值 #4A7A96 / #FFFFFF),
-    // 对齐主登录按钮;这一档刻意不随主题反转,所以前景不再手算黑白三元式。
-    const onCarrierColor = tk.brand.ctaForeground
     return (
-      <Tappable
-        style={[styles.carrierOneKeyBtn, { backgroundColor: tk.brand.cta }]}
+      <Button
         onPress={handleCarrierOneClickLogin}
         disabled={carrierLoading}
-        accessibilityRole="button"
         accessibilityLabel={t('login.carrierOneClick')}
       >
-        {carrierLoading ? <Loading size={20} color={onCarrierColor} /> : null}
-        <Text style={[styles.carrierOneKeyText, { color: onCarrierColor }]}>
-          {carrierLoading ? t('login.carrierLaunching') : t('login.carrierOneClick')}
-        </Text>
-      </Tappable>
+        {carrierLoading ? t('login.carrierLaunching') : t('login.carrierOneClick')}
+      </Button>
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 主题切换时重建即可,无需随 delegate 全量重建
   }, [carrierLoading, resolvedTheme])
@@ -1348,14 +1338,13 @@ export function LoginScreen() {
               >
                 <Text style={styles.agreementModalCancelText}>{t('auth.twoFactorCancel')}</Text>
               </Tappable>
-              <Tappable
-                style={styles.agreementModalConfirmBtn}
+              <Button
+                style={{ flex: 1 }}
                 onPress={submit2fa}
-                accessibilityRole="button"
                 accessibilityLabel={t('auth.twoFactorSubmit')}
               >
-                <Text style={styles.agreementModalConfirmText}>{t('auth.twoFactorSubmit')}</Text>
-              </Tappable>
+                {t('auth.twoFactorSubmit')}
+              </Button>
             </View>
           </Tappable>
         </KeyboardAware>

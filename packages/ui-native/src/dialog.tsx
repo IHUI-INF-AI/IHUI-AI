@@ -5,7 +5,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from './rn'
 import { AppModal } from './app-modal'
-import { GlassModalSurface, glassModalScrim } from './glass-modal-surface'
+import { ModalPanel, modalScrim } from './modal-panel'
 import { useAppColorScheme } from './color-scheme'
 import { cn, rnRadiusFor } from '@ihui/design-tokens'
 import { DIALOG_MAX_WIDTH_TIER } from '@ihui/shared/ui/dialog-spec'
@@ -58,11 +58,11 @@ export function Dialog({
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
       <Pressable
         className="flex-1 items-center justify-center"
-        style={{ backgroundColor: glassModalScrim(dark) }}
+        style={{ backgroundColor: modalScrim(dark) }}
         onPress={onClose}
       >
         {/* 面层走统一玻璃面(顶栏/底栏/弹层同一套令牌);没有原生取样器时回落 card 实底 */}
-        <GlassModalSurface
+        <ModalPanel
           onStartShouldSetResponder={() => true}
           cornerRadius={rnRadiusFor.card}
           style={[{ maxWidth, padding }, maxHeightStyle]}
@@ -96,7 +96,7 @@ export function Dialog({
             children
           )}
           {footer ? <View className="mt-4">{footer}</View> : null}
-        </GlassModalSurface>
+        </ModalPanel>
       </Pressable>
     </AppModal>
   )

@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -268,7 +268,8 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.md,
+      // 页面留白单一角色：与消息列表、输入框、模型条同一条左右边线
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     },
     left: { flexDirection: 'row', alignItems: 'center' },

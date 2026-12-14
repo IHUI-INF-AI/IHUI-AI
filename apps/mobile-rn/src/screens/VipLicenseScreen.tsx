@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -59,7 +59,7 @@ export function VipLicenseScreen() {
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   return (
-    <GlassPage
+    <PageShell
       title="授权与使用范围"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -95,7 +95,7 @@ export function VipLicenseScreen() {
           </Text>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

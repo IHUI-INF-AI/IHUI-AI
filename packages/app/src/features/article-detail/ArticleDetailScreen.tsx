@@ -11,7 +11,7 @@ import type { ArticleDetailItem, ArticleDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -51,12 +51,12 @@ export function ArticleDetailScreen({
     )
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.title}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -85,7 +85,7 @@ export function ArticleDetailScreen({
         </View>
         <Text style={styles.content}>{item.content}</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

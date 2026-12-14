@@ -24,7 +24,7 @@ import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
 export type { MoreCourseScreenProps }
@@ -151,14 +151,14 @@ export function MoreCourseScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>更多课程</Text>
           {total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {initialLoading ? (
@@ -216,7 +216,7 @@ export function MoreCourseScreen({
           }
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -18,7 +18,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /**
@@ -119,10 +119,10 @@ export function ContextScreen({
     : []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('context.title')}</Text>
           <Tappable
@@ -132,7 +132,7 @@ export function ContextScreen({
           >
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 重试(重新拉取统计) */}
@@ -221,7 +221,7 @@ export function ContextScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

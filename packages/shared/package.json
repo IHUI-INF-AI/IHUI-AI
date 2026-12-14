@@ -478,7 +478,8 @@
     "./data/growth": "./src/data/growth/index.ts",
     "./data/download": "./src/data/download/index.ts",
     "./data/models": "./src/data/models/index.ts",
-    "./data/site-coverage": "./src/data/site-coverage/index.ts"
+    "./data/site-coverage": "./src/data/site-coverage/index.ts",
+    "./data/function-catalog": "./src/data/function-catalog/index.ts"
   },
   "scripts": {
     "build": "tsc",

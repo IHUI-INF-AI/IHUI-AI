@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -52,13 +52,13 @@ export function AnnouncementDetailScreen({
     )
 
   return (
-    <GlassPage
+    <PageShell
       header={
         !hideHeader ? (
-          <GlassPage.Header inset={0}>
+          <PageShell.Header inset={0}>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{item.title}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -76,7 +76,7 @@ export function AnnouncementDetailScreen({
         {renderContent ? renderContent() : <Text style={styles.content}>{item.content}</Text>}
         {footer ? <View style={styles.footerWrap}>{footer}</View> : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

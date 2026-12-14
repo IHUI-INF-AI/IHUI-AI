@@ -24,6 +24,7 @@ import {
   type ModelTier,
   type ModelUsageCategory,
 } from '@ihui/shared'
+import { resolveModelVendor } from '@ihui/shared/model-vendor'
 
 export interface ModelRouteOption {
   id: string
@@ -50,7 +51,7 @@ export interface ModelOption {
   poolScope?: 'personal' | 'ops'
   /** 上游真实厂商/协议名(与展示 vendor 区分) */
   provider?: string
-  /** 普通用户统一智汇AI品牌行:隐藏上游图标,只显示平台标识 */
+  /** 普通用户统一智汇AI品牌行:隐藏接入平台标识;模型品牌图标仍按模型名正常显示 */
   publicBrand?: boolean
   /** 上游裸模型名(无 <平台>/ 前缀),跨端口选号用 */
   bareModel?: string
@@ -360,6 +361,27 @@ function prettifyModelCode(code: string): string {
       return token.charAt(0).toUpperCase() + token.slice(1)
     })
     .join(' ')
+}
+
+/**
+ * 模型行/触发器图标取哪个厂商（2026-12-14 收口）。
+ *
+ * `publicBrand` 只表示“对普通用户隐藏接入平台”，绝不能因此把模型品牌也抹掉——
+ * 那样每行都会落到项目兜底 logo，用户看到的就是“所有模型图标都一样”。
+ * 模型品牌始终先从模型名推断；只有管理员视图认不出品牌时才回落到平台图标。
+ */
+export function modelIconVendorOf(
+  opt: Pick<ModelOption, 'value' | 'bareModel' | 'label' | 'provider' | 'vendor'>,
+  platformFallback: boolean,
+): string | undefined {
+  return (
+    resolveModelVendor({
+      id: opt.value,
+      name: opt.label,
+      provider: opt.provider,
+      bareModel: opt.bareModel,
+    }) ?? (platformFallback ? (opt.provider ?? opt.vendor) : undefined)
+  )
 }
 
 /**

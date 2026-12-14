@@ -45,5 +45,32 @@ describe('statsLineOf', () => {
     const line = statsLineOf({ runs7d: 1, runsTotal: 1, successRate: 0, lastRunAt: 'not-a-date' })
     expect(line).toBe('7 天 1 次 · 成功率 0%')
   })
+
+  it('上次结局是要紧的一句话，跑没跑成直接写出来', () => {
+    expect(
+      statsLineOf({
+        runs7d: 5,
+        runsTotal: 5,
+        successRate: 0.8,
+        lastRunAt,
+        lastRunStatus: 'failed',
+      }),
+    ).toBe('7 天 5 次 · 成功率 80% · 最近 12/14 · 上次没跑成')
+    expect(
+      statsLineOf({ runs7d: 5, runsTotal: 5, successRate: 1, lastRunAt, lastRunStatus: 'succeeded' }),
+    ).toContain('上次跑成了')
+    expect(
+      statsLineOf({ runs7d: 2, runsTotal: 2, successRate: 1, lastRunAt, lastRunStatus: 'timeout' }),
+    ).toContain('上次超时')
+  })
+
+  it('还在跑或状态没回时不抢话，也不猜结局', () => {
+    expect(
+      statsLineOf({ runs7d: 2, runsTotal: 2, successRate: 1, lastRunAt, lastRunStatus: 'running' }),
+    ).toBe('7 天 2 次 · 成功率 100% · 最近 12/14')
+    expect(
+      statsLineOf({ runs7d: 2, runsTotal: 2, successRate: 1, lastRunAt, lastRunStatus: null }),
+    ).toBe('7 天 2 次 · 成功率 100% · 最近 12/14')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -4,12 +4,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -161,9 +161,7 @@ export default function CheckinAssistantScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
-        refreshControl={
-          <Refreshable refreshing={refreshing} onRefresh={() => void load(true)} />
-        }
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={() => void load(true)} />}
       >
         <View style={styles.card}>
           <Text style={styles.summary}>
@@ -212,20 +210,18 @@ export default function CheckinAssistantScreen() {
                 </Text>
               ) : null}
               <View style={styles.actions}>
-                <Tappable
+                <Button
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
-                  accessibilityRole="button"
                   accessibilityLabel={t('checkinAssistant.checkin')}
                 >
                   <CalendarCheck size={18} color={tokens.text.primary} />
-                </Tappable>
-                <Tappable
+                </Button>
+                <Button
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
-                  accessibilityRole="button"
                   accessibilityLabel={
                     acc.enabled ? t('checkinAssistant.disable') : t('checkinAssistant.enable')
                   }
@@ -235,15 +231,14 @@ export default function CheckinAssistantScreen() {
                   ) : (
                     <Check size={18} color={tokens.text.primary} />
                   )}
-                </Tappable>
-                <Tappable
+                </Button>
+                <Button
                   style={styles.action}
                   onPress={() => remove(acc)}
-                  accessibilityRole="button"
                   accessibilityLabel={t('checkinAssistant.delete')}
                 >
                   <Trash2 size={18} color={tokens.text.secondary} />
-                </Tappable>
+                </Button>
               </View>
             </View>
           ))
@@ -341,7 +336,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
   },
@@ -354,7 +349,7 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   input: { marginTop: rnSpacing['2xs'] },
@@ -363,7 +358,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
     alignItems: 'center',
     paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   submitOff: { opacity: 0.5 },

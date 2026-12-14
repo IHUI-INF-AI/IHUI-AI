@@ -7,11 +7,11 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
 
@@ -49,7 +49,7 @@ export function BusinessCardScreen({
     : []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('businesscard.screenTitle')}
       onBack={onBack}
@@ -93,32 +93,32 @@ export function BusinessCardScreen({
       ) : null}
 
       <View style={styles.actionRow}>
-        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onShare}>
+        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShare}>
           <Text style={styles.actionBtnText}>{t('businesscard.sendFriend')}</Text>
-        </Tappable>
-        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onSave}>
+        </Button>
+        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onSave}>
           <Text style={styles.actionBtnText}>
             {saved ? t('businesscard.saved') : t('businesscard.saveAlbum')}
           </Text>
-        </Tappable>
-        <Tappable accessibilityRole="button" style={styles.actionPrimary} onPress={onEdit}>
+        </Button>
+        <Button size="lg" style={styles.actionPrimary} onPress={onEdit}>
           <Text style={styles.actionPrimaryText}>{t('businesscard.editCard')}</Text>
-        </Tappable>
+        </Button>
       </View>
 
       {/* 追加按钮区:定制入口 + 微信/朋友圈分享(对齐原项目 business-card/index.vue) */}
       <View style={styles.customActionRow}>
-        <Tappable accessibilityRole="button" style={styles.customizeBtn} onPress={onCustomize}>
+        <Button variant="ghost" size="lg" style={styles.customizeBtn} onPress={onCustomize}>
           <Text style={styles.customizeBtnText}>{t('businesscard.customize')}</Text>
-        </Tappable>
-        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onShareWechat}>
+        </Button>
+        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShareWechat}>
           <Text style={styles.actionBtnText}>{t('businesscard.shareWechat')}</Text>
-        </Tappable>
-        <Tappable accessibilityRole="button" style={styles.actionBtn} onPress={onShareMoments}>
+        </Button>
+        <Button variant="outline" size="lg" style={styles.actionBtn} onPress={onShareMoments}>
           <Text style={styles.actionBtnText}>{t('businesscard.shareMoments')}</Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -170,7 +170,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
     },
     contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
     contactLabel: { width: 40, fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -197,19 +196,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.lg,
     },
-    actionBtn: {
-      ...buttonAppearance(tk, 'outline', 'touch'),
-      flex: 1,
-    },
+    actionBtn: { flex: 1 },
     actionBtnText: { fontSize: rnType.body.size, color: tk.text.medium },
-    actionPrimary: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: 44,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.brand.cta,
-    },
+    actionPrimary: { flex: 1 },
     actionPrimaryText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -223,10 +212,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     customizeBtn: {
       flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.surface.card,

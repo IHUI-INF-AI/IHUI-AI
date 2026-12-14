@@ -9,7 +9,7 @@ import type { RouteProp } from '@react-navigation/native'
 import { getAutomation, listAutomations, type UserAutomation } from '@ihui/api-client'
 import {
   AutomationsScreen as SharedAutomationsScreen,
-  GlassPage,
+  PageShell,
   getTokens,
   type AutomationItem,
 } from '@ihui/rn-app'
@@ -101,8 +101,8 @@ export function AutomationsScreen() {
 
   return (
     // 2026-12-10 真机:RootStack 全局 headerShown:false,共享屏只画内容不画页头,
-    // 于是这个从抽屉进来的屏既无标题也无返回键 —— 用户进去出不来。包一层 GlassPage。
-    <GlassPage
+    // 于是这个从抽屉进来的屏既无标题也无返回键 —— 用户进去出不来。包一层 PageShell。
+    <PageShell
       style={{ flex: 1 }}
       title={t('automations.title')}
       onBack={() => navigation.goBack()}
@@ -124,7 +124,7 @@ export function AutomationsScreen() {
           <Empty text={text} actionText={actionText} onAction={onAction} />
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

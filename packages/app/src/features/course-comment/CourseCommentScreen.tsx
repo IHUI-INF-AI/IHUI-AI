@@ -10,7 +10,7 @@ import type { CourseCommentScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -50,13 +50,13 @@ export function CourseCommentScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseComment.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList
@@ -79,7 +79,7 @@ export function CourseCommentScreen({
           </View>
         )}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

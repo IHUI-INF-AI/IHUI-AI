@@ -8,8 +8,8 @@ import { Check, Minus, Package, Plus, Trash2 } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createCartStyles } from './cart-styles'
-import { AppImage, Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * 购物车跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
@@ -155,7 +155,7 @@ export function CartScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('cart.title')}
       onBack={onBack}
@@ -189,19 +189,19 @@ export function CartScreen({
             <Text style={styles.totalLabel}>{t('cart.total')}:</Text>
             <Text style={styles.totalPrice}>¥{totalPrice.toFixed(2)}</Text>
           </View>
-          <Tappable
-            style={[styles.checkoutBtn, totalCount === 0 ? styles.checkoutBtnDisabled : null]}
+          <Button
+            variant="default"
+            style={totalCount === 0 ? styles.checkoutBtnDisabled : undefined}
             onPress={onCheckout}
-            accessibilityRole="button"
             accessibilityLabel={t('cart.checkout')}
           >
             <Text style={styles.checkoutText}>
               {t('cart.checkout')}({totalCount})
             </Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

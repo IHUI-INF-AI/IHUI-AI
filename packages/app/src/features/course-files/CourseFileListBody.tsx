@@ -46,7 +46,7 @@ export interface CourseFileListBodyProps<T extends CourseFileRow> {
  * 行级相似 0.73,除标题/空态两条词条、行内说明文本、动作文案与"是否可点"
  * 之外逐字相同(含 createStyles 整套)。收成一份正文后两者共用同一套排布。
  *
- * 页头与外层由调用方给(各自一条 GlassPage),页面级入口仍归屏自己所有。
+ * 页头与外层由调用方给(各自一条 PageShell),页面级入口仍归屏自己所有。
  */
 export function CourseFileListBody<T extends CourseFileRow>({
   t,

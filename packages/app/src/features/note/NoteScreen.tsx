@@ -11,9 +11,9 @@ import type { NoteItem, NoteScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Dialog, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Dialog, Tappable, Refreshable } from '@ihui/ui-native'
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
 
@@ -67,26 +67,21 @@ export function NoteScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('note.title')}</Text>
           <Text style={styles.subtitle}>{t('note.subtitle')}</Text>
           {userLabel ? <Text style={styles.userText}>{userLabel}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.actionRow}>
-        <Tappable
-          accessibilityRole="button"
-          style={styles.addBtn}
-          onPress={onOpenCreate}
-          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-        >
-          <Text style={styles.addBtnText}>{t('note.add')}</Text>
-        </Tappable>
+        <Button onPress={onOpenCreate} hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}>
+          {t('note.add')}
+        </Button>
       </View>
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
@@ -112,14 +107,15 @@ export function NoteScreen({
               {t('note.updatedAt')}: {item.updatedAt}
             </Text>
             <View style={styles.cardActions}>
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="ghost"
+                className="h-auto px-0"
                 style={styles.editBtn}
                 onPress={() => onOpenEdit(item)}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.editBtnText}>{t('note.edit')}</Text>
-              </Tappable>
+              </Button>
               <Tappable
                 accessibilityRole="button"
                 style={styles.deleteBtn}
@@ -160,31 +156,28 @@ export function NoteScreen({
           textAlignVertical="top"
         />
         <View style={styles.modalActions}>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            className="h-auto px-0"
             style={styles.cancelBtn}
             onPress={onCloseModal}
             disabled={saving}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
             <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+          </Button>
+          <Button
+            style={styles.saveBtn}
             onPress={onSave}
             disabled={saving}
+            loading={saving}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           >
-            {saving ? (
-              <Loading size={20} color={tk.surface.light} />
-            ) : (
-              <Text style={styles.saveBtnText}>{t('common.save')}</Text>
-            )}
-          </Tappable>
+            {t('common.save')}
+          </Button>
         </View>
       </Dialog>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -200,18 +193,6 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    addBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    addBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
     toastText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -263,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     contentInput: {
       marginTop: rnSpacing.sm,
@@ -287,19 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     cancelBtnText: { color: tk.text.medium, fontSize: rnType.title.size },
-    saveBtn: {
-      flex: 1,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    saveBtnDisabled: { backgroundColor: tk.text.secondary },
-    saveBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
+    saveBtn: { flex: 1 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

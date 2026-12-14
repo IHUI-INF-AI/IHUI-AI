@@ -8,13 +8,27 @@ import { Users } from 'lucide-react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import {
+  Button,
+  buttonAppearance,
+  buttonForeground,
+  Loading,
+  Tappable,
+  Refreshable,
+} from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -95,7 +109,7 @@ export function TeamsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, hideBackground && styles.bgTransparent]}
       hideHeader={hideHeader}
       title={t('teamsPage.title')}
@@ -106,13 +120,9 @@ export function TeamsScreen({
     >
       {hideActionRow ? null : (
         <View style={styles.actionRow}>
-          <Tappable
-            style={styles.newBtn}
-            accessibilityRole="button"
-            onPress={() => onCreateOpenChange(!createOpen)}
-          >
-            <Text style={styles.newBtnText}>{t('teamsPage.newTeam')}</Text>
-          </Tappable>
+          <Button size="lg" style={styles.newBtn} onPress={() => onCreateOpenChange(!createOpen)}>
+            {t('teamsPage.newTeam')}
+          </Button>
         </View>
       )}
 
@@ -160,16 +170,16 @@ export function TeamsScreen({
             >
               <Text style={styles.cancelBtnText}>{t('teamsPage.cancel')}</Text>
             </Tappable>
-            <Tappable
+            <Button
+              variant="default"
               style={[styles.submitBtn, creating ? styles.btnDisabled : null]}
-              accessibilityRole="button"
               disabled={creating}
               onPress={onCreate}
             >
               <Text style={styles.submitBtnText}>
                 {creating ? t('teamsPage.creating') : t('teamsPage.create')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : null}
@@ -220,19 +230,20 @@ export function TeamsScreen({
                 <Text style={styles.cardMeta}>
                   {t('teamsPage.createdAt')}: {item.createdAt}
                 </Text>
-                <Tappable
+                <Button
+                  variant="default"
+                  className="h-auto px-0"
                   style={styles.enterBtn}
-                  accessibilityRole="button"
                   onPress={() => onEnterTeam(item.id)}
                 >
                   <Text style={styles.enterBtnText}>{t('teamsPage.enter')}</Text>
-                </Tappable>
+                </Button>
               </View>
             </View>
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -244,18 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    newBtn: {
-      alignSelf: 'flex-end',
-      paddingVertical: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    newBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
+    newBtn: { alignSelf: 'flex-end' },
     formCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
@@ -300,9 +300,8 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
     },
-    cancelBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary')},
+    cancelBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary') },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
     },
     submitBtnText: {

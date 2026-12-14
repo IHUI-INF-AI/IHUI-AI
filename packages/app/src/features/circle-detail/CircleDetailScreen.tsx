@@ -10,11 +10,11 @@ import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading } from '@ihui/ui-native'
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem }
 
@@ -67,12 +67,12 @@ export function CircleDetailScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.name}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -92,36 +92,20 @@ export function CircleDetailScreen({
         <View style={styles.actions}>
           {item.isJoined ? (
             <>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.actionBtn, styles.actionBtnSecondary]}
-                onPress={onPressMembers}
-              >
-                <Text style={styles.actionBtnSecondaryText}>{t('circleDetail.membersAction')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.actionBtn, styles.actionBtnPrimary]}
-                onPress={onPressPost}
-              >
-                <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.post')}</Text>
-              </Tappable>
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.actionBtn, styles.actionBtnOutline]}
-                onPress={onLeave}
-              >
-                <Text style={styles.actionBtnOutlineText}>{t('circleDetail.leave')}</Text>
-              </Tappable>
+              <Button variant="outline" style={styles.actionBtn} onPress={onPressMembers}>
+                {t('circleDetail.membersAction')}
+              </Button>
+              <Button style={styles.actionBtn} onPress={onPressPost}>
+                {t('circleDetail.post')}
+              </Button>
+              <Button variant="outline" style={styles.actionBtn} onPress={onLeave}>
+                {t('circleDetail.leave')}
+              </Button>
             </>
           ) : (
-            <Tappable
-              accessibilityRole="button"
-              style={[styles.actionBtn, styles.actionBtnPrimary]}
-              onPress={onJoin}
-            >
-              <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.join')}</Text>
-            </Tappable>
+            <Button style={styles.actionBtn} onPress={onJoin}>
+              {t('circleDetail.join')}
+            </Button>
           )}
         </View>
 
@@ -164,7 +148,7 @@ export function CircleDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -209,35 +193,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtn: {
       flex: 1,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      alignItems: 'center',
-    },
-    actionBtnPrimary: { backgroundColor: tk.brand.cta },
-    actionBtnPrimaryText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    actionBtnSecondary: {
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.bg,
-    },
-    actionBtnSecondaryText: {
-      color: tk.brand.DEFAULT,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
-    actionBtnOutline: {
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.bg,
-    },
-    actionBtnOutlineText: {
-      color: tk.text.secondary,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     postsSection: {
       marginTop: rnSpacing['2xl'],

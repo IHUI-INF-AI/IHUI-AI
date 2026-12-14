@@ -27,7 +27,7 @@ import {
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -153,14 +153,14 @@ export function ArticleListScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         !hideHeader ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('articleList.title')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -315,7 +315,7 @@ export function ArticleListScreen({
           style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
         />
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 

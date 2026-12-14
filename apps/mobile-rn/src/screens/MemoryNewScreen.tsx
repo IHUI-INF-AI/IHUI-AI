@@ -4,12 +4,19 @@
 
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
@@ -199,7 +206,8 @@ export default function MemoryNewScreen() {
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={() => void submit()}
             disabled={saving}
@@ -208,7 +216,7 @@ export default function MemoryNewScreen() {
             <Text style={styles.primaryBtnText}>
               {saving ? t('memoryNew.submitting') : t('memoryNew.submit')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </View>
@@ -250,7 +258,6 @@ const styles = StyleSheet.create({
   textarea: { minHeight: 120, lineHeight: 21 },
   errorText: { fontSize: rnType.label.size, color: tokens.danger.deepText },
   primaryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
   },
   primaryBtnText: {

@@ -16,7 +16,7 @@
  * - Drawer 侧滑抽屉(对齐 .vue DrawerComponent,菜单按钮控制 tagWrapShow)
  * - FloatBox 悬浮提示
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   View,
   Pressable,
@@ -29,7 +29,6 @@ import {
 import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -108,8 +107,6 @@ export function PlazaScreen() {
   const rootNav = navigation.getParent<RootNav>()
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
-  /** Android 真模糊:页面内容包进 BlurTargetView 供 TabBar 胶囊取样(缺 ref 则退 0.88 磨砂实底) */
-  const tabBarBlurTargetRef = useRef<View>(null)
 
   /** 赛道兜底 5 项(nameKey→展示词,语言切换后新拉取自然用新语言) */
   const makePlazaCategoryFallback = useCallback(
@@ -362,7 +359,7 @@ export function PlazaScreen() {
 
   return (
     <View style={styles.container}>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
+      <View style={StyleSheet.absoluteFill}>
         <SharedPlazaScreen
           t={t}
           items={list.items}
@@ -438,9 +435,9 @@ export function PlazaScreen() {
           onRetry={list.refresh}
           colorScheme={resolvedTheme}
         />
-      </BlurTargetView>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
+      <NavChrome overlay>
         <NavBar
           title={t('plaza.index.title')}
           // 根 tab 没有上一页:传了 onBack 会与 leftActions 的抽屉菜单键并列渲染成两条返回键
@@ -547,7 +544,7 @@ export function PlazaScreen() {
         </Tappable>
       </AppModal>
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="home" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
+      <TabBar activeTab="home" onChange={handleTabChange} docked />
     </View>
   )
 }

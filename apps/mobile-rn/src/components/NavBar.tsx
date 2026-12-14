@@ -11,7 +11,7 @@
  * - 右侧:rightActions(搜索/设置/分类等,多按钮)+ rightAction(兼容旧 ReactNode)
  * - sticky 支持(对齐 Uniapp viscosity,position:sticky + top:0 + zIndex)
  * - 不自绘背景、不画底边线:整条玻璃面由 `NavChrome` 画,本组件只排行内内容;
- *   背景/描边/圆角/阴影与底部 TabBar 同源(theme/glass-bar-surface.ts)
+ *   背景/描边/圆角/阴影与底部 TabBar 同源(theme/bar-surface.ts)
  * - 状态栏:顶距由 App.tsx 的 SafeAreaView 单点注入,本组件不再自加(否则双份)
  */
 import { type ComponentType, type ReactNode } from 'react'
@@ -24,7 +24,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, buttonAppearance, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssColor } from '@ihui/design-tokens'
 import { Menu, MessageCircle, Search, X } from 'lucide-react-native'
@@ -47,7 +47,7 @@ import {
 } from '@ihui/shared/ui/navbar-spec'
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 import { useI18n } from '../i18n'
-import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing } from '@ihui/design-tokens'
 import { UpdateReadyMini } from './UpdateReadyMini'
 export interface NavBarAction {
   /** emoji 字符 / 图片 URL(http:// / / 开头)/ lucide 图标组件引用(统一图标) */
@@ -371,16 +371,11 @@ export function NavBar({
             />
           ) : null}
           {onJoinClick ? (
-            <Tappable
-              onPress={onJoinClick}
-              hitSlop={ACTION_HIT_SLOP}
-              style={styles.joinButton}
-              accessibilityRole="button"
-            >
+            <Button onPress={onJoinClick} hitSlop={ACTION_HIT_SLOP} style={styles.joinButton}>
               <Text style={styles.joinButtonText} numberOfLines={1}>
                 {joinText ?? t('NavBar.z1')}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
           {rightActions?.map((action, index) => (
             <NavBarActionButton key={index} action={action} showLabel={!hideActionLabels} />
@@ -552,17 +547,11 @@ const styles = StyleSheet.create({
     fontSize: NAVBAR_TITLE_FONT_PX,
   },
   joinButton: {
+    // 2026-12-14 收编:原手写 1.5px 品牌强调描边 + 卡底,与其余次按钮不是一张脸;
+    // 形状统一取 secondary/touch(44,正好等于 NAVBAR_ROW_HEIGHT_PX),只留宽度与内边距。
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
     minWidth: NAVBAR_SIDE_PLACEHOLDER_PX,
-    height: NAVBAR_ROW_HEIGHT_PX,
     paddingHorizontal: rnSpacing.sm,
-    borderWidth: 1.5,
-    // 强调描边取 brandAccent.deep(AGENTS §4「描边不得取墨档」;与小程序端 NavBar 的
-    // `3rpx solid var(--color-brand-accent-deep)` 同一档,跨端同脸)
-    borderColor: tokens.brandAccent.deep,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   joinButtonText: {
     fontSize: NAVBAR_ACTION_LABEL_FONT_PX,

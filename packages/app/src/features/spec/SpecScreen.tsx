@@ -10,7 +10,7 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 
@@ -68,7 +68,7 @@ export function SpecScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('spec.title')}
       onBack={onBack}
@@ -131,7 +131,7 @@ export function SpecScreen({
         )}
         {footer}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 滚动区 */
     scrollContent: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
     },
     stackGapLg: {
       gap: rnSpacing.md, // gap-3

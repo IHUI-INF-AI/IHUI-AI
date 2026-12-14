@@ -7,13 +7,20 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseEnrollItem, CourseEnrollScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
 
@@ -43,15 +50,15 @@ export function CourseEnrollScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseEnroll.title')}</Text>
           <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
           {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.searchRow}>
@@ -65,9 +72,7 @@ export function CourseEnrollScreen({
           returnKeyType="search"
           onSubmitEditing={onSearch}
         />
-        <Tappable accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
-          <Text style={styles.searchBtnText}>{t('common.search')}</Text>
-        </Tappable>
+        <Button onPress={onSearch}>{t('common.search')}</Button>
       </View>
 
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
@@ -118,26 +123,19 @@ export function CourseEnrollScreen({
                 <Text style={styles.priceText}>
                   {item.isFree ? t('courseEnroll.free') : formatPrice(item)}
                 </Text>
-                <Tappable
-                  accessibilityRole="button"
-                  style={[styles.enrollBtn, isDisabled && styles.enrollBtnDisabled]}
-                  onPress={() => onEnroll(item)}
-                  disabled={isDisabled}
-                >
-                  <Text style={styles.enrollBtnText}>
-                    {isEnrolling
-                      ? t('common.loading')
-                      : item.isEnrolled
-                        ? t('courseEnroll.enrolled')
-                        : t('courseEnroll.enroll')}
-                  </Text>
-                </Tappable>
+                <Button disabled={isDisabled} onPress={() => onEnroll(item)}>
+                  {isEnrolling
+                    ? t('common.loading')
+                    : item.isEnrolled
+                      ? t('courseEnroll.enrolled')
+                      : t('courseEnroll.enroll')}
+                </Button>
               </View>
             </View>
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -169,13 +167,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    searchBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    searchBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     toastText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -229,18 +220,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
-    },
-    enrollBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    enrollBtnDisabled: { backgroundColor: tk.text.secondary },
-    enrollBtnText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
   })
 }

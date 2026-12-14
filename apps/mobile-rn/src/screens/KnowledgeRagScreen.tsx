@@ -5,7 +5,7 @@
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
-import { KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -25,7 +25,7 @@ import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { GlassPage, TextField } from '@ihui/rn-app'
+import { PageShell, TextField } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -215,16 +215,16 @@ export function KnowledgeRagScreen() {
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center px-6">
       <Text className="mb-3 text-center text-sm text-gray-500">{msg}</Text>
-      <Tappable onPress={onRetry} className="rounded-md bg-gray-200 px-4 py-2">
+      <Button onPress={onRetry} className="h-auto rounded-md bg-gray-200 px-4 py-2">
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
-      </Tappable>
+      </Button>
     </View>
   )
 
   // ---- 文档详情视图(详情 + 切片,切片可展开/收起) ----
   if (view === 'detail') {
     return (
-      <GlassPage
+      <PageShell
         style={{ flex: 1 }}
         title={doc?.title ?? t('knowledgeDoc.title')}
         onBack={() => setView(detailBack)}
@@ -287,22 +287,20 @@ export function KnowledgeRagScreen() {
             }}
           />
         ) : null}
-      </GlassPage>
+      </PageShell>
     )
   }
 
   // ---- 文档列表 / 搜索结果视图 ----
   return (
-    <GlassPage
+    <PageShell
       style={{ flex: 1 }}
       title={t('knowledgeRag.title')}
       onBack={() => navigation.goBack()}
       backLabel={t('common.back')}
       colorScheme={resolvedTheme}
     >
-      <KeyboardAware
-        style={{ flex: 1 }}
-      >
+      <KeyboardAware style={{ flex: 1 }}>
         {renderSearchBar()}
 
         {view === 'docs' ? (
@@ -391,7 +389,7 @@ export function KnowledgeRagScreen() {
           />
         )}
       </KeyboardAware>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

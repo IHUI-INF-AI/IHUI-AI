@@ -15,13 +15,13 @@ import type {
   ToolApprovalReasonCode,
 } from '@ihui/api-client'
 import { postToolApprovalResponse } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { KeyboardAware, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
@@ -308,8 +308,8 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
       {/* 常驻入口:面板被收起(含硬件返回)后,待审批数必须仍可看见并可点开 ——
           这就是 AGENTS §30 说的"人工放行入口",关闭从不等于拒绝。 */}
       {pending.length > 0 && !panelOpen ? (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           testID="tool-approval-open"
           style={styles.openPill}
           onPress={() => setPanelOpen(true)}
@@ -318,7 +318,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
           <Text style={styles.openPillText}>
             {t('toolApproval.openPanel', { count: pending.length })}
           </Text>
-        </Tappable>
+        </Button>
       ) : null}
 
       {/* 关闭只收起面板:不发任何 decision,条目留在待决队列(见文件头第 3 条)。 */}
@@ -328,9 +328,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
         statusBarTranslucent={false}
         onRequestClose={() => setPanelOpen(false)}
       >
-        <KeyboardAware
-          style={styles.backdrop}
-        >
+        <KeyboardAware style={styles.backdrop}>
           <ScrollView
             style={[styles.card, cardMaxHeightStyle]}
             contentContainerStyle={styles.cardContent}
@@ -602,7 +600,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(12),
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
   },
   openPillText: {
     fontSize: rnType.label.size,
@@ -683,7 +681,7 @@ const styles = StyleSheet.create({
   scopeOption: {
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(10),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.card,
@@ -691,7 +689,7 @@ const styles = StyleSheet.create({
   scopeOptionActive: {
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(10),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.muted,
@@ -712,13 +710,13 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: rpx(8),
   },
-  // 输入控件档 = rnRadius.md;常态描边取 border.light(墨档只允许出现在聚焦态,
+  // 输入控件档 = rnRadiusFor.control;常态描边取 border.light(墨档只允许出现在聚焦态,
   // 而聚焦态由 @ihui/rn-app 的 TextField 内部给出,端内不再手写第二份聚焦状态)
   reasonInput: {
     minHeight: rpx(88),
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(10),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.inputBg,
@@ -735,7 +733,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: rpx(22),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
   },
@@ -748,7 +746,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: rpx(22),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   approveText: {
@@ -756,7 +754,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
-  // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadius.lg(守门 150 的档名即角色)
+  // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadiusFor.card(守门 150 的档名即角色)
   trayCard: {
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,

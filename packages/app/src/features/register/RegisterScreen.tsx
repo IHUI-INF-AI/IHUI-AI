@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, Button, Tappable } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
@@ -123,12 +123,12 @@ export function RegisterScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('register.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.container}>
@@ -272,7 +272,7 @@ export function RegisterScreen({
           </Button>
         </View>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -323,13 +323,10 @@ function createStyles(tk: AppThemeTokens) {
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     codeInput: { flex: 1 },
     codeBtn: {
-      height: rnControlHeight.touch,
+      // 外观收编 R26:touch 高 + 描边档统一走 outline(原写 card 底 + brandAccent 描边,
+      // 与登录页同族按钮两张脸);水平留白保留。
+      ...buttonAppearance(tk, 'outline', 'touch'),
       paddingHorizontal: rnSpacing['md-loose'],
-      justifyContent: 'center',
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.surface.card,
     },
     codeBtnDisabled: { opacity: 0.5 },
     codeBtnText: {

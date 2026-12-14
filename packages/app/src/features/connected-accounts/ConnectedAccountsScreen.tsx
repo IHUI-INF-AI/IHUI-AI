@@ -5,13 +5,20 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Link2, Link2Off } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -130,7 +137,7 @@ export function ConnectedAccountsScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={L.title}
       onBack={onBack}
@@ -162,14 +169,9 @@ export function ConnectedAccountsScreen({
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
               {L.retry ? (
-                <Tappable
-                  style={styles.outlineButton}
-                  onPress={onRefresh}
-                  accessibilityRole="button"
-                  accessibilityLabel={L.retry}
-                >
+                <Button variant="outline" onPress={onRefresh} accessibilityLabel={L.retry}>
                   <Text style={styles.outlineText}>{L.retry}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ) : (
@@ -196,15 +198,16 @@ export function ConnectedAccountsScreen({
                         <Text style={styles.dangerLink}>{L.unbind}</Text>
                       </Tappable>
                     ) : (
-                      <Tappable
+                      <Button
+                        variant="default"
+                        size="sm"
                         style={styles.button}
                         onPress={() => onBindOnWeb(platform)}
-                        accessibilityRole="button"
                         accessibilityLabel={L.bind}
                       >
                         <Link2 size={13} color={tk.brand.ctaForeground} />
                         <Text style={styles.buttonText}>{L.bind}</Text>
-                      </Tappable>
+                      </Button>
                     )}
                   </View>
                 )
@@ -234,7 +237,7 @@ export function ConnectedAccountsScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -247,9 +250,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -285,7 +288,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.bg,
+      // 列表行是卡片面(L2):原写 surface.bg 与页底同色,行在页面上等于没底,
+      // 圆角和内边距都白给;R6 立后这条会判红,按卡面收口。
+      backgroundColor: tk.surface.card,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
     platformName: {
@@ -295,8 +300,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     meta: { fontSize: rnType.label.size, color: tk.text.medium },
     button: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
-      paddingHorizontal: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },
     buttonText: {
@@ -319,10 +322,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
-    },
-    outlineButton: {
-      ...buttonAppearance(tk, 'outline', 'regular'),
-      paddingHorizontal: rnSpacing.lg,
     },
     outlineText: { fontSize: rnType.body.size, color: tk.text.primary },
   })

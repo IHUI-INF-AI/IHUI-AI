@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
@@ -78,7 +78,7 @@ export function SkillEarningsScreen() {
   }, [])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('earningsScreen.title')}
       onBack={() => navigation.goBack()}
@@ -151,7 +151,7 @@ export function SkillEarningsScreen() {
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

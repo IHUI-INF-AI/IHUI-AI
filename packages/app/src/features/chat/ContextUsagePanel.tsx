@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { ChatScreenMessage } from '@ihui/types'
 import type { TFunction } from '@ihui/types'
 import {
@@ -241,7 +241,8 @@ export function ContextUsagePanel({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     wrap: {
-      paddingHorizontal: rnSpacing.md,
+      // 聊天页无骨架,本层是面板的最外层水平边线 ⇒ 走全站唯一页面留白角色
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacing['xs-loose'],
     },
     // 摘要行单独一层:胶囊独占一行,展开面板落在它下方(2026-11-23 修:此前 wrap 直接 row,

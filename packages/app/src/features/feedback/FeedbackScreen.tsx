@@ -7,11 +7,18 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { FeedbackScreenProps, FeedbackType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, AppImage, Tappable } from '@ihui/ui-native'
+import { Button, AppImage, Tappable } from '@ihui/ui-native'
 import { X as CloseIcon } from 'lucide-react-native'
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
@@ -118,7 +125,7 @@ export function FeedbackScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={titleText ?? t('feedback.title')}
       onBack={onBack}
@@ -216,8 +223,8 @@ export function FeedbackScreen({
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           {success ? <Text style={styles.successText}>{success}</Text> : null}
 
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="default"
             onPress={handleSubmit}
             disabled={submitting}
             style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
@@ -225,10 +232,10 @@ export function FeedbackScreen({
             <Text style={styles.submitText}>
               {submitting ? t('feedback.submitting') : t('feedback.submit')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -317,7 +324,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     submitBtnDisabled: { opacity: 0.6 },

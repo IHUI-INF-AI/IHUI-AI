@@ -10,7 +10,7 @@
  * 本文件只保留平台侧四件事:
  * - 轻提示:走端内 host-toast 通道(useHostPorts().onToast),与其它共享屏壳同一条腿
  * - 不可逆动作确认:撤销设备用原生 appAlert 包成 Promise<boolean>
- * - 返回:react-navigation 的 goBack(共享屏自带 GlassPage 页头与 BackChevron)
+ * - 返回:react-navigation 的 goBack(共享屏自带 PageShell 页头与 BackChevron)
  * - 远程控制电脑入口:该路由只有原生端有,走共享屏 renderTopSlot 注入,不传则共享屏不渲染
  *
  * 此前本屏自带一份 916 行实现(自建 StyleSheet + 自取 api-client),与共享屏 760 行同题两份;

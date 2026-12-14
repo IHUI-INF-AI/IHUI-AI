@@ -69,8 +69,6 @@ export function TeamMemoryScreen() {
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState('')
 
-  const isDark = resolvedTheme === 'dark'
-
   useEffect(() => {
     void (async () => {
       const saved = await AsyncStorage.getItem(SCOPE_KEY)
@@ -214,7 +212,7 @@ export function TeamMemoryScreen() {
   )
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('teamMemory.title')} />
       </NavChrome>
@@ -299,7 +297,7 @@ export function TeamMemoryScreen() {
         </View>
 
         {editing ? (
-          <View className="mx-4 mt-2 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+          <View className="mx-4 mt-2 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
             <TextField
               colorScheme={resolvedTheme}
               value={editing.title}
@@ -382,7 +380,7 @@ export function TeamMemoryScreen() {
             {rows.map((row) => (
               <View
                 key={row.id}
-                className="mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
+                className="mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
               >
                 <View className="flex-row items-center">
                   <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">

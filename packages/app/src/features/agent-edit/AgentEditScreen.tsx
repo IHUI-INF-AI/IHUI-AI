@@ -8,12 +8,12 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentEditScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
  *
@@ -57,7 +57,7 @@ export function AgentEditScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.root}
       title={t('agentEdit.title')}
       onBack={onBack}
@@ -190,18 +190,18 @@ export function AgentEditScreen({
           textAlignVertical="top"
         />
 
-        <Tappable
+        <Button
+          variant="default"
           style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
           onPress={onSubmit}
           disabled={saving}
-          accessibilityRole="button"
         >
           <Text style={styles.submitBtnText}>
             {saving ? t('agentEdit.saving') : t('common.save')}
           </Text>
-        </Tappable>
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -234,7 +234,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 72, maxHeight: 160 },
     inputDisabled: { opacity: 0.5 },
@@ -259,7 +259,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
     },
     submitBtnDisabled: { opacity: 0.5 },

@@ -16,10 +16,9 @@
  * 本屏,课程内容仍由 CourseMain 承载,Drawer「课程」入口不受影响。
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -103,7 +102,6 @@ export default function CommunityMainScreen(): React.JSX.Element {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const insets = useSafeAreaInsets()
-  const blurTargetRef = useRef<View | null>(null)
 
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
@@ -339,7 +337,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
 
   return (
     <View style={styles.root}>
-      <BlurTargetView ref={blurTargetRef} style={[styles.body, StyleSheet.absoluteFill]}>
+      <View style={[styles.body, StyleSheet.absoluteFill]}>
         <CommunityHomeScreen
           labels={labels}
           colorScheme={resolvedTheme}
@@ -367,13 +365,11 @@ export default function CommunityMainScreen(): React.JSX.Element {
           // 横屏 360dp 屏高下等于一半内容被一段不存在的"预留"挤掉（h5 分类 chip 被切）。
           contentPaddingBottom={tabBarScrollReserve(insets.bottom)}
         />
-      </BlurTargetView>
+      </View>
 
       <View style={{ flex: 1 }} pointerEvents="none" />
       <NavChrome
         overlay
-        backdropSource={backdropSourceFor(blurTargetRef)}
-        blurTarget={blurTargetRef}
       >
         <NavBar
           // 2026-12-10 真机 h5 实拍：title="" 让整条约 56dp 的玻璃顶栏完全空白，
@@ -422,7 +418,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
         }}
       />
 
-      <TabBar activeTab="home" onChange={handleTabChange} blurTarget={blurTargetRef} docked />
+      <TabBar activeTab="home" onChange={handleTabChange} docked />
     </View>
   )
 }

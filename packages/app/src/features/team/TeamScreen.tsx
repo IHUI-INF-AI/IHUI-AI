@@ -43,7 +43,7 @@ import {
   Button, Tappable,
   Refreshable,
 } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export type {
   TeamMemberStatus,
@@ -151,11 +151,11 @@ export function TeamScreen({
   ).filter((m) => !kw || m.nickname.toLowerCase().includes(kw))
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         showHeader ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron
               onPress={onBack}
               label={t('common.back')}
@@ -164,7 +164,7 @@ export function TeamScreen({
             />
             <Text style={styles.title}>{t('distribution.teamTitle')}</Text>
             <Text style={styles.subtitle}>{t('team.subtitle')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -483,7 +483,7 @@ export function TeamScreen({
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

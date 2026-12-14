@@ -9,7 +9,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
@@ -136,7 +136,7 @@ export function LegalDocsHubScreen({
   const [doc, setDoc] = useState<LegalDocKind>(initialDoc)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('legal.title')}
       onBack={onBack}
@@ -172,7 +172,7 @@ export function LegalDocsHubScreen({
         groups={doc === 'supportedRegions' ? buildRegionsGroups(t) : undefined}
         onBack={onBack}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

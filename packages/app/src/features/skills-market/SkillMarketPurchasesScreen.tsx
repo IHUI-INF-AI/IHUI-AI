@@ -7,7 +7,6 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
-  rnControlHeight,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
@@ -22,9 +21,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -90,36 +89,36 @@ export function SkillMarketPurchasesScreen({
   const [reason, setReason] = useState('')
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text numberOfLines={1}>{t('skillsMarket.myPurchasesTitle')}</Text>
       <View style={styles.headerSpacer} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && items.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       {notice ? (
         <View
           style={[
@@ -258,43 +257,45 @@ export function SkillMarketPurchasesScreen({
                       <Text style={styles.reasonCount}>{reason.trim().length}/500</Text>
                     </View>
                     <View style={styles.formActions}>
-                      <Tappable
+                      <Button
+                        variant="outline"
+                        size="md"
                         style={styles.secondaryBtn}
                         onPress={() => {
                           setOpenId(null)
                           setReason('')
                         }}
                         disabled={submitting}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.secondaryBtnText}>{t('skillsMarket.cancel')}</Text>
-                      </Tappable>
-                      <Tappable
-                        style={[styles.primaryBtn, !canSubmit ? styles.btnDisabled : null]}
+                      </Button>
+                      <Button
+                        variant="default"
+                        style={[!canSubmit ? styles.btnDisabled : null]}
                         onPress={() => {
                           onRequestRefund(item.id, reason.trim())
                           setOpenId(null)
                           setReason('')
                         }}
                         disabled={!canSubmit}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.primaryBtnText}>
                           {submitting
                             ? t('skillsMarket.submitting')
                             : t('skillsMarket.submitRefund')}
                         </Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   </View>
                 ) : (
-                  <Tappable
+                  <Button
+                    variant="default"
+                    size="md"
                     style={styles.requestBtn}
                     onPress={() => {
                       setOpenId(item.id)
                       setReason('')
                     }}
-                    accessibilityRole="button"
                   >
                     <RotateCcw size={14} color={tk.brandAccent.deep} strokeWidth={2} />
                     <Text style={styles.requestBtnText}>
@@ -302,14 +303,14 @@ export function SkillMarketPurchasesScreen({
                         ? t('skillsMarket.requestAgain')
                         : t('skillsMarket.requestRefund')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 )
               ) : null}
             </View>
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -412,21 +413,16 @@ function createStyles(tk: AppThemeTokens) {
     },
     reviewNote: { fontSize: rnType.caption.size, color: tk.text.secondary },
     requestBtn: {
+      // 2026-12-14 收编:原黑底+品牌强调字+强调描边三色叠在一颗钮上,
+      // 与其余次按钮不同脸;形状统一取 secondary/medium(40)。
+      ...buttonAppearance(tk, 'secondary', 'medium'),
       marginTop: rnSpacing.sm,
-      minHeight: rnControlHeight.medium,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
       gap: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brand.cta,
     },
     requestBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.deep,
+      color: buttonForeground(tk, 'secondary'),
     },
     form: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
     reasonInput: {
@@ -434,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
       fontSize: rnType.label.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     formFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     reasonHint: { flexShrink: 1, fontSize: rnType.caption.size, color: tk.text.medium },
@@ -444,11 +440,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
-    secondaryBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'medium'),
-      paddingHorizontal: rnSpacing.md,
-    },
+    secondaryBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -9,7 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseCatalogItem, CourseCatalogScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 课程目录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseCatalogItem, CourseCatalogScreenProps }
@@ -34,7 +34,7 @@ export function CourseCatalogScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('courseCatalog.title')}
       onBack={onBack}
@@ -71,7 +71,7 @@ export function CourseCatalogScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -88,9 +88,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: { paddingVertical: rnSpacing['sm-loose'] },
     card: {
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',

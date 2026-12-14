@@ -16,7 +16,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -97,11 +97,11 @@ export function LearnTopicsScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -111,7 +111,7 @@ export function LearnTopicsScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             课程专题与付费专题，同 Web 取数
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -155,7 +155,7 @@ export function LearnTopicsScreen() {
       <Tappable onPress={() => void load()} style={styles.refresh}>
         <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>刷新</Text>
       </Tappable>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: rnSpacing['2xl'] },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: rnType.body.lineHeight, paddingTop: rnSpacing['2xl'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   refresh: { alignItems: 'center', paddingVertical: rnSpacing['sm-loose'] },
 })

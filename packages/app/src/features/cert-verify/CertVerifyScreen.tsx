@@ -9,11 +9,11 @@ import type { CertVerifyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 证书验证共享屏 — props 注入式跨端组件 */
 export type { CertVerifyScreenProps }
 
@@ -34,12 +34,12 @@ export function CertVerifyScreen({
   const canSubmit = certNo.trim().length > 0 && !loading
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('certVerify.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -54,16 +54,13 @@ export function CertVerifyScreen({
           returnKeyType="search"
           onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.verifyBtn, !canSubmit && styles.btnDisabled]}
+        <Button
+          style={{ marginTop: rnSpacing.lg }}
           onPress={() => canSubmit && onVerify(certNo.trim())}
           disabled={!canSubmit}
         >
-          <Text style={styles.verifyText}>
-            {loading ? t('common.loading') : t('certVerify.verify')}
-          </Text>
-        </Tappable>
+          {loading ? t('common.loading') : t('certVerify.verify')}
+        </Button>
         {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {result ? (
@@ -101,7 +98,7 @@ export function CertVerifyScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -130,20 +127,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
-    },
-    verifyBtn: {
-      marginTop: rnSpacing.lg,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    btnDisabled: { backgroundColor: tk.text.secondary },
-    verifyText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      backgroundColor: tk.surface.inputBg,
     },
     muted: {
       marginTop: rnSpacing.md,

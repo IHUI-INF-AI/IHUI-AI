@@ -32,7 +32,7 @@ import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
 import { VipEnterpriseEntry } from './VipEnterpriseEntry'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import {
@@ -117,17 +117,17 @@ export function VipScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.root}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('vip.title')}</Text>
           <Text style={styles.subtitle}>{t('vip.subtitle')}</Text>
           {headerPrice !== undefined ? (
             <Text style={styles.headerPrice}>¥{headerPrice}</Text>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -326,7 +326,7 @@ export function VipScreen({
           </View>
         </View>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -434,6 +434,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.vip.goldText,
     },
+    // button-exempt: VIP 会员购买钮是品类身份色(tk.vip 金底),不进六变体;
+    // 高度/圆角已取 rnControlHeight.touch + rnRadiusFor.control,与统一档同源。
     buyBtn: {
       minWidth: 140,
       height: rnControlHeight.touch,

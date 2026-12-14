@@ -2,15 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useRef } from 'react'
+import { useCallback } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
-import { BlurTargetView } from '@/platform/blur'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tokens as tk } from '../theme/active-tokens'
@@ -36,7 +35,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
  */
 export function CompanyMainScreen(): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
-  const blurTargetRef = useRef<View | null>(null)
   const { resolvedTheme } = useTheme()
 
   const handleTabChange = useCallback(
@@ -60,9 +58,9 @@ export function CompanyMainScreen(): React.JSX.Element {
     <View style={[styles.root, { backgroundColor: tk.surface.bg }]}>
       {/* 玻璃取样只铺页底色：TabBar 需要知道"背后是什么颜色"才磨得匀，
           而取样层里放任何内容都会有被整层吞掉的风险（历史三种白/黑屏都是这么来的）。 */}
-      <BlurTargetView ref={blurTargetRef} style={StyleSheet.absoluteFill} />
+      <View style={StyleSheet.absoluteFill} />
 
-      <GlassPage style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
+      <PageShell style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -145,9 +143,9 @@ export function CompanyMainScreen(): React.JSX.Element {
             能力下的页面在系统浏览器打开。
           </Text>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
 
-      <TabBar activeTab="company" onChange={handleTabChange} blurTarget={blurTargetRef} docked />
+      <TabBar activeTab="company" onChange={handleTabChange} docked />
     </View>
   )
 }
@@ -157,11 +155,10 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: 'transparent' },
   // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底,
   // 24 只够露半行脚注(实拍 v51-02 脚注最后一行被压住)。108 = 胶囊高 + 安全间距。
-  content: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.md, paddingBottom: 108 },
+  content: { paddingTop: rnSpacing.md, paddingBottom: 108 },
   hero: {
     borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.lg,
   },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end' },

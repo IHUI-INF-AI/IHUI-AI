@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { AppImage } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 export interface UserInfoCardProps {
   /** 头像 URL */
@@ -109,23 +109,16 @@ export function UserInfoCard({
         </View>
         <View style={styles.statSpacer} />
         {onFollowPress ? (
-          // 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-          // cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,整份内联样式静默消失。
-          // 外层在 statsRow(row + alignItems center)里只 hug 内容,盒子尺寸由内层决定 ⇒ 同尺寸。
-          <Pressable accessibilityRole="button" onPress={onFollowPress}>
-            {({ pressed }) => (
-              <View
-                style={[
-                  isFollowing ? styles.followBtnOutline : styles.followBtn,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                <Text style={isFollowing ? styles.followBtnOutlineText : styles.followBtnText}>
-                  {isFollowing ? '已关注' : '+ 关注'}
-                </Text>
-              </View>
-            )}
-          </Pressable>
+          <Button
+            variant={isFollowing ? 'outline' : 'default'}
+            className="h-auto px-0"
+            style={isFollowing ? styles.followBtnOutline : styles.followBtn}
+            onPress={onFollowPress}
+          >
+            <Text style={isFollowing ? styles.followBtnOutlineText : styles.followBtnText}>
+              {isFollowing ? '已关注' : '+ 关注'}
+            </Text>
+          </Button>
         ) : null}
       </View>
 

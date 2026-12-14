@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -205,15 +205,13 @@ export default function ArticleEditScreen() {
               <Text style={styles.label}>{t('articleEdit.publishNow')}</Text>
               <View style={[styles.radio, publish && styles.radioOn]} />
             </Tappable>
-            <Tappable
-              style={[styles.submit, saving && styles.submitDisabled]}
+            <Button
+              style={{ marginTop: rnSpacing.xl }}
               onPress={() => void onSubmit()}
               disabled={saving}
             >
-              <Text style={styles.submitText}>
-                {saving ? t('articleEdit.saving') : t('articleEdit.save')}
-              </Text>
-            </Tappable>
+              {saving ? t('articleEdit.saving') : t('articleEdit.save')}
+            </Button>
           </>
         )}
       </ScrollView>

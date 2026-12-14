@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ListPager } from '../student/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { Loading, Tappable } from '@ihui/ui-native'
@@ -85,17 +85,17 @@ export function CloudRunsScreen({
   if (detail) {
     const st = statusOf(detail.status, tk)
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         header={
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron
               onPress={onCloseDetail ?? onBack}
               label={t('cloudRuns.back')}
               colorScheme={colorScheme}
             />
             <Text>{t('cloudRuns.detailTitle')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         }
       >
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scroll}>
@@ -148,15 +148,15 @@ export function CloudRunsScreen({
             )}
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={{ flex: 1 }}>
             <Text>{t('cloudRuns.title')}</Text>
@@ -173,7 +173,7 @@ export function CloudRunsScreen({
               <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
             </Tappable>
           </View>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {error ? (
@@ -238,7 +238,7 @@ export function CloudRunsScreen({
           />
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

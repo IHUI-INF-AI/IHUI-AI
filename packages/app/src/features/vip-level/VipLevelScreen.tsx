@@ -14,7 +14,7 @@ import { ScrollView, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 export function VipLevelScreen({
   t,
@@ -48,7 +48,7 @@ export function VipLevelScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('vipLevel.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -71,7 +71,7 @@ export function VipLevelScreen({
           <Text style={styles.benefits}>{item.benefits}</Text>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

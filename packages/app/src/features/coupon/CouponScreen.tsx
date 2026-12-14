@@ -10,10 +10,10 @@ import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
 
@@ -55,10 +55,10 @@ export function CouponScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -67,7 +67,7 @@ export function CouponScreen({
           />
           <Text style={styles.title}>{t('coupon.title')}</Text>
           <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 券状态切换走全仓唯一分段页签 */}
@@ -114,13 +114,9 @@ export function CouponScreen({
                   {t('coupon.validUntil')}: {item.validUntil}
                 </Text>
                 {onUseCoupon && item.status === 'available' ? (
-                  <Tappable
-                    accessibilityRole="button"
-                    style={styles.useBtn}
-                    onPress={() => onUseCoupon(item)}
-                  >
-                    <Text style={styles.useBtnText}>{t('coupon.use')}</Text>
-                  </Tappable>
+                  <Button style={styles.useBtn} onPress={() => onUseCoupon(item)}>
+                    {t('coupon.use')}
+                  </Button>
                 ) : (
                   <View style={[styles.statusBadge, { backgroundColor: statusColor(item.status) }]}>
                     <Text style={styles.statusText}>
@@ -137,15 +133,16 @@ export function CouponScreen({
       {/* 底部「领券中心」:宿主传入 onOpenCouponCenter 才渲染(RN 暂无领券列表页 ⇒ 不传即零变化)。
           absolute + alignSelf center 在 flex 容器内水平居中,不依赖具体屏宽。 */}
       {onOpenCouponCenter ? (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={styles.couponCenterBtn}
           onPress={onOpenCouponCenter}
         >
           <Text style={styles.couponCenterText}>{t('coupon.couponCenter')}</Text>
-        </Tappable>
+        </Button>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -219,15 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
     /* 可用券「立即使用」小按钮(对齐 miniapp member/coupon 端内形态;仅宿主传 onUseCoupon 时出现) */
-    useBtn: {
-      alignSelf: 'flex-start',
-      marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    useBtnText: { fontSize: rnType.caption.size, color: tk.brand.ctaForeground },
+    useBtn: { alignSelf: 'flex-start', marginTop: rnSpacing.sm },
     /* 底部「领券中心」通栏 CTA(仅宿主传 onOpenCouponCenter 时出现) */
     couponCenterBtn: {
       position: 'absolute',

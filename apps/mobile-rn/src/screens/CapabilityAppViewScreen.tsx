@@ -16,7 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { BackChevron, GlassPage } from '@ihui/rn-app'
+import { BackChevron, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -92,11 +92,11 @@ export function CapabilityAppViewScreen() {
   const blocks = app?.spec?.blocks ?? []
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -106,7 +106,7 @@ export function CapabilityAppViewScreen() {
           {app?.description ? (
             <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{app.description}</Text>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -127,7 +127,7 @@ export function CapabilityAppViewScreen() {
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   heading: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
   bodyText: { fontSize: rnType.body.size, lineHeight: 21 },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },

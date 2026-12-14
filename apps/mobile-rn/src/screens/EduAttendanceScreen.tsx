@@ -26,7 +26,7 @@
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { QrCode } from 'lucide-react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import {
@@ -42,7 +42,7 @@ import {
 import { ConsoleTableScreen, type ConsoleColumn, type ConsoleRowView } from '@ihui/rn-app'
 import { getTokens } from '@ihui/rn-app'
 import { createAttendanceActionStyles } from './edu-attendance-action-styles'
-import { Tappable } from '@ihui/ui-native'
+import { shareContent, Tappable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { File, Paths } from '../platform/fs'
 import { AttendanceStatsPanel } from '../components/AttendanceStatsPanel'
@@ -340,11 +340,9 @@ function EduAttendanceScreen() {
         file.create()
         file.write(text)
         // 系统分享：iOS 走文件，Android 部分机型忽略 url ⇒ 退化成纯文本分享（内容一样全）
-        try {
-          await Share.share({ title: name, message: text, url: file.uri })
-        } catch {
-          await Share.share({ title: name, message: text })
-        }
+        // 2026-12-14 收编:直取 react-native Share 改走 ui-native 的 shareContent
+        // (统一结果语义、Android 自动只发 message、从不抛异常)
+        await shareContent({ title: name, message: text, url: file.uri })
       } catch (e) {
         appAlert(
           t('eduAttendance.exportTitle'),

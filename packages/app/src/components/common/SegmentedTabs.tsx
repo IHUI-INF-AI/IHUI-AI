@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, withAlpha } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
 
@@ -87,7 +87,7 @@ export function SegmentedTabs({
   testID,
 }: SegmentedTabsProps) {
   const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
+  const styles = useMemo(() => createStyles(tk), [tk])
   // 档位判据按「每格实际可用宽度」而不是只看项数(2026-12-10 真机实测):
   // 竖屏(320 密度、720px 宽 = 360dp 窗口)下四格中文页签每格只分到约 79dp,减去内边距与图标后只够两个汉字,标准档的 4 字标签被压成「服务…」;
   // 横屏(1640px 宽 = 820dp)同样四格却绰绰有余。窗口宽度用 useWindowDimensions 现读(旋转即时更新,
@@ -145,7 +145,7 @@ export function SegmentedTabs({
   )
 }
 
-function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
+function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // 外观基准 = web 那根 tab 条(容器 muted 半透 + 细描边 + 选中胶囊实底)。
     // 选中态与分类菜单的选中 chip 同一套语言(成对 brand.cta + ctaForeground),两族控件在同一屏
@@ -158,8 +158,10 @@ function createStyles(tk: AppThemeTokens, colorScheme: ColorSchemeName) {
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      backgroundColor:
-        colorScheme === 'dark' ? 'rgba(255, 255, 255, 0.06)' : withAlpha(tk.surface.muted, 0.3),
+      // 轨道是「控件内槽」不是卡片:取 surface.muted 一块实底,与全站小件同一档。
+      // 2026-12-14 实机:原写法亮档 withAlpha(muted,0.3)、暗档 6% 白,在卡片上是一层说不出
+      // 是什么的膜,和旁边卡片/输入框对不上;且半透明叠色违反「一层边界」。
+      backgroundColor: tk.surface.muted,
     },
     trackDisabled: { opacity: 0.5 },
     segment: {

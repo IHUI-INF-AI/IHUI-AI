@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -166,17 +166,17 @@ export function EduAiVoiceScreen() {
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
             label="实时语音通话"
           />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -253,21 +253,21 @@ export function EduAiVoiceScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
-  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.panel,
-    padding: rnSpacing.lg,
+    paddingVertical: rnSpacing.lg,
     gap: rnSpacing.sm,
   },
   cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },

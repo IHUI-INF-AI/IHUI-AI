@@ -18,9 +18,9 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export interface OfflineRecordAttachmentItem {
   url: string
@@ -99,45 +99,47 @@ export function OfflineRecordsScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('offlineRecordsPage.title')}</Text>
       <View style={styles.headerActions}>
-        <Tappable
+        <Button
+          variant="outline"
+          className="h-auto px-0"
           style={styles.pagerBtn}
-          accessibilityRole="button"
           accessibilityLabel={t('offlineRecordsPage.create')}
           onPress={() => onCreate?.()}
         >
           <Plus size={14} color={tk.text.primary} strokeWidth={2} />
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
-        </Tappable>
+        </Button>
       </View>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
-            <Tappable
+            <Button
+              variant="default"
+              className="h-auto px-0"
               style={styles.refreshBtn}
-              accessibilityRole="button"
               accessibilityLabel={t('studentPage.retry')}
               onPress={onRefresh}
             >
               <Text style={styles.refreshText}>{t('studentPage.retry')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('offlineRecordsPage.title')}</Text>
@@ -206,24 +208,26 @@ export function OfflineRecordsScreen({
             </View>
             {formError ? <Text style={styles.formErr}>{formError}</Text> : null}
             <View style={styles.formActions}>
-              <Tappable
+              <Button
+                variant="default"
+                className="h-auto px-0"
                 style={[styles.ctaBtn, { flex: 1 }]}
                 disabled={saving}
-                accessibilityRole="button"
                 accessibilityLabel={t('studentPage.save')}
                 onPress={() => onSave?.()}
               >
                 <Text style={styles.ctaBtnText}>{t('studentPage.save')}</Text>
-              </Tappable>
-              <Tappable
+              </Button>
+              <Button
+                variant="outline"
+                className="h-auto px-0"
                 style={styles.ghostBtn}
                 disabled={saving}
-                accessibilityRole="button"
                 accessibilityLabel={t('studentPage.cancel')}
                 onPress={() => onCancelForm?.()}
               >
                 <Text style={styles.ghostBtnText}>{t('studentPage.cancel')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         ) : null}
@@ -299,7 +303,7 @@ export function OfflineRecordsScreen({
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

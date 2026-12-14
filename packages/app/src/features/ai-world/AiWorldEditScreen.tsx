@@ -6,17 +6,24 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -81,35 +88,35 @@ export function AiWorldEditScreen({
   const styles = useMemo(() => createAiWorldEditStyles(tk), [tk])
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('aiWorldEditPage.title')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && !form.name) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aiWorldEditPage.subtitle')}</Text>
 
@@ -191,11 +198,11 @@ export function AiWorldEditScreen({
 
           {formError ? <Text style={styles.errorText}>{formError}</Text> : null}
 
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={onSubmit}
             disabled={saving}
-            accessibilityRole="button"
           >
             {saving ? (
               <Loading size={20} color={tk.brand.ctaForeground} />
@@ -205,10 +212,10 @@ export function AiWorldEditScreen({
             <Text style={styles.primaryBtnText}>
               {saving ? t('aiWorldEditPage.submitting') : t('aiWorldEditPage.save')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -220,12 +227,12 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
       gap: rnSpacing.md,
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -260,7 +267,6 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
     },
     primaryBtnText: {

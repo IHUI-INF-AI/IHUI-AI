@@ -2,41 +2,29 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-/**
- * expo-blur 测试替身。
- *
- * 为什么必须有:真包 NativeBlurModule 链式 import 'expo-modules-core' 源码,其
- * setUpJsLogger.fx.ts 读裸全局 __DEV__、EventEmitter.ts 读 globalThis.Expo —— jsdom
- * 测试环境两样都没有 ⇒ transitively import 它的测试文件(agent-screen / plaza-screen,
- * 经各自 Screen → TabBar → BlurView)在**收集期**整体加载失败("Test Files N failed",
- * 一条断言都没跑)。收口在配置层(vitest.config.ts alias),与 expo-device /
- * expo-file-system 同型;逐套件加局部 vi.mock 正是要根治的反模式。
- *
- * 覆盖面按 src 里实际用到的成员给(不是全量 API):
- *   BlurView(apps/mobile-rn/src/components/TabBar.tsx:props intensity/tint/style/blurTarget)
- *   BlurTargetView(各 Screen 包裹胶囊背景内容,真包非 Android 端本就渲染普通 View)
- * 测试态不需要真模糊,渲染普通元素即可。
- */
-import { createElement, forwardRef, type ReactNode } from 'react'
+'use client'
 
-export interface BlurViewProps {
-  intensity?: number
-  tint?: 'light' | 'dark' | 'default'
-  style?: unknown
-  pointerEvents?: 'auto' | 'none' | 'box-none' | 'box-only'
-  children?: ReactNode
-  [k: string]: unknown
+import { FileType2 } from 'lucide-react'
+
+import { ToolHeader, ProcessingFailedAlert } from '../_components/shared'
+
+export default function PdfConvertPage() {
+  return (
+    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+      <ToolHeader title="PDF 转换" description="PDF 与 Word / Excel / 图片 之间相互转换" />
+      {/* 后端只有 GET /api/tools/pdf/convert 的操作元数据，转换实现未落地：
+          如实写「开发中」，不给假按钮（与 App 端「PDF 工具台 · 转换」同一条说明）。 */}
+      <div className="flex items-start gap-3 rounded-xl border border-stroke-subtle bg-card p-3">
+        <FileType2 className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+        <div className="space-y-1">
+          <p className="text-body-sm font-medium text-foreground">转换功能开发中</p>
+          <p className="text-label leading-relaxed text-muted-foreground">
+            后端接口已就绪，转换实现上线后这里会直接可用。合并、拆分与水印现在就能用。
+          </p>
+        </div>
+      </div>
+      <ProcessingFailedAlert />
+    </div>
+  )
 }
-
-export const BlurView = forwardRef<HTMLElement, BlurViewProps>(function BlurView(props, ref) {
-  return createElement('div', { ...props, ref }, props.children as ReactNode)
-})
-
-export const BlurTargetView = forwardRef<HTMLElement, BlurViewProps>(
-  function BlurTargetView(props, ref) {
-    return createElement('div', { ...props, ref }, props.children as ReactNode)
-  },
-)
-
-export default { BlurView, BlurTargetView }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -3,15 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -19,8 +11,8 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { Button, Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -120,7 +112,7 @@ export function SelfMediaScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('selfMedia.title')}
       onBack={onBack}
@@ -197,30 +189,16 @@ export function SelfMediaScreen({
                           textAlignVertical="top"
                           style={styles.promptInput}
                         />
-                        {/* 同上(守门 131):marginTop 是外层在 skillBody(column)里排下一块的布局档,
-                            故留外层;禁用态与按压淡出随面档一起落内层 —— 原本两层样式就叠在同一
-                            元素上,淡出的像素集合不变。 */}
-                        <Pressable
+                        <Button
+                          variant="default"
+                          size="lg"
                           onPress={() => onInvoke(skill)}
                           disabled={invokeDisabled}
                           style={styles.invokeBtnBox}
-                          accessibilityRole="button"
                           accessibilityLabel={t('selfMedia.invoke')}
                         >
-                          {({ pressed }) => (
-                            <View
-                              style={[
-                                styles.invokeBtn,
-                                invokeDisabled ? styles.invokeBtnDisabled : null,
-                                pressed && !invokeDisabled ? styles.pressed : null,
-                              ]}
-                            >
-                              <Text style={styles.invokeBtnText}>
-                                {invoking ? t('selfMedia.invoking') : t('selfMedia.invoke')}
-                              </Text>
-                            </View>
-                          )}
-                        </Pressable>
+                          {invoking ? t('selfMedia.invoking') : t('selfMedia.invoke')}
+                        </Button>
                         {result ? (
                           <View style={styles.resultCard}>
                             <View style={styles.resultHeadRow}>
@@ -295,7 +273,7 @@ export function SelfMediaScreen({
           </View>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -308,9 +286,6 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-    },
-    pressed: {
-      opacity: 0.6,
     },
     /* 顶部导航行 */
     headerBar: {
@@ -326,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 滚动区 */
     scrollContent: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
     },
     stackGapLg: {
       gap: rnSpacing.md, // gap-3
@@ -377,32 +352,18 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['sm-loose'], // p-2.5
       fontSize: rnType.label.size, // text-xs
       color: tk.text.primary, // dark:text-neutral-100
+      backgroundColor: tk.surface.inputBg,
       textAlignVertical: 'top',
     } satisfies TextStyle & ViewStyle,
-    // 同上:marginTop 留外层(排下一块的布局档),钮面档落内层。
     invokeBtnBox: {
       marginTop: rnSpacing.sm, // mt-2
-    },
-    invokeBtn: {
-      alignItems: 'center',
-      borderRadius: rnRadius.md, // rounded-md
-      paddingVertical: rnSpacing['sm-loose'], // py-2.5
-      backgroundColor: tk.brand.cta, // bg-orange-600 → 共享层品牌主色
-    },
-    invokeBtnDisabled: {
-      opacity: 0.5, // bg-orange-400 降级的等价禁用态
-    },
-    invokeBtnText: {
-      fontSize: rnType.label.size, // text-xs
-      fontWeight: FONT_WEIGHTS.medium, // font-medium
-      color: tk.brand.ctaForeground, // text-white
     },
     /* 结果卡 */
     resultCard: {
       marginTop: rnSpacing.sm, // mt-2
       borderRadius: rnRadiusFor.card, // rounded-md
       padding: rnSpacing['sm-loose'], // p-2.5
-      backgroundColor: tk.surface.inputBg, // bg-gray-50 dark:bg-neutral-800
+      backgroundColor: tk.surface.card,
     },
     resultHeadRow: {
       flexDirection: 'row',

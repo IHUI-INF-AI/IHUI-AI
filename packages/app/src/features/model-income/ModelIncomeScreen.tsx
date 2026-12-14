@@ -10,9 +10,9 @@ import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '..
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Sheet, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Sheet, Tappable, Refreshable } from '@ihui/ui-native'
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
 
@@ -87,7 +87,7 @@ export function ModelIncomeScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('modelIncome.title')}
       onBack={onBack}
@@ -100,14 +100,9 @@ export function ModelIncomeScreen({
             {t('modelIncome.accumulated')}{' '}
             <Text style={styles.sumAmount}>{accumulated.toFixed(2)}</Text> {t('modelIncome.yuan')}
           </Text>
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.withdrawBtn, withdrawDisabled && styles.withdrawBtnDisabled]}
-            onPress={onOpenWithdraw}
-            disabled={withdrawDisabled}
-          >
-            <Text style={styles.withdrawBtnText}>{t('modelIncome.withdrawBtn')}</Text>
-          </Tappable>
+          <Button onPress={onOpenWithdraw} disabled={withdrawDisabled}>
+            {t('modelIncome.withdrawBtn')}
+          </Button>
         </View>
         <View style={styles.sumRow}>
           <View style={styles.sumCol}>
@@ -256,11 +251,11 @@ export function ModelIncomeScreen({
           <View style={styles.payRadio} />
         </View>
         <Text style={styles.modalNote}>{t('modelIncome.withdrawModal.moreMethods')}</Text>
-        <Tappable accessibilityRole="button" style={styles.modalBtn} onPress={onConfirmWithdraw}>
+        <Button variant="default" style={styles.modalBtn} onPress={onConfirmWithdraw}>
           <Text style={styles.modalBtnText}>{t('modelIncome.withdrawModal.confirm')}</Text>
-        </Tappable>
+        </Button>
       </Sheet>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -271,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     sumTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     sumLabel: { fontSize: rnType.body.size, color: tk.text.medium },
@@ -280,18 +275,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    withdrawBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    withdrawBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
-    withdrawBtnDisabled: { opacity: 0.5 },
     sumRow: { flexDirection: 'row', marginTop: rnSpacing.lg },
     sumCol: { flex: 1 },
     sumSubLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -306,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['md-loose'],
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
     },
     sumFooterItem: { flex: 1 },
     sumFooterLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -404,7 +387,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalNote: { marginTop: rnSpacing.md, fontSize: rnType.caption.size, color: tk.text.medium },
     modalBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
     },
     modalBtnText: {

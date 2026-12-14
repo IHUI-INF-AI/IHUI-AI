@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -59,7 +59,7 @@ export function ScheduleTasksScreen() {
   }, [load])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('webViewPortal.workflows.schedule')}
       onBack={() => navigation.goBack()}
@@ -107,21 +107,21 @@ export function ScheduleTasksScreen() {
           ))
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1 },
-  bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+  bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
   hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   card: {
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
-    padding: rnSpacing.md,
+    paddingVertical: rnSpacing.md,
     gap: rnSpacing.xs,
   },
   cardHead: {

@@ -10,9 +10,9 @@ import type { ReferrerInfo, ReferrerScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 export type { ReferrerInfo, ReferrerScreenProps }
 
 /**
@@ -49,7 +49,7 @@ export function ReferrerScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('referrer.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -61,9 +61,9 @@ export function ReferrerScreen({
             <View style={styles.card}>
               <Text style={styles.muted}>{error}</Text>
               {onRetry && retryLabel ? (
-                <Tappable accessibilityRole="button" style={styles.retryBtn} onPress={onRetry}>
+                <Button variant="outline" size="sm" style={styles.retryBtn} onPress={onRetry}>
                   <Text style={styles.retryText}>{retryLabel}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ) : (
@@ -96,8 +96,8 @@ export function ReferrerScreen({
                   />
                   {error ? <Text style={styles.errorText}>{error}</Text> : null}
                   {success ? <Text style={styles.successText}>{success}</Text> : null}
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="default"
                     style={[styles.submitBtn, submitting && styles.submitDisabled]}
                     onPress={onSubmit}
                     disabled={submitting}
@@ -105,14 +105,14 @@ export function ReferrerScreen({
                     <Text style={styles.submitText}>
                       {submitting ? t('referrer.submitting') : t('referrer.bindBtn')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
               )}
             </>
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -148,7 +148,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
     retryBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       marginTop: rnSpacing.md,
     },
     retryText: { fontSize: rnType.body.size, color: tk.text.primary },
@@ -157,7 +156,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
       borderWidth: 1,
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
@@ -170,7 +169,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     submitDisabled: { backgroundColor: tk.text.secondary },

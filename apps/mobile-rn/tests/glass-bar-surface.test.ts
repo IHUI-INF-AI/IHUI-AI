@@ -64,21 +64,21 @@ describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
     )
   })
 
-  it('NavChrome 与共享页头共用 GlassHeaderSurface,并抬起层级', () => {
+  it('NavChrome 与共享页头共用 HeaderSurface,并抬起层级', () => {
     const src = read('src/components/NavChrome.tsx')
-    expect(src, 'NavChrome 没接共享玻璃壳').toMatch(/<GlassHeaderSurface/)
+    expect(src, 'NavChrome 没接共享玻璃壳').toMatch(/<HeaderSurface/)
     expect(src, 'NavChrome 又自绘玻璃面(应当只走共享壳)').not.toMatch(/\.\.\.GLASS_BAR_SURFACE/)
     expect(src, 'NavChrome 没把 children 收进共享玻璃壳').toMatch(
-      /<GlassHeaderSurface[\s\S]*\{children\}[\s\S]*<\/GlassHeaderSurface>/,
+      /<HeaderSurface[\s\S]*\{children\}[\s\S]*<\/HeaderSurface>/,
     )
     expect(src, 'NavChrome 没抬 zIndex,下投影会被后续不透明正文盖住').toMatch(/zIndex:\s*2/)
     expect(src, 'NavChrome 没写 position:relative,zIndex 在 Web 不生效').toMatch(
       /position:\s*'relative'/,
     )
-    // 投影面自身不能再出现裁剪,否则前两层白拆;圆角裁剪交给 GlassHeaderSurface。
+    // 投影面自身不能再出现裁剪,否则前两层白拆;圆角裁剪交给 HeaderSurface。
     const wrap = src.match(/wrap:\s*\{[\s\S]*?\n  \},/)?.[0] ?? ''
     expect(wrap, 'NavChrome 的投影面又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
-    const header = read('../../packages/app/src/components/GlassHeader.tsx')
+    const header = read('../../packages/app/src/components/PageHeader.tsx')
     expect(header, '共享玻璃壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 

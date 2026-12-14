@@ -496,7 +496,7 @@ Get-Content D:\DevEnv\logs\svc-ai-service*.log -Tail 50
 
 **根因①(可修,主因):cloudflared 传输协议为默认 QUIC。** 国内运营商对跨境 UDP 的 QoS 远差于 TCP;仓内 2026-08-05 既有读数「http2 比 quic 公网 TTFB 快约 2 倍」(`deploy/scripts/prod-bundle/health-check-bare.ps1:156`),且该健康检查第 10 项**长期因服务未带 `--protocol http2` 而 WARN** —— 但安装端(`deploy/scripts/prod-bundle/cloudflared/install-service-windows.ps1`)与启动端(`scripts/start-cloudflared-tunnel.ps1`)此前都不写协议参数,守门只能干喊。2026-10-14 起两处已从源头固化 `--protocol http2`(仅对**新装/重启加载**生效;存量运行中的服务不重装不会变,见下)。
 
-**生产主机存量服务切换(免重装,注册表直改 + 重启)。** 生产主机 = `deploy/scripts/prod-bundle/` 的目标 Windows 主机(cloudflared 服务 + api:8802 所在机);**开发机不是生产机**(实测:开发机无 cloudflared 二进制、无 `D:\DevEnv\logs`、无 UDP 7844 监听)。以下命令**只在生产主机上执行**;切换窗口期内经 Tunnel 的全站流量会断,约数十秒:
+**生产主机存量服务切换(免重装,注册表直改 + 重启)。** 生产主机 = `deploy/scripts/prod-bundle/` 的目标 Windows 主机(cloudflared 服务 + api:8802 所在机)。**2026-12-14 复核修正**:早先「开发机不是生产机、开发机无 cloudflared 二进制」的断言已不成立 —— 本机(长春联通)已装 cloudflared 并在跑 `ihui-local2` / `ihui-legs` 两条隧道,公网 `www` / `api` / `file` 的 DNS 也都收敛到本机的 `ihui-local2`;另有一台主机 `175.17.199.158` 在跑 `ihui-local`。拓扑与故障处置见 10.7。以下命令**只对承载 `Cloudflared` 服务的机器有意义**;切换窗口期内经该服务的全站流量会断,约数十秒:
 
 ```powershell
 # 1. 看当前协议(期望输出含 --protocol http2)
@@ -565,4 +565,68 @@ Restart-Service Cloudflared
 **已固化的判据:** `scripts/check-tunnel-leg-health.mjs` 新增第五维 `edge-location`(读本机 cloudflared metrics 的 `server_locations`,metrics 端口按 pid 从 netstat 现读、不硬编码)。落点全在非亚太 PoP 时**只报数不判红**(本机在国内、CF 无大陆 PoP ⇒ 这是常态形态,判红即 §12e 恒红门),并在正文写明「入口慢先归因跨境段,别去查 web/api」;`scripts/git-guardian.mjs` 的入口段出路同步点名该维。运维读法:`node scripts/check-tunnel-leg-health.mjs --json`。
 
 **根因③(远期,需预算):** CF 边缘→源站段走公网绕行。Cloudflare Argo Smart Routing(付费订阅)可让该段走 CF 优化骨干;曾为 `api.aizhs.top` 设想的「优选 IP」机制(`deploy/cf-preferred-ip.mjs`)已于 2026-10-22 整链退役删除(靶记录 img.aizhs.top 零消费方且已 NXDOMAIN、CloudflareST.exe 不存在、Tunnel CNAME 形态本不适用——前提全失,勿再排期);边缘减压改由 Cache Rules 承接(aizhs.top 静态扩展名 1 年 + `/_next/static` immutable + `api.aizhs.top /api/*` GET 尊重源站头,实测公开端点 `cf-cache-status: HIT`、无缓存头端点 DYNAMIC 不缓存)。
+
+### 10.7 公网全站 530 / Cloudflare 1033(隧道活着但公网不通,2026-12-14 实测立档)
+
+**症状**:`www.aizhs.top` 首页打得开(但响应头 `cf-cache-status: HIT`、`age` 数千秒,是旧缓存),其余路径与 `api.aizhs.top` 全部 530,响应体 `error code: 1033`。
+
+**1033 的准确含义**:Cloudflare 按 DNS 里那条隧道 CNAME 找 cloudflared,**该隧道 UUID 当前没有任何在线连接**。它与 502(隧道在线但源站那一跳连不上)是两回事,看错误码就能分开,别混着查。
+
+**处置时容易踩的三个现场事实**(本机实测):
+
+1. **进程健康 ≠ 隧道健康 ≠ 公网可用**。当天两条隧道进程都在、metrics `/ready` 都返回 `readyConnections:4`、本机 8801/8802/8805 全 200,公网仍 1033 持续数小时 —— 根因是 **DNS 的 tunnel CNAME 指向了一条已删除的隧道(675929a)**。判隧道健康看 metrics(`http://127.0.0.1:20243/ready`、`20244`),判公网可用必须真回源打一次并带随机参数绕开 CF 缓存。
+2. **公网走哪条隧道由 DNS 的 tunnel CNAME 决定,不由本机跑着哪条决定**。`cloudflared tunnel list` 能看到账号下全部隧道与各自活跃连接数。
+3. **`cloudflared tunnel route dns --overwrite-dns <tunnel> <hostname>` 是免控制台、免 API token 的纠正通道**(用 `~/.cloudflared/cert.pem` 的账号身份)。不加 `--overwrite-dns` 会报 `code: 1003 ... record with that host already exists`。
+
+```powershell
+$cf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
+& $cf tunnel list                                                   # 哪条隧道有活跃连接
+& $cf tunnel route dns --overwrite-dns ihui-local2 www.aizhs.top     # 纠正到活跃隧道
+& $cf tunnel route dns --overwrite-dns ihui-local2 api.aizhs.top
+& $cf tunnel route dns --overwrite-dns ihui-local2 file.aizhs.top
+```
+
+**hostname → 隧道 → 源站的真值(2026-12-14 21:55 核验)**:
+
+| hostname | 隧道 | 源站 |
+|---|---|---|
+| www.aizhs.top | ihui-local2 (c783f6cd) | 127.0.0.1:8801 |
+| api.aizhs.top | ihui-local2 | 127.0.0.1:8805 |
+| file.aizhs.top | ihui-local2 | 127.0.0.1:8805 |
+| bsm.aizhs.top | ihui-local (516969d7) | 127.0.0.1:8801(该子域无 Next 路由,正常返 404) |
+
+**为什么收敛到 ihui-local2**:`ihui-local`(516969d7)上有两个 connector —— 本机与另一台主机(`175.17.199.158`,只开放 8801,22/3389/5985 全关)。那台主机能把请求接进隧道,但回源那一跳不稳,双活下实测 10 连里有 1 次 502(`200×7 + 502×1`);收敛到只有本机 connector 的 `ihui-local2` 后 10/10 全 200。
+
+**守护已治本**:`deploy/local-prod/ensure-tunnel-legs.ps1` 原来只判「进程在不在」,这次故障它全程零动作、也看不见。现已升级为三层判据 + 两级自愈(每 5 分钟,`IHUI-Tunnel-Legs-Guard` 经 `wscript //B` 无窗执行):
+
+- L1 进程层:`ihui-local2` / `ihui-legs` 进程缺失 → 拉起;
+- L2 端点层:本机 8801 / 8805 有应答(只记账,重启 web 不归它管);
+- L3 公网层:真回源打 `https://www.aizhs.top/?guard=<随机>` 判 <400;**连续 2 轮失败**才动手 —— 先 `route dns --overwrite-dns` 纠正到活跃隧道,纠正后仍不通再整体重启隧道进程;
+- 失败计数落 `logs/cloudflared-guard-state.json`,健康时零动作零日志。
+
+**PS 5.1 三个坑**(都踩过,写在脚本注释里):① 不认 `Invoke-WebRequest -NoProxy`,要用 `HttpClient` + `UseProxy=false`,否则参数报错被 catch 成「端点挂了」;② 默认只到 TLS 1.0,不显式升 TLS 1.2 会握手失败、恒定判故障;③ 探测不带 User-Agent 会被 Cloudflare 挑战,把健康公网误判成宕机。
+
+**大页面冷态会撞出 502(2026-12-14 实测)**：`/pricing` 的 HTML 有 967KB,本机直连 1s,但公网**冷态首字节 13-14s、热态 4-6s**。跨境回源一慢,Cloudflare 直接吐 502(真实 Chrome 截图里撞到过一次,页面显示 `Bad gateway / Error code 502 / Host Error`),而 PowerShell 同一时刻复测 6 次全 200(4-14s)。这不是隧道断,是**源站渲染慢 + 跨境链路长**叠加。缓解:`ensure-prod-stack.ps1` 里加了暖场 —— 每 5 分钟各打一次 `/` 与 `/pricing`(超时 8s、失败静默、不参与任何判据),让 V8 渲染保持热态。暖场后复测公网 `/pricing` 稳定 5-6s。**根治**要么让 CF 缓存该页(Cache Rules,当前 API token 无权限),要么把 967KB 的 HTML 瘦下来。
+
+**遗留**:`ssh.aizhs.top` 仍不可用 —— 生产主机 `175.17.199.158` 的 22 未开放(本机 22 有 sshd 但 `C:\ProgramData\ssh\administrators_authorized_keys` 为空且当前会话非提权、写不进去),Access 层因此报 `websocket: bad handshake`。要等能登上那台主机时开 OpenSSH Server,或改走 RDP 通道。
+
+### 10.8 USDT 支付卡单(ERC20 在国内不可达 + 过期兜底缺失,2026-12-14)
+
+**症状**:`logs/api-8805.out.log` 每分钟刷 `[usdt-payment] 区块链 API 查询失败 ... fetch failed` + `level: 50`;`usdt_payments` 里长期挂着 pending 单,`expires_at` 早过几个月也不关。
+
+**根因两层**:
+1. `api.etherscan.io` 在国内**直连与走代理都 15-20s 超时不可达**(`api.trongrid.io` 反而 200 / 1s 可达)。ERC20 这条链在本机网络下根本问不到。
+2. `checkUsdtPaymentStatus` 是「先查链、后判过期」:catch 到链查询异常就 `return { status: 'pending', error }`,`expiresAt` 判定排在这个 return **之后**,永远执行不到 ⇒ 过期订单永久 pending,每分钟刷一条错误。
+
+**处置**:
+- 数据:`USDT20260906170532CS74QD`(2026-09-06、ERC20、零支付、无 tx)已置 `expired`;原行完整备份在 `.ihui-agent/tmp/usdt-order-backup-20261214.json`,回滚就是按该 JSON 写回 `status='pending'`。
+- 代码(2026-12-14):catch 分支加 **24h 宽限期兜底** —— 链上一直问不到 **且** 过期超过 24h 就落 expired;仍在宽限期内的照旧 pending 等重试,不误伤刚过期可能已到账的单。常量 `EXPIRE_GRACE_MS`,在 `payment-usdt-service.ts` 顶部。
+- 测试:`apps/api/tests/f-509-usdt-poll-failure.test.ts` 用例 ⑤(超 24h ⇒ expired)与 ⑥(刚过期 1h ⇒ 仍 pending 带 error)双向钉住。
+- **兜底要等下一次 api 部署才生效**;存量 pending 已手工清零,当下不会再有错误日志。
+
+**排查命令**:
+- 是否还在刷:`Select-String -Path logs/api-8805.out.log -Pattern 'usdt-payment' -Tail 5`
+- 看订单:`select order_id, network, status, expires_at, tx_hash from usdt_payments order by created_at desc`
+- 探链路:`api.etherscan.io` 超时是**正常现象**(国内不可达),`api.trongrid.io` 应 200/1s
+- `USDT_ERC20_ADDRESS` 目前为 null ⇒ ERC20 下单会被地址校验直接拒绝,不会持续产生新死单;真要用 ERC20 必须先解决 etherscan 可达性
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

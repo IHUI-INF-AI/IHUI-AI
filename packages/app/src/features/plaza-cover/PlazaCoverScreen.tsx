@@ -3,23 +3,16 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { View, Text, ScrollView, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
 import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlazaCoverScreenProps }
 
@@ -47,7 +40,7 @@ export function PlazaCoverScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="AI 需求广场"
       onBack={onBack}
@@ -78,25 +71,21 @@ export function PlazaCoverScreen({
         </View>
 
         <View style={styles.actions}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.primaryBtn}
-            onPress={onEnter}
-          >
+          <Button variant="default" onPress={onEnter}>
             <Text style={styles.primaryBtnText}>进入广场</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
+          </Button>
+          <Button
+            className="h-auto px-0 bg-transparent"
             style={styles.secondaryBtn}
             onPress={onPublish}
           >
             <Text style={styles.secondaryBtnText}>发布需求 ＋</Text>
-          </Tappable>
+          </Button>
         </View>
 
         <Text style={styles.footerNote}>已入驻 1000+ 开发者,500+ 需求成功对接</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -151,12 +140,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
     } as TextStyle,
     actions: { gap: rnSpacing['sm-loose'] } as ViewStyle,
-    primaryBtn: {
-      backgroundColor: tk.brand.cta,
-      borderRadius: rnRadiusFor.control,
-      paddingVertical: rnSpacing['md-loose'],
-      alignItems: 'center',
-    } as ViewStyle,
     primaryBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

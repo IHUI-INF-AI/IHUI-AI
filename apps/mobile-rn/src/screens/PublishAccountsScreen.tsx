@@ -41,7 +41,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -423,7 +423,8 @@ export default function PublishAccountsScreen() {
             {panel.status !== 'active' ? (
               <Text style={styles.hint}>{t('publishAccounts.clearedHint')}</Text>
             ) : null}
-            <Tappable
+            <Button
+              variant="default"
               style={[styles.primaryBtn, starting && styles.disabled]}
               onPress={() => void onStartScan(panel)}
               disabled={starting}
@@ -432,7 +433,7 @@ export default function PublishAccountsScreen() {
               <Text style={styles.primaryBtnText}>
                 {starting ? t('publishAccounts.scanStarting') : t('publishAccounts.reauth')}
               </Text>
-            </Tappable>
+            </Button>
             {scanError ? <Text style={styles.errorText}>{scanError}</Text> : null}
             <Tappable style={styles.dangerBtn} onPress={() => onUnbind(panel)}>
               <Trash2 size={14} color={tokens.danger.DEFAULT} />
@@ -522,7 +523,6 @@ function makeStyles() {
       color: buttonForeground(tokens, 'outline'),
     },
     primaryBtn: {
-      ...buttonAppearance(tokens, 'primary', 'touch'),
       gap: rnSpacing['xs-loose'],
     },
     primaryBtnText: {

@@ -9,10 +9,10 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { EmptyState } from '../../components/ScreenStates'
 
-import { AppImage, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
  *
@@ -108,14 +108,15 @@ export function ImageGenGalleryScreen({
       ) : error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
-          <Tappable
+          <Button
+            variant="outline"
+            className="h-auto px-0"
             style={styles.retryBtn}
             onPress={onRetry}
-            accessibilityRole="button"
             accessibilityLabel={t('imageGenGallery.retry')}
           >
             <Text style={styles.retryText}>{t('imageGenGallery.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : items.length === 0 ? (
         // 2026-12-14 收编到共享 EmptyState 裸图标档:原「32 图标 + 一行灰字」与 bare 档逐项等形(居中/gap sm/4xl 留白)。
@@ -131,7 +132,7 @@ export function ImageGenGalleryScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('imageGenGallery.title')}
       onBack={onBack}
@@ -183,7 +184,7 @@ export function ImageGenGalleryScreen({
           ) : null
         }
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -7,9 +7,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
+import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 import { formatPrice } from '@ihui/shared/utils/format'
 import { useI18n } from '../i18n'
@@ -65,7 +65,7 @@ export function VipCreditsScreen() {
   }, [])
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('vipService.creditsTitle')}
       onBack={() => navigation.goBack()}
@@ -117,7 +117,7 @@ export function VipCreditsScreen() {
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -157,7 +157,7 @@ export function VipEnterpriseScreen() {
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('vipService.enterpriseTitle')}
       onBack={() => navigation.goBack()}
@@ -217,18 +217,11 @@ export function VipEnterpriseScreen() {
         </View>
         {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
         {done ? <Text style={[styles.meta, { color: tk.text.primary }]}>{done}</Text> : null}
-        <Tappable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={() => void submit()}
-          style={[styles.action, { backgroundColor: tk.brand.cta }]}
-        >
-          <Text style={[styles.actionText, { color: tk.brand.ctaForeground }]}>
-            {t('vipService.submit')}
-          </Text>
-        </Tappable>
+        <Button disabled={busy} onPress={() => void submit()}>
+          {t('vipService.submit')}
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -244,7 +237,7 @@ export function VipRefundScreen() {
   const { t } = useI18n()
   const { navigation, resolvedTheme, tk } = useShell('vipService.refundTitle')
   return (
-    <GlassPage
+    <PageShell
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
       title={t('vipService.refundTitle')}
       onBack={() => navigation.goBack()}
@@ -280,7 +273,7 @@ export function VipRefundScreen() {
           <Text style={[styles.meta, { color: tk.brand.DEFAULT }]}>授权与使用范围说明</Text>
         </Tappable>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -290,7 +283,12 @@ const styles = StyleSheet.create({
   bodyContent: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   hint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.xl, textAlign: 'center' },
   retry: { alignItems: 'center' },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    gap: rnSpacing.xs,
+    padding: rnSpacing.md,
+  },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
   cardTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   licenseLink: { paddingVertical: rnSpacing.xs },
@@ -308,7 +306,11 @@ const styles = StyleSheet.create({
   },
   textarea: { minHeight: 86, textAlignVertical: 'top' },
   error: { fontSize: rnType.caption.size },
-  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.md },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadiusFor.control,
+    paddingVertical: rnSpacing.md,
+  },
   actionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

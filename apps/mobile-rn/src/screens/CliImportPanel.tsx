@@ -14,7 +14,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
+import { CategoryMenu } from '@ihui/rn-app'
 import { Check } from 'lucide-react-native'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
@@ -207,7 +208,7 @@ export function CliImportPanel() {
         <Text className="mx-4 mb-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.sourceTitle')}
         </Text>
@@ -215,40 +216,25 @@ export function CliImportPanel() {
         {loading ? (
           <Text className="mt-3 text-xs text-neutral-500">{t('common.loading')}</Text>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-3">
-            {sources.map((item) => {
-              const active = source === item.source
-              return (
-                <Tappable
-                  key={item.source}
-                  onPress={() => {
-                    setSource(item.source)
-                    setPreview(null)
-                    setSelected(new Set())
-                  }}
-                  className={`mr-2 rounded-md px-3 py-2 ${
-                    active
-                      ? 'bg-neutral-900 dark:bg-neutral-100'
-                      : 'bg-neutral-100 dark:bg-neutral-800'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs ${
-                      active
-                        ? 'text-neutral-50 dark:text-neutral-900'
-                        : 'text-neutral-700 dark:text-neutral-300'
-                    }`}
-                  >
-                    {item.description || item.source}
-                  </Text>
-                </Tappable>
-              )
-            })}
-          </ScrollView>
+          <CategoryMenu
+            items={sources.map((item) => ({
+              id: item.source,
+              label: item.description || item.source,
+            }))}
+            selectedId={source || null}
+            onSelect={(id) => {
+              setSource(id as CliConfigSource)
+              setPreview(null)
+              setSelected(new Set())
+            }}
+            colorScheme={resolvedTheme}
+            placeholder={t('cliImport.sourceTitle')}
+            testID="cli-import-source"
+          />
         )}
       </View>
 
-      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.fileTitle')}
         </Text>
@@ -263,23 +249,18 @@ export function CliImportPanel() {
             <Text className="mt-1 text-xs text-neutral-500">{formatSize(file.size)}</Text>
           ) : null}
         </Tappable>
-        <Tappable
+        <Button
+          variant="default"
           disabled={!source || !file || parsing}
           onPress={() => void onParse()}
-          className={`mt-3 items-center rounded-md py-2.5 ${
-            !source || !file || parsing
-              ? 'bg-neutral-300 dark:bg-neutral-700'
-              : 'bg-neutral-900 dark:bg-neutral-100'
-          }`}
+          className="mt-3"
         >
-          <Text className="text-sm text-neutral-50 dark:text-neutral-900">
-            {parsing ? t('cliImport.parsing') : t('cliImport.parse')}
-          </Text>
-        </Tappable>
+          {parsing ? t('cliImport.parsing') : t('cliImport.parse')}
+        </Button>
       </View>
 
       {preview ? (
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
@@ -337,52 +318,31 @@ export function CliImportPanel() {
           <Text className="mt-4 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('cliImport.strategyTitle')}
           </Text>
-          <View className="mt-2 flex-row flex-wrap">
-            {STRATEGIES.map((item) => {
-              const active = strategy === item
-              return (
-                <Tappable
-                  key={item}
-                  onPress={() => setStrategy(item)}
-                  className={`mr-2 mb-2 rounded-md px-3 py-1.5 ${
-                    active
-                      ? 'bg-neutral-900 dark:bg-neutral-100'
-                      : 'bg-neutral-100 dark:bg-neutral-800'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs ${
-                      active
-                        ? 'text-neutral-50 dark:text-neutral-900'
-                        : 'text-neutral-700 dark:text-neutral-300'
-                    }`}
-                  >
-                    {t(`cliImport.strategy.${item}`)}
-                  </Text>
-                </Tappable>
-              )
-            })}
-          </View>
+          <CategoryMenu
+            items={STRATEGIES.map((item) => ({
+              id: item,
+              label: t(`cliImport.strategy.${item}`),
+            }))}
+            selectedId={strategy}
+            onSelect={(id) => setStrategy(id as ImportConflictStrategy)}
+            colorScheme={resolvedTheme}
+            testID="cli-import-strategy"
+          />
 
-          <Tappable
+          <Button
+            variant="default"
             disabled={selected.size === 0 || committing}
             onPress={() => void onCommit()}
-            className={`mt-3 items-center rounded-md py-2.5 ${
-              selected.size === 0 || committing
-                ? 'bg-neutral-300 dark:bg-neutral-700'
-                : 'bg-neutral-900 dark:bg-neutral-100'
-            }`}
+            className="mt-3"
           >
-            <Text className="text-sm text-neutral-50 dark:text-neutral-900">
-              {committing
-                ? t('cliImport.committing')
-                : t('cliImport.commit', { count: selected.size })}
-            </Text>
-          </Tappable>
+            {committing
+              ? t('cliImport.committing')
+              : t('cliImport.commit', { count: selected.size })}
+          </Button>
         </View>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.historyTitle')}
         </Text>

@@ -21,7 +21,7 @@ import {
   setComment,
   useSelectionAnnotations,
 } from '../../lib/selection-annotations-store'
-import { Tappable } from '@ihui/ui-native'
+import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
 interface SelectionAnnotationBarProps {
   /** 消息 id */
@@ -117,12 +117,10 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   addBtn: {
+    // 外观收编 R26:底色/高度/圆角取唯一档案(tertiary = 灰底轻操作),高度原 rpx(56)=28
+    // 落在 mini 与 compact 之间,统一进 compact 档;调用方只留水平内边距。
+    ...buttonAppearance(tokens, 'tertiary', 'compact'),
     paddingHorizontal: rpx(taroSpacing.sm),
-    height: rpx(56),
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
   },
   addBtnText: {
     fontSize: rnType.label.size,

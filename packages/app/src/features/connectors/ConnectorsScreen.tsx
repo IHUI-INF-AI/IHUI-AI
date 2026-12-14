@@ -10,9 +10,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable } from '@ihui/ui-native'
 /**
  * ConnectorsScreen — 跨端共享「连接器管理屏」(G-921 第二枚,2026-10-21)。
  *
@@ -128,15 +128,15 @@ export function ConnectorsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           {onBack ? (
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
           <Text style={onBack ? styles.title : styles.titleNoBack}>{t('connectors.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -173,7 +173,9 @@ export function ConnectorsScreen({
                         </Text>
                       ) : null}
                     </View>
-                    <Tappable
+                    <Button
+                      variant="default"
+                      className="h-auto px-0"
                       disabled={!candidate.available || candidate.connected || connecting}
                       onPress={() => onConnectManaged?.(candidate)}
                       style={[
@@ -181,7 +183,6 @@ export function ConnectorsScreen({
                         styles.actionSolid,
                         (!candidate.available || candidate.connected) && styles.actionDisabled,
                       ]}
-                      accessibilityRole="button"
                       accessibilityLabel={t('connectors.connectNow')}
                     >
                       <Text style={styles.actionSolidText}>
@@ -191,7 +192,7 @@ export function ConnectorsScreen({
                             ? t('connectors.connecting')
                             : t('connectors.connectNow')}
                       </Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 )
               })}
@@ -236,11 +237,12 @@ export function ConnectorsScreen({
                   {item.lastError ? <Text style={styles.itemError}>{item.lastError}</Text> : null}
 
                   <View style={styles.actions}>
-                    <Tappable
+                    <Button
+                      variant="default"
+                      className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onToggle(item)}
                       style={[styles.actionBtn, styles.actionSolid]}
-                      accessibilityRole="button"
                       accessibilityLabel={
                         item.enabled ? t('connectors.disable') : t('connectors.enable')
                       }
@@ -248,25 +250,27 @@ export function ConnectorsScreen({
                       <Text style={styles.actionSolidText}>
                         {item.enabled ? t('connectors.disable') : t('connectors.enable')}
                       </Text>
-                    </Tappable>
-                    <Tappable
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onSync(item)}
                       style={[styles.actionBtn, styles.actionOutline]}
-                      accessibilityRole="button"
                       accessibilityLabel={t('connectors.sync')}
                     >
                       <Text style={styles.actionOutlineText}>{t('connectors.sync')}</Text>
-                    </Tappable>
-                    <Tappable
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto px-0"
                       disabled={busy}
                       onPress={() => onDelete(item)}
                       style={[styles.actionBtn, styles.actionOutline]}
-                      accessibilityRole="button"
                       accessibilityLabel={t('connectors.delete')}
                     >
                       <Text style={styles.actionOutlineText}>{t('connectors.delete')}</Text>
-                    </Tappable>
+                    </Button>
                   </View>
                 </View>
               )
@@ -274,7 +278,7 @@ export function ConnectorsScreen({
           )}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -294,10 +298,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { flex: 1 },
-    bodyContent: { padding: rnSpacing.md },
+    bodyContent: { paddingVertical: rnSpacing.md },
     quickBox: {
       marginBottom: rnSpacing.md,
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,

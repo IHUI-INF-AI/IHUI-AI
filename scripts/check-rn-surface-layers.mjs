@@ -102,6 +102,9 @@ const ROOT_KEY_RE =
 /** 区域级容器键(页面里的一块,不是卡片也不是控件) */
 const REGION_KEY_RE =
  /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|panel|body|content|contentBox|listWrap|listContainer|cardContainer|inner|box|frame|surface|layout|panelBody|boxBody)$/i
+/** R6 内层区域/行容器键:铺 surface.bg 就是在卡片/弹层里打一块与页底同色的洞(2026-12-14) */
+const INNER_REGION_KEY_RE =
+ /^(section|sectionBody|block|area|zone|band|group|wrap|wrapper|body|content|contentBox|listWrap|listContainer|list|listBody|inner|frame|layout|panelBody|boxBody|row|item|rowBody|itemBody)$/i
 const MUTED_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(?:muted|inputBg)\\b`)
 const FIXED_HEIGHT_RE = /height\s*:\s*(?:[0-9]{1,3}\s*[,}]|rpx\(|rnControlHeight|rnp\()/
 const PAD_RE = /padding(?:Vertical|Horizontal|Top|Bottom|Left|Right)?\s*:\s*(?:rnSpacing\.|rpx\(|[0-9]{1,2}\b)/
@@ -247,6 +250,23 @@ export function judgeSource(src, relPath = '') {
         blocking.push({ line: block.line, key: block.key, rule: 'R4', detail: '大块区域容器用 muted/inputBg 底(两主题语义相反)' })
       }
     }
+    // R6(2026-12-14 立):区域/行容器禁铺页底色 —— 页底只属于页面根。
+    // 立因(李总实报「各个区域容器的背景色跟页底色有冲突且不一致,内部很多容器应该是透明的」):
+    // 内层容器刷 surface.bg 后,亮档在白色卡片里打出一块灰洞、暗档在深卡里打出一块亮洞,
+    // 同一页里就出现「有的块浮起、有的块下沉」;它和 R2(卡片键用页底色)是同一病灶的两个面,
+    // R2 只认卡片键,row/body/list 这些容器此前全从词缝里逃逸。
+    // 页面根形状(flex:1 且无内边距)不判;全屏画布/视频页确需铺底时行内写 region-bg-exempt: <原因>。
+    if (!isStub && INNER_REGION_KEY_RE.test(block.key) && BG_BG_RE.test(block.text)) {
+      const pageRootLike = /flex\s*:\s*1\b/.test(block.text) && !PAD_RE.test(block.text)
+      const okR6 =
+        PAGE_BG_OK_RE.test(block.text) ||
+        PAGE_BG_OK_RE.test(block.prefix || '') ||
+        REGION_BG_OK_RE.test(block.text) ||
+        REGION_BG_OK_RE.test(block.prefix || '')
+      if (!floating && !pageRootLike && !okR6) {
+        blocking.push({ line: block.line, key: block.key, rule: 'R6', detail: '区域/行容器铺页底色,卡片里会打出与页底同色的洞' })
+      }
+    }
   }
 
   // 内联 JSX style 的 R1 补扫(与 StyleSheet 块同一把尺):`style={{ ... surface.light }}` 也是容器底。
@@ -367,6 +387,10 @@ function selfTest() {
     ['<View style={{ position: "absolute", backgroundColor: tokens.surface.light }} />', 0, 0],
     ['<View style={{ backgroundColor: withAlpha(tokens.surface.light, 0.9) }} />', 0, 0],
     ['<QRCode value={inviteLink} backgroundColor={tokens.surface.light} />', 0, 0],
+    // R6(2026-12-14):区域/行容器铺页底色 = 在卡片里打洞;页面根形状与显式豁免放行
+    ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg },', 1, 0],
+    ['body: { flex: 1, backgroundColor: tokens.surface.bg },', 0, 0],
+    ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -456,7 +480,7 @@ function main() {
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底;${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色;${files.length} 个文件)`)
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
     for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)

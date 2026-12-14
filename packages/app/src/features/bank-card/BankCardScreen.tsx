@@ -12,9 +12,9 @@ import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
@@ -124,26 +124,27 @@ export function BankCardScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('bankCard.title')}</Text>
           {onAddCard ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              className="h-auto px-0"
               style={styles.addBtn}
               onPress={() => (adding ? resetForm() : setAdding(true))}
               disabled={formBusy}
-              accessibilityRole="button"
               testID="bank-card-add"
             >
               <Text style={styles.addBtnText}>
                 {adding ? t('common.cancel') : t('bankCard.add')}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -220,25 +221,17 @@ export function BankCardScreen({
           {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
           <View style={styles.formActions}>
-            <Tappable
-              style={[styles.ghostBtn, formBusy ? styles.disabled : null]}
+            <Button
+              variant="outline"
+              style={formBusy ? styles.disabled : undefined}
               onPress={resetForm}
               disabled={formBusy}
-              accessibilityRole="button"
             >
               <Text style={styles.ghostBtnText}>{t('common.cancel')}</Text>
-            </Tappable>
-            <Tappable
-              style={[styles.primaryBtn, formBusy ? styles.disabled : null]}
-              onPress={() => void submitAdd()}
-              disabled={formBusy}
-              accessibilityRole="button"
-              testID="bank-card-save"
-            >
-              <Text style={styles.primaryBtnText}>
-                {formBusy ? t('bankCard.saving') : t('common.save')}
-              </Text>
-            </Tappable>
+            </Button>
+            <Button onPress={() => void submitAdd()} disabled={formBusy} testID="bank-card-save">
+              {formBusy ? t('bankCard.saving') : t('common.save')}
+            </Button>
           </View>
         </View>
       ) : null}
@@ -346,7 +339,7 @@ export function BankCardScreen({
           )
         }}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -419,25 +412,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    ghostBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
     ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    primaryBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    primaryBtnText: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     disabled: { opacity: 0.55 },
     listBody: { padding: rnSpacing['sm-loose'] },
     separator: { height: 12 },

@@ -31,6 +31,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
 
 /** 进 /master 自动铺开对话面板的最小视口（2026-12-13）：再窄就把驾驶舱两栏挤死。 */
@@ -42,6 +43,9 @@ const AUTO_OPEN_PANEL_MIN_WIDTH = 1536
  * 不需要注册台的侧栏与定义抽屉，所以单独一档，不塞进 ConsoleView。
  */
 type CockpitOverlay = ConsoleView | 'health'
+
+/** 工作区抽屉在浮层层栈里的身份（Esc 互斥用）。 */
+const OPS_OVERLAY_ID = 'master-cockpit-ops'
 
 export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
   const router = useRouter()
@@ -107,12 +111,23 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
     if (hasViewQuery || pathname !== '/master') router.replace('/master')
   }, [pathname, router])
 
+  // 工作区抽屉在浮层层栈里占一格（只随 opsView 进出，不随弹层状态重跑，
+  // 否则一次偏好开关就会把这层顶回栈顶，压过其上刚打开的抽屉）。
+  // 少了这一格，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉。
+  React.useEffect(() => {
+    if (!opsView) return
+    pushOverlay(OPS_OVERLAY_ID)
+    return () => popOverlay(OPS_OVERLAY_ID)
+  }, [opsView])
+
   // Esc 先收偏好/记忆弹层，没有弹层时收工作区抽屉：
   // 键盘用户不该只能靠点遮罩或右上角 X 才出得去。
   React.useEffect(() => {
     if (!personaOpen && !memoryOpen && !opsView) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
+      // 只有栈顶这一层消费 Esc：上面还压着别的抽屉时，先让那一层退。
+      if (opsView && !isTopOverlay(OPS_OVERLAY_ID)) return
       if (personaOpen || memoryOpen) {
         setPersonaOpen(false)
         setMemoryOpen(false)
@@ -171,7 +186,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           className={cn(
             // 玻璃：半透明面板 + 背景模糊，让页底那两团微光透上来一层；
             // 密度和描边不变，只是不再是「一块死白」。
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface/85 shadow-elevation-sm backdrop-blur-md',
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && 'max-lg:hidden',
           )}
           aria-label="智能体库"

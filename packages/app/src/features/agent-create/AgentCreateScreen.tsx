@@ -9,7 +9,7 @@ import type { AgentCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
@@ -49,12 +49,12 @@ export function AgentCreateScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('agent.createTitle')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -120,7 +120,7 @@ export function AgentCreateScreen({
           <Text style={styles.submitBtnText}>{t('agentCreate.submit')}</Text>
         </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

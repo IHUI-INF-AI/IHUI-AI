@@ -24,7 +24,7 @@ import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
@@ -279,7 +279,7 @@ export function ResourceEditScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       title={id ? t('resourceEdit.editTitle') : t('resourceEdit.createTitle')}
       onBack={onBack}
       backLabel={t('resourceEdit.backToList')}
@@ -406,14 +406,13 @@ export function ResourceEditScreen({
           </Tappable>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
 const createStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
     content: {
-      paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.md,

@@ -16,7 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -133,11 +133,11 @@ export function SubagentDispatchCreateScreen() {
   })
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
@@ -147,7 +147,7 @@ export function SubagentDispatchCreateScreen() {
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             配置目标、受影响文件、角色与编排模式
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -263,7 +263,7 @@ export function SubagentDispatchCreateScreen() {
           {submitting ? '提交中…' : '创建派单'}
         </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -272,12 +272,11 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'], gap: rnSpacing.sm },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['4xl'], gap: rnSpacing.sm },
   label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
   input: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
   },

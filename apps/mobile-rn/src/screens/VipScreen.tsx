@@ -41,9 +41,16 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { navigateAfterVipPay } from '../navigation/vip-pay-exit'
 import { rpx } from '../utils/rpx'
 
-import { rnType, FONT_WEIGHTS, rnRadius, taroSpacing, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  rnRadius,
+  taroSpacing,
+  rnSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { useHostPorts } from '../host/use-host-ports'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { formatPrice, formatPriceCny } from '@ihui/shared/utils/format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -627,46 +634,33 @@ export function VipScreen() {
       <View style={styles.entryCard}>
         <Text style={styles.entryTitle}>{tStatic('uiText.benefitsIntro')}</Text>
         <View style={styles.entryRow}>
-          {/* 守门 131 那一型:`style={({pressed}) => …}` 落在 cssInterop 注册过的 Pressable 上
-              会被整份静默丢掉。改法 = 外层只承槽位(flex:1 决定行内等分),pressed 反馈与
-              可视盒(entryButton:底色/圆角/padding/居中)一并落进内层 View 数组形态。
-              外层无底色,淡出仍覆盖整颗可见按钮 ⇒ 观感逐像素同前。 */}
-          <Tappable
+          <Button
+            variant="outline"
+            size="sm"
             style={styles.entryButtonSlot}
             onPress={() => setIntroIndexVisible(true)}
-            accessibilityRole="button"
             accessibilityLabel={t('vip.benefitsA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.entryButton, pressed ? styles.entryButtonPressed : null]}>
-                <Text style={styles.entryButtonText}>{t('profile.membershipSection')}</Text>
-              </View>
-            )}
-          </Tappable>
-          <Tappable
+            {t('profile.membershipSection')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             style={styles.entryButtonSlot}
             onPress={() => setIntroIndexsVisible(true)}
-            accessibilityRole="button"
             accessibilityLabel={t('vip.traderA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.entryButton, pressed ? styles.entryButtonPressed : null]}>
-                <Text style={styles.entryButtonText}>{tStatic('uiText.traderBenefits')}</Text>
-              </View>
-            )}
-          </Tappable>
-          <Tappable
+            {tStatic('uiText.traderBenefits')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             style={styles.entryButtonSlot}
             onPress={() => setPrivateAdvisoryVisible(true)}
-            accessibilityRole="button"
             accessibilityLabel={t('vip.advisorA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.entryButton, pressed ? styles.entryButtonPressed : null]}>
-                <Text style={styles.entryButtonText}>{tStatic('uiText.privateAdvisor')}</Text>
-              </View>
-            )}
-          </Tappable>
+            {tStatic('uiText.privateAdvisor')}
+          </Button>
         </View>
       </View>
 
@@ -1037,7 +1031,9 @@ const styles = StyleSheet.create({
     paddingBottom: rpx(8),
   } as ViewStyle,
   planItem: {
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: tokens.stroke.default,
     borderRadius: PLAN_ITEM_RADIUS,
     padding: PLAN_ITEM_PADDING,
   } as ViewStyle,
@@ -1153,7 +1149,7 @@ const styles = StyleSheet.create({
     gap: rpx(20),
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     paddingVertical: rpx(20),
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.card,
   } as ViewStyle,
   diamondIcon: {
@@ -1210,7 +1206,7 @@ const styles = StyleSheet.create({
   // ── 私董会服务弹窗(BottomPops 子内容样式) ──
   serviceCard: {
     width: '100%',
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
     borderRadius: rnRadiusFor.card,
     padding: rpx(28),
     alignItems: 'center',

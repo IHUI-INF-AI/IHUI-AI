@@ -36,7 +36,7 @@ import { AppModal } from './common/AppModal'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Gift, Sparkles, UserPlus, X } from 'lucide-react-native'
 import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { modalGlassSurface, modalScrim } from '../theme/modal-surface'
+import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -134,7 +134,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
         <Animated.View
           style={[
             styles.card,
-            modalGlassSurface(dark),
+            modalSurface(dark),
             {
               opacity: cardOpacity,
               transform: [{ perspective: 1000 }, { scale: cardScale }, { rotateY: cardFlip }],

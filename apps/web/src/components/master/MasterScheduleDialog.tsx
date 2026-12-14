@@ -33,6 +33,7 @@ import {
 import { toast } from '@/components/common/Toaster'
 import { refreshMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { cn } from '@/lib/utils'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 import { MasterScheduleComposer } from './MasterScheduleComposer'
@@ -157,14 +158,23 @@ export function MasterScheduleDialog({
     void load()
   }, [open, load])
 
+  // 接入浮层层栈（2026-12-14）：定时任务弹窗常叠在驾驶舱工作区/编辑器之上，
+  // 两层各自收 Esc 会一次关两件；只有栈顶这层才配消费。
+  const overlayId = `master-schedule:${React.useId()}`
   React.useEffect(() => {
     if (!open) return
+    pushOverlay(overlayId)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key !== 'Escape') return
+      if (!isTopOverlay(overlayId)) return
+      onClose()
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      popOverlay(overlayId)
+    }
+  }, [open, onClose, overlayId])
 
   const cancel = React.useCallback(async (item: ScheduleItem) => {
     setBusyId(item.taskId)

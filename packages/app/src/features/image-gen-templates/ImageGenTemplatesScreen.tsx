@@ -9,7 +9,7 @@ import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnRadiusFo
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -139,7 +139,7 @@ export function ImageGenTemplatesScreen({
   )
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('imageGenTemplates.title')}
       onBack={onBack}
@@ -240,7 +240,7 @@ export function ImageGenTemplatesScreen({
           </Pressable>
         </Pressable>
       </AppModal>
-    </GlassPage>
+    </PageShell>
   )
 }
 

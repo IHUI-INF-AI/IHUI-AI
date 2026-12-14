@@ -8,14 +8,14 @@ import { Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 /** Agent 详情共享屏 — props 注入式跨端组件 */
 export type { AgentDetailScreenProps }
 
@@ -53,19 +53,19 @@ export function AgentDetailScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.name}>{item.name}</Text>
           <Text style={styles.category}>{item.category}</Text>
           {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
           {onEdit ? (
-            <Tappable style={styles.editBtn} onPress={onEdit} accessibilityRole="button">
+            <Button variant="ghost" className="h-auto px-0" style={styles.editBtn} onPress={onEdit}>
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -177,16 +177,12 @@ export function AgentDetailScreen({
           </View>
         ) : null}
         {onStartChat ? (
-          <Tappable
-            accessibilityRole="button"
-            style={styles.cta}
-            onPress={() => onStartChat(item.id, item.name)}
-          >
+          <Button size="lg" style={styles.cta} onPress={() => onStartChat(item.id, item.name)}>
             <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -214,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    editBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary')},
+    editBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary') },
     name: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     category: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
     card: {
@@ -265,14 +261,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },
-    cta: {
-      marginTop: rnSpacing.lg,
-      height: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    cta: { marginTop: rnSpacing.lg },
     ctaText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

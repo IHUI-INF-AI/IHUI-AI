@@ -4,13 +4,20 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Globe2, Send } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -207,7 +214,8 @@ export default function AiWorldCreateScreen() {
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <Tappable
+          <Button
+            variant="default"
             style={[styles.primaryBtn, saving && styles.disabled]}
             onPress={() => void submit()}
             disabled={saving}
@@ -220,7 +228,7 @@ export default function AiWorldCreateScreen() {
             <Text style={styles.primaryBtnText}>
               {saving ? t('aiWorldCreate.submitting') : t('aiWorldCreate.submit')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </ScrollView>
     </View>
@@ -269,7 +277,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   primaryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
   },
   primaryBtnText: {

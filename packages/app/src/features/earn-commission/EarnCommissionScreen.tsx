@@ -3,15 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Button, buttonForeground } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
@@ -61,7 +61,7 @@ export function EarnCommissionScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.root}
       title={t('earnCommission.title') || '分佣计划'}
       onBack={onBack}
@@ -123,10 +123,9 @@ export function EarnCommissionScreen({
                   {inviteUrl || t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...'}
                 </Text>
                 {onCopyInvite ? (
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="default"
                     accessibilityLabel={t('earnCommission.copy') || '复制'}
-                    style={styles.copyBtn}
                     onPress={handleCopy}
                     disabled={!inviteUrl}
                   >
@@ -135,7 +134,7 @@ export function EarnCommissionScreen({
                         ? t('earnCommission.copied') || '已复制'
                         : t('earnCommission.copy') || '复制'}
                     </Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             </View>
@@ -175,27 +174,16 @@ export function EarnCommissionScreen({
               ))
             )}
           </View>
-          {/* 按压态样式不得写在 Pressable 的 style 上(守门 131 那一型):Pressable 注册过 cssInterop,
-            函数形态声明会被展开成空对象,钮的 height/底色/圆角静默消失。marginTop 留外层(它在滚动列里
-            排下一块的布局档),面档加 height 50 落内层 —— 外层在该 column 里默认横向撑满,
-            所以通栏钮的宽高与间距都不变。 */}
-          <Pressable
+          <Button
             onPress={onOpenVip}
-            accessibilityRole="button"
             accessibilityLabel={t('earnCommission.openVip') || '开通VIP会员参与分佣计划'}
             style={styles.bottomBtnBox}
           >
-            {({ pressed }) => (
-              <View style={[styles.bottomBtn, pressed ? styles.pressed : null]}>
-                <Text style={styles.bottomBtnText}>
-                  {t('earnCommission.openVip') || '开通VIP会员 参与分佣计划'}
-                </Text>
-              </View>
-            )}
-          </Pressable>
+            {t('earnCommission.openVip') || '开通VIP会员 参与分佣计划'}
+          </Button>
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -209,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scroll: { flex: 1 },
     scrollContent: {
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       gap: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],
     },
@@ -281,10 +269,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },
-    copyBtn: {
-      ...buttonAppearance(tk, 'primary', 'regular'),
-      paddingHorizontal: rnSpacing.md,
-    },
     copyBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -321,7 +305,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
@@ -345,18 +328,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       paddingVertical: rnSpacing.sm,
     },
-    // 外层 = 排下一块的布局档(守门 131:按压态不得写在 Pressable 的 style 上);
-    // 钮面档在下面的 bottomBtn,由内层 View 承载。数值逐字搬移、未新增。
     bottomBtnBox: { marginTop: rnSpacing.sm },
-    bottomBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
-    bottomBtnText: {
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tk, 'primary'),
-    },
-    pressed: { opacity: 0.6 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

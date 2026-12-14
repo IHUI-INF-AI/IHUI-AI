@@ -42,6 +42,12 @@ export {
   type ButtonSize,
   type ButtonVariant,
 } from './button-appearance'
+export {
+  CARD_PADDING,
+  cardSurface,
+  cardSurfaceRaised,
+  type CardSurfaceTokens,
+} from './card-appearance'
 export { Input, type InputProps } from './input'
 export {
   Card,
@@ -120,12 +126,12 @@ export { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 export { useDialogHeightStyle, useDialogMaxHeightStyle } from './use-dialog-height'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 export {
-  GlassModalProvider,
-  GlassModalSurface,
-  glassModalScrim,
-  type GlassModalBackdropRenderer,
-  type GlassModalSurfaceProps,
-} from './glass-modal-surface'
+  ModalHost,
+  ModalPanel,
+  modalScrim,
+  type ModalBackdropRenderer,
+  type ModalPanelProps,
+} from './modal-panel'
 export {
   SameWindowModalHost,
   closeTopSameWindowModal,

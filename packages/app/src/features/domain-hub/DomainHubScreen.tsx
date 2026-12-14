@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /**
@@ -62,13 +62,13 @@ export function DomainHubScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           {title ? <Text style={styles.title}>{title}</Text> : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
@@ -88,7 +88,7 @@ export function DomainHubScreen({
           </Tappable>
         ))}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -102,13 +102,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { flex: 1 },
-    bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+    bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.md,
       minHeight: 56,
-      paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { AppImage, Refreshable, Switch, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Refreshable, Switch, Tappable } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { Bell } from 'lucide-react-native'
@@ -12,7 +12,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
 export type { SubscriptionsItem, SubscriptionsScreenProps }
@@ -81,8 +81,9 @@ export function SubscriptionsScreen({
               </View>
             ) : null}
           </View>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            className="h-auto px-0"
             style={styles.cancelBtn}
             onPress={() => onCancel(item)}
             hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
@@ -90,7 +91,7 @@ export function SubscriptionsScreen({
             <Text style={styles.cancelBtnText}>
               {t('memberSubscriptionPage.cancelSubscription')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       )
       // 仅壳注入 onPressItem 时直播行可点(通用形态不被污染)
@@ -119,27 +120,28 @@ export function SubscriptionsScreen({
           </Text>
           <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="ghost"
+          className="h-auto px-0"
           style={styles.cancelBtn}
           onPress={() => onCancel(item)}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           <Text style={styles.cancelBtnText}>{t('memberSubscriptionPage.cancelSubscription')}</Text>
-        </Tappable>
+        </Button>
       </View>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
         onBack ? (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('subscriptions.title')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         ) : null
       }
     >
@@ -210,7 +212,7 @@ export function SubscriptionsScreen({
         }
         renderItem={({ item }) => renderItem(item)}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 

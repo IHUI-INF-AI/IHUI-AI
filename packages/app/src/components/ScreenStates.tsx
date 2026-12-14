@@ -491,7 +491,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius['2xl'], // 与小程序 .ihui-state-glyph-circle 同取 2xl 档(128 设计单位盒 = 64px + var(--radius-2xl));写 50% 会让两端一个圆角方、一个正圆
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.surface.card,
+      // 空态图标底是「小块占位」不是卡片:L2 契约里小块标签/图标底取 surface.muted。
+      // 2026-12-14 实机:原取 surface.card 时,空态压在页底上像一张独立白卡,与页面卡片抢层级。
+      backgroundColor: tk.surface.muted,
     },
     // 紧凑档:只降密度,不改语义(列表格/面板内的空态与错误态)
     stateWrapDense: {
@@ -523,7 +525,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.medium,
       textAlign: 'center',
-      lineHeight: 19,
+      lineHeight: rnType.bodySm.lineHeight,
     },
     stateBtn: {
       marginTop: rnSpacing['xs-loose'],

@@ -9,7 +9,7 @@ import type { AgentStatScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** Agent 统计共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentStatScreenProps }
@@ -66,7 +66,7 @@ export function AgentStatScreen({
     metrics.push([t('agentStat.avgRating'), stat.avgRating.toFixed(2)])
 
   return (
-    <GlassPage
+    <PageShell
       title={t('agentStat.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -82,7 +82,7 @@ export function AgentStatScreen({
           ))}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

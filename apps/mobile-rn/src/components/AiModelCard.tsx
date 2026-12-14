@@ -33,13 +33,8 @@ import {
   type LucideIcon,
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
-import {
-  StyleSheet,
-  Text,
-  View,
-  type GestureResponderEvent,
-} from 'react-native'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -238,17 +233,14 @@ export default function AiModelCard({
               </Tappable>
             ))}
             {type === 'buy' ? (
-              <Tappable
-                style={styles.buyBtn}
+              <Button
+                style={{ marginLeft: rpx(taroSpacing.md) }}
                 onPress={stopBubble(() => onBuyPress?.(data))}
               >
-                <Text style={styles.buyBtnText}>{t('purchase.title')}</Text>
-              </Tappable>
+                {t('purchase.title')}
+              </Button>
             ) : hasDetail ? (
-              <Tappable
-                onPress={stopBubble(toggleDetail)}
-                style={styles.payDetailRow}
-              >
+              <Tappable onPress={stopBubble(toggleDetail)} style={styles.payDetailRow}>
                 <Text style={styles.payDetailText}>{tStatic('uiText.purchaseDetails')}</Text>
                 {details ? (
                   <ChevronUp
@@ -272,10 +264,7 @@ export default function AiModelCard({
       {/* model: 设置按钮 */}
       {root === 'model' ? (
         <View style={styles.modelFooter}>
-          <Tappable
-            style={styles.settingBtn}
-            onPress={stopBubble(() => onSettingPress?.(data))}
-          >
+          <Tappable style={styles.settingBtn} onPress={stopBubble(() => onSettingPress?.(data))}>
             <Text style={styles.settingBtnText}>{t('chat.navSettings')}</Text>
           </Tappable>
         </View>

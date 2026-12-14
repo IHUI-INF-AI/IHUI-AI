@@ -9,9 +9,9 @@ import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/type
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, buttonForeground, Refreshable } from '@ihui/ui-native'
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
 
@@ -39,7 +39,7 @@ export function InviteScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('invite.title')}
       onBack={onBack}
@@ -75,14 +75,14 @@ export function InviteScreen({
                       <Text style={styles.statLabel}>{t('invite.totalReward')}</Text>
                     </View>
                   </View>
-                  <Tappable
-                    accessibilityRole="button"
+                  <Button
+                    variant="default"
                     onPress={onShare}
                     style={styles.shareBtn}
                     hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                   >
                     <Text style={styles.shareBtnText}>{t('invite.share')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
                 <Text style={styles.sectionTitle}>{t('invite.sectionTitle')}</Text>
               </View>
@@ -120,7 +120,7 @@ export function InviteScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -170,7 +170,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     shareBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     shareBtnText: {

@@ -7,7 +7,7 @@
  */
 import { Check, ShieldAlert, X } from 'lucide-react-native'
 import { Text, View, type ViewStyle } from 'react-native'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { impactLine, shortWhen, type MasterApprovalSummary } from './master-approvals-meta'
 import type { createApprovalStyles } from './master-approvals-styles'
@@ -93,20 +93,22 @@ export function MasterApprovalItemCard({
             <Text style={styles.mismatch}>{t('masterApprovals.mismatch')}</Text>
           ) : null}
           <View style={styles.confirmFoot}>
-            <Tappable
+            <Button
+              variant="outline"
+              className="h-auto px-0"
               onPress={() => void submit('reject', item)}
               disabled={busy !== ''}
               style={styles.ghostButton as ViewStyle}
-              accessibilityRole="button"
             >
               <X size={13} color={tk.text.secondary} />
               <Text style={styles.ghostText}>{t('masterApprovals.reject')}</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
+              variant="destructive"
+              className="h-auto px-0"
               onPress={() => void submit('approve', item)}
               disabled={!matched || busy !== ''}
               style={[styles.dangerButton, !matched || busy !== '' ? styles.disabled : null]}
-              accessibilityRole="button"
             >
               <Check size={13} color="#fff" />
               <Text style={styles.dangerText}>
@@ -114,7 +116,7 @@ export function MasterApprovalItemCard({
                   ? t('masterApprovals.busy')
                   : t('masterApprovals.approve')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : (

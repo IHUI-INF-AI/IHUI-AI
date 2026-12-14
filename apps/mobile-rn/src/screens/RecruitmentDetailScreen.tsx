@@ -15,7 +15,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -69,17 +69,17 @@ export function RecruitmentDetailScreen() {
   const tk = tokens
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron
             colorScheme={resolvedTheme}
             onPress={() => navigation.goBack()}
             label={route.params?.title || plan?.title || '招聘详情'}
           />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {loading ? (
@@ -157,14 +157,14 @@ export function RecruitmentDetailScreen() {
           ) : null}
         </ScrollView>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.xs },
-  body: { padding: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
   title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.body.size },
   bodyText: { fontSize: 14, lineHeight: 22 },

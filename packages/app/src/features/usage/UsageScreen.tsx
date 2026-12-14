@@ -10,7 +10,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /**
  * UsageScreen — 跨端共享「Token 用量统计屏」(门 39 六屏共享化第一批)。
@@ -106,7 +106,7 @@ export function UsageScreen({
   const hasData = !!stats && (stats.total_calls > 0 || (quota?.used_tokens ?? 0) > 0)
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('usage.title')}
       onBack={onBack}
@@ -255,7 +255,7 @@ export function UsageScreen({
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -268,9 +268,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',

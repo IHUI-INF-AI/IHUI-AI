@@ -23,9 +23,9 @@ import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, openExternal } from '@ihui/ui-native'
+import { Button, Tappable, openExternal } from '@ihui/ui-native'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
 export type EduAiVideoStepName = 'script' | 'material' | 'compose' | 'subtitle'
 export type EduAiVideoStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -306,7 +306,7 @@ export function EduAiVideoComposeScreen({
     : undefined
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('eduAiPage.videoTitle')}
       onBack={onBack}
@@ -343,9 +343,10 @@ export function EduAiVideoComposeScreen({
               placeholderTextColor={tk.text.secondary}
               accessibilityLabel={t('eduAiPage.videoModelPlaceholder')}
             />
-            <Tappable
+            <Button
+              variant="default"
+              className="h-auto px-0"
               style={[styles.ctaBtn, !prompt.trim() || creating ? styles.ctaBtnDisabled : null]}
-              accessibilityRole="button"
               disabled={!prompt.trim() || creating}
               onPress={onCreate}
             >
@@ -357,7 +358,7 @@ export function EduAiVideoComposeScreen({
               <Text style={styles.ctaText}>
                 {creating ? t('eduAiPage.videoCreating') : t('eduAiPage.videoCreateBtn')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
           {createError ? (
             <View style={styles.errorBox}>
@@ -442,9 +443,10 @@ export function EduAiVideoComposeScreen({
                       <Text style={styles.stepError}>{step.error}</Text>
                     ) : null}
                     {step.status === 'failed' ? (
-                      <Tappable
+                      <Button
+                        variant="outline"
+                        className="h-auto px-0"
                         style={[styles.outlineBtn, regenerating ? styles.ctaBtnDisabled : null]}
-                        accessibilityRole="button"
                         disabled={Boolean(regenerating)}
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
                       >
@@ -454,7 +456,7 @@ export function EduAiVideoComposeScreen({
                           <RefreshCw size={13} color={tk.text.secondary} strokeWidth={2} />
                         )}
                         <Text style={styles.outlineBtnText}>{t('eduAiPage.videoRegenerate')}</Text>
-                      </Tappable>
+                      </Button>
                     ) : null}
                     {isExpanded && step.status === 'succeeded' ? (
                       <StepResultView step={step} t={t} styles={styles} tk={tk} />
@@ -524,7 +526,7 @@ export function EduAiVideoComposeScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

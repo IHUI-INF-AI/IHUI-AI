@@ -26,7 +26,7 @@ export type { PlazaScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
@@ -226,29 +226,26 @@ export function PlazaScreen({
               {isWaiting ? (
                 // 同上(守门 131):chatBtn 的 padding/底色档随 pressed 落内层;外层在 cardFooter
                 // (row + alignItems center)里 hug 内容 ⇒ 按钮尺寸、位置与淡出范围均不变。
-                <Pressable
+                <Button
+                  variant="default"
+                  className="h-auto px-0"
+                  style={styles.chatBtn}
                   onPress={() => {
-                    // 独立可点:有 onChatPress 走回调(由 wrapper 决定跳转),否则与整卡一致
                     if (onChatPress) {
                       onChatPress(item)
                     } else {
                       onPressItem(item)
                     }
                   }}
-                  accessibilityRole="button"
                   accessibilityLabel="聊一聊"
                 >
-                  {({ pressed }) => (
-                    <View style={[styles.chatBtn, pressed ? styles.chatBtnPressed : null]}>
-                      <Text
-                        style={[styles.chatBtnText, scaleText(styles.chatBtnText)]}
-                        allowFontScaling={false}
-                      >
-                        聊一聊
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
+                  <Text
+                    style={[styles.chatBtnText, scaleText(styles.chatBtnText)]}
+                    allowFontScaling={false}
+                  >
+                    聊一聊
+                  </Text>
+                </Button>
               ) : isCompleted ? (
                 <Text
                   style={[styles.statusDone, scaleText(styles.statusDone)]}
@@ -293,8 +290,6 @@ export function PlazaScreen({
           selectedId={status}
           onSelect={onStatusChange}
           colorScheme={colorScheme}
-
-          style={[styles.chipsBar]}
         />
       </View>
       {/* 列表 */}
@@ -324,9 +319,9 @@ export function PlazaScreen({
                 <Text style={styles.emptyTextStrong}>千万级空白市场</Text>
                 <Text style={styles.emptyText}>不会开发?发布需求</Text>
                 <Text style={styles.emptyText}>快来抢占市场!</Text>
-                <Tappable style={styles.emptyBtn} onPress={onPublish}>
-                  <Text style={styles.emptyBtnText}>发布需求</Text>
-                </Tappable>
+                <Button style={styles.emptyBtn} onPress={onPublish}>
+                  发布需求
+                </Button>
               </View>
             )
           }
@@ -393,7 +388,6 @@ function createStyles(tk: AppThemeTokens) {
     searchBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     } as ViewStyle,
     searchInput: {
       borderWidth: 1,
@@ -405,9 +399,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     } as TextStyle,
-    chipsBar: {
-      backgroundColor: tk.surface.card,
-    } as ViewStyle,
     listContent: {
       padding: rnSpacing['sm-loose'],
       paddingBottom: 80,
@@ -445,18 +436,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       textAlign: 'center',
     } as TextStyle,
-    emptyBtn: {
-      marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing['2xl'],
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    } as ViewStyle,
-    emptyBtnText: {
-      fontSize: rnType.title.size,
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
-    } as TextStyle,
+    emptyBtn: { marginTop: rnSpacing.md } as ViewStyle,
     // 外层只留"在 column 里排下一张"的布局档;卡面档(内边距/圆角/底色/描边)在下面的 card,
     // 由内层 View 承载 —— 拆层是为了把按压态从 Pressable 的 style 上摘下来(守门 131 那一型)。
     cardBox: {
@@ -548,9 +528,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
-    } as ViewStyle,
-    chatBtnPressed: {
-      opacity: 0.6,
     } as ViewStyle,
     chatBtnText: {
       fontSize: rnType.caption.size,

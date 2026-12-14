@@ -45,7 +45,7 @@ export interface ConversationListBodyProps<T extends ConversationSummaryFields> 
  * 卡片内距被叠加成两倍(padding 12px → 24px),与私信版视觉不一致。
  * 收成一份正文后两者共用同一套排布,双份内距随之消失。
  *
- * 页头与外层由调用方给(各自一条 GlassPage),这样页面级入口仍归屏自己所有。
+ * 页头与外层由调用方给(各自一条 PageShell),这样页面级入口仍归屏自己所有。
  */
 export function ConversationListBody<T extends ConversationSummaryFields>({
   t,

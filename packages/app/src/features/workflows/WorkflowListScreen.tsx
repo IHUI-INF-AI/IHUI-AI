@@ -5,15 +5,22 @@
 import { useMemo, useState } from 'react'
 import { Clock, ListChecks, Plus, Workflow, Zap } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
@@ -126,23 +133,23 @@ export function WorkflowListScreen({
   }
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text>{t('workflowsPage.title')}</Text>
-      <Tappable
+      <Button
+        variant="default"
         style={styles.createBtn}
-        accessibilityRole="button"
         accessibilityLabel={t('workflowsPage.create')}
         onPress={() => setCreateOpen((o) => !o)}
       >
         <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
-      </Tappable>
-    </GlassPage.Header>
+      </Button>
+    </PageShell.Header>
   )
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -209,9 +216,9 @@ export function WorkflowListScreen({
             {formErr ? <Text style={styles.formErr}>{formErr}</Text> : null}
 
             <View style={styles.formActions}>
-              <Tappable
+              <Button
+                variant="outline"
                 style={styles.secondaryBtn}
-                accessibilityRole="button"
                 disabled={submitting}
                 onPress={() => {
                   resetForm()
@@ -219,15 +226,10 @@ export function WorkflowListScreen({
                 }}
               >
                 <Text style={styles.secondaryBtnText}>{t('workflowsPage.createCancel')}</Text>
-              </Tappable>
-              <Tappable
-                style={[styles.primaryBtn, submitting && styles.btnDisabled]}
-                accessibilityRole="button"
-                disabled={submitting}
-                onPress={() => void handleSubmit()}
-              >
-                <Text style={styles.primaryBtnText}>{t('workflowsPage.createSubmit')}</Text>
-              </Tappable>
+              </Button>
+              <Button disabled={submitting} onPress={() => void handleSubmit()}>
+                {t('workflowsPage.createSubmit')}
+              </Button>
             </View>
           </View>
         ) : null}
@@ -235,9 +237,9 @@ export function WorkflowListScreen({
         {error && !loading ? (
           <View style={styles.card}>
             <Text style={styles.errorText}>{error}</Text>
-            <Tappable style={styles.secondaryBtn} accessibilityRole="button" onPress={onRefresh}>
+            <Button variant="outline" style={styles.secondaryBtn} onPress={onRefresh}>
               <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : loading && items.length === 0 ? (
           <View style={styles.card}>
@@ -307,7 +309,7 @@ export function WorkflowListScreen({
           })
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -328,7 +330,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
@@ -409,7 +411,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
-      backgroundColor: tk.surface.inputBg,
+      backgroundColor: tk.surface.muted,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -417,28 +419,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     formErr: { fontSize: rnType.label.size, color: tk.danger.deepText },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
-    primaryBtn: {
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    primaryBtnText: {
-      fontSize: rnType.bodySm.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     secondaryBtn: {
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
       backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
-    btnDisabled: { opacity: 0.6 },
     emptyBox: {
       borderWidth: StyleSheet.hairlineWidth,
       borderStyle: 'dashed',

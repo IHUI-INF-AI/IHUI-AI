@@ -95,7 +95,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     row1: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    logo: { width: 64, height: 64, borderRadius: rnRadiusFor.panel, backgroundColor: tk.surface.muted },
+    logo: {
+      width: 64,
+      height: 64,
+      borderRadius: rnRadiusFor.panel,
+      backgroundColor: tk.surface.muted,
+    },
     logoFallback: { alignItems: 'center', justifyContent: 'center' },
     logoText: {
       fontSize: rnType.display.size,
@@ -125,7 +130,7 @@ function createStyles(tk: AppThemeTokens) {
     metricLabel: { fontSize: rnType.caption.size },
     metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     contextBox: {
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
     },

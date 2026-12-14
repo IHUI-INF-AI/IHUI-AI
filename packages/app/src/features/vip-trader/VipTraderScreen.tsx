@@ -36,7 +36,7 @@ import {
 } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, buttonForeground, Button, Refreshable } from '@ihui/ui-native'
 import { formatPriceGrouped } from '@ihui/shared/utils/format'
@@ -171,7 +171,7 @@ export function VipTraderScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('vipTrader.title')}
       onBack={onBack}
       subtitle={t('vipTrader.subtitle')}
@@ -287,7 +287,7 @@ export function VipTraderScreen({
           </Button>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

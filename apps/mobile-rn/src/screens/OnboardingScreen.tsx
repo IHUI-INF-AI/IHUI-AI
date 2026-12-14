@@ -13,7 +13,7 @@ import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { BackChevron , PageShell } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
@@ -88,17 +88,17 @@ export function OnboardingScreen() {
   const completed = STEPS.filter((step) => done[step.id]).length
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       colorScheme={resolvedTheme}
       header={
-        <GlassPage.Header colorScheme={resolvedTheme}>
+        <PageShell.Header colorScheme={resolvedTheme}>
           <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="新手指引" />
           <Text style={[styles.title, { color: tk.text.primary }]}>新手指引</Text>
           <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
             五步跑通从模型到 Agent 的完整链路（已完成 {completed}/{STEPS.length}）
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.list}>
@@ -134,7 +134,7 @@ export function OnboardingScreen() {
           )
         })}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  list: { paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   index: { fontSize: rnType.label.size, width: 18 },

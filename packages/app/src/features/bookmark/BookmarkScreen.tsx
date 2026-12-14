@@ -9,9 +9,9 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import type { BookmarkItem, BookmarkScreenProps, BookmarkTargetType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 收藏列表共享屏 — props 注入式跨端组件
  *
@@ -54,7 +54,7 @@ export function BookmarkScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('bookmark.title')}
       onBack={onBack}
@@ -80,8 +80,9 @@ export function BookmarkScreen({
             loadingMore ? (
               <Text style={styles.loadMoreText}>{t('bookmark.loadingMore')}</Text>
             ) : hasMore ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="outline"
+                className="h-auto px-0"
                 style={styles.loadMoreBtn}
                 onPress={() => {
                   if (canLoadMore) onLoadMore!()
@@ -89,7 +90,7 @@ export function BookmarkScreen({
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={styles.loadMoreText}>{t('bookmark.loadMore')}</Text>
-              </Tappable>
+              </Button>
             ) : null
           }
           renderItem={({ item }) => (
@@ -120,7 +121,7 @@ export function BookmarkScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -9,7 +9,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CustomerServiceInfo, CustomerServiceScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /** 客服共享屏 — props 注入式跨端组件 */
@@ -50,7 +50,7 @@ export function CustomerServiceScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('customerService.title')}
       onBack={onBack}
@@ -92,7 +92,7 @@ export function CustomerServiceScreen({
           </Tappable>
         </View>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

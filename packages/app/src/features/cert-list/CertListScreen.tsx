@@ -9,7 +9,7 @@ import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertListScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 证书列表共享屏 — props 注入式跨端组件 */
@@ -30,7 +30,7 @@ export function CertListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('student.myCertsTitle')}
       onBack={onBack}
@@ -70,7 +70,7 @@ export function CertListScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

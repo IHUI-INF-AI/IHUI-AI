@@ -10,11 +10,11 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 直播聊天消息(平台注入,字段对齐 mobile-rn LiveChatScreen ChatMsg) */
 export interface LiveChatMessage {
   id: string
@@ -85,13 +85,13 @@ export function LiveChatScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('liveChat.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList
@@ -119,16 +119,11 @@ export function LiveChatScreen({
           placeholder={t('liveChat.placeholder')}
           placeholderTextColor={tk.text.secondary}
         />
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.sendBtn, (!input.trim() || sending) && styles.sendDisabled]}
-          onPress={onSend}
-          disabled={!input.trim() || sending}
-        >
-          <Text style={styles.sendText}>{t('liveChat.send')}</Text>
-        </Tappable>
+        <Button onPress={onSend} disabled={!input.trim() || sending}>
+          {t('liveChat.send')}
+        </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -174,19 +169,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
-    },
-    sendBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.brand.cta,
-    },
-    sendDisabled: { backgroundColor: tk.text.secondary },
-    sendText: {
-      color: tk.brand.ctaForeground,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      backgroundColor: tk.surface.inputBg,
     },
   })
 }

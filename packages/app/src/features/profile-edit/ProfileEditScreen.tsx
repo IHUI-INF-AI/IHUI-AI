@@ -9,12 +9,19 @@ import { TextField } from '../../components/TextField'
 import { SquarePen, User } from 'lucide-react-native'
 import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { Button, AppImage, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
  * 相册/相机/文件选择等平台能力只走回调注入,本组件内零平台 API;
@@ -64,26 +71,28 @@ export function AvatarEditor({
       {onPickFromAlbum || onPickFromCamera ? (
         <View style={styles.avatarActions}>
           {onPickFromAlbum ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="default"
+              size="lg"
               style={[styles.avatarActionBtn, uploading && styles.btnDisabled]}
               onPress={onPickFromAlbum}
               disabled={uploading}
               testID="avatar-pick-album"
             >
               <Text style={styles.avatarActionPrimaryText}>{t('user.avatar.fromAlbum')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
           {onPickFromCamera ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              size="lg"
+              className="px-0 bg-transparent"
               style={[styles.avatarActionBtn, styles.avatarActionBtnOutline]}
               onPress={onPickFromCamera}
               disabled={uploading}
               testID="avatar-pick-camera"
             >
               <Text style={styles.avatarActionOutlineText}>{t('user.avatar.takePhoto')}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
       ) : null}
@@ -104,15 +113,15 @@ export function AvatarEditor({
             autoCapitalize="none"
             autoCorrect={false}
           />
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.avatarUrlBtn, uploading && styles.btnDisabled]}
+          <Button
+            variant="default"
+            style={[uploading && styles.btnDisabled]}
             onPress={() => onUpload(urlInput.trim())}
             disabled={uploading}
             testID="avatar-url-submit"
           >
             <Text style={styles.avatarActionPrimaryText}>{t('profileEdit.avatarUrlApply')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
       {error ? <Text style={styles.avatarError}>{error}</Text> : null}
@@ -155,7 +164,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarNickname: { ...rnType.subtitle, color: tk.text.primary },
     avatarActions: { flexDirection: 'row', gap: rnSpacing.sm },
     avatarActionBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
+      flex: 1,
       paddingHorizontal: rnSpacing.lg,
     },
     avatarActionBtnOutline: {
@@ -177,9 +186,6 @@ function createAvatarStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
       color: tk.text.primary,
-    },
-    avatarUrlBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
     },
     avatarError: { fontSize: rnType.caption.size, color: tk.error.onBg },
     btnDisabled: { opacity: 0.6 },
@@ -255,9 +261,9 @@ export function ProfileEditScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -265,7 +271,7 @@ export function ProfileEditScreen({
             style={styles.backBtn}
           />
           <Text style={styles.title}>{t('profileEdit.title')}</Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -328,9 +334,9 @@ export function ProfileEditScreen({
           </View>
         ) : null}
 
-        <Tappable
-          accessibilityRole="button"
-          style={[styles.saveBtn, saving && styles.btnDisabled]}
+        <Button
+          variant="default"
+          style={[saving && styles.btnDisabled]}
           onPress={onSave}
           disabled={saving}
         >
@@ -339,9 +345,9 @@ export function ProfileEditScreen({
           ) : (
             <Text style={styles.saveText}>{t('profileEdit.save')}</Text>
           )}
-        </Tappable>
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -397,9 +403,6 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
     },
     errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
-    saveBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     btnDisabled: { opacity: 0.6 },
     saveText: { color: tk.brand.ctaForeground, ...rnType.title },
   })

@@ -21,7 +21,7 @@ import { fetchApi } from '@ihui/api-client'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 校验失败原因码 → 中文解释（与 web REASON_TEXT 同源，逐条同值） */
 export const GEN_UI_VERIFY_REASONS: Record<string, string> = {
@@ -139,7 +139,7 @@ export function GenUiAuditVerifyScreen({
     GEN_UI_VERIFY_REASONS[reason] ?? `未识别的校验失败：${reason}`
 
   return (
-    <GlassPage
+    <PageShell
       title={t('genUiVerify.title')}
       onBack={onBack}
       backLabel={t('genUiVerify.title')}
@@ -233,14 +233,13 @@ export function GenUiAuditVerifyScreen({
           </View>
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
 const createStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
     content: {
-      paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.md,

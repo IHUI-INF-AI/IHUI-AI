@@ -9,11 +9,11 @@ import type { ShareScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
 export type { ShareScreenProps }
 
@@ -42,16 +42,16 @@ export function ShareScreen({
   const mergedContentStyle = [styles.content, contentStyle]
 
   return (
-    <GlassPage
+    <PageShell
       style={mergedContainerStyle}
       header={
         renderHeader ? (
           renderHeader()
         ) : (
-          <GlassPage.Header>
+          <PageShell.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('share.title')}</Text>
-          </GlassPage.Header>
+          </PageShell.Header>
         )
       }
     >
@@ -69,16 +69,11 @@ export function ShareScreen({
             placeholder={t('share.remarkPlaceholder')}
             placeholderTextColor={tk.text.secondary}
           />
-          <Tappable
-            accessibilityRole="button"
-            style={[styles.createBtn, loading && styles.btnDisabled]}
-            onPress={onCreate}
-            disabled={loading}
-          >
+          <Button style={styles.createBtn} onPress={onCreate} disabled={loading}>
             <Text style={styles.createText}>
               {loading ? t('common.loading') : t('share.create')}
             </Text>
-          </Tappable>
+          </Button>
           {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {result ? (
@@ -101,16 +96,12 @@ export function ShareScreen({
         renderFooter()
       ) : result ? (
         <View style={styles.shareBtnWrap}>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.shareBtn}
-            onPress={onShare}
-          >
+          <Button onPress={onShare}>
             <Text style={styles.shareText}>{t('share.shareNow')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -142,14 +133,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
-    createBtn: {
-      marginTop: rnSpacing.lg,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
-    btnDisabled: { backgroundColor: tk.text.secondary },
+    createBtn: { marginTop: rnSpacing.lg },
     createText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
@@ -172,12 +156,6 @@ function createStyles(tk: AppThemeTokens) {
     cardLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     cardValue: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
     shareBtnWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.md },
-    shareBtn: {
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      alignItems: 'center',
-    },
     shareText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,

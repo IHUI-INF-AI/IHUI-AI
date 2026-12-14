@@ -16,7 +16,7 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SubPackageIndexScreenProps, SubPackageEntry } from '../../types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { SubPackageIndexScreenProps, SubPackageEntry }
@@ -37,7 +37,7 @@ export function SubPackageIndexScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="更多功能"
       onBack={onBack}
@@ -83,7 +83,7 @@ export function SubPackageIndexScreen({
           ))}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

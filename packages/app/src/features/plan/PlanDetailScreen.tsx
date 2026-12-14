@@ -32,9 +32,9 @@ import {
   type PlanStepFieldKey,
   type PlanVersionSnapshot,
 } from './plan-version-core'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 export interface PlanDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -135,7 +135,7 @@ export function PlanDetailScreen({
   const headerTitle = plan ? plan.title : t('planPage.title')
 
   const header = (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text numberOfLines={1}>{headerTitle}</Text>
       <View style={styles.headerSpacer} />
@@ -163,41 +163,37 @@ export function PlanDetailScreen({
           </Tappable>
         </>
       ) : null}
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 
   if (loading && !plan) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (!plan) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.emptyBox}>
               <Text style={styles.emptyTitle}>{t('planPage.notFoundTitle')}</Text>
               <Text style={styles.emptyDesc}>{t('planPage.notFoundDesc')}</Text>
-              <Tappable
-                style={styles.primaryBtn}
-                accessibilityRole="button"
-                onPress={onBack}
-              >
+              <Button onPress={onBack}>
                 <Text style={styles.primaryBtnText}>{t('planPage.backToList')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         </ScrollView>
-      </GlassPage>
+      </PageShell>
     )
   }
 
@@ -254,7 +250,7 @@ export function PlanDetailScreen({
   const diffSameVersion = effectiveFromVersion === effectiveToVersion && diffFromSnap !== null
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {confirmOpen ? (
           <View style={styles.confirmBox}>
@@ -262,23 +258,22 @@ export function PlanDetailScreen({
               {t('planPage.deleteConfirmTitle', { name: plan.title })}
             </Text>
             <View style={styles.confirmActions}>
-              <Tappable
+              <Button
+                variant="outline"
                 style={styles.secondaryBtn}
-                accessibilityRole="button"
                 onPress={() => setConfirmOpen(false)}
               >
                 <Text style={styles.secondaryBtnText}>{t('planPage.cancel')}</Text>
-              </Tappable>
-              <Tappable
-                style={[styles.primaryBtn, { backgroundColor: tk.error.onBg }]}
-                accessibilityRole="button"
+              </Button>
+              <Button
+                variant="destructive"
                 onPress={() => {
                   setConfirmOpen(false)
                   onDelete()
                 }}
               >
                 <Text style={styles.primaryBtnText}>{t('planPage.confirmAction')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         ) : null}
@@ -344,9 +339,9 @@ export function PlanDetailScreen({
               {t('planPage.versionsHeading')}
               {versions.length > 0 ? ` · ${versions.length}` : ''}
             </Text>
-            <Tappable
+            <Button
+              variant="outline"
               style={[styles.secondaryBtn, versions.length === 0 && styles.iconBtnDisabled]}
-              accessibilityRole="button"
               accessibilityLabel={t('planPage.compare')}
               disabled={versions.length === 0}
               onPress={() => {
@@ -358,7 +353,7 @@ export function PlanDetailScreen({
               }}
             >
               <Text style={styles.secondaryBtnText}>{t('planPage.compare')}</Text>
-            </Tappable>
+            </Button>
           </View>
 
           {versions.length === 0 ? (
@@ -569,15 +564,15 @@ export function PlanDetailScreen({
               {t('planPage.stepsHeading', { count: displaySteps.length })}
             </Text>
             {!viewingHistory ? (
-              <Tappable
+              <Button
+                variant="outline"
                 style={styles.secondaryBtn}
-                accessibilityRole="button"
                 accessibilityLabel={t('planPage.addStep')}
                 onPress={onAddStep}
               >
                 <Plus size={13} color={tk.text.secondary} strokeWidth={2.2} />
                 <Text style={styles.secondaryBtnText}>{t('planPage.addStep')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
 
@@ -682,7 +677,7 @@ export function PlanDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

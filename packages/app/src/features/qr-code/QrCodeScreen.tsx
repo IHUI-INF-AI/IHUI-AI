@@ -9,9 +9,9 @@ import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
 
@@ -47,7 +47,7 @@ export function QrCodeScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={titleText ?? t('qrCode.title')}
         onBack={onBack}
@@ -55,13 +55,13 @@ export function QrCodeScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error || !info) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={titleText ?? t('qrCode.title')}
         onBack={onBack}
@@ -73,12 +73,12 @@ export function QrCodeScreen({
         ) : (
           <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
         )}
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={titleText ?? t('qrCode.title')}
       onBack={onBack}
@@ -102,16 +102,12 @@ export function QrCodeScreen({
           <Text style={styles.code}>
             {codeLabel ? `${codeLabel}: ${info.inviteCode}` : info.inviteCode}
           </Text>
-          <Tappable
-            accessibilityRole="button"
-            style={styles.shareBtn}
-            onPress={onShare}
-          >
+          <Button style={styles.shareBtn} onPress={onShare}>
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -153,13 +149,7 @@ function createStyles(tk: AppThemeTokens) {
       letterSpacing: 1,
       color: tk.success.deepText,
     },
-    shareBtn: {
-      marginTop: rnSpacing.lg,
-      paddingHorizontal: rnSpacing.xl,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
+    shareBtn: { marginTop: rnSpacing.lg },
     shareText: {
       fontSize: rnType.body.size,
       color: tk.brand.ctaForeground,

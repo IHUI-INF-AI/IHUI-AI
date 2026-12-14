@@ -16,7 +16,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { Tappable, Refreshable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillListItem {
@@ -83,10 +83,10 @@ export function AiSkillScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('aiSkill.title')}</Text>
           {onImport ? (
@@ -112,7 +112,7 @@ export function AiSkillScreen({
           ) : (
             <View style={styles.headerSidePlaceholder} />
           )}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 占位 */}
@@ -167,7 +167,7 @@ export function AiSkillScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

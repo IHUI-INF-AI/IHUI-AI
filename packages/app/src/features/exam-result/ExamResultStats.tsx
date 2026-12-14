@@ -48,7 +48,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tk.text.secondary },

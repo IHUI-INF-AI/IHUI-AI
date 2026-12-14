@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, buttonForeground, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -15,7 +15,14 @@ import {
   getKnowledgeBaseCategories,
   updateKnowledgeBase,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -297,7 +304,8 @@ export default function KnowledgeBaseEditScreen() {
 
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-            <Tappable
+            <Button
+              variant="default"
               style={[styles.primaryBtn, saving && styles.disabled]}
               onPress={() => void submit()}
               disabled={saving}
@@ -314,7 +322,7 @@ export default function KnowledgeBaseEditScreen() {
                     ? t('kbEditPage.submitLabel')
                     : t('knowledgeBaseEdit.submitCreate')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </ScrollView>
       )}
@@ -381,7 +389,6 @@ const styles = StyleSheet.create({
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   inlineError: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
   primaryBtn: {
-    ...buttonAppearance(tokens, 'primary', 'touch'),
     gap: rnSpacing['xs-loose'],
   },
   primaryBtnText: {

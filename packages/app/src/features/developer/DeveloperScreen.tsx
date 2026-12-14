@@ -15,7 +15,7 @@ import type { DeveloperScreenProps, DeveloperSpaceInfo } from '../../types'
 import { PressableCard } from '../../components/ScreenStates'
 import { createDeveloperStyles } from './developer-styles'
 
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 /**
  * DeveloperScreen 开发者空间页 —— 平台无关共享屏(RN 端与小程序端的唯一真相源)
  *
@@ -138,15 +138,16 @@ export function DeveloperScreen({
           {displayName}
         </Text>
         {statusText ? <Text style={styles.statusText}>{statusText}</Text> : null}
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={styles.ctaBtn}
           onPress={onBecomeDeveloper}
         >
           <Text style={styles.ctaBtnText}>
             {t(subscribed ? 'devSpace.renew' : 'developer.becomeDeveloper')}
           </Text>
-        </Tappable>
+        </Button>
       </View>
 
       {/* ② 开发者信息卡(行表驱动) */}
@@ -209,13 +210,14 @@ export function DeveloperScreen({
 
       {/* ⑤ 屏底主操作(进入广场/继续接单,由端侧数据源决定文案与落点) */}
       {footerAction ? (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={styles.footerBtn}
           onPress={footerAction.onPress}
         >
           <Text style={styles.footerBtnText}>{footerAction.label}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </ScrollView>
   )
@@ -235,11 +237,7 @@ function InfoRow({ styles, label, value, lines = 1, danger = false, action = nul
         {value}
       </Text>
       {action ? (
-        <Tappable
-          accessibilityRole="button"
-          onPress={action.onPress}
-          hitSlop={8}
-        >
+        <Tappable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
           <Text style={[styles.infoAction, danger && styles.dangerText]}>{action.label}</Text>
         </Tappable>
       ) : null}

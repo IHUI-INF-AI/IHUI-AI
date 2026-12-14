@@ -8,8 +8,8 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppPermissionScreenProps } from '../../types'
-import { Tappable } from '@ihui/ui-native'
-import { GlassPage } from '../../components/GlassPage'
+import { Button, Tappable } from '@ihui/ui-native'
+import { PageShell } from '../../components/PageShell'
 
 export type { AppPermissionScreenProps }
 
@@ -41,7 +41,7 @@ export function AppPermissionScreen({
         : t('appPermission.unknown')
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('appPermission.title')}
       onBack={onBack}
@@ -77,9 +77,9 @@ export function AppPermissionScreen({
                 <Text style={styles.permDesc}>{item.desc}</Text>
               </View>
               {onOpenSettings ? (
-                <Tappable onPress={onOpenSettings} style={styles.settingButton}>
+                <Button onPress={onOpenSettings} style={styles.settingButton}>
                   <Text style={styles.settingText}>{t('appPermission.goSetting')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           </View>
@@ -93,7 +93,7 @@ export function AppPermissionScreen({
 
         <Text style={styles.footer}>{t('appPermission.footer')}</Text>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -101,12 +101,11 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    body: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    body: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     intro: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.strong.lineHeight,
-      paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },
     card: {
@@ -158,13 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     statusGranted: { color: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     statusDenied: { color: tk.error.onBg, backgroundColor: tk.error.bg },
     statusUnknown: { color: tk.text.medium, backgroundColor: tk.surface.muted },
-    settingButton: {
-      flexShrink: 0,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-    },
+    settingButton: { flexShrink: 0 },
     settingText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.medium,

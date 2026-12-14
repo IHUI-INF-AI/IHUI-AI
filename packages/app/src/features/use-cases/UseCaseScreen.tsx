@@ -19,7 +19,7 @@ import { Tappable } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 import { iconOfUseCase } from './use-case-icons'
 import { createUseCaseStyles } from './use-case-styles'
 
@@ -54,7 +54,7 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('useCase.title')}
       onBack={handleBack}
@@ -92,7 +92,7 @@ export function UseCaseScreen({ t, colorScheme, onBack, useCaseId }: UseCaseScre
           <UseCaseDirectory styles={styles} tk={tk} t={t} onPick={setActiveId} />
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

@@ -29,7 +29,7 @@ import { useState } from 'react'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, Pressable, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { appAlert } from './BottomPops'
 import { formatTokenValue } from '@ihui/shared/utils'
 import { getRoleLabel } from '@ihui/shared/utils'
@@ -172,9 +172,7 @@ function UserInfoCardNew({
   if (!userInfo.uuid) {
     return (
       <View style={newStyles.loggedOutWrap}>
-        <Tappable style={newStyles.loginBtn} onPress={onLogin}>
-          <Text style={newStyles.loginBtnText}>{tStatic('uiText.oneTapLogin')}</Text>
-        </Tappable>
+        <Button onPress={onLogin}>{tStatic('uiText.oneTapLogin')}</Button>
       </View>
     )
   }
@@ -294,13 +292,12 @@ function UserInfoCardNew({
 
       {/* 开通会员入口(仅非 VIP 且传了回调;对齐小程序端 openIntroduce) */}
       {!isVip && onOpenVip ? (
-        <Tappable
-          style={[newStyles.rechargeBtn, newStyles.openVipBtn]}
+        <Button
+          style={{ alignSelf: 'flex-end', marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX }}
           onPress={onOpenVip}
-          accessibilityRole="button"
         >
-          <Text style={newStyles.openVipBtnText}>{t('vipTrader.openTitle')}</Text>
-        </Tappable>
+          {t('vipTrader.openTitle')}
+        </Button>
       ) : null}
 
       {/* 智汇值 + 充值按钮(背景色对比分隔,非分割线) */}
@@ -510,7 +507,7 @@ const newStyles = StyleSheet.create({
     marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
     borderRadius: rnRadius.md,
   },
   tokenLabelWrap: {
@@ -578,7 +575,7 @@ const newStyles = StyleSheet.create({
     marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
     borderRadius: rnRadius.md,
   },
   growthLabelWrap: {
@@ -616,7 +613,7 @@ const newStyles = StyleSheet.create({
     marginTop: USER_INFO_CARD_ROW_MARGIN_TOP_PX,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: 'transparent',
     borderRadius: rnRadius.md,
   },
   inviteLabel: {

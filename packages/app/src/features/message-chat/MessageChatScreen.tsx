@@ -19,7 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { buttonAppearance, Button, Tappable } from '@ihui/ui-native'
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
@@ -105,15 +105,15 @@ export function MessageChatScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <FlatList
@@ -148,7 +148,7 @@ export function MessageChatScreen({
           <Text style={styles.sendText}>{t('messageChat.send')}</Text>
         </Button>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

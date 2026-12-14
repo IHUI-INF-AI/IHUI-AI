@@ -8,7 +8,7 @@ import { FileText, Music, Video, X } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -277,7 +277,7 @@ export function ChatRoomScreen({
   // ── 列表态(对齐 message/index.vue:搜索栏 + 聊天列表 + 未读徽章) ──
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.shell}
       header={
         <Header
@@ -330,7 +330,7 @@ export function ChatRoomScreen({
         )}
         ListEmptyComponent={<EmptyState title="未找到相关结果" colorScheme={colorScheme} />}
       />
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -350,11 +350,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
       <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </GlassPage.Header>
+    </PageShell.Header>
   )
 }
 
@@ -431,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     chatListContent: {
-      padding: rnSpacing['sm-loose'], // 历史 .chat-messages padding 20rpx
+      paddingVertical: rnSpacing['sm-loose'], // 历史 .chat-messages padding 20rpx
       paddingBottom: rnSpacing['3xl'], // rpx(60)
     },
     messageRow: {

@@ -3,13 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * GlassPage 统一入口行为锁(2026-12-06,页头统一最后一刀)。
+ * PageShell 统一入口行为锁(2026-12-06,页头统一最后一刀)。
  *
- * 页面只该认 GlassPage:标准页头由 title/subtitle/onBack/actions 生成,
+ * 页面只该认 PageShell:标准页头由 title/subtitle/onBack/actions 生成,
  * 自定义头走 header,无头页走 header={null}/hideHeader。这里钉住三条:
  * 1) 标准页头真的渲染标题/副标题,并给正文留 56;
  * 2) header=null 不画头也不留白;
- * 3) Header/Surface 是同一枚 GlassHeader/GlassHeaderSurface,页面不用再 import 旧组件。
+ * 3) Header/Surface 是同一枚 PageHeader/HeaderSurface,页面不用再 import 旧组件。
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
@@ -73,18 +73,18 @@ vi.mock('react-native', () => {
   }
 })
 
-const { GlassPage } = await import('../../../packages/app/src/components/GlassPage')
-const { GlassHeader, GlassHeaderSurface } =
-  await import('../../../packages/app/src/components/GlassHeader')
+const { PageShell } = await import('../../../packages/app/src/components/PageShell')
+const { PageHeader, HeaderSurface } =
+  await import('../../../packages/app/src/components/PageHeader')
 
 afterEach(cleanup)
 
-describe('GlassPage 统一入口', () => {
+describe('PageShell 统一入口', () => {
   it('title/subtitle 生成标准页头,正文让位 56', () => {
     render(
-      <GlassPage title="统一标题" subtitle="统一副标题">
+      <PageShell title="统一标题" subtitle="统一副标题">
         <ScrollView testID="body" />
-      </GlassPage>,
+      </PageShell>,
     )
     expect(screen.getByText('统一标题')).toBeTruthy()
     expect(screen.getByText('统一副标题')).toBeTruthy()
@@ -93,17 +93,17 @@ describe('GlassPage 统一入口', () => {
 
   it('header=null 与 hideHeader 都不画头、不留白', () => {
     render(
-      <GlassPage header={null}>
+      <PageShell header={null}>
         <ScrollView testID="bare" />
-      </GlassPage>,
+      </PageShell>,
     )
     expect(screen.getByTestId('bare').getAttribute('data-padding-top')).toBe('0')
 
     cleanup()
     render(
-      <GlassPage title="不该出现" hideHeader>
+      <PageShell title="不该出现" hideHeader>
         <ScrollView testID="hidden" />
-      </GlassPage>,
+      </PageShell>,
     )
     expect(screen.queryByText('不该出现')).toBeNull()
     expect(screen.getByTestId('hidden').getAttribute('data-padding-top')).toBe('0')
@@ -111,13 +111,13 @@ describe('GlassPage 统一入口', () => {
 
   it('自定义 header 原样透传,并且 Header/Surface 与旧组件同一枚', () => {
     render(
-      <GlassPage header={createElement(View, { testID: 'custom-header' })}>
+      <PageShell header={createElement(View, { testID: 'custom-header' })}>
         <ScrollView testID="custom-body" />
-      </GlassPage>,
+      </PageShell>,
     )
     expect(screen.getByTestId('custom-header')).toBeTruthy()
-    expect(GlassPage.Header).toBe(GlassHeader)
-    expect(GlassPage.Surface).toBe(GlassHeaderSurface)
+    expect(PageShell.Header).toBe(PageHeader)
+    expect(PageShell.Surface).toBe(HeaderSurface)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

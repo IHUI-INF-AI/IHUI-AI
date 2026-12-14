@@ -9,9 +9,9 @@ import type { IdentityVerifyStatus, IdentityVerifyScreenProps } from '../../type
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonAppearance, buttonForeground } from '@ihui/ui-native'
 export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
 
 const STATUS_KEY: Record<IdentityVerifyStatus, string> = {
@@ -57,7 +57,7 @@ export function IdentityVerifyScreen({
   ]
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('identityVerify.title')}
       onBack={onBack}
@@ -83,8 +83,8 @@ export function IdentityVerifyScreen({
               </View>
             ))}
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="default"
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
               onPress={onSubmit}
               disabled={submitting}
@@ -92,11 +92,11 @@ export function IdentityVerifyScreen({
               <Text style={styles.submitBtnText}>
                 {submitting ? t('identityVerify.submitting') : t('identityVerify.submit')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -135,7 +135,6 @@ function createStyles(tk: AppThemeTokens) {
     uploadBtnText: { fontSize: rnType.display.size, color: tk.text.medium },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
     },
     submitBtnDisabled: { opacity: 0.5 },

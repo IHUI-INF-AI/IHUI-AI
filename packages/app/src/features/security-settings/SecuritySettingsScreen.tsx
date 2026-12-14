@@ -10,9 +10,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SecuritySettingsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { Switch, Tappable } from '@ihui/ui-native'
+import { Button, Switch, Tappable } from '@ihui/ui-native'
 /** 安全设置共享屏 — props 注入式跨端组件 */
 export type {
   SecuritySettingsItem,
@@ -32,34 +32,34 @@ export function SecuritySettingsScreen(
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = showHeader ? (
-    <GlassPage.Header>
+    <PageShell.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('securitySettings.title')}</Text>
-    </GlassPage.Header>
+    </PageShell.Header>
   ) : null
 
   if (loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error || !sections || sections.length === 0) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <PageShell style={styles.container} header={header}>
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
           colorScheme={colorScheme}
         />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <PageShell style={styles.container} header={header}>
       <View style={styles.body}>
         {sections.map((section) => (
           <View key={section.key}>
@@ -94,13 +94,13 @@ export function SecuritySettingsScreen(
                         {desc}
                       </View>
                       {stateText}
-                      <Tappable
+                      <Button
+                        variant="outline"
                         style={styles.actionBtn}
                         onPress={row.action.onPress}
-                        accessibilityRole="button"
                       >
                         <Text style={styles.actionText}>{row.action.label}</Text>
-                      </Tappable>
+                      </Button>
                     </View>
                   )
                 }
@@ -156,7 +156,7 @@ export function SecuritySettingsScreen(
           </Tappable>
         ) : null}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -183,14 +183,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     rowMain: { flexShrink: 1, gap: rnSpacing.xs },
     rowDesc: { ...rnType.caption, color: tk.text.medium },
-    actionBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      flexShrink: 0,
-    },
+    actionBtn: { flexShrink: 0 },
     actionText: { ...rnType.caption, color: tk.brand.DEFAULT },
     footerLink: { alignItems: 'center', paddingVertical: rnSpacing.lg },
     footerLinkText: { ...rnType.body, color: tk.brand.DEFAULT },

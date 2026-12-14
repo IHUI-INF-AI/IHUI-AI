@@ -23,9 +23,10 @@ export function groupedListSectionTitle(tk: AppThemeTokens): TextStyle {
   return { fontSize: rnType.body.size, color: tk.text.secondary }
 }
 
-/** 行底:亮档纯白 `surface.light`,暗档 `surface.muted`(与页底拉开一档) */
+/** 行底走卡片档。分组外壳本身透明,行就是卡面;亮暗都用 surface.card。 */
 export function groupedListRowBg(tk: AppThemeTokens, colorScheme: 'light' | 'dark'): string {
-  return colorScheme === 'dark' ? tk.surface.muted : tk.surface.light
+  void colorScheme
+  return tk.surface.card
 }
 
 /** 分组容器:透明底 + 圆角裁外轮廓 + 发丝缝(首末行的圆角由 overflow 裁出) */
@@ -39,10 +40,7 @@ export function groupedListCardStyle(): ViewStyle {
 }
 
 /** 行壳:统一行高 60、内边距与「左文右值」两段对齐 */
-export function groupedListRowStyle(
-  tk: AppThemeTokens,
-  colorScheme: 'light' | 'dark',
-): ViewStyle {
+export function groupedListRowStyle(tk: AppThemeTokens, colorScheme: 'light' | 'dark'): ViewStyle {
   return {
     flexDirection: 'row',
     alignItems: 'center',

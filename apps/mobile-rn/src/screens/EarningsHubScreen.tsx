@@ -14,7 +14,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -121,7 +121,7 @@ export function EarningsHubScreen() {
     : []
 
   return (
-    <GlassPage
+    <PageShell
       title="挣钱中心"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -220,7 +220,7 @@ export function EarningsHubScreen() {
           </>
         )}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

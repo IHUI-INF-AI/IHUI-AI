@@ -7,7 +7,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import type { PlazaItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { AppImage, DIALOG_HEIGHT_RATIOS, Dialog, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, DIALOG_HEIGHT_RATIOS, Dialog } from '@ihui/ui-native'
 
 export interface PlazaDetailModalProps {
   t: TFunction
@@ -63,14 +63,15 @@ export function PlazaDetailModal({
       className="rounded-xl border-0"
       scroll
       footer={
-        <Tappable
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={styles.btn}
           onPress={() => onOpenDetail(item)}
-          accessibilityRole="button"
           accessibilityLabel={tr('plaza.index.viewDetail', '查看详情')}
         >
           <Text style={styles.btnText}>{tr('plaza.index.viewDetail', '查看详情')}</Text>
-        </Tappable>
+        </Button>
       }
     >
       {cover ? <AppImage source={{ uri: cover }} style={styles.cover} resizeMode="cover" /> : null}

@@ -13,9 +13,9 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
-import { GlassPage, getTokens } from '@ihui/rn-app'
+import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable, Loading, Input } from '@ihui/ui-native'
+import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -187,7 +187,7 @@ export function A2AConsoleScreen() {
   }
 
   return (
-    <GlassPage
+    <PageShell
       title="A2A 智能体协作"
       onBack={() => navigation.goBack()}
       backLabel="返回"
@@ -224,12 +224,22 @@ export function A2AConsoleScreen() {
         </View>
 
         {error ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+          <View
+            style={[
+              styles.banner,
+              { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
+            ]}
+          >
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
         {notice ? (
-          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+          <View
+            style={[
+              styles.banner,
+              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+            ]}
+          >
             <Text style={{ color: tk.success.DEFAULT }}>{notice}</Text>
           </View>
         ) : null}
@@ -243,7 +253,10 @@ export function A2AConsoleScreen() {
             {agents.map((agent) => (
               <View
                 key={agent.agent_id}
-                style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                ]}
               >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{agent.name}</Text>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>{agent.agent_id}</Text>
@@ -262,7 +275,10 @@ export function A2AConsoleScreen() {
             ))}
             <Tappable
               onPress={() => void loadAgents()}
-              style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+              style={[
+                styles.action,
+                { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+              ]}
             >
               <Text style={{ color: tk.text.primary }}>刷新列表</Text>
             </Tappable>
@@ -271,8 +287,18 @@ export function A2AConsoleScreen() {
 
         {tab === 'register' ? (
           <View style={styles.section}>
-            <Field label="智能体 ID" value={form.id} onChange={(v) => setForm({ ...form, id: v })} tk={tk} />
-            <Field label="名称" value={form.name} onChange={(v) => setForm({ ...form, name: v })} tk={tk} />
+            <Field
+              label="智能体 ID"
+              value={form.id}
+              onChange={(v) => setForm({ ...form, id: v })}
+              tk={tk}
+            />
+            <Field
+              label="名称"
+              value={form.name}
+              onChange={(v) => setForm({ ...form, name: v })}
+              tk={tk}
+            />
             <Field
               label="能力（逗号分隔，可空）"
               value={form.capabilities}
@@ -292,15 +318,9 @@ export function A2AConsoleScreen() {
               tk={tk}
               multiline
             />
-            <Tappable
-              onPress={() => void register()}
-              disabled={submitting}
-              style={[styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]}
-            >
-              <Text style={{ color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold }}>
-                {submitting ? '提交中…' : '注册智能体'}
-              </Text>
-            </Tappable>
+            <Button onPress={() => void register()} disabled={submitting}>
+              {submitting ? '提交中…' : '注册智能体'}
+            </Button>
           </View>
         ) : null}
 
@@ -330,7 +350,12 @@ export function A2AConsoleScreen() {
               </Text>
             </Tappable>
             {task ? (
-              <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
+                ]}
+              >
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
                   任务 {task.task_id ?? task.id ?? ''}
                 </Text>
@@ -348,7 +373,10 @@ export function A2AConsoleScreen() {
                 ) : null}
                 <Tappable
                   onPress={() => void refreshTask()}
-                  style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+                  style={[
+                    styles.action,
+                    { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default },
+                  ]}
                 >
                   <Text style={{ color: tk.text.primary }}>刷新状态</Text>
                 </Tappable>
@@ -357,7 +385,7 @@ export function A2AConsoleScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -379,7 +407,8 @@ function Field({
   return (
     <View style={{ gap: rnSpacing.xs }}>
       <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>{label}</Text>
-      <Input plain
+      <Input
+        plain
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
@@ -388,7 +417,11 @@ function Field({
         style={[
           styles.input,
           multiline && styles.inputMultiline,
-          { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+          {
+            backgroundColor: tk.surface.inputBg,
+            borderColor: tk.stroke.default,
+            color: tk.text.primary,
+          },
         ]}
       />
     </View>
@@ -399,7 +432,12 @@ const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   tabRow: { flexDirection: 'row', gap: rnSpacing.xs },
-  tab: { borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
+  tab: {
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.xs,
+  },
   tabText: { fontSize: rnType.bodySm.size },
   section: { gap: rnSpacing.sm },
   card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
@@ -407,8 +445,18 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size },
   mono: { fontFamily: 'monospace', fontSize: rnType.caption.size, lineHeight: 18 },
   banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
-  action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
-  input: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
+  action: {
+    alignItems: 'center',
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    padding: rnSpacing.sm,
+  },
+  input: {
+    borderRadius: rnRadius.md,
+    borderWidth: 1,
+    fontSize: rnType.bodySm.size,
+    padding: rnSpacing.sm,
+  },
   inputMultiline: { minHeight: 96, textAlignVertical: 'top' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

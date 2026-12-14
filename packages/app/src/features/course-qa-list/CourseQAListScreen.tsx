@@ -10,7 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseQAListItem, CourseQAListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable, Refreshable } from '@ihui/ui-native'
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -39,10 +39,10 @@ export function CourseQAListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseQAList.title')}</Text>
           {onAsk ? (
@@ -54,7 +54,7 @@ export function CourseQAListScreen({
               <Text style={styles.askText}>{t('edu.qa.askBtn')}</Text>
             </Tappable>
           ) : null}
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -89,7 +89,7 @@ export function CourseQAListScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

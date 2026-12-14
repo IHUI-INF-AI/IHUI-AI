@@ -67,9 +67,28 @@ export function dateText(iso: string): string {
  * 而原来的卡片只把一个无标签的日期挂在右上角——用户看不出这个智能体到底跑没跑过。
  * 口径：没跑过就说「还没派过活」（不是 0%，那读起来像失败）；
  * 跑过给「7 天 N 次 · 成功率 · 最近哪天」，一次扫完，不展开。
+ *
+ * 2026-12-14 补「上次结局」：接口一直在回 `lastRunStatus`，卡片却没用它，
+ * 于是「成功率 80%、上次却正好崩了」这种最该被看见的状态看不见。
+ * 只在终态里挑话说；running/queued 交给「在跑」态势与健康徽章，这里不重复。
  */
+const LAST_RUN_WORDS: Record<string, string> = {
+  succeeded: '上次跑成了',
+  failed: '上次没跑成',
+  timeout: '上次超时',
+  canceled: '上次被取消',
+  paused: '上次停在半路',
+  blocked: '上次卡在等你确认',
+}
+
 export function statsLineOf(
-  stats?: { runs7d: number; runsTotal: number; successRate: number; lastRunAt: string | null } | null,
+  stats?: {
+    runs7d: number
+    runsTotal: number
+    successRate: number
+    lastRunAt: string | null
+    lastRunStatus?: string | null
+  } | null,
 ): string {
   if (!stats || stats.runsTotal <= 0) return '还没派过活'
   const parts = [`7 天 ${stats.runs7d} 次`]
@@ -81,6 +100,8 @@ export function statsLineOf(
     const last = dateText(stats.lastRunAt)
     if (last) parts.push(`最近 ${last}`)
   }
+  const lastWord = LAST_RUN_WORDS[String(stats.lastRunStatus ?? '').trim()]
+  if (lastWord) parts.push(lastWord)
   return parts.join(' · ')
 }
 

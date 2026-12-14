@@ -9,7 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FeedbackDetailItem, FeedbackDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 反馈详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FeedbackDetailItem, FeedbackDetailScreenProps }
@@ -53,7 +53,7 @@ export function FeedbackDetailScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('feedbackDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -76,7 +76,7 @@ export function FeedbackDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

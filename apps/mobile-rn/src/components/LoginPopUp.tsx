@@ -30,7 +30,7 @@ import { useI18n, t as tStatic } from '../i18n'
  * - onUpgrade? / onUpgradeTrader?:升级入口回调(跳会员/操盘手介绍弹窗)
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import BottomPops from './BottomPops'
 import {
@@ -76,7 +76,7 @@ import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
 import { PasswordField, TextField } from '@ihui/rn-app'
-import { AppImage, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, buttonAppearance, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
@@ -286,40 +286,26 @@ export function LoginPopUp({
           <>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.description}>{description}</Text>
-            {/* 按压态不得写成「函数形态 style」挂在 Pressable 上:Pressable 注册过 cssInterop,
-                  interop 对非数组声明执行「展开函数」得到空对象 ⇒ 整份内联 style 静默消失
-                  (守门 131 那一型)。拆成「外框承载声明好的盒/布局 + 面层承载 pressed」。 */}
-            <Tappable style={styles.primaryButton} onPress={onPrimary}>
-              {({ pressed }) => (
-                <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
-                  <Text style={styles.primaryButtonLabel}>{primaryLabel}</Text>
-                </View>
-              )}
-            </Tappable>
-            <Tappable style={styles.secondaryButton} onPress={onSecondary}>
-              {({ pressed }) => (
-                <View style={[styles.face, pressed ? styles.secondaryButtonPressed : null]}>
-                  <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
-                </View>
-              )}
-            </Tappable>
+            <Button
+              variant="default"
+              style={{ marginBottom: LOGIN_POPUP_SECTION_GAP_PX }}
+              onPress={onPrimary}
+            >
+              {primaryLabel}
+            </Button>
+            <Button style={styles.secondaryButton} onPress={onSecondary}>
+              <Text style={styles.secondaryButtonLabel}>{secondaryLabel}</Text>
+            </Button>
             {/* 登录方式(与小程序端同槽;传入才渲染):一键登录 / 网页授权 / 账号密码兜底 */}
             {onOneClickLogin ? (
-              <Tappable
-                style={styles.primaryButton}
+              <Button
+                style={{ marginBottom: LOGIN_POPUP_SECTION_GAP_PX }}
                 onPress={() => void handleOneClickLogin()}
                 disabled={oneClickLoading}
+                loading={oneClickLoading}
               >
-                {({ pressed }) => (
-                  <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
-                    {oneClickLoading ? (
-                      <Spinner size="sm" color={tokens.brand.ctaForeground} />
-                    ) : (
-                      <Text style={styles.primaryButtonLabel}>{t('login.wechatOneClick')}</Text>
-                    )}
-                  </View>
-                )}
-              </Tappable>
+                {t('login.wechatOneClick')}
+              </Button>
             ) : null}
             {onWebAuthLogin ? (
               <Tappable style={styles.methodLink} onPress={onWebAuthLogin}>
@@ -350,21 +336,14 @@ export function LoginPopUp({
                       hideLabel={t('a11y.hidePassword')}
                       textContentType="password"
                     />
-                    <Tappable
-                      style={styles.primaryButton}
+                    <Button
+                      style={{ marginBottom: LOGIN_POPUP_SECTION_GAP_PX }}
                       onPress={() => void handlePasswordLogin()}
                       disabled={pwdSubmitting}
+                      loading={pwdSubmitting}
                     >
-                      {({ pressed }) => (
-                        <View style={[styles.face, pressed ? styles.primaryButtonPressed : null]}>
-                          {pwdSubmitting ? (
-                            <Spinner size="sm" color={tokens.brand.ctaForeground} />
-                          ) : (
-                            <Text style={styles.primaryButtonLabel}>{t('login.login')}</Text>
-                          )}
-                        </View>
-                      )}
-                    </Tappable>
+                      {t('login.login')}
+                    </Button>
                   </>
                 ) : (
                   <Tappable style={styles.methodLink} onPress={() => setPwdOpen(true)}>
@@ -545,17 +524,13 @@ function ProfileForm({
         </View>
         <Text style={[styles.roleText, { color: roleColor }]}>{t(roleLabelKey(role))}</Text>
         {showUpgrade ? (
-          <Tappable
+          <Button
             style={styles.upgradeButton}
             onPress={onUpgrade}
             accessibilityLabel={t('lp.upgradeA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.face, pressed ? styles.upgradeButtonPressed : null]}>
-                <Text style={styles.upgradeLabel}>{tStatic('lp.upgradeA11y')}</Text>
-              </View>
-            )}
-          </Tappable>
+            <Text style={styles.upgradeLabel}>{tStatic('lp.upgradeA11y')}</Text>
+          </Button>
         ) : null}
       </View>
 
@@ -598,17 +573,13 @@ function ProfileForm({
       {/* 保存 / 登出 */}
       <View style={styles.footer}>
         {onSave ? (
-          <Tappable
+          <Button
             style={styles.footerButton}
             onPress={handleSave}
             accessibilityLabel={t('lp.saveA11y')}
           >
-            {({ pressed }) => (
-              <View style={[styles.face, pressed ? styles.footerButtonPressed : null]}>
-                <Text style={styles.footerLabel}>{tStatic('lp.saveA11y')}</Text>
-              </View>
-            )}
-          </Tappable>
+            <Text style={styles.footerLabel}>{tStatic('lp.saveA11y')}</Text>
+          </Button>
         ) : null}
         {onLogout ? (
           <Tappable
@@ -673,7 +644,7 @@ const styles = StyleSheet.create({
   },
   /**
    * 面层:撑满外框的内容盒,承载 pressed 反馈与子元素排布。
-   * 外框(`primaryButton`/`secondaryButton`/`avatar`/`upgradeButton`/`bindButton`/`footerButton`)
+   * 外框(`secondaryButton`/`avatar`/`upgradeButton`/`bindButton`/`footerButton`)
    * 的声明逐字未动,只是把「按压态」与「居中」挪到这一层 —— Pressable 上的函数形态 style 会被
    * cssInterop 整份丢掉(守门 131),两层都只能用对象/数组形态。
    */
@@ -683,31 +654,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,
-  primaryButton: {
-    height: LOGIN_POPUP_BUTTON_HEIGHT_PX,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
-  },
-  primaryButtonPressed: {
-    opacity: 0.6,
-  },
-  primaryButtonLabel: {
-    fontSize: LOGIN_POPUP_BUTTON_FONT_PX,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.brand.ctaForeground,
-    textAlign: 'center',
-  },
   secondaryButton: {
-    height: LOGIN_POPUP_BUTTON_HEIGHT_PX,
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
+    // 2026-12-14 收编:原写死 height 48(不在 rnControlHeight 五档里)+ 手写描边;
+    // 现在形状/底色/描边全取 buttonAppearance(touch=44 是档位上限),这里只留布局。
+    ...buttonAppearance(tokens, 'secondary', 'touch'),
     marginBottom: LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX,
   },
   secondaryButtonPressed: {
@@ -737,7 +687,7 @@ const styles = StyleSheet.create({
   },
   pwdInput: {
     height: LOGIN_POPUP_BUTTON_HEIGHT_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.inputBg,
@@ -755,7 +705,7 @@ const styles = StyleSheet.create({
   checkbox: {
     width: LOGIN_POPUP_CHECKBOX_SIZE_PX,
     height: LOGIN_POPUP_CHECKBOX_SIZE_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.light,
     alignItems: 'center',
@@ -819,7 +769,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: LOGIN_POPUP_ROW_HEIGHT_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     paddingHorizontal: LOGIN_POPUP_ROW_PADDING_X_PX,
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
@@ -852,10 +802,12 @@ const styles = StyleSheet.create({
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     fontWeight: FONT_WEIGHTS.semibold,
   },
+  // button-exempt: 会员升级金标是品类身份色(tokens.warning.amber),六变体里没有对应档;
+  // 高度仍走 rnControlHeight.mini(24),与其余胶囊钮同档。
   upgradeButton: {
     height: LOGIN_POPUP_PILL_HEIGHT_PX,
     paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.warning.amber,
     alignItems: 'center',
     justifyContent: 'center',
@@ -869,12 +821,10 @@ const styles = StyleSheet.create({
     color: tokens.danger.deepText,
   },
   bindButton: {
-    height: LOGIN_POPUP_PILL_HEIGHT_PX,
+    // 2026-12-14 收编:原手写 brand.cta 底 + 药丸高度 → 统一走 primary/mini(24),
+    // 只额外保留水平内边距(输入框右侧的窄按钮,不是全宽操作)。
+    ...buttonAppearance(tokens, 'primary', 'mini'),
     paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   bindButtonPressed: {
     opacity: 0.6,
@@ -902,14 +852,9 @@ const styles = StyleSheet.create({
     marginTop: LOGIN_POPUP_FOOTER_MARGIN_TOP_PX,
   },
   footerButton: {
+    // 2026-12-14 收编:footer 双钮的形状统一取 outline/touch,只留等宽布局。
+    ...buttonAppearance(tokens, 'outline', 'touch'),
     flex: 1,
-    height: LOGIN_POPUP_BUTTON_HEIGHT_PX,
-    borderRadius: rnRadius.md,
-    borderWidth: 1,
-    borderColor: tokens.brandAccent.deep,
-    backgroundColor: tokens.surface.card,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   footerButtonPressed: {
     opacity: 0.6,

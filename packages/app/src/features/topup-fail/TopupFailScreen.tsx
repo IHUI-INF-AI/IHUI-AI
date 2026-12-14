@@ -9,9 +9,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupFailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupFailScreenProps }
 
@@ -33,7 +33,7 @@ export function TopupFailScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title="充值结果"
       onBack={onBack}
@@ -47,19 +47,20 @@ export function TopupFailScreen({
           <Text style={styles.reason}>{reason}</Text>
         </View>
         <View style={styles.actions}>
-          <Tappable accessibilityRole="button" style={styles.primaryBtn} onPress={onRetry}>
+          <Button variant="default" onPress={onRetry}>
             <Text style={styles.primaryText}>{t('wallet.retryRecharge')}</Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
             style={styles.secondaryBtn}
             onPress={onContactService}
           >
             <Text style={styles.secondaryText}>{t('wallet.contactSupport')}</Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -86,17 +87,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     reason: { fontSize: rnType.title.size, color: tk.danger.deepText, textAlign: 'center' },
     actions: { width: '100%', gap: rnSpacing.md, marginTop: rnSpacing.sm },
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
-    },
     primaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    secondaryBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
-    },
+    secondaryBtn: { backgroundColor: tk.surface.card },
     secondaryText: { fontSize: rnType.title.size, color: tk.text.primary },
   })
 }

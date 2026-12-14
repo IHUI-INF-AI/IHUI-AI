@@ -68,7 +68,7 @@ export function FormSurfaceShell({
               ? {
                   width: '100%',
                   maxWidth,
-                  backgroundColor: tone.surface.bg,
+                  backgroundColor: tone.surface.card,
                   borderRadius: rnRadiusFor.card,
                   overflow: 'hidden',
                   ...cardMaxStyle,

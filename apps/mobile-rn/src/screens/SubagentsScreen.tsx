@@ -17,7 +17,7 @@
 import { rnSpacing } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -232,12 +232,12 @@ export function SubagentsScreen() {
       {error ? (
         <View className="flex-1 items-center justify-center px-6">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
-          <Tappable
+          <Button
             onPress={onRetry}
-            className="rounded-md bg-gray-200 px-4 py-2 dark:bg-neutral-700"
+            className="h-auto rounded-md bg-gray-200 px-4 py-2 dark:bg-neutral-700"
           >
             <Text className={`text-sm ${textPrimary}`}>{t('common.retry')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : (
         <ScrollView

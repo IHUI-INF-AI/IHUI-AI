@@ -11,9 +11,9 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
-import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
  */
@@ -154,10 +154,10 @@ export function KnowledgeBaseScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
           <Tappable
@@ -167,7 +167,7 @@ export function KnowledgeBaseScreen({
           >
             <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 新建入口(跳转由 wrapper 的 onCreate 决定) */}
@@ -208,14 +208,15 @@ export function KnowledgeBaseScreen({
                 {t('knowledgeBase.selectionCount', { count: selectedIds.length })}
               </Text>
               {onBatchDelete ? (
-                <Tappable
+                <Button
+                  variant="destructive"
+                  size="sm"
                   onPress={onBatchDelete}
                   disabled={selectedIds.length === 0 || batchDeleting}
                   style={[
                     styles.batchBtn,
                     (selectedIds.length === 0 || batchDeleting) && styles.batchBtnDisabled,
                   ]}
-                  accessibilityRole="button"
                   accessibilityLabel={t('knowledgeBase.batchDelete')}
                 >
                   <Text style={styles.batchText}>
@@ -223,7 +224,7 @@ export function KnowledgeBaseScreen({
                       ? t('knowledgeBase.batchDeleting')
                       : t('knowledgeBase.batchDelete')}
                   </Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           ) : null}
@@ -253,7 +254,7 @@ export function KnowledgeBaseScreen({
           renderItem={renderItem}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -305,7 +306,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     toolbarCount: { fontSize: rnType.label.size, color: tk.text.secondary },
     batchBtn: {
-      ...buttonAppearance(tk, 'danger', 'compact'),
       paddingHorizontal: rnSpacing.md,
     },
     batchBtnDisabled: { opacity: 0.4 },

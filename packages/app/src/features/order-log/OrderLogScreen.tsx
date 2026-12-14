@@ -9,7 +9,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderLogItem, OrderLogScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 订单日志共享屏 — props 注入式跨端组件 */
@@ -29,7 +29,7 @@ export function OrderLogScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('orderLog.title')}
       onBack={onBack}
@@ -67,7 +67,7 @@ export function OrderLogScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

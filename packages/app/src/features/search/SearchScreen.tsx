@@ -19,7 +19,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
@@ -88,9 +88,9 @@ export function SearchScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       header={
-        <GlassPage.Header inset={0}>
+        <PageShell.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('common.search')}</Text>
           <Tappable
@@ -107,7 +107,7 @@ export function SearchScreen({
               <Search size={22} color={tk.text.primary} />
             )}
           </Tappable>
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <View style={styles.container}>
@@ -212,7 +212,7 @@ export function SearchScreen({
           />
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 

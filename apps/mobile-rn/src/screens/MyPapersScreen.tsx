@@ -4,7 +4,7 @@
 
 import { useCallback, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
@@ -177,13 +177,13 @@ export default function MyPapersScreen() {
             style={styles.input}
             editable={!saving}
           />
-          <Tappable
-            style={[styles.submit, saving && styles.submitDisabled]}
+          <Button
+            style={{ marginTop: rnSpacing['sm-loose'] }}
             onPress={() => void onCreate()}
             disabled={saving}
           >
-            <Text style={styles.submitText}>{t('myPapers.submit')}</Text>
-          </Tappable>
+            {t('myPapers.submit')}
+          </Button>
         </ScrollView>
       ) : null}
 

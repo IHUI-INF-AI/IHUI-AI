@@ -26,7 +26,13 @@ import type { MasterAgentCreateInput } from './use-master-agents'
 import { useMasterAgentCreateForm } from './master-agent-create-form-model'
 import { MasterAgentCreateFields } from './master-agent-create-fields'
 
-import { DIALOG_HEIGHT_RATIOS, Loading, Tappable, useDialogMaxHeightStyle } from '@ihui/ui-native'
+import {
+  Button,
+  DIALOG_HEIGHT_RATIOS,
+  Loading,
+  Tappable,
+  useDialogMaxHeightStyle,
+} from '@ihui/ui-native'
 export interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
@@ -92,11 +98,12 @@ export function MasterAgentCreateSheet({
           >
             <Text style={styles.confirmButtonText}>取消</Text>
           </Tappable>
-          <Tappable
+          <Button
+            variant="default"
+            className="h-auto px-0"
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={busy}
-            accessibilityRole="button"
             accessibilityLabel="创建"
           >
             {busy ? (
@@ -104,7 +111,7 @@ export function MasterAgentCreateSheet({
             ) : (
               <Text style={styles.confirmButtonDangerText}>创建</Text>
             )}
-          </Tappable>
+          </Button>
         </View>
       </View>
     </View>

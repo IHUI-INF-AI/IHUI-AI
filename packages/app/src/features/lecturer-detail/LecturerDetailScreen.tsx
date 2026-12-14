@@ -26,9 +26,9 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { formatCompactCount } from '@ihui/shared/utils/format'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
 export type {
@@ -91,7 +91,7 @@ export function LecturerDetailScreen({
 
   if (loading) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('teacher.list.title')}
         onBack={onBack}
@@ -99,13 +99,13 @@ export function LecturerDetailScreen({
         colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   if (error && !info) {
     return (
-      <GlassPage
+      <PageShell
         style={styles.container}
         title={t('teacher.list.title')}
         onBack={onBack}
@@ -113,12 +113,12 @@ export function LecturerDetailScreen({
         colorScheme={colorScheme}
       >
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
-      </GlassPage>
+      </PageShell>
     )
   }
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={info?.nickname ?? t('teacher.list.title')}
       onBack={onBack}
@@ -152,32 +152,20 @@ export function LecturerDetailScreen({
               </Text>
             ) : null}
           </View>
-          {/* 按压态样式**不得写在 Pressable 的 style 上**(守门 131 那一型):Pressable 注册过
-              cssInterop,函数形态声明被 `{ ...declaration }` 清成 `{}`,按钮底色/圆角/内边距静默消失。
-              header 是 row + alignItems center ⇒ 外层 hug 内容,整档下移到内层后盒子逐像素不变。 */}
-          <Pressable
+          <Button
+            variant="default"
             onPress={onToggleFollow}
-            // 请求在途时忽略点击:避免连点把「已关注」又立刻切回「未关注」
             disabled={followBusy}
-            accessibilityRole="button"
             accessibilityLabel={
               following ? t('teacher.detail.following') : t('teacher.detail.follow')
             }
+            className={following ? 'bg-transparent' : undefined}
+            style={following ? styles.followBtnActive : undefined}
           >
-            {({ pressed }) => (
-              <View
-                style={[
-                  styles.followBtn,
-                  following ? styles.followBtnActive : null,
-                  pressed ? styles.pressed : null,
-                ]}
-              >
-                <Text style={following ? styles.followBtnTextActive : styles.followBtnText}>
-                  {following ? t('teacher.detail.following') : t('teacher.detail.follow')}
-                </Text>
-              </View>
-            )}
-          </Pressable>
+            <Text style={following ? styles.followBtnTextActive : styles.followBtnText}>
+              {following ? t('teacher.detail.following') : t('teacher.detail.follow')}
+            </Text>
+          </Button>
         </View>
 
         {/* 统计行:粉丝/课程/学员/评分 */}
@@ -297,49 +285,29 @@ export function LecturerDetailScreen({
       <View style={styles.footerBar}>
         {onViewCourses ? (
           <View style={styles.footerRow}>
-            {/* 同上(守门 131):布局档留在外层 row,按钮面档整档下移到 Pressable 内层 View */}
-            <Pressable
+            <Button
+              variant="outline"
               onPress={() => onViewCourses(info?.nickname ?? '')}
-              accessibilityRole="button"
               accessibilityLabel={t('teacher.detail.viewCourses')}
               style={styles.footerBtnHalf}
             >
-              {({ pressed }) => (
-                <View style={[styles.ghostBtn, pressed ? styles.pressed : null]}>
-                  <Text style={styles.ghostBtnText}>{t('teacher.detail.viewCourses')}</Text>
-                </View>
-              )}
-            </Pressable>
-            <Pressable
+              {t('teacher.detail.viewCourses')}
+            </Button>
+            <Button
               onPress={onContact}
-              accessibilityRole="button"
               accessibilityLabel={t('teacher.detail.contact')}
               style={styles.footerBtnHalf}
             >
-              {({ pressed }) => (
-                <View style={[styles.footerBtn, pressed ? styles.pressed : null]}>
-                  <Text style={styles.footerBtnText}>{t('teacher.detail.contact')}</Text>
-                </View>
-              )}
-            </Pressable>
+              {t('teacher.detail.contact')}
+            </Button>
           </View>
         ) : (
-          /* 同上(守门 131):footerBar 是 column(默认 stretch),外层不带布局档也通栏占位,
-              按钮面档(底色/圆角/上下内边距/居中)整档下移到内层 ⇒ 通栏按钮宽度与高度不变。 */
-          <Pressable
-            onPress={onContact}
-            accessibilityRole="button"
-            accessibilityLabel={t('teacher.detail.contact')}
-          >
-            {({ pressed }) => (
-              <View style={[styles.footerBtn, pressed ? styles.pressed : null]}>
-                <Text style={styles.footerBtnText}>{t('teacher.detail.contact')}</Text>
-              </View>
-            )}
-          </Pressable>
+          <Button onPress={onContact} accessibilityLabel={t('teacher.detail.contact')}>
+            {t('teacher.detail.contact')}
+          </Button>
         )}
       </View>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -359,7 +327,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     scrollContent: {
-      padding: rnSpacing.md, // rpx(24)
+      paddingVertical: rnSpacing.md, // rpx(24)
       paddingBottom: rnSpacing['2xl'], // rpx(48)
       gap: rnSpacing.md, // rpx(24)
     },
@@ -423,12 +391,6 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
-    },
-    followBtn: {
-      paddingHorizontal: rnSpacing['md-loose'], // rpx(28)
-      paddingVertical: rnSpacing['xs-loose'], // rpx(12)
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
     },
     followBtnActive: {
       backgroundColor: tk.surface.muted,
@@ -572,18 +534,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm, // rpx(16)
       backgroundColor: tk.surface.card,
     },
-    footerBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing.md, // rpx(24)
-      borderRadius: rnRadius.md, // 原 rpx(44)=22,O81 角色档收口 control=md(6px)(4)
-      backgroundColor: tk.brand.cta,
-    },
-    footerBtnText: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
-    },
     /* 「查看全部课程 + 联系讲师」双按钮排(仅宿主传 onViewCourses 时出现;单按钮路径保持原档) */
     footerRow: {
       flexDirection: 'row',
@@ -591,20 +541,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     footerBtnHalf: {
       flex: 1,
-    },
-    ghostBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.medium,
-      backgroundColor: tk.surface.bg,
-    },
-    ghostBtnText: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.deep,
     },
   } satisfies Record<string, ViewStyle | TextStyle | ImageStyle>)
 }

@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
 export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
 
@@ -32,20 +32,20 @@ export function LiveQuickActions({
 
   return (
     <View style={styles.container}>
-      <Tappable
-        accessibilityRole="button"
+      <Button
+        variant="default"
         accessibilityLabel={labels.host}
         onPress={onPressHost}
-        style={[styles.action, styles.actionPrimary]}
+        style={styles.hostBtn}
       >
         <Text style={[styles.label, styles.actionPrimaryText]} numberOfLines={1}>
           {labels.host}
         </Text>
-      </Tappable>
+      </Button>
 
       {showCalendar ? (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          className="h-auto px-0 bg-transparent"
           accessibilityLabel={labels.calendar}
           onPress={onPressCalendar}
           style={[styles.action, styles.actionSecondary]}
@@ -53,11 +53,11 @@ export function LiveQuickActions({
           <Text style={styles.label} numberOfLines={1}>
             {labels.calendar}
           </Text>
-        </Tappable>
+        </Button>
       ) : null}
 
-      <Tappable
-        accessibilityRole="button"
+      <Button
+        className="h-auto px-0 bg-transparent"
         accessibilityLabel={labels.subscriptions}
         onPress={onPressSubscriptions}
         style={[styles.action, styles.actionSecondary]}
@@ -65,7 +65,7 @@ export function LiveQuickActions({
         <Text style={styles.label} numberOfLines={1}>
           {labels.subscriptions}
         </Text>
-      </Tappable>
+      </Button>
     </View>
   )
 }
@@ -75,9 +75,10 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 宿主 LiveListScreen 用 PageShell,水平留白已由骨架 gutter 统一承担,本层不再写
       paddingBottom: rnSpacing.sm,
     },
+    hostBtn: { flex: 1 },
     action: {
       flex: 1,
       alignItems: 'center',

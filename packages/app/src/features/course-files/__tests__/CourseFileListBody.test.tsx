@@ -92,7 +92,7 @@ describe('不得各自长回一份排布', () => {
     expect(src).not.toContain('StyleSheet')
     expect(src).not.toContain('createStyles')
     expect(src).not.toContain('PressableCard')
-    expect(src).toContain('<GlassPage')
+    expect(src).toContain('<PageShell')
     expect(src).toContain('CourseFileListBody')
   })
 })

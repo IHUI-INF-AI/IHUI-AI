@@ -20,7 +20,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading } from '@ihui/ui-native'
 export interface AiPlanCardLabels {
   run: string
   running: string
@@ -129,25 +129,18 @@ export function AiPlanCard({
           <Text style={styles.confirmTitle}>{labels.confirmTitle}</Text>
           <Text style={styles.confirmDesc}>{labels.confirmDesc}</Text>
           <View style={styles.confirmRow}>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.ghostBtn}
-              onPress={() => setConfirmOpen(false)}
-            >
+            <Button variant="outline" size="sm" onPress={() => setConfirmOpen(false)}>
               <Text style={styles.ghostBtnText}>{labels.cancel}</Text>
-            </Tappable>
-            <Tappable
-              accessibilityRole="button"
-              style={styles.primaryBtn}
-              onPress={() => void execute()}
-            >
+            </Button>
+            <Button variant="default" size="sm" onPress={() => void execute()}>
               <Text style={styles.primaryBtnText}>{labels.confirmOk}</Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
       ) : (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="outline"
+          size="sm"
           accessibilityState={{ disabled: running }}
           disabled={running}
           onPress={() => {
@@ -163,7 +156,7 @@ export function AiPlanCard({
             <Sparkles size={rnType.bodySm.size} color={tk.text.primary} />
           )}
           <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
-        </Tappable>
+        </Button>
       )}
     </View>
   )
@@ -199,10 +192,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     summary: { fontSize: rnType.label.size, color: tk.text.secondary },
     runBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
       gap: rnSpacing['xs-loose'],
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.md,
     },
     runText: {
       fontSize: rnType.bodySm.size,
@@ -211,7 +202,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     confirmBox: {
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: 'transparent',
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['xs-loose'],
     },
@@ -227,15 +218,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    ghostBtn: {
-      ...buttonAppearance(tk, 'outline', 'compact'),
-      paddingHorizontal: rnSpacing.md,
-    },
-    ghostBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
-      paddingHorizontal: rnSpacing.md,
-    },
+    ghostBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

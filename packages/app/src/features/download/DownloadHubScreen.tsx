@@ -26,7 +26,7 @@ import {
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 /** 与 web `/downloads.json` 出口同形的三态（live 取到真值 / snapshot 构建期底稿 / unavailable 该端无货） */
 export type DownloadSourceKind = 'live' | 'snapshot' | 'unavailable'
@@ -92,7 +92,7 @@ export function DownloadHubScreen({
   const [openKey, setOpenKey] = useState<DownloadPlatformKey | null>('desktop')
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('nav.downloadTitle')}
       onBack={onBack}
@@ -179,7 +179,7 @@ export function DownloadHubScreen({
           <Text style={styles.hint}>{t('downloadHub.empty')}</Text>
         ) : null}
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

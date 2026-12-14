@@ -432,8 +432,8 @@ function createStyles(tk: RnThemeTokens) {
       paddingBottom: rpx(48),
     } as ViewStyle,
     section: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.panel,
+      // 区域容器不铺底(L1 契约):section 里装的是 AgentRuntimePanel / VoiceInput 等有底面板,
+      // 外框再刷 card 会变成「卡里套卡」;分区靠间距与标题,不靠色块。
       padding: rpx(24),
       gap: rpx(16),
     } as ViewStyle,

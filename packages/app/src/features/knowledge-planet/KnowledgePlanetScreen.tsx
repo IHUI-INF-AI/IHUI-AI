@@ -18,7 +18,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
@@ -41,7 +41,7 @@ export function KnowledgePlanetScreen({
   const formatDate = (ts: number) => formatDateByTemplate(ts, 'YYYY-MM-DD')
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('knowledgePlanet.title')}
       onBack={onBack}
@@ -120,7 +120,7 @@ export function KnowledgePlanetScreen({
           )}
         </View>
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

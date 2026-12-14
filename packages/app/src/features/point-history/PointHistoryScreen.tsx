@@ -9,7 +9,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointHistoryItem, PointHistoryScreenProps } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
 /** 积分历史/Props 类型 re-export(单一来源 @ihui/types) */
@@ -39,7 +39,7 @@ export function PointHistoryScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       title={t('pointHistory.title')}
       onBack={onBack}
@@ -101,7 +101,7 @@ export function PointHistoryScreen({
           )}
         />
       )}
-    </GlassPage>
+    </PageShell>
   )
 }
 

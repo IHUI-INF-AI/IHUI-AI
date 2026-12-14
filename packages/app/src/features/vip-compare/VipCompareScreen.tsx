@@ -14,7 +14,7 @@ import type { VipCompareScreenProps } from '../../types'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { Tappable } from '@ihui/ui-native'
 /** VIP 对比共享屏 — props 注入式跨端组件 */
@@ -69,7 +69,7 @@ export function VipCompareScreen({
   }
 
   return (
-    <GlassPage
+    <PageShell
       title={t('vipCompare.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -92,7 +92,7 @@ export function VipCompareScreen({
           />
         </View>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 

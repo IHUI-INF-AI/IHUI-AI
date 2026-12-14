@@ -43,7 +43,7 @@ import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
 import { ListDialog } from './common/ListDialog'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 
 export interface VerifyCodeModalProps {
   visible: boolean
@@ -126,14 +126,9 @@ export function VerifyCodeModal({
       closeLabel={t('verify.closeA11y')}
       heightMode="auto"
       footer={
-        <Tappable
-          onPress={handleConfirm}
-          disabled={!isComplete}
-          accessibilityRole="button"
-          style={[styles.confirm, !isComplete && styles.confirmDisabled]}
-        >
-          <Text style={styles.confirmText}>{t('verify.confirm')}</Text>
-        </Tappable>
+        <Button onPress={handleConfirm} disabled={!isComplete} style={{ marginTop: rnSpacing.lg }}>
+          {t('verify.confirm')}
+        </Button>
       }
     >
       {/* 内容是短表单(码格 + 重发),用 auto 档只封顶不钉高 —— 钉死 70% 会在

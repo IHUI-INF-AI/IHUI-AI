@@ -15,14 +15,21 @@ import type {
   ModelEditSaleType,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassPage } from '../../components/GlassPage'
+import { PageShell } from '../../components/PageShell'
 
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
-import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -80,10 +87,10 @@ export function ModelEditScreen({
     cycleOptions.find((option) => option.value === fields.cycle)?.label ?? fields.cycle
 
   return (
-    <GlassPage
+    <PageShell
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <PageShell.Header>
           {showCancel ? (
             <Tappable
               accessibilityRole="button"
@@ -97,7 +104,7 @@ export function ModelEditScreen({
           )}
           <Text>{t('modelEdit.headerTitle')}</Text>
           <View style={styles.headerSpacer} />
-        </GlassPage.Header>
+        </PageShell.Header>
       }
     >
       <ScrollView
@@ -327,8 +334,8 @@ export function ModelEditScreen({
           })}
         </View>
 
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={[styles.btn, submitting && styles.btnDisabled]}
           onPress={onSave}
           disabled={submitting}
@@ -336,9 +343,9 @@ export function ModelEditScreen({
           <Text style={styles.btnText}>
             {submitting ? t('modelEdit.submitting') : t('modelEdit.submit')}
           </Text>
-        </Tappable>
+        </Button>
       </ScrollView>
-    </GlassPage>
+    </PageShell>
   )
 }
 
@@ -347,7 +354,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     backText: { fontSize: rnType.title.size, color: tk.text.secondary },
     headerSpacer: { width: 40 },
-    body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingVertical: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
     avatar: {
       width: 48,
@@ -404,7 +411,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.card,
     },
     priceRow: {
       flexDirection: 'row',
@@ -413,7 +420,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       borderRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.surface.inputBg,
     },
     priceUnit: {
       fontSize: rnType.subtitle.size,
@@ -428,7 +435,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     btn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: 28,
     },
     btnDisabled: { opacity: 0.6 },
