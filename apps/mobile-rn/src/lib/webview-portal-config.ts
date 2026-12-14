@@ -35,11 +35,5 @@ export function toSsoRedirectUri(url: string): string {
 export function buildWebUrl(entry: WebPortalEntry): string {
   return buildWebPortalUrl(WEB_BASE_URL, entry)
 }
-
-/**
- * 完整聊天工作台(2026-12-06):移动端不重建 Web 的 Spec 全页签(现读十个)/分屏/终端面板,
- * 统一用已登录 WebView 打开同一张工作台。路径与 web `app/(main)/chat/workbench` 逐字一致。
- */
-export function buildChatWorkbenchWebUrl(): string {
-  return `${WEB_BASE_URL.replace(/\/+$/, '')}/chat/workbench`
-}
+// 2026-12-14 删除 buildChatWorkbenchWebUrl：零消费方（只剩定义与一条断言它不存在的测试），
+// 而它描述的是「用 WebView 打开 web 聊天工作台」这条已被禁止的路径，留着只会诱导回潮。
