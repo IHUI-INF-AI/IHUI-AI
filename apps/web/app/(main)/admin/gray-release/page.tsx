@@ -21,7 +21,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@ihui/ui-react'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 
 interface GrayRule {
@@ -36,7 +37,6 @@ interface GrayRule {
 const EMPTY = { name: '', description: '', percentage: 10, target: '' }
 const textareaClass =
   'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
-const th = 'px-4 py-2.5 font-medium'
 
 export default function GrayReleasePage() {
   const t = useTranslations('adminTools')
@@ -62,6 +62,71 @@ export default function GrayReleasePage() {
       toast.success(t('grayRelease.toggleSuccess'))
     },
   })
+
+  const columns: Column<GrayRule>[] = [
+    {
+      key: 'name',
+      title: t('grayRelease.colName'),
+      render: (r) => (
+        <div>
+          <div className="font-medium">{r.name}</div>
+          <div className="text-label text-muted-foreground">{r.target}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'description',
+      title: t('grayRelease.colDescription'),
+      render: (r) => (
+        <span className="text-muted-foreground">
+          <TruncatedText value={r.description} className="max-w-[280px]" />
+        </span>
+      ),
+    },
+    {
+      key: 'percentage',
+      title: t('grayRelease.colPercentage'),
+      render: (r) => (
+        <div className="flex items-center gap-2">
+          <div className="h-1.5 w-20 overflow-hidden rounded-xs bg-muted">
+            <div className="h-full rounded-md bg-primary" style={{ width: `${r.percentage}%` }} />
+          </div>
+          <span className="text-label font-medium">{r.percentage}%</span>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('grayRelease.colStatus'),
+      render: (r) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+            r.isEnabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full',
+              r.isEnabled ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+            )}
+          />
+          {r.isEnabled ? t('grayRelease.enabled') : t('grayRelease.disabled')}
+        </span>
+      ),
+    },
+    {
+      key: 'action',
+      title: t('grayRelease.colActions'),
+      align: 'right',
+      render: (r) => (
+        <Button size="sm" variant="ghost" disabled={toggleMut.isPending} onClick={() => toggleMut.mutate(r.id)}>
+          <Power className="h-4 w-4" />
+          {r.isEnabled ? t('grayRelease.disable') : t('grayRelease.enable')}
+        </Button>
+      ),
+    },
+  ]
   const createMut = useMutation({
     mutationFn: () =>
       fetchApi('/api/admin/gray-release', {
@@ -111,72 +176,14 @@ export default function GrayReleasePage() {
           {t('grayRelease.noData')}
         </div>
       ) : (
-        <div className="table-shell">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-              <tr>
-                <th className={th}>{t('grayRelease.colName')}</th>
-                <th className={th}>{t('grayRelease.colDescription')}</th>
-                <th className={th}>{t('grayRelease.colPercentage')}</th>
-                <th className={th}>{t('grayRelease.colStatus')}</th>
-                <th className={cn(th, 'text-right')}>{t('grayRelease.colActions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rules.map((r) => (
-                <tr key={r.id} className="transition-colors hover:bg-muted/30">
-                  <td className="px-4 py-2.5">
-                    <div className="font-medium">{r.name}</div>
-                    <div className="text-label text-muted-foreground">{r.target}</div>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    <TruncatedText value={r.description} className="max-w-[280px]" />
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-20 overflow-hidden rounded-xs bg-muted">
-                        <div
-                          className="h-full rounded-md bg-primary"
-                          style={{ width: `${r.percentage}%` }}
-                        />
-                      </div>
-                      <span className="text-label font-medium">{r.percentage}%</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        r.isEnabled
-                          ? 'bg-emerald-500/10 text-emerald-600'
-                          : 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          r.isEnabled ? 'bg-emerald-500' : 'bg-muted-foreground/50',
-                        )}
-                      />
-                      {r.isEnabled ? t('grayRelease.enabled') : t('grayRelease.disabled')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={toggleMut.isPending}
-                      onClick={() => toggleMut.mutate(r.id)}
-                    >
-                      <Power className="h-4 w-4" />
-                      {r.isEnabled ? t('grayRelease.disable') : t('grayRelease.enable')}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable
+          columns={columns}
+          data={rules}
+          rowKey={(r) => r.id}
+          loading={isLoading}
+          loadingRows={6}
+          emptyState={<span className="text-muted-foreground">{t('grayRelease.noData')}</span>}
+        />
       )}
 
       <Dialog
