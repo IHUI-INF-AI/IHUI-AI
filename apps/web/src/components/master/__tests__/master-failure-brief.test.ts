@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { failureBriefPrompt, isFailureRun } from '../master-failure-brief'
+import { failureBriefPrompt, humanizeError, isFailureRun } from '../master-failure-brief'
 
 /**
  * 「让它查这次为什么失败」的文案锁（2026-12-14）。
@@ -27,7 +27,10 @@ describe('failureBriefPrompt', () => {
 
     expect(prompt).toContain('DevOps 工程师')
     expect(prompt).toContain('数一下 dependencies 有多少条依赖')
-    expect(prompt).toContain('子智能体没有产出结果：True')
+    expect(prompt).toContain('子智能体没有产出结果')
+    // 库里那条脏文案（：True）进了输入框就换成中文，别让用户读英文布尔。
+    expect(prompt).toContain('上游只回了失败标记')
+    expect(prompt).not.toContain('True')
     expect(prompt).toContain('日志')
     expect(prompt).toContain('别重跑')
   })
@@ -71,6 +74,28 @@ describe('failureBriefPrompt', () => {
     expect(isFailureRun('cancelled')).toBe(true)
     expect(isFailureRun('succeeded')).toBe(false)
     expect(isFailureRun('running')).toBe(false)
+  })
+})
+
+describe('humanizeError', () => {
+  it('把库里那条「：True」换成中文原因，不动前半句', () => {
+    expect(humanizeError('子智能体没有产出结果：True')).toBe(
+      '子智能体没有产出结果：上游只回了失败标记、没给具体原因',
+    )
+    expect(humanizeError('子智能体没有产出结果：false')).toContain('上游只回了失败标记')
+  })
+
+  it('整条就是个布尔值时也换，不裸露 true/false', () => {
+    expect(humanizeError('True')).toBe('上游只回了失败标记、没给具体原因')
+    expect(humanizeError(' false ')).toBe('上游只回了失败标记、没给具体原因')
+  })
+
+  it('正常中文报错原样保留，空值给一句人话而不是空白', () => {
+    expect(humanizeError('service restart interrupted run before terminal state')).toBe(
+      'service restart interrupted run before terminal state',
+    )
+    expect(humanizeError(null)).toBe('当时没有留下报错信息')
+    expect(humanizeError('   ')).toBe('当时没有留下报错信息')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

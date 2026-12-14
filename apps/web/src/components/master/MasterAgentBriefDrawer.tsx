@@ -23,7 +23,13 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { durationText, failureBriefPrompt, isFailureRun, whenText } from './master-failure-brief'
+import {
+  durationText,
+  failureBriefPrompt,
+  humanizeError,
+  isFailureRun,
+  whenText,
+} from './master-failure-brief'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import type { UnifiedAgentItem } from './master-types'
@@ -248,7 +254,7 @@ export function MasterAgentBriefDrawer({
                     </p>
                     {run.errorMessage ? (
                       <p className="mt-1 line-clamp-2 rounded-md bg-master-red-soft px-2 py-1 text-size-caption leading-5 text-master-red">
-                        {run.errorMessage}
+                        {humanizeError(run.errorMessage)}
                       </p>
                     ) : null}
                     {isFailureRun(run.status) ? (

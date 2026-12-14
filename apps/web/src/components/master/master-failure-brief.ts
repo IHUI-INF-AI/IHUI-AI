@@ -45,6 +45,24 @@ function clip(text: string, max: number): string {
   return one.length > max ? `${one.slice(0, max)}…` : one
 }
 
+const BOOL_TAIL = /([:：])\s*(true|false)\s*$/i
+const BOOL_ONLY = /^(true|false)$/i
+const BOOL_REASON = '上游只回了失败标记、没给具体原因'
+
+/**
+ * 把库里已经落下的英文布尔尾巴换成人话（2026-12-14）。
+ *
+ * 病灶：上游有时只回 `error=True` 不给详情，历史运行里就留下了
+ * 「子智能体没有产出结果：True」。编排侧当天已修，但**已经入库的那些记录不会重写**，
+ * 用户翻开履历照样看到英文。这里只做展示层清洗，不动库、不改原始字段。
+ */
+export function humanizeError(raw: string | null): string {
+  const one = (raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!one) return '当时没有留下报错信息'
+  if (BOOL_ONLY.test(one)) return BOOL_REASON
+  return one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
+}
+
 /**
  * 把一次失败转成一句能直接发出去的话。
  *
@@ -66,7 +84,7 @@ export function failureBriefPrompt(input: {
   const { agentName, run } = input
   const when = whenText(run.startedAt ?? run.createdAt)
   const goal = clip(run.goal || '（没说目标）', 90)
-  const reason = run.errorMessage ? clip(run.errorMessage, 120) : '当时没有留下报错信息'
+  const reason = clip(humanizeError(run.errorMessage), 120)
   return `查一下「${agentName}」${when} 那次运行为什么失败（目标：${goal}；报错：${reason}）。读那次运行的日志给结论，说清卡在哪、下一步怎么修；别重跑同一件活。`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
