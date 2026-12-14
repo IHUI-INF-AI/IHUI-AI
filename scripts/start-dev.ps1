@@ -511,6 +511,7 @@ function Show-Status {
 
   $map = Get-PidMap
   $multi = @()
+  $sysSessions = @()
   foreach ($name in $registry.all) {
     $svc = $registry.services.$name
     $port = [int]$svc.port
@@ -554,15 +555,32 @@ function Show-Status {
     # 端口被多个进程同时监听时，UP/HTTP 200 是假绿：请求可能落在任意一个上，
     # 改完代码"页面不变"就是这么来的（2026-12-15 实测）。
     $shareText = ''
+    # 单实例也可能假绿（2026-12-15 二次实测）：端口上就一个进程，但它跑在**系统会话**
+    # （SessionId=0，提权/服务方式起的），对文件改动的热更新失效 —— 页面永远停在旧文案，
+    # 重启别的实例还会被它抢回端口。这种"一个进程、UP、HTTP 200"在旧读数里完全看不出来，
+    # 所以这里把会话归属一并报出来。
+    $sessionText = ''
     if (-not $procName -and $portInUse) {
       $owners = @(Get-ListeningOwners $port)
+      $selfSession = (Get-Process -Id $PID -ErrorAction SilentlyContinue).SessionId
+      if ($null -ne $selfSession -and $selfSession -ne 0) {
+        $sysOwners = @($owners | Where-Object {
+          $sp = Get-Process -Id $_ -ErrorAction SilentlyContinue
+          $sp -and $sp.SessionId -eq 0
+        })
+        if ($sysOwners.Count -ge 1) {
+          $sessionText = "  [系统会话进程: $($sysOwners -join ',')，代码改动不生效]"
+          $statusColor = 'Yellow'
+          $sysSessions += [pscustomobject]@{ Name = $name; Port = $port; Owners = $sysOwners }
+        }
+      }
       if ($owners.Count -gt 1) {
         $shareText = "  [端口被 $($owners.Count) 个进程分食: $($owners -join ',')]"
         $statusColor = 'Yellow'
         $multi += [pscustomobject]@{ Name = $name; Port = $port; Owners = $owners }
       }
     }
-    Write-Host ("  {0,-15} port {1,-5} {2}{3}{4}{5}" -f $name, $port, $statusText, $httpText, $pidText, $shareText) -ForegroundColor $statusColor
+    Write-Host ("  {0,-15} port {1,-5} {2}{3}{4}{5}{6}" -f $name, $port, $statusText, $httpText, $pidText, $shareText, $sessionText) -ForegroundColor $statusColor
   }
 
   if ($multi.Count -gt 0) {
@@ -571,6 +589,18 @@ function Show-Status {
     Write-Host '    表现：代码改了、进程也重启了，打开页面还是旧内容（很容易误判成编译缓存没刷新）。' -ForegroundColor Yellow
     Write-Host '    处置：先盘点这些 pid 各是谁：pwsh -File scripts/ops/kill-port-owners.ps1 -Port <端口>' -ForegroundColor Yellow
     Write-Host '          确认后加 -Apply 逐个结束（系统会话 SessionId=0 的进程需管理员身份运行）。' -ForegroundColor Yellow
+  }
+
+  if ($sysSessions.Count -gt 0) {
+    Write-Host ''
+    Write-Host '  ⚠ 上面标黄的端口，服务进程跑在系统会话（SessionId=0）。' -ForegroundColor Yellow
+    Write-Host '    这种进程通常是提权/服务方式起的，对代码改动的热更新失效：改了代码、重启别的实例，' -ForegroundColor Yellow
+    Write-Host '    页面仍然停在旧文案（很容易误判成代码没生效或缓存没刷新）。' -ForegroundColor Yellow
+    Write-Host '    处置：以管理员身份打开 PowerShell 跑一次：' -ForegroundColor Yellow
+    foreach ($s in $sysSessions) {
+      Write-Host "      Stop-Process -Id $($s.Owners -join ',') -Force" -ForegroundColor Yellow
+    }
+    Write-Host '    然后重新 pwsh -File scripts/start-dev.ps1 -Services <服务名>（当前会话起的进程热更新正常）。' -ForegroundColor Yellow
   }
 
   Write-Host ''
