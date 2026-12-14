@@ -58,8 +58,13 @@ import { BlurTargetView, BlurView } from './src/platform/blur'
  * 弹层取样走哪条通道(2026-12-14 立,李总要"真液态玻璃"):
  * true  = Skia BackdropFilter(Blur + 透镜位移场),边缘像素真被掰弯 = 有折射;
  * false = expo-blur 的 BlurView 旧通道(只糊不弯),作为 Skia 模块缺失时的回退。
+ *
+ * **2026-12-14 关停**:26160223 真机实测 Skia BackdropFilter 会整屏发黑
+ * (登录页 mWakefulness=Awake 却全黑、只剩状态栏),属 Skia 在 Android 上
+ * 对「跨 Modal 的 backdrop 采样」不可用。管线代码保留,等改成「面板内自绘
+ * 快照位移」再开,不拿用户手机当试验台。
  */
-const GLASS_LENS_ENABLED = true
+const GLASS_LENS_ENABLED = false
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
