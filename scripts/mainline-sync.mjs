@@ -24,6 +24,11 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// 仓库写锁（2026-12-15 接入）：本脚本原先只用自己的 mainline-sync.lock，
+// 与人工腿的 land-file / push-dual 之间没有互斥，两者并发时仍会撞 index.lock
+// 与 refs/*.lock（实测表现为 push 报 "Another git process seems to be running"）。
+// 口径：推送这一段必须拿全仓写锁；拿不到就让出本轮，由下一轮 60 秒后重试。
+import { acquireSync, releaseSync } from './git-write-lock.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -135,8 +140,19 @@ function fetchRemote(remote) {
 
 /** 镜像推送：目标提交已在另一远端验过内容，这里只补镜像，不重复跑门。 */
 function pushSha(remote, sha) {
-  const r = git(['push', '--no-verify', '--porcelain', remote, `${sha}:refs/heads/${BRANCH}`], 300_000)
-  return { remote, sha, ok: r.status === 0, detail: out(r).slice(-500) }
+  // 2026-12-15 接入全仓写锁：等 45 秒拿不到就放弃本轮（下一轮 60 秒后再来），
+  // 绝不在人工腿持锁时硬撞 git。放弃只影响本轮时效，不影响正确性。
+  try {
+    acquireSync('mainline-sync:push', { repoRoot: REPO, waitMs: 45_000 })
+  } catch (e) {
+    return { remote, sha, ok: false, detail: `写锁等待超时，本轮跳过推送：${e.message}` }
+  }
+  try {
+    const r = git(['push', '--no-verify', '--porcelain', remote, `${sha}:refs/heads/${BRANCH}`], 300_000)
+    return { remote, sha, ok: r.status === 0, detail: out(r).slice(-500) }
+  } finally {
+    releaseSync(REPO)
+  }
 }
 
 function mergeRemoteTips(a, b) {
