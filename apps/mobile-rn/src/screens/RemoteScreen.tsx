@@ -9,7 +9,7 @@
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { Modal, ScrollView, Text, View } from 'react-native'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -52,6 +52,15 @@ const PLATFORM_LABEL: Record<string, string> = {
   android: 'Android',
   ios: 'iOS',
 }
+
+/**
+ * 2026-12-14：国产 ROM（小米/HyperOS 的实测）会忽略 Android 14+ 的
+ * MediaProjectionConfig.createConfigForDefaultDisplay()，投屏弹窗的「应用范围」照样
+ * 默认停在「共享一个应用」——用户顺手点「下一步」，电脑端就只能看到这一个 App，
+ * 看上去像"远控只会录屏自己"。系统弹窗不归我们管，所以授权前先在自家页面把话讲清，
+ * 用户带着这个认知去点，才不会误选。同进程内只需提示一次。
+ */
+let captureGuideAcknowledged = false
 
 export function RemoteScreen() {
   const navigation = useNavigation<NavigationProp>()
@@ -113,6 +122,7 @@ export function RemoteScreen() {
   const [hostText, setHostText] = useState('')
   const [a11yReady, setA11yReady] = useState(false)
   const [hostBusy, setHostBusy] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   useEffect(() => {
     if (!remoteHostSupported) return
@@ -132,7 +142,7 @@ export function RemoteScreen() {
     }
   }, [])
 
-  const toggleHost = useCallback(async () => {
+  const startOrStopHost = useCallback(async () => {
     if (!token || hostBusy) return
     setHostBusy(true)
     try {
@@ -155,6 +165,21 @@ export function RemoteScreen() {
       setHostBusy(false)
     }
   }, [hostBusy, hostRunning, token])
+
+  const toggleHost = useCallback(async () => {
+    if (!token || hostBusy) return
+    if (!hostRunning && !captureGuideAcknowledged) {
+      setGuideOpen(true)
+      return
+    }
+    await startOrStopHost()
+  }, [hostBusy, hostRunning, token, startOrStopHost])
+
+  const confirmGuide = useCallback(async () => {
+    captureGuideAcknowledged = true
+    setGuideOpen(false)
+    await startOrStopHost()
+  }, [startOrStopHost])
 
   const open = useCallback(
     (device: OnlineDevice) => {
@@ -299,6 +324,39 @@ export function RemoteScreen() {
 
         {error ? <Text className="text-xs text-amber-600 dark:text-amber-300">{error}</Text> : null}
       </ScrollView>
+
+      {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}
+      <Modal
+        visible={guideOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGuideOpen(false)}
+      >
+        <View className="flex-1 items-center justify-center bg-black/40 px-6">
+          <View className="w-full gap-3 rounded-2xl bg-white p-5 dark:bg-neutral-900">
+            <Text className="text-base font-semibold text-black dark:text-white">
+              下一步请选「共享整个屏幕」
+            </Text>
+            <Text className="text-xs leading-5 text-black/70 dark:text-white/70">
+              系统马上会弹出屏幕录制授权。里面有一项「应用范围」，默认停在「共享一个应用」——
+              如果就这样点下一步，电脑上只能看到这一个 App，看不到桌面、也切不了别的应用。
+            </Text>
+            <Text className="text-xs leading-5 text-black/70 dark:text-white/70">
+              正确做法：把「应用范围」改成「共享整个屏幕」，再点「共享屏幕」。
+            </Text>
+            <View className="mt-1 flex-row justify-end gap-4">
+              <Tappable onPress={() => setGuideOpen(false)} accessibilityLabel="先不开启">
+                <Text className="px-2 py-2 text-sm text-black/60 dark:text-white/60">先不开</Text>
+              </Tappable>
+              <Tappable onPress={() => void confirmGuide()} accessibilityLabel="我知道了，去授权">
+                <Text className="px-2 py-2 text-sm font-medium text-black dark:text-white">
+                  我知道了，去授权
+                </Text>
+              </Tappable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </GlassPage>
   )
 }

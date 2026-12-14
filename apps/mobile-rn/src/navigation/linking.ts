@@ -118,6 +118,9 @@ export const linking: LinkingOptions<RootStackParamList> = {
       SecurityAudit: 'security-audit',
       MemberDashboard: 'member/dashboard',
       MemberSettings: 'member/settings',
+      // 2026-12-14：远程控制页补深链（路径与 web 端 /remote 一致），
+      // 让「被接管这台手机」的入口能从外部/QA 一步直达，不用连点五层。
+      Remote: 'remote',
       DeveloperConversations: 'developer/conversations',
       DeveloperLimits: 'developer/limits',
       DeveloperNotifications: 'developer/notifications',
