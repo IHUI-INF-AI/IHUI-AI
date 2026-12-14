@@ -116,6 +116,20 @@ const POLL_MAX_RETRIES = 2
 const POLL_RETRY_DELAY_MS = 200
 
 /**
+ * 2026-12-14:链上查询持续失败时,过期订单的兜底宽限期(毫秒)。
+ *
+ * 原实现在 checkUsdtPaymentStatus 里「先查链、后判过期」:catch 到链查询异常就直接
+ * 返回 pending 并带 error,而 expiresAt 判定排在这个 return 之后,永远执行不到。
+ * 实测一笔 ERC20 单(etherscan 在国内网络不可达,api.etherscan.io 直连与走代理都超时)
+ * 从 2026-09-06 一直 pending 到今天,每分钟刷一条 level 50,订单也永远不会自己关闭。
+ *
+ * 24 小时远大于任何网络拥堵下的链上到账确认时间,仍在窗口内的订单照旧保持 pending
+ * 等重试;只有「早就过期且链上一直问不到」的才落 expired,避免无限挂单。
+ * 订单行本身不删除,日后链可达时仍可按 tx 人工核对。
+ */
+const EXPIRE_GRACE_MS = 24 * 60 * 60 * 1000
+
+/**
  * F-508:链上 RPC 的唯一出口。signal 在此统一注入,调用方无法漏加;
  * 超时抛 TimeoutError,按既有错误路径处理(轮询记失败、订单保持 pending 等下轮重试)。
  */
@@ -641,6 +655,17 @@ export async function checkUsdtPaymentStatus(orderId: string): Promise<UsdtPayme
       `[usdt-payment] 区块链 API 查询失败,订单保持 pending 等待重试(orderId=${orderId}):`,
       reason,
     )
+    // 2026-12-14:catch 里必须先把「早就过期」的兜底走完再返回 pending,否则订单永久挂着。
+    if (order.expiresAt.getTime() + EXPIRE_GRACE_MS < Date.now()) {
+      await db
+        .update(usdtPayments)
+        .set({ status: 'expired' })
+        .where(and(eq(usdtPayments.orderId, orderId), eq(usdtPayments.status, 'pending')))
+      console.warn(
+        `[usdt-payment] 链上查询持续失败且订单已过期超过 ${EXPIRE_GRACE_MS / 3_600_000}h 宽限期,落 expired(orderId=${orderId})`,
+      )
+      return { orderId, status: 'expired', detected: false, txHash: null, amountPaid: null }
+    }
     return {
       orderId,
       status: 'pending',
