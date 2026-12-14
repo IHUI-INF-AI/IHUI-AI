@@ -297,7 +297,7 @@ const EDU_ITEMS: NavItem[] = [
     permission: 'edu:manage',
   },
   // 学习工具
-  { href: '/edu/notes', labelKey: 'eduNotes', icon: NotebookPen },
+  { href: '/student/notes', labelKey: 'eduNotes', icon: NotebookPen },
   { href: '/edu/qa', labelKey: 'eduQa', icon: HelpCircle },
   // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与 /student/my-lessons(逐条报名课程)不同,两者均保留
   { href: '/edu/progress', labelKey: 'eduProgress', icon: BarChart3 },
