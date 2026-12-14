@@ -31,8 +31,7 @@ import {
   Trash2,
 } from '@ihui/ui-react'
 
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -86,7 +85,6 @@ export function ProxyPoolPanel() {
 
   const rows = pickList(data)
   const total = pickTotal(data)
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const fmt = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin', 'relay', 'proxy-pool'] })
 
@@ -170,6 +168,136 @@ export function ProxyPoolPanel() {
     createMut.mutate(body)
   }
 
+  const proxyColumns: Column<ProxyPoolRow>[] = [
+    {
+      key: 'proxyUrl',
+      title: '代理地址',
+      render: (p) => (
+        <span
+          className="block max-w-[18rem] truncate font-mono text-label"
+          title={p.proxyUrl ? maskProxyDisplay(p.proxyUrl) : undefined}
+        >
+          {maskProxyDisplay(p.proxyUrl)}
+        </span>
+      ),
+    },
+    {
+      key: 'providerCode',
+      title: '平台',
+      render: (p) => <span className="text-label">{p.providerCode ?? '-'}</span>,
+    },
+    {
+      key: 'boundAccountId',
+      title: '绑定账号',
+      render: (p) => (
+        <span
+          className="block max-w-[12rem] truncate font-mono text-label"
+          title={p.boundAccountId ?? undefined}
+        >
+          {p.boundAccountId ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (p) => {
+        const rowStatus = toProxyStatus(p.status)
+        return (
+          <Badge variant="outline" className={PROXY_STATUS_CLASS[rowStatus]}>
+            {PROXY_STATUS_LABEL[rowStatus]}
+          </Badge>
+        )
+      },
+    },
+    {
+      key: 'failCount',
+      title: '失败次数',
+      align: 'right',
+      render: (p) => <span className="tabular-nums">{p.failCount ?? 0}</span>,
+    },
+    {
+      key: 'lastPickedAt',
+      title: '最近取用',
+      render: (p) => (
+        <span className="text-label text-muted-foreground">
+          {p.lastPickedAt ? fmt.format(new Date(p.lastPickedAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'lastCheckedAt',
+      title: '最近检测',
+      render: (p) => (
+        <span className="text-label text-muted-foreground">
+          {p.lastCheckedAt ? fmt.format(new Date(p.lastCheckedAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (p) => {
+        const rowStatus = toProxyStatus(p.status)
+        return (
+          <div className="flex flex-wrap items-center justify-end gap-1">
+            <Select
+              value={rowStatus}
+              onValueChange={(v) => statusMut.mutate({ id: p.id, status: v as ProxyStatus })}
+            >
+              <SelectTrigger className={selectClass} aria-label="修改代理状态">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">可用</SelectItem>
+                <SelectItem value="dead">失效</SelectItem>
+                <SelectItem value="exhausted">耗尽</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              size="xs"
+              variant="ghost"
+              className="px-2 text-label"
+              disabled={checkMut.isPending}
+              onClick={() => checkMut.mutate({ id: p.id, alive: true })}
+            >
+              有效
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              className="px-2 text-label"
+              disabled={checkMut.isPending}
+              onClick={() => checkMut.mutate({ id: p.id, alive: false })}
+            >
+              失效
+            </Button>
+            <Tooltip content="删除代理">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={deleteMut.isPending}
+                  onClick={() => {
+                    void confirm({
+                      title: `删除代理 "${p.proxyUrl ?? p.id}"?`,
+                      variant: 'destructive',
+                    }).then((ok) => {
+                      if (ok) deleteMut.mutate(p.id)
+                    })
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        )
+      },
+    },
+  ]
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -200,146 +328,17 @@ export function ProxyPoolPanel() {
         </Button>
       </div>
 
-      <div className="rounded-xl border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">代理地址</th>
-                <th className="px-3 py-2 text-left">平台</th>
-                <th className="px-3 py-2 text-left">绑定账号</th>
-                <th className="px-3 py-2 text-left">状态</th>
-                <th className="px-3 py-2 text-right">失败次数</th>
-                <th className="px-3 py-2 text-left">最近取用</th>
-                <th className="px-3 py-2 text-left">最近检测</th>
-                <th className="px-3 py-2 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={`proxy-sk-${i}`}>
-                    <td colSpan={8} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : isError ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-8 text-center text-red-500">
-                    加载失败:{error instanceof Error ? error.message : '未知错误'}
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无代理
-                  </td>
-                </tr>
-              ) : (
-                rows.map((p) => {
-                  const rowStatus = toProxyStatus(p.status)
-                  return (
-                    <tr key={p.id}>
-                      <td
-                        className="max-w-[18rem] truncate px-3 py-2 font-mono text-label"
-                        title={p.proxyUrl ? maskProxyDisplay(p.proxyUrl) : undefined}
-                      >
-                        {maskProxyDisplay(p.proxyUrl)}
-                      </td>
-                      <td className="px-3 py-2 text-label">{p.providerCode ?? '-'}</td>
-                      <td
-                        className="max-w-[12rem] truncate px-3 py-2 font-mono text-label"
-                        title={p.boundAccountId ?? undefined}
-                      >
-                        {p.boundAccountId ?? '-'}
-                      </td>
-                      <td className="px-3 py-2">
-                        <Badge variant="outline" className={PROXY_STATUS_CLASS[rowStatus]}>
-                          {PROXY_STATUS_LABEL[rowStatus]}
-                        </Badge>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{p.failCount ?? 0}</td>
-                      <td className="px-3 py-2 text-label text-muted-foreground">
-                        {p.lastPickedAt ? fmt.format(new Date(p.lastPickedAt)) : '-'}
-                      </td>
-                      <td className="px-3 py-2 text-label text-muted-foreground">
-                        {p.lastCheckedAt ? fmt.format(new Date(p.lastCheckedAt)) : '-'}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex flex-wrap items-center justify-end gap-1">
-                          <Select
-                            value={rowStatus}
-                            onValueChange={(v) =>
-                              statusMut.mutate({ id: p.id, status: v as ProxyStatus })
-                            }
-                          >
-                            <SelectTrigger className={selectClass} aria-label="修改代理状态">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="active">可用</SelectItem>
-                              <SelectItem value="dead">失效</SelectItem>
-                              <SelectItem value="exhausted">耗尽</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            className="px-2 text-label"
-                            disabled={checkMut.isPending}
-                            onClick={() => checkMut.mutate({ id: p.id, alive: true })}
-                          >
-                            有效
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            className="px-2 text-label"
-                            disabled={checkMut.isPending}
-                            onClick={() => checkMut.mutate({ id: p.id, alive: false })}
-                          >
-                            失效
-                          </Button>
-                          <Tooltip content="删除代理">
-                            <span className="inline-flex">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={deleteMut.isPending}
-                                onClick={() => {
-                                  void confirm({
-                                    title: `删除代理 "${p.proxyUrl ?? p.id}"?`,
-                                    variant: 'destructive',
-                                  }).then((ok) => {
-                                    if (ok) deleteMut.mutate(p.id)
-                                  })
-                                }}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </span>
-                          </Tooltip>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
-
-      <ListPager
-        summary={`共 ${total} 条`}
-        page={page}
-        totalPages={totalPages}
-        pageLabel={`${page} / ${totalPages}`}
-        prevLabel={'上一页'}
-        nextLabel={'下一页'}
-        onPrev={() => setPage((p) => Math.max(1, p - 1))}
-        onNext={() => setPage((p) => p + 1)}
+      <DataTable<ProxyPoolRow>
+        columns={proxyColumns}
+        data={rows}
+        rowKey={(p) => p.id}
+        loading={isLoading}
+        errorState={
+          isError ? `加载失败:${error instanceof Error ? error.message : '未知错误'}` : undefined
+        }
+        emptyState="暂无代理"
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
+        onPageChange={(p) => setPage(p)}
       />
 
       <Dialog open={createOpen} onOpenChange={(o) => !o && setCreateOpen(false)}>
@@ -500,6 +499,100 @@ export function ModelCatalogPanel() {
     createMut.mutate(body)
   }
 
+  const catalogColumns: Column<ModelCatalogRow>[] = [
+    {
+      key: 'providerCode',
+      title: '平台',
+      render: (m) => <span className="text-label">{m.providerCode ?? '-'}</span>,
+    },
+    {
+      key: 'alias',
+      title: '别名',
+      render: (m) => (
+        <span className="block max-w-[14rem] truncate font-mono text-label" title={m.alias ?? undefined}>
+          {m.alias ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'upstreamModel',
+      title: '上游模型',
+      render: (m) => (
+        <span
+          className="block max-w-[16rem] truncate font-mono text-label"
+          title={m.upstreamModel ?? undefined}
+        >
+          {m.upstreamModel ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'displayName',
+      title: '显示名',
+      render: (m) => (
+        <span
+          className="block max-w-[14rem] truncate text-label"
+          title={m.displayName ?? undefined}
+        >
+          {m.displayName ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'enabled',
+      title: '启用',
+      render: (m) => (
+        <Badge
+          variant="outline"
+          className={
+            m.enabled === false
+              ? 'border-transparent bg-muted text-muted-foreground'
+              : 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+          }
+        >
+          {m.enabled === false ? '已停用' : '已启用'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (m) => (
+        <span className="text-label text-muted-foreground">
+          {m.createdAt ? fmt.format(new Date(m.createdAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (m) => (
+        <div className="flex items-center justify-end gap-1">
+          <Tooltip content="删除别名">
+            <span className="inline-flex">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={deleteMut.isPending}
+                onClick={() => {
+                  void confirm({
+                    title: `删除别名 "${m.alias ?? m.id}"?`,
+                    variant: 'destructive',
+                  }).then((ok) => {
+                    if (ok) deleteMut.mutate(m.id)
+                  })
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </span>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -526,108 +619,16 @@ export function ModelCatalogPanel() {
         </Button>
       </div>
 
-      <div className="rounded-xl border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">平台</th>
-                <th className="px-3 py-2 text-left">别名</th>
-                <th className="px-3 py-2 text-left">上游模型</th>
-                <th className="px-3 py-2 text-left">显示名</th>
-                <th className="px-3 py-2 text-left">启用</th>
-                <th className="px-3 py-2 text-left">创建时间</th>
-                <th className="px-3 py-2 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={`catalog-sk-${i}`}>
-                    <td colSpan={7} className="px-3 py-2">
-                      <Skeleton className="h-6 w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : isError ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-red-500">
-                    加载失败:{error instanceof Error ? error.message : '未知错误'}
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无模型别名
-                  </td>
-                </tr>
-              ) : (
-                rows.map((m) => (
-                  <tr key={m.id}>
-                    <td className="px-3 py-2 text-label">{m.providerCode ?? '-'}</td>
-                    <td
-                      className="max-w-[14rem] truncate px-3 py-2 font-mono text-label"
-                      title={m.alias ?? undefined}
-                    >
-                      {m.alias ?? '-'}
-                    </td>
-                    <td
-                      className="max-w-[16rem] truncate px-3 py-2 font-mono text-label"
-                      title={m.upstreamModel ?? undefined}
-                    >
-                      {m.upstreamModel ?? '-'}
-                    </td>
-                    <td
-                      className="max-w-[14rem] truncate px-3 py-2 text-label"
-                      title={m.displayName ?? undefined}
-                    >
-                      {m.displayName ?? '-'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Badge
-                        variant="outline"
-                        className={
-                          m.enabled === false
-                            ? 'border-transparent bg-muted text-muted-foreground'
-                            : 'border-transparent bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        }
-                      >
-                        {m.enabled === false ? '已停用' : '已启用'}
-                      </Badge>
-                    </td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">
-                      {m.createdAt ? fmt.format(new Date(m.createdAt)) : '-'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center justify-end gap-1">
-                        <Tooltip content="删除别名">
-                          <span className="inline-flex">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={deleteMut.isPending}
-                              onClick={() => {
-                                void confirm({
-                                  title: `删除别名 "${m.alias ?? m.id}"?`,
-                                  variant: 'destructive',
-                                }).then((ok) => {
-                                  if (ok) deleteMut.mutate(m.id)
-                                })
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
+      <DataTable<ModelCatalogRow>
+        columns={catalogColumns}
+        data={rows}
+        rowKey={(m) => m.id}
+        loading={isLoading}
+        errorState={
+          isError ? `加载失败:${error instanceof Error ? error.message : '未知错误'}` : undefined
+        }
+        emptyState="暂无模型别名"
+      />
 
       <Dialog open={createOpen} onOpenChange={(o) => !o && setCreateOpen(false)}>
         <DialogContent>

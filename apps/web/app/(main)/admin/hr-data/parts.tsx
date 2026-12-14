@@ -30,7 +30,7 @@ import type {
   PayrollBuildResult,
 } from './types'
 import { api } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export const inputCls =
   'rounded-md border border-input bg-background px-2 py-1 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
@@ -90,6 +90,70 @@ export function BatchDetail({
   const rows = data?.rows ?? []
   const unresolved = rows.filter((r) => r.matchStatus === 'conflict' && !r.resolved)
 
+  const columns: Column<ImportRow>[] = [
+    { key: 'rowNumber', title: t('colRow'), render: (r) => r.rowNumber },
+    { key: 'employeeNo', title: t('colEmployeeNo'), render: (r) => r.employeeNo ?? '-' },
+    {
+      key: 'matchStatus',
+      title: t('colMatchStatus'),
+      render: (r) => {
+        const tone =
+          r.matchStatus === 'matched' ? 'ok' : r.matchStatus === 'conflict' ? 'danger' : 'warn'
+        return (
+          <>
+            <Badge tone={tone}>{t(`row_${r.matchStatus}` as 'row_matched')}</Badge>
+            {r.resolved && <span className="ml-1 text-label text-success">{t('resolved')}</span>}
+          </>
+        )
+      },
+    },
+    {
+      key: 'diff',
+      title: t('colDiff'),
+      render: (r) => {
+        const diffs = r.diffDetail ?? []
+        if (diffs.length === 0) return <span className="text-label">-</span>
+        return (
+          <ul className="space-y-0.5 text-label">
+            {diffs.map((d, i) => (
+              <li key={i}>
+                <span className="text-muted-foreground">{d.field}:</span>{' '}
+                <span className="text-destructive">{d.systemValue ?? '空'}</span>
+                {' → '}
+                <span className="text-primary">{d.importValue ?? '空'}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      },
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (r) =>
+        r.matchStatus === 'conflict' && !r.resolved ? (
+          <div className="flex gap-1">
+            <button
+              className="text-primary underline"
+              disabled={resolveMut.isPending}
+              onClick={() => resolveMut.mutate({ rowId: r.id, resolution: 'adopt_import' })}
+            >
+              {t('adoptImport')}
+            </button>
+            <button
+              className="text-muted-foreground underline"
+              disabled={resolveMut.isPending}
+              onClick={() => resolveMut.mutate({ rowId: r.id, resolution: 'keep_system' })}
+            >
+              {t('keepSystem')}
+            </button>
+          </div>
+        ) : (
+          '-'
+        ),
+    },
+  ]
+
   return (
     <div className="space-y-3 rounded-lg border p-3">
       <div className="flex items-center justify-between">
@@ -114,30 +178,15 @@ export function BatchDetail({
             })}
           </p>
 
-          <div className="max-h-96 overflow-auto">
-            <AdminTable className="w-full text-body">
-              <thead className="sticky top-0 bg-background">
-                <tr className="text-left text-muted-foreground">
-                  <th className="px-2 py-1">{t('colRow')}</th>
-                  <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-                  <th className="px-2 py-1">{t('colMatchStatus')}</th>
-                  <th className="px-2 py-1">{t('colDiff')}</th>
-                  <th className="px-2 py-1">{t('colActions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <RowItem
-                    key={r.id}
-                    t={t}
-                    row={r}
-                    onResolve={(resolution) => resolveMut.mutate({ rowId: r.id, resolution })}
-                    pending={resolveMut.isPending}
-                  />
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable<ImportRow>
+            columns={columns}
+            data={rows}
+            rowKey={(r) => r.id}
+            loading={isLoading}
+            emptyState={t('noData')}
+            rowClassName="align-top even:bg-muted/30"
+            maxHeight={384}
+          />
 
           <div className="flex items-center gap-2 pt-2">
             <HasPermi code={IMPORT_PERM}>
@@ -154,70 +203,6 @@ export function BatchDetail({
         </>
       )}
     </div>
-  )
-}
-
-function RowItem({
-  t,
-  row,
-  onResolve,
-  pending,
-}: {
-  t: ReturnType<typeof useTranslations>
-  row: ImportRow
-  onResolve: (r: 'adopt_import' | 'keep_system') => void
-  pending: boolean
-}) {
-  const tone =
-    row.matchStatus === 'matched' ? 'ok' : row.matchStatus === 'conflict' ? 'danger' : 'warn'
-  const diffs = row.diffDetail ?? []
-  return (
-    <tr className="align-top even:bg-muted/30">
-      <td className="px-2 py-1">{row.rowNumber}</td>
-      <td className="px-2 py-1">{row.employeeNo ?? '-'}</td>
-      <td className="px-2 py-1">
-        <Badge tone={tone}>{t(`row_${row.matchStatus}` as 'row_matched')}</Badge>
-        {row.resolved && <span className="ml-1 text-label text-success">{t('resolved')}</span>}
-      </td>
-      <td className="px-2 py-1 text-label">
-        {diffs.length === 0 ? (
-          '-'
-        ) : (
-          <ul className="space-y-0.5">
-            {diffs.map((d, i) => (
-              <li key={i}>
-                <span className="text-muted-foreground">{d.field}:</span>{' '}
-                <span className="text-destructive">{d.systemValue ?? '空'}</span>
-                {' → '}
-                <span className="text-primary">{d.importValue ?? '空'}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </td>
-      <td className="px-2 py-1">
-        {row.matchStatus === 'conflict' && !row.resolved ? (
-          <div className="flex gap-1">
-            <button
-              className="text-primary underline"
-              disabled={pending}
-              onClick={() => onResolve('adopt_import')}
-            >
-              {t('adoptImport')}
-            </button>
-            <button
-              className="text-muted-foreground underline"
-              disabled={pending}
-              onClick={() => onResolve('keep_system')}
-            >
-              {t('keepSystem')}
-            </button>
-          </div>
-        ) : (
-          '-'
-        )}
-      </td>
-    </tr>
   )
 }
 
@@ -267,6 +252,27 @@ export function SettleTab({
   })
   const rows = monthlyQuery.data?.rows ?? []
 
+  const columns: Column<MonthlyRow>[] = [
+    { key: 'employeeNo', title: t('colEmployeeNo'), render: (r) => r.employeeNo ?? '-' },
+    { key: 'employeeName', title: t('colName'), render: (r) => r.employeeName ?? '-' },
+    { key: 'scheduledDays', title: t('colScheduledDays'), render: (r) => r.scheduledDays },
+    { key: 'actualDays', title: t('colActualDays'), render: (r) => r.actualDays },
+    { key: 'lateCount', title: t('colLate'), render: (r) => r.lateCount },
+    { key: 'earlyCount', title: t('colEarly'), render: (r) => r.earlyCount },
+    { key: 'absentDays', title: t('colAbsent'), render: (r) => r.absentDays },
+    { key: 'otHours', title: t('colOtHours'), render: (r) => r.otHours },
+    {
+      key: 'signed',
+      title: t('colSigned'),
+      render: (r) =>
+        r.signed ? (
+          <Badge tone="ok">{t('yes')}</Badge>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
+    },
+  ]
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -289,48 +295,14 @@ export function SettleTab({
       </div>
       <p className="text-label text-muted-foreground">{t('settleHint')}</p>
 
-      {monthlyQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : rows.length === 0 ? (
-        <p className="text-muted-foreground">{t('noMonthly')}</p>
-      ) : (
-        <AdminTable className="w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-              <th className="px-2 py-1">{t('colName')}</th>
-              <th className="px-2 py-1">{t('colScheduledDays')}</th>
-              <th className="px-2 py-1">{t('colActualDays')}</th>
-              <th className="px-2 py-1">{t('colLate')}</th>
-              <th className="px-2 py-1">{t('colEarly')}</th>
-              <th className="px-2 py-1">{t('colAbsent')}</th>
-              <th className="px-2 py-1">{t('colOtHours')}</th>
-              <th className="px-2 py-1">{t('colSigned')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">{r.employeeNo ?? '-'}</td>
-                <td className="px-2 py-1">{r.employeeName ?? '-'}</td>
-                <td className="px-2 py-1">{r.scheduledDays}</td>
-                <td className="px-2 py-1">{r.actualDays}</td>
-                <td className="px-2 py-1">{r.lateCount}</td>
-                <td className="px-2 py-1">{r.earlyCount}</td>
-                <td className="px-2 py-1">{r.absentDays}</td>
-                <td className="px-2 py-1">{r.otHours}</td>
-                <td className="px-2 py-1">
-                  {r.signed ? (
-                    <Badge tone="ok">{t('yes')}</Badge>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      )}
+      <DataTable<MonthlyRow>
+        columns={columns}
+        data={rows}
+        rowKey={(r) => r.id}
+        loading={monthlyQuery.isLoading}
+        emptyState={t('noMonthly')}
+        rowClassName="even:bg-muted/30"
+      />
     </section>
   )
 }
@@ -380,6 +352,42 @@ export function PayrollTab({
   })
   const rows = itemsQuery.data?.rows ?? []
 
+  const columns: Column<PayrollRow>[] = [
+    { key: 'employeeNo', title: t('colEmployeeNo'), render: (r) => r.employeeNo ?? '-' },
+    { key: 'employeeName', title: t('colName'), render: (r) => r.employeeName ?? '-' },
+    { key: 'grossPay', title: t('colGrossPay'), render: (r) => r.grossPay },
+    { key: 'otAmount', title: t('colOtAmount'), render: (r) => r.otAmount },
+    {
+      key: 'attendanceDeduction',
+      title: t('colAbsenceDeduction'),
+      render: (r) => (
+        <span className="text-destructive">
+          {Number(r.attendanceDeduction) > 0 ? `-${r.attendanceDeduction}` : '0.00'}
+        </span>
+      ),
+    },
+    {
+      key: 'insurance',
+      title: t('colInsurance'),
+      render: (r) => (Number(r.insurancePersonal) + Number(r.housingFundPersonal)).toFixed(2),
+    },
+    { key: 'incomeTax', title: t('colTax'), render: (r) => r.incomeTax },
+    {
+      key: 'netPay',
+      title: t('colNetPay'),
+      render: (r) => <span className="font-medium text-success">{r.netPay}</span>,
+    },
+    {
+      key: 'note',
+      title: t('colNote'),
+      render: (r) => (
+        <span className="text-label text-warning">
+          {r.breakdown?.warnings?.length ? r.breakdown.warnings[0] : '-'}
+        </span>
+      ),
+    },
+  ]
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-end gap-2">
@@ -421,42 +429,13 @@ export function PayrollTab({
               </strong>
             </span>
           </div>
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="px-2 py-1">{t('colEmployeeNo')}</th>
-                <th className="px-2 py-1">{t('colName')}</th>
-                <th className="px-2 py-1">{t('colGrossPay')}</th>
-                <th className="px-2 py-1">{t('colOtAmount')}</th>
-                <th className="px-2 py-1">{t('colAbsenceDeduction')}</th>
-                <th className="px-2 py-1">{t('colInsurance')}</th>
-                <th className="px-2 py-1">{t('colTax')}</th>
-                <th className="px-2 py-1">{t('colNetPay')}</th>
-                <th className="px-2 py-1">{t('colNote')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="even:bg-muted/30">
-                  <td className="px-2 py-1">{r.employeeNo ?? '-'}</td>
-                  <td className="px-2 py-1">{r.employeeName ?? '-'}</td>
-                  <td className="px-2 py-1">{r.grossPay}</td>
-                  <td className="px-2 py-1">{r.otAmount}</td>
-                  <td className="px-2 py-1 text-destructive">
-                    {Number(r.attendanceDeduction) > 0 ? `-${r.attendanceDeduction}` : '0.00'}
-                  </td>
-                  <td className="px-2 py-1">
-                    {(Number(r.insurancePersonal) + Number(r.housingFundPersonal)).toFixed(2)}
-                  </td>
-                  <td className="px-2 py-1">{r.incomeTax}</td>
-                  <td className="px-2 py-1 font-medium text-success">{r.netPay}</td>
-                  <td className="px-2 py-1 text-label text-warning">
-                    {r.breakdown?.warnings?.length ? r.breakdown.warnings[0] : '-'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
+          <DataTable<PayrollRow>
+            columns={columns}
+            data={rows}
+            rowKey={(_, i) => String(i)}
+            emptyState={t('noPayroll')}
+            rowClassName="even:bg-muted/30"
+          />
         </>
       )}
     </section>

@@ -13,9 +13,9 @@ import { Plus, RefreshCw, Save, Trash2, FileUp, Link2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, StatusBadge, field, th, td } from './tabs'
+import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface FinInvoice {
@@ -333,6 +333,150 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const invoiceColumns: Column<FinInvoice>[] = [
+    {
+      key: 'invoiceNo',
+      title: t('invoiceNo'),
+      render: (r) => <span className="font-mono">{r.invoiceNo}</span>,
+    },
+    { key: 'invoiceDate', title: t('vDate'), render: (r) => r.invoiceDate },
+    {
+      key: 'direction',
+      title: t('direction'),
+      render: (r) => (r.direction === 'output' ? t('invOutput') : t('invInput')),
+    },
+    {
+      key: 'amountExclTax',
+      title: t('amountExclTax'),
+      render: (r) => <span className="tabular-nums">{money2(Number(r.amountExclTax))}</span>,
+    },
+    {
+      key: 'taxAmount',
+      title: t('taxAmount'),
+      render: (r) => <span className="tabular-nums">{money2(Number(r.taxAmount))}</span>,
+    },
+    {
+      key: 'totalAmount',
+      title: t('totalAmount'),
+      render: (r) => <span className="tabular-nums">{money2(Number(r.totalAmount))}</span>,
+    },
+    { key: 'status', title: t('status'), render: (r) => <StatusBadge status={r.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (r) => (
+        <div className="flex flex-wrap items-center gap-2">
+          {r.status === 'unchecked' && (
+            <button
+              className="text-size-caption underline"
+              onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'checked' })}
+            >
+              {t('invCheck')}
+            </button>
+          )}
+          {r.status === 'checked' && r.direction === 'input' && (
+            <button
+              className="text-size-caption underline"
+              onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'certified' })}
+            >
+              {t('invCertify')}
+            </button>
+          )}
+          {r.status !== 'voided' && (
+            <button
+              className="text-size-caption text-destructive underline"
+              onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'voided' })}
+            >
+              {t('invVoid')}
+            </button>
+          )}
+          {r.status !== 'voided' && (
+            <button
+              className="inline-flex items-center gap-0.5 text-size-caption underline"
+              onClick={() => {
+                setLinkTarget({ kind: 'invoice', id: r.id })
+                setLinkVoucherId('')
+              }}
+            >
+              <Link2 className="h-3 w-3" />
+              {t('linkVoucher')}
+            </button>
+          )}
+          <button
+            className="inline-flex items-center gap-0.5 text-size-caption text-destructive underline"
+            onClick={() => deleteInvoiceMut.mutate(r.id)}
+          >
+            <Trash2 className="h-3 w-3" />
+            {t('remove')}
+          </button>
+        </div>
+      ),
+    },
+  ]
+
+  const bankColumns: Column<FinBankAccount>[] = [
+    { key: 'bankName', title: t('bankName'), render: (a) => a.bankName },
+    {
+      key: 'accountNo',
+      title: t('accountNo'),
+      render: (a) => <span className="font-mono">{a.accountNo}</span>,
+    },
+    { key: 'accountName', title: t('accountName'), render: (a) => a.accountName ?? '-' },
+  ]
+
+  const statementColumns: Column<FinStatement>[] = [
+    { key: 'txnDate', title: t('txnDate'), render: (s) => s.txnDate },
+    {
+      key: 'direction',
+      title: t('direction'),
+      render: (s) => (s.direction === 'in' ? t('moneyIn') : t('moneyOut')),
+    },
+    {
+      key: 'amount',
+      title: t('amount'),
+      render: (s) => <span className="tabular-nums">{money2(Number(s.amount))}</span>,
+    },
+    { key: 'counterparty', title: t('counterparty'), render: (s) => s.counterparty ?? '-' },
+    { key: 'summary', title: t('vSummary'), render: (s) => s.summary ?? '-' },
+    {
+      key: 'matchStatus',
+      title: t('matchStatus'),
+      render: (s) => <StatusBadge status={s.matchStatus} />,
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (s) =>
+        s.matchStatus === 'matched' ? (
+          <button
+            className="text-size-caption underline"
+            onClick={() => unmatchStatementMut.mutate(s.id)}
+          >
+            {t('unmatch')}
+          </button>
+        ) : s.matchStatus === 'ignored' ? null : (
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <button
+              className="inline-flex items-center gap-0.5 text-size-caption underline"
+              onClick={() => {
+                setLinkTarget({ kind: 'statement', id: s.id })
+                setLinkVoucherId('')
+              }}
+            >
+              <Link2 className="h-3 w-3" />
+              {t('match')}
+            </button>
+            <button
+              className="text-size-caption underline"
+              onClick={() => ignoreStatementMut.mutate(s.id)}
+            >
+              {t('ignore')}
+            </button>
+          </div>
+        ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -374,94 +518,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </span>
             }
           >
-            {invoices.length === 0 ? (
-              <Empty text={t('noInvoices')} />
-            ) : (
-              <div className="max-h-72 overflow-auto">
-                <AdminTable className="w-full">
-                  <thead>
-                    <tr>
-                      <th className={th}>{t('invoiceNo')}</th>
-                      <th className={th}>{t('vDate')}</th>
-                      <th className={th}>{t('direction')}</th>
-                      <th className={th}>{t('amountExclTax')}</th>
-                      <th className={th}>{t('taxAmount')}</th>
-                      <th className={th}>{t('totalAmount')}</th>
-                      <th className={th}>{t('status')}</th>
-                      <th className={th}>{t('actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoices.map((r) => (
-                      <tr key={r.id} className="even:bg-muted/30">
-                        <td className={`${td} font-mono`}>{r.invoiceNo}</td>
-                        <td className={td}>{r.invoiceDate}</td>
-                        <td className={td}>
-                          {r.direction === 'output' ? t('invOutput') : t('invInput')}
-                        </td>
-                        <td className={`${td} tabular-nums`}>{money2(Number(r.amountExclTax))}</td>
-                        <td className={`${td} tabular-nums`}>{money2(Number(r.taxAmount))}</td>
-                        <td className={`${td} tabular-nums`}>{money2(Number(r.totalAmount))}</td>
-                        <td className={td}>
-                          <StatusBadge status={r.status} />
-                        </td>
-                        <td className={`${td} space-x-2`}>
-                          {r.status === 'unchecked' && (
-                            <button
-                              className="text-size-caption underline"
-                              onClick={() =>
-                                setInvoiceStatus.mutate({ id: r.id, status: 'checked' })
-                              }
-                            >
-                              {t('invCheck')}
-                            </button>
-                          )}
-                          {r.status === 'checked' && r.direction === 'input' && (
-                            <button
-                              className="text-size-caption underline"
-                              onClick={() =>
-                                setInvoiceStatus.mutate({ id: r.id, status: 'certified' })
-                              }
-                            >
-                              {t('invCertify')}
-                            </button>
-                          )}
-                          {r.status !== 'voided' && (
-                            <button
-                              className="text-size-caption text-destructive underline"
-                              onClick={() =>
-                                setInvoiceStatus.mutate({ id: r.id, status: 'voided' })
-                              }
-                            >
-                              {t('invVoid')}
-                            </button>
-                          )}
-                          {r.status !== 'voided' && (
-                            <button
-                              className="inline-flex items-center gap-0.5 text-size-caption underline"
-                              onClick={() => {
-                                setLinkTarget({ kind: 'invoice', id: r.id })
-                                setLinkVoucherId('')
-                              }}
-                            >
-                              <Link2 className="h-3 w-3" />
-                              {t('linkVoucher')}
-                            </button>
-                          )}
-                          <button
-                            className="inline-flex items-center gap-0.5 text-size-caption text-destructive underline"
-                            onClick={() => deleteInvoiceMut.mutate(r.id)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            {t('remove')}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
-            )}
+            <DataTable<FinInvoice>
+                columns={invoiceColumns}
+                data={invoices}
+                rowKey={(r) => r.id}
+                emptyState={<Empty text={t('noInvoices')} />}
+                rowClassName="even:bg-muted/30"
+                maxHeight={288}
+              />
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <select
                 className={field}
@@ -523,26 +587,13 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
           </Card>
 
           <Card title={t('bankTitle')}>
-            {bankAccounts.length > 0 && (
-              <AdminTable className="mb-2 w-full">
-                <thead>
-                  <tr>
-                    <th className={th}>{t('bankName')}</th>
-                    <th className={th}>{t('accountNo')}</th>
-                    <th className={th}>{t('accountName')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bankAccounts.map((a) => (
-                    <tr key={a.id} className="even:bg-muted/30">
-                      <td className={td}>{a.bankName}</td>
-                      <td className={`${td} font-mono`}>{a.accountNo}</td>
-                      <td className={td}>{a.accountName ?? '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
-            )}
+            <DataTable<FinBankAccount>
+                columns={bankColumns}
+                data={bankAccounts}
+                rowKey={(a) => a.id}
+                rowClassName="even:bg-muted/30"
+                className="mb-2"
+              />
             {bankAccounts.length === 0 ? (
               <Empty text={t('noBankAccounts')} />
             ) : (
@@ -607,70 +658,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </div>
             }
           >
-            {statements.length === 0 ? (
-              <Empty text={t('noStatements')} />
-            ) : (
-              <div className="max-h-72 overflow-auto">
-                <AdminTable className="w-full">
-                  <thead>
-                    <tr>
-                      <th className={th}>{t('txnDate')}</th>
-                      <th className={th}>{t('direction')}</th>
-                      <th className={th}>{t('amount')}</th>
-                      <th className={th}>{t('counterparty')}</th>
-                      <th className={th}>{t('vSummary')}</th>
-                      <th className={th}>{t('matchStatus')}</th>
-                      <th className={th}>{t('actions')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {statements.map((s) => (
-                      <tr key={s.id} className="even:bg-muted/30">
-                        <td className={td}>{s.txnDate}</td>
-                        <td className={td}>
-                          {s.direction === 'in' ? t('moneyIn') : t('moneyOut')}
-                        </td>
-                        <td className={`${td} tabular-nums`}>{money2(Number(s.amount))}</td>
-                        <td className={td}>{s.counterparty ?? '-'}</td>
-                        <td className={td}>{s.summary ?? '-'}</td>
-                        <td className={td}>
-                          <StatusBadge status={s.matchStatus} />
-                        </td>
-                        <td className={`${td} space-x-2 whitespace-nowrap`}>
-                          {s.matchStatus === 'matched' ? (
-                            <button
-                              className="text-size-caption underline"
-                              onClick={() => unmatchStatementMut.mutate(s.id)}
-                            >
-                              {t('unmatch')}
-                            </button>
-                          ) : s.matchStatus === 'ignored' ? null : (
-                            <>
-                              <button
-                                className="inline-flex items-center gap-0.5 text-size-caption underline"
-                                onClick={() => {
-                                  setLinkTarget({ kind: 'statement', id: s.id })
-                                  setLinkVoucherId('')
-                                }}
-                              >
-                                <Link2 className="h-3 w-3" />
-                                {t('match')}
-                              </button>
-                              <button
-                                className="text-size-caption underline"
-                                onClick={() => ignoreStatementMut.mutate(s.id)}
-                              >
-                                {t('ignore')}
-                              </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
-            )}
+            <DataTable<FinStatement>
+                columns={statementColumns}
+                data={statements}
+                rowKey={(s) => s.id}
+                emptyState={<Empty text={t('noStatements')} />}
+                rowClassName="even:bg-muted/30"
+                maxHeight={288}
+              />
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <input
                 className={`${field} w-32`}

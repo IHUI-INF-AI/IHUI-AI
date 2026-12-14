@@ -6,9 +6,8 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import {
-  Button,
   Card,
   CardContent,
   Label,
@@ -26,7 +25,6 @@ import type {
   ImPlatformMeta,
 } from '@ihui/types'
 import type { MessageHistoryFilter } from './types'
-import { AdminTable } from '@/components/common'
 
 interface MessageHistoryProps {
   platforms: ImPlatformMeta[]
@@ -75,7 +73,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
   const [filter, setFilter] = React.useState<MessageHistoryFilter>(DEFAULT_FILTER)
 
   const offset = (filter.page - 1) * PAGE_SIZE
-  const { data, isLoading, isFetching } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['im-channels', 'messages', filter],
     queryFn: () =>
       imChannelsApi.fetchMessages({
@@ -99,6 +97,61 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
   const updateFilter = (patch: Partial<MessageHistoryFilter>): void => {
     setFilter((prev) => ({ ...prev, ...patch, page: patch.page ?? 1 }))
   }
+
+  const columns: Column<ImMessageHistoryItem>[] = [
+    {
+      key: 'createdAt',
+      title: '时间',
+      width: '170px',
+      render: (m) => (
+        <span className="tabular-nums text-label text-muted-foreground">
+          {TIME_FMT.format(new Date(m.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'platform',
+      title: '平台',
+      render: (m) => <span className="whitespace-nowrap">{platformLabelMap.get(m.platform) ?? m.platform}</span>,
+    },
+    {
+      key: 'direction',
+      title: '方向',
+      render: (m) => {
+        const dir = DIRECTION_BADGE[m.direction]
+        return (
+          <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}>
+            {dir.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (m) => {
+        const outStatus =
+          m.direction === 'outbound' ? extractOutboundStatus(m.rawPayload) : undefined
+        if (!outStatus) return <span className="text-label text-muted-foreground">—</span>
+        return (
+          <span
+            className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${
+              outStatus === 'sent'
+                ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+                : 'bg-red-500/10 text-red-700 dark:text-red-400'
+            }`}
+          >
+            {outStatus === 'sent' ? '已发送' : '失败'}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'content',
+      title: '内容',
+      render: (m) => <span className="line-clamp-2 max-w-md text-label">{m.content}</span>,
+    },
+  ]
 
   return (
     <Card>
@@ -144,105 +197,16 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
           </div>
         </div>
 
-        {/* 表格(容器完整描边,无分割线) */}
-        <div className="table-shell border-border">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/40 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-              <tr>
-                <th className="px-3 py-2 text-left">时间</th>
-                <th className="px-3 py-2 text-left">平台</th>
-                <th className="px-3 py-2 text-left">方向</th>
-                <th className="px-3 py-2 text-left">状态</th>
-                <th className="px-3 py-2 text-left">内容</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                    <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />
-                    加载中…
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无消息历史
-                  </td>
-                </tr>
-              ) : (
-                items.map((m) => {
-                  const dir = DIRECTION_BADGE[m.direction]
-                  const outStatus =
-                    m.direction === 'outbound' ? extractOutboundStatus(m.rawPayload) : undefined
-                  return (
-                    <tr key={m.id} className="hover:bg-muted/40">
-                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-label text-muted-foreground">
-                        {TIME_FMT.format(new Date(m.createdAt))}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        {platformLabelMap.get(m.platform) ?? m.platform}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span
-                          className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}
-                        >
-                          {dir.label}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2">
-                        {outStatus ? (
-                          <span
-                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${
-                              outStatus === 'sent'
-                                ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                                : 'bg-red-500/10 text-red-700 dark:text-red-400'
-                            }`}
-                          >
-                            {outStatus === 'sent' ? '已发送' : '失败'}
-                          </span>
-                        ) : (
-                          <span className="text-label text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className="line-clamp-2 max-w-md text-label">{m.content}</span>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-
-        {/* 分页 */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-label text-muted-foreground">
-            第 <span className="tabular-nums">{currentPage}</span> /{' '}
-            <span className="tabular-nums">{totalPages}</span> 页
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage <= 1 || isFetching}
-              onClick={() => updateFilter({ page: currentPage - 1 })}
-            >
-              <ChevronLeft className="h-3 w-3" /> 上一页
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={currentPage >= totalPages || isFetching}
-              onClick={() => updateFilter({ page: currentPage + 1 })}
-            >
-              下一页 <ChevronRight className="h-3 w-3" />
-            </Button>
-          </div>
-        </div>
+        {/* 表格(统一 DataTable 引擎：描边、骨架、空态、分页均内置) */}
+        <DataTable<ImMessageHistoryItem>
+          columns={columns}
+          data={items}
+          rowKey={(m) => m.id}
+          loading={isLoading}
+          emptyState="暂无消息历史"
+          pagination={{ page: currentPage, pageSize: PAGE_SIZE, total }}
+          onPageChange={(p) => updateFilter({ page: p })}
+        />
       </CardContent>
     </Card>
   )

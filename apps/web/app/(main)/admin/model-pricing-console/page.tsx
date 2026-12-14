@@ -29,7 +29,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminTable } from '@/components/common'
+import { DataTable } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 const BASE = '/api/admin/ai-pricing'
@@ -893,45 +893,32 @@ export default function PricingConsolePage() {
                 />
               </div>
 
-              <div className="overflow-x-auto">
-                <AdminTable className="font-[weight:inherit] w-full text-label">
-                  <thead>
-                    <tr className="text-left text-muted-foreground">
-                      <th className="px-2 py-1">{profitGroupBy === 'model' ? '模型' : '渠道'}</th>
-                      <th className="px-2 py-1">调用</th>
-                      <th className="px-2 py-1">实收</th>
-                      <th className="px-2 py-1">成本(估算)</th>
-                      <th className="px-2 py-1">毛利(估算)</th>
-                      <th className="px-2 py-1">毛利率</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(profitModels.data?.rows ?? []).map((r) => (
-                      <tr key={r.bucket} className="even:bg-muted/30">
-                        <td className="px-2 py-1 font-mono">{r.bucket}</td>
-                        <td className="px-2 py-1">{r.calls}</td>
-                        <td className="px-2 py-1">{fmtYuan(r.revenueCents)}</td>
-                        <td className="px-2 py-1">{fmtYuan(r.costCents)}</td>
-                        <td
-                          className={`px-2 py-1 ${
-                            r.profitCents < 0 ? 'text-red-600 dark:text-red-400' : ''
-                          }`}
-                        >
+              <DataTable<(NonNullable<typeof profitModels.data>['rows'][number])>
+                  columns={[
+                    {
+                      key: 'bucket',
+                      title: profitGroupBy === 'model' ? '模型' : '渠道',
+                      render: (r) => <span className="font-mono">{r.bucket}</span>,
+                    },
+                    { key: 'calls', title: '调用', render: (r) => r.calls },
+                    { key: 'revenue', title: '实收', render: (r) => fmtYuan(r.revenueCents) },
+                    { key: 'cost', title: '成本(估算)', render: (r) => fmtYuan(r.costCents) },
+                    {
+                      key: 'profit',
+                      title: '毛利(估算)',
+                      render: (r) => (
+                        <span className={r.profitCents < 0 ? 'text-red-600 dark:text-red-400' : ''}>
                           {fmtYuan(r.profitCents)}
-                        </td>
-                        <td className="px-2 py-1">{fmtPct(r.margin)}</td>
-                      </tr>
-                    ))}
-                    {(profitModels.data?.rows ?? []).length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="px-2 py-2 text-muted-foreground">
-                          该时间窗口暂无调用记录
-                        </td>
-                      </tr>
-                    ) : null}
-                  </tbody>
-                </AdminTable>
-              </div>
+                        </span>
+                      ),
+                    },
+                    { key: 'margin', title: '毛利率', render: (r) => fmtPct(r.margin) },
+                  ]}
+                  data={profitModels.data?.rows ?? []}
+                  rowKey={(r) => r.bucket}
+                  rowClassName="even:bg-muted/30"
+                  emptyState="该时间窗口暂无调用记录"
+                />
             </>
           ) : null}
         </CardContent>
@@ -1027,77 +1014,75 @@ export default function PricingConsolePage() {
                 即漏计费敞口。BYOK 与缓存命中不计上游成本。
               </div>
 
-              <div className="overflow-x-auto">
-                <AdminTable className="font-[weight:inherit] w-full text-label">
-                  <thead>
-                    <tr className="text-left text-muted-foreground">
-                      <th className="px-2 py-1">
-                        {channelGroupBy === 'provider' ? '上游渠道' : '上游 Key 池'}
-                      </th>
-                      <th className="px-2 py-1">调用(失败)</th>
-                      <th className="px-2 py-1">定价前调用(成本)</th>
-                      <th className="px-2 py-1">应计未计</th>
-                      <th className="px-2 py-1">实收</th>
-                      <th className="px-2 py-1">采购成本</th>
-                      <th className="px-2 py-1">毛利</th>
-                      <th className="px-2 py-1">毛利率</th>
-                      <th className="px-2 py-1">成本覆盖</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {channelCost.data.rows.map((r) => (
-                      <tr key={r.bucket} className="even:bg-muted/30">
-                        <td className="px-2 py-1 font-mono">{r.bucket}</td>
-                        <td className="px-2 py-1">
-                          {r.calls}
-                          {r.errorCalls > 0 ? (
-                            <span className="text-red-600 dark:text-red-400">({r.errorCalls})</span>
-                          ) : null}
-                        </td>
-                        <td className="px-2 py-1">
-                          {r.zeroRevenueCalls > 0 ? (
-                            <>
-                              {r.zeroRevenueCalls}
-                              <span className="text-size-badge text-muted-foreground">
-                                ({fmtYuan(r.zeroRevenueCostCents)})
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">0</span>
-                          )}
-                        </td>
-                        <td className="px-2 py-1">
-                          {r.missedRevenueCents > 0 ? (
-                            <span className="text-amber-600 dark:text-amber-500">
-                              {fmtYuan(r.missedRevenueCents)}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">0</span>
-                          )}
-                        </td>
-                        <td className="px-2 py-1">{fmtYuan(r.revenueCents)}</td>
-                        <td className="px-2 py-1">{fmtYuan(r.costCents)}</td>
-                        <td
-                          className={`px-2 py-1 ${
-                            r.profitCents < 0 ? 'text-red-600 dark:text-red-400' : ''
-                          }`}
-                        >
-                          {fmtYuan(r.profitCents)}
-                        </td>
-                        <td className="px-2 py-1">{fmtPct(r.margin)}</td>
-                        <td className="px-2 py-1">{fmtPct(r.costCoverage)}</td>
-                      </tr>
-                    ))}
-                    {channelCost.data.rows.length === 0 ? (
-                      <tr>
-                        <td colSpan={9} className="px-2 py-2 text-muted-foreground">
-                          该时间窗口暂无调用记录
-                        </td>
-                      </tr>
-                    ) : null}
-                  </tbody>
-                </AdminTable>
-              </div>
+              <DataTable<(typeof channelCost.data)['rows'][number]>
+                columns={[
+                  {
+                    key: 'bucket',
+                    title: channelGroupBy === 'provider' ? '上游渠道' : '上游 Key 池',
+                    render: (r) => <span className="font-mono">{r.bucket}</span>,
+                  },
+                  {
+                    key: 'calls',
+                    title: '调用(失败)',
+                    render: (r) => (
+                      <>
+                        {r.calls}
+                        {r.errorCalls > 0 ? (
+                          <span className="text-red-600 dark:text-red-400">({r.errorCalls})</span>
+                        ) : null}
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'zeroRevenue',
+                    title: '定价前调用(成本)',
+                    render: (r) =>
+                      r.zeroRevenueCalls > 0 ? (
+                        <>
+                          {r.zeroRevenueCalls}
+                          <span className="text-size-badge text-muted-foreground">
+                            ({fmtYuan(r.zeroRevenueCostCents)})
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">0</span>
+                      ),
+                  },
+                  {
+                    key: 'missedRevenue',
+                    title: '应计未计',
+                    render: (r) =>
+                      r.missedRevenueCents > 0 ? (
+                        <span className="text-amber-600 dark:text-amber-500">
+                          {fmtYuan(r.missedRevenueCents)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">0</span>
+                      ),
+                  },
+                  { key: 'revenue', title: '实收', render: (r) => fmtYuan(r.revenueCents) },
+                  { key: 'cost', title: '采购成本', render: (r) => fmtYuan(r.costCents) },
+                  {
+                    key: 'profit',
+                    title: '毛利',
+                    render: (r) => (
+                      <span className={r.profitCents < 0 ? 'text-red-600 dark:text-red-400' : ''}>
+                        {fmtYuan(r.profitCents)}
+                      </span>
+                    ),
+                  },
+                  { key: 'margin', title: '毛利率', render: (r) => fmtPct(r.margin) },
+                  {
+                    key: 'costCoverage',
+                    title: '成本覆盖',
+                    render: (r) => fmtPct(r.costCoverage),
+                  },
+                ]}
+                data={channelCost.data.rows}
+                rowKey={(r) => r.bucket}
+                rowClassName="even:bg-muted/30"
+                emptyState="该时间窗口暂无调用记录"
+              />
             </>
           ) : null}
         </CardContent>
@@ -1146,150 +1131,149 @@ export default function PricingConsolePage() {
             </span>
           </div>
 
-          {list.isLoading ? (
-            <div className="font-[weight:inherit] flex items-center gap-2 py-8 text-body text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> 加载中…
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <AdminTable className="font-[weight:inherit] w-full text-label">
-                <thead className="text-left text-muted-foreground">
-                  <tr className="even:bg-muted/30">
-                    <th className="py-2 pr-2">模型</th>
-                    <th className="py-2 pr-2">渠道</th>
-                    <th className="py-2 pr-2 text-right">输入</th>
-                    <th className="py-2 pr-2 text-right">输出</th>
-                    <th className="py-2 pr-2">档位</th>
-                    <th className="py-2 pr-2">状态</th>
-                    <th className="py-2 pr-2 text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((m) => {
-                    const editing = editingId === m.id
-                    return (
-                      <tr key={`${m.configId}:${m.id}`} className="align-top even:bg-muted/30">
-                        <td className="max-w-[240px] py-2 pr-2">
-                          <div className="truncate font-medium" title={m.modelId}>
-                            {m.displayName || m.modelId}
-                          </div>
-                          <div className="truncate text-size-badge text-muted-foreground/70">
-                            {m.modelId}
-                          </div>
-                        </td>
-                        <td className="py-2 pr-2">{m.providerCode}</td>
-                        <td className="py-2 pr-2 text-right tabular-nums">
-                          {editing ? (
-                            <input
-                              value={editIn}
-                              onChange={(e) => setEditIn(e.target.value)}
-                              className="h-7 w-24 rounded-md border border-input bg-transparent px-1 text-right"
-                            />
-                          ) : (
-                            <>
-                              {fmt(m.inputPricePer1k)}
-                              <span className="block text-size-badge text-muted-foreground/70">
-                                ¥{fmt(m.inputPerMillion)}/M
-                              </span>
-                            </>
-                          )}
-                        </td>
-                        <td className="py-2 pr-2 text-right tabular-nums">
-                          {editing ? (
-                            <input
-                              value={editOut}
-                              onChange={(e) => setEditOut(e.target.value)}
-                              className="h-7 w-24 rounded-md border border-input bg-transparent px-1 text-right"
-                            />
-                          ) : (
-                            <>
-                              {fmt(m.outputPricePer1k)}
-                              <span className="block text-size-badge text-muted-foreground/70">
-                                ¥{fmt(m.outputPerMillion)}/M
-                              </span>
-                            </>
-                          )}
-                        </td>
-                        <td className="py-2 pr-2">
-                          <span
-                            className={
-                              m.tier === 'global-fallback' || m.tier === 'provider-fallback'
-                                ? 'text-amber-600 dark:text-amber-500'
-                                : 'text-muted-foreground'
-                            }
-                          >
-                            {m.tier ? (tierLabel[m.tier] ?? m.tier) : '未标注'}
-                          </span>
-                        </td>
-                        <td className="py-2 pr-2">
-                          {m.isZeroPriced ? (
-                            <span className="text-red-600 dark:text-red-400">零价</span>
-                          ) : m.enabled ? (
-                            <span className="text-emerald-600 dark:text-emerald-400">已上架</span>
-                          ) : (
-                            <span className="text-muted-foreground">已下架</span>
-                          )}
-                        </td>
-                        <td className="py-2 pr-2 text-right">
-                          {editing ? (
-                            <span className="flex justify-end gap-1">
-                              <Button
-                                variant="outline"
-                                type="button"
-                                onClick={() => save.mutate(m)}
-                                disabled={save.isPending}
-                                className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
-                              >
-                                保存
-                              </Button>
-                              <Button
-                                variant="outline"
-                                type="button"
-                                onClick={() => setEditingId(null)}
-                                className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
-                              >
-                                取消
-                              </Button>
-                            </span>
-                          ) : (
-                            <span className="flex justify-end gap-1">
-                              <Button
-                                variant="outline"
-                                type="button"
-                                onClick={() => {
-                                  setEditingId(m.id)
-                                  setEditIn(String(m.inputPricePer1k))
-                                  setEditOut(String(m.outputPricePer1k))
-                                }}
-                                className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
-                              >
-                                改价
-                              </Button>
-                              <Button
-                                variant="outline"
-                                type="button"
-                                onClick={() => setAuditModel(m.modelId)}
-                                className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
-                              >
-                                历史
-                              </Button>
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                  {items.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-muted-foreground">
-                        {onlyProblems ? '没有问题行,全部模型都已定价且有来源' : '没有匹配的模型'}
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </AdminTable>
-            </div>
-          )}
+          <DataTable<(typeof items)[number]>
+            columns={[
+              {
+                key: 'model',
+                title: '模型',
+                render: (m) => (
+                  <>
+                    <div className="truncate font-medium" title={m.modelId}>
+                      {m.displayName || m.modelId}
+                    </div>
+                    <div className="truncate text-size-badge text-muted-foreground/70">
+                      {m.modelId}
+                    </div>
+                  </>
+                ),
+              },
+              { key: 'providerCode', title: '渠道', render: (m) => m.providerCode },
+              {
+                key: 'input',
+                title: '输入',
+                align: 'right',
+                render: (m) =>
+                  editingId === m.id ? (
+                    <input
+                      value={editIn}
+                      onChange={(e) => setEditIn(e.target.value)}
+                      className="h-7 w-24 rounded-md border border-input bg-transparent px-1 text-right"
+                    />
+                  ) : (
+                    <>
+                      {fmt(m.inputPricePer1k)}
+                      <span className="block text-size-badge text-muted-foreground/70">
+                        ¥{fmt(m.inputPerMillion)}/M
+                      </span>
+                    </>
+                  ),
+              },
+              {
+                key: 'output',
+                title: '输出',
+                align: 'right',
+                render: (m) =>
+                  editingId === m.id ? (
+                    <input
+                      value={editOut}
+                      onChange={(e) => setEditOut(e.target.value)}
+                      className="h-7 w-24 rounded-md border border-input bg-transparent px-1 text-right"
+                    />
+                  ) : (
+                    <>
+                      {fmt(m.outputPricePer1k)}
+                      <span className="block text-size-badge text-muted-foreground/70">
+                        ¥{fmt(m.outputPerMillion)}/M
+                      </span>
+                    </>
+                  ),
+              },
+              {
+                key: 'tier',
+                title: '档位',
+                render: (m) => (
+                  <span
+                    className={
+                      m.tier === 'global-fallback' || m.tier === 'provider-fallback'
+                        ? 'text-amber-600 dark:text-amber-500'
+                        : 'text-muted-foreground'
+                    }
+                  >
+                    {m.tier ? (tierLabel[m.tier] ?? m.tier) : '未标注'}
+                  </span>
+                ),
+              },
+              {
+                key: 'status',
+                title: '状态',
+                render: (m) =>
+                  m.isZeroPriced ? (
+                    <span className="text-red-600 dark:text-red-400">零价</span>
+                  ) : m.enabled ? (
+                    <span className="text-emerald-600 dark:text-emerald-400">已上架</span>
+                  ) : (
+                    <span className="text-muted-foreground">已下架</span>
+                  ),
+              },
+              {
+                key: 'actions',
+                title: '操作',
+                align: 'right',
+                render: (m) =>
+                  editingId === m.id ? (
+                    <span className="flex justify-end gap-1">
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => save.mutate(m)}
+                        disabled={save.isPending}
+                        className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
+                      >
+                        保存
+                      </Button>
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
+                      >
+                        取消
+                      </Button>
+                    </span>
+                  ) : (
+                    <span className="flex justify-end gap-1">
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => {
+                          setEditingId(m.id)
+                          setEditIn(String(m.inputPricePer1k))
+                          setEditOut(String(m.outputPricePer1k))
+                        }}
+                        className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
+                      >
+                        改价
+                      </Button>
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={() => setAuditModel(m.modelId)}
+                        className="rounded-md border border-border px-2 py-0.5 hover:bg-muted"
+                      >
+                        历史
+                      </Button>
+                    </span>
+                  ),
+              },
+            ]}
+            data={items}
+            rowKey={(m) => `${m.configId}:${m.id}`}
+            rowClassName="align-top even:bg-muted/30"
+            loading={list.isLoading}
+            emptyState={
+              onlyProblems ? '没有问题行,全部模型都已定价且有来源' : '没有匹配的模型'
+            }
+          />
         </CardContent>
       </Card>
 

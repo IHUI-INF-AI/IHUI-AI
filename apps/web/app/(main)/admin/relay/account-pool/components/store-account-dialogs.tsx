@@ -27,8 +27,8 @@ import {
 } from '@ihui/ui-react'
 import { STORE_PLATFORMS } from '@ihui/shared/constants/store-platforms'
 import { fetchApi } from '@/lib/api'
-import type { StoreProbeReport } from '@/lib/tauri-bridge'
-import { AdminTable } from '@/components/common'
+import type { StoreProbeReport, StoreProbeRow } from '@/lib/tauri-bridge'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
  * 应用上架平台账号的新增弹窗。
@@ -158,6 +158,57 @@ export function StoreProbeDialog({
   probe: { title: string; report: StoreProbeReport } | null
   onOpenChange: (open: boolean) => void
 }) {
+  const probeColumns: Column<StoreProbeRow>[] = [
+    { key: 'method', title: '方法', render: (r) => <span className="font-mono">{r.method}</span> },
+    {
+      key: 'path',
+      title: '路径 / 查询',
+      render: (r) => <span className="break-all font-mono">{r.path}</span>,
+    },
+    {
+      key: 'count',
+      title: '次数',
+      align: 'right',
+      render: (r) => <span className="font-mono">{r.count}</span>,
+    },
+    {
+      key: 'headers',
+      title: '请求头(脱敏)',
+      render: (r) =>
+        r.headers.length === 0 ? (
+          <span className="text-muted-foreground">-</span>
+        ) : (
+          <div className="space-y-0.5">
+            {r.headers.map((h, j) => (
+              <div key={`${h.name}-${j}`} className="break-all font-mono">
+                {h.name}: {h.value}
+              </div>
+            ))}
+          </div>
+        ),
+    },
+    {
+      key: 'bodyKeys',
+      title: '请求体参数名',
+      render: (r) =>
+        r.bodyKeys.length === 0 ? (
+          <span className="text-muted-foreground">-</span>
+        ) : (
+          <span className="break-all font-mono">{r.bodyKeys.join(', ')}</span>
+        ),
+    },
+    {
+      key: 'replaySafe',
+      title: '可重放',
+      render: (r) =>
+        r.replaySafe ? (
+          <span className="text-emerald-600 dark:text-emerald-400">是</span>
+        ) : (
+          <span className="text-muted-foreground">否</span>
+        ),
+    },
+  ]
+
   return (
     <Dialog open={probe !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
@@ -178,56 +229,14 @@ export function StoreProbeDialog({
               </Badge>
             ) : null}
           </div>
-          <div className="max-h-[50vh] overflow-auto rounded-md border border-border">
-            <AdminTable className="w-full text-label">
-              <thead className="sticky top-0 bg-muted text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-2 py-1.5 text-left">方法</th>
-                  <th className="px-2 py-1.5 text-left">路径 / 查询</th>
-                  <th className="px-2 py-1.5 text-right">次数</th>
-                  <th className="px-2 py-1.5 text-left">请求头(脱敏)</th>
-                  <th className="px-2 py-1.5 text-left">请求体参数名</th>
-                  <th className="px-2 py-1.5 text-left">可重放</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(probe?.report.rows ?? []).map((r, i) => (
-                  <tr key={`${r.method}-${r.path}-${i}`} className="align-top even:bg-muted/30">
-                    <td className="px-2 py-1.5 font-mono">{r.method}</td>
-                    <td className="max-w-[22rem] break-all px-2 py-1.5 font-mono">{r.path}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{r.count}</td>
-                    <td className="max-w-[18rem] px-2 py-1.5 font-mono">
-                      {r.headers.length === 0 ? (
-                        <span className="text-muted-foreground">-</span>
-                      ) : (
-                        <div className="space-y-0.5">
-                          {r.headers.map((h, j) => (
-                            <div key={`${h.name}-${j}`} className="break-all">
-                              {h.name}: {h.value}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                    <td className="max-w-[14rem] break-all px-2 py-1.5 font-mono">
-                      {r.bodyKeys.length === 0 ? (
-                        <span className="text-muted-foreground">-</span>
-                      ) : (
-                        r.bodyKeys.join(', ')
-                      )}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      {r.replaySafe ? (
-                        <span className="text-emerald-600 dark:text-emerald-400">是</span>
-                      ) : (
-                        <span className="text-muted-foreground">否</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable<StoreProbeRow>
+            columns={probeColumns}
+            data={probe?.report.rows ?? []}
+            rowKey={(r, i) => `${r.method}-${r.path}-${i}`}
+            emptyState="暂无接口记录"
+            rowClassName="align-top"
+            maxHeight={400}
+          />
           <p className="text-label text-muted-foreground">
             请求头值只存在账号窗口的页面内存,展示时敏感值已脱敏;请求体只记录参数名、不记录值。POST
             等非 GET 请求只展示,不自动重放。至少出现 2 次的同源请求才会列出。

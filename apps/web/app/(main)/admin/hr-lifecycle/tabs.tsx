@@ -27,8 +27,8 @@ import {
 } from './types'
 
 // 共享小组件在 ui.tsx;离职/发薪两 tab 在各自文件(单文件行数门)
-import { Card, Empty, Badge, field, th, td, btnGhost } from './ui'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 看板:今天该干什么(合同到期 / 试用到期 / 招聘缺口 / 离职在途) */
 export function BoardTab() {
@@ -75,6 +75,13 @@ export function BoardTab() {
     },
   ]
 
+  const probationColumns: Column<HrProbationDue>[] = [
+    { key: 'employeeNo', title: t('employeeNo'), render: (p) => p.employeeNo },
+    { key: 'employeeName', title: t('employeeName'), render: (p) => p.employeeName },
+    { key: 'probationEnd', title: t('probationEnd'), render: (p) => p.probationEndDate },
+    { key: 'contractStart', title: t('contractStart'), render: (p) => p.startDate },
+  ]
+
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
@@ -88,30 +95,13 @@ export function BoardTab() {
       </div>
 
       <Card title={t('probationDueTitle')}>
-        {ov.probationDue.employees.length === 0 ? (
-          <Empty text={t('probationNone')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('employeeNo')}</th>
-                <th className={th}>{t('employeeName')}</th>
-                <th className={th}>{t('probationEnd')}</th>
-                <th className={th}>{t('contractStart')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ov.probationDue.employees.map((p) => (
-                <tr key={p.contractId} className="even:bg-muted/30">
-                  <td className={td}>{p.employeeNo}</td>
-                  <td className={td}>{p.employeeName}</td>
-                  <td className={td}>{p.probationEndDate}</td>
-                  <td className={td}>{p.startDate}</td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrProbationDue>
+            columns={probationColumns}
+            data={ov.probationDue.employees}
+            rowKey={(p) => p.contractId}
+            emptyState={<Empty text={t('probationNone')} />}
+            rowClassName="even:bg-muted/30"
+          />
       </Card>
     </div>
   )
@@ -186,6 +176,117 @@ export function ContractsTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const contractColumns: Column<HrContract>[] = [
+    { key: 'contractNo', title: t('contractNo'), render: (c) => c.contractNo },
+    { key: 'employee', title: t('employee'), render: (c) => c.employeeId.slice(0, 8) },
+    { key: 'contractType', title: t('contractType'), render: (c) => c.contractType },
+    {
+      key: 'period',
+      title: t('period'),
+      render: (c) => `${c.startDate} ~ ${c.endDate ?? t('indefiniteEnd')}`,
+    },
+    {
+      key: 'probationEnd',
+      title: t('probationEnd'),
+      render: (c) => c.probationEndDate ?? '-',
+    },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (c) => (
+        <>
+          <Badge status={c.status} />
+          {c.expiryState && c.expiryState !== 'active' ? (
+            <span className="ml-1 text-size-badge text-muted-foreground">{c.expiryState}</span>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (c) => (
+        <div className="flex flex-wrap gap-0.5">
+          {c.status === 'draft' && (
+            <button
+              className={btnGhost}
+              disabled={transit.isPending}
+              onClick={() => transit.mutate({ id: c.id, to: 'sign' })}
+            >
+              {t('sign')}
+            </button>
+          )}
+          {(c.status === 'signed' || c.status === 'draft') && (
+            <>
+              <button
+                className={btnGhost}
+                disabled={transit.isPending}
+                onClick={() => transit.mutate({ id: c.id, to: 'expire' })}
+              >
+                {t('expire')}
+              </button>
+              <button
+                className={btnGhost}
+                disabled={transit.isPending}
+                onClick={() => transit.mutate({ id: c.id, to: 'terminate' })}
+              >
+                {t('terminate')}
+              </button>
+              <button
+                className={btnGhost}
+                disabled={renew.isPending}
+                onClick={() => renew.mutate(c.id)}
+              >
+                {t('renew')}
+              </button>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ]
+
+  const dueColumns: Column<HrProbationDue>[] = [
+    { key: 'employeeNo', title: t('employeeNo'), render: (p) => p.employeeNo },
+    { key: 'employeeName', title: t('employeeName'), render: (p) => p.employeeName },
+    { key: 'probationEnd', title: t('probationEnd'), render: (p) => p.probationEndDate },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (p) => (
+        <div className="flex gap-0.5">
+          <button
+            className={btnGhost}
+            disabled={review.isPending}
+            onClick={() =>
+              review.mutate({
+                employeeId: p.employeeId,
+                contractId: p.contractId,
+                result: 'pass',
+              })
+            }
+          >
+            <UserCheck className="h-3 w-3" />
+            {t('passProbation')}
+          </button>
+          <button
+            className={btnGhost}
+            disabled={review.isPending || !extendTo}
+            onClick={() =>
+              review.mutate({
+                employeeId: p.employeeId,
+                contractId: p.contractId,
+                result: 'extend',
+              })
+            }
+          >
+            {t('extendProbation')}
+          </button>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card
@@ -228,82 +329,13 @@ export function ContractsTab() {
             onChange={(e) => setRenewEnd(e.target.value)}
           />
         </div>
-        {contracts.length === 0 ? (
-          <Empty text={t('noContracts')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('contractNo')}</th>
-                <th className={th}>{t('employee')}</th>
-                <th className={th}>{t('contractType')}</th>
-                <th className={th}>{t('period')}</th>
-                <th className={th}>{t('probationEnd')}</th>
-                <th className={th}>{t('status')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {contracts.map((c) => (
-                <tr key={c.id} className="even:bg-muted/30">
-                  <td className={td}>{c.contractNo}</td>
-                  <td className={td}>{c.employeeId.slice(0, 8)}</td>
-                  <td className={td}>{c.contractType}</td>
-                  <td className={td}>
-                    {c.startDate} ~ {c.endDate ?? t('indefiniteEnd')}
-                  </td>
-                  <td className={td}>{c.probationEndDate ?? '-'}</td>
-                  <td className={td}>
-                    <Badge status={c.status} />
-                    {c.expiryState && c.expiryState !== 'active' ? (
-                      <span className="ml-1 text-size-badge text-muted-foreground">
-                        {c.expiryState}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className={td}>
-                    <div className="flex flex-wrap gap-0.5">
-                      {c.status === 'draft' && (
-                        <button
-                          className={btnGhost}
-                          disabled={transit.isPending}
-                          onClick={() => transit.mutate({ id: c.id, to: 'sign' })}
-                        >
-                          {t('sign')}
-                        </button>
-                      )}
-                      {(c.status === 'signed' || c.status === 'draft') && (
-                        <>
-                          <button
-                            className={btnGhost}
-                            disabled={transit.isPending}
-                            onClick={() => transit.mutate({ id: c.id, to: 'expire' })}
-                          >
-                            {t('expire')}
-                          </button>
-                          <button
-                            className={btnGhost}
-                            disabled={transit.isPending}
-                            onClick={() => transit.mutate({ id: c.id, to: 'terminate' })}
-                          >
-                            {t('terminate')}
-                          </button>
-                          <button
-                            className={btnGhost}
-                            disabled={renew.isPending}
-                            onClick={() => renew.mutate(c.id)}
-                          >
-                            {t('renew')}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrContract>
+            columns={contractColumns}
+            data={contracts}
+            rowKey={(c) => c.id}
+            emptyState={<Empty text={t('noContracts')} />}
+            rowClassName="even:bg-muted/30"
+          />
       </Card>
 
       <Card
@@ -322,60 +354,13 @@ export function ContractsTab() {
             onChange={(e) => setExtendTo(e.target.value)}
           />
         </div>
-        {due.length === 0 ? (
-          <Empty text={t('probationNone')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('employeeNo')}</th>
-                <th className={th}>{t('employeeName')}</th>
-                <th className={th}>{t('probationEnd')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {due.map((p) => (
-                <tr key={p.contractId} className="even:bg-muted/30">
-                  <td className={td}>{p.employeeNo}</td>
-                  <td className={td}>{p.employeeName}</td>
-                  <td className={td}>{p.probationEndDate}</td>
-                  <td className={td}>
-                    <div className="flex gap-0.5">
-                      <button
-                        className={btnGhost}
-                        disabled={review.isPending}
-                        onClick={() =>
-                          review.mutate({
-                            employeeId: p.employeeId,
-                            contractId: p.contractId,
-                            result: 'pass',
-                          })
-                        }
-                      >
-                        <UserCheck className="h-3 w-3" />
-                        {t('passProbation')}
-                      </button>
-                      <button
-                        className={btnGhost}
-                        disabled={review.isPending || !extendTo}
-                        onClick={() =>
-                          review.mutate({
-                            employeeId: p.employeeId,
-                            contractId: p.contractId,
-                            result: 'extend',
-                          })
-                        }
-                      >
-                        {t('extendProbation')}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrProbationDue>
+            columns={dueColumns}
+            data={due}
+            rowKey={(p) => p.contractId}
+            emptyState={<Empty text={t('probationNone')} />}
+            rowClassName="even:bg-muted/30"
+          />
       </Card>
     </div>
   )
@@ -472,6 +457,86 @@ export function RecruitTab() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const openingColumns: Column<HrOpening>[] = [
+    { key: 'code', title: t('openingCode'), render: (o) => o.code },
+    { key: 'title', title: t('openingTitle'), render: (o) => o.title },
+    {
+      key: 'hiringProgress',
+      title: t('hiringProgress'),
+      render: (o) => (
+        <span className="tabular-nums">
+          {o.hiredCount}/{o.headCount}
+        </span>
+      ),
+    },
+    { key: 'status', title: t('status'), render: (o) => <Badge status={o.status} /> },
+  ]
+
+  const candidateColumns: Column<HrCandidate>[] = [
+    { key: 'name', title: t('candidateName'), render: (c) => c.name },
+    { key: 'stage', title: t('stage'), render: (c) => <Badge status={c.stage} /> },
+    { key: 'phone', title: t('phone'), render: (c) => c.phone ?? '-' },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (c) => (
+        <>
+          <div className="flex flex-wrap items-center gap-1">
+            <select
+              className={`${field} !py-0.5 text-size-caption`}
+              value={c.stage}
+              onChange={(e) => advance.mutate({ id: c.id, stage: e.target.value })}
+              disabled={advance.isPending || c.stage === 'hired'}
+            >
+              {CANDIDATE_STAGES.map((s) => (
+                <option key={s} value={s} disabled={s === 'hired'}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            {c.stage === 'offer' && (
+              <button
+                className={btnGhost}
+                onClick={() => setHireFor(hireFor === c.id ? null : c.id)}
+              >
+                {t('hire')}
+              </button>
+            )}
+          </div>
+          {hireFor === c.id && (
+            <div className="mt-1 flex flex-wrap items-end gap-1 rounded-md border border-stroke-subtle p-1.5">
+              <input
+                className={`${field} w-24`}
+                placeholder={t('employeeNo')}
+                value={hireNo}
+                onChange={(e) => setHireNo(e.target.value)}
+              />
+              <select
+                className={`${field} text-size-caption`}
+                value={hireDept}
+                onChange={(e) => setHireDept(e.target.value)}
+              >
+                <option value="">{t('pickDept')}</option>
+                {depts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                disabled={!hireNo.trim() || !hireDept || hire.isPending}
+                onClick={() => hire.mutate(c.id)}
+              >
+                {t('hireConfirm')}
+              </Button>
+            </div>
+          )}
+        </>
+      ),
+    },
+  ]
+
   return (
     <div className="space-y-3">
       <Card title={t('openingsTitle')}>
@@ -506,34 +571,13 @@ export function RecruitTab() {
             {t('create')}
           </Button>
         </div>
-        {openings.length === 0 ? (
-          <Empty text={t('noOpenings')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('openingCode')}</th>
-                <th className={th}>{t('openingTitle')}</th>
-                <th className={th}>{t('hiringProgress')}</th>
-                <th className={th}>{t('status')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {openings.map((o) => (
-                <tr key={o.id} className="even:bg-muted/30">
-                  <td className={td}>{o.code}</td>
-                  <td className={td}>{o.title}</td>
-                  <td className={`${td} tabular-nums`}>
-                    {o.hiredCount}/{o.headCount}
-                  </td>
-                  <td className={td}>
-                    <Badge status={o.status} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrOpening>
+            columns={openingColumns}
+            data={openings}
+            rowKey={(o) => o.id}
+            emptyState={<Empty text={t('noOpenings')} />}
+            rowClassName="even:bg-muted/30"
+          />
       </Card>
 
       <Card title={t('candidatesTitle')}>
@@ -565,84 +609,13 @@ export function RecruitTab() {
             {t('create')}
           </Button>
         </div>
-        {cands.length === 0 ? (
-          <Empty text={t('noCandidates')} />
-        ) : (
-          <AdminTable className="w-full">
-            <thead>
-              <tr>
-                <th className={th}>{t('candidateName')}</th>
-                <th className={th}>{t('stage')}</th>
-                <th className={th}>{t('phone')}</th>
-                <th className={th}>{t('actions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cands.map((c) => (
-                <tr key={c.id} className="even:bg-muted/30">
-                  <td className={td}>{c.name}</td>
-                  <td className={td}>
-                    <Badge status={c.stage} />
-                  </td>
-                  <td className={td}>{c.phone ?? '-'}</td>
-                  <td className={td}>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <select
-                        className={`${field} !py-0.5 text-size-caption`}
-                        value={c.stage}
-                        onChange={(e) => advance.mutate({ id: c.id, stage: e.target.value })}
-                        disabled={advance.isPending || c.stage === 'hired'}
-                      >
-                        {CANDIDATE_STAGES.map((s) => (
-                          <option key={s} value={s} disabled={s === 'hired'}>
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                      {c.stage === 'offer' && (
-                        <button
-                          className={btnGhost}
-                          onClick={() => setHireFor(hireFor === c.id ? null : c.id)}
-                        >
-                          {t('hire')}
-                        </button>
-                      )}
-                    </div>
-                    {hireFor === c.id && (
-                      <div className="mt-1 flex flex-wrap items-end gap-1 rounded-md border border-stroke-subtle p-1.5">
-                        <input
-                          className={`${field} w-24`}
-                          placeholder={t('employeeNo')}
-                          value={hireNo}
-                          onChange={(e) => setHireNo(e.target.value)}
-                        />
-                        <select
-                          className={`${field} text-size-caption`}
-                          value={hireDept}
-                          onChange={(e) => setHireDept(e.target.value)}
-                        >
-                          <option value="">{t('pickDept')}</option>
-                          {depts.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.name}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          size="sm"
-                          disabled={!hireNo.trim() || !hireDept || hire.isPending}
-                          onClick={() => hire.mutate(c.id)}
-                        >
-                          {t('hireConfirm')}
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        )}
+        <DataTable<HrCandidate>
+          columns={candidateColumns}
+          data={cands}
+          rowKey={(c) => c.id}
+          emptyState={<Empty text={t('noCandidates')} />}
+          rowClassName="even:bg-muted/30"
+        />
       </Card>
     </div>
   )

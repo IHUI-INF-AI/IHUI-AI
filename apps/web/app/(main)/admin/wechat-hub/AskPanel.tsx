@@ -27,7 +27,7 @@ import type { WechatAskResult, WechatAskSqlResult } from '@ihui/types'
 import { buildResultCsv } from './copy-result-csv'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const EXAMPLES = ['上周关于预算聊了什么', '最近3天客户投诉了哪些问题', '这个月谁最活跃']
 
@@ -151,6 +151,14 @@ export default function AskPanel({ accountId }: { accountId: string }) {
   const rowsAvailable = sqlResult !== null && Array.isArray(sqlResult.rows)
   const sqlColumns = sqlRows.length > 0 ? Object.keys(sqlRows[0] ?? {}) : []
   const cellText = (value: unknown) => (value === null || value === undefined ? '' : String(value))
+
+  const resultColumns: Column<Record<string, unknown>>[] = sqlColumns.map((column) => ({
+    key: column,
+    title: <span className="break-all">{column}</span>,
+    render: (row) => (
+      <span className="block max-w-[240px] break-all align-top">{cellText(row[column])}</span>
+    ),
+  }))
 
   const runCopy = async (text: string, key: string) => {
     const ok = await copyTextToClipboard(text)
@@ -305,36 +313,13 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                           已达 50 行上限，结果已截断
                         </p>
                       ) : null}
-                      <div className="overflow-x-auto rounded-md border border-stroke-subtle">
-                        <AdminTable className="w-full text-size-label">
-                          <thead>
-                            <tr className="text-left text-muted-foreground even:bg-muted/30">
-                              {sqlColumns.map((column) => (
-                                <th
-                                  key={column}
-                                  className="max-w-[240px] px-2 py-1.5 font-medium break-all"
-                                >
-                                  {column}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {sqlRows.slice(0, 10).map((row, rowIndex) => (
-                              <tr key={rowIndex} className="even:bg-muted/30">
-                                {sqlColumns.map((column) => (
-                                  <td
-                                    key={column}
-                                    className="max-w-[240px] px-2 py-1.5 align-top break-all"
-                                  >
-                                    {cellText(row[column])}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </AdminTable>
-                      </div>
+                      <DataTable<Record<string, unknown>>
+                        columns={resultColumns}
+                        data={sqlRows.slice(0, 10)}
+                        rowKey={(_, i) => String(i)}
+                        emptyState="无结果明细"
+                        rowClassName="even:bg-muted/30"
+                      />
                       {sqlRows.length > 10 ? (
                         <p className="text-size-caption text-muted-foreground">
                           表格仅展示前 10 行

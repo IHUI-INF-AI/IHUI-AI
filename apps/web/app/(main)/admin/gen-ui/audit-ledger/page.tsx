@@ -20,8 +20,9 @@ import {
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { PageShell, AdminTable } from '@/components/common'
+import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 type LedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
 
@@ -139,6 +140,63 @@ export default function GenUiAuditLedgerPage() {
   const patrol = patrolQuery.data
   const lastPatrol = patrol?.last
   const firstIssue = lastPatrol?.issues[0]
+
+  const columns: Column<LedgerOverviewItem>[] = [
+    {
+      key: 'specId',
+      title: 'specId',
+      render: (item) => (
+        <span className="font-mono text-caption">{item.specId ?? '(无法识别 specId)'}</span>
+      ),
+    },
+    {
+      key: 'eventCount',
+      title: '数据库事件',
+      render: (item) => <span className="tabular-nums">{item.eventCount}</span>,
+    },
+    {
+      key: 'ledgerEntries',
+      title: '账本条数',
+      render: (item) => <span className="tabular-nums">{item.ledgerEntries}</span>,
+    },
+    {
+      key: 'latestLedgerVersion',
+      title: '最新账本版本',
+      render: (item) => <span className="tabular-nums">{item.latestLedgerVersion ?? '—'}</span>,
+    },
+    {
+      key: 'latestLedgerAt',
+      title: '最新账本时间',
+      render: (item) => (
+        <span className="text-caption text-muted-foreground">{formatTime(item.latestLedgerAt)}</span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (item) => {
+        const meta = STATUS_META[item.status] ?? STATUS_META.corrupt
+        return (
+          <span
+            className={cn(
+              'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-caption',
+              meta.className,
+            )}
+            data-testid="gen-ui-ledger-overview-status"
+          >
+            {meta.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'message',
+      title: '说明',
+      render: (item) => (
+        <span className="text-caption leading-5 text-muted-foreground">{item.message}</span>
+      ),
+    },
+  ]
 
   return (
     <PageShell
@@ -359,65 +417,15 @@ export default function GenUiAuditLedgerPage() {
               </label>
             </div>
 
-            {items.length === 0 ? (
-              <p className="font-[weight:inherit] px-4 py-10 text-center text-body text-muted-foreground">
-                {query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'}
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <AdminTable className="font-[weight:inherit] w-full min-w-[860px] text-left text-label">
-                  <thead className="text-muted-foreground bg-muted/40">
-                    <tr>
-                      <th className="px-4 py-2 font-medium">specId</th>
-                      <th className="px-3 py-2 font-medium">数据库事件</th>
-                      <th className="px-3 py-2 font-medium">账本条数</th>
-                      <th className="px-3 py-2 font-medium">最新账本版本</th>
-                      <th className="px-3 py-2 font-medium">最新账本时间</th>
-                      <th className="px-3 py-2 font-medium">状态</th>
-                      <th className="px-4 py-2 font-medium">说明</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item, index) => {
-                      const meta = STATUS_META[item.status] ?? STATUS_META.corrupt
-                      return (
-                        <tr
-                          key={`${item.specId ?? 'unknown'}-${index}`}
-                          className="even:bg-muted/30"
-                          data-testid="gen-ui-ledger-overview-row"
-                        >
-                          <td className="px-4 py-3 font-mono text-caption">
-                            {item.specId ?? '(无法识别 specId)'}
-                          </td>
-                          <td className="px-3 py-3 tabular-nums">{item.eventCount}</td>
-                          <td className="px-3 py-3 tabular-nums">{item.ledgerEntries}</td>
-                          <td className="px-3 py-3 tabular-nums">
-                            {item.latestLedgerVersion ?? '—'}
-                          </td>
-                          <td className="px-3 py-3 text-caption text-muted-foreground">
-                            {formatTime(item.latestLedgerAt)}
-                          </td>
-                          <td className="px-3 py-3">
-                            <span
-                              className={cn(
-                                'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-caption',
-                                meta.className,
-                              )}
-                              data-testid="gen-ui-ledger-overview-status"
-                            >
-                              {meta.label}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-caption leading-5 text-muted-foreground">
-                            {item.message}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </AdminTable>
-              </div>
-            )}
+            <DataTable<LedgerOverviewItem>
+                columns={columns}
+                data={items}
+                rowKey={(item, index) => `${item.specId ?? 'unknown'}-${index}`}
+                emptyState={
+                  query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'
+                }
+                rowClassName="even:bg-muted/30"
+              />
           </section>
 
           <p className="text-caption leading-5 text-muted-foreground">

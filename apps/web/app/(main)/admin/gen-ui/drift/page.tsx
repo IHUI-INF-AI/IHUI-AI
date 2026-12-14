@@ -27,8 +27,9 @@ import {
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { PageShell, AdminTable } from '@/components/common'
+import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 type DriftStatus = 'ok' | 'warning' | 'error' | 'unavailable'
 
@@ -141,6 +142,67 @@ export default function GenUiDriftPage() {
   }, [issuesOnly, last?.items])
   const firstBlocking = last?.items.find((item) => item.blocking)
   const firstUnavailable = last?.items.find((item) => item.status === 'unavailable')
+
+  const columns: Column<DriftPatrolItem>[] = [
+    {
+      key: 'specId',
+      title: 'specId',
+      render: (item) => (
+        <span className="block max-w-[220px] break-all font-mono text-label">{item.specId}</span>
+      ),
+    },
+    {
+      key: 'table',
+      title: '来源表',
+      render: (item) => <span className="text-label text-muted-foreground">{item.table ?? '—'}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (item) => {
+        const meta = STATUS_META[item.status]
+        return (
+          <span
+            data-testid="gen-ui-drift-patrol-status"
+            className={cn(
+              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption',
+              meta.className,
+            )}
+          >
+            <span className={cn('h-1.5 w-1.5 rounded-full', meta.dotClassName)} />
+            {meta.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'blocking',
+      title: '阻断',
+      render: (item) =>
+        item.blocking ? (
+          <span className="text-label font-medium text-red-700">阻断</span>
+        ) : (
+          <span className="text-label text-muted-foreground">—</span>
+        ),
+    },
+    {
+      key: 'issueCount',
+      title: '问题数',
+      render: (item) => <span className="text-label text-muted-foreground">{item.issueCount}</span>,
+    },
+    {
+      key: 'message',
+      title: '说明',
+      render: (item) => (
+        <span className="block max-w-[420px] text-label leading-5 text-muted-foreground">
+          {item.message}
+          {item.issueCount > 1 && (
+            <span className="ml-1 text-muted-foreground/80">（另 {item.issueCount - 1} 条）</span>
+          )}
+        </span>
+      ),
+    },
+  ]
 
   return (
     <PageShell
@@ -397,74 +459,13 @@ export default function GenUiDriftPage() {
                 只看问题
               </label>
             </div>
-            <div className="overflow-x-auto">
-              <AdminTable className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
-                <thead className="font-[weight:inherit] bg-muted/40 text-label text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">specId</th>
-                    <th className="px-4 py-2 font-medium">来源表</th>
-                    <th className="px-4 py-2 font-medium">状态</th>
-                    <th className="px-4 py-2 font-medium">阻断</th>
-                    <th className="px-4 py-2 font-medium">问题数</th>
-                    <th className="px-4 py-2 font-medium">说明</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item) => {
-                    const meta = STATUS_META[item.status]
-                    return (
-                      <tr
-                        key={item.specId}
-                        data-testid="gen-ui-drift-patrol-row"
-                        className="even:bg-muted/30"
-                      >
-                        <td className="font-[weight:inherit] max-w-[220px] break-all px-4 py-2.5 font-mono text-label">
-                          {item.specId}
-                        </td>
-                        <td className="font-[weight:inherit] px-4 py-2.5 text-label text-muted-foreground">
-                          {item.table ?? '—'}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <span
-                            data-testid="gen-ui-drift-patrol-status"
-                            className={cn(
-                              'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-caption',
-                              meta.className,
-                            )}
-                          >
-                            <span className={cn('h-1.5 w-1.5 rounded-full', meta.dotClassName)} />
-                            {meta.label}
-                          </span>
-                        </td>
-                        <td className="font-[weight:inherit] px-4 py-2.5 text-label">
-                          {item.blocking ? (
-                            <span className="font-medium text-red-700">阻断</span>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
-                        <td className="font-[weight:inherit] px-4 py-2.5 text-label text-muted-foreground">
-                          {item.issueCount}
-                        </td>
-                        <td className="font-[weight:inherit] max-w-[420px] px-4 py-2.5 text-label leading-5 text-muted-foreground">
-                          {item.message}
-                          {item.issueCount > 1 && (
-                            <span className="ml-1 text-muted-foreground/80">
-                              （另 {item.issueCount - 1} 条）
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </AdminTable>
-            </div>
-            {items.length === 0 && (
-              <p className="font-[weight:inherit] px-4 py-8 text-center text-body text-muted-foreground">
-                没有符合筛选条件的页面。
-              </p>
-            )}
+            <DataTable<DriftPatrolItem>
+              columns={columns}
+              data={items}
+              rowKey={(item) => item.specId}
+              emptyState="没有符合筛选条件的页面。"
+              rowClassName="even:bg-muted/30"
+            />
           </section>
         </>
       ) : (

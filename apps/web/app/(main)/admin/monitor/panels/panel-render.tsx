@@ -27,7 +27,7 @@ import {
   withAlpha,
 } from '@ihui/design-tokens'
 import type { NativeDashboard, NativePanel, PanelTarget } from './dashboard-config.generated'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 // ---------- 数据形状(与 /api/admin/monitor-panels/query 响应对齐) ----------
 
@@ -575,25 +575,29 @@ function TableBody({
   if (!rows.length) return <EmptyBody />
   // 值降序:监控表格的使用动作是"找最大的那个序列",排序后一眼定位(null 断点沉底)
   rows.sort((a, b) => (b.raw ?? -Infinity) - (a.raw ?? -Infinity))
+
+  const columns: Column<{ name: string; value: string; raw: number | null }>[] = [
+    {
+      key: 'name',
+      title: '序列',
+      render: (r) => <span className="block max-w-[280px] truncate font-mono">{r.name}</span>,
+    },
+    {
+      key: 'value',
+      title: '当前值',
+      align: 'right',
+      render: (r) => <span className="font-mono tabular-nums text-info-text">{r.value}</span>,
+    },
+  ]
+
   return (
-    <div className="max-h-[220px] overflow-auto">
-      <AdminTable className="w-full text-left text-size-caption">
-        <thead>
-          <tr className="text-muted-foreground">
-            <th className="px-2 py-1 font-normal">序列</th>
-            <th className="px-2 py-1 text-right font-normal">当前值</th>
-          </tr>
-        </thead>
-        <tbody className="font-mono">
-          {rows.slice(0, 40).map((r, i) => (
-            <tr key={i} className="text-foreground transition-colors hover:bg-muted/40">
-              <td className="max-w-[280px] truncate px-2 py-1">{r.name}</td>
-              <td className="px-2 py-1 text-right tabular-nums text-info-text">{r.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable<{ name: string; value: string; raw: number | null }>
+      columns={columns}
+      data={rows.slice(0, 40)}
+      rowKey={(_, i) => String(i)}
+      emptyState="暂无数据"
+      maxHeight={220}
+    />
   )
 }
 

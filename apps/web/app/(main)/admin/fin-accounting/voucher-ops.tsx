@@ -20,8 +20,8 @@ import { RefreshCw, RotateCcw, Trash2, Rocket, Save } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
-import { Card, Empty, StatusBadge, field, th, td } from './tabs'
-import { AdminTable } from '@/components/common'
+import { Card, Empty, StatusBadge, field } from './tabs'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface FinVoucher {
   id: string
@@ -137,10 +137,68 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
     onError: failed,
   })
 
-  const toggle = (id: string) =>
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-
   const countable = vouchers.filter((v) => v.status !== 'posted')
+
+  const columns: Column<FinVoucher>[] = [
+    { key: 'voucherNo', title: t('voucherNo'), render: (v) => v.voucherNo },
+    { key: 'voucherDate', title: t('vDate'), render: (v) => v.voucherDate },
+    { key: 'summary', title: t('vSummary'), render: (v) => v.summary ?? '-' },
+    {
+      key: 'totalDebit',
+      title: t('debit'),
+      align: 'right',
+      render: (v) => <span className="tabular-nums">{v.totalDebit}</span>,
+    },
+    { key: 'status', title: t('status'), render: (v) => <StatusBadge status={v.status} /> },
+    {
+      key: 'actions',
+      title: t('actions'),
+      render: (v) => (
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          {acting?.kind === 'reverse' && acting.id === v.id ? (
+            <button
+              className="text-size-caption text-destructive underline"
+              onClick={() => reverseMut.mutate(v.id)}
+            >
+              {t('confirmReverse')}
+            </button>
+          ) : acting?.kind === 'delete' && acting.id === v.id ? (
+            <button
+              className="text-size-caption text-destructive underline"
+              onClick={() => deleteMut.mutate(v.id)}
+            >
+              {t('confirmDelete')}
+            </button>
+          ) : (
+            <>
+              <button
+                className="text-size-caption underline"
+                onClick={() =>
+                  setEditing({ id: v.id, summary: v.summary ?? '', date: v.voucherDate })
+                }
+              >
+                {t('edit')}
+              </button>
+              <button
+                className="inline-flex items-center gap-0.5 text-size-caption underline"
+                onClick={() => setActing({ kind: 'reverse', id: v.id })}
+              >
+                <RotateCcw className="h-3 w-3" />
+                {t('reverse')}
+              </button>
+              <button
+                className="inline-flex items-center gap-0.5 text-size-caption underline"
+                onClick={() => setActing({ kind: 'delete', id: v.id })}
+              >
+                <Trash2 className="h-3 w-3" />
+                {t('remove')}
+              </button>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-3">
@@ -220,91 +278,17 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </Button>
               </div>
             )}
-            {vouchers.length === 0 ? (
-              <Empty text={t('noVouchers')} />
-            ) : (
-              <AdminTable className="w-full">
-                <thead>
-                  <tr>
-                    <th className={th}> </th>
-                    <th className={th}>{t('voucherNo')}</th>
-                    <th className={th}>{t('vDate')}</th>
-                    <th className={th}>{t('vSummary')}</th>
-                    <th className={th}>{t('debit')}</th>
-                    <th className={th}>{t('status')}</th>
-                    <th className={th}>{t('actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {vouchers.map((v) => (
-                    <tr key={v.id} className="even:bg-muted/30">
-                      <td className={td}>
-                        {v.status !== 'posted' && (
-                          <input
-                            type="checkbox"
-                            checked={selected.includes(v.id)}
-                            onChange={() => toggle(v.id)}
-                          />
-                        )}
-                      </td>
-                      <td className={td}>{v.voucherNo}</td>
-                      <td className={td}>{v.voucherDate}</td>
-                      <td className={td}>{v.summary ?? '-'}</td>
-                      <td className={td}>{v.totalDebit}</td>
-                      <td className={td}>
-                        <StatusBadge status={v.status} />
-                      </td>
-                      <td className={`${td} space-x-2 whitespace-nowrap`}>
-                        {acting?.kind === 'reverse' && acting.id === v.id ? (
-                          <button
-                            className="text-size-caption text-destructive underline"
-                            onClick={() => reverseMut.mutate(v.id)}
-                          >
-                            {t('confirmReverse')}
-                          </button>
-                        ) : acting?.kind === 'delete' && acting.id === v.id ? (
-                          <button
-                            className="text-size-caption text-destructive underline"
-                            onClick={() => deleteMut.mutate(v.id)}
-                          >
-                            {t('confirmDelete')}
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              className="text-size-caption underline"
-                              onClick={() =>
-                                setEditing({
-                                  id: v.id,
-                                  summary: v.summary ?? '',
-                                  date: v.voucherDate,
-                                })
-                              }
-                            >
-                              {t('edit')}
-                            </button>
-                            <button
-                              className="inline-flex items-center gap-0.5 text-size-caption underline"
-                              onClick={() => setActing({ kind: 'reverse', id: v.id })}
-                            >
-                              <RotateCcw className="h-3 w-3" />
-                              {t('reverse')}
-                            </button>
-                            <button
-                              className="inline-flex items-center gap-0.5 text-size-caption underline"
-                              onClick={() => setActing({ kind: 'delete', id: v.id })}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              {t('remove')}
-                            </button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
-            )}
+            <DataTable<FinVoucher>
+              columns={columns}
+              data={vouchers}
+              rowKey={(v) => v.id}
+              loading={vouchersQ.isLoading}
+              emptyState={<Empty text={t('noVouchers')} />}
+              rowClassName="even:bg-muted/30"
+              selectable
+              selectedKeys={selected}
+              onSelectionChange={(keys) => setSelected(keys.map(String))}
+            />
             {editing && (
               <div className="font-[weight:inherit] mt-3 flex flex-wrap items-end gap-2 rounded-md bg-muted/40 p-2 text-label">
                 <input

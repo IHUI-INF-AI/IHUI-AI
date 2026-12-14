@@ -27,7 +27,8 @@ import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageTitle } from '@/components/common'
+import { DataTable } from '@/components/data/DataTable'
 
 interface AiCostSummary {
   totalCost: string | number
@@ -488,43 +489,45 @@ export default function AiCostPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
-                  <AdminTable className="w-full text-body">
-                    <thead>
-                      <tr className="text-left text-label text-muted-foreground">
-                        <th className="py-2 pr-4 font-medium">{t('budgetScope')}</th>
-                        <th className="py-2 pr-4 font-medium">{t('budgetKey')}</th>
-                        <th className="py-2 pr-4 text-right font-medium">
-                          {t('budgetDailyToken')}
-                        </th>
-                        <th className="py-2 pr-4 text-right font-medium">
-                          {t('budgetMonthlyCost')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {budgets.map((b) => (
-                        <tr key={b.id}>
-                          <td className="py-2 pr-4">
-                            <span className="rounded bg-muted px-1.5 py-0.5 text-label">
-                              {b.scope}
-                            </span>
-                          </td>
-                          <td className="py-2 pr-4 font-mono text-label">
-                            {b.scopeKey}
-                            {b.model ? ` (${b.model})` : ''}
-                          </td>
-                          <td className="py-2 pr-4 text-right tabular-nums">
-                            {fmtNum(b.dailyTokenLimit)}
-                          </td>
-                          <td className="py-2 pr-4 text-right tabular-nums">
-                            {curFmt.format(Number(b.monthlyCostLimit) / 100)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </AdminTable>
-                </div>
+                <DataTable<Budget>
+                  columns={[
+                    {
+                      key: 'scope',
+                      title: t('budgetScope'),
+                      render: (b) => (
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-label">{b.scope}</span>
+                      ),
+                    },
+                    {
+                      key: 'scopeKey',
+                      title: t('budgetKey'),
+                      render: (b) => (
+                        <span className="font-mono text-label">
+                          {b.scopeKey}
+                          {b.model ? ` (${b.model})` : ''}
+                        </span>
+                      ),
+                    },
+                    {
+                      key: 'dailyTokenLimit',
+                      title: t('budgetDailyToken'),
+                      align: 'right',
+                      render: (b) => <span className="tabular-nums">{fmtNum(b.dailyTokenLimit)}</span>,
+                    },
+                    {
+                      key: 'monthlyCostLimit',
+                      title: t('budgetMonthlyCost'),
+                      align: 'right',
+                      render: (b) => (
+                        <span className="tabular-nums">
+                          {curFmt.format(Number(b.monthlyCostLimit) / 100)}
+                        </span>
+                      ),
+                    },
+                  ]}
+                  data={budgets}
+                  rowKey={(b) => b.id}
+                />
               </CardContent>
             </Card>
           )}

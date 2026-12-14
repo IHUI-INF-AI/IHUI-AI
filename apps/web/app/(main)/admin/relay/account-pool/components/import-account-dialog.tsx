@@ -30,11 +30,12 @@ import {
   IMPORT_STATUS_LABEL,
   PROVIDER_OPTIONS,
   textareaClass,
+  type ImportItem,
   type ImportResult,
   type ProviderCode,
 } from '../account-pool-shared'
 import { importRelayAccounts, providerFromPayload } from '../account-import'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
  * 导入账号弹窗(2026-12-12 从 3000 行页面抽出)
@@ -161,6 +162,26 @@ export function ImportAccountDialog({
     importMut.mutate({ providerCode: effectiveProvider, accounts })
   }
 
+  const resultColumns: Column<ImportItem>[] = [
+    { key: 'index', title: '#', width: '56px', render: (it) => <span className="tabular-nums">{it.index}</span> },
+    { key: 'name', title: '名称', render: (it) => it.name ?? '-' },
+    { key: 'uid', title: 'uid', render: (it) => <span className="font-mono">{it.uid ?? '-'}</span> },
+    {
+      key: 'status',
+      title: '状态',
+      render: (it) => IMPORT_STATUS_LABEL[it.status] ?? it.status,
+    },
+    {
+      key: 'reason',
+      title: '原因',
+      render: (it) => (
+        <span className="block max-w-[16rem] truncate" title={it.reason ?? undefined}>
+          {it.reason ?? '-'}
+        </span>
+      ),
+    },
+  ]
+
   return (
     <Dialog
       open={open}
@@ -270,42 +291,16 @@ export function ImportAccountDialog({
                   失败 {result.failed}
                 </span>
               </div>
-              <div className="max-h-60 overflow-auto rounded-md border border-border">
-                <AdminTable className="w-full text-label">
-                  <thead className="bg-muted/50 text-muted-foreground">
-                    <tr>
-                      <th className="px-2 py-1 text-left">#</th>
-                      <th className="px-2 py-1 text-left">名称</th>
-                      <th className="px-2 py-1 text-left">uid</th>
-                      <th className="px-2 py-1 text-left">状态</th>
-                      <th className="px-2 py-1 text-left">原因</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.items.map((it) => (
-                      <tr
-                        key={it.index}
-                        className={
-                          it.status === 'failed'
-                            ? 'bg-red-500/5 text-red-600 dark:text-red-400'
-                            : ''
-                        }
-                      >
-                        <td className="px-2 py-1 tabular-nums">{it.index}</td>
-                        <td className="px-2 py-1">{it.name ?? '-'}</td>
-                        <td className="px-2 py-1 font-mono">{it.uid ?? '-'}</td>
-                        <td className="px-2 py-1">{IMPORT_STATUS_LABEL[it.status] ?? it.status}</td>
-                        <td
-                          className="max-w-[16rem] truncate px-2 py-1"
-                          title={it.reason ?? undefined}
-                        >
-                          {it.reason ?? '-'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
+              <DataTable<ImportItem>
+                columns={resultColumns}
+                data={result.items}
+                rowKey={(it) => String(it.index)}
+                emptyState="暂无导入明细"
+                maxHeight={240}
+                rowClassName={(it) =>
+                  it.status === 'failed' ? 'bg-red-500/5 text-red-600 dark:text-red-400' : ''
+                }
+              />
             </div>
           )}
           <DialogFooter>

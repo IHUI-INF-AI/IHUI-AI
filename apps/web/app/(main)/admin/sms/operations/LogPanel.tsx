@@ -33,7 +33,7 @@ import {
   logStatus,
 } from './helpers'
 import type { SmsDeliveryLog, SmsLogsResponse } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const PAGE_SIZE = 20
 const EXPORT_LIMIT = 200
@@ -88,7 +88,60 @@ export function LogPanel() {
   const total = data?.total ?? 0
   const counts = data?.counts ?? {}
   const page = Math.floor(offset / PAGE_SIZE) + 1
-  const hasNext = offset + items.length < total
+
+  const columns: Column<SmsDeliveryLog>[] = [
+    {
+      key: 'created_at',
+      title: t('field.time'),
+      render: (row) => <span className="whitespace-nowrap">{fmtTime(row.created_at)}</span>,
+    },
+    {
+      key: 'provider',
+      title: t('field.channel'),
+      render: (row) => codeLabel(PROVIDER_LABEL_KEYS, row.provider, t),
+    },
+    {
+      key: 'category',
+      title: t('field.category'),
+      render: (row) => codeLabel(CATEGORY_LABEL_KEYS, row.category, t),
+    },
+    {
+      key: 'template_key',
+      title: t('field.template'),
+      render: (row) => codeLabel(TEMPLATE_LABEL_KEYS, row.template_key, t),
+    },
+    {
+      key: 'phone',
+      title: t('field.number'),
+      render: (row) => <span className="font-mono">{row.phone}</span>,
+    },
+    {
+      key: 'status',
+      title: t('field.status'),
+      render: (row) => {
+        const s = logStatus(row.status)
+        return <Badge variant={s.tone}>{t(s.key, s.values)}</Badge>
+      },
+    },
+    {
+      key: 'reason',
+      title: t('field.reason'),
+      render: (row) => (
+        <span className="block max-w-56 truncate" title={row.reason ?? ''}>
+          {row.reason ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'request_id',
+      title: 'RequestId',
+      render: (row) => (
+        <span className="block max-w-40 truncate font-mono text-label" title={row.request_id ?? ''}>
+          {row.request_id ?? '-'}
+        </span>
+      ),
+    },
+  ]
 
   async function handleExport() {
     setExporting(true)
@@ -169,108 +222,27 @@ export function LogPanel() {
             })}
         </div>
 
-        <div className="table-shell">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-left text-label text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">{t('field.time')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.channel')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.category')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.template')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.number')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.status')}</th>
-                <th className="px-3 py-2 font-medium">{t('field.reason')}</th>
-                <th className="px-3 py-2 font-medium">RequestId</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
-                    <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                    {t('pager.loading')}
-                  </td>
-                </tr>
-              ) : isError ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-10 text-center">
-                    <p className="text-destructive">{t('log.loadFailed')}</p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-2"
-                      onClick={() => void refetch()}
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                      {tc('retry')}
-                    </Button>
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
-                    {t('log.empty')}
-                  </td>
-                </tr>
-              ) : (
-                items.map((row: SmsDeliveryLog) => {
-                  const s = logStatus(row.status)
-                  return (
-                    <tr key={row.id} className="hover:bg-muted/30 even:bg-muted/20">
-                      <td className="whitespace-nowrap px-3 py-2">{fmtTime(row.created_at)}</td>
-                      <td className="px-3 py-2">
-                        {codeLabel(PROVIDER_LABEL_KEYS, row.provider, t)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {codeLabel(CATEGORY_LABEL_KEYS, row.category, t)}
-                      </td>
-                      <td className="px-3 py-2">
-                        {codeLabel(TEMPLATE_LABEL_KEYS, row.template_key, t)}
-                      </td>
-                      <td className="px-3 py-2 font-mono">{row.phone}</td>
-                      <td className="px-3 py-2">
-                        <Badge variant={s.tone}>{t(s.key, s.values)}</Badge>
-                      </td>
-                      <td className="max-w-56 truncate px-3 py-2" title={row.reason ?? ''}>
-                        {row.reason ?? '-'}
-                      </td>
-                      <td
-                        className="max-w-40 truncate px-3 py-2 font-mono text-label"
-                        title={row.request_id ?? ''}
-                      >
-                        {row.request_id ?? '-'}
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 text-body">
-          <span className="text-muted-foreground">
-            {t('log.pagination', { page, size: PAGE_SIZE, total })}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={offset === 0}
-              onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            >
-              {t('pager.prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!hasNext}
-              onClick={() => setOffset(offset + PAGE_SIZE)}
-            >
-              {t('pager.next')}
-            </Button>
-          </div>
-        </div>
+        <DataTable<SmsDeliveryLog>
+          columns={columns}
+          data={items}
+          rowKey={(row) => row.id}
+          loading={isLoading}
+          errorState={
+            isError ? (
+              <span className="inline-flex flex-col items-center gap-2">
+                <span>{t('log.loadFailed')}</span>
+                <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                  <RefreshCw className="h-4 w-4" />
+                  {tc('retry')}
+                </Button>
+              </span>
+            ) : undefined
+          }
+          emptyState={t('log.empty')}
+          rowClassName="even:bg-muted/20"
+          pagination={{ page, pageSize: PAGE_SIZE, total }}
+          onPageChange={(p) => setOffset((p - 1) * PAGE_SIZE)}
+        />
       </CardContent>
     </Card>
   )
