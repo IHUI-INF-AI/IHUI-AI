@@ -10,7 +10,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../types'
 
-import { badgeTextStyle, badgeBox, cardSurface, Button } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button } from '@ihui/ui-native'
 /** 与 VipScreen 同口径的 VIP 金色(模块级常量取静态 token,明暗同值) */
 const VIP_GOLD = baseTokens.vip.gold
 const VIP_GOLD_TEXT = baseTokens.gray['800']
@@ -164,7 +164,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: VIP_GOLD,
     },
     currentBadgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: VIP_GOLD_TEXT,
     },
     priceRow: {

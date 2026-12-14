@@ -18,7 +18,7 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
-import { badgeTextStyle, badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -403,7 +403,8 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     badgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.label.size, // text-xs
+      fontWeight: FONT_WEIGHTS.medium, // font-medium
     },
     cardPlatforms: {
       fontSize: rnType.label.size, // text-xs

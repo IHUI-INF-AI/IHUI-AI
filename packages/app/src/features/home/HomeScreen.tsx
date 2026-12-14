@@ -25,7 +25,7 @@ import {
   HOME_PROGRESS_BAR_HEIGHT_PX,
 } from '@ihui/shared/ui/home-layout-spec'
 
-import { badgeTextStyle, cardSurface, Button, Tappable, Refreshable, FadeSlideIn, PressScale } from '@ihui/ui-native'
+import { cardSurface, Button, Tappable, Refreshable, FadeSlideIn, PressScale } from '@ihui/ui-native'
 export type { HomeRecommendItem, HomeLiveItem, HomeProgressItem, HomeMenuItem, HomeScreenProps }
 
 function getGreetingKey():
@@ -372,7 +372,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     badgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.surface.onBrand,
     },
     errorWrap: {

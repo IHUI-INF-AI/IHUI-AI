@@ -26,7 +26,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { badgeTextStyle, badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
 export type { LecturerProfileScreenProps, LiveLecturerChannelItem }
 
 /** 详情页头像边长(web `h-20 w-20`) */
@@ -308,7 +308,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     liveBadgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.surface.onBrand,
     },
     channelBody: {

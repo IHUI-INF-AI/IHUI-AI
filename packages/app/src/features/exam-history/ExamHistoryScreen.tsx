@@ -18,7 +18,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { badgeTextStyle, badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** ExamHistory 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ExamHistoryItem, ExamHistoryScreenProps }
 
@@ -152,12 +152,14 @@ function createStyles(tk: AppThemeTokens) {
     badgePassed: { backgroundColor: tk.success.light },
     badgeFailed: { backgroundColor: tk.danger.light },
     badgePassedText: {
-      ...badgeTextStyle,
+      fontSize: rnType.caption.size,
       color: tk.success.deepText,
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     badgeFailedText: {
-      ...badgeTextStyle,
+      fontSize: rnType.caption.size,
       color: tk.danger.deepText,
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     metaRow: {
       flexDirection: 'row',

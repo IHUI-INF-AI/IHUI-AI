@@ -42,7 +42,7 @@ import {
 } from 'react-native'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { badgeTextStyle, badgeBox, Loading, Tappable } from '@ihui/ui-native'
+import { badgeBox, Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_FONT_PX,
@@ -506,10 +506,11 @@ const styles = StyleSheet.create({
     backgroundColor: RANK_GOLD_BG,
   },
   rankBadgeText: {
-    ...badgeTextStyle,
     // 徽章字号/内衬/左距自 2026-09-27 起经 @ihui/shared/ui/model-list-spec 两端同吃:
     // 小程序同一位原为 rankone.png / mian_label.png 位图,已按"择优=矢量优先 + 徽章禁位图"
     // (AGENTS §4)换成与本端同形的文字徽章 —— 这不再是单侧媒介差,而是同一元素的同一组档。
+    fontSize: MODEL_LIST_BADGE_FONT_PX,
+    fontWeight: FONT_WEIGHTS.bold,
     color: RANK_GOLD_TEXT,
     lineHeight: rnType.badge.lineHeight,
   },
@@ -519,7 +520,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.danger.DEFAULT,
   },
   newBadgeText: {
-    ...badgeTextStyle,
+    fontSize: MODEL_LIST_BADGE_FONT_PX,
+    fontWeight: FONT_WEIGHTS.bold,
     color: tokens.surface.light,
     lineHeight: rnType.badge.lineHeight,
   },
@@ -528,7 +530,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.success.lighter,
   },
   freeBadgeText: {
-    ...badgeTextStyle,
+    fontSize: MODEL_LIST_PRICE_BADGE_FONT_PX,
     color: tokens.success.deepText,
   },
   paidBadge: {
@@ -536,7 +538,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.warning.amberLight,
   },
   paidBadgeText: {
-    ...badgeTextStyle,
+    fontSize: MODEL_LIST_PRICE_BADGE_FONT_PX,
     color: tokens.warning.amberText,
   },
   check: {

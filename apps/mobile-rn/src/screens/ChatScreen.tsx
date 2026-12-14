@@ -94,7 +94,7 @@ import type { SmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher
 import type { ChatMessage, CompactBoundary, ContextLedger } from '@ihui/shared'
 import {
   applyStreamError, isErrorTurn, resendTargetText, conversationMetaLedger, } from '@ihui/shared/chat'
-import type { badgeTextStyle, cardSurface, cardSurfaceRaised, ModelConfigType } from '@ihui/ui-native'
+import { cardSurface, cardSurfaceRaised, type ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen, ChatCollapsibleCard, ChatCompactionBanner, ContextUsagePanel, type ChatScreenMessage, type ChatScreenModel, } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
@@ -4933,8 +4933,9 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(1),
   },
   questionBadgeText: {
-    ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
+    fontSize: rnType.badge.size,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   questionHint: { fontSize: rnType.badge.size, color: tokens.text.medium },
   questionCustom: {

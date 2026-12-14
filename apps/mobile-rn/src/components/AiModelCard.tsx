@@ -39,7 +39,7 @@ import {
 } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { AiModelData, AiModelUserType } from '@ihui/types'
 import { useI18n, t as tStatic } from '../i18n'
 
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.warning.light,
   },
   badgeText: {
-    ...badgeTextStyle,
+    fontSize: rnType.caption.size,
     color: tokens.warning.amberText,
   },
   // 徽章推到行尾(与 tags 同行时右对齐)

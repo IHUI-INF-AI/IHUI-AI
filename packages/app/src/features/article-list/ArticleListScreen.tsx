@@ -29,7 +29,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeTextStyle, badgeBox, cardSurfaceRaised, Loading, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurfaceRaised, Loading, Refreshable } from '@ihui/ui-native'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
 
@@ -346,8 +346,9 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     pinnedBadgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.caption.size,
       color: tk.brand.DEFAULT,
+      fontWeight: FONT_WEIGHTS.semibold,
     },
     pinnedTitle: {
       fontSize: rnType.title.size,

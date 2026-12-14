@@ -16,7 +16,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeBox, cardSurface } from '@ihui/ui-native'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -443,7 +443,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.danger.light,
     },
     weakBadgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.caption.size,
       color: tk.danger.deepText,
     },
     weakStats: {

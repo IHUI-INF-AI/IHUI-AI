@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-native'
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
 export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
@@ -279,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.overlay.modal,
     },
     statusBadgeText: {
-      ...badgeTextStyle,
+      fontSize: rnType.badge.size,
       color: tk.surface.light,
     },
     cardBody: {
