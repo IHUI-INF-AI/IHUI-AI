@@ -438,12 +438,12 @@ export function loadGates(readFile = (p) => readFileSync(p, 'utf8')) {
  */
 export function matchWhitelist(rowText, patterns, explicitClasses = null) {
   // 机读票类优先(第 4 步):有侧车记录就只认显式类词,不再赌标题窗。
-  // 侧车没记录 ⇒ 退标题窗;显式类词**不回退**到标题窗(否则前缀吃窗的老毛病原样复发)。
-  const m = explicitClasses === null ? /\*\*([^*]+)\*\*/.exec(String(rowText)) : null
-  const hay =
-    explicitClasses !== null
-      ? explicitClasses.join(' ').toLowerCase()
-      : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
+  // 侧车没记录或记录为空数组 ⇒ 退标题窗;显式类词**不回退**到标题窗(否则前缀吃窗的老毛病原样复发)。
+  const hasExplicit = Array.isArray(explicitClasses) && explicitClasses.length > 0
+  const m = hasExplicit ? null : /\*\*([^*]+)\*\*/.exec(String(rowText))
+  const hay = hasExplicit
+    ? explicitClasses.join(' ').toLowerCase()
+    : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
   return patterns.some((p) => hay.includes(String(p).toLowerCase()))
 }
 
@@ -5801,6 +5801,15 @@ function selfTest() {
   ok(
     'S5 解析器:只取判定面 L 行',
     parsed.length === 2 && parsed[0].line === 7626 && parsed[1].text.includes('allow-dangerous'),
+  )
+  // S5b 机读票类为空数组时不能吞掉标题类词(2026-12-14 Q39 实证:空侧车让“文档”票永远派不出)
+  ok(
+    'S5b 空白名单记录回落标题类词',
+    matchWhitelist('Q39 文档: 生成自治环日报', ['文档'], []) === true,
+  )
+  ok(
+    'S5c 显式类词仍优先于标题',
+    matchWhitelist('Q39 文档: 生成自治环日报', ['文档'], ['质量']) === false,
   )
   // S6 锁判活
   ok(
