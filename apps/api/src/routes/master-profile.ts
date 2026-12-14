@@ -35,11 +35,14 @@ const DISPLAY_NAME_KEY = 'display_name'
 const STYLE_KEY = 'style'
 const PROACTIVITY_KEY = 'proactivity'
 const PREFERRED_NAME_KEY = 'preferred_name'
+// 2026-12-14:模型档位随 persona 一起落库,只决定「用哪个模型」,不进提示词。
+const MODEL_TIER_KEY = 'model_tier'
 const DEFAULT_DISPLAY_NAME = '总管'
 const MAX_DISPLAY_NAME = 24
 const MAX_PREFERRED_NAME = 12
 const STYLE_VALUES = ['brief', 'detailed'] as const
 const PROACTIVITY_VALUES = ['proactive', 'passive'] as const
+const MODEL_TIER_VALUES = ['auto', 'fast', 'strong'] as const
 const AI_PERSONA_INVALIDATE_PATH = '/api/v1/ai/master/persona/invalidate'
 
 /**
@@ -91,6 +94,7 @@ export interface MasterProfile {
   style: (typeof STYLE_VALUES)[number] | null
   proactivity: (typeof PROACTIVITY_VALUES)[number] | null
   preferredName: string | null
+  modelTier: (typeof MODEL_TIER_VALUES)[number] | null
 }
 
 function profileBody(profile: MasterProfile) {
@@ -102,6 +106,7 @@ function profileBody(profile: MasterProfile) {
     preferredNameMax: MAX_PREFERRED_NAME,
     styleOptions: [...STYLE_VALUES],
     proactivityOptions: [...PROACTIVITY_VALUES],
+    modelTierOptions: [...MODEL_TIER_VALUES],
   }
 }
 
@@ -123,8 +128,12 @@ async function readProfile(userId: string): Promise<MasterProfile> {
   const rawPreferred = values.get(PREFERRED_NAME_KEY)
   const preferredName =
     rawPreferred && preferredNameSchema.safeParse(rawPreferred).success ? rawPreferred : null
+  const rawTier = values.get(MODEL_TIER_KEY)
+  const modelTier = (MODEL_TIER_VALUES as readonly string[]).includes(rawTier ?? '')
+    ? (rawTier as MasterProfile['modelTier'])
+    : null
 
-  return { displayName, style, proactivity, preferredName }
+  return { displayName, style, proactivity, preferredName, modelTier }
 }
 
 /** 运行只读面与产物枚举共用同一套 owner 主体来源(不信任前端传 owner)。 */
@@ -252,6 +261,7 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
         style: z.enum(STYLE_VALUES).nullable().optional(),
         proactivity: z.enum(PROACTIVITY_VALUES).nullable().optional(),
         preferredName: preferredNameSchema.nullable().optional(),
+        modelTier: z.enum(MODEL_TIER_VALUES).nullable().optional(),
       })
       .safeParse(request.body ?? {})
     if (!parsed.success) {
@@ -273,6 +283,7 @@ export const masterProfileRoutes: FastifyPluginAsync = async (server) => {
       ['style', STYLE_KEY, patch.style],
       ['proactivity', PROACTIVITY_KEY, patch.proactivity],
       ['preferredName', PREFERRED_NAME_KEY, patch.preferredName],
+      ['modelTier', MODEL_TIER_KEY, patch.modelTier],
     ] as const
     for (const [prop, key, value] of personaFields) {
       if (!(prop in patch)) continue

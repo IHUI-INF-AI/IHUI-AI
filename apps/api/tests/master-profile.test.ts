@@ -191,5 +191,35 @@ describe('master profile routes', () => {
       state.invalidateFail = false
     }
   })
+
+  it('模型档位随 persona 一起落库，GET 原样读回，非法值被拒', async () => {
+    const put = await server.inject({
+      method: 'PUT',
+      url: '/api/master/profile',
+      payload: { modelTier: 'strong' },
+    })
+    expect(put.statusCode).toBe(200)
+    expect(state.upsertCalls).toEqual([['u-master', 'master_profile', 'model_tier', 'strong']])
+    expect(put.json()).toMatchObject({
+      data: { modelTier: 'strong', modelTierOptions: ['auto', 'fast', 'strong'] },
+    })
+
+    const get = await server.inject({ method: 'GET', url: '/api/master/profile' })
+    expect(get.json()).toMatchObject({ data: { modelTier: 'strong' } })
+
+    const bad = await server.inject({
+      method: 'PUT',
+      url: '/api/master/profile',
+      payload: { modelTier: 'turbo' },
+    })
+    expect(bad.statusCode).toBe(400)
+
+    const cleared = await server.inject({
+      method: 'PUT',
+      url: '/api/master/profile',
+      payload: { modelTier: null },
+    })
+    expect(cleared.json()).toMatchObject({ data: { modelTier: null } })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

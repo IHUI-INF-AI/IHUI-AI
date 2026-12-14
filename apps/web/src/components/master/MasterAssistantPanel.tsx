@@ -33,6 +33,7 @@ interface MasterProfileView {
   proactivity?: MasterPersonaValue['proactivity']
   preferredName?: string | null
   preferredNameMax?: number
+  modelTier?: MasterPersonaValue['modelTier']
 }
 
 interface ApiBody<T> {
@@ -69,6 +70,7 @@ export function MasterAssistantPanel() {
     style: null,
     proactivity: null,
     preferredName: null,
+    modelTier: null,
   })
 
   useEffect(() => {
@@ -83,6 +85,7 @@ export function MasterAssistantPanel() {
           style: profile.style ?? null,
           proactivity: profile.proactivity ?? null,
           preferredName: profile.preferredName ?? null,
+          modelTier: profile.modelTier ?? null,
         })
       } catch {
         // 未登录/接口暂不可用时保持默认名,不阻断对话。
@@ -131,7 +134,7 @@ export function MasterAssistantPanel() {
     const profile = await api<MasterProfileView>('/api/master/profile', { method: 'DELETE' })
     setMasterName(profile.displayName || DEFAULT_MASTER_NAME)
     if (profile.maxLength) setMaxLength(profile.maxLength)
-    setPersona({ style: null, proactivity: null, preferredName: null })
+    setPersona({ style: null, proactivity: null, preferredName: null, modelTier: null })
   }
 
   async function savePersona(next: MasterPersonaValue): Promise<MasterPersonaValue> {
@@ -141,12 +144,14 @@ export function MasterAssistantPanel() {
         style: next.style,
         proactivity: next.proactivity,
         preferredName: next.preferredName,
+        modelTier: next.modelTier,
       }),
     })
     const saved: MasterPersonaValue = {
       style: profile.style ?? null,
       proactivity: profile.proactivity ?? null,
       preferredName: profile.preferredName ?? null,
+      modelTier: profile.modelTier ?? null,
     }
     setPersona(saved)
     return saved
