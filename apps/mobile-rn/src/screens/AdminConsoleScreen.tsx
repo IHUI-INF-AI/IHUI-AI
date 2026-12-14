@@ -15,11 +15,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -170,13 +170,7 @@ export function AdminConsoleScreen({ section = 'overview' }: { section?: AdminSe
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void load()}
-            tintColor={tk.text.secondary}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
         <View style={styles.chips}>
           {SECTIONS.map((item) => {

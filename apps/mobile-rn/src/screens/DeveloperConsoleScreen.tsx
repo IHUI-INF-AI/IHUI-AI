@@ -19,17 +19,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { formatPriceCny } from '@ihui/shared/utils/format'
+import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-export type DeveloperSection = 'overview' | 'logs' | 'billing' | 'api-docs' | 'webhooks' | 'relay'
+export type DeveloperSection =
+  'overview' | 'logs' | 'billing' | 'api-docs' | 'webhooks' | 'relay' | 'guides' | 'account'
 
 const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'overview', label: '概览' },
@@ -38,6 +41,88 @@ const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'api-docs', label: 'API 文档' },
   { key: 'webhooks', label: 'Webhook' },
   { key: 'relay', label: '中转密钥' },
+  { key: 'guides', label: '指南' },
+  { key: 'account', label: '账号' },
+]
+
+interface GuideItem {
+  key: string
+  title: string
+  desc: string
+  route?: keyof RootStackParamList
+}
+
+/** 开发者静态说明页（与 Web /developer 下的意见书页同文，改动时两处同批） */
+const GUIDES: readonly GuideItem[] = [
+  {
+    key: 'capabilities',
+    title: '能力清单',
+    desc: '对话补全、向量化、文生图与工具调用各自支持什么，哪些模型可按需切换。',
+  },
+  {
+    key: 'error-codes',
+    title: '错误码',
+    desc: '429 限流、401 鉴权失败、402 额度不足、5xx 服务异常的判定与重试建议。',
+  },
+  {
+    key: 'ide',
+    title: 'IDE 接入',
+    desc: 'VS Code / JetBrains 插件里填 Base URL 与 API Key 即可用本服务做补全。',
+  },
+  {
+    key: 'pricing',
+    title: '开发者价格',
+    desc: '按 token 计费的口径与各档套餐差异，账单页可看到逐笔明细。',
+    route: 'ModelsPricing',
+  },
+  { key: 'versions', title: '版本记录', desc: 'API 版本变更与兼容性说明。' },
+  {
+    key: 'relay-benefits',
+    title: '中转线路权益',
+    desc: '多线路中转的可用性、速率上限与额度共享方式。',
+  },
+  {
+    key: 'sandbox',
+    title: '沙箱环境',
+    desc: '沙箱 Key 用于联调，可设自动运行与错误上报偏好。',
+    route: 'DeveloperSettings',
+  },
+]
+
+/** 开发者账号族入口：每条都指向原生屏，不在 App 内重复做表单 */
+const ACCOUNT_ENTRIES: readonly GuideItem[] = [
+  {
+    key: 'settings',
+    title: '开发者设置',
+    desc: '资料、默认版本与沙箱偏好。',
+    route: 'DeveloperSettings',
+  },
+  { key: 'limits', title: '配额与限流', desc: 'QPS、并发与日额度现状。', route: 'DeveloperLimits' },
+  {
+    key: 'notifications',
+    title: '开发者通知',
+    desc: '故障、额度、审核三类通知的接收设置。',
+    route: 'DeveloperNotifications',
+  },
+  {
+    key: 'conversations',
+    title: '会话记录',
+    desc: '按 Key 维度的调用会话回看。',
+    route: 'DeveloperConversations',
+  },
+  { key: 'team', title: '团队成员', desc: '成员与角色，Key 归属分配。', route: 'Team' },
+  {
+    key: 'subscription',
+    title: '开发者订阅',
+    desc: '订阅制线路、到期时间与续费。',
+    route: 'Subscriptions',
+  },
+  {
+    key: 'enterprise',
+    title: '企业资质',
+    desc: '发票申请与对公结算信息。',
+    route: 'VipEnterprise',
+  },
 ]
 
 /** 静态端点清单，与 Web /developer/api-docs 同源（改动时两处同批） */
@@ -203,13 +288,7 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={loading}
-            onRefresh={() => void load()}
-            tintColor={tk.text.secondary}
-          />
-        }
+        refreshControl={<Refreshable refreshing={loading} onRefresh={() => void load()} />}
       >
         <View style={styles.chips}>
           {SECTIONS.map((item) => {
@@ -260,6 +339,48 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
             <Text style={caption}>
               OpenAI 兼容：Base URL 为本站域名，鉴权头 Bearer &lt;API Key&gt;。
             </Text>
+          </View>
+        ) : null}
+
+        {active === 'guides' ? (
+          <View style={[styles.card, card]}>
+            <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者指南</Text>
+            {GUIDES.map((g) => (
+              <View key={g.key} style={styles.guideRow}>
+                <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>{g.title}</Text>
+                <Text style={caption}>{g.desc}</Text>
+                {g.route ? (
+                  <Tappable
+                    onPress={() => navigation.navigate(g.route as never)}
+                    style={styles.guideLink}
+                  >
+                    <Text style={{ color: tk.brand.DEFAULT, fontSize: rnType.caption.size }}>
+                      打开 →
+                    </Text>
+                  </Tappable>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {active === 'account' ? (
+          <View style={[styles.card, card]}>
+            <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者账号</Text>
+            <Text style={caption}>以下每项都进原生屏，App 内不重复做表单。</Text>
+            {ACCOUNT_ENTRIES.map((a) => (
+              <Tappable
+                key={a.key}
+                onPress={() => navigation.navigate(a.route as never)}
+                style={styles.accountRow}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>{a.title}</Text>
+                  <Text style={caption}>{a.desc}</Text>
+                </View>
+                <ChevronRight size={14} color={tk.text.tertiary} />
+              </Tappable>
+            ))}
           </View>
         ) : null}
 
@@ -422,7 +543,7 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
                 调用 {usage?.summary?.totalCalls ?? '—'} 次 · token{' '}
                 {usage?.summary?.totalTokens ?? '—'} · 花费{' '}
                 {usage?.summary?.totalCostCents !== undefined
-                  ? `¥${(usage.summary.totalCostCents / 100).toFixed(2)}`
+                  ? formatPriceCny(usage.summary.totalCostCents)
                   : '—'}
               </Text>
             </View>
@@ -476,6 +597,14 @@ const styles = StyleSheet.create({
   card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   line: { borderTopWidth: 1, gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   hookFoot: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  guideRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
+  guideLink: { alignSelf: 'flex-start', paddingVertical: rnSpacing['2xs'] },
+  accountRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
   tinyBtn: {
     borderRadius: rnRadius.md,
     borderWidth: 1,

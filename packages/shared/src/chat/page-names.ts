@@ -41,6 +41,8 @@ export const PAGE_NAMES: Record<string, string> = {
   '/wallet/withdraw': '提现',
   '/points': '积分',
   '/vip': '会员',
+  // 2026-12-14:小程序 pages/member/* 五页统一落这个 web 真页,此前字典未收录 ⇒ 总管来源条哑。
+  '/member/dashboard': '会员中心',
   '/payment': '支付',
   '/purchase': '购买',
   '/learn': '学习',
@@ -357,6 +359,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/developers': '开发者门户',
   '/ecosystem': '生态',
   '/distribution': '分销',
+  '/distribution/commission': '分销佣金',
   '/media-tasks': '媒体任务',
   '/knowledge': '知识',
   '/knowledge-cards': '知识卡片',

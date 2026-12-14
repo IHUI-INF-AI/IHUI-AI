@@ -9,11 +9,10 @@
  * (由 scripts/gen-capability-docs.mjs 从 Web 端唯一源派生),这里只做搜索 + 分类筛选 + 卡片呈现。
  */
 import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
-import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { CategoryMenu, getTokens, TextField } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 
 interface Props {
   colorScheme: 'light' | 'dark'
@@ -53,38 +52,27 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
     <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
       <Text style={[styles.lead, { color: tk.text.secondary }]}>{lead}</Text>
 
-      <TextInput
+      <TextField
+        colorScheme={colorScheme}
         value={q}
         onChangeText={setQ}
         placeholder="搜索名称 / 摘要 / 落位"
         placeholderTextColor={tk.text.tertiary}
         autoCapitalize="none"
         autoCorrect={false}
-        style={[styles.search, { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary }]}
+        style={{ backgroundColor: tk.surface.inputBg, color: tk.text.primary }}
       />
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {(['all', ...categories] as const).map((key) => {
-          const active = category === key
-          return (
-            <Tappable
-              key={key}
-              onPress={() => setCategory(key)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: active ? tk.brand.cta : tk.surface.muted,
-                  borderColor: active ? tk.brand.cta : tk.stroke.default,
-                },
-              ]}
-            >
-              <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: rnType.caption.size }}>
-                {key === 'all' ? '全部分类' : categoryLabel[key] ?? key}
-              </Text>
-            </Tappable>
-          )
-        })}
-      </ScrollView>
+      <CategoryMenu
+        items={[
+          { id: 'all', label: '全部分类' },
+          ...categories.map((key) => ({ id: key, label: categoryLabel[key] ?? key })),
+        ]}
+        selectedId={category}
+        onSelect={setCategory}
+        colorScheme={colorScheme}
+        testID="capability-doc-category"
+      />
 
       <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
         共 {filtered.length} / {items.length} 项
@@ -122,9 +110,6 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 const styles = StyleSheet.create({
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  search: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
-  chip: { borderRadius: rnRadiusFor.chip, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   headRow: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.xs },
 })

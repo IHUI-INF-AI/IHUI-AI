@@ -11,11 +11,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -236,7 +236,7 @@ export function A2AConsoleScreen() {
 
         {tab === 'agents' ? (
           <View style={styles.section}>
-            {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+            {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
             {agents.length === 0 && !loading ? (
               <Text style={{ color: tk.text.secondary }}>还没有登记智能体。</Text>
             ) : null}
@@ -379,7 +379,7 @@ function Field({
   return (
     <View style={{ gap: rnSpacing.xs }}>
       <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>{label}</Text>
-      <TextInput
+      <Input plain
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}

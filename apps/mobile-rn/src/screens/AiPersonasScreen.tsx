@@ -11,11 +11,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -122,7 +122,7 @@ export function AiPersonasScreen() {
         <Text style={[styles.lead, { color: tk.text.secondary }]}>
           每种人设就是一套固定的输入/输出契约，选对人设，AI 才知道该按什么格式交付。
         </Text>
-        <TextInput
+        <Input plain
           value={search}
           onChangeText={setSearch}
           placeholder="搜索名称或说明"
@@ -138,7 +138,7 @@ export function AiPersonasScreen() {
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
         {!loading && filtered.length === 0 ? (
           <Text style={{ color: tk.text.secondary }}>{query ? '没有匹配的人设。' : '还没有登记人设。'}</Text>
         ) : null}
@@ -165,7 +165,7 @@ export function AiPersonasScreen() {
               </Tappable>
               {isSelected ? (
                 <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
-                  {detailLoading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+                  {detailLoading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
                   {detail ? (
                     <>
                       <SchemaView title="输入契约" schema={detail.input_schema} tk={tk} />

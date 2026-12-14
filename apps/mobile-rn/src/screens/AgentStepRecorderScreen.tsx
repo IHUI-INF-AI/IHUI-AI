@@ -11,11 +11,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -131,7 +131,7 @@ export function AgentStepRecorderScreen() {
 
         <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>运行 ID</Text>
-          <TextInput
+          <Input plain
             value={runId}
             onChangeText={setRunId}
             placeholder="run_id"
@@ -162,7 +162,7 @@ export function AgentStepRecorderScreen() {
             <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
           </View>
         ) : null}
-        {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
 
         {metrics ? (
           <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>

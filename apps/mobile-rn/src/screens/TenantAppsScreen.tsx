@@ -13,12 +13,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable, Loading, Input } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -245,7 +245,7 @@ export function TenantAppsScreen() {
           <Text style={[styles.meta, { color: tk.text.secondary }]}>
             访问租户子域名时可留空；主域访问时填租户 UUID 或 slug。
           </Text>
-          <TextInput
+          <Input plain
             value={tenantKey}
             onChangeText={saveTenantKey}
             placeholder="租户 UUID 或 slug，例如 acme"
@@ -257,22 +257,24 @@ export function TenantAppsScreen() {
             ]}
           />
           <View style={styles.actionRow}>
-            <Tappable
+            <Button
               onPress={() => void load()}
               disabled={loading}
+              className="h-auto"
               style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
             >
               <Text style={{ color: tk.text.primary }}>刷新</Text>
-            </Tappable>
-            <Tappable
+            </Button>
+            <Button
               onPress={() => void importEnv()}
               disabled={busy === 'import'}
+              className="h-auto"
               style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
             >
               <Text style={{ color: tk.text.primary }}>
                 {busy === 'import' ? '导入中…' : '导入现有环境凭据'}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </View>
 
@@ -294,7 +296,7 @@ export function TenantAppsScreen() {
           </View>
         ) : null}
 
-        {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+        {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}
 
         {apps.map((app) => {
           const meta = PLATFORM_META[app.platform]
@@ -312,7 +314,7 @@ export function TenantAppsScreen() {
                 </Text>
               </View>
 
-              <TextInput
+              <Input plain
                 value={app.appId}
                 onChangeText={(v) => patchApp(app.platform, { appId: v })}
                 placeholder={meta.appIdLabel}
@@ -323,7 +325,7 @@ export function TenantAppsScreen() {
                   { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
                 ]}
               />
-              <TextInput
+              <Input plain
                 value={secrets[app.platform] ?? ''}
                 onChangeText={(v) => setSecrets((prev) => ({ ...prev, [app.platform]: v }))}
                 placeholder={
@@ -338,7 +340,7 @@ export function TenantAppsScreen() {
                 ]}
               />
               {meta.extra.map((field) => (
-                <TextInput
+                <Input plain
                   key={field.key}
                   value={app.extra[field.key] ?? ''}
                   onChangeText={(v) =>
@@ -364,20 +366,22 @@ export function TenantAppsScreen() {
                     {isBusy ? '保存中…' : '保存'}
                   </Text>
                 </Tappable>
-                <Tappable
+                <Button
                   onPress={() => patchApp(app.platform, { enabled: !app.enabled })}
+                  className="h-auto"
                   style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
                 >
                   <Text style={{ color: tk.text.primary }}>{app.enabled ? '停用' : '启用'}</Text>
-                </Tappable>
+                </Button>
                 {app.source === 'tenant' ? (
-                  <Tappable
+                  <Button
                     onPress={() => remove(app)}
                     disabled={isBusy}
+                    className="h-auto"
                     style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.danger.DEFAULT }]}
                   >
                     <Text style={{ color: tk.danger.DEFAULT }}>删除</Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
                 <Text style={[styles.meta, { color: tk.text.tertiary }]}>
                   {app.configured ? (app.enabled ? '已启用' : '已停用') : '未配置'}
