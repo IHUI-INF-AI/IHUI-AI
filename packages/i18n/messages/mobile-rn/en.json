@@ -8063,7 +8063,27 @@
       "eraseCard": "Data Erasure"
     },
     "groups": {
-      "title": "My Groups"
+      "title": "My Groups",
+      "createGroup": "Create group",
+      "groupName": "Group name",
+      "description": "Description (optional)",
+      "edit": "Edit",
+      "save": "Save",
+      "allGroups": "All groups",
+      "empty": "No groups yet",
+      "custom": "Custom",
+      "members": "Members",
+      "createdAt": "Created",
+      "owner": "Owner",
+      "membersUnavailable": "Member info unavailable",
+      "userId": "User ID",
+      "addMember": "Add member",
+      "memberList": "Member list",
+      "delete": "Delete",
+      "deleteTitle": "Delete group",
+      "confirmDelete": "Delete this group? This cannot be undone.",
+      "error": "Something went wrong. Try again.",
+      "groupNameRequired": "Enter a group name"
     },
     "stt": {
       "error": "Failed"
@@ -8466,7 +8486,14 @@
     "daily": "Daily",
     "remaining": "Available",
     "history": "Recent analyses",
-    "noHistory": "No analyses yet"
+    "noHistory": "No analyses yet",
+    "balanceNotEnough": "Not enough credits",
+    "analysisFailed": "Analysis failed",
+    "analyseTitle": "Stock analysis",
+    "symbolPlaceholder": "Ticker, e.g. AAPL",
+    "questionPlaceholder": "Ask anything, e.g. is it overvalued?",
+    "analysing": "Analyzing…",
+    "analyse": "Analyze"
   },
   "fundScreen": {
     "type": "Type",

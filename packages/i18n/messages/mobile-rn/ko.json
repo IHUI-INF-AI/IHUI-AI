@@ -8063,7 +8063,27 @@
       "eraseCard": "데이터 삭제"
     },
     "groups": {
-      "title": "내 그룹"
+      "title": "내 그룹",
+      "createGroup": "그룹 만들기",
+      "groupName": "그룹 이름",
+      "description": "그룹 설명(선택)",
+      "edit": "편집",
+      "save": "저장",
+      "allGroups": "전체 그룹",
+      "empty": "그룹이 없습니다",
+      "custom": "사용자 지정",
+      "members": "멤버",
+      "createdAt": "생성 시각",
+      "owner": "소유자",
+      "membersUnavailable": "멤버 정보를 불러올 수 없습니다",
+      "userId": "사용자 ID",
+      "addMember": "멤버 추가",
+      "memberList": "멤버 목록",
+      "delete": "삭제",
+      "deleteTitle": "그룹 삭제",
+      "confirmDelete": "이 그룹을 삭제할까요? 되돌릴 수 없습니다.",
+      "error": "작업에 실패했습니다. 다시 시도하세요.",
+      "groupNameRequired": "그룹 이름을 입력하세요"
     },
     "stt": {
       "error": "변환 실패"
@@ -8466,11 +8486,57 @@
     "daily": "일일",
     "remaining": "사용 가능",
     "history": "최근 분석",
-    "noHistory": "분석 기록 없음"
+    "noHistory": "분석 기록 없음",
+    "balanceNotEnough": "잔액이 부족합니다",
+    "analysisFailed": "분석에 실패했습니다",
+    "analyseTitle": "주식 분석",
+    "symbolPlaceholder": "티커, 예: AAPL",
+    "questionPlaceholder": "무엇이든 물어보세요. 예: 고평가인가요?",
+    "analysing": "분석 중…",
+    "analyse": "분석하기"
   },
   "fundScreen": {
     "type": "유형",
-    "status": "상태"
+    "status": "상태",
+    "searchPlaceholder": "펀드 이름 또는 코드 검색",
+    "netHistory": "순자산가치 추이",
+    "noNetHistory": "순자산가치 기록이 없습니다"
+  },
+  "outboundScreen": {
+    "title": "AI 아웃바운드",
+    "create": "새 캠페인",
+    "name": "캠페인 이름",
+    "script": "통화 스크립트",
+    "phones": "전화번호 목록(쉼표 또는 줄바꿈)",
+    "createAction": "캠페인 만들기",
+    "creating": "만드는 중…",
+    "total": "총 통화 수",
+    "answered": "연결됨",
+    "failed": "실패",
+    "start": "시작",
+    "stop": "중지",
+    "stats": "통계",
+    "pending": "대기 중",
+    "answerRate": "응답률",
+    "empty": "아웃바운드 캠페인이 없습니다"
+  },
+  "tboxScreen": {
+    "title": "TBox 기기",
+    "register": "기기 등록",
+    "deviceNo": "기기 번호",
+    "deviceName": "기기 이름",
+    "deviceType": "기기 유형(기본 tbox)",
+    "registerAction": "등록",
+    "registering": "등록 중…",
+    "signal": "신호",
+    "battery": "배터리",
+    "commands": "명령 기록",
+    "noCommands": "명령 기록이 없습니다",
+    "empty": "기기가 없습니다",
+    "cmdReboot": "재부팅",
+    "cmdLock": "잠금",
+    "cmdUnlock": "잠금 해제",
+    "cmdUpgrade": "업그레이드"
   },
   "dramaScreen": {
     "scriptId": "대본 ID",

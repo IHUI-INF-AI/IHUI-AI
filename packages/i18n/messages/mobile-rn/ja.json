@@ -8063,7 +8063,27 @@
       "eraseCard": "データ消去"
     },
     "groups": {
-      "title": "マイグループ"
+      "title": "マイグループ",
+      "createGroup": "グループを作成",
+      "groupName": "グループ名",
+      "description": "グループの説明（任意）",
+      "edit": "編集",
+      "save": "保存",
+      "allGroups": "すべてのグループ",
+      "empty": "グループはまだありません",
+      "custom": "カスタム",
+      "members": "メンバー",
+      "createdAt": "作成日時",
+      "owner": "オーナー",
+      "membersUnavailable": "メンバー情報を取得できません",
+      "userId": "ユーザー ID",
+      "addMember": "メンバーを追加",
+      "memberList": "メンバー一覧",
+      "delete": "削除",
+      "deleteTitle": "グループを削除",
+      "confirmDelete": "このグループを削除しますか？元に戻せません。",
+      "error": "操作に失敗しました。もう一度お試しください。",
+      "groupNameRequired": "グループ名を入力してください"
     },
     "stt": {
       "error": "変換失敗"
@@ -8466,7 +8486,14 @@
     "daily": "毎日",
     "remaining": "利用可能",
     "history": "最近の分析",
-    "noHistory": "分析記録なし"
+    "noHistory": "分析記録なし",
+    "balanceNotEnough": "残高が不足しています",
+    "analysisFailed": "分析に失敗しました",
+    "analyseTitle": "株価分析",
+    "symbolPlaceholder": "ティッカー（例: AAPL）",
+    "questionPlaceholder": "質問を入力（例: 割高ですか？）",
+    "analysing": "分析中…",
+    "analyse": "分析する"
   },
   "fundScreen": {
     "type": "種類",

@@ -8063,7 +8063,27 @@
       "eraseCard": "数据擦除"
     },
     "groups": {
-      "title": "我的群组"
+      "title": "我的群组",
+      "createGroup": "创建群组",
+      "groupName": "群组名称",
+      "description": "群组描述（选填）",
+      "edit": "编辑",
+      "save": "保存",
+      "allGroups": "全部群组",
+      "empty": "暂无群组",
+      "custom": "自定义",
+      "members": "成员",
+      "createdAt": "创建时间",
+      "owner": "群主",
+      "membersUnavailable": "成员信息暂不可用",
+      "userId": "用户 ID",
+      "addMember": "添加成员",
+      "memberList": "成员列表",
+      "delete": "删除",
+      "deleteTitle": "删除群组",
+      "confirmDelete": "确定删除该群组吗？删除后不可恢复。",
+      "error": "操作失败，请重试",
+      "groupNameRequired": "请输入群组名称"
     },
     "stt": {
       "error": "转写失败"
@@ -8466,11 +8486,57 @@
     "daily": "每日",
     "remaining": "可用",
     "history": "最近分析",
-    "noHistory": "暂无分析记录"
+    "noHistory": "暂无分析记录",
+    "balanceNotEnough": "余额不足",
+    "analysisFailed": "分析失败",
+    "analyseTitle": "股票分析",
+    "symbolPlaceholder": "股票代码，如 AAPL",
+    "questionPlaceholder": "想问什么？如「估值是否合理」",
+    "analysing": "分析中…",
+    "analyse": "开始分析"
   },
   "fundScreen": {
     "type": "类型",
-    "status": "状态"
+    "status": "状态",
+    "searchPlaceholder": "搜索基金名称或代码",
+    "netHistory": "净值走势",
+    "noNetHistory": "暂无净值记录"
+  },
+  "outboundScreen": {
+    "title": "AI 外呼",
+    "create": "新建任务",
+    "name": "任务名称",
+    "script": "通话话术",
+    "phones": "号码列表（逗号或换行分隔）",
+    "createAction": "创建任务",
+    "creating": "创建中…",
+    "total": "呼叫总数",
+    "answered": "已接通",
+    "failed": "失败",
+    "start": "开始",
+    "stop": "停止",
+    "stats": "统计",
+    "pending": "待呼叫",
+    "answerRate": "接通率",
+    "empty": "暂无外呼任务"
+  },
+  "tboxScreen": {
+    "title": "TBox 设备",
+    "register": "注册设备",
+    "deviceNo": "设备号",
+    "deviceName": "设备名称",
+    "deviceType": "设备类型（默认 tbox）",
+    "registerAction": "注册",
+    "registering": "注册中…",
+    "signal": "信号",
+    "battery": "电量",
+    "commands": "指令记录",
+    "noCommands": "暂无指令",
+    "empty": "暂无设备",
+    "cmdReboot": "重启",
+    "cmdLock": "锁车",
+    "cmdUnlock": "解锁",
+    "cmdUpgrade": "升级"
   },
   "dramaScreen": {
     "scriptId": "剧本 ID",

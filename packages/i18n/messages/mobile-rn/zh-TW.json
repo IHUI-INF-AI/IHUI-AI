@@ -8063,7 +8063,27 @@
       "eraseCard": "數據擦除"
     },
     "groups": {
-      "title": "我的群組"
+      "title": "我的群組",
+      "createGroup": "建立群組",
+      "groupName": "群組名稱",
+      "description": "群組描述（選填）",
+      "edit": "編輯",
+      "save": "儲存",
+      "allGroups": "全部群組",
+      "empty": "尚無群組",
+      "custom": "自訂",
+      "members": "成員",
+      "createdAt": "建立時間",
+      "owner": "群組長",
+      "membersUnavailable": "成員資訊暫不可用",
+      "userId": "使用者 ID",
+      "addMember": "新增成員",
+      "memberList": "成員列表",
+      "delete": "刪除",
+      "deleteTitle": "刪除群組",
+      "confirmDelete": "確定刪除這個群組嗎？刪除後無法復原。",
+      "error": "操作失敗，請重試",
+      "groupNameRequired": "請輸入群組名稱"
     },
     "stt": {
       "error": "轉寫失敗"
@@ -8466,11 +8486,57 @@
     "daily": "每日",
     "remaining": "可用",
     "history": "最近分析",
-    "noHistory": "暫無分析記錄"
+    "noHistory": "暫無分析記錄",
+    "balanceNotEnough": "餘額不足",
+    "analysisFailed": "分析失敗",
+    "analyseTitle": "股票分析",
+    "symbolPlaceholder": "股票代碼，如 AAPL",
+    "questionPlaceholder": "想問什麼？如「估值是否合理」",
+    "analysing": "分析中…",
+    "analyse": "開始分析"
   },
   "fundScreen": {
     "type": "類型",
-    "status": "狀態"
+    "status": "狀態",
+    "searchPlaceholder": "搜尋基金名稱或代碼",
+    "netHistory": "淨值走勢",
+    "noNetHistory": "尚無淨值記錄"
+  },
+  "outboundScreen": {
+    "title": "AI 外呼",
+    "create": "新建任務",
+    "name": "任務名稱",
+    "script": "通話話術",
+    "phones": "號碼列表（逗號或換行分隔）",
+    "createAction": "建立任務",
+    "creating": "建立中…",
+    "total": "呼叫總數",
+    "answered": "已接通",
+    "failed": "失敗",
+    "start": "開始",
+    "stop": "停止",
+    "stats": "統計",
+    "pending": "待呼叫",
+    "answerRate": "接通率",
+    "empty": "尚無外呼任務"
+  },
+  "tboxScreen": {
+    "title": "TBox 裝置",
+    "register": "註冊裝置",
+    "deviceNo": "裝置編號",
+    "deviceName": "裝置名稱",
+    "deviceType": "裝置類型（預設 tbox）",
+    "registerAction": "註冊",
+    "registering": "註冊中…",
+    "signal": "訊號",
+    "battery": "電量",
+    "commands": "指令記錄",
+    "noCommands": "尚無指令",
+    "empty": "尚無裝置",
+    "cmdReboot": "重啟",
+    "cmdLock": "上鎖",
+    "cmdUnlock": "解鎖",
+    "cmdUpgrade": "升級"
   },
   "dramaScreen": {
     "scriptId": "劇本 ID",
