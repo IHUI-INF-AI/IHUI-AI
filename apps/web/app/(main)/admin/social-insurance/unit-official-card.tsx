@@ -22,9 +22,37 @@ import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { AdminTable } from '@/components/common'
 import { Empty, td, th } from '../hr-lifecycle/ui'
 
-type JobType = 'declaration' | 'payment' | 'proof'
+type JobType =
+  | 'salary'
+  | 'personnel'
+  | 'personnel_change'
+  | 'declaration'
+  | 'assessment'
+  | 'payment'
+  | 'proof'
+  | 'records'
+  | 'agreement'
+  | 'statistics'
+  | 'project'
+  | 'transfer'
+  | 'refund'
+  | 'personal'
 
-const JOB_ORDER: JobType[] = ['declaration', 'payment', 'proof']
+const JOB_ORDER: JobType[] = ['declaration', 'assessment', 'payment', 'proof']
+
+/** 其余官方事项：工资申报、人员增减与变更、查询统计、导入导出、退费与个人业务等 */
+const OTHER_JOB_ORDER: JobType[] = [
+  'salary',
+  'personnel',
+  'personnel_change',
+  'records',
+  'agreement',
+  'statistics',
+  'project',
+  'transfer',
+  'refund',
+  'personal',
+]
 
 const JOB_COPY: Record<JobType, { label: string; hint: string; action: string }> = {
   declaration: {
@@ -41,6 +69,61 @@ const JOB_COPY: Record<JobType, { label: string; hint: string; action: string }>
     label: '完税/缴费证明',
     hint: '从官方页面下载完税或缴费证明原件，存证并记入回执',
     action: '取回证明',
+  },
+  salary: {
+    label: '年度缴费工资申报',
+    hint: '申报职工年度缴费工资基数，取回受理编号',
+    action: '去申报',
+  },
+  personnel: {
+    label: '参保人员增减',
+    hint: '按人员主档办理新增或减少，取回受理编号',
+    action: '去办理',
+  },
+  personnel_change: {
+    label: '参保人员信息变更',
+    hint: '证件、姓名、缴费工资等信息变更，取回受理编号',
+    action: '去办理',
+  },
+  assessment: {
+    label: '费款核定',
+    hint: '补缴、基数调整产生的应缴核定，取回核定编号',
+    action: '去核定',
+  },
+  records: {
+    label: '申报与缴费记录',
+    hint: '读取官方申报、缴费记录摘要',
+    action: '去查询',
+  },
+  agreement: {
+    label: '三方协议',
+    hint: '读取协议与协议状态（签约仍在税局侧完成）',
+    action: '去查询',
+  },
+  statistics: {
+    label: '查询统计',
+    hint: '读取官方统计结果摘要',
+    action: '去查询',
+  },
+  project: {
+    label: '工程项目与多单位',
+    hint: '按项目参保的工伤保险费入口，单位以税局登录单位为准',
+    action: '去查询',
+  },
+  transfer: {
+    label: '数据导入导出',
+    hint: '打开官方数据导入入口，模板从官方下载',
+    action: '去办理',
+  },
+  refund: {
+    label: '退费申请',
+    hint: '多缴、误缴的退费申请，到账以国库退回为准',
+    action: '去申请',
+  },
+  personal: {
+    label: '个人灵活就业/居民缴费',
+    hint: '需以个人身份登录电子税务局，单位登录态下无法办理',
+    action: '去办理',
   },
 }
 
@@ -356,6 +439,65 @@ export function UnitOfficialCard({ period }: { period: string }) {
         })}
       </div>
 
+      <div className="space-y-2 rounded-md border border-stroke-subtle p-3">
+        <div>
+          <p className="text-title font-medium">其他官方事项</p>
+          <p className="mt-0.5 text-label text-muted-foreground">
+            工资申报、人员增减与变更、查询统计、协议、工程项目、导入导出、退费与个人业务，同样走官方页面执行；查询类只读不办。
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <AdminTable className="w-full text-body">
+            <thead>
+              <tr>
+                <th className={th}>事项</th>
+                <th className={th}>状态</th>
+                <th className={th}>官方结果</th>
+                <th className={th}>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {OTHER_JOB_ORDER.map((jobType) => {
+                const row = jobOf(jobType)
+                const status = STATUS_COPY[row?.status ?? 'pending'] ?? FALLBACK_STATUS
+                return (
+                  <tr key={jobType} className="border-t border-stroke-subtle">
+                    <td className={td}>
+                      <span className="font-medium">{JOB_COPY[jobType].label}</span>
+                      <span className="ml-1 text-muted-foreground">· {JOB_COPY[jobType].hint}</span>
+                    </td>
+                    <td className={td}>
+                      <span className={status.tone}>{status.label}</span>
+                    </td>
+                    <td className={td}>{row?.officialRef ?? (row?.message ? row.message : '—')}</td>
+                    <td className={td}>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void runJob(jobType)}
+                          disabled={busyType === jobType || !period}
+                        >
+                          {busyType === jobType ? '执行中…' : JOB_COPY[jobType].action}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void loadScript(jobType)}
+                          disabled={scriptLoading && openScript === jobType}
+                        >
+                          查看步骤
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </AdminTable>
+        </div>
+      </div>
+
       {openScript && (
         <div className="space-y-2 rounded-md border border-stroke-subtle p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -407,7 +549,7 @@ export function UnitOfficialCard({ period }: { period: string }) {
         </div>
       )}
 
-      {(jobOf('declaration') || jobOf('payment') || jobOf('proof')) && (
+      {jobs.length > 0 && (
         <div className="overflow-x-auto">
           <AdminTable className="w-full text-body">
             <thead>
