@@ -12,7 +12,8 @@ import { fetchApi } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface UsageStats {
   totalCalls: number
@@ -104,6 +105,77 @@ export default function ApiUsagePage() {
 
   const maxCalls = dayUsageList.length > 0 ? Math.max(...dayUsageList.map((d) => d.calls)) : 0
 
+  const dayColumns: Column<DayUsage>[] = [
+    {
+      key: 'date',
+      title: t('apiUsage.colDate'),
+      render: (d) => <span className="text-muted-foreground">{d.date}</span>,
+    },
+    {
+      key: 'calls',
+      title: t('apiUsage.colCalls'),
+      render: (d) => <span className="font-medium">{formatNumber(d.calls)}</span>,
+    },
+    {
+      key: 'trend',
+      title: t('apiUsage.colTrend'),
+      render: (d) => (
+        <div className="h-2 w-40 overflow-hidden rounded-xs bg-muted">
+          <div
+            className="h-full rounded-md bg-primary"
+            style={{ width: `${(d.calls / maxCalls) * 100}%` }}
+          />
+        </div>
+      ),
+    },
+  ]
+
+  const topColumns: Column<TopEndpoint>[] = [
+    { key: 'rank', title: '#', render: (_e, i) => <span className="text-muted-foreground">{i + 1}</span> },
+    {
+      key: 'endpoint',
+      title: t('apiUsage.colEndpoint'),
+      render: (e) => <span className="font-mono text-label">{e.endpoint}</span>,
+    },
+    {
+      key: 'method',
+      title: t('apiUsage.colMethod'),
+      render: (e) => (
+        <span
+          className={cn(
+            'inline-flex rounded px-2 py-0.5 text-label font-medium',
+            METHOD_COLOR[e.method] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {e.method}
+        </span>
+      ),
+    },
+    {
+      key: 'calls',
+      title: t('apiUsage.colCalls'),
+      render: (e) => <span className="font-medium">{formatNumber(e.calls)}</span>,
+    },
+    {
+      key: 'errorRate',
+      title: t('apiUsage.colErrorRate'),
+      render: (e) => (
+        <span
+          className={cn(
+            'font-medium',
+            e.errorRate > 1
+              ? 'text-red-600'
+              : e.errorRate > 0.3
+                ? 'text-amber-600'
+                : 'text-emerald-600',
+          )}
+        >
+          {e.errorRate.toFixed(2)}%
+        </span>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div>
@@ -157,33 +229,11 @@ export default function ApiUsagePage() {
                 {t('apiUsage.noData')}
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <AdminTable className="w-full text-body">
-                  <thead className="text-left text-label uppercase text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 font-medium">{t('apiUsage.colDate')}</th>
-                      <th className="px-3 py-2 font-medium">{t('apiUsage.colCalls')}</th>
-                      <th className="px-3 py-2 font-medium">{t('apiUsage.colTrend')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dayUsageList.map((d) => (
-                      <tr key={d.date}>
-                        <td className="px-3 py-2 text-muted-foreground">{d.date}</td>
-                        <td className="px-3 py-2 font-medium">{formatNumber(d.calls)}</td>
-                        <td className="px-3 py-2">
-                          <div className="h-2 w-40 overflow-hidden rounded-xs bg-muted">
-                            <div
-                              className="h-full rounded-md bg-primary"
-                              style={{ width: `${(d.calls / maxCalls) * 100}%` }}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
+              <DataTable
+                columns={dayColumns}
+                data={dayUsageList}
+                rowKey={(d) => d.date}
+              />
             )}
           </CardContent>
         </Card>
@@ -197,52 +247,11 @@ export default function ApiUsagePage() {
             {t('apiUsage.noData')}
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">#</th>
-                  <th className="px-4 py-2.5 font-medium">{t('apiUsage.colEndpoint')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('apiUsage.colMethod')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('apiUsage.colCalls')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('apiUsage.colErrorRate')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {topList.map((e, i) => (
-                  <tr key={e.id} className="transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-2.5 text-muted-foreground">{i + 1}</td>
-                    <td className="px-4 py-2.5 font-mono text-label">{e.endpoint}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex rounded px-2 py-0.5 text-label font-medium',
-                          METHOD_COLOR[e.method] ?? 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        {e.method}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 font-medium">{formatNumber(e.calls)}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'font-medium',
-                          e.errorRate > 1
-                            ? 'text-red-600'
-                            : e.errorRate > 0.3
-                              ? 'text-amber-600'
-                              : 'text-emerald-600',
-                        )}
-                      >
-                        {e.errorRate.toFixed(2)}%
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={topColumns}
+            data={topList}
+            rowKey={(e) => e.id}
+          />
         )}
       </section>
     </AdminPageContainer>
