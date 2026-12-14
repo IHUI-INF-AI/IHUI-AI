@@ -83,7 +83,7 @@ export function buttonAppearance(
         ...base,
         backgroundColor: tk.surface.card,
         borderWidth: BORDER_WIDTH,
-        borderColor: tk.border.light,
+        borderColor: tk.stroke.default,
       }
     case 'tertiary':
       return { ...base, backgroundColor: tk.surface.muted }
@@ -94,7 +94,7 @@ export function buttonAppearance(
         ...base,
         backgroundColor: 'transparent',
         borderWidth: BORDER_WIDTH,
-        borderColor: tk.border.light,
+        borderColor: tk.stroke.default,
       }
     case 'danger':
       return { ...base, backgroundColor: tk.danger.DEFAULT }
