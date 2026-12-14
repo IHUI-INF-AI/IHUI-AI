@@ -21,7 +21,8 @@ import { Database, Eraser, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface TableStat {
@@ -112,6 +113,63 @@ export default function DataManagementPage() {
   const busy = cleanupMut.isPending
   const totalRows = tables.reduce((sum, t) => sum + (t.rows > 0 ? t.rows : 0), 0)
 
+  const columns: Column<TableStat>[] = [
+    { key: 'table', title: '表', render: (row) => <span className="font-mono">{row.table}</span> },
+    { key: 'desc', title: '说明', render: (row) => row.desc },
+    {
+      key: 'rows',
+      title: '行数',
+      render: (row) => (
+        <span className="tabular-nums">
+          {row.rows < 0 ? <span className="text-muted-foreground">不可用</span> : row.rows}
+        </span>
+      ),
+    },
+    {
+      key: 'oldest',
+      title: '最老记录',
+      render: (row) => <span className="text-muted-foreground">{row.oldest ?? '—'}</span>,
+    },
+    {
+      key: 'keepDays',
+      title: '保留天数',
+      render: (row) => (
+        <Input
+          className="h-7 w-20"
+          inputMode="numeric"
+          value={daysOf(row.table)}
+          aria-label={`${row.desc} 保留天数`}
+          onChange={(e) => setKeepDays((prev) => ({ ...prev, [row.table]: e.target.value }))}
+        />
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (row) => (
+        <div className="flex gap-1">
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy || row.rows < 0}
+            onClick={() => runPreview(row)}
+          >
+            <span>预览</span>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy || row.rows < 0}
+            onClick={() => runCleanup(row)}
+          >
+            <Eraser className="h-3 w-3" aria-hidden />
+            <span>清理</span>
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -151,77 +209,14 @@ export default function DataManagementPage() {
         )}
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">表</th>
-              <th className="px-3 py-2 font-medium">说明</th>
-              <th className="px-3 py-2 font-medium">行数</th>
-              <th className="px-3 py-2 font-medium">最老记录</th>
-              <th className="px-3 py-2 font-medium">保留天数</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tables.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  {statsQ.isLoading ? '加载中...' : '暂无统计数据'}
-                </td>
-              </tr>
-            ) : (
-              tables.map((row) => (
-                <tr key={row.table}>
-                  <td className="px-3 py-2 font-mono">{row.table}</td>
-                  <td className="px-3 py-2">{row.desc}</td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {row.rows < 0 ? (
-                      <span className="text-muted-foreground">不可用</span>
-                    ) : (
-                      row.rows
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{row.oldest ?? '—'}</td>
-                  <td className="px-3 py-2">
-                    <Input
-                      className="h-7 w-20"
-                      inputMode="numeric"
-                      value={daysOf(row.table)}
-                      aria-label={`${row.desc} 保留天数`}
-                      onChange={(e) =>
-                        setKeepDays((prev) => ({ ...prev, [row.table]: e.target.value }))
-                      }
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy || row.rows < 0}
-                        onClick={() => runPreview(row)}
-                      >
-                        <span>预览</span>
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy || row.rows < 0}
-                        onClick={() => runCleanup(row)}
-                      >
-                        <Eraser className="h-3 w-3" aria-hidden />
-                        <span>清理</span>
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
+      <DataTable
+        columns={columns}
+        data={tables}
+        rowKey={(row) => row.table}
+        loading={statsQ.isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">暂无统计数据</span>}
+      />
       {lastResult && (
         <div className="rounded-lg border p-3 text-label">
           <div className="font-medium">
