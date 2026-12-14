@@ -135,9 +135,10 @@ function createStyles(colorScheme: AppThemeMode) {
       width: 176,
     },
     avatar: {
-      ...cardSurface(tokens),
       width: 40,
       height: 40,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tokens.surface.card,
     },
     avatarFallback: {
       alignItems: 'center',

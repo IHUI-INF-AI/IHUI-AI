@@ -122,10 +122,11 @@ function createStyles(colorScheme: AppThemeMode) {
       backgroundColor: tokens.surface.muted,
     },
     avatar: {
-      ...cardSurface(tokens),
       width: 40,
       height: 40,
+      borderRadius: rnRadiusFor.card,
       marginBottom: rnSpacing['xs-loose'],
+      backgroundColor: tokens.surface.card,
     },
     avatarFallback: {
       alignItems: 'center',
