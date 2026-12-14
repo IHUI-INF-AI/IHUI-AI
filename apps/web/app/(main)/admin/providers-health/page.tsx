@@ -22,7 +22,8 @@ import {
 import { fetchProvidersAvailability } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 
 /** 状态 → 显示配置 */
@@ -68,6 +69,95 @@ export default function ProvidersHealthPage() {
 
   const providers = data?.providers ?? []
   const summary = data?.summary
+
+  const columns: Column<(typeof providers)[number]>[] = [
+    {
+      key: 'provider',
+      title: 'Provider',
+      render: (p) => (
+        <span className="font-medium">{resolveVendorDisplayName(p.provider_code, tChat)}</span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (p) => {
+        const cfg = getStatusConfig(p.status)
+        return (
+          <span className={cn('inline-flex items-center gap-1', cfg.color)}>
+            <cfg.icon className="h-3.5 w-3.5" />
+            {cfg.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'balance',
+      title: '余额',
+      render: (p) =>
+        p.balance !== null ? (
+          <span className={cn('font-medium', p.balance > 0 ? 'text-emerald-600' : 'text-red-600')}>
+            {p.balance.toFixed(4)} {p.balance_currency ?? ''}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
+      key: 'latency',
+      title: '延迟',
+      render: (p) => (
+        <span className="text-muted-foreground">{p.latency_ms > 0 ? `${p.latency_ms}ms` : '—'}</span>
+      ),
+    },
+    {
+      key: 'errorType',
+      title: '错误类型',
+      render: (p) =>
+        p.error_type !== 'none' && p.error_type ? (
+          <span className="text-red-600">{ERROR_TYPE_LABEL[p.error_type] ?? p.error_type}</span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
+      key: 'error',
+      title: '错误详情',
+      render: (p) => <span className="text-muted-foreground">{p.error || '—'}</span>,
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (p) => {
+        const needsRecharge =
+          p.error_type === 'payment_required' || (p.balance !== null && p.balance <= 0)
+        return needsRecharge && p.recharge_url ? (
+          <a
+            href={p.recharge_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center gap-1 rounded-md bg-cta px-2.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+          >
+            <Wallet className="h-3.5 w-3.5" />
+            去充值
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        ) : p.recharge_url ? (
+          <a
+            href={p.recharge_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors hover:bg-accent"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            控制台
+          </a>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )
+      },
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -121,96 +211,12 @@ export default function ProvidersHealthPage() {
             暂无 Provider 数据
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Provider</th>
-                  <th className="px-4 py-2.5 font-medium">状态</th>
-                  <th className="px-4 py-2.5 font-medium">余额</th>
-                  <th className="px-4 py-2.5 font-medium">延迟</th>
-                  <th className="px-4 py-2.5 font-medium">错误类型</th>
-                  <th className="px-4 py-2.5 font-medium">错误详情</th>
-                  <th className="px-4 py-2.5 font-medium">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {providers.map((p) => {
-                  const cfg = getStatusConfig(p.status)
-                  const needsRecharge =
-                    p.error_type === 'payment_required' || (p.balance !== null && p.balance <= 0)
-                  return (
-                    <tr key={p.provider_code} className="transition-colors hover:bg-muted/30">
-                      <td className="px-4 py-2.5 font-medium">
-                        {resolveVendorDisplayName(p.provider_code, tChat)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span className={cn('inline-flex items-center gap-1', cfg.color)}>
-                          <cfg.icon className="h-3.5 w-3.5" />
-                          {cfg.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {p.balance !== null ? (
-                          <span
-                            className={cn(
-                              'font-medium',
-                              p.balance > 0 ? 'text-emerald-600' : 'text-red-600',
-                            )}
-                          >
-                            {p.balance.toFixed(4)} {p.balance_currency ?? ''}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-muted-foreground">
-                        {p.latency_ms > 0 ? `${p.latency_ms}ms` : '—'}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {p.error_type !== 'none' && p.error_type ? (
-                          <span className="text-red-600">
-                            {ERROR_TYPE_LABEL[p.error_type] ?? p.error_type}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="max-w-xs truncate px-4 py-2.5 text-muted-foreground">
-                        {p.error || '—'}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        {needsRecharge && p.recharge_url ? (
-                          <a
-                            href={p.recharge_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-md bg-cta px-2.5 text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
-                          >
-                            <Wallet className="h-3.5 w-3.5" />
-                            去充值
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : p.recharge_url ? (
-                          <a
-                            href={p.recharge_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors hover:bg-accent"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                            控制台
-                          </a>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={columns}
+            data={providers}
+            rowKey={(p) => p.provider_code}
+            emptyState={<span className="text-muted-foreground">暂无 Provider 数据</span>}
+          />
         )}
       </section>
     </AdminPageContainer>
