@@ -136,7 +136,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/comments', spec: { ns: 'nav', key: 'comments' } },
   { href: '/developer', spec: { ns: 'nav', key: 'developer' } },
   { href: '/drama', spec: { ns: 'nav', key: 'drama' } },
-  { href: '/edu/dashboard', spec: { ns: 'nav', key: 'edu' } },
   { href: '/image-gen', spec: { ns: 'nav', key: 'imageGen' } },
   { href: '/mobile-dashboard', spec: { ns: 'nav', key: 'mobileDashboard' } },
   { href: '/notifications', spec: { ns: 'nav', key: 'notifications' } },
