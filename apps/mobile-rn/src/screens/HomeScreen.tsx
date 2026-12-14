@@ -35,7 +35,6 @@ import * as MediaLibrary from '@/platform/media-library'
 import * as ImagePicker from '@/platform/image-picker'
 import * as DocumentPicker from '@/platform/document-picker'
 import { Asset } from '@/platform/asset'
-import { BlurTargetView } from '@/platform/blur'
 import {
   BookOpen,
   Bot,
@@ -110,11 +109,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, AppIcon, ChatModelType } from '@ihui/types'
-import {
-  apiFailureToText,
-  toUserFriendlyMessage,
-  UPLOAD_DOCUMENT_MIMES,
-} from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import AiModelCard from '../components/AiModelCard'
@@ -800,8 +795,6 @@ export function HomeScreen() {
   // ── toodown 返回顶部(对齐 Uniapp onPageScroll > 阈值显示,RN 端 >600 显示) ──
   const [showBackTop, setShowBackTop] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
-  /** Android 真模糊:页面内容包进 BlurTargetView 供 TabBar 胶囊取样(缺 ref 则退 0.88 磨砂实底) */
-  const tabBarBlurTargetRef = useRef<View>(null)
 
   // ── 底部玻璃停靠区(2026-10-16 用户定稿:整个底部菜单栏液态玻璃,内容若隐若现)──
   // 输入区 + 底部导航整块绝对定位悬浮;ScrollView 预留 = 停靠区实测高度 + 呼吸距。
@@ -1628,7 +1621,7 @@ export function HomeScreen() {
        *  经 rightAction 挂最右(与小程序 share-image 右上角同位)
        *  (2026-10-20 用户定:原右侧「分类」按钮移除,首页不做赛道分类筛选)
        *  NavBar 置于 ScrollView 外,等价于 Uniapp viscosity=true 粘性效果(始终固定顶部) */}
-      <NavChrome overlay blurTarget={tabBarBlurTargetRef}>
+      <NavChrome overlay>
         <NavBar
           title={t('home.brandName')}
           leftActions={navLeftActions}
@@ -1641,7 +1634,7 @@ export function HomeScreen() {
           }
         />
       </NavChrome>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <ScrollView
           ref={scrollRef}
           style={shellStyles.scroll}
@@ -1751,7 +1744,7 @@ export function HomeScreen() {
             />
           </View>
         </ScrollView>
-      </BlurTargetView>
+      </View>
       {/* toodown 返回顶部悬浮按钮:外观与几何一律不在此设定,由 ScrollJumpButton 单一源给出;
        *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部玻璃停靠区实测高度上浮 */}
       {showBackTop ? (
@@ -2252,7 +2245,7 @@ export function HomeScreen() {
         </View>
         {/* 悬浮胶囊让位区:透明,停靠区玻璃透出;TabBar 绝对定位在其中浮起 */}
         <View style={{ height: tabBarDockSpacer(insets.bottom) }} />
-        <TabBar activeTab="home" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} />
+        <TabBar activeTab="home" onChange={handleTabChange} />
       </View>
     </View>
   )
@@ -2512,7 +2505,7 @@ const shellStyles = {
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     borderColor: tokens.border.light,
-    backgroundColor: tokens.surface.muted,
+    backgroundColor: tokens.surface.inputBg,
   } as const,
   modelSearchInput: {
     flex: 1,

@@ -12,9 +12,8 @@
  * - 热门课程(PopularCourses 横向卡片,"更多"语义→ CourseDetail)
  * - 全部课程(搜索 + 分页列表)— getCourses
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
-import { BlurTargetView } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -107,7 +106,6 @@ export function CourseScreenView({
   const rootNav = navigation
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
-  const tabBarBlurTargetRef = useRef<View>(null)
 
   const [courses, setCourses] = useState<Course[]>([])
   // 热门课程独立数据源:首次加载(无关键词、第一页)时缓存,不随搜索/翻页变化(对齐 learn.vue 热门区)
@@ -180,8 +178,7 @@ export function CourseScreenView({
 
   return (
     <View style={{ flex: 1 }}>
-      {/* Android 真模糊:背景内容包进 BlurTargetView 供 TabBar 胶囊取样(expo-blur SDK 55+ 必需;iOS/web 即普通 View) */}
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         {/* 2026-12-10:RootStack 全局 headerShown:false,本屏原无任何页头 =>
             从首页「学习进度」空态点进来后无标题、无返回。包 GlassPage 补标准页头。 */}
         <GlassPage
@@ -215,9 +212,9 @@ export function CourseScreenView({
           colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
         />
         </GlassPage>
-      </BlurTargetView>
+      </View>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
-      {showTabBar ? <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked /> : null}
+      {showTabBar ? <TabBar onChange={handleTabChange} docked /> : null}
     </View>
   )
 }

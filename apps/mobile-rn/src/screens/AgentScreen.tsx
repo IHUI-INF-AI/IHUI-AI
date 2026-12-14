@@ -16,7 +16,6 @@ import { AppModal } from '../components/common/AppModal'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { appAlert } from '../components/BottomPops'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootNav } from '../navigation/root-nav'
@@ -201,8 +200,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 返回顶部按钮(对齐 Uniapp toodown-wrapper)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const contentScrollRef = useRef<ScrollView>(null)
-  /** Android 真模糊取样目标:页面内容包进 BlurTargetView,底栏 BlurView 才有内容可模糊(缺 ref 会退 0.88 实底) */
-  const tabBarBlurTargetRef = useRef<View>(null)
   // FloatBox toast 提示
   const [toast, setToast] = useState<{ visible: boolean; type: FloatBoxType; message: string }>({
     visible: false,
@@ -651,7 +648,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
 
   return (
     <View style={styles.shell}>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
+      <View style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={contentScrollRef}
           style={styles.contentScroll}
@@ -808,9 +805,9 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             </Button>
           ) : null}
         </ScrollView>
-      </BlurTargetView>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
+      <NavChrome overlay>
         <NavBar
           title={t('agentScreen.title')}
           // 分类钮(2026-10-28 用户定):FolderOpen「分类」换 LayoutGrid 纯图标去文字,
@@ -903,7 +900,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         <TabBar
           activeTab="aiShop"
           onChange={handleTabChange}
-          blurTarget={tabBarBlurTargetRef}
           docked
         />
       ) : null}

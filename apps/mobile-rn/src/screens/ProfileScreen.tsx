@@ -37,7 +37,6 @@ import { captureRef } from 'react-native-view-shot'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useAudioPlayer, useAudioPlayerStatus } from '@/platform/audio'
-import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
@@ -257,8 +256,6 @@ export function ProfileScreen() {
   // 返回顶部按钮(对齐 Uniapp user/index.vue toodown:滚动超过阈值显示,点击回顶)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const profileScrollRef = useRef<ScrollView>(null)
-  /** Android 真模糊:页面内容包进 BlurTargetView 供 TabBar 胶囊取样(缺 ref 则退 0.88 磨砂实底) */
-  const tabBarBlurTargetRef = useRef<View>(null)
   const handleProfileScroll = useCallback(
     (e: { nativeEvent: { contentOffset: { y: number } } }) => {
       setShowBackToTop(e.nativeEvent.contentOffset.y > 300)
@@ -601,7 +598,7 @@ export function ProfileScreen() {
 
   return (
     <View style={styles.profileRoot}>
-      <BlurTargetView ref={tabBarBlurTargetRef} style={StyleSheet.absoluteFill}>
+      <View style={StyleSheet.absoluteFill}>
         <ScrollView
           ref={profileScrollRef}
           style={styles.screenScroll}
@@ -900,9 +897,9 @@ export function ProfileScreen() {
             </>
           )}
         </ScrollView>
-      </BlurTargetView>
+      </View>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
+      <NavChrome overlay>
         <NavBar
           title={t('profile.title')}
           /* 抽屉菜单键在左:Home/Plaza/News 三个 tab 的菜单键都在左上,只有本页原在右上 —— 同一
@@ -995,7 +992,7 @@ export function ProfileScreen() {
         onConfirm={handleConfirmUnsubscribe}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab) */}
-      <TabBar activeTab="mine" onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
+      <TabBar activeTab="mine" onChange={handleTabChange} docked />
     </View>
   )
 }

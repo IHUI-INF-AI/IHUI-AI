@@ -10,7 +10,7 @@
  * 手势区收进面板内 —— 删掉原先图标行下面独立的白色透明带。
  * 平台特有:依赖 react-native Image require + SafeAreaView,不适合共享层。
  */
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Animated,
   Platform,
@@ -70,13 +70,6 @@ export interface TabBarProps {
   /** 覆盖默认标签(i18n 注入);未提供则用 TABS 内置默认值 */
   labels?: Partial<Record<TabBarKey, string>>
   /**
-   * Android 真模糊必需(expo-blur SDK 55+):把胶囊背后的页面内容包进 BlurTargetView,
-   * 其 ref 从此传入。缺省时 Android 退 0.88 磨砂实底兜底(不出五稿那种实心白块);
-   * iOS/web 忽略此 prop(iOS UIVisualEffectView 无需 target,web 走 backdropFilter)。
-   * 每个宿屏都必须传;覆盖测试 tests/tab-bar-blur-target-coverage.test.ts。
-   */
-  blurTarget: RefObject<View | null>
-  /**
    * 占位式停靠(2026-11-30 用户实拍点名「标签栏容器与下方内容贴死/覆盖」):
    * 为 true 时胶囊不再绝对浮在内容上,而是占一条底部布局高度,内容视口止于
    * 胶囊上沿;主 Tab 屏用此模式。HomeScreen 的输入区停靠仍走默认悬浮模式。
@@ -99,7 +92,6 @@ export default function TabBar({
   activeTab,
   onChange,
   labels,
-  blurTarget: _blurTarget,
   docked = false,
 }: TabBarProps) {
   const { t } = useI18n()

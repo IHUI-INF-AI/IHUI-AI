@@ -10,10 +10,9 @@
  * - 入口:首页 onNavigateLives → Main LiveMain
  * - 直播非原项目 5 主 Tab:底部 TabBar 常驻无高亮,可切换主 Tab(对齐原内容页底部导航)
  */
-import { useCallback, useRef } from 'react'
+import { useCallback } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
-import { BlurTargetView } from '@/platform/blur'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -38,7 +37,6 @@ export function LiveScreen() {
   const rootNav = navigation
   // 悬浮 TabBar 让位(2026-10-16):内容滚到底部时仍完整露在胶囊之上,可继续滚到玻璃底下
   const insets = useSafeAreaInsets()
-  const tabBarBlurTargetRef = useRef<View>(null)
 
   /**
    * 原实现两处漏:上拉连点的互斥靠 `loadingMore` state(同 tick 连点看不出变化 ⇒
@@ -74,8 +72,7 @@ export function LiveScreen() {
 
   return (
     <View style={styles.shell}>
-      {/* Android 真模糊:背景内容包进 BlurTargetView 供 TabBar 胶囊取样 */}
-      <BlurTargetView ref={tabBarBlurTargetRef} style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <View style={styles.body}>
           <SharedLiveScreen
             t={t}
@@ -93,9 +90,9 @@ export function LiveScreen() {
             colorScheme={resolvedTheme}
           />
         </View>
-      </BlurTargetView>
+      </View>
       {/* 底部导航(直播非主 Tab,TabBar 常驻无高亮) */}
-      <TabBar onChange={handleTabChange} blurTarget={tabBarBlurTargetRef} docked />
+      <TabBar onChange={handleTabChange} docked />
     </View>
   )
 }

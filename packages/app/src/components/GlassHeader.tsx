@@ -8,7 +8,6 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import {
   StyleSheet,
@@ -42,10 +41,6 @@ export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> 
   children?: ReactNode
   /** 显式圆角;不传时取 style 里的圆角,再退回 0。 */
   borderRadius?: number
-  /** 历史取样源字段,纯色模式已不使用(保留签名避免 400+ 屏连锁改动)。 */
-  backdropSource?: string
-  /** 历史模糊取样字段,纯色模式已不使用。 */
-  blurTarget?: RefObject<unknown>
   /**
    * 页面明暗。不传时从第一个带 `colorScheme` 的子节点(通常是 BackChevron)推断,
    * 再退回系统值 —— App 内手动切主题时,系统值和页面主题可能相反。
@@ -73,8 +68,6 @@ export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> 
 export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
   borderRadius?: number
-  backdropSource?: string
-  blurTarget?: RefObject<unknown>
   style?: StyleProp<ViewStyle>
   colorScheme?: 'light' | 'dark'
   /** 容器距父容器左右的留边(px);默认 0,共享页由 GlassHeader 传 10。 */
@@ -84,9 +77,6 @@ export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'chil
 export function GlassHeaderSurface({
   children,
   borderRadius,
-  // 纯色模式:这两个字段来自历史 API,解构出来但不参与渲染(避免透传到 View)。
-  backdropSource: _backdropSource,
-  blurTarget: _blurTarget,
   style,
   colorScheme,
   inset = 0,
@@ -278,8 +268,6 @@ export function GlassHeader({
   children,
   footer,
   borderRadius,
-  backdropSource,
-  blurTarget,
   colorScheme,
   inset = GLASS_HEADER_INSET_PX,
   ...rest

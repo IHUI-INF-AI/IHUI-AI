@@ -15,7 +15,6 @@ export * from './audio'
 export * from './camera'
 // expo-image-picker 也导出同名 useCameraPermissions,这里显式指向相机域以消除歧义
 export { useCameraPermissions } from './camera'
-export * from './blur'
 export * from './secure-store'
 export * from './push'
 export * from './device'

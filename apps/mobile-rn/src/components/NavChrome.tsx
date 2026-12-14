@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ReactNode, RefObject } from 'react'
+import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { GLASS_HEADER_HEIGHT_PX, GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
@@ -36,21 +36,6 @@ export interface NavChromeProps {
    */
   colorScheme?: 'light' | 'dark'
   /**
-   * Android 13–16 的背景取样源名称。
-   *
-   * 必须是本屏 `BlurTargetView` 的同名兄弟层(不能把顶栏包在取样源里面,否则
-   * `SourceBackdrop.source` 会判定“玻璃在自己的源里”并返回 null)。iOS 忽略。
-   */
-  backdropSource?: string
-  /**
-   * Android 真模糊取样目标。
-   *
-   * 只有内容会滚到页头背后的悬浮顶栏(首页/智能体/社区)才传:复用本屏
-   * `BlurTargetView` 的 ref,顶栏才能用 expo-blur 糊掉底下正文;不传则保持
-   * 静态冷蓝玻璃面(二级页正文不会压到页头,不需要多一层 GPU 模糊)。
-   */
-  blurTarget?: RefObject<unknown>
-  /**
    * 绝对悬浮在屏幕顶部(Tab 主屏布局反转用)。
    *
    * 只负责定位,不改变玻璃外观;屏幕要自己给滚动内容补
@@ -62,16 +47,12 @@ export interface NavChromeProps {
 export function NavChrome({
   children,
   colorScheme,
-  backdropSource,
-  blurTarget,
   overlay = false,
 }: NavChromeProps) {
   return (
     <View style={[styles.wrap, overlay && styles.overlay]}>
       <GlassHeaderSurface
         colorScheme={colorScheme ?? currentRnTheme()}
-        backdropSource={backdropSource}
-        blurTarget={blurTarget}
         style={styles.surface}
       >
         {children}
