@@ -30,6 +30,7 @@
  * 密文随后落盘 ⇒ **已发送的草稿复活**。所以删除走同一条队列,保证"后写覆盖先写"。
  */
 
+import { resolveBrowserKv, safeRead, safeRemove, safeWrite } from './safe-kv'
 import {
   isDesktopEnv,
   openVaultText,
@@ -65,30 +66,6 @@ export interface ChatDraftStorageOptions {
 
 /** 解不开时把原密文挪到旁路键,随后写新数据会清掉它 —— 不留游离的旧 blob */
 const UNREADABLE_SUFFIX = '.unreadable'
-
-function safeRead(kv: DraftKvStore, key: string): string | null {
-  try {
-    return kv.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function safeWrite(kv: DraftKvStore, key: string, value: string): void {
-  try {
-    kv.setItem(key, value)
-  } catch {
-    // localStorage 配额/隐私模式:写不进去就这一轮不落盘,不得冒泡到输入路径
-  }
-}
-
-function safeRemove(kv: DraftKvStore, key: string): void {
-  try {
-    kv.removeItem(key)
-  } catch {
-    // 同上
-  }
-}
 
 export interface ChatDraftStorage {
   /** 读草稿明文(触发解密 + 存量明文迁移)。缺失/解不开 ⇒ 空串 */
@@ -184,19 +161,6 @@ export function createChatDraftStorage(options: ChatDraftStorageOptions): ChatDr
 
     // 桌面端恒返 null:值是密文,同步解不开
     peekSync: () => null,
-  }
-}
-
-/**
- * 取 window.localStorage。必须 try 包住:部分隐私模式/被禁用的站点下
- * **属性访问本身**就会抛 SecurityError。
- */
-function resolveBrowserKv(): DraftKvStore | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage ?? null
-  } catch {
-    return null
   }
 }
 

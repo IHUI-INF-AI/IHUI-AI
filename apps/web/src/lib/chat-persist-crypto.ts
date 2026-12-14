@@ -30,6 +30,7 @@
  *    唯一例外是"密钥通道不可用"时的兜底明文写入:那是"退回改造前行为",不是新增泄露面。
  */
 
+import { resolveBrowserKv, safeRead, safeRemove, safeWrite } from './safe-kv'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 import {
   isDesktopEnv,
@@ -60,30 +61,6 @@ export interface ChatVaultStorageOptions<S> {
 
 /** 解不开时把原密文挪到旁路键,随后写新数据会清掉它 —— 不留游离的旧 blob */
 const UNREADABLE_SUFFIX = '.unreadable'
-
-function safeRead(kv: VaultKvStore, key: string): string | null {
-  try {
-    return kv.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function safeWrite(kv: VaultKvStore, key: string, value: string): void {
-  try {
-    kv.setItem(key, value)
-  } catch {
-    // localStorage 配额/隐私模式:写不进去就这一轮不落盘,不得冒泡到渲染路径
-  }
-}
-
-function safeRemove(kv: VaultKvStore, key: string): void {
-  try {
-    kv.removeItem(key)
-  } catch {
-    // 同上
-  }
-}
 
 /** 解出来的文本必须是 `{state, version}` 形态;不是就按"无缓存"处理(不抛错) */
 function parseStorageValue<S>(text: string): StorageValue<S> | null {
@@ -163,20 +140,6 @@ export function createVaultBackedPersistStorage<S>(
  * chat store 的唯一入口:桌面端走加密装载层,浏览器原样返回 base。
  * 放在这里而不是 chat.ts 里做 if 判断 —— store 侧只有一行改动。
  */
-/**
- * 取 window.localStorage。必须 try 包住:部分隐私模式/被禁用的站点下
- * **属性访问本身**就会抛 SecurityError,而这里是在 store 模块初始化时求值的 ——
- * 不兜住就等于让整个 chat store(进而首页)崩掉,而不是"降级不崩"。
- */
-function resolveBrowserKv(): VaultKvStore | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage ?? null
-  } catch {
-    return null
-  }
-}
-
 export function createChatPersistStorage<S>(
   base: PersistStorage<S> | undefined,
 ): PersistStorage<S> | undefined {
