@@ -8626,5 +8626,8 @@
   },
   "oauthPlatform": {
     "title": "开放平台"
+  },
+  "docs": {
+    "title": "文档中心"
   }
 }

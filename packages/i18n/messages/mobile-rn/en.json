@@ -8665,5 +8665,8 @@
   },
   "oauthPlatform": {
     "title": "Open Platform"
+  },
+  "docs": {
+    "title": "Documentation"
   }
 }

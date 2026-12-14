@@ -264,7 +264,8 @@ describe('新建 Subagent 派单原生屏', () => {
     expect(SCREEN).toContain('cyclic_dependency')
     expect(SCREEN).not.toContain('WEB_BASE_URL')
     expect(NAV).toContain('SubagentDispatchCreate: undefined')
-    expect(NAV).toContain('name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen}')
+    expect(NAV).toContain('name="SubagentDispatchCreate"')
+    expect(NAV).toContain('component={SubagentDispatchCreateScreen}')
   })
 })
 describe('AI 出稿原生屏', () => {
@@ -555,6 +556,26 @@ describe('运营后台与开发者控制台原生化（侧栏可点豁免清零�
     const proxy = read('../api/src/routes/ai-tools-proxy.ts')
     expect(proxy).toContain("'/forge/*'")
     expect(proxy).toContain("'/figma/*'")
+  })
+
+  it('开发者控制台指南/账号两段覆盖 17 个 developer 子页', () => {
+    const s = read('src/screens/DeveloperConsoleScreen.tsx')
+    expect(s).toContain("'guides'")
+    expect(s).toContain("'account'")
+    expect(s).toContain('沙箱环境')
+    expect(s).toContain('DeveloperLimits')
+    expect(s).toContain('VipEnterprise')
+    expect(s).toContain('ChevronRight')
+  })
+
+  it('文档中心目录与 web 20 个 docs 路由对应，正文走 /api/docs', () => {
+    const s = read('src/screens/DocsScreen.tsx')
+    expect(s).toContain('/api/docs')
+    expect(s).toContain('manual/knowledge-base')
+    expect(s).toContain('self-host')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('Docs: undefined')
+    expect(NAV).toContain('name="Docs" component={DocsScreen}')
   })
 })
 

@@ -144,6 +144,7 @@ import { EcosystemHubScreen } from '../screens/EcosystemHubScreen'
 import { ForgeScreen } from '../screens/ForgeScreen'
 import { FigmaImportScreen } from '../screens/FigmaImportScreen'
 import { OauthPlatformScreen } from '../screens/OauthPlatformScreen'
+import { DocsScreen } from '../screens/DocsScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -690,6 +691,7 @@ export type RootStackParamList = {
   Forge: undefined
   FigmaImport: undefined
   OauthPlatform: undefined
+  Docs: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1400,11 +1402,20 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ExamSignUp" component={ExamSignUpScreen} />
             <RootStack.Screen name="VideoTasks" component={VideoTasksScreen} />
             <RootStack.Screen name="KnowledgeGraph" component={KnowledgeGraphScreen} />
-            <RootStack.Screen name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen} />
+            <RootStack.Screen
+              name="SubagentDispatchCreate"
+              component={SubagentDispatchCreateScreen}
+            />
             <RootStack.Screen name="PublishAiDraft" component={PublishAiDraftScreen} />
             <RootStack.Screen name="LearnTopics" component={LearnTopicsScreen} />
-            <RootStack.Screen name="EduHomeworkManagement" component={EduHomeworkManagementScreen} />
-            <RootStack.Screen name="EduCanteenProcurement" component={EduCanteenProcurementScreen} />
+            <RootStack.Screen
+              name="EduHomeworkManagement"
+              component={EduHomeworkManagementScreen}
+            />
+            <RootStack.Screen
+              name="EduCanteenProcurement"
+              component={EduCanteenProcurementScreen}
+            />
             <RootStack.Screen name="EduHistory" component={EduHistoryScreen} />
             <RootStack.Screen name="EarningsHub" component={EarningsHubScreen} />
             <RootStack.Screen name="A2AConsole" component={A2AConsoleScreen} />
@@ -1421,12 +1432,13 @@ function RootNavigatorInner() {
             <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
             <RootStack.Screen name="Playground" component={PlaygroundScreen} />
             <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />
-    <RootStack.Screen name="AdminConsole" component={AdminConsoleScreen} />
-    <RootStack.Screen name="DeveloperConsole" component={DeveloperConsoleScreen} />
-    <RootStack.Screen name="EcosystemHub" component={EcosystemHubScreen} />
-    <RootStack.Screen name="Forge" component={ForgeScreen} />
-    <RootStack.Screen name="FigmaImport" component={FigmaImportScreen} />
-    <RootStack.Screen name="OauthPlatform" component={OauthPlatformScreen} />
+            <RootStack.Screen name="AdminConsole" component={AdminConsoleScreen} />
+            <RootStack.Screen name="DeveloperConsole" component={DeveloperConsoleScreen} />
+            <RootStack.Screen name="EcosystemHub" component={EcosystemHubScreen} />
+            <RootStack.Screen name="Forge" component={ForgeScreen} />
+            <RootStack.Screen name="FigmaImport" component={FigmaImportScreen} />
+            <RootStack.Screen name="OauthPlatform" component={OauthPlatformScreen} />
+            <RootStack.Screen name="Docs" component={DocsScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

@@ -8626,5 +8626,8 @@
   },
   "oauthPlatform": {
     "title": "오픈 플랫폼"
+  },
+  "docs": {
+    "title": "문서"
   }
 }

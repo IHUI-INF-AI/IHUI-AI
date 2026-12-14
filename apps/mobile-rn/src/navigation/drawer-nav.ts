@@ -170,6 +170,7 @@ type DrawerNavRouteName =
   | 'Forge'
   | 'FigmaImport'
   | 'OauthPlatform'
+  | 'Docs'
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
@@ -989,6 +990,13 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: KeyRound,
         route: 'OauthPlatform',
         target: { type: 'route', name: 'OauthPlatform' },
+      },
+      {
+        // 2026-12-14:web /docs/**(文档中心 20 个目录页)
+        labelKey: 'docs.title',
+        Icon: BookOpen,
+        route: 'Docs',
+        target: { type: 'route', name: 'Docs' },
       },
     ],
   },
