@@ -52,6 +52,11 @@ interface ReceiptData {
     byType: Record<string, { count: number; amount: string }>
     totalAmount: string
   }
+  progress: {
+    stage: 'pending_declaration' | 'pending_payment' | 'pending_proof' | 'closed'
+    label: string
+    nextAction: string
+  }
 }
 
 const EMPTY_FORM = {
@@ -169,6 +174,21 @@ export function UnitReceiptCard({ period }: { period: string }) {
       {error && (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-label text-destructive">
           读取失败：{error}
+        </div>
+      )}
+
+      {data?.progress && (
+        <div
+          className={`rounded-md border p-2.5 text-label ${
+            data.progress.stage === 'closed'
+              ? 'border-success/30 bg-success/10 text-success'
+              : data.progress.stage === 'pending_declaration'
+                ? 'border-warning/30 bg-warning/10 text-warning'
+                : 'border-brand/30 bg-brand/5 text-foreground'
+          }`}
+        >
+          <span className="font-medium">{data.progress.label}</span>
+          <span className="ml-2 text-muted-foreground">{data.progress.nextAction}</span>
         </div>
       )}
 
@@ -309,7 +329,7 @@ export function UnitReceiptCard({ period }: { period: string }) {
       )}
 
       <p className="text-label text-muted-foreground">
-        这里只记录官方办理结果，不代替电子税务局申报，也不生成完税凭证。
+        在这里登记人工办理的结果；由系统代办的申报、缴款和证明，会自动登记到本台账。
       </p>
     </section>
   )
