@@ -34,6 +34,17 @@ import { MasterButton } from './master-button'
 const SHOW_LIMIT = 4
 /** 状态里这些值表示「这只已经不能派活了」，空态不该把它们摆出来当选项。 */
 const HIDDEN_STATUS = new Set(['archived', 'deleted', 'disabled'])
+/**
+ * 三句「开口就能跑」的话。
+ *
+ * 为什么要有：空屏卡住人的常常不是「不会点」，是「不知道怎么开口」。
+ * 这三句都写成一件具体、当轮就能交结果的活，点了只预填，你还能改。
+ */
+const SUGGESTIONS = [
+  '帮我建一个每天盯竞品更新的智能体',
+  '让代码助手把这周失败的任务归一下类，说说共同的卡点',
+  '每周一早上帮我出一份上周的运行复盘',
+]
 
 export function CreatedAgentsEmptyStart({
   ctx,
@@ -146,17 +157,17 @@ export function CreatedAgentsEmptyStart({
               return (
                 <li
                   key={item.id}
-                  className="group flex items-center gap-2 rounded-md border border-master-line bg-master-surface/70 px-2.5 py-1.5 transition hover:border-master-line-2 hover:bg-master-surface"
+                  className="group flex items-center gap-2 rounded-md border border-master-line bg-master-surface/70 px-3 py-2.5 transition hover:border-master-line-2 hover:bg-master-surface"
                 >
                   <span className="shrink-0 text-size-label font-medium text-master-ink">{title}</span>
-                  <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-faint">
+                  <span className="min-w-0 flex-1 truncate text-size-label text-master-ink-faint">
                     {description}
                   </span>
                   <TapTarget
                     type="button"
                     onClick={() => dispatchTo(title)}
                     aria-label={`派一件活给${title}`}
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-caption text-master-gold transition group-hover:bg-master-soft group-hover:text-master-ink"
                   >
                     派一件活
                     <ArrowRight className="h-3 w-3" aria-hidden />
@@ -198,6 +209,39 @@ export function CreatedAgentsEmptyStart({
         >
           看看系统内置的智能体
         </TapTarget>
+      </div>
+
+      {/*
+        最后这行是给「名字看着都差不多、不知道该点谁」的人留的出口（2026-12-14 补）。
+        上面四行是「我来挑」，这里明说还有「你说目标、它替你挑」这条路 —— 不点也不挡事。
+      */}
+      <TapTarget
+        type="button"
+        onClick={() => useAiPanelStore.getState().openMaster()}
+        className="self-start rounded-md text-size-caption text-master-ink-subtle transition hover:text-master-ink"
+      >
+        不知道派给谁？直接跟总管说目标，它会自己挑人。
+      </TapTarget>
+
+      {/*
+        再往下是「不知道开口说什么」的出口（2026-12-14 补）：
+        空屏最容易卡住的不是不会点，是不知道怎么开口。给三句真能跑的话，点一下只填不发。
+      */}
+      <div className="mt-1 flex flex-col gap-1.5">
+        <span className="text-size-caption text-master-ink-faint">或者照这三句这么说（点一下填进对话，不直接发）：</span>
+        {SUGGESTIONS.map((text) => (
+          <TapTarget
+            key={text}
+            type="button"
+            onClick={() => {
+              setPendingAiPrompt(text)
+              useAiPanelStore.getState().openMaster()
+            }}
+            className="max-w-[560px] rounded-md border border-dashed border-master-line bg-master-surface/50 px-3 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:border-master-gold/50 hover:bg-master-surface hover:text-master-ink"
+          >
+            {text}
+          </TapTarget>
+        ))}
       </div>
     </div>
   )
