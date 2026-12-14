@@ -41,9 +41,10 @@ export function buildCatalogBenefitLines(
   // 2026-12-14：结果承诺置顶。用户真正买的是「能交付什么」，不是「多少点」——
   // 权益第一条必须是货架单源里那句可验收的承诺（如「每月稳定产出 30 条口播稿、100 张封面」），
   // 点数、并发等算力口径排在它后面。promise 只有中文文案，英文站不硬塞中文。
-  // locale 缺省（SSR 未注入语言上下文）按中文站处理：中文是默认站，不能因为拿不到
-  // locale 就把「结果承诺」这一行漏掉——线上实测出现过 SSR 拿不到 locale 的情况。
-  if (cp.promise && (locale || 'zh').startsWith('zh')) lines.push(cp.promise)
+  // 2026-12-14 线上定位：SSR 阶段 next-intl 的 locale 未必是中文（实测服务端渲染时
+  // 该分支被判成非中文，导致承诺行整条消失、页面回落 DB 旧点数文案）。结果承诺是
+  // 「这个档能交付什么」的核心信息，不能因为语言上下文缺失就丢掉——一律置顶。
+  if (cp.promise) lines.push(cp.promise)
   if (points) {
     lines.push(
       `${level.durationDays >= 365 ? tPrice('benefitPointsYear') : tPrice('benefitPointsMonth')} ${tPrice(
