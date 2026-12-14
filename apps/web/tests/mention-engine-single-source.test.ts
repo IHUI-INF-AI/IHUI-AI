@@ -47,10 +47,15 @@ describe('mention engine —— 维度由一张表决定', () => {
     expect([...MENTION_SIGILS]).toEqual(['@', '#'])
   })
 
-  it('表按 sigil 精确划分为 @ 五类 + # 九类,两侧并起来就是全表', () => {
+  it('表按 sigil 精确划分为 @ 五检索 + 一点名 + # 九类,两侧并起来就是全表', () => {
     const at = dimensionsForSigil('@')
+    const atSearch = at.filter((d) => d.candidateSource !== 'agent-registry')
+    const atAgents = at.filter((d) => d.candidateSource === 'agent-registry')
     const hash = dimensionsForSigil('#')
-    expect(at.map((d) => d.mentionType)).toEqual(['file', 'folder', 'symbol', 'database', 'web'])
+    expect(atSearch.map((d) => d.mentionType)).toEqual(['file', 'folder', 'symbol', 'database', 'web'])
+    // 「@智能体」是点名,不是上下文检索:必须恰好一行,且不挂后端检索类型
+    expect(atAgents.map((d) => d.id)).toEqual(['at-agent'])
+    expect(atAgents[0]?.mentionType).toBeUndefined()
     expect(hash.map((d) => d.token)).toEqual(LEGACY_HASH_TOKENS)
     expect(at.length + hash.length).toBe(MENTION_DIMENSIONS.length)
     // 每一行都必须被某一个 sigil 认领 —— 加一行却两侧都读不到 = 表与投影脱节
@@ -59,10 +64,11 @@ describe('mention engine —— 维度由一张表决定', () => {
     }
   })
 
-  it('维度 id 唯一,且 @ 侧每行都带后端认得的检索类型', () => {
+  it('维度 id 唯一,且 @ 侧检索类行都带后端认得的检索类型', () => {
     const ids = MENTION_DIMENSIONS.map((d) => d.id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const dim of dimensionsForSigil('@')) {
+      if (dim.candidateSource === 'agent-registry') continue
       expect(dim.mentionType).toBeTruthy()
       expect(dim.token).toBe('')
     }

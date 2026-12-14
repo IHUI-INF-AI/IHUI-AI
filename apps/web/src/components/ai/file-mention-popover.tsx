@@ -26,6 +26,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { isTopOverlay } from '@/lib/overlay-stack'
 import { useSearchMentions } from '@/hooks/use-context-mention'
+import { useMentionAgents } from '@/hooks/use-mention-agents'
 import { useMentionTranslator } from '@/hooks/use-mention-dimension-label'
 import { viewOfDimensionId } from '@/components/chat/mention/dimension-views'
 import { usePaneMentionStore } from '@/stores/context-mention'
@@ -46,7 +47,7 @@ interface MentionFile {
   path: string
 }
 
-type MentionKind = 'file' | 'dir' | 'semantic' | 'search'
+type MentionKind = 'file' | 'dir' | 'semantic' | 'search' | 'agent'
 
 interface MentionRow {
   id: string
@@ -143,6 +144,8 @@ export function FileMentionPopover({
   const activeDim: MentionDimension =
     atDimensions.find((d) => d.id === activeDimensionId) ?? atDimensions[0]!
   const isSearchDim = activeDim.candidateSource === 'context-search'
+  /** 「@智能体」维：候选来自总管那张三套清单，不走上下文检索（2026-12-14） */
+  const isAgentDim = activeDim.candidateSource === 'agent-registry'
 
   const workspacePath = useAiPanelStore((s) => s.activeWorkspace?.path)
   const search = useSearchMentions(
@@ -151,6 +154,7 @@ export function FileMentionPopover({
     workspacePath,
     open && isSearchDim,
   )
+  const mentionAgents = useMentionAgents(open && isAgentDim)
 
   React.useEffect(() => {
     if (!open) return
@@ -260,14 +264,38 @@ export function FileMentionPopover({
     [files],
   )
 
-  // 单维度视图:非文件 tab 只看该维度的检索结果;文件 tab 保持 61 票之前的三组同屏
+  // 智能体候选：选中即把 `@名字` 顶进正文，读起来就是一句人话（"@安全审计专家 帮我看这个"），
+  // 总管按名字接单。不是往正文塞 id —— id 用户看不懂，也没法在正文里改。
+  const agentRows = React.useMemo<MentionRow[]>(() => {
+    if (!isAgentDim) return []
+    const view = viewOfDimensionId(activeDim.id)
+    return mentionAgents.agents.map((agent) => ({
+      id: agent.id,
+      name: agent.name,
+      path: agent.detail,
+      kind: 'agent' as const,
+      icon: view.icon,
+      colorClass: view.colorClass,
+      selection: {
+        id: `${activeDim.id}:${agent.id}`,
+        sigil: activeDim.sigil,
+        dimensionId: activeDim.id,
+        label: agent.name,
+        detail: agent.detail,
+        insertText: `@${agent.name}`,
+      },
+    }))
+  }, [isAgentDim, activeDim, mentionAgents.agents])
+
+  // 单维度视图:非文件 tab 只看该维度的候选;文件 tab 保持 61 票之前的三组同屏
   const allItems = React.useMemo<MentionRow[]>(() => {
     const q = query.trim().toLowerCase()
     const match = (item: MentionRow) =>
       !q || item.name.toLowerCase().includes(q) || item.path.toLowerCase().includes(q)
     if (isSearchDim) return searchRows.filter(match)
+    if (isAgentDim) return agentRows.filter(match)
     return [...semanticItems.filter(match), ...dirItems.filter(match), ...fileRows.filter(match)]
-  }, [query, isSearchDim, searchRows, semanticItems, dirItems, fileRows])
+  }, [query, isSearchDim, isAgentDim, searchRows, agentRows, semanticItems, dirItems, fileRows])
 
   React.useEffect(() => {
     if (open) {
@@ -311,15 +339,26 @@ export function FileMentionPopover({
       ?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex])
 
-  const stateLine = !isSearchDim
-    ? null
-    : search.isFetching
+  const stateLine = isSearchDim
+    ? search.isFetching
       ? tEngine('mentionEngine.searching')
       : search.isError
         ? tEngine('mentionEngine.loadFailed')
         : allItems.length === 0
           ? tEngine('mentionEngine.noMatch')
           : null
+    : isAgentDim
+      ? mentionAgents.loading
+        ? tEngine('mentionEngine.searching')
+        : mentionAgents.failed
+          ? tEngine('mentionEngine.loadFailed')
+          : mentionAgents.agents.length === 0
+            ? tEngine('mentionEngine.noAgents')
+            : // 有候选但被搜索词筛空了:这是「没匹配」,不是「没有智能体」
+              allItems.length === 0
+              ? tEngine('mentionEngine.noMatch')
+              : null
+      : null
 
   return (
     <PortalPanel
@@ -370,7 +409,13 @@ export function FileMentionPopover({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={t('fileSearchPlaceholder')}
+        placeholder={
+          isAgentDim
+            ? t('agentSearchPlaceholder')
+            : isSearchDim
+              ? t('resultSearchPlaceholder')
+              : t('fileSearchPlaceholder')
+        }
         clearable
         clearAriaLabel={t('clearAriaLabel')}
         wrapperClassName="p-1.5"
@@ -390,12 +435,13 @@ export function FileMentionPopover({
         ) : (
           allItems.map((item, idx) => {
             const prev = allItems[idx - 1]
+            // 分组标题只服务文件维(「目录」/「语义」):搜索维与智能体维本来就是单一来源,
+            // 硬套一个「目录」会把一列智能体说成目录(2026-12-14 实拍修正)。
             const showHeading =
               !isSearchDim &&
-              (idx === 0 ||
-                (prev !== undefined &&
-                  item.kind !== prev.kind &&
-                  (item.kind === 'semantic' || item.kind === 'dir')))
+              !isAgentDim &&
+              (item.kind === 'semantic' || item.kind === 'dir') &&
+              (idx === 0 || item.kind !== prev?.kind)
             const isActive = idx === activeIndex
             const Icon = item.icon ?? FileText
             return (
@@ -435,7 +481,13 @@ export function FileMentionPopover({
                       <span className="truncate text-body font-medium leading-tight">
                         {item.name}
                       </span>
-                      <span className="truncate font-mono text-size-badge leading-snug text-muted-foreground">
+                      <span
+                        className={cn(
+                          'truncate text-size-badge leading-snug text-muted-foreground',
+                          // 文件/符号/数据库那几维的副位是路径,等宽更好扫;智能体的副位是中文用途,等宽反而难读
+                          item.kind === 'agent' ? 'font-sans' : 'font-mono',
+                        )}
+                      >
                         {item.kind === 'semantic' ? (item.desc ?? item.path) : item.path}
                       </span>
                     </div>
@@ -468,7 +520,11 @@ export function FileMentionPopover({
           {t('hintClose')}
         </span>
         <span className="ml-auto text-muted-foreground/60">
-          {t('hintFilesCount', { n: allItems.length })}
+          {isAgentDim
+            ? tEngine('mentionEngine.hintAgentsCount', { n: allItems.length })
+            : isSearchDim
+              ? tEngine('mentionEngine.hintResultsCount', { n: allItems.length })
+              : t('hintFilesCount', { n: allItems.length })}
         </span>
       </div>
     </PortalPanel>

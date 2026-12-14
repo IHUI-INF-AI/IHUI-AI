@@ -40,6 +40,19 @@ vi.mock('@/hooks/use-context-mention', () => ({
   },
 }))
 
+/** 「@智能体」候选源替身:只换取数那一层,选中后进正文的形态按生产出口断言 */
+const agentState = vi.hoisted(() => ({
+  list: [] as Array<{ id: string; name: string; detail: string }>,
+  enabledCalls: [] as boolean[],
+}))
+
+vi.mock('@/hooks/use-mention-agents', () => ({
+  useMentionAgents: (enabled: boolean) => {
+    agentState.enabledCalls.push(enabled)
+    return { agents: enabled ? agentState.list : [], loading: false, failed: false }
+  },
+}))
+
 vi.mock('@/lib/workspace-context-loader', () => ({
   getBrowserWorkspaceHandle: () => null,
 }))
@@ -75,6 +88,8 @@ beforeEach(() => {
   act(() => useContextMentionStore.setState({ mentions: [], activeDimensionId: 'at-file' }))
   searchState.current = { mentions: [], isFetching: false, isError: false }
   searchState.calls.length = 0
+  agentState.list = []
+  agentState.enabledCalls.length = 0
 })
 
 // 本仓 vitest 未开 globals ⇒ @testing-library 的自动 cleanup 不会注册(与其它
@@ -301,6 +316,80 @@ describe('判据② MentionChips:有提及必渲染、无提及必 null,且只�
     render(<MentionChips />)
     fireEvent.click(screen.getByRole('button', { name: 'contextSelector.removeChip' }))
     expect(selections()).toHaveLength(0)
+  })
+})
+
+// 判据④(2026-12-14):「@名字」就是点名 —— 让某一只智能体来接这一单。
+// 候选不检索上下文,读的是总管那张三套清单;进正文的是人话 `@名字`,不是 id。
+describe('判据④ @智能体:点名让某一只来干', () => {
+  const make = (onSelect: (s: unknown) => void = () => {}) => (
+    <FileMentionPopover
+      files={FILES}
+      open
+      anchorRef={{ current: null }}
+      onSelect={onSelect}
+      onClose={() => {}}
+    />
+  )
+  const AGENT_TAB = 'mention-dimension-tab-chat.mentionEngine.tabAgent'
+
+  it('@ 面板里必须有「智能体」这一维', () => {
+    render(make())
+    expect(screen.getByTestId(AGENT_TAB).textContent).toContain('mentionEngine.tabAgent')
+  })
+
+  it('切到该维才取智能体清单(默认文件维不白打接口)', () => {
+    render(make())
+    expect(agentState.enabledCalls.at(-1)).toBe(false)
+    fireEvent.click(screen.getByTestId(AGENT_TAB))
+    expect(agentState.enabledCalls.at(-1)).toBe(true)
+  })
+
+  it('候选按中文名列出来,选中给出「@名字」而不是 id', () => {
+    agentState.list = [{ id: 'def-1', name: '安全审计专家', detail: '系统内置 · 安全审计' }]
+    const onSelect = vi.fn()
+    render(make(onSelect))
+    fireEvent.click(screen.getByTestId(AGENT_TAB))
+    expect(screen.getByText('安全审计专家')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('mention-item-at-agent:def-1'))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(onSelect.mock.calls[0]?.[0]).toMatchObject({
+      dimensionId: 'at-agent',
+      sigil: '@',
+      label: '安全审计专家',
+      insertText: '@安全审计专家',
+    })
+  })
+
+  it('一只都没有时说「没有智能体」,不拿「没有匹配」冒充', () => {
+    render(make())
+    fireEvent.click(screen.getByTestId(AGENT_TAB))
+    expect(screen.getByTestId('mention-dimension-state').textContent).toContain(
+      'mentionEngine.noAgents',
+    )
+  })
+
+  it('搜不到时仍走「没有匹配」那一句(空结果与零候选是两件事)', () => {
+    agentState.list = [{ id: 'def-1', name: '安全审计专家', detail: '系统内置' }]
+    render(make())
+    fireEvent.click(screen.getByTestId(AGENT_TAB))
+    // 智能体维的搜索框该说「搜索智能体」,不是「搜索文件」——占位符按维度给(2026-12-14)
+    fireEvent.change(screen.getByPlaceholderText('fileMention.agentSearchPlaceholder'), {
+      target: { value: '不存在的名字' },
+    })
+    expect(screen.getByTestId('mention-dimension-state').textContent).toContain(
+      'chat.mentionEngine.noMatch',
+    )
+  })
+
+  it('计数用「只智能体」,不把智能体数说成「个文件」', () => {
+    agentState.list = [
+      { id: 'def-1', name: '安全审计专家', detail: '系统内置' },
+      { id: 'def-2', name: '代码助手', detail: '系统内置' },
+    ]
+    render(make())
+    fireEvent.click(screen.getByTestId(AGENT_TAB))
+    expect(document.body.textContent).toContain('chat.mentionEngine.hintAgentsCount')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

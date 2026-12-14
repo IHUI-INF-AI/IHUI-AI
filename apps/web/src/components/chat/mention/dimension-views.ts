@@ -12,6 +12,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   BookOpen,
+  Bot,
   CircleAlert,
   Code,
   Code2,
@@ -46,6 +47,8 @@ const VIEWS: Record<string, MentionDimensionView> = {
   'at-symbol': { icon: Code, colorClass: 'text-violet-500' },
   'at-database': { icon: Database, colorClass: 'text-emerald-500' },
   'at-web': { icon: Globe, colorClass: 'text-cyan-500' },
+  // 智能体:用机器人图标 + 品牌金,与「文件/语义源」区分开
+  'at-agent': { icon: Bot, colorClass: 'text-amber-600' },
   // # 九类:沿用搬入引擎表之前的原色值,零观感变更
   'hash-file': { icon: FileText, colorClass: 'text-sky-500' },
   'hash-folder': { icon: FolderOpen, colorClass: 'text-amber-500' },

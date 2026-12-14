@@ -12051,9 +12051,13 @@
       "tabSymbol": "符号",
       "tabDatabase": "数据库",
       "tabWeb": "网页",
+      "tabAgent": "智能体",
       "searching": "正在检索…",
       "loadFailed": "检索失败",
-      "noMatch": "无匹配结果"
+      "noMatch": "无匹配结果",
+      "noAgents": "还没有能点名的智能体，先去建一个",
+      "hintAgentsCount": "{n} 只智能体",
+      "hintResultsCount": "{n} 条结果"
     },
     "modelSwitchStopped": "已切换到 {model},本轮回答已终止",
     "filePreviewEmpty": "文件没有可预览的数据行",
@@ -17231,6 +17235,8 @@
     "semanticTerminalDesc": "注入最近终端输出",
     "semanticDocsDesc": "注入 CLAUDE.md/AGENTS.md/README.md",
     "fileSearchPlaceholder": "搜索文件…",
+      "agentSearchPlaceholder": "搜索智能体…",
+      "resultSearchPlaceholder": "搜索候选…",
     "noMatch": "无匹配文件",
     "clearAriaLabel": "清空搜索",
     "hintSelect": "选择",

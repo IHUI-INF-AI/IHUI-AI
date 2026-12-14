@@ -39,9 +39,15 @@ export function isMentionSigil(v: unknown): v is MentionSigil {
  * 候选从哪来:
  *  - `workspace-files` 用端内已有的工作区文件列表(`useMentionFiles`),不打网络;
  *  - `context-search`  走 `useSearchMentions` → GET /api/context/mentions?type=…;
- *  - `static-category` 表内固定项,选中即插入 token,无候选检索。
+ *  - `static-category` 表内固定项,选中即插入 token,无候选检索;
+ *  - `agent-registry`  走端内的智能体清单(总管那三套:系统/团队/自己建的),
+ *    选中插入 `@名字`,正文里就成了一句"点名让谁干"(2026-12-14 加)。
  */
-export type MentionCandidateSource = 'workspace-files' | 'context-search' | 'static-category'
+export type MentionCandidateSource =
+  | 'workspace-files'
+  | 'context-search'
+  | 'static-category'
+  | 'agent-registry'
 
 /** 一个提及维度(`@` 侧 5 条 + `#` 侧 9 条 = 14 条,封闭集) */
 export interface MentionDimension {
@@ -110,6 +116,16 @@ export const MENTION_DIMENSIONS: readonly MentionDimension[] = [
     labelKey: 'mentionEngine.tabWeb',
     candidateSource: 'context-search',
     mentionType: 'web',
+  },
+  // 「@智能体」:点名让某一只来干。候选不检索上下文,走总管那三套智能体清单
+  // (系统/团队/自己建的);插进正文的是一句人话 `@名字 `,总管按名字接单。
+  {
+    id: 'at-agent',
+    sigil: '@',
+    token: '',
+    labelNs: 'chat',
+    labelKey: 'mentionEngine.tabAgent',
+    candidateSource: 'agent-registry',
   },
   // ── # 九类语义源(原 CONTEXT_SELECTOR_CATEGORIES 搬进本表,token 逐字不变) ──
   {
@@ -220,8 +236,16 @@ export interface MentionTrigger {
 
 /** `#` 触发:行首或空白后的 `#` + 非空白非 # 词,且落在结尾 */
 const HASH_TRIGGER_RE = /(?:^|\s)#([^\s#]*)$/
-/** `@` 触发:结尾的 `@` + 词字符/./_/ - (不要求前导空白 —— 保持 61 票之前的既有行为) */
-const AT_TRIGGER_RE = /@([\w./-]*)$/
+/**
+ * `@` 触发:结尾的 `@` + 一段「不含空白、不碰其它 sigil」的字符
+ * (不要求前导空白 —— 保持 61 票之前的既有行为)。
+ *
+ * 2026-12-14 修正:原来是 `[\w./-]*`,`\w` 在 JS 里只等于 `[A-Za-z0-9_]`,
+ * 中文智能体名一敲第二个字(`@安`)就整段不再算触发态 ⇒ 浮层当场关掉,
+ * 「@智能体」等于只能 @ 第一个字。改成「只要不是空白/@#就都算」,
+ * 中文名、空格前的半截词、`@src/app.tsx` 一并覆盖。
+ */
+const AT_TRIGGER_RE = /@([^\s@#]*)$/
 
 /**
  * 从输入值解析当前触发态;非触发态返回 null。
