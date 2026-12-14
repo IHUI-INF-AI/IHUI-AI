@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 4deac05c6fa948442185f3d2642a9df9d4c58963
-// inputsSha256: 04165236a876d3018fe97e5ec255c39fa218c880854ac3d9bfde5903df426e23
+// sourceCommit: 68c7ea71d8491e2583d42fba85fcc5edfcc7dcbd
+// inputsSha256: 9a1b5c183c73831141110fc8cb2a36e1e8d6edd5e4860aaac4d3495ca0a085a3
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -742,7 +742,6 @@
 // input: apps/web/app/(main)/publish/new/page.tsx 79e732a7b136f3000b82054ea95dbc8e1ffd5162ac48c54aa0af9ae8a9ed9c75
 // input: apps/web/app/(main)/publish/workspace/page.tsx da6ada793821e8ba11f909dc37178b53fba97db4beaf42089b58e17f50c60d0e
 // input: apps/web/app/(main)/purchase/page.tsx 9b9037ab03cbfdad16c70fbc52f51f7030a69d6b495c8eeb7b35eb5fe0765d5d
-// input: apps/web/app/(main)/qoder-reset/page.tsx f09de8c08ab8d1448a9c171aec43138b116ad67b0c572509f0559738ff617ad9
 // input: apps/web/app/(main)/ranking/page.tsx 0c3dbe7c4c39c1a653242c038e74c219e766dd1354485e58d4a005ba792aafdb
 // input: apps/web/app/(main)/rea-capabilities/page.tsx e34580cab1f3e5fb4cf832d14ae85be6fe0f409c555114077991c1f6f37d4e3e
 // input: apps/web/app/(main)/recruitment/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -823,7 +822,6 @@
 // input: apps/web/app/(main)/support/page.tsx 277f8ca69451aa38b2a12236c8c5d5fd2fda267ff50576fb1db311d2713f7060
 // input: apps/web/app/(main)/tags/[slug]/page.tsx 93876ba68f8766c29fc1a08ffad8b2275c8bd4c1a93e8eb39c557ade8c4c7336
 // input: apps/web/app/(main)/tags/page.tsx 3bde9a4c74f9d2d5b7c47b12c663ace857f439ffcce3b9936f45fb9161548fc8
-// input: apps/web/app/(main)/task-receiver/page.tsx d2f7ec24e0bcc2e4290862e6e996b4e4ea9c9a632e5cc9839b542a31089f718f
 // input: apps/web/app/(main)/team-knowledge/page.tsx 4803178f5f5b7088709f655dfa92189fe99589aa987ca4371bf856eb3f86f4f2
 // input: apps/web/app/(main)/team-memory/page.tsx a3a6955b033324ed4102d3161c21e3ddae020de4c406de9ce3e1aebfe52d30ac
 // input: apps/web/app/(main)/teams/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -873,7 +871,6 @@
 // input: apps/web/app/(main)/wallet/withdraw/page.tsx cdd3513ed32d6dc6dc8647693068716be3c11e8bd90220a4e070302fac5a4dcb
 // input: apps/web/app/(main)/wallet/withdraw/records/page.tsx 8f5eeb6a6f38a1b537ec53922929dc45390788f2b172a08b3dab0a8a35d5643b
 // input: apps/web/app/(main)/web-tools/page.tsx 77cdbc332e35d6bc79e38f113fa246a587a1c44864e92aa3baff01ac959e6d6a
-// input: apps/web/app/(main)/workbuddy-reset/page.tsx e8f6797d00dab9b1c71316e7fdc7d1ab2ea7681389e824bdf61f59a7582aff37
 // input: apps/web/app/(main)/workflows/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/workflows/instances/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/workflows/page.tsx a9a2125cd9f588ddfe7994d3714e9d72563d3fe4d5d06de5cad8674546f3f549
@@ -1654,7 +1651,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/publish/new', param: false, group: 'publish' },
   { path: '/publish/workspace', param: false, group: 'publish' },
   { path: '/purchase', param: false, group: 'purchase' },
-  { path: '/qoder-reset', param: false, group: 'qoder-reset' },
   { path: '/ranking', param: false, group: 'ranking' },
   { path: '/rea-capabilities', param: false, group: 'rea-capabilities' },
   { path: '/recruitment', param: false, group: 'recruitment' },
@@ -1737,7 +1733,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/support', param: false, group: 'support' },
   { path: '/tags', param: false, group: 'tags' },
   { path: '/tags/:slug', param: true, group: 'tags' },
-  { path: '/task-receiver', param: false, group: 'task-receiver' },
   { path: '/team-knowledge', param: false, group: 'team-knowledge' },
   { path: '/team-memory', param: false, group: 'team-memory' },
   { path: '/teams', param: false, group: 'teams' },
@@ -1787,7 +1782,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/wallet/withdraw', param: false, group: 'wallet' },
   { path: '/wallet/withdraw/records', param: false, group: 'wallet' },
   { path: '/web-tools', param: false, group: 'web-tools' },
-  { path: '/workbuddy-reset', param: false, group: 'workbuddy-reset' },
   { path: '/workflows', param: false, group: 'workflows' },
   { path: '/workflows/:id', param: true, group: 'workflows' },
   { path: '/workflows/instances/:id', param: true, group: 'workflows' },
