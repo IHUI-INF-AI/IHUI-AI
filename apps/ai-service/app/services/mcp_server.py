@@ -22127,6 +22127,18 @@ _install_master_tools()
 # 装法沿用 0e8 的增量模式（`_TOOLS.append` + `_TOOL_HANDLERS` + deferred schema），
 # 但**不做就地 strict 化**：`_TOOLS` 保持原始形态，strict / 可空 / outputSchema 由
 # `list_tools()` 出口的 `_apply_surface_chain` 统一收口（2026-12-08 统一纪律）。
+def _batch_readonly_tool(name: str) -> bool:
+    """批量调用的只读判定 —— 委托 plan_mode.is_readonly_tool(单一真相源)。
+
+    未知工具 / 写 / 执行类一律 False(调度时按需独占),不在这里新造第二张只读表。
+    立因(2026-12-15):tests/test_invoke_tools_batch_parallel.py 一直引用本函数但实现
+    缺失,测试收集阶段就 ImportError;补齐后由该测试六条断言钉住口径。
+    """
+    from .plan_mode import is_readonly_tool
+
+    return is_readonly_tool(name)
+
+
 def _install_batch_tool() -> None:
     """注册 invoke_tools_batch（幂等，重复调用安全）。"""
     name = "invoke_tools_batch"
@@ -22143,28 +22155,37 @@ def _install_batch_tool() -> None:
         user_id = arguments.get("__user_id")
         session_id = arguments.get("__session_id")
         stop_on_error = bool(arguments.get("stop_on_error") or False)
-        results: list[dict[str, Any]] = []
+
+        # 预检：非对象/缺名/递归/参数非对象当场记错误槽，进入调度的只有合法项。
+        results: list[dict[str, Any] | None] = [None] * len(calls)
+        pending: list[tuple[int, str, dict[str, Any]]] = []
         for index, call in enumerate(calls):
             if not isinstance(call, dict):
-                results.append({"index": index, "ok": False, "error": "调用项必须是对象"})
+                results[index] = {"index": index, "ok": False, "error": "调用项必须是对象"}
                 continue
             target = str(call.get("name") or "").strip()
             if not target:
-                results.append({"index": index, "ok": False, "error": "缺少 name"})
+                results[index] = {"index": index, "ok": False, "error": "缺少 name"}
                 continue
             if target == name:
-                results.append(
-                    {"index": index, "name": target, "ok": False, "error": "不许递归调用 invoke_tools_batch"}
-                )
+                results[index] = {
+                    "index": index, "name": target, "ok": False,
+                    "error": "不许递归调用 invoke_tools_batch",
+                }
                 continue
             raw_args = call.get("arguments")
             if raw_args is None:
                 raw_args = {}
             if not isinstance(raw_args, dict):
-                results.append(
-                    {"index": index, "name": target, "ok": False, "error": "arguments 必须是对象"}
-                )
+                results[index] = {
+                    "index": index, "name": target, "ok": False,
+                    "error": "arguments 必须是对象",
+                }
                 continue
+            pending.append((index, target, raw_args))
+
+        async def run_one(pos: int) -> dict[str, Any]:
+            index, target, raw_args = pending[pos]
             outcome = await mcp_server.call_tool(
                 target,
                 raw_args,
@@ -22173,14 +22194,70 @@ def _install_batch_tool() -> None:
                 session_id=session_id,
             )
             ok = bool(isinstance(outcome, dict) and outcome.get("ok", True))
-            results.append({"index": index, "name": target, "ok": ok, "result": outcome})
-            if not ok and stop_on_error:
-                break
-        failed = [item for item in results if not item.get("ok")]
+            return {"index": index, "name": target, "ok": ok, "result": outcome}
+
+        if stop_on_error:
+            # 严格串行档：遇错即停，不投机并发（审批/副作用顺序完全可预期）。
+            for pos in range(len(pending)):
+                item = await run_one(pos)
+                results[item["index"]] = item
+                if not item["ok"]:
+                    break
+        elif pending:
+            # 并发档：资源键判冲突（读读不冲突、写与同资源读写冲突、
+            # 不同资源写可并行），加一条「写是栅栏」——排在未启动的非只读之后的项
+            # 一律等，保证同一文件"写前读结算、写后读不抢跑"。
+            from .tool_scheduler import build_scope, scopes_conflict
+
+            scopes = [
+                build_scope(raw_args, readonly=_batch_readonly_tool(target))
+                for _, target, raw_args in pending
+            ]
+            readonly_flags = [s.readonly for s in scopes]
+            started: set[int] = set()
+            inflight: dict[asyncio.Task[dict[str, Any]], int] = {}
+            limit = 5
+            while len(started) < len(pending):
+                for pos in range(len(pending)):
+                    if pos in started:
+                        continue
+                    if len(inflight) >= limit:
+                        break
+                    # 栅栏：前面存在未启动的非只读项 ⇒ 本项必须等（保持语义顺序）。
+                    if any(
+                        j not in started and not readonly_flags[j] for j in range(pos)
+                    ):
+                        continue
+                    if any(
+                        scopes_conflict(scopes[pos], scopes[running])
+                        for running in inflight.values()
+                    ):
+                        continue
+                    started.add(pos)
+                    inflight[asyncio.create_task(run_one(pos))] = pos
+                if not inflight:
+                    break
+                done, _ = await asyncio.wait(
+                    list(inflight.keys()), return_when=asyncio.FIRST_COMPLETED
+                )
+                for task in done:
+                    inflight.pop(task, None)
+                    item = task.result()
+                    results[item["index"]] = item
+
+        # 预检失败的槽与执行成功的槽都齐了；理论上不该有空洞，防御性补一条。
+        for index, item in enumerate(results):
+            if item is None:
+                results[index] = {
+                    "index": index, "ok": False, "error": "未执行（调度未覆盖，属异常）"
+                }
+        final_results = [item for item in results if item is not None]
+        failed = [item for item in final_results if not item.get("ok")]
+        executed = sum(1 for item in final_results if "result" in item)
         return {
             "ok": not failed,
-            "summary": {"requested": len(calls), "executed": len(results), "failed": len(failed)},
-            "results": results,
+            "summary": {"requested": len(calls), "executed": executed, "failed": len(failed)},
+            "results": final_results,
         }
 
     tool = MCPTool(
