@@ -31,18 +31,29 @@ export type GlassModalBackdropRenderer = (props: {
   colorScheme: 'light' | 'dark'
 }) => ReactNode
 
+/** 受光层渲染器;由 RN 宿主注入(斜向阳光 + 落光),本包不认识 SVG。 */
+export type GlassModalSheenRenderer = (props: {
+  cornerRadius: number
+  colorScheme: 'light' | 'dark'
+}) => ReactNode
+
 const GlassModalBackdropContext = createContext<GlassModalBackdropRenderer | null>(null)
+const GlassModalSheenContext = createContext<GlassModalSheenRenderer | null>(null)
 
 export function GlassModalProvider({
   renderBackdrop,
+  renderSheen,
   children,
 }: {
   renderBackdrop: GlassModalBackdropRenderer
+  renderSheen?: GlassModalSheenRenderer
   children: ReactNode
 }) {
   return (
     <GlassModalBackdropContext.Provider value={renderBackdrop}>
-      {children}
+      <GlassModalSheenContext.Provider value={renderSheen ?? null}>
+        {children}
+      </GlassModalSheenContext.Provider>
     </GlassModalBackdropContext.Provider>
   )
 }
@@ -78,6 +89,7 @@ export function GlassModalSurface({
   const dark = scheme === 'dark'
   const tk = dark ? rnDarkTokens : rnLightTokens
   const renderBackdrop = useContext(GlassModalBackdropContext)
+  const renderSheen = useContext(GlassModalSheenContext)
   const onWeb = Platform.OS === 'web'
   const useBackdrop = onWeb || renderBackdrop !== null
 
@@ -108,23 +120,24 @@ export function GlassModalSurface({
           {renderBackdrop({ cornerRadius, colorScheme: dark ? 'dark' : 'light' })}
         </View>
       ) : null}
-      {/* 受光层:顶部内高光 + 底部暗边,贴合圆角;没有它玻璃就没有厚度。
-          2026-12-14 真机验收:1px 亮线在 1080p 屏上几乎读不出来,顶缘加粗到 1.5px,
-          底缘暗边亮档加深到 0.1 —— 只改「厚度」不动材质,颜色仍走玻璃令牌单一源 */}
-      <View
-        pointerEvents="none"
-        style={[
-          ABSOLUTE_FILL,
-          {
-            borderRadius: cornerRadius,
-            borderTopWidth: 1.5,
-            // 顶部高光取单一源令牌(--color-glass-highlight 派生),不在这里写第二份色值
-            borderTopColor: tk.glass.highlight,
-            borderBottomWidth: 1,
-            borderBottomColor: withAlpha('#000000', dark ? 0.35 : 0.1),
-          },
-        ]}
-      />
+      {/* 受光层(2026-12-14 换向):李总原话「顶部亮线太难看,要玻璃感觉,左上角阳光射入、
+          右下角落光射出」—— 撤掉那道横贯全宽的 1.5px 白线,改由宿主注入一层斜向光:
+          左上角起光、向右下衰减,右下一道极淡落光,底缘压一道薄影。本包只留插槽。 */}
+      {renderSheen ? (
+        <View pointerEvents="none" style={[ABSOLUTE_FILL, { borderRadius: cornerRadius, overflow: 'hidden' }]}>
+          {renderSheen({ cornerRadius, colorScheme: dark ? 'dark' : 'light' })}
+        </View>
+      ) : null}
+      {/* 无宿主受光层时只留底缘一道薄影,不画顶线 */}
+      {renderSheen ? null : (
+        <View
+          pointerEvents="none"
+          style={[
+            ABSOLUTE_FILL,
+            { borderRadius: cornerRadius, borderBottomWidth: 1, borderBottomColor: withAlpha('#000000', dark ? 0.35 : 0.1) },
+          ]}
+        />
+      )}
       {children}
     </View>
   )

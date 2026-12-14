@@ -46,6 +46,7 @@ import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
 import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
+import { GlassModalLighting } from './src/components/GlassModalLighting'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
 // 弹层玻璃取样(2026-12-14):原生 AGSL 在 Android 16 上被 hidden API 拒绝(真机日志
 // `setBackdropRenderEffect ... denied`),改走 expo-blur 的 BlurTargetView → BlurView 通道:
@@ -416,6 +417,7 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
             style={{ flex: 1, borderRadius: cornerRadius, overflow: 'hidden' }}
           />
         )}
+        renderSheen={({ cornerRadius }) => <GlassModalLighting radius={cornerRadius} />}
       >
         {ready ? (
           <BlurTargetView ref={modalBackdropRef} style={APP_ROOT_STYLE}>
