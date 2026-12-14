@@ -4,13 +4,13 @@
 
 'use client'
 
-import { Loader2, Edit, Power } from 'lucide-react'
+import { Edit, Power } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { CONTENT_TYPE_LABEL, CONTENT_TYPE_STYLE, th } from './helpers'
+import { CONTENT_TYPE_LABEL, CONTENT_TYPE_STYLE } from './helpers'
 import type { RecommendSlot } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Props {
   list: RecommendSlot[] | undefined
@@ -23,95 +23,79 @@ interface Props {
 export function RecConfigTable({ list, isLoading, togglePending, onEdit, onToggle }: Props) {
   const t = useTranslations('adminTools')
   const tc = useTranslations('common')
-
-  if (isLoading) {
-    return (
-      <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {tc('search')}
-      </div>
-    )
-  }
-
-  if (!list?.length) {
-    return (
-      <div className="rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-        {t('rec.noData')}
-      </div>
-    )
-  }
-
+  const columns: Column<RecommendSlot>[] = [
+    {
+      key: 'position',
+      title: t('rec.colPosition'),
+      render: (s) => <code className="font-mono text-label">{s.position}</code>,
+    },
+    { key: 'name', title: t('rec.colName'), render: (s) => <span className="font-medium">{s.name}</span> },
+    {
+      key: 'contentType',
+      title: t('rec.colContentType'),
+      render: (s) => (
+        <span
+          className={cn(
+            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+            CONTENT_TYPE_STYLE[s.contentType],
+          )}
+        >
+          {CONTENT_TYPE_LABEL[s.contentType]}
+        </span>
+      ),
+    },
+    {
+      key: 'sort',
+      title: t('rec.colSort'),
+      render: (s) => <span className="text-muted-foreground">{s.sort}</span>,
+    },
+    {
+      key: 'isEnabled',
+      title: t('rec.colStatus'),
+      render: (s) => (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+            s.isEnabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground',
+          )}
+        >
+          <span
+            className={cn(
+              'h-1.5 w-1.5 rounded-full',
+              s.isEnabled ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+            )}
+          />
+          {s.isEnabled ? t('rec.enabled') : t('rec.disabled')}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('rec.colActions'),
+      align: 'right',
+      render: (s) => (
+        <div className="flex justify-end gap-1">
+          <Button size="sm" variant="ghost" onClick={() => onEdit(s)}>
+            <Edit className="h-4 w-4" />
+            {tc('edit')}
+          </Button>
+          <Button size="sm" variant="ghost" disabled={togglePending} onClick={() => onToggle(s.id)}>
+            <Power className="h-4 w-4" />
+            {s.isEnabled ? t('rec.disable') : t('rec.enable')}
+          </Button>
+        </div>
+      ),
+    },
+  ]
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className={th}>{t('rec.colPosition')}</th>
-            <th className={th}>{t('rec.colName')}</th>
-            <th className={th}>{t('rec.colContentType')}</th>
-            <th className={th}>{t('rec.colSort')}</th>
-            <th className={th}>{t('rec.colStatus')}</th>
-            <th className={cn(th, 'text-right')}>{t('rec.colActions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((s) => (
-            <tr key={s.id} className="transition-colors hover:bg-muted/30">
-              <td className="px-4 py-2.5">
-                <code className="font-mono text-label">{s.position}</code>
-              </td>
-              <td className="px-4 py-2.5 font-medium">{s.name}</td>
-              <td className="px-4 py-2.5">
-                <span
-                  className={cn(
-                    'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                    CONTENT_TYPE_STYLE[s.contentType],
-                  )}
-                >
-                  {CONTENT_TYPE_LABEL[s.contentType]}
-                </span>
-              </td>
-              <td className="px-4 py-2.5 text-muted-foreground">{s.sort}</td>
-              <td className="px-4 py-2.5">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                    s.isEnabled
-                      ? 'bg-emerald-500/10 text-emerald-600'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      s.isEnabled ? 'bg-emerald-500' : 'bg-muted-foreground/50',
-                    )}
-                  />
-                  {s.isEnabled ? t('rec.enabled') : t('rec.disabled')}
-                </span>
-              </td>
-              <td className="px-4 py-2.5 text-right">
-                <div className="flex justify-end gap-1">
-                  <Button size="sm" variant="ghost" onClick={() => onEdit(s)}>
-                    <Edit className="h-4 w-4" />
-                    {tc('edit')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={togglePending}
-                    onClick={() => onToggle(s.id)}
-                  >
-                    <Power className="h-4 w-4" />
-                    {s.isEnabled ? t('rec.disable') : t('rec.enable')}
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list ?? []}
+      rowKey={(s) => s.id}
+      loading={isLoading}
+      emptyState={t('rec.noData')}
+    />
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

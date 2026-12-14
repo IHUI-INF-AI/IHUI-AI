@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Loader2, ShieldCheck, UserCheck, UserX } from 'lucide-react'
+import { ShieldCheck, UserCheck, UserX } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ import {
   verificationLabel,
 } from './helpers'
 import type { AuthItem } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Props {
   list: AuthItem[]
@@ -38,108 +38,117 @@ export function RealnameAuditTable({
   onApprove,
   onReject,
 }: Props) {
+  const columns: Column<AuthItem>[] = [
+    {
+      key: 'userUuid',
+      title: '用户',
+      render: (item) => (
+        <span className="font-mono text-label text-muted-foreground">
+          {shortUserUuid(item.userUuid)}
+        </span>
+      ),
+    },
+    {
+      key: 'realName',
+      title: '真实姓名',
+      render: (item) => <span className="font-medium">{item.realName || '-'}</span>,
+    },
+    {
+      key: 'idCard',
+      title: '身份证号',
+      render: (item) => <span className="font-mono text-label">{maskIdCard(item.idCard)}</span>,
+    },
+    {
+      key: 'authStatus',
+      title: '状态',
+      render: (item) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex rounded px-1.5 py-0.5 text-label',
+              STATUS_CLASS[item.authStatus] ?? STATUS_CLASS.unverified,
+            )}
+          >
+            {STATUS_LABEL[item.authStatus] ?? item.authStatus}
+          </span>
+          {item.authStatus === 'rejected' && item.rejectReason ? (
+            <div className="mt-1 max-w-48 text-label text-muted-foreground">
+              {item.rejectReason}
+            </div>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'source',
+      title: '来源 / 核验',
+      render: (item) => (
+        <span className="text-label text-muted-foreground">
+          {item.authStatus === 'approved'
+            ? verificationLabel(item.authSource)
+            : sourceLabel(item.authSource)}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '提交时间',
+      render: (item) => (
+        <span className="text-label text-muted-foreground">
+          {formatShortDateTime(item.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (item) =>
+        item.authStatus === 'pending' ? (
+          <HasPermi code={PERM + ':edit'}>
+            <div className="flex items-center justify-end gap-1">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={auditPending}
+                onClick={() => onApprove(item)}
+                className="text-emerald-600 hover:text-emerald-600"
+              >
+                <UserCheck className="h-4 w-4" />
+                通过
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={auditPending}
+                onClick={() => onReject(item)}
+                className="text-destructive hover:text-destructive"
+              >
+                <UserX className="h-4 w-4" />
+                拒绝
+              </Button>
+            </div>
+          </HasPermi>
+        ) : (
+          <span className="text-label text-muted-foreground">已处理</span>
+        ),
+    },
+  ]
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2.5 font-medium">用户</th>
-            <th className="px-4 py-2.5 font-medium">真实姓名</th>
-            <th className="px-4 py-2.5 font-medium">身份证号</th>
-            <th className="px-4 py-2.5 font-medium">状态</th>
-            <th className="px-4 py-2.5 font-medium">来源 / 核验</th>
-            <th className="px-4 py-2.5 font-medium">提交时间</th>
-            <th className="px-4 py-2.5 text-right font-medium">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={7} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                加载中…
-              </td>
-            </tr>
-          ) : error ? (
-            <tr>
-              <td colSpan={7} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={7} className="empty-state">
-                <ShieldCheck className="empty-state-icon" />
-                暂无实名认证记录
-              </td>
-            </tr>
-          ) : (
-            list.map((item) => (
-              <tr key={item.userUuid} className="transition-colors hover:bg-muted/30">
-                <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                  {shortUserUuid(item.userUuid)}
-                </td>
-                <td className="px-4 py-2.5 font-medium">{item.realName || '-'}</td>
-                <td className="px-4 py-2.5 font-mono text-label">{maskIdCard(item.idCard)}</td>
-                <td className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex rounded px-1.5 py-0.5 text-label',
-                      STATUS_CLASS[item.authStatus] ?? STATUS_CLASS.unverified,
-                    )}
-                  >
-                    {STATUS_LABEL[item.authStatus] ?? item.authStatus}
-                  </span>
-                  {item.authStatus === 'rejected' && item.rejectReason ? (
-                    <div className="mt-1 max-w-48 text-label text-muted-foreground">
-                      {item.rejectReason}
-                    </div>
-                  ) : null}
-                </td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">
-                  {item.authStatus === 'approved'
-                    ? verificationLabel(item.authSource)
-                    : sourceLabel(item.authSource)}
-                </td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">
-                  {formatShortDateTime(item.createdAt)}
-                </td>
-                <td className="px-4 py-2.5 text-right">
-                  {item.authStatus === 'pending' ? (
-                    <HasPermi code={`${PERM}:edit`}>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={auditPending}
-                          onClick={() => onApprove(item)}
-                          className="text-emerald-600 hover:text-emerald-600"
-                        >
-                          <UserCheck className="h-4 w-4" />
-                          通过
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={auditPending}
-                          onClick={() => onReject(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <UserX className="h-4 w-4" />
-                          拒绝
-                        </Button>
-                      </div>
-                    </HasPermi>
-                  ) : (
-                    <span className="text-label text-muted-foreground">已处理</span>
-                  )}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(item) => item.userUuid}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <span className="inline-flex flex-col items-center gap-2">
+          <ShieldCheck className="h-6 w-6 opacity-40" />
+          暂无实名认证记录
+        </span>
+      }
+    />
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
