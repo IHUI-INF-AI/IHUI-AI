@@ -324,7 +324,6 @@
 {"web":"agent-plan","webPath":"/agent-plan","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"agent-plan/progress","webPath":"/agent-plan/progress","category":"mini-webview","rn":null,"shared":null,"mini":["pages/webview/index"],"reason":"WebView 门户承载（平台差，不造原生屏）"}
 {"web":"agent-runtime","webPath":"/agent-runtime","category":"rn-only","rn":"apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx","shared":null,"mini":[],"resolution":"platform-difference","resolutionRef":"scripts/data/cross-end-rn-only-verdicts.jsonl","reason":"Web/RN 原生承载；小程序无同对象页，已逐屏裁决为平台差"}
-{"web":"agent-step-recorder","webPath":"/agent-step-recorder","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：run 级步骤回放器(分页 step/回放/聚合指标),纯开发者调试工具"}
 {"web":"agent-teams","webPath":"/agent-teams","category":"mini-native-direct","rn":"apps/mobile-rn/src/screens/SubagentsScreen.tsx","shared":null,"mini":["pkg-user/subagents/index"],"reason":"小程序页直接 import @rn-shells/<Screen>；未登记共享屏，但承载真实存在"}
 {"web":"agent-timeline","webPath":"/agent-timeline","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：会话活动时间线回放,调试向只读工具;非用户日常链路"}
 {"web":"agent-workbench","webPath":"/agent-workbench","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：Agent 管理控制台(创建/启停/删除 + SSE 运行时调试流),桌面开发者工具;移动端不承载此页。其运行时半边已由逐条在册行承载(agent-runtime),本行只判 agent-workbench 本身"}
