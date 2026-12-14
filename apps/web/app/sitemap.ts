@@ -80,7 +80,6 @@ const PAGES: Array<{
   { path: '/tags', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/blog', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ranking', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/token-value', changeFrequency: 'weekly', priority: 0.6 },
 
   // 资源/工具
   { path: '/plugins', changeFrequency: 'weekly', priority: 0.7 },

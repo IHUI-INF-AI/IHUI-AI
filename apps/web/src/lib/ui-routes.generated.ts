@@ -506,8 +506,6 @@
 // input: apps/web/app/(main)/distribution/team/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/distribution/team/page.tsx fbb319d27590085e851a96ca2dd3c492063720f933df7db9a9b93f582725badc
 // input: apps/web/app/(main)/distribution/token/page.tsx 0efe10a0900eb25d326e90b2d1eb4861e86ffba81f8a1bf66e084738ec90a3f9
-// input: apps/web/app/(main)/distribution/withdraw/page.tsx e0d2a95bbe53efe49574052317d3222b4836c53cca771d3944335f88dbc036a8
-// input: apps/web/app/(main)/distribution/withdraw/records/page.tsx e11514b66f981b14e52be0d02cca3756dea19aed7904fbf733ab4cc41a1f773c
 // input: apps/web/app/(main)/docs/[slug]/page.tsx d9e39fe33ef0fb967b1a6d248330be44f86ef1f4383ea8eeff3e6596d4f58284
 // input: apps/web/app/(main)/docs/agent/page.tsx 152bf377b97a3a54e9aaa29001c78644a7a4258755df8714ddb881b32f3ce180
 // input: apps/web/app/(main)/docs/api/page.tsx 77baedaa6ed5273b905bcf4769b1f7388fd6970ec8891d8412b1247a1f49becb
@@ -1408,8 +1406,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/distribution/team', param: false, group: 'distribution' },
   { path: '/distribution/team/:id', param: true, group: 'distribution' },
   { path: '/distribution/token', param: false, group: 'distribution' },
-  { path: '/distribution/withdraw', param: false, group: 'distribution' },
-  { path: '/distribution/withdraw/records', param: false, group: 'distribution' },
   { path: '/docs', param: false, group: 'docs' },
   { path: '/docs/:slug', param: true, group: 'docs' },
   { path: '/docs/agent', param: false, group: 'docs' },
@@ -1805,6 +1801,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/zh-TW/use-cases/ai-research', param: false, group: 'zh-TW' },
   { path: '/zh-TW/use-cases/ai-translation', param: false, group: 'zh-TW' },
 ]
+
 
 
 
