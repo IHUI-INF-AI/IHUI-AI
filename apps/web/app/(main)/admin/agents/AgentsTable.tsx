@@ -3,20 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Loader2, Pencil, Trash2, Bot } from 'lucide-react'
+import { Pencil, Trash2, Bot } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_CLASS, STATUS_KEY } from './helpers'
 import type { Agent, Category } from './types'
@@ -54,107 +47,109 @@ export function AgentsTable({
   const catName = (id: string | null) =>
     id ? (categories.find((c) => c.categoryId === id)?.name ?? '-') : '-'
 
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colName')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCategory')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPrice')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSort')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={7} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Bot className="empty-state-icon" />
-                {t('empty')}
-              </TableCell>
-            </TableRow>
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colName'),
+      render: (a) => (
+        <>
+          <div className="flex items-center gap-2">
+            <Avatar src={a.avatar ?? undefined} name={a.name ?? 'A'} size="sm" />
+            <span className="font-medium">{a.name}</span>
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colCategory'),
+      render: (a) => <>{catName(a.categoryId)}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colPrice'),
+      render: (a) => (
+        <>
+          {a.isFree ? (
+            <span className="text-emerald-600 dark:text-emerald-500">{t('free')}</span>
           ) : (
-            list.map((a) => (
-              <TableRow key={a.agentId} className="transition-colors hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <Avatar src={a.avatar ?? undefined} name={a.name ?? 'A'} size="sm" />
-                    <span className="font-medium">{a.name}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">
-                  {catName(a.categoryId)}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  {a.isFree ? (
-                    <span className="text-emerald-600 dark:text-emerald-500">{t('free')}</span>
-                  ) : (
-                    priceFmt.format(a.price / 100)
-                  )}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                      STATUS_CLASS[a.status] ?? STATUS_CLASS.pending,
-                    )}
-                  >
-                    {t(STATUS_KEY[a.status] ?? 'statusUnknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">{a.sort}</TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                  {dateFmt.format(new Date(a.createdAt))}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex flex-nowrap justify-end gap-1">
-                    <Tooltip content={tc('edit')}>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="shrink-0"
-                        onClick={() => onEdit(a)}
-                      >
-                        <Pencil className="h-4 w-4 shrink-0" />
-                      </Button>
-                    </Tooltip>
-                    <Tooltip content={tc('delete')}>
-                      <span className="inline-flex">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="shrink-0"
-                          onClick={() => onDelete(a)}
-                          disabled={deletePending}
-                        >
-                          <Trash2 className="h-4 w-4 shrink-0" />
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
+            priceFmt.format(a.price / 100)
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: t('colStatus'),
+      render: (a) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_CLASS[a.status] ?? STATUS_CLASS.pending,
+            )}
+          >
+            {t(STATUS_KEY[a.status] ?? 'statusUnknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('colSort'),
+      render: (a) => <>{a.sort}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colCreatedAt'),
+      render: (a) => <>{dateFmt.format(new Date(a.createdAt))}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colActions'),
+      align: 'right',
+      render: (a) => (
+        <>
+          <div className="flex flex-nowrap justify-end gap-1">
+            <Tooltip content={tc('edit')}>
+              <Button size="sm" variant="ghost" className="shrink-0" onClick={() => onEdit(a)}>
+                <Pencil className="h-4 w-4 shrink-0" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={tc('delete')}>
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="shrink-0"
+                  onClick={() => onDelete(a)}
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(a, index) => String(a.agentId ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <Bot className="empty-state-icon" />
+          {t('empty')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

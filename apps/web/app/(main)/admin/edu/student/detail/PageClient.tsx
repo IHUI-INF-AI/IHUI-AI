@@ -23,17 +23,8 @@ import {
 import { fetchRaw } from '@/lib/api'
 import { eduApi } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import {
-  Card,
-  CardContent,
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import {
   DropdownMenu,
@@ -146,6 +137,38 @@ export default function EduStudentDetailPage() {
     ? t(LEVEL_NUM_KEY[data.level] ?? 'level.unknown')
     : `L${data.level}`
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: t('colCourse'),
+      render: (l) => <>{l.title ?? l.id.slice(0, 8)}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colProgress'),
+      render: (l) => (
+        <>
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 w-32 overflow-hidden rounded-xs bg-muted">
+              <div
+                className={cn(
+                  'h-full rounded-md',
+                  l.progress >= 100
+                    ? 'bg-emerald-500'
+                    : l.progress >= 50
+                      ? 'bg-sky-500'
+                      : 'bg-amber-500',
+                )}
+                style={{ width: `${l.progress}%` }}
+              />
+            </div>
+            <span className="text-label text-muted-foreground">{l.progress}%</span>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -249,51 +272,12 @@ export default function EduStudentDetailPage() {
       </div>
       <div>
         <h2 className="mb-3 section-title">{t('lessonProgress')}</h2>
-        <div className="table-shell">
-          <Table className="admin-table">
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="px-4 py-2.5">{t('colCourse')}</TableHead>
-                <TableHead className="px-4 py-2.5">{t('colProgress')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.lessons?.length ? (
-                data.lessons.map((l) => (
-                  <TableRow key={l.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-medium">
-                      {l.title ?? l.id.slice(0, 8)}
-                    </TableCell>
-                    <TableCell className="px-4 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-32 overflow-hidden rounded-xs bg-muted">
-                          <div
-                            className={cn(
-                              'h-full rounded-md',
-                              l.progress >= 100
-                                ? 'bg-emerald-500'
-                                : l.progress >= 50
-                                  ? 'bg-sky-500'
-                                  : 'bg-amber-500',
-                            )}
-                            style={{ width: `${l.progress}%` }}
-                          />
-                        </div>
-                        <span className="text-label text-muted-foreground">{l.progress}%</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={2} className="empty-state">
-                    {t('noLessons')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable<any>
+          columns={columns}
+          data={data.lessons}
+          rowKey={(l, index) => String(l.id ?? index)}
+          rowClassName="hover:bg-muted/30"
+        />
       </div>
     </PageShell>
   )

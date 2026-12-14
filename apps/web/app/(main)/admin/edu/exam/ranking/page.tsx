@@ -8,17 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, Trophy } from 'lucide-react'
+import { ChevronLeft, Trophy } from 'lucide-react'
 import { eduApi, buildQs, selectClass } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Button,
   Select,
   SelectTrigger,
@@ -26,6 +20,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Paper {
   id: string
@@ -72,6 +67,49 @@ export default function EduExamRankingPage() {
     return list.sort((a, b) => Number(b.score) - Number(a.score))
   }, [data])
 
+  const columns: Column<(typeof ranked)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colRank'),
+      render: (r) => (
+        <>
+          {idx < 3 ? (
+            <span
+              className={cn(
+                'inline-flex h-7 w-7 items-center justify-center rounded-md text-label font-bold',
+                RANK_BADGE[idx],
+              )}
+            >
+              {idx + 1}
+            </span>
+          ) : (
+            <span className="text-body text-muted-foreground">{idx + 1}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colUser'),
+      render: (r) => <>{r.userId.slice(0, 8)}…</>,
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (r) => <>{Number(r.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colPassed'),
+      render: (r) => <>{r.isPassed ? t('passed') : t('notPassed')}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colSubmittedAt'),
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div>
@@ -101,78 +139,20 @@ export default function EduExamRankingPage() {
         </div>
       </div>
 
-      <div className="table-shell">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-4 py-2.5">{t('colRank')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colUser')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colScore')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colPassed')}</TableHead>
-              <TableHead className="px-4 py-2.5">{t('colSubmittedAt')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {!paperId ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <Trophy className="empty-state-icon" />
-                  {t('selectPaperFirst')}
-                </TableCell>
-              </TableRow>
-            ) : isLoading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={5} className="px-4 py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : ranked.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="empty-state">
-                  <Trophy className="empty-state-icon" />
-                  {t('noRecords')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              ranked.map((r, idx) => (
-                <TableRow key={r.id} className="hover:bg-muted/30">
-                  <TableCell className="px-4 py-2.5">
-                    {idx < 3 ? (
-                      <span
-                        className={cn(
-                          'inline-flex h-7 w-7 items-center justify-center rounded-md text-label font-bold',
-                          RANK_BADGE[idx],
-                        )}
-                      >
-                        {idx + 1}
-                      </span>
-                    ) : (
-                      <span className="text-body text-muted-foreground">{idx + 1}</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 font-mono text-label">
-                    {r.userId.slice(0, 8)}…
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 font-semibold">{Number(r.score)}</TableCell>
-                  <TableCell className="px-4 py-2.5">
-                    {r.isPassed ? t('passed') : t('notPassed')}
-                  </TableCell>
-                  <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                    {r.submittedAt ?? '-'}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+      <DataTable<(typeof ranked)[number]>
+        columns={columns}
+        data={ranked}
+        rowKey={(r, index) => String(r.id ?? index)}
+        loading={isLoading}
+        errorState={error ? error.message : undefined}
+        emptyState={
+          <>
+            <Trophy className="empty-state-icon" />
+            {t('noRecords')}
+          </>
+        }
+        rowClassName="hover:bg-muted/30"
+      />
     </AdminPageContainer>
   )
 }

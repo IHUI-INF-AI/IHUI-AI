@@ -4,30 +4,13 @@
 
 'use client'
 
-import {
-  Download,
-  Plus,
-  Edit,
-  Trash2,
-  Loader2,
-  Info,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { Download, Plus, Edit, Trash2, Info, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-  Input,
-} from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { TruncatedText } from '@/components/common'
 import { cn } from '@/lib/utils'
 
@@ -75,6 +58,103 @@ export function NewsInfoTable(props: Props) {
       list,
     )
   }
+
+  const columns: Column<(typeof infoList)[number]>[] = [
+    {
+      key: 'c1',
+      title: 'ID',
+      render: (info) => <>{info.id}</>,
+    },
+    {
+      key: 'c2',
+      title: '标题',
+      render: (info) => (
+        <>
+          <TruncatedText value={info.title} className="max-w-[200px] font-medium" />
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '类型',
+      render: (info) => <>{info.type ?? <span className="text-muted-foreground">—</span>}</>,
+    },
+    {
+      key: 'c4',
+      title: 'URL',
+      render: (info) => (
+        <>
+          {info.url ? (
+            <a
+              href={info.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
+              {info.url}
+            </a>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: '来源名称',
+      render: (info) => <>{info.sourceName ?? <span className="text-muted-foreground">—</span>}</>,
+    },
+    {
+      key: 'c6',
+      title: '来源作者',
+      render: (info) => (
+        <>{info.sourceCreator ?? <span className="text-muted-foreground">—</span>}</>
+      ),
+    },
+    {
+      key: 'c7',
+      title: '来源时间',
+      render: (info) => <>{info.sourceTime ?? '—'}</>,
+    },
+    {
+      key: 'c8',
+      title: '浏览量',
+      render: (info) => <>{info.browse ?? 0}</>,
+    },
+    {
+      key: 'c9',
+      title: '操作',
+      align: 'right',
+      render: (info) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <HasPermi code="ai:information:edit">
+              <Tooltip content="编辑">
+                <Button variant="ghost" size="sm" onClick={() => openEditInfo(info)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:information:remove">
+              <Tooltip content="删除">
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDeleteInfo(info)}
+                    className="text-destructive hover:text-destructive"
+                    disabled={deleteInfoMut.isPending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
 
   return (
     <>
@@ -168,108 +248,18 @@ export function NewsInfoTable(props: Props) {
       </div>
 
       <div className="overflow-x-auto ui-card rounded-lg border">
-        <Table className="admin-table">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead className="px-3 py-2 text-label">ID</TableHead>
-              <TableHead className="px-3 py-2 text-label">标题</TableHead>
-              <TableHead className="px-3 py-2 text-label">类型</TableHead>
-              <TableHead className="px-3 py-2 text-label">URL</TableHead>
-              <TableHead className="px-3 py-2 text-label">来源名称</TableHead>
-              <TableHead className="px-3 py-2 text-label">来源作者</TableHead>
-              <TableHead className="px-3 py-2 text-label">来源时间</TableHead>
-              <TableHead className="px-3 py-2 text-label">浏览量</TableHead>
-              <TableHead className="px-3 py-2 text-label text-right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {infoLoading ? (
-              <TableRow>
-                <TableCell colSpan={9} className="px-3 py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  加载中...
-                </TableCell>
-              </TableRow>
-            ) : infoError ? (
-              <TableRow>
-                <TableCell colSpan={9} className="px-3 py-10 text-center text-destructive">
-                  {(infoError as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : infoList.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={9} className="px-3 py-10 text-center text-muted-foreground">
-                  <Info className="empty-state-icon" />
-                  暂无信息
-                </TableCell>
-              </TableRow>
-            ) : (
-              infoList.map((info) => (
-                <TableRow key={info.id} className="hover:bg-muted/30">
-                  <TableCell className="px-3 py-2 text-label text-muted-foreground">
-                    {info.id}
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <TruncatedText value={info.title} className="max-w-[200px] font-medium" />
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-label">
-                    {info.type ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-label">
-                    {info.url ? (
-                      <a
-                        href={info.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        {info.url}
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-label">
-                    {info.sourceName ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-label">
-                    {info.sourceCreator ?? <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-label text-muted-foreground">
-                    {info.sourceTime ?? '—'}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-label">{info.browse ?? 0}</TableCell>
-                  <TableCell className="px-3 py-2 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <HasPermi code="ai:information:edit">
-                        <Tooltip content="编辑">
-                          <Button variant="ghost" size="sm" onClick={() => openEditInfo(info)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                      </HasPermi>
-                      <HasPermi code="ai:information:remove">
-                        <Tooltip content="删除">
-                          <span className="inline-flex">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteInfo(info)}
-                              className="text-destructive hover:text-destructive"
-                              disabled={deleteInfoMut.isPending}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </span>
-                        </Tooltip>
-                      </HasPermi>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+        <DataTable<(typeof infoList)[number]>
+          columns={columns}
+          data={infoList}
+          rowKey={(info, index) => String(info.id ?? index)}
+          emptyState={
+            <>
+              <Info className="empty-state-icon" />
+              暂无信息
+            </>
+          }
+          rowClassName="hover:bg-muted/30"
+        />
       </div>
 
       <div className="flex items-center justify-between">

@@ -3,18 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Edit, Trash2, Loader2, ListChecks } from 'lucide-react'
+import { Edit, Trash2, ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { TYPE_BADGE, TYPE_KEY } from './helpers'
 import { Tooltip } from '@/components/feedback'
 import type { Question } from './types'
@@ -41,90 +34,84 @@ export function QuestionsTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.exam.questions')
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colType'),
+      render: (q) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              TYPE_BADGE[q.type],
+            )}
+          >
+            {t(TYPE_KEY[q.type] ?? 'type.unknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colTitle'),
+      render: (q) => <>{q.title}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (q) => <>{Number(q.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colSort'),
+      render: (q) => <>{q.sortOrder}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colActions'),
+      align: 'right',
+      render: (q) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Tooltip content={t('edit')}>
+              <Button variant="ghost" size="sm" onClick={() => onEdit(q)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={t('delete')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(q)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colType')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colScore')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSort')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {!hasPaperId ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <ListChecks className="empty-state-icon" />
-                {t('noPaperSelected')}
-              </TableCell>
-            </TableRow>
-          ) : isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <ListChecks className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((q) => (
-              <TableRow key={q.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
-                      TYPE_BADGE[q.type],
-                    )}
-                  >
-                    {t(TYPE_KEY[q.type] ?? 'type.unknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="max-w-md break-words px-4 py-2.5">{q.title}</TableCell>
-                <TableCell className="px-4 py-2.5">{Number(q.score)}</TableCell>
-                <TableCell className="px-4 py-2.5">{q.sortOrder}</TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Tooltip content={t('edit')}>
-                      <Button variant="ghost" size="sm" onClick={() => onEdit(q)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </Tooltip>
-                    <Tooltip content={t('delete')}>
-                      <span className="inline-flex">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(q)}
-                          className="text-destructive hover:text-destructive"
-                          disabled={deletePending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(q, index) => String(q.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <ListChecks className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

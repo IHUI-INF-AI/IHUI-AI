@@ -17,13 +17,8 @@ import {
   DialogFooter,
   Button,
   Label,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { type ImportResult, batchImportMembers } from './types'
 
 export function MemberImportDialog({
@@ -97,6 +92,47 @@ export function MemberImportDialog({
 
   const total = result ? result.successCount + result.failureCount : 0
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: t('colSerial'),
+      render: (item) => <>{item.serialNum}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colRow'),
+      render: (item) => <>{item.rowNum}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colResult'),
+      render: (item) => (
+        <>
+          {item.success ? (
+            <span className="text-emerald-600 dark:text-emerald-500">{t('rowSuccess')}</span>
+          ) : (
+            <span className="text-rose-600 dark:text-rose-500">{t('rowFailure')}</span>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: t('colMessage'),
+      render: (item) => <>{item.message || '—'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colMemberName'),
+      render: (item) => <>{item.memberName || '—'}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colMemberMobile'),
+      render: (item) => <>{item.memberMobile || '—'}</>,
+    },
+  ]
+
   return (
     <Dialog open={open} onOpenChange={(o) => (!o ? close() : null)}>
       <DialogContent className="max-w-2xl">
@@ -142,11 +178,7 @@ export function MemberImportDialog({
             </div>
           </div>
 
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
 
           {result && (
             <div className="space-y-3 rounded-md border p-3">
@@ -165,40 +197,12 @@ export function MemberImportDialog({
               </div>
               {result.resultItemList.length > 0 ? (
                 <div className="overflow-x-auto rounded-md border">
-                  <Table className="admin-table">
-                    <TableHeader className="bg-muted/50">
-                      <TableRow>
-                        <TableHead className="px-3 py-2">{t('colSerial')}</TableHead>
-                        <TableHead className="px-3 py-2">{t('colRow')}</TableHead>
-                        <TableHead className="px-3 py-2">{t('colResult')}</TableHead>
-                        <TableHead className="px-3 py-2">{t('colMessage')}</TableHead>
-                        <TableHead className="px-3 py-2">{t('colMemberName')}</TableHead>
-                        <TableHead className="px-3 py-2">{t('colMemberMobile')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {result.resultItemList.map((item) => (
-                        <TableRow key={item.serialNum}>
-                          <TableCell className="px-3 py-2">{item.serialNum}</TableCell>
-                          <TableCell className="px-3 py-2">{item.rowNum}</TableCell>
-                          <TableCell className="px-3 py-2">
-                            {item.success ? (
-                              <span className="text-emerald-600 dark:text-emerald-500">
-                                {t('rowSuccess')}
-                              </span>
-                            ) : (
-                              <span className="text-rose-600 dark:text-rose-500">
-                                {t('rowFailure')}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="px-3 py-2">{item.message || '—'}</TableCell>
-                          <TableCell className="px-3 py-2">{item.memberName || '—'}</TableCell>
-                          <TableCell className="px-3 py-2">{item.memberMobile || '—'}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable<any>
+                    columns={columns}
+                    data={result.resultItemList}
+                    rowKey={(item, index) => String(item.serialNum ?? index)}
+                    rowClassName="hover:bg-muted/30"
+                  />
                 </div>
               ) : (
                 <p className="text-label text-muted-foreground">{t('noDetails')}</p>

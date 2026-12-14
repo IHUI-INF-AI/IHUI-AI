@@ -4,17 +4,10 @@
 
 'use client'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, Wallet } from 'lucide-react'
+import { Wallet } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { STATUS_CLASS, STATUS_KEY, createMoneyFmt } from './helpers'
 import type { Settlement } from './types'
 
@@ -38,87 +31,86 @@ export function SettlementTable({ list, isLoading, error, settlePending, onSettl
   })
   const fmtAmount = createMoneyFmt(locale)
 
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colOrderNo')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAgent')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAmount')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSettledAt')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={7} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Wallet className="empty-state-icon" />
-                {t('empty')}
-              </TableCell>
-            </TableRow>
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colOrderNo'),
+      render: (r) => <>{r.orderNo || '-'}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colAgent'),
+      render: (r) => <>{r.agentId ? r.agentId.slice(0, 8) : '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colAmount'),
+      render: (r) => <>{fmtAmount(r.amount)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colStatus'),
+      render: (r) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_CLASS[r.status] ?? STATUS_CLASS.unsettled,
+            )}
+          >
+            {t(STATUS_KEY[r.status] ?? 'statusUnknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('colSettledAt'),
+      render: (r) => <>{r.settledAt ? dateFmt.format(new Date(r.settledAt)) : '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colCreatedAt'),
+      render: (r) => <>{dateFmt.format(new Date(r.createdAt))}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colActions'),
+      align: 'right',
+      render: (r) => (
+        <>
+          {r.status === 'unsettled' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onSettle(r.id)}
+              disabled={settlePending}
+            >
+              {t('settle')}
+            </Button>
           ) : (
-            list.map((r) => (
-              <TableRow key={r.id} className="transition-colors hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-mono text-label">
-                  {r.orderNo || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                  {r.agentId ? r.agentId.slice(0, 8) : '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 font-medium">{fmtAmount(r.amount)}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-                      STATUS_CLASS[r.status] ?? STATUS_CLASS.unsettled,
-                    )}
-                  >
-                    {t(STATUS_KEY[r.status] ?? 'statusUnknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                  {r.settledAt ? dateFmt.format(new Date(r.settledAt)) : '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                  {dateFmt.format(new Date(r.createdAt))}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  {r.status === 'unsettled' ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onSettle(r.id)}
-                      disabled={settlePending}
-                    >
-                      {t('settle')}
-                    </Button>
-                  ) : (
-                    <span className="text-label text-muted-foreground">-</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))
+            <span className="text-label text-muted-foreground">-</span>
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(r, index) => String(r.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <Wallet className="empty-state-icon" />
+          {t('empty')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

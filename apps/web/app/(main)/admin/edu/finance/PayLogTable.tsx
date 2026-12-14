@@ -3,19 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-import { Edit, Trash2, Loader2, Wallet } from 'lucide-react'
+import { Edit, Trash2, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-  Checkbox,
-} from '@ihui/ui-react'
+import { Button, Checkbox } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { PERM } from './helpers'
 import type { PayLog } from './types'
@@ -49,108 +41,111 @@ export function PayLogTable({
   deletePending,
 }: Props) {
   const t = useTranslations('admin.edu.finance.index')
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: '<Checkbox checked={allChecked} onCheckedChange={onToggleAll} />',
+      render: (r) => (
+        <>
+          <Checkbox checked={ids.includes(r.id)} onCheckedChange={() => onToggleOne(r.id)} />
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: 'ID',
+      render: (r) => <>{r.id}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colUserUuid'),
+      render: (r) => <>{r.userUuid}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colCourseId'),
+      render: (r) => <>{r.courseId ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colVideoId'),
+      render: (r) => <>{r.videoId ?? '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colOutBillOn'),
+      render: (r) => <>{r.outBillOn ?? '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colPayWay'),
+      render: (r) => <>{r.payWay ?? '-'}</>,
+    },
+    {
+      key: 'c8',
+      title: t('colAmount'),
+      render: (r) => <>{r.amount ?? '-'}</>,
+    },
+    {
+      key: 'c9',
+      title: t('colRealAmount'),
+      render: (r) => <>{r.realAmount ?? '-'}</>,
+    },
+    {
+      key: 'c10',
+      title: t('colCreatedAt'),
+      render: (r) => <>{r.createdAt ? formatDate(r.createdAt) : '-'}</>,
+    },
+    {
+      key: 'c11',
+      title: t('colAction'),
+      align: 'right',
+      render: (r) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <HasPermi code={`${PERM}edit`}>
+              <Tooltip content={t('edit')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code={`${PERM}remove`}>
+              <Tooltip content={t('delete')}>
+                <span className="inline-flex">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDelete(r)}
+                    className="text-destructive hover:text-destructive"
+                    disabled={deletePending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </span>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-3 py-2.5 w-10">
-              <Checkbox checked={allChecked} onCheckedChange={onToggleAll} />
-            </TableHead>
-            <TableHead className="px-4 py-2.5">ID</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colUserUuid')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCourseId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colVideoId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colOutBillOn')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPayWay')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAmount')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colRealAmount')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colAction')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Wallet className="empty-state-icon" />
-                {t('empty')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((r) => (
-              <TableRow key={r.id} className="hover:bg-muted/30">
-                <TableCell className="px-3 py-2.5">
-                  <Checkbox
-                    checked={ids.includes(r.id)}
-                    onCheckedChange={() => onToggleOne(r.id)}
-                  />
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                  {r.id}
-                </TableCell>
-                <TableCell
-                  className="max-w-[160px] truncate px-4 py-2.5 text-label font-mono"
-                  title={r.userUuid}
-                >
-                  {r.userUuid}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.courseId ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.videoId ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.outBillOn ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{r.payWay ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 font-semibold">{r.amount ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 font-semibold text-emerald-600">
-                  {r.realAmount ?? '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                  {r.createdAt ? formatDate(r.createdAt) : '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <HasPermi code={`${PERM}edit`}>
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(r)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code={`${PERM}remove`}>
-                      <Tooltip content={t('delete')}>
-                        <span className="inline-flex">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDelete(r)}
-                            className="text-destructive hover:text-destructive"
-                            disabled={deletePending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </span>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(r, index) => String(r.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <Wallet className="empty-state-icon" />
+          {t('empty')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

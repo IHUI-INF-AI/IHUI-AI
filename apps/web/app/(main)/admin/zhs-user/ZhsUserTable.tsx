@@ -4,16 +4,9 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, Users } from 'lucide-react'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Users } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import type { ZhsUser } from './types'
@@ -26,87 +19,98 @@ interface Props {
 }
 
 export function ZhsUserTable({ list, isLoading, onEdit, onDelete }: Props) {
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: '昵称',
+      render: (item) => <>{item.nickname || '-'}</>,
+    },
+    {
+      key: 'c2',
+      title: '用户名',
+      render: (item) => <>{item.userName || '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: '手机',
+      render: (item) => <>{item.phone || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: '邀请码',
+      render: (item) => <>{item.inviteCode || '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: '余额',
+      render: (item) => <>{item.balance || '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: '总收益',
+      render: (item) => <>{item.totalEarnings || '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: 'VIP',
+      render: (item) => <>{item.isVip || '-'}</>,
+    },
+    {
+      key: 'c8',
+      title: '身份类型',
+      render: (item) => <>{item.identityTypy || '-'}</>,
+    },
+    {
+      key: 'c9',
+      title: '创建时间',
+      render: (item) => <>{item.createdAt || '-'}</>,
+    },
+    {
+      key: 'c10',
+      title: '操作',
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1">
+            <HasPermi code="ai:zhs_user:edit">
+              <Tooltip content="编辑">
+                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:zhs_user:remove">
+              <Tooltip content="删除">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">昵称</TableHead>
-            <TableHead className="px-4 py-2.5">用户名</TableHead>
-            <TableHead className="px-4 py-2.5">手机</TableHead>
-            <TableHead className="px-4 py-2.5">邀请码</TableHead>
-            <TableHead className="px-4 py-2.5">余额</TableHead>
-            <TableHead className="px-4 py-2.5">总收益</TableHead>
-            <TableHead className="px-4 py-2.5">VIP</TableHead>
-            <TableHead className="px-4 py-2.5">身份类型</TableHead>
-            <TableHead className="px-4 py-2.5">创建时间</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={10} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                加载中…
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={10} className="empty-state">
-                <Users className="empty-state-icon" />
-                暂无数据
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-medium">{item.nickname || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.userName || '-'}</TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-2.5 tabular-nums">
-                  {item.phone || '-'}
-                </TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-2.5 font-mono text-label">
-                  {item.inviteCode || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 tabular-nums">{item.balance || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 tabular-nums">
-                  {item.totalEarnings || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">{item.isVip || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.identityTypy || '-'}</TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-2.5 text-label tabular-nums text-muted-foreground">
-                  {item.createdAt || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1">
-                    <HasPermi code="ai:zhs_user:edit">
-                      <Tooltip content="编辑">
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code="ai:zhs_user:remove">
-                      <Tooltip content="删除">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <Users className="empty-state-icon" />
+          暂无数据
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,13 +27,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 type BillingMode = 'token' | 'per_call' | 'per_image' | 'per_video'
@@ -145,7 +140,9 @@ function toForm(row: PricingRow): FormState {
     perUnitPrice:
       row.perUnitPrice !== null && row.perUnitPrice !== undefined ? String(row.perUnitPrice) : '',
     costUnitPrice:
-      row.costUnitPrice !== null && row.costUnitPrice !== undefined ? String(row.costUnitPrice) : '',
+      row.costUnitPrice !== null && row.costUnitPrice !== undefined
+        ? String(row.costUnitPrice)
+        : '',
     videoUnit: row.videoUnit ?? 'call',
     currency: row.currency ?? 'CNY',
   }
@@ -237,6 +234,52 @@ export default function AdminAiPricingPage() {
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE))
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: '模型 ID',
+      render: (row) => <>{row.modelId}</>,
+    },
+    {
+      key: 'c2',
+      title: '计费方式',
+      render: (row) => (
+        <>
+          <span className="inline-block rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
+            {MODE_LABEL[row.billingMode ?? 'token']}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '价格摘要',
+      render: (row) => <>{priceSummary(row)}</>,
+    },
+    {
+      key: 'c4',
+      title: '平台成本价',
+      render: (row) => <>{costSummary(row)}</>,
+    },
+    {
+      key: 'c5',
+      title: '货币',
+      render: (row) => <>{row.currency}</>,
+    },
+    {
+      key: 'c6',
+      title: '操作',
+      align: 'right',
+      render: (row) => (
+        <>
+          <Button variant="outline" size="sm" onClick={() => openEdit(row)}>
+            <Pencil className="mr-1 h-3.5 w-3.5" /> 编辑
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex items-center gap-2">
@@ -279,75 +322,25 @@ export default function AdminAiPricingPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table className="admin-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>模型 ID</TableHead>
-                <TableHead>计费方式</TableHead>
-                <TableHead>价格摘要</TableHead>
-                <TableHead>平台成本价</TableHead>
-                <TableHead>货币</TableHead>
-                <TableHead className="text-right">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                    <Loader2 className="mr-2 inline h-4 w-4 animate-spin" /> 加载中...
-                  </TableCell>
-                </TableRow>
-              ) : error ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-destructive">
-                    {(error as Error).message}
-                  </TableCell>
-                </TableRow>
-              ) : (data?.items ?? []).length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                    暂无定价数据
-                  </TableCell>
-                </TableRow>
-              ) : (
-                (data?.items ?? []).map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell
-                      className="max-w-[220px] truncate font-mono text-label"
-                      title={row.modelId}
-                    >
-                      {row.modelId}
-                    </TableCell>
-                    <TableCell>
-                      <span className="inline-block rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                        {MODE_LABEL[row.billingMode ?? 'token']}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-label tabular-nums">{priceSummary(row)}</TableCell>
-                    <TableCell className="text-label tabular-nums text-muted-foreground">
-                      {costSummary(row)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{row.currency}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(row)}>
-                        <Pencil className="mr-1 h-3.5 w-3.5" /> 编辑
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <DataTable<any>
+            columns={columns}
+            data={data?.items ?? []}
+            rowKey={(row, index) => String(row.id ?? index)}
+            loading={isLoading}
+            errorState={error ? error.message : undefined}
+            emptyState={<>暂无定价数据</>}
+            rowClassName="hover:bg-muted/30"
+          />
         </CardContent>
       </Card>
 
       {data && data.total > PAGE_SIZE && (
-                <ListPager
+        <ListPager
           summary={`第 ${page} / ${totalPages} 页 · 共 ${data.total} 条`}
           page={page}
           totalPages={totalPages}
-          prevLabel={"上一页"}
-          nextLabel={"下一页"}
+          prevLabel={'上一页'}
+          nextLabel={'下一页'}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
         />

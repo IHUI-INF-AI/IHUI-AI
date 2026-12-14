@@ -4,18 +4,11 @@
 
 'use client'
 import { useTranslations } from 'next-intl'
-import { Loader2, ShieldCheck, Edit, Trash2, MessageCircle } from 'lucide-react'
+import { ShieldCheck, Edit, Trash2, MessageCircle } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import { STATUS_STYLE, STATUS_KEY } from './helpers'
@@ -32,97 +25,103 @@ interface ExamineTableProps {
 export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: ExamineTableProps) {
   const t = useTranslations('admin.agents.examine')
   const tc = useTranslations('common')
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colAgentName'),
+      render: (item) => <>{item.agentName || item.agentId}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colStatus'),
+      render: (item) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+              STATUS_STYLE[item.status] ?? 'bg-muted text-muted-foreground',
+            )}
+          >
+            {t(STATUS_KEY[item.status] ?? 'statusUnknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: t('colStartTime'),
+      render: (item) => <>{item.startTime || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colStartPhone'),
+      render: (item) => <>{item.startPhone || '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colExamineUser'),
+      render: (item) => <>{item.examineUser || '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: t('colDesc'),
+      render: (item) => <>{item.desc || '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('colActions'),
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex justify-end gap-1">
+            {item.status === 1 && (
+              <HasPermi code="ai:examine:edit">
+                <Tooltip content={t('chatApprove')}>
+                  <Button variant="ghost" size="sm" onClick={() => onChat(item)}>
+                    <MessageCircle className="h-4 w-4" />
+                  </Button>
+                </Tooltip>
+              </HasPermi>
+            )}
+            <HasPermi code="ai:examine:edit">
+              <Tooltip content={tc('edit')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:examine:remove">
+              <Tooltip content={tc('delete')}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colAgentName')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStartTime')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStartPhone')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colExamineUser')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colDesc')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="empty-state">
-                <ShieldCheck className="empty-state-icon" />
-                {t('empty')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-medium">
-                  {item.agentName || item.agentId}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
-                      STATUS_STYLE[item.status] ?? 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    {t(STATUS_KEY[item.status] ?? 'statusUnknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">
-                  {item.startTime || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">{item.startPhone || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.examineUser || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 max-w-[200px] truncate text-muted-foreground">
-                  {item.desc || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    {item.status === 1 && (
-                      <HasPermi code="ai:examine:edit">
-                        <Tooltip content={t('chatApprove')}>
-                          <Button variant="ghost" size="sm" onClick={() => onChat(item)}>
-                            <MessageCircle className="h-4 w-4" />
-                          </Button>
-                        </Tooltip>
-                      </HasPermi>
-                    )}
-                    <HasPermi code="ai:examine:edit">
-                      <Tooltip content={tc('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code="ai:examine:remove">
-                      <Tooltip content={tc('delete')}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <ShieldCheck className="empty-state-icon" />
+          {t('empty')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

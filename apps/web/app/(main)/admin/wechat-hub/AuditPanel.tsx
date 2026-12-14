@@ -6,19 +6,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { cn } from '@/lib/utils'
 import { wechatHubApi } from './wechat-hub-api'
@@ -40,6 +29,47 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
     queryFn: () => wechatHubApi.actions(accountId, 200),
     refetchInterval: 20_000,
   })
+
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: '时间',
+      render: (item) => <>{formatTime(item.createdAt)}</>,
+    },
+    {
+      key: 'c2',
+      title: '动作',
+      render: (item) => <>{item.action}</>,
+    },
+    {
+      key: 'c3',
+      title: '目标',
+      render: (item) => <>{item.target ?? '—'}</>,
+    },
+    {
+      key: 'c4',
+      title: '状态',
+      render: (item) => (
+        <>
+          <span
+            className={cn(
+              'rounded-md px-1.5 py-0.5',
+              item.status === 'success'
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'bg-red-500/10 text-red-700 dark:text-red-300',
+            )}
+          >
+            {item.status}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: '错误',
+      render: (item) => <>{item.error ?? '—'}</>,
+    },
+  ]
 
   return (
     <Card>
@@ -78,47 +108,12 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
           </p>
         ) : (
           <div className="max-h-[560px] overflow-y-auto">
-            <Table className="admin-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>时间</TableHead>
-                  <TableHead>动作</TableHead>
-                  <TableHead>目标</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>错误</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(actionsQuery.data ?? []).map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-[weight:inherit] whitespace-nowrap text-label text-muted-foreground">
-                      {formatTime(item.createdAt)}
-                    </TableCell>
-                    <TableCell className="font-[weight:inherit] font-mono text-label">
-                      {item.action}
-                    </TableCell>
-                    <TableCell className="font-[weight:inherit] max-w-[220px] break-all text-label">
-                      {item.target ?? '—'}
-                    </TableCell>
-                    <TableCell className="font-[weight:inherit] text-label">
-                      <span
-                        className={cn(
-                          'rounded-md px-1.5 py-0.5',
-                          item.status === 'success'
-                            ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-red-500/10 text-red-700 dark:text-red-300',
-                        )}
-                      >
-                        {item.status}
-                      </span>
-                    </TableCell>
-                    <TableCell className="font-[weight:inherit] max-w-[260px] break-words text-label text-muted-foreground">
-                      {item.error ?? '—'}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable<any>
+              columns={columns}
+              data={actionsQuery.data ?? []}
+              rowKey={(item, index) => String(item.id ?? index)}
+              rowClassName="hover:bg-muted/30"
+            />
           </div>
         )}
       </CardContent>

@@ -4,17 +4,10 @@
 
 'use client'
 import Link from 'next/link'
-import { Edit, Trash2, Loader2, FileText, ListChecks } from 'lucide-react'
+import { Edit, Trash2, FileText, ListChecks } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { Paper } from './types'
@@ -38,107 +31,111 @@ const STATUS_KEY: Record<string, string> = {
 
 export function ExamTable({ rows, isLoading, error, onEdit, onDelete, deletePending }: Props) {
   const t = useTranslations('admin.edu.exam.index')
+  const columns: Column<(typeof rows)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colTitle'),
+      render: (p) => (
+        <>
+          <div className="font-medium">{p.title}</div>
+          {p.description ? (
+            <div className="max-w-xs break-words text-label text-muted-foreground">
+              {p.description}
+            </div>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('colTotalScore'),
+      render: (p) => <>{Number(p.totalScore)}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colPassScore'),
+      render: (p) => <>{Number(p.passScore)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colDuration'),
+      render: (p) => <>{t('durationMinutes', { minutes: p.duration })}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colStatus'),
+      render: (p) => (
+        <>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              p.isPublished
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
+                : 'bg-muted text-muted-foreground',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                p.isPublished ? 'bg-emerald-500' : 'bg-muted-foreground',
+              )}
+            />
+            {t(STATUS_KEY[p.isPublished ? 'published' : 'unpublished'] ?? 'status.unknown')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c6',
+      title: t('colActions'),
+      align: 'right',
+      render: (p) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Button asChild variant="ghost" size="sm" title={t('questionsTitle')}>
+              <Link href={`/admin/edu/exam/questions?paperId=${p.id}`}>
+                <ListChecks className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Tooltip content={t('editTitle')}>
+              <Button variant="ghost" size="sm" onClick={() => onEdit(p)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={t('deleteTitle')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(p)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colTitle')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colTotalScore')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPassScore')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colDuration')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </TableCell>
-            </TableRow>
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <FileText className="empty-state-icon" />
-                {t('emptyExams')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((p) => (
-              <TableRow key={p.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5">
-                  <div className="font-medium">{p.title}</div>
-                  {p.description ? (
-                    <div className="max-w-xs break-words text-label text-muted-foreground">
-                      {p.description}
-                    </div>
-                  ) : null}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">{Number(p.totalScore)}</TableCell>
-                <TableCell className="px-4 py-2.5">{Number(p.passScore)}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  {t('durationMinutes', { minutes: p.duration })}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                      p.isPublished
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                        : 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'h-1.5 w-1.5 rounded-full',
-                        p.isPublished ? 'bg-emerald-500' : 'bg-muted-foreground',
-                      )}
-                    />
-                    {t(STATUS_KEY[p.isPublished ? 'published' : 'unpublished'] ?? 'status.unknown')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button asChild variant="ghost" size="sm" title={t('questionsTitle')}>
-                      <Link href={`/admin/edu/exam/questions?paperId=${p.id}`}>
-                        <ListChecks className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                    <Tooltip content={t('editTitle')}>
-                      <Button variant="ghost" size="sm" onClick={() => onEdit(p)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </Tooltip>
-                    <Tooltip content={t('deleteTitle')}>
-                      <span className="inline-flex">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(p)}
-                          className="text-destructive hover:text-destructive"
-                          disabled={deletePending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof rows)[number]>
+      columns={columns}
+      data={rows}
+      rowKey={(p, index) => String(p.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <FileText className="empty-state-icon" />
+          {t('emptyExams')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

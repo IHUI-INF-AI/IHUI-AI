@@ -10,17 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, ChevronLeft, BookOpen, Users, Star } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
-import {
-  Card,
-  CardContent,
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
@@ -83,6 +74,31 @@ export default function EduTeacherDetailPage() {
       </div>
     )
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: t('colCourse'),
+      render: (c) => <>{c.title}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colSignup'),
+      render: (c) => <>{c.signupCount}</>,
+    },
+    {
+      key: 'c3',
+      title: t('rating'),
+      render: (c) => (
+        <>
+          <span className="inline-flex items-center gap-1">
+            {c.rating.toFixed(1)}
+            <Star className="h-3 w-3 fill-current" />
+          </span>
+        </>
+      ),
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4">
       <Button asChild variant="ghost" size="sm">
@@ -134,39 +150,12 @@ export default function EduTeacherDetailPage() {
       </div>
       <div>
         <h2 className="mb-3 section-title">{t('courseList')}</h2>
-        <div className="table-shell">
-          <Table className="admin-table">
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="px-4 py-2.5">{t('colCourse')}</TableHead>
-                <TableHead className="px-4 py-2.5">{t('colSignup')}</TableHead>
-                <TableHead className="px-4 py-2.5">{t('rating')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.courses?.length ? (
-                data.courses.map((c) => (
-                  <TableRow key={c.id} className="hover:bg-muted/30">
-                    <TableCell className="px-4 py-2.5 font-medium">{c.title}</TableCell>
-                    <TableCell className="px-4 py-2.5">{c.signupCount}</TableCell>
-                    <TableCell className="px-4 py-2.5 text-amber-600 dark:text-amber-400">
-                      <span className="inline-flex items-center gap-1">
-                        {c.rating.toFixed(1)}
-                        <Star className="h-3 w-3 fill-current" />
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={3} className="empty-state">
-                    {t('noCourses')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable<any>
+          columns={columns}
+          data={data.courses}
+          rowKey={(c, index) => String(c.id ?? index)}
+          rowClassName="hover:bg-muted/30"
+        />
       </div>
     </PageShell>
   )

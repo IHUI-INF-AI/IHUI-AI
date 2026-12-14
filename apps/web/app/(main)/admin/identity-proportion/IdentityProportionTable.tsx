@@ -4,17 +4,10 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, Percent } from 'lucide-react'
+import { Edit, Trash2, Percent } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import type { IdentityProportion } from './types'
@@ -29,91 +22,105 @@ interface Props {
 export function IdentityProportionTable({ list, isLoading, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.identityProportion')
   const tc = useTranslations('common')
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('identityType'),
+      render: (item) => <>{item.identityType}</>,
+    },
+    {
+      key: 'c2',
+      title: t('gift'),
+      render: (item) => <>{item.gift || '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: t('tokenProportion'),
+      render: (item) => <>{item.tokenProportion || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: t('vipGift'),
+      render: (item) => <>{item.vipGift || '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('routineProportion'),
+      render: (item) => <>{item.routineProportion || '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: t('beginTime'),
+      render: (item) => <>{item.beginTime || '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: t('endTime'),
+      render: (item) => <>{item.endTime || '-'}</>,
+    },
+    {
+      key: 'c8',
+      title: t('status'),
+      render: (item) => (
+        <>
+          <span
+            className={
+              item.status === 1
+                ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
+                : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground'
+            }
+          >
+            {item.status === 1 ? t('statusEnabled') : t('statusDisabled')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c9',
+      title: t('actions'),
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex justify-end gap-1">
+            <HasPermi code="ai:identity_proportion:edit">
+              <Tooltip content={tc('edit')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:identity_proportion:remove">
+              <Tooltip content={tc('delete')}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('identityType')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('gift')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('tokenProportion')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('vipGift')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('routineProportion')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('beginTime')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('endTime')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('status')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('actions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={9} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={9} className="empty-state">
-                <Percent className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-medium">{item.identityType}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.gift || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.tokenProportion || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.vipGift || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">{item.routineProportion || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">
-                  {item.beginTime || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">
-                  {item.endTime || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={
-                      item.status === 1
-                        ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
-                        : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground'
-                    }
-                  >
-                    {item.status === 1 ? t('statusEnabled') : t('statusDisabled')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <HasPermi code="ai:identity_proportion:edit">
-                      <Tooltip content={tc('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code="ai:identity_proportion:remove">
-                      <Tooltip content={tc('delete')}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <Percent className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

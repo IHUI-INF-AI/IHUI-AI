@@ -5,16 +5,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Edit, Trash2, LayoutTemplate } from 'lucide-react'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Edit, Trash2, LayoutTemplate } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { Template } from './types'
 
@@ -36,75 +29,68 @@ export function PapersTemplateTable({
   onDelete,
 }: Props) {
   const tc = useTranslations('admin.edu.exam.papersTemplate')
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: tc('colName'),
+      render: (t) => <>{t.name}</>,
+    },
+    {
+      key: 'c2',
+      title: tc('colDescription'),
+      render: (t) => <>{t.description ?? '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: tc('colCreatedAt'),
+      render: (t) => <>{t.createdAt}</>,
+    },
+    {
+      key: 'c4',
+      title: tc('colActions'),
+      align: 'right',
+      render: (t) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Tooltip content={tc('edit')}>
+              <Button variant="ghost" size="sm" onClick={() => onEdit(t)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+            </Tooltip>
+            <Tooltip content={tc('delete')}>
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(t)}
+                  className="text-destructive hover:text-destructive"
+                  disabled={deletePending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{tc('colName')}</TableHead>
-            <TableHead className="px-4 py-2.5">{tc('colDescription')}</TableHead>
-            <TableHead className="px-4 py-2.5">{tc('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{tc('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={4} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {tc('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={4} className="empty-state">
-                <LayoutTemplate className="empty-state-icon" />
-                {tc('noTemplateNeedBackend')}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={4} className="empty-state">
-                <LayoutTemplate className="empty-state-icon" />
-                {tc('noTemplate')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((t) => (
-              <TableRow key={t.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-medium">{t.name}</TableCell>
-                <TableCell className="max-w-xs break-words px-4 py-2.5 text-muted-foreground">
-                  {t.description ?? '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-label">{t.createdAt}</TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Tooltip content={tc('edit')}>
-                      <Button variant="ghost" size="sm" onClick={() => onEdit(t)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </Tooltip>
-                    <Tooltip content={tc('delete')}>
-                      <span className="inline-flex">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(t)}
-                          className="text-destructive hover:text-destructive"
-                          disabled={deletePending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(t, index) => String(t.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <LayoutTemplate className="empty-state-icon" />
+          {tc('noTemplate')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

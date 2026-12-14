@@ -11,18 +11,8 @@ import { Activity, Database, Crown, AlertCircle, Loader2, RefreshCw, Code2 } fro
 
 import { apiOrThrow } from '@/lib/api'
 import { getFimMetricsSummary } from '@ihui/api-client'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { fimRowKey, fimScene } from './fim-metrics'
@@ -179,6 +169,53 @@ export default function AiMetricsPage() {
   const fimAlerts = fim.filter((m) => m.alert)
   const showError = error && !sse && !pc && !vip
 
+  const columns: Column<(typeof fim)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('fimModel'),
+      render: (m) => (
+        <>
+          {m.model}
+          <span className="ml-1.5 text-muted-foreground">· {fimScene(m.scene)}</span>
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: t('fimRequests'),
+      align: 'right',
+      render: (m) => <>{fmtNum(m.requests)}</>,
+    },
+    {
+      key: 'c3',
+      title: t('fimSuggestions'),
+      align: 'right',
+      render: (m) => <>{fmtNum(m.suggestions)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('fimAccepted'),
+      align: 'right',
+      render: (m) => <>{fmtNum(m.accepted)}</>,
+    },
+    {
+      key: 'c5',
+      title: t('fimAcceptanceRate'),
+      align: 'right',
+      render: (m) => (
+        <>{m.acceptanceRate === null ? '—' : `${(m.acceptanceRate * 100).toFixed(1)}%`}</>
+      ),
+    },
+    {
+      key: 'c6',
+      title: t('fimLatency'),
+      align: 'right',
+      render: (m) => (
+        <>{m.p50LatencyMs === null ? '—' : `${m.p50LatencyMs} / ${m.p95LatencyMs ?? '—'}`}</>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
@@ -308,51 +345,12 @@ export default function AiMetricsPage() {
                 <p className="py-4 text-center text-body text-muted-foreground">{t('fimNoData')}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <Table className="admin-table">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t('fimModel')}</TableHead>
-                        <TableHead className="text-right">{t('fimRequests')}</TableHead>
-                        <TableHead className="text-right">{t('fimSuggestions')}</TableHead>
-                        <TableHead className="text-right">{t('fimAccepted')}</TableHead>
-                        <TableHead className="text-right">{t('fimAcceptanceRate')}</TableHead>
-                        <TableHead className="text-right">{t('fimLatency')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {fim.map((m) => (
-                        <TableRow key={fimRowKey(m.model, m.scene)}>
-                          <TableCell className="font-mono text-label">
-                            {m.model}
-                            <span className="ml-1.5 text-muted-foreground">
-                              · {fimScene(m.scene)}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {fmtNum(m.requests)}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {fmtNum(m.suggestions)}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {fmtNum(m.accepted)}
-                          </TableCell>
-                          <TableCell
-                            className={cn('text-right tabular-nums', m.alert && 'text-red-600')}
-                          >
-                            {m.acceptanceRate === null
-                              ? '—'
-                              : `${(m.acceptanceRate * 100).toFixed(1)}%`}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {m.p50LatencyMs === null
-                              ? '—'
-                              : `${m.p50LatencyMs} / ${m.p95LatencyMs ?? '—'}`}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <DataTable<(typeof fim)[number]>
+                    columns={columns}
+                    data={fim}
+                    rowKey={(m, index) => String(fimRowKey(m.model, m.scene) ?? index)}
+                    rowClassName="hover:bg-muted/30"
+                  />
                 </div>
               )}
             </CardContent>

@@ -4,16 +4,9 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, Bot } from 'lucide-react'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Bot } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import type { ZhsAgent } from './types'
@@ -26,87 +19,100 @@ interface Props {
 }
 
 export function ZhsAgentTable({ list, isLoading, onEdit, onDelete }: Props) {
-  return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">名称</TableHead>
-            <TableHead className="px-4 py-2.5">图片</TableHead>
-            <TableHead className="px-4 py-2.5">消耗</TableHead>
-            <TableHead className="px-4 py-2.5">排序</TableHead>
-            <TableHead className="px-4 py-2.5">价格</TableHead>
-            <TableHead className="px-4 py-2.5">类型</TableHead>
-            <TableHead className="px-4 py-2.5">热度</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">操作</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                加载中…
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="empty-state">
-                <Bot className="empty-state-icon" />
-                暂无数据
-              </TableCell>
-            </TableRow>
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: '名称',
+      render: (item) => <>{item.name || '-'}</>,
+    },
+    {
+      key: 'c2',
+      title: '图片',
+      render: (item) => (
+        <>
+          {item.image ? (
+            <img
+              src={item.image}
+              alt={item.name || 'Agent'}
+              className="h-10 w-10 rounded object-cover"
+            />
           ) : (
-            list.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5 font-medium">{item.name || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  {item.image ? (
-                    <img
-                      src={item.image}
-                      alt={item.name || 'Agent'}
-                      className="h-10 w-10 rounded object-cover"
-                    />
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 tabular-nums">{item.consume || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 tabular-nums">{item.seqencing ?? '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 tabular-nums">{item.price || '-'}</TableCell>
-                <TableCell className="whitespace-nowrap px-4 py-2.5">
-                  {item.typeName || item.type || '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 tabular-nums">{item.heat || '-'}</TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1">
-                    <HasPermi code="ai:zhsagent:edit">
-                      <Tooltip content="编辑">
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code="ai:zhsagent:remove">
-                      <Tooltip content="删除">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
+            <span className="text-muted-foreground">-</span>
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '消耗',
+      render: (item) => <>{item.consume || '-'}</>,
+    },
+    {
+      key: 'c4',
+      title: '排序',
+      render: (item) => <>{item.seqencing ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: '价格',
+      render: (item) => <>{item.price || '-'}</>,
+    },
+    {
+      key: 'c6',
+      title: '类型',
+      render: (item) => <>{item.typeName || item.type || '-'}</>,
+    },
+    {
+      key: 'c7',
+      title: '热度',
+      render: (item) => <>{item.heat || '-'}</>,
+    },
+    {
+      key: 'c8',
+      title: '操作',
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1">
+            <HasPermi code="ai:zhsagent:edit">
+              <Tooltip content="编辑">
+                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:zhsagent:remove">
+              <Tooltip content="删除">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
+  return (
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <Bot className="empty-state-icon" />
+          暂无数据
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

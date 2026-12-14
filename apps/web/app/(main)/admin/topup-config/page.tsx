@@ -17,14 +17,9 @@ import {
   CardContent,
   Button,
   Input,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
   Badge,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
@@ -208,6 +203,73 @@ export default function AdminTopupConfigPage() {
     )
   }
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: '满额(元)',
+      render: (t) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            value={t.minAmount}
+            onChange={(e) => updateTier(t.id, { minAmount: parseNum(e.target.value) ?? 0 })}
+            className="h-8 w-32"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c2',
+      title: '倍率',
+      render: (t) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            step={0.1}
+            value={t.multiplier}
+            onChange={(e) => updateTier(t.id, { multiplier: parseNum(e.target.value) ?? 1 })}
+            className="h-8 w-32"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c3',
+      title: '额外赠送',
+      render: (t) => (
+        <>
+          <Input
+            type="number"
+            min={0}
+            value={t.bonus}
+            onChange={(e) => updateTier(t.id, { bonus: parseNum(e.target.value) ?? 0 })}
+            className="h-8 w-32"
+          />
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: '操作',
+      align: 'right',
+      render: (t) => (
+        <>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="text-destructive hover:text-destructive"
+            onClick={() => removeTier(t.id)}
+            aria-label="删除规则"
+          >
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
@@ -246,78 +308,13 @@ export default function AdminTopupConfigPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-border">
-            <Table className="admin-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>满额(元)</TableHead>
-                  <TableHead>倍率</TableHead>
-                  <TableHead>额外赠送</TableHead>
-                  <TableHead className="text-right">操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tiers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground">
-                      暂无规则,点击「添加规则」创建
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  tiers
-                    .slice()
-                    .sort((a, b) => a.minAmount - b.minAmount)
-                    .map((t) => (
-                      <TableRow key={t.id}>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={t.minAmount}
-                            onChange={(e) =>
-                              updateTier(t.id, { minAmount: parseNum(e.target.value) ?? 0 })
-                            }
-                            className="h-8 w-32"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            step={0.1}
-                            value={t.multiplier}
-                            onChange={(e) =>
-                              updateTier(t.id, { multiplier: parseNum(e.target.value) ?? 1 })
-                            }
-                            className="h-8 w-32"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min={0}
-                            value={t.bonus}
-                            onChange={(e) =>
-                              updateTier(t.id, { bonus: parseNum(e.target.value) ?? 0 })
-                            }
-                            className="h-8 w-32"
-                          />
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => removeTier(t.id)}
-                            aria-label="删除规则"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                )}
-              </TableBody>
-            </Table>
+            <DataTable<any>
+              columns={columns}
+              data={tiers.slice().sort((a, b) => a.minAmount - b.minAmount)}
+              rowKey={(t, index) => String(t.id ?? index)}
+              emptyState={<>暂无规则,点击「添加规则」创建</>}
+              rowClassName="hover:bg-muted/30"
+            />
           </div>
         </CardContent>
       </Card>

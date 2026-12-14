@@ -5,16 +5,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, Edit, Trash2, Link2 } from 'lucide-react'
-import {
-  Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
+import { Edit, Trash2, Link2 } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -29,91 +22,85 @@ interface Props {
 
 export function DeveloperLinkTable({ list, isLoading, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.developerLink')
+  const columns: Column<(typeof list)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colDeveloperId'),
+      render: (item) => <>{item.developerId?.slice(0, 8) ?? '-'}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colAgentId'),
+      render: (item) => <>{item.agentId?.slice(0, 8) ?? '-'}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colStatus'),
+      render: (item) => (
+        <>
+          <span
+            className={
+              item.status === 1
+                ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
+                : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground'
+            }
+          >
+            {item.status === 1 ? t('enabled') : t('disabled')}
+          </span>
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: t('colCreatedAt'),
+      render: (item) => <>{item.createdAt ? formatDateOnly(item.createdAt) : '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colActions'),
+      align: 'right',
+      render: (item) => (
+        <>
+          <div className="flex justify-end gap-1">
+            <HasPermi code="ai:developerlink:edit">
+              <Tooltip content={t('edit')}>
+                <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+            <HasPermi code="ai:developerlink:remove">
+              <Tooltip content={t('delete')}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDelete(item)}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+            </HasPermi>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colDeveloperId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colAgentId')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colStatus')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colCreatedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={5} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : list.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={5} className="empty-state">
-                <Link2 className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            list.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/30">
-                <TableCell
-                  className="max-w-[160px] truncate px-4 py-2.5 font-mono text-label"
-                  title={item.developerId ?? ''}
-                >
-                  {item.developerId?.slice(0, 8) ?? '-'}
-                </TableCell>
-                <TableCell
-                  className="max-w-[160px] truncate px-4 py-2.5 font-mono text-label"
-                  title={item.agentId ?? ''}
-                >
-                  {item.agentId?.slice(0, 8) ?? '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5">
-                  <span
-                    className={
-                      item.status === 1
-                        ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
-                        : 'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground'
-                    }
-                  >
-                    {item.status === 1 ? t('enabled') : t('disabled')}
-                  </span>
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-muted-foreground">
-                  {item.createdAt ? formatDateOnly(item.createdAt) : '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <div className="flex justify-end gap-1">
-                    <HasPermi code="ai:developerlink:edit">
-                      <Tooltip content={t('edit')}>
-                        <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                    <HasPermi code="ai:developerlink:remove">
-                      <Tooltip content={t('delete')}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onDelete(item)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </Tooltip>
-                    </HasPermi>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof list)[number]>
+      columns={columns}
+      data={list}
+      rowKey={(item, index) => String(item.id ?? index)}
+      loading={isLoading}
+      emptyState={
+        <>
+          <Link2 className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

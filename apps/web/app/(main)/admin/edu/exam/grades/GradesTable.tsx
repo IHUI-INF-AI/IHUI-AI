@@ -5,16 +5,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loader2, ClipboardList, CheckCircle2 } from 'lucide-react'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { ClipboardList, CheckCircle2 } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import type { MarkRecord } from './types'
 
@@ -29,64 +22,59 @@ interface Props {
 
 export function GradesTable({ records, isLoading, error, onGrade }: Props) {
   const t = useTranslations('admin.edu.exam.grades')
+  const columns: Column<(typeof records)[number]>[] = [
+    {
+      key: 'c1',
+      title: t('colUser'),
+      render: (r) => <>{r.userName ?? r.userId.slice(0, 8)}</>,
+    },
+    {
+      key: 'c2',
+      title: t('colPaper'),
+      render: (r) => <>{r.paperTitle ?? r.paperId.slice(0, 8)}</>,
+    },
+    {
+      key: 'c3',
+      title: t('colScore'),
+      render: (r) => <>{Number(r.score)}</>,
+    },
+    {
+      key: 'c4',
+      title: t('colSubmittedAt'),
+      render: (r) => <>{r.submittedAt ?? '-'}</>,
+    },
+    {
+      key: 'c5',
+      title: t('colActions'),
+      align: 'right',
+      render: (r) => (
+        <>
+          <Tooltip content={t('grade')}>
+            <Button variant="ghost" size="sm" onClick={() => onGrade(r.id)}>
+              <CheckCircle2 className="h-4 w-4" />
+              {t('grade')}
+            </Button>
+          </Tooltip>
+        </>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <Table className="admin-table">
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="px-4 py-2.5">{t('colUser')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colPaper')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colScore')}</TableHead>
-            <TableHead className="px-4 py-2.5">{t('colSubmittedAt')}</TableHead>
-            <TableHead className="px-4 py-2.5 text-right">{t('colActions')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </TableCell>
-            </TableRow>
-          ) : error ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="px-4 py-10 text-center text-destructive">
-                {(error as Error).message}
-              </TableCell>
-            </TableRow>
-          ) : records.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLSPAN} className="empty-state">
-                <ClipboardList className="empty-state-icon" />
-                {t('noData')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            records.map((r) => (
-              <TableRow key={r.id} className="hover:bg-muted/30">
-                <TableCell className="px-4 py-2.5">{r.userName ?? r.userId.slice(0, 8)}</TableCell>
-                <TableCell className="px-4 py-2.5">
-                  {r.paperTitle ?? r.paperId.slice(0, 8)}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 font-medium">{Number(r.score)}</TableCell>
-                <TableCell className="px-4 py-2.5 text-label text-muted-foreground">
-                  {r.submittedAt ?? '-'}
-                </TableCell>
-                <TableCell className="px-4 py-2.5 text-right">
-                  <Tooltip content={t('grade')}>
-                    <Button variant="ghost" size="sm" onClick={() => onGrade(r.id)}>
-                      <CheckCircle2 className="h-4 w-4" />
-                      {t('grade')}
-                    </Button>
-                  </Tooltip>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <DataTable<(typeof records)[number]>
+      columns={columns}
+      data={records}
+      rowKey={(r, index) => String(r.id ?? index)}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <>
+          <ClipboardList className="empty-state-icon" />
+          {t('noData')}
+        </>
+      }
+      rowClassName="hover:bg-muted/30"
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

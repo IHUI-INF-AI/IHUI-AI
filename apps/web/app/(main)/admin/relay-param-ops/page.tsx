@@ -26,13 +26,8 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
 } from '@ihui/ui-react'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -259,6 +254,87 @@ export default function AdminRelayParamOpsPage() {
     )
   }
 
+  const columns: Column<any>[] = [
+    {
+      key: 'c1',
+      title: t('name'),
+      render: (r) => <>{r.name}</>,
+    },
+    {
+      key: 'c2',
+      title: t('priority'),
+      render: (r) => <>{r.priority}</>,
+    },
+    {
+      key: 'c3',
+      title: t('matchConditions'),
+      render: (r) => (
+        <>
+          <Badge variant="outline">{matchLabel(r.matchConditions)}</Badge>
+        </>
+      ),
+    },
+    {
+      key: 'c4',
+      title: t('status'),
+      render: (r) => (
+        <>
+          <Badge variant={r.enabled ? 'secondary' : 'destructive'}>
+            {r.enabled ? t('enabled') : t('disabled')}
+          </Badge>
+        </>
+      ),
+    },
+    {
+      key: 'c5',
+      title: t('updatedAt'),
+      render: (r) => <>{fmtTime(r.updatedAt ?? r.createdAt)}</>,
+    },
+    {
+      key: 'c6',
+      title: t('actions'),
+      align: 'right',
+      render: (r) => (
+        <>
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="default"
+              className="px-3 text-label"
+              onClick={() => openEdit(r)}
+            >
+              <Pencil className="h-3 w-3" /> {t('edit')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="default"
+              className="px-3 text-label"
+              onClick={() => openDryRun(r)}
+            >
+              <Play className="h-3 w-3" /> {t('dryRun')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="text-destructive hover:text-destructive"
+              onClick={() => {
+                void confirm({
+                  title: t('deleteConfirm', { name: r.name }),
+                  variant: 'destructive',
+                }).then((ok) => {
+                  if (ok) deleteMut.mutate(r.id)
+                })
+              }}
+              aria-label={t('delete')}
+            >
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          </div>
+        </>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-center justify-between">
@@ -283,81 +359,13 @@ export default function AdminRelayParamOpsPage() {
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-border">
-            <Table className="admin-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('name')}</TableHead>
-                  <TableHead>{t('priority')}</TableHead>
-                  <TableHead>{t('matchConditions')}</TableHead>
-                  <TableHead>{t('status')}</TableHead>
-                  <TableHead>{t('updatedAt')}</TableHead>
-                  <TableHead className="text-right">{t('actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(rules ?? []).length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground">
-                      {t('empty')}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  (rules ?? []).map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="font-medium">{r.name}</TableCell>
-                      <TableCell className="tabular-nums">{r.priority}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{matchLabel(r.matchConditions)}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={r.enabled ? 'secondary' : 'destructive'}>
-                          {r.enabled ? t('enabled') : t('disabled')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-label text-muted-foreground">
-                        {fmtTime(r.updatedAt ?? r.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="default"
-                            className="px-3 text-label"
-                            onClick={() => openEdit(r)}
-                          >
-                            <Pencil className="h-3 w-3" /> {t('edit')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="default"
-                            className="px-3 text-label"
-                            onClick={() => openDryRun(r)}
-                          >
-                            <Play className="h-3 w-3" /> {t('dryRun')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            className="text-destructive hover:text-destructive"
-                            onClick={() => {
-                              void confirm({
-                                title: t('deleteConfirm', { name: r.name }),
-                                variant: 'destructive',
-                              }).then((ok) => {
-                                if (ok) deleteMut.mutate(r.id)
-                              })
-                            }}
-                            aria-label={t('delete')}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <DataTable<any>
+              columns={columns}
+              data={rules ?? []}
+              rowKey={(r, index) => String(r.id ?? index)}
+              emptyState={<>{t('empty')}</>}
+              rowClassName="hover:bg-muted/30"
+            />
           </div>
         </CardContent>
       </Card>
