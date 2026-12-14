@@ -31,7 +31,13 @@ export const JOB_TYPE_LABELS: Record<string, string> = {
   personal: '个人灵活就业/居民缴费',
 }
 
-export const TAX_PORTAL_ENTRY = 'https://etax.chinatax.gov.cn/'
+/**
+ * 吉林省电子税务局(全国统一规范电子税务局吉林站)。
+ *
+ * 社保业务的官方入口是「地方特色 → 社保业务」，不是首页的「社保费」菜单
+ * —— 依据吉林省税务局 2025 年第 9 号通告里年度缴费工资申报的操作路径。
+ */
+export const TAX_PORTAL_ENTRY = 'https://etax.jilin.chinatax.gov.cn:8443/'
 
 /** 每份脚本都要能独立跑:先回到官方入口,确认已登录,再进具体模块 */
 function portalPreamble(): OfficialStep[] {
@@ -39,6 +45,16 @@ function portalPreamble(): OfficialStep[] {
     { type: 'goto', url: TAX_PORTAL_ENTRY },
     { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
     { type: 'assertText', expression: 'document.body.innerText', expect: '登录' },
+  ]
+}
+
+/** 地方特色 → 社保业务,吉林站进社保模块的固定两步 */
+function enterSocialBusiness(): OfficialStep[] {
+  return [
+    { type: 'clickText', text: '地方特色' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('社保业务')", timeoutMs: 30000 },
+    { type: 'clickText', text: '社保业务' },
+    { type: 'sleep', ms: 1200 },
   ]
 }
 
@@ -53,11 +69,8 @@ function summaryStep(): OfficialStep {
 
 function declarationDraft(): OfficialStep[] {
   return [
-    { type: 'goto', url: TAX_PORTAL_ENTRY },
-    { type: 'waitFor', expression: "document.readyState === 'complete'", timeoutMs: 30000 },
-    { type: 'assertText', expression: 'document.body.innerText', expect: '登录' },
-    { type: 'clickText', text: '社保费' },
-    { type: 'waitFor', expression: "document.body.innerText.includes('申报')", timeoutMs: 30000 },
+    ...portalPreamble(),
+    ...enterSocialBusiness(),
     { type: 'clickText', text: '单位社会保险费申报' },
     {
       type: 'waitFor',
@@ -77,8 +90,8 @@ function declarationDraft(): OfficialStep[] {
 function paymentDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '社保费' },
-    { type: 'clickText', text: '费款缴纳' },
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '单位社保费扣款' },
     {
       type: 'waitFor',
       expression: "document.body.innerText.includes('三方协议')",
@@ -111,8 +124,8 @@ function paymentDraft(): OfficialStep[] {
 function proofDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '证明开具' },
-    { type: 'clickText', text: '开具税收完税证明' },
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '税收完税证明' },
     {
       type: 'waitFor',
       expression: "document.body.innerText.includes('${period}')",
@@ -131,9 +144,9 @@ function proofDraft(): OfficialStep[] {
 function salaryDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '缴费工资申报' },
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '年度缴费工资申报' },
     { type: 'waitFor', expression: "document.body.innerText.includes('缴费工资')", timeoutMs: 30000 },
-    { type: 'clickText', text: '单位职工缴费工资申报' },
     {
       type: 'extract',
       name: 'officialRef',
@@ -147,16 +160,10 @@ function salaryDraft(): OfficialStep[] {
 function personnelDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '参保人员' },
-    { type: 'clickText', text: '人员增减' },
-    { type: 'waitFor', expression: "document.body.innerText.includes('新增')", timeoutMs: 30000 },
-    {
-      type: 'extract',
-      name: 'officialRef',
-      expression:
-        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
-      expect: '^[A-Za-z0-9-]{6,}$',
-    },
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '职工参保信息查询' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('参保')", timeoutMs: 30000 },
+    summaryStep(),
   ]
 }
 
@@ -164,7 +171,7 @@ function personnelDraft(): OfficialStep[] {
 function queryDraft(menu: string, anchor: string): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '社保费' },
+    ...enterSocialBusiness(),
     { type: 'clickText', text: menu },
     { type: 'waitFor', expression: `document.body.innerText.includes('${anchor}')`, timeoutMs: 30000 },
     summaryStep(),
@@ -198,23 +205,17 @@ function personalDraft(): OfficialStep[] {
 function personnelChangeDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '参保人员' },
-    { type: 'clickText', text: '人员信息变更' },
-    { type: 'waitFor', expression: "document.body.innerText.includes('变更')", timeoutMs: 30000 },
-    {
-      type: 'extract',
-      name: 'officialRef',
-      expression:
-        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
-      expect: '^[A-Za-z0-9-]{6,}$',
-    },
+    ...enterSocialBusiness(),
+    { type: 'clickText', text: '职工参保信息查询' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('参保')", timeoutMs: 30000 },
+    summaryStep(),
   ]
 }
 
 function assessmentDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '社保费' },
+    ...enterSocialBusiness(),
     { type: 'clickText', text: '费款核定' },
     { type: 'waitFor', expression: "document.body.innerText.includes('核定')", timeoutMs: 30000 },
     {
@@ -230,7 +231,7 @@ function assessmentDraft(): OfficialStep[] {
 function refundDraft(): OfficialStep[] {
   return [
     ...portalPreamble(),
-    { type: 'clickText', text: '社保费' },
+    ...enterSocialBusiness(),
     { type: 'clickText', text: '退费申请' },
     { type: 'waitFor', expression: "document.body.innerText.includes('退费')", timeoutMs: 30000 },
     {
@@ -247,13 +248,13 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
   if (jobType === 'declaration') {
     return {
       steps: declarationDraft(),
-      note: '初稿：按本省电子税务局“社保费—单位社会保险费申报”路径编写，需在真实页面校准后启用。',
+      note: '吉林站：地方特色 → 社保业务 → 单位社会保险费申报。初稿，需在真实页面校准后启用。',
     }
   }
   if (jobType === 'payment') {
     return {
       steps: paymentDraft(),
-      note: '初稿：走企业三方协议扣款，需确认协议已签、账户余额充足，并在真实页面校准后启用。',
+      note: '吉林站：地方特色 → 社保业务 → 单位社保费扣款。走企业三方协议扣款，需确认协议有效、账户余额充足，校准后启用。',
     }
   }
   if (jobType === 'proof') {
@@ -265,19 +266,19 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
   if (jobType === 'salary') {
     return {
       steps: salaryDraft(),
-      note: '初稿：年度缴费工资申报，按“缴费工资申报—单位职工缴费工资申报”路径编写，需校准。',
+      note: '吉林站：地方特色 → 社保业务 → 年度缴费工资申报。同页可切换年度缴费工资调整，校准后启用。',
     }
   }
   if (jobType === 'personnel') {
     return {
       steps: personnelDraft(),
-      note: '初稿：参保人员增减，按“参保人员—人员增减”路径编写；增减名单需先在人员主档维护，需校准。',
+      note: '增减员在人社、医保渠道办理，税务端只体现参保结果，因此本脚本只读职工参保信息；名单在本系统职工档案里维护。',
     }
   }
   if (jobType === 'personnel_change') {
     return {
       steps: personnelChangeDraft(),
-      note: '初稿：参保人员信息变更（姓名/证件/缴费工资等），按“参保人员—人员信息变更”路径编写，需校准。',
+      note: '信息变更同样在人社、医保渠道办理；税务端只读参保信息核对结果，不在这里提交变更。',
     }
   }
   if (jobType === 'assessment') {

@@ -60,6 +60,41 @@ import {
   runOfficialJob,
   saveOfficialScript,
 } from '../services/social-insurance-official-job.js'
+import {
+  createEmployee,
+  createWageDeclaration,
+  deleteWageItem,
+  exportEmployees,
+  getWageDeclaration,
+  importEmployees,
+  listDeclarations,
+  listEmployees,
+  listWageDeclarations,
+  markDeclarationSubmitted,
+  refreshDeclaration,
+  stopEmployee,
+  submitWageDeclaration,
+  updateEmployee,
+  updateWageItem,
+  voidDeclaration,
+} from '../services/social-insurance-workbench.js'
+import {
+  completePaymentOrder,
+  createAgreement,
+  createPaymentOrder,
+  failPaymentOrder,
+  listAgreements,
+  listBankVouchers,
+  listCertificates,
+  listPaymentOrders,
+  recordBankVoucher,
+  registerCertificate,
+  removeEmployees,
+  setAgreementStatus,
+  voidBankVoucher,
+  workbenchOverview,
+} from '../services/social-insurance-workbench-settle.js'
+import { TAX_PORTAL_ENTRY } from '../services/official-channel/social-insurance-scripts.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -120,7 +155,8 @@ const socialInsurancePayment = pgTable(
 // 迁移仍走仓库正式 SQL:20261214120000_social_insurance_unit_receipt.sql。
 
 const MANAGE = 'hr:payroll:manage'
-const TAX_BUREAU_URL = 'https://etax.chinatax.gov.cn/'
+// 缴费入口与代办脚本同源:门户地址只在这里和脚本各引用一次常量,不再手抄第二份(§6)
+const TAX_BUREAU_URL = TAX_PORTAL_ENTRY
 const PERSONAL_PAYMENT_GUIDE =
   '个人灵活就业、城乡居民缴费：在微信或支付宝搜索“吉林税务社保缴费”，按提示选择险种和属期；单位职工由单位统一申报。'
 // 本机默认安装路径,可用环境变量覆盖,避免换机器后写死失效
@@ -1031,6 +1067,678 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           unitRate,
         }),
       )
+    },
+  )
+
+  /* ── 单位社保业务台(2026-12-14) ─────────────────────────────
+   * 对标官方「社保费管理客户端」的七大模块:职工参保信息、缴费工资申报、
+   * 社保费申报、费款缴纳、证明打印、三方协议、查询统计。
+   * 真实提交仍走官方渠道代办;这里负责业务数据、计算与台账。
+   */
+
+  const workbenchPeriodSchema = z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, '账期格式必须是 YYYY-MM')
+
+  const employeeBodySchema = z.object({
+    unitNo: z.string().trim().max(40).optional(),
+    employeeNo: z.string().trim().max(40).optional(),
+    name: z.string().trim().min(1, '请填写姓名').max(60),
+    idCard: z.string().trim().max(32).optional(),
+    phone: z.string().trim().max(20).optional(),
+    groupName: z.string().trim().max(40).optional(),
+    socialOrg: z.string().trim().max(80).optional(),
+    insuranceTypes: z.array(z.string().trim().max(20)).max(10).optional(),
+    status: z.enum(['active', 'stopped']).optional(),
+    joinedMonth: z.string().trim().max(7).optional().nullable(),
+    leftMonth: z.string().trim().max(7).optional().nullable(),
+    wageBase: z.coerce.number().min(0).max(99999999.99).optional(),
+    wageEffectiveMonth: z.string().trim().max(7).optional().nullable(),
+    note: z.string().trim().max(500).optional().nullable(),
+  })
+
+  server.get(
+    '/unit/workbench/overview',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '业务台概览' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: workbenchPeriodSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      const now = new Date(Date.now() + 8 * 60 * 60 * 1000)
+      const period = parsed.data.period ?? `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
+      try {
+        reply.send(success(await workbenchOverview(period)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/employees',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '职工参保档案列表' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          q: z.string().trim().max(60).optional(),
+          status: z.enum(['active', 'stopped']).optional(),
+          group: z.string().trim().max(40).optional(),
+        })
+        .safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '查询条件不合法', 'INVALID_QUERY'))
+        return
+      }
+      try {
+        reply.send(success(await listEmployees(parsed.data)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/employees/export',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '导出职工参保档案' }),
+    },
+    async (_request, reply) => {
+      try {
+        const text = await exportEmployees()
+        reply
+          .header('Content-Type', 'text/tab-separated-values; charset=utf-8')
+          .header(
+            'Content-Disposition',
+            `attachment; filename*=UTF-8''${encodeURIComponent('职工参保档案.tsv')}`,
+          )
+          .send(text)
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/employees',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '新增职工参保档案' }),
+    },
+    async (request, reply) => {
+      const parsed = employeeBodySchema.safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        const row = await createEmployee(parsed.data, userIdOf(request))
+        reply.send(success(row))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/employees/import',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '批量导入职工参保档案' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ rows: z.array(employeeBodySchema).min(1).max(1000) }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '导入数据格式不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        const result = await importEmployees(parsed.data.rows, userIdOf(request))
+        reply.send(success(result))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.put(
+    '/unit/workbench/employees/:id',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '修改职工参保档案' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = employeeBodySchema.partial().safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await updateEmployee(id, parsed.data, userIdOf(request))))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/employees/:id/stop',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '停止缴费' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z
+        .object({ leftMonth: z.string().trim().max(7).optional().nullable() })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await stopEmployee(id, parsed.data.leftMonth ?? null)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.delete(
+    '/unit/workbench/employees',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '批量删除职工档案' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await removeEmployees(parsed.data.ids)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/wage-declarations',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '缴费工资申报单列表' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: workbenchPeriodSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      try {
+        reply.send(success(await listWageDeclarations(parsed.data.period)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/wage-declarations',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '生成缴费工资申报单' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          periodMonth: workbenchPeriodSchema,
+          kind: z.enum(['annual', 'adjust', 'monthly']).default('annual'),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await createWageDeclaration({ ...parsed.data, operatorId: userIdOf(request) })))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/wage-declarations/:id',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '缴费工资申报单详情' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      try {
+        reply.send(success(await getWageDeclaration(id)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.put(
+    '/unit/workbench/wage-items/:id',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '修改工资申报明细' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ wageBase: z.coerce.number().min(0).max(99999999.99) }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '缴费工资不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await updateWageItem(id, String(parsed.data.wageBase))))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.delete(
+    '/unit/workbench/wage-items/:id',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '移除工资申报明细' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      try {
+        reply.send(success(await deleteWageItem(id)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/wage-declarations/:id/submit',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记工资申报官方受理编号' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ officialRef: z.string().trim().min(1).max(120) }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '请填写官方受理编号', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await submitWageDeclaration(id, parsed.data.officialRef)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/declarations',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '社保费申报单列表' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: workbenchPeriodSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      try {
+        reply.send(success(await listDeclarations(parsed.data.period)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/declarations/refresh',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '按属期重算应缴' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({ periodMonth: workbenchPeriodSchema, kind: z.enum(['daily', 'special']).default('daily') })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await refreshDeclaration({ ...parsed.data, operatorId: userIdOf(request) })))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/declarations/:id/submit',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记申报官方受理编号' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ officialRef: z.string().trim().min(1).max(120) }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '请填写官方受理编号', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await markDeclarationSubmitted(id, parsed.data.officialRef)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/declarations/:id/void',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '作废申报单' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ reason: z.string().trim().max(300).optional() }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await voidDeclaration(id, parsed.data.reason ?? '')))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/payments',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '缴款单列表' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: workbenchPeriodSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      try {
+        reply.send(success(await listPaymentOrders(parsed.data.period)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/payments',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '发起缴款' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({ declarationId: z.string().uuid(), method: z.enum(['agreement', 'bank']).default('agreement') })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await createPaymentOrder({ ...parsed.data, operatorId: userIdOf(request) })))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/payments/:id/complete',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记缴款结果' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z
+        .object({
+          serialNo: z.string().trim().min(1).max(120),
+          amount: z.coerce.number().min(0).max(99999999.99).optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '请填写缴款流水号', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(
+          success(
+            await completePaymentOrder(id, {
+              serialNo: parsed.data.serialNo,
+              amount: parsed.data.amount == null ? undefined : String(parsed.data.amount),
+            }),
+          ),
+        )
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/payments/:id/fail',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记缴款失败' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ message: z.string().trim().max(300).optional() }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await failPaymentOrder(id, parsed.data.message ?? '')))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/payments/:id/bank-voucher',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记银行端凭证打印' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      try {
+        reply.send(success(await recordBankVoucher(id)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/bank-vouchers',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '银行端凭证打印记录' }),
+    },
+    async (_request, reply) => {
+      try {
+        reply.send(success(await listBankVouchers()))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/bank-vouchers/:id/void',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '作废未缴费的银行端凭证' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ reason: z.string().trim().max(300).optional() }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await voidBankVoucher(id, parsed.data.reason ?? '')))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/certificates',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '证明与缴费记录归档' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: workbenchPeriodSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      try {
+        reply.send(success(await listCertificates(parsed.data.period)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/certificates',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记证明归档' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          periodMonth: z.string().trim().max(7).optional().nullable(),
+          kind: z.enum(['tax_proof', 'unit_records', 'employee_records', 'insurance_proof']).default('tax_proof'),
+          source: z.enum(['official', 'ledger']).default('official'),
+          employeeId: z.string().uuid().optional().nullable(),
+          employeeName: z.string().trim().max(60).optional().nullable(),
+          filePath: z.string().trim().max(1000).optional().nullable(),
+          sha256: z.string().trim().max(64).optional().nullable(),
+          sourceUrl: z.string().trim().max(1000).optional().nullable(),
+          note: z.string().trim().max(500).optional().nullable(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await registerCertificate({ ...parsed.data, operatorId: userIdOf(request) })))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/workbench/agreements',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '三方协议列表' }),
+    },
+    async (_request, reply) => {
+      try {
+        reply.send(success(await listAgreements()))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/workbench/agreements',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记三方协议' }),
+    },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          unitNo: z.string().trim().max(40).optional(),
+          bankName: z.string().trim().min(1, '请填写开户银行').max(80),
+          accountName: z.string().trim().max(80).optional(),
+          accountNo: z.string().trim().max(64).optional(),
+          taxOrg: z.string().trim().max(80).optional(),
+          signedAt: z.string().trim().max(10).optional().nullable(),
+          note: z.string().trim().max(500).optional().nullable(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await createAgreement(parsed.data, userIdOf(request))))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.put(
+    '/unit/workbench/agreements/:id/status',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '更新三方协议状态' }),
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const parsed = z.object({ status: z.enum(['pending', 'active', 'invalid']) }).safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '参数不合法', 'INVALID_BODY'))
+        return
+      }
+      try {
+        reply.send(success(await setAgreementStatus(id, parsed.data.status)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
     },
   )
 }

@@ -35,6 +35,7 @@ import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { UnitWorkbench } from '@/components/social-insurance/unit-workbench'
 
 const BASE = '/api/social-insurance'
 const PERM = 'hr:payroll:manage'
@@ -138,6 +139,7 @@ export default function SocialInsurancePage() {
   const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [launching, setLaunching] = React.useState(false)
+  const [tab, setTab] = React.useState<'unit' | 'personal'>('unit')
   const [form, setForm] = React.useState({ ...emptyProfile })
   const [pay, setPay] = React.useState({
     periodMonth: thisMonth(),
@@ -320,6 +322,14 @@ export default function SocialInsurancePage() {
         }
       >
         <div className="space-y-3">
+          <div className="flex gap-1.5">
+            <Button size="sm" variant={tab === 'unit' ? 'default' : 'outline'} onClick={() => setTab('unit')}>单位业务台</Button>
+            <Button size="sm" variant={tab === 'personal' ? 'default' : 'outline'} onClick={() => setTab('personal')}>个人台账</Button>
+          </div>
+          {tab === 'unit' ? (
+            <UnitWorkbench />
+          ) : (
+            <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Card
               title="本月状态"
@@ -383,7 +393,7 @@ export default function SocialInsurancePage() {
                 size="sm"
                 onClick={() =>
                   window.open(
-                    entry?.taxBureauUrl ?? 'https://etax.chinatax.gov.cn/',
+                    entry?.taxBureauUrl ?? 'https://etax.jilin.chinatax.gov.cn:8443/',
                     '_blank',
                     'noopener,noreferrer',
                   )
@@ -635,6 +645,8 @@ export default function SocialInsurancePage() {
             社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
             参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。
           </p>
+            </>
+          )}
         </div>
       </HasPermi>
     </FeaturePageShell>

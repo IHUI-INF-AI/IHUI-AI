@@ -371,6 +371,7 @@ export * from './hr-gap-close.js'
 export * from './social-insurance-unit-receipt.js'
 // 单位社保官方渠道代办(2026-12-14):代办任务 + 校准后的步骤脚本
 export * from './social-insurance-official-job.js'
+export * from './social-insurance-workbench.js'
 // 考勤导入与核对(HR-5 第 2 期,2026-11-12 立):外部打卡表导入 → 暂存 → 人工裁决 → 落正式日结
 export * from './hr-import.js'
 // 加班记录(HR-5 第 3 期,2026-11-12 立):独立留痕加班单,月度核算汇总进日结
