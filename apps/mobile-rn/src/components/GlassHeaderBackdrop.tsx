@@ -65,8 +65,11 @@ export function GlassHeaderBackdrop({
   // Android 13+ 优先走原生 RenderEffect 真取样。这里不再用高不透明底色遮字:
   // 原生层读的是本屏 BlurTargetView 的真实像素，模糊后再叠一层极淡冷蓝,
   // 滚动正文会以模糊色块从玻璃里透出来,而不是被 0.985 近实底盖成一块塑料片。
+  // 2026-12-14:模块的 Refbackdrop 在 API 33~36 被系统 hidden API 拒绝(恒落 FLAT),
+  // 所以这里只在 nativeGlassTarget 真的给出 'android' 时走原生材质;否则落到下面的
+  // expo-blur 真模糊分支 —— 磨砂是看得见的,灰平面是假的。
   const androidBackdrop = backdropSource ?? (blurTarget ? backdropSourceFor(blurTarget) : undefined)
-  if (Platform.OS === 'android' && androidBackdrop) {
+  if (Platform.OS === 'android' && androidBackdrop && target === 'android') {
     return (
       <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
         <NativeGlassSurface
