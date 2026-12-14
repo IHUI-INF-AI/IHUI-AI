@@ -475,7 +475,6 @@
 // input: apps/web/app/(main)/cost-dashboard/page.tsx 6bd06c9cb694f3eeff03c18c348148be51eb61085cf41ebf6f3210e17c318d9e
 // input: apps/web/app/(main)/dashboard/page.tsx a56ca1217412745bd3553bdc4956304e1aec79abd556f3a3fc4e48eb4253aecc
 // input: apps/web/app/(main)/deep-research/page.tsx 13286b35896f372c39c29bd4f83cf07ca352eac8389c3390066877d4ffc92571
-// input: apps/web/app/(main)/design-system/page.tsx e2a38caae54802fe2145bc39ce0878275686ad755931024b87ba6f4dee417e97
 // input: apps/web/app/(main)/design/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/developer/api-docs/page.tsx ba9f855ac2c8a90cec93e1ddb56ffe3174fca78bca040bc53866e056c82abe96
 // input: apps/web/app/(main)/developer/billing/page.tsx eff226d13a766ea7e7b72674a9a12dc37398fc139f27402272504636b65b034c
@@ -1381,7 +1380,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/dashboard', param: false, group: 'dashboard' },
   { path: '/deep-research', param: false, group: 'deep-research' },
   { path: '/design', param: false, group: 'design' },
-  { path: '/design-system', param: false, group: 'design-system' },
   { path: '/developer', param: false, group: 'developer' },
   { path: '/developer/api-docs', param: false, group: 'developer' },
   { path: '/developer/billing', param: false, group: 'developer' },
@@ -1812,4 +1810,5 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/zh-TW/use-cases/ai-research', param: false, group: 'zh-TW' },
   { path: '/zh-TW/use-cases/ai-translation', param: false, group: 'zh-TW' },
 ]
+
 
