@@ -462,7 +462,7 @@ export default function NewsScreenWrapper() {
         />
       </BlurTargetView>
       <View style={{ flex: 1 }} pointerEvents="none" />
-      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)}>
+      <NavChrome overlay backdropSource={backdropSourceFor(tabBarBlurTargetRef)} blurTarget={tabBarBlurTargetRef}>
         <NavBar
           title={t('news.title')}
           leftActions={leftActions}

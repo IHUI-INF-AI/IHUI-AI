@@ -439,6 +439,14 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     backgroundColor: 'transparent',
+    // 2026-12-14 厚度:外投影让壳从页面上"立"起来。
+    // 前几轮只有内含的受光边,没有落影,顶栏读成"贴纸"而不是"一片玻璃"。
+    // overflow:hidden 裁的是子节点,不裁自己的阴影,所以两者可以共存。
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    elevation: 6,
   },
   host: {
     flexDirection: 'row',
