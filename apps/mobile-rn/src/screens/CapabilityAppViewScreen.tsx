@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.md },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
-  // ?????:?????(height 6 -> 3),??????????;?? 16px ??????????????
+  // 装饰条:半径取轨道高一半(height 6 -> 3);细于 16px 的装饰条不参与真圆/胶囊判据
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6 },
   code: { fontSize: rnType.label.size, lineHeight: 18 },
