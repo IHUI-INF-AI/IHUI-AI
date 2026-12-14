@@ -49,7 +49,6 @@ import {
   rnRadiusFor,
   rnSpacing,
   rnType,
-  taroSpacing,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
@@ -1383,7 +1382,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 6,
     top: 158,
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(8),
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
@@ -1445,7 +1444,7 @@ const styles = StyleSheet.create({
   agreementModalHeader: {
     paddingTop: rpx(40),
     paddingBottom: rpx(30),
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
   },
   agreementModalTitle: {
     fontSize: rnType.subtitle.size,
@@ -1455,7 +1454,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   agreementModalBody: {
-    paddingHorizontal: rpx(taroSpacing['md-loose']),
+    paddingHorizontal: rnSpacing['md-loose'],
     paddingBottom: rpx(30),
   },
   agreementModalText: {
@@ -1478,7 +1477,7 @@ const styles = StyleSheet.create({
   agreementModalLinkSeparator: {
     fontSize: rnType.body.size,
     color: tokens.text.primary,
-    marginHorizontal: rpx(taroSpacing.xs),
+    marginHorizontal: rnSpacing.xs,
   },
   agreementModalFooter: {
     flexDirection: 'row',
@@ -1507,7 +1506,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tokens.stroke.default,
     borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacing['sm-loose'],
     fontSize: rnType.strong.size,
     color: tokens.text.primary,
     backgroundColor: tokens.surface.inputBg,

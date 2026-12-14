@@ -9,7 +9,12 @@ import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { MousePointerClick } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnType,
+  rnRadiusFor,
+  rnSpacing,
+} from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 
@@ -141,7 +146,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rpx(4),
     marginVertical: rpx(2),
-    paddingHorizontal: rpx(taroSpacing['xs-loose']),
+    paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rpx(2),
     borderRadius: rnRadiusFor.chip,
     borderWidth: 1,

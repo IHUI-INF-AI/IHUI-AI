@@ -1,7 +1,12 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { rnType, FONT_WEIGHTS, rnSpacing, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { rpx } from '../utils/rpx'
 
@@ -234,7 +239,7 @@ export default function AiModelCard({
             ))}
             {type === 'buy' ? (
               <Button
-                style={{ marginLeft: rpx(taroSpacing.md) }}
+                style={{ marginLeft: rnSpacing.md }}
                 onPress={stopBubble(() => onBuyPress?.(data))}
               >
                 {t('purchase.title')}
@@ -319,7 +324,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: rpx(taroSpacing.md),
+    marginRight: rnSpacing.md,
     overflow: 'hidden',
   },
   icon: {
@@ -348,7 +353,7 @@ const styles = StyleSheet.create({
   mumber: {
     fontSize: rnType.badge.size,
     color: tokens.text.secondary,
-    marginLeft: rpx(taroSpacing.sm),
+    marginLeft: rnSpacing.sm,
   },
   // 标签 + 用户类型徽章合并单行(原两行信息重复)
   metaRow: {
@@ -359,7 +364,7 @@ const styles = StyleSheet.create({
     marginTop: rpx(20),
   },
   tag: {
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(4),
     backgroundColor: tokens.surface.card,
     borderRadius: rnRadiusFor.chip,
@@ -369,7 +374,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.DEFAULT,
   },
   badge: {
-    paddingHorizontal: rpx(taroSpacing.sm),
+    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(4),
     backgroundColor: tokens.warning.light,
     borderRadius: rnRadiusFor.chip,
@@ -404,7 +409,7 @@ const styles = StyleSheet.create({
     height: rpx(36),
     borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.brand.cta,
-    marginRight: rpx(taroSpacing['xs-loose']),
+    marginRight: rnSpacing['xs-loose'],
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -429,7 +434,7 @@ const styles = StyleSheet.create({
   payDetailRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: rpx(taroSpacing.md),
+    marginLeft: rnSpacing.md,
   },
   payDetailText: {
     fontSize: rnType.label.size,
@@ -442,11 +447,11 @@ const styles = StyleSheet.create({
   payDetailArrow: {
     fontSize: rnType.label.size,
     color: tokens.brand.DEFAULT,
-    marginLeft: rpx(taroSpacing['2xs']),
+    marginLeft: rnSpacing['2xs'],
   },
   buyBtn: {
-    marginLeft: rpx(taroSpacing.md),
-    paddingHorizontal: rpx(taroSpacing.md),
+    marginLeft: rnSpacing.md,
+    paddingHorizontal: rnSpacing.md,
     paddingVertical: rpx(8),
     backgroundColor: tokens.brand.cta,
     borderRadius: rnRadiusFor.control,
@@ -464,7 +469,7 @@ const styles = StyleSheet.create({
     paddingTop: rpx(20),
   },
   settingBtn: {
-    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingHorizontal: rnSpacing.lg,
     paddingVertical: rpx(10),
     borderWidth: 1,
     borderColor: tokens.stroke.strong,
