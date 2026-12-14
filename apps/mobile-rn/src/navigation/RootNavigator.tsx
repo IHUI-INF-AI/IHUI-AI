@@ -131,7 +131,6 @@ import { AiOrchestrationScreen } from '../screens/AiOrchestrationScreen'
 import { TenantAppsScreen } from '../screens/TenantAppsScreen'
 import { McpProjectsScreen } from '../screens/McpProjectsScreen'
 import { AgentTimelineScreen } from '../screens/AgentTimelineScreen'
-import { AgentStepRecorderScreen } from '../screens/AgentStepRecorderScreen'
 import { ModelsEvalScreen } from '../screens/ModelsEvalScreen'
 import { AgentKanbanScreen } from '../screens/AgentKanbanScreen'
 import { AgentCanvasScreen } from '../screens/AgentCanvasScreen'
@@ -711,7 +710,6 @@ export type RootStackParamList = {
   TenantApps: undefined
   McpProjects: undefined
   AgentTimeline: undefined
-  AgentStepRecorder: undefined
   ModelsEval: undefined
   AgentKanban: undefined
   AgentCanvas: undefined
@@ -1508,7 +1506,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="TenantApps" component={TenantAppsScreen} />
             <RootStack.Screen name="McpProjects" component={McpProjectsScreen} />
             <RootStack.Screen name="AgentTimeline" component={AgentTimelineScreen} />
-            <RootStack.Screen name="AgentStepRecorder" component={AgentStepRecorderScreen} />
             <RootStack.Screen name="ModelsEval" component={ModelsEvalScreen} />
             <RootStack.Screen name="AgentKanban" component={AgentKanbanScreen} />
             <RootStack.Screen name="AgentCanvas" component={AgentCanvasScreen} />

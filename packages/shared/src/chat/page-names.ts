@@ -362,7 +362,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/channel-status': '渠道状态',
   '/available-channels': '可用渠道',
   '/figma-import': 'Figma 导入',
-  '/agent-step-recorder': '智能体步骤记录',
   '/ai-career': 'AI 职业',
   '/ai-generation': 'AI 生成',
   '/asks': '提问列表',
