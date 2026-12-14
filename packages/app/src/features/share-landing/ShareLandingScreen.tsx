@@ -5,12 +5,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+  FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'

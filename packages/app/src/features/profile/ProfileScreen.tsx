@@ -11,7 +11,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor, rnRadius } from '@ihui/design-tokens'
 import {
   groupedListCardStyle,
   groupedListRowStyle,

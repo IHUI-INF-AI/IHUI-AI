@@ -9,7 +9,7 @@
  * 本屏零描边,不涉及守门 83 R8。
  */
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { cardSurface } from '@ihui/ui-native'
 

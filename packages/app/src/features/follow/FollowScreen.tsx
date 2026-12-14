@@ -7,7 +7,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FollowScreenProps, FollowTab, FollowUserItem } from '@ihui/types'
 
-import { rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'

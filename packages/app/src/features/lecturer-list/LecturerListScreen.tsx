@@ -4,20 +4,12 @@
 
 import { useMemo, useState } from 'react'
 import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ImageStyle,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+  FlatList, Pressable, StyleSheet, Text, View, type ImageStyle, type TextStyle, type ViewStyle, } from 'react-native'
 import { ChevronRight, Search } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'

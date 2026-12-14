@@ -5,20 +5,12 @@
 import { useI18n, t as tStatic } from '../../i18n'
 
 // D124 截图/图片标注编辑器:全屏 Modal + 底图之上自由画笔 / 文字标记。
-// 位图合成走 react-native-view-shot 离屏舞台:保存时对隐藏舞台 captureRef 出 png 临时文件,
-// 作为 onSave 第二参(capturedUri)随结构化数据一起交出;合成失败不阻断保存,
-// 降级为 onSave(data, undefined) 只回结构化数据(与 D42「浏览器 DOM 批注」互补:
-// D42 批注的是可寻址 DOM 元素,本条批注的是一张位图,两者不可互替)。
+// 位图合成走 react-native-view-shot 离屏舞台:保存时对隐藏舞台 captureRef 出 png 临时文件, // 作为 onSave 第二参(capturedUri)随结构化数据一起交出;合成失败不阻断保存, // 降级为 onSave(data, undefined) 只回结构化数据(与 D42「浏览器 DOM 批注」互补:
+// D42 批注的是可寻址 DOM 元素, 本条批注的是一张位图, 两者不可互替)。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  PanResponder,
-  StyleSheet,
-  Text,
-  View,
-  type GestureResponderEvent,
-  type LayoutChangeEvent,
-} from 'react-native'
+  PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent, } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import Svg, { Path } from 'react-native-svg'
 import { captureRef } from 'react-native-view-shot'
@@ -26,12 +18,7 @@ import { Check, PenLine, Trash2, Type, Undo2, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import {
-  FONT_WEIGHTS,
-  rnCssLight,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+  FONT_WEIGHTS, rnCssLight, rnType, rnRadiusFor, rnSpacing, rnRadius } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import {
   cardSurface,

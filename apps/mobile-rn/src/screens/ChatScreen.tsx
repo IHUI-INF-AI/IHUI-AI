@@ -40,16 +40,7 @@ import { useAudioPlayer } from '@/platform/audio'
 import * as DocumentPicker from '@/platform/document-picker'
 import { File, Paths } from '@/platform/fs'
 import {
-  Keyboard,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+  Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { ListDialog } from '../components/common/ListDialog'
 import type { FlatList } from 'react-native'
@@ -62,111 +53,39 @@ import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { prepareOutbound } from '../lib/on-device/facade'
 // 账号级 AI 回复风格(2026-12-05):与 Web 同一份编译器、同一份云端快照。
-// 启动预热一次,发送时同步取(不 await,不拖慢首字)。
+// 启动预热一次, 发送时同步取(不 await, 不拖慢首字)。
 import { getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
 import { dialogContentHeightStyle } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
-  BookOpen,
-  Bot,
-  Clapperboard,
-  Cpu,
-  Download,
-  Image as ImageIcon,
-  Link,
-  type LucideIcon,
-  MessageCircle,
-  MessageSquare,
-  Mic,
-  MonitorSmartphone,
-  Music,
-  Paperclip,
-  PenLine,
-  QrCode,
-  RefreshCw,
-  Search,
-  Share2,
-  Star,
-  Trash2,
-  Video,
-  Volume2,
-  X,
-} from 'lucide-react-native'
+  BookOpen, Bot, Clapperboard, Cpu, Download, Image as ImageIcon, Link, type LucideIcon, MessageCircle, MessageSquare, Mic, MonitorSmartphone, Music, Paperclip, PenLine, QrCode, RefreshCw, Search, Share2, Star, Trash2, Video, Volume2, X, } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
-  batchOperateConversations,
-  claimShareFirstReward,
-  compactConversation,
-  createChatSessionHandoff,
-  deleteAgent,
-  deleteConversation,
-  fetchChatModels,
-  fetchTextToSpeechAudio,
-  formatSSEError,
-  getAgents,
-  getMessages,
-  getModelContextCapacity,
-  getMyCreation,
-  getMyCreationDetail,
-  getShareFirstStatus,
-  getTokenBalance,
-  getWorkspacePermissionDefault,
-  groupChatModelsByScope,
-  hasPersonalPoolModels,
-  listConversations,
-  poolScopeForModelId,
-  postSessionGoal,
-  rateChatMessage,
-  resolveFileUrl,
-  setMessageFlags,
-  streamChat,
-  uploadFileMultipart,
-  type Agent,
-  type LlmModel,
-  type MessageRating,
-  type MyCreationType,
-} from '@ihui/api-client'
-// D136(2026-10-01 立,承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊,
-// 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx),默认 once 最小特权。
+  batchOperateConversations, claimShareFirstReward, compactConversation, createChatSessionHandoff, deleteAgent, deleteConversation, fetchChatModels, fetchTextToSpeechAudio, formatSSEError, getAgents, getMessages, getModelContextCapacity, getMyCreation, getMyCreationDetail, getShareFirstStatus, getTokenBalance, getWorkspacePermissionDefault, groupChatModelsByScope, hasPersonalPoolModels, listConversations, poolScopeForModelId, postSessionGoal, rateChatMessage, resolveFileUrl, setMessageFlags, streamChat, uploadFileMultipart, type Agent, type LlmModel, type MessageRating, type MyCreationType, } from '@ihui/api-client'
+// D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
-// D77(承 G-106):业务表单卡 RN 腿 —— 投影与判定全部走 @ihui/shared,端内只负责 RN 形态。
+// D77(承 G-106):业务表单卡 RN 腿 —— 投影与判定全部走 @ihui/shared, 端内只负责 RN 形态。
 import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
 // D38(承 G-42):队列交互宿主 —— 排队/撤回/编辑/重排/打断并执行入口。
 // 判定复用 @ihui/shared 的 D69+D38(queueInteractionPerms/interactionAllowed/
-// effectiveMode/reorderQueue/applyQueueEdit/interruptPlan),端内不另立第二套判定;
-// 组件形态对齐 web queue-interaction-bar.tsx(hover → 按压态,拖拽 → ↑/↓ 重排)。
+// effectiveMode/reorderQueue/applyQueueEdit/interruptPlan), 端内不另立第二套判定;
+// 组件形态对齐 web queue-interaction-bar.tsx(hover → 按压态, 拖拽 → ↑/↓ 重排)。
 import { QueueInteractionBar } from '../components/ai/QueueInteractionBar'
 import {
-  applyQueueEdit,
-  effectiveMode,
-  interruptPlan,
-  reorderQueue,
-  type FollowUpMode,
-} from '@ihui/shared/chat/queue-interactions'
-// 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
+  applyQueueEdit, effectiveMode, interruptPlan, reorderQueue, type FollowUpMode, } from '@ihui/shared/chat/queue-interactions'
+// 差距①第 ① 腿:发送准入回执的稳定输入 ID —— 生成的唯一实现在共享层, 端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
 import {
-  HOOK_FAILURES_NAMESPACE,
-  hookFailureView,
-  readHookFailureEvent,
-} from '@ihui/shared/chat/hook-failures'
-// 2026-11-13:提问答复闭环 —— 传输走 api-client 统一封装(RN 无原生 fetch,必须经 transport),
-// 判据走共享层三档归宿(与 web / miniapp / extension / cli 同一份)。
+  HOOK_FAILURES_NAMESPACE, hookFailureView, readHookFailureEvent, } from '@ihui/shared/chat/hook-failures'
+// 2026-11-13:提问答复闭环 —— 传输走 api-client 统一封装(RN 无原生 fetch, 必须经 transport), // 判据走共享层三档归宿(与 web / miniapp / extension / cli 同一份)。
 import { postQuestionAnswerResponse } from '@ihui/api-client'
 import {
-  buildLegacyAnswerText,
-  interpretQuestionResponse,
-  toggleOptionSelection,
-} from '@ihui/shared/chat/question-response'
+  buildLegacyAnswerText, interpretQuestionResponse, toggleOptionSelection, } from '@ihui/shared/chat/question-response'
 
 import {
-  apiFailureToText,
-  logger,
-  toFriendlyOr,
-  UPLOAD_DOCUMENT_MIMES,
-} from '@ihui/shared/utils'
+  apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES, } from '@ihui/shared/utils'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
-// 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身,父入口取不到本模块
+// 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身, 父入口取不到本模块
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 // D3(2026-11-12 修"RN 流式逐 token 全量 setState 卡顿"):打字机合帧泵三端同源(同一条子路径纪律)
@@ -174,20 +93,10 @@ import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batche
 import type { SmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 import type { ChatMessage, CompactBoundary, ContextLedger } from '@ihui/shared'
 import {
-  applyStreamError,
-  isErrorTurn,
-  resendTargetText,
-  conversationMetaLedger,
-} from '@ihui/shared/chat'
+  applyStreamError, isErrorTurn, resendTargetText, conversationMetaLedger, } from '@ihui/shared/chat'
 import type { cardSurface, cardSurfaceRaised, ModelConfigType } from '@ihui/ui-native'
 import {
-  ChatScreen as SharedChatScreen,
-  ChatCollapsibleCard,
-  ChatCompactionBanner,
-  ContextUsagePanel,
-  type ChatScreenMessage,
-  type ChatScreenModel,
-} from '@ihui/rn-app'
+  ChatScreen as SharedChatScreen, ChatCollapsibleCard, ChatCompactionBanner, ContextUsagePanel, type ChatScreenMessage, type ChatScreenModel, } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
@@ -203,39 +112,20 @@ import useVoiceRecorder from '../hooks/use-voice-recorder'
 import { ImageAnnotator } from '../components/chat/ImageAnnotator'
 import { VoicePanel } from '../components/chat/VoicePanel'
 import {
-  ChatMessageItem,
-  type ChatScreenMessageWithReasoning,
-} from '../components/chat/ChatMessageList'
-// 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
+  ChatMessageItem, type ChatScreenMessageWithReasoning, } from '../components/chat/ChatMessageList'
+// 多端一致聊天滚动淡出(2026-11-10, 与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import {
-  ChatScrollFades,
-  attachScrollFadesToFlatList,
-  readFlatListScrollMetrics,
-  useChatScrollFades,
-  type ScrollFadeMetrics,
-} from '../components/chat/ChatScrollFades'
+  ChatScrollFades, attachScrollFadesToFlatList, readFlatListScrollMetrics, useChatScrollFades, type ScrollFadeMetrics, } from '../components/chat/ChatScrollFades'
 import { ShareRewardDialog } from '../components/ShareRewardDialog'
 import { NavChrome } from '../components/NavChrome'
-// 会话失效出口唯一实现:401 流与 SSE auth 错误都必须走它(不落登出标记),见 stores/auth-store.ts
+// 会话失效出口唯一实现:401 流与 SSE auth 错误都必须走它(不落登出标记), 见 stores/auth-store.ts
 import { expireAuth, useAuthStore } from '../stores/auth-store'
 import { navigateTo } from '../navigation/navigation-ref'
-// G-166:交代区(RN 端共享组件)—— 引用来源 + 本轮上下文注入,与 AI 助手聊天页同一实现
-// D135(承 V4 #93):任务进度状态条 —— 执行帧折叠结果的可读出口,与 AI 助手聊天页同一组件
+// G-166:交代区(RN 端共享组件)—— 引用来源 + 本轮上下文注入, 与 AI 助手聊天页同一实现
+// D135(承 V4 #93):任务进度状态条 —— 执行帧折叠结果的可读出口, 与 AI 助手聊天页同一组件
 import { TaskStatusBar } from '../components/ai/TaskStatusBar'
 import {
-  appendCitationFrames,
-  applyAssistantExecutionFrame,
-  applyInjectionFrame,
-  appendSteerFrames,
-  buildAssistantExecutionViz,
-  foldElementPackFrames,
-  readAssistantExecutionVizFromMetadata,
-  readSteerAppliedFromMetadata,
-  type AssistantExecutionFrame,
-  type AssistantExecutionViz,
-  type SteerNotice,
-  type SubagentReplayItem,
-} from '../utils/chat-render-model'
+  appendCitationFrames, applyAssistantExecutionFrame, applyInjectionFrame, appendSteerFrames, buildAssistantExecutionViz, foldElementPackFrames, readAssistantExecutionVizFromMetadata, readSteerAppliedFromMetadata, type AssistantExecutionFrame, type AssistantExecutionViz, type SteerNotice, type SubagentReplayItem, } from '../utils/chat-render-model'
 import { parseElementPackFrames } from '@ihui/shared/chat/element-pack-history'
 import { type BottomActionBarIconType } from '../components/BottomActionBar'
 import { ChatInputBar } from '../components/chat/ChatInputBar'
@@ -256,50 +146,37 @@ import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { NoticeLog, appendNotice, type ChatNotice } from '../components/chat/NoticeLog'
-// 留痕的持久化编解码在 shared(与 web 同一份契约),存储落到本端 AsyncStorage
+// 留痕的持久化编解码在 shared(与 web 同一份契约), 存储落到本端 AsyncStorage
 import {
-  clearNoticeLog,
-  loadNoticeLog,
-  mergeNotices,
-  noticeLogStorageKey,
-  placeNotices,
-  saveNoticeLog,
-} from '@ihui/shared/chat/notice-log'
+  clearNoticeLog, loadNoticeLog, mergeNotices, noticeLogStorageKey, placeNotices, saveNoticeLog, } from '@ihui/shared/chat/notice-log'
 import { noticeLogStorage } from '../lib/notice-log-storage'
 import { useAuth } from '../context/AuthContext'
 import { useChatInput } from '../hooks/useChatInput'
 // D153b / D154(2026-09-30 立)per-user 广播消费面:会话元数据覆盖 + MCP 状态行。
-// 跨端判据在 @ihui/shared/chat/user-broadcast-store,本端只做接线与 FloatBox 提示出口适配。
+// 跨端判据在 @ihui/shared/chat/user-broadcast-store, 本端只做接线与 FloatBox 提示出口适配。
 import { useUserBroadcastSync } from '../hooks/use-user-broadcast-sync'
 import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
-// 共享屏空态「问 AI」待发提示槽(2026-12-08):App.tsx 注册的 opener 写入,ChatScreen 消费
+// 共享屏空态「问 AI」待发提示槽(2026-12-08):App.tsx 注册的 opener 写入, ChatScreen 消费
 import { takePendingAskPrompt } from '../lib/ai-ask-pending'
 // 票 #71(2026-10-31):chat 消息面广播 → 共享 store → 本页消息列表。
-// 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影,不复制判据)。
+// 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影, 不复制判据)。
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab } from '../navigation/tab-utils'
 import { useOnDeviceIntent } from '../lib/on-device/use-on-device-intent'
 import { useUiTextField } from '../lib/use-ui-text-field'
-// D135:额度分档告警一行措辞(两屏共用同一份,键挂 common.*)
+// D135:额度分档告警一行措辞(两屏共用同一份, 键挂 common.*)
 import { budgetNoteText, nextBudgetLevel } from '../utils/budget-note'
 // 批次 3(2026-11-06):预算硬停止 / 七类上下文账本 / 压缩边界的展示与回填。
-// 查询面统一走 api-client 的 fetchApi(见 api/chat-ledger);失败静默,不阻断聊天。
+// 查询面统一走 api-client 的 fetchApi(见 api/chat-ledger);失败静默, 不阻断聊天。
 import {
-  fetchLatestBudgetStop,
-  fetchLatestCompactionBoundary,
-  fetchLatestContextLedger,
-  type ChatBudgetStopRow,
-} from '../api/chat-ledger'
+  fetchLatestBudgetStop, fetchLatestCompactionBoundary, fetchLatestContextLedger, type ChatBudgetStopRow, } from '../api/chat-ledger'
 import { BudgetStopNotice } from '../components/chat/BudgetStopNotice'
 import { ContextLedgerPanel } from '../components/chat/ContextLedgerPanel'
 import { CompactionBoundaryNote } from '../components/chat/CompactionBoundaryNote'
 import { useI18n, t as tStatic } from '../i18n'
 import {
-  resolveRoundModel,
-  shouldTerminateForModelSwitch,
-  terminateActiveStream,
-} from '../lib/model-switch'
+  resolveRoundModel, shouldTerminateForModelSwitch, terminateActiveStream, } from '../lib/model-switch'
 import { addAnnotation, rehydrateSelectionAnnotations } from '../lib/selection-annotations-store'
 import { formatSlashHelp } from '../lib/slash-commands'
 import { rpx } from '../utils/rpx'
@@ -307,14 +184,7 @@ import { parseMessageContent } from '../utils/message-parse'
 import { API_BASE_URL } from '../lib/config'
 
 import {
-  rnControlHeight,
-  rnGeometry,
-  rnSpacing,
-  rnType,
-  FONT_WEIGHTS,
-  RN_FONT_FAMILIES,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+  rnControlHeight, rnGeometry, rnSpacing, rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {

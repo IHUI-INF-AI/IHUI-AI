@@ -35,14 +35,10 @@
 import { useMemo } from 'react'
 import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import {
-  TRADER_PLAN_PROMO_KEYS,
-  TRADER_PLAN_SEGMENTS,
-  type TraderPlanImageSlot,
-  type TraderPlanSegment,
-} from '@ihui/shared/constants/trader-plan-promo'
+  TRADER_PLAN_PROMO_KEYS, TRADER_PLAN_SEGMENTS, type TraderPlanImageSlot, type TraderPlanSegment, } from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadius } from '@ihui/design-tokens'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }

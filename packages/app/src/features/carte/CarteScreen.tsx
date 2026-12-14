@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CarteScreenProps } from '../../types'

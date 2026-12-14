@@ -4,18 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Animated,
-  Easing,
-  Keyboard,
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-} from 'react-native'
+  Animated, Easing, Keyboard, View, Text, FlatList, StyleSheet, } from 'react-native'
 import { Search, SearchX, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SearchScreenItem, SearchScreenProps } from '../../types'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
