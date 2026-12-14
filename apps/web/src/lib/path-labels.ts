@@ -214,7 +214,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/distribution/team', spec: { ns: 'distribution', key: 'teamTitle' } },
   { href: '/distribution/team/[id]', spec: { ns: 'distribution', key: 'teamTitle' } },
   { href: '/distribution/token', spec: { ns: 'distribution', key: 'tokenTitle' } },
-  { href: '/distribution/withdraw', spec: { ns: 'distribution', key: 'withdrawTitle' } },
   { href: '/docs', spec: { ns: 'nav', key: 'docs' } },
   { href: '/exam/wrong-questions', spec: { ns: 'exam', key: 'wrongQuestions.title' } },
   { href: '/feature-center/agents', spec: { ns: 'nav', key: 'agents' } },

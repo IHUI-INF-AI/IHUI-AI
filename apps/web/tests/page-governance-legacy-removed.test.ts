@@ -112,6 +112,8 @@ const legacyExactPaths = [
   '/cloud-agent',
   '/developer/keys',
   '/design-system',
+  '/distribution/withdraw',
+  '/distribution/withdraw/records',
   '/edu',
   '/edu-ai',
   '/edu/certificates',
