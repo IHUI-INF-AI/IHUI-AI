@@ -105,6 +105,18 @@
       "count": 1
     },
     {
+      "file": "packages/app/src/features/agent-screen/AgentMyApps.tsx",
+      "prop": "paddingHorizontal",
+      "value": "0",
+      "count": 2
+    },
+    {
+      "file": "packages/app/src/features/agent-screen/AgentScreen.tsx",
+      "prop": "paddingHorizontal",
+      "value": "0",
+      "count": 1
+    },
+    {
       "file": "packages/app/src/features/master/master-screen-persona-sheet.tsx",
       "prop": "marginRight",
       "value": "8",
