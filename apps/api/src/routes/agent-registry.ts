@@ -64,6 +64,7 @@ import {
   listOwnerRuns,
   listRunArtifacts,
   summarizeOwnerRuns,
+  summarizeAgentHealth,
 } from '../services/agent-registry-runs-service.js'
 import { runIdempotent } from '../services/agent-registry-idempotency.js'
 import {
@@ -380,6 +381,11 @@ const ownerRunsSummaryQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(90).default(7),
   sessionId: z.string().min(1).max(64).optional(),
   definitionId: uuidSchema.optional(),
+})
+
+/** 巡检窗口：默认 7 天，最多 90 天（与 runs/summary 同口径）。 */
+const ownerRunsHealthQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(90).default(7),
 })
 
 const runLogsQuerySchema = z.object({
@@ -828,6 +834,18 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
         success({ items: result.items, total: result.total, nextCursor: null }),
       ),
     )
+  })
+
+  /**
+   * 全员巡检（2026-12-14）：驾驶舱「一键巡检」的唯一数据面。
+   * 按定义聚合红黄绿，结论由后端给（verdict + reason），前端不再二次推断。
+   * 必须排在 `/runs/:runId` 之前：那是 uuid 校验，静态段优先匹配但排在前面更稳。
+   */
+  server.get('/runs/health', async (request, reply) => {
+    const actor = actorOf(request)
+    const query = parseOrThrow(ownerRunsHealthQuerySchema, request.query)
+    const result = await summarizeAgentHealth(actor, { days: query.days })
+    return reply.send(withRequestId(request, success(result)))
   })
 
   server.get('/runs/summary', async (request, reply) => {

@@ -5,7 +5,6 @@
 import type { Metadata } from 'next'
 
 import { MasterCockpit } from '@/components/master/MasterCockpit'
-import type { ConsoleView } from '@/components/master/MasterRegistryConsole'
 
 export const metadata: Metadata = {
   title: 'AI总管 · 驾驶舱 | 智汇 AI',
@@ -24,8 +23,16 @@ export const metadata: Metadata = {
  * - `approvals`：审批走 `/master/approvals` 的三端同一份屏（带逐字输入名称闸），
  *   不在这里开旧抽屉，否则同一件事会出现两个安全口径。
  * - 其他乱填的值：直接忽略，不留给用户一个空白抽屉。
+ *
+ * 2026-12-14 补 `health`：全员体检是只读一屏，没有自己的页面路由，
+ * 但它值得被直接指过去（「点这个链接看谁在爆红」），所以给它一条深链。
  */
-const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set(['artifacts', 'tasks', 'collab'])
+const DEEP_LINK_VIEWS: ReadonlySet<string> = new Set([
+  'artifacts',
+  'tasks',
+  'collab',
+  'health',
+])
 
 export default async function Page({
   searchParams,
@@ -35,7 +42,8 @@ export default async function Page({
   const params = await searchParams
   const raw = params.view
   const view = Array.isArray(raw) ? raw[0] : raw
-  const initialView = view && DEEP_LINK_VIEWS.has(view) ? (view as ConsoleView) : undefined
+  const initialView =
+    view && DEEP_LINK_VIEWS.has(view) ? (view as 'artifacts' | 'tasks' | 'collab' | 'health') : undefined
   return <MasterCockpit initialView={initialView} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

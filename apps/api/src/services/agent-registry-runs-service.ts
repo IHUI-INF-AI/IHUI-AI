@@ -17,7 +17,7 @@ import { summarizeRuns, type RunSummaryRow } from '@ihui/shared'
 import { ADMIN_ROLE_ID } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
-import { canReadDefinition, type AgentRegistryActor } from './agent-registry-service.js'
+import { canReadDefinition, listAgentDefinitions, type AgentRegistryActor } from './agent-registry-service.js'
 
 export interface AgentRunView {
   id: string
@@ -462,6 +462,224 @@ export async function summarizeOwnerRuns(
     windowDays,
     since: since.toISOString(),
     ...summarizeRuns(summaryRows),
+  }
+}
+
+/**
+ * 全员巡检（2026-12-14 立）。
+ *
+ * 回答李总那句「哪个智能体不行了」：一屏给出每个智能体的红黄绿。
+ * 口径只用账本能证的四件事——窗口内跑了几次、成了几次、失败几次、最近三次连不连败；
+ * 不由前端自己按列数据二次推断（前端一算就会与后端两个口径）。
+ *
+ * 未参战（idle）必须单独一档：没派过活的智能体不是「健康」，写成绿色等于拿 0 冒充正常。
+ */
+export type AgentHealthVerdict = 'healthy' | 'watch' | 'critical' | 'idle'
+
+export interface AgentHealthRow {
+  definitionId: string
+  /** 定义的中文名；没有就退回机器名。 */
+  displayName: string
+  name: string
+  scope: string
+  /** 定义自身状态：active / disabled / draft … */
+  definitionStatus: string
+  total: number
+  succeeded: number
+  failed: number
+  inFlight: number
+  successRate: number
+  avgDurationMs: number | null
+  lastRunAt: string | null
+  lastFailedAt: string | null
+  lastErrorCode: string | null
+  lastErrorMessage: string | null
+  verdict: AgentHealthVerdict
+  /** 一句话结论，前端直出，不在前端拼句子。 */
+  reason: string
+}
+
+export interface AgentHealthSummary {
+  windowDays: number
+  since: string
+  generatedAt: string
+  counts: { agents: number; healthy: number; watch: number; critical: number; idle: number }
+  rows: AgentHealthRow[]
+}
+
+/**
+ * 结论口径（可讲清楚，不玩黑箱打分）：
+ * - 窗口内一次没跑 → idle「未参战」，绝不写成健康；
+ * - 零失败 → healthy；
+ * - 最近三次里连着失败 ≥2 次，或成功率 <60% → critical；
+ * - 有失败但还撑得住 → watch。
+ */
+export function verdictOf(input: {
+  total: number
+  succeeded: number
+  failed: number
+  recent: string[]
+}): { verdict: AgentHealthVerdict; reason: string } {
+  if (input.total === 0) return { verdict: 'idle', reason: '这个窗口里没派过活' }
+  if (input.failed === 0) return { verdict: 'healthy', reason: `${input.total} 次全成` }
+  // 连败要数「从头开始连续几次没成」，不是窗口里有几次失败：
+  // 最近三次是 失败/失败/成功，那是「刚缓过来」，不是连败。
+  // 取消（canceled）是用户主动停的，不算没成，直接跳过不参与连败判断。
+  const recent = input.recent.filter((s) => s !== 'canceled')
+  let streak = 0
+  for (const status of recent) {
+    if (status === 'failed' || status === 'timeout') streak += 1
+    else break
+  }
+  const terminal = input.succeeded + input.failed
+  const rate = terminal === 0 ? 1 : input.succeeded / terminal
+  const pct = Math.round(rate * 100)
+  if (streak >= 2) return { verdict: 'critical', reason: `最近 ${streak} 次连着没成` }
+  if (rate < 0.6) return { verdict: 'critical', reason: `${input.failed} 次失败，成功率 ${pct}%` }
+  return { verdict: 'watch', reason: `${input.failed} 次失败，成功率 ${pct}%` }
+}
+
+const VERDICT_ORDER: Record<AgentHealthVerdict, number> = {
+  critical: 0,
+  watch: 1,
+  idle: 2,
+  healthy: 3,
+}
+
+function toIso(value: unknown): string | null {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(String(value))
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+function num(value: unknown): number {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+/**
+ * 显示名只取冒号前那一段（2026-12-14）。
+ *
+ * 库里不少内置定义的 displayName 是「代码助手:实现功能、修复 bug、写代码…」这种
+ * 名称 + 描述合写的形态；体检一行只有两栏，40 个字的名字会把结论挤没。
+ * 前端 `runAgentLabel` 早就在做同一件事，这里在源头统一，两边不必各拆一遍。
+ */
+function shortDisplayName(value: string): string {
+  const head = value.split(/[:：]/)[0]?.trim() ?? ''
+  return head || value
+}
+
+export async function summarizeAgentHealth(
+  actor: AgentRegistryActor,
+  query: { days?: number } = {},
+): Promise<AgentHealthSummary> {
+  const windowDays = Math.min(Math.max(query.days ?? 7, 1), 90)
+  const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000)
+  // 窗口边界用 ISO 字符串 + 显式 ::timestamptz 转型：postgres-js 的预编译路径
+  // 传 Date 实例会抛 ERR_INVALID_ARG_TYPE（实测 2026-12-14），字符串最稳。
+  const sinceIso = since.toISOString()
+
+  const [aggRows, failRows, definitions] = await Promise.all([
+    db.execute(sql`
+      SELECT
+        r.definition_id AS definition_id,
+        max(r.definition_name) AS definition_name,
+        count(*)::int AS total,
+        count(*) FILTER (WHERE r.status = 'succeeded')::int AS succeeded,
+        count(*) FILTER (WHERE r.status = 'failed')::int AS failed,
+        count(*) FILTER (WHERE r.status IN ('queued','running','paused','blocked'))::int AS in_flight,
+        avg(EXTRACT(EPOCH FROM (r.ended_at - r.started_at)) * 1000)
+          FILTER (WHERE r.started_at IS NOT NULL AND r.ended_at IS NOT NULL) AS avg_duration_ms,
+        max(r.created_at) AS last_run_at,
+        max(r.created_at) FILTER (WHERE r.status = 'failed') AS last_failed_at,
+        (array_agg(r.status ORDER BY r.created_at DESC))[1:3] AS recent
+      FROM agent_runs r
+      WHERE r.owner_user_id = ${actor.userId}
+        AND r.created_at >= ${sinceIso}::timestamptz
+        AND r.definition_id IS NOT NULL
+      GROUP BY r.definition_id
+    `),
+    db.execute(sql`
+      SELECT DISTINCT ON (r.definition_id)
+        r.definition_id AS definition_id,
+        r.error_code AS error_code,
+        r.error_message AS error_message
+      FROM agent_runs r
+      WHERE r.owner_user_id = ${actor.userId}
+        AND r.created_at >= ${sinceIso}::timestamptz
+        AND r.definition_id IS NOT NULL
+        AND r.status = 'failed'
+      ORDER BY r.definition_id, r.created_at DESC
+    `),
+    listAgentDefinitions(actor, { limit: 200 }),
+  ])
+
+  const aggById = new Map<string, Record<string, unknown>>()
+  for (const row of aggRows as unknown as Array<Record<string, unknown>>) {
+    aggById.set(String(row.definition_id), row)
+  }
+  const failById = new Map<string, Record<string, unknown>>()
+  for (const row of failRows as unknown as Array<Record<string, unknown>>) {
+    failById.set(String(row.definition_id), row)
+  }
+
+  const rows: AgentHealthRow[] = definitions.list.map((def) => {
+    const agg = aggById.get(def.id)
+    const fail = failById.get(def.id)
+    const total = num(agg?.total)
+    const succeeded = num(agg?.succeeded)
+    const failed = num(agg?.failed)
+    const recentRaw = (agg?.recent as unknown[] | undefined) ?? []
+    const recent = recentRaw.map((s) => String(s))
+    const { verdict, reason } = verdictOf({ total, succeeded, failed, recent })
+    const terminal = succeeded + failed
+    return {
+      definitionId: def.id,
+      displayName: shortDisplayName(def.displayName || def.name),
+      name: def.name,
+      scope: def.scope,
+      definitionStatus: def.status,
+      total,
+      succeeded,
+      failed,
+      inFlight: num(agg?.in_flight),
+      successRate: terminal === 0 ? 0 : succeeded / terminal,
+      avgDurationMs:
+        agg?.avg_duration_ms === null || agg?.avg_duration_ms === undefined
+          ? null
+          : Math.round(num(agg.avg_duration_ms)),
+      lastRunAt: toIso(agg?.last_run_at),
+      lastFailedAt: toIso(agg?.last_failed_at),
+      lastErrorCode: fail?.error_code ? String(fail.error_code) : null,
+      lastErrorMessage: fail?.error_message ? String(fail.error_message) : null,
+      verdict,
+      reason,
+    }
+  })
+
+  rows.sort((a, b) => {
+    const byVerdict = VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict]
+    if (byVerdict !== 0) return byVerdict
+    const at = a.lastRunAt ? Date.parse(a.lastRunAt) : 0
+    const bt = b.lastRunAt ? Date.parse(b.lastRunAt) : 0
+    if (bt !== at) return bt - at
+    return a.displayName.localeCompare(b.displayName, 'zh-CN')
+  })
+
+  const counts = {
+    agents: rows.length,
+    healthy: rows.filter((r) => r.verdict === 'healthy').length,
+    watch: rows.filter((r) => r.verdict === 'watch').length,
+    critical: rows.filter((r) => r.verdict === 'critical').length,
+    idle: rows.filter((r) => r.verdict === 'idle').length,
+  }
+
+  return {
+    windowDays,
+    since: since.toISOString(),
+    generatedAt: new Date().toISOString(),
+    counts,
+    rows,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

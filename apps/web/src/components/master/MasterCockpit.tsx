@@ -19,6 +19,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { X } from 'lucide-react'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
+import { MasterHealthBoard } from './MasterHealthBoard'
 import { MasterPulseRail } from './MasterPulseRail'
 import type { MasterTaskStatusGroup } from '@ihui/rn-app'
 import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
@@ -35,11 +36,18 @@ import { TapTarget } from '@ihui/ui-react'
 /** 进 /master 自动铺开对话面板的最小视口（2026-12-13）：再窄就把驾驶舱两栏挤死。 */
 const AUTO_OPEN_PANEL_MIN_WIDTH = 1536
 
-export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {}) {
+/**
+ * 舱内工作区抽屉的两种内容（2026-12-14）：
+ * `ConsoleView` 是注册台那几个视图；`health` 是全员体检——它只读账本、
+ * 不需要注册台的侧栏与定义抽屉，所以单独一档，不塞进 ConsoleView。
+ */
+type CockpitOverlay = ConsoleView | 'health'
+
+export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const [pane, setPane] = React.useState<CockpitPane>('agents')
-  const [opsView, setOpsView] = React.useState<ConsoleView | null>(initialView ?? null)
+  const [opsView, setOpsView] = React.useState<CockpitOverlay | null>(initialView ?? null)
   const [personaOpen, setPersonaOpen] = React.useState(false)
   const [memoryOpen, setMemoryOpen] = React.useState(false)
   const { persona, save: savePersona } = useMasterPersona()
@@ -184,6 +192,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
               setTaskRunId(opts?.runId ?? null)
               setOpsView(view)
             }}
+            onOpenHealth={() => setOpsView('health')}
           />
         </aside>
       </div>
@@ -198,6 +207,13 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
           />
           {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
               760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。 */}
+            {/* 体检不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
+                独立一层，窄一点（720）刚好放下四档数字 + 一行一agent。 */}
+          {opsView === 'health' ? (
+            <div className="flex h-full w-[min(720px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
+              <MasterHealthBoard onClose={closeOps} />
+            </div>
+          ) : (
           <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
             <div className="flex h-10 shrink-0 items-center justify-between px-3">
               <span className="text-body font-medium">总管工作区</span>
@@ -228,6 +244,7 @@ export function MasterCockpit({ initialView }: { initialView?: ConsoleView } = {
               />
             </div>
           </div>
+          )}
         </div>
       ) : null}
 

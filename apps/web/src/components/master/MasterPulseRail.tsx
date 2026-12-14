@@ -24,6 +24,7 @@ import {
   ListTodo,
   RefreshCw,
   ShieldCheck,
+  Stethoscope,
 } from 'lucide-react'
 
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
@@ -31,6 +32,7 @@ import { toast } from '@/components/common/Toaster'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { refreshMasterRunPulse, useMasterRunPulse } from '@/hooks/use-master-run-pulse'
+import { useMasterHealth } from '@/hooks/use-master-health'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
@@ -116,10 +118,12 @@ export interface MasterPulseRailProps {
     view: 'tasks' | 'approvals' | 'artifacts',
     opts?: { statusGroup?: 'running' | 'failed'; runId?: string },
   ) => void
+  /** 打开全员体检（2026-12-14）：只读账本，独立一档，不混进注册台那几个视图。 */
+  onOpenHealth?: () => void
   className?: string
 }
 
-export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
+export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulseRailProps) {
   const pending = useMasterPendingCount()
   const pulse = useMasterRunPulse()
   const [scheduleOpen, setScheduleOpen] = React.useState(false)
@@ -156,6 +160,10 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
   const loading = pulse.settled === false
   const activeCount = pulse.active
   const failedCount = pulse.failed
+  // 体检角标（2026-12-14）：只取「需处置」这一个数，够了。
+  // 红点比「差 3 个红」更该被看见；具体是谁病了，点开体检面板看明细。
+  const health = useMasterHealth()
+  const sickCount = health.unavailable ? null : health.counts.critical
   // 在跑的单独起一段（2026-12-13）：原先把 running 混在「最近运行」里，
   // 用户只看到一个绿点，读不出「现在谁在跑、跑了多久」。分开后上面是进行时、下面是已结束。
   const activeRuns = pulse.items.filter((run) => ACTIVE.has(run.status))
@@ -280,6 +288,27 @@ export function MasterPulseRail({ onOpen, className }: MasterPulseRailProps) {
             >
               <History className="h-3 w-3" aria-hidden />
               复盘
+            </Button>
+            {/* 体检入口（2026-12-14）：有红灯才出角标。健康时不画 0，
+                避免「0」被读成「能力为空」；读不到也不画。 */}
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => onOpenHealth?.()}
+              aria-label={
+                typeof sickCount === 'number' && sickCount > 0
+                  ? `全员体检：${sickCount} 个智能体需处置`
+                  : '全员体检'
+              }
+              className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+            >
+              <Stethoscope className="h-3 w-3" aria-hidden />
+              体检
+              {typeof sickCount === 'number' && sickCount > 0 ? (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-red">
+                  {sickCount}
+                </span>
+              ) : null}
             </Button>
           </div>
         </header>
