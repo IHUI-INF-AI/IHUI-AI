@@ -107,6 +107,21 @@ describe('CapabilityMarketScreen 原生能力市场', () => {
   })
 })
 
+describe('RecruitmentDetailScreen 原生招聘详情', () => {
+  const SCREEN = read('src/screens/RecruitmentDetailScreen.tsx')
+
+  it('同源取 /api/recruitment 并渲染要求与权益', () => {
+    expect(SCREEN).toContain("fetchApi<RecruitmentPlan>('/api/recruitment')")
+    expect(SCREEN).toContain('plan.requirements.map')
+    expect(SCREEN).toContain('plan.benefits.map')
+  })
+
+  it('路由已注册', () => {
+    expect(NAV).toContain('RecruitmentDetail: { id: string; title?: string }')
+    expect(NAV).toContain('name="RecruitmentDetail" component={RecruitmentDetailScreen}')
+  })
+})
+
 describe('GenAppDataScreen / GenAppSettingsScreen 数据与设置', () => {
   const DATA = read('src/screens/GenAppDataScreen.tsx')
   const SETTINGS = read('src/screens/GenAppSettingsScreen.tsx')
