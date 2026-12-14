@@ -3272,10 +3272,11 @@ class LLMGateway:
             return (api_key, api_base, litellm_model, None, config_id)
 
         # 2. admin 账号池反代:官方厂商形态先走本机 /v1 选号
-        account_pool = account_pool_resolution(model)
-        if account_pool is not None:
-            pool_key, pool_base, pool_model = account_pool
-            return pool_key, pool_base, pool_model, None, None
+        # 这里的三元组是 (api_key, api_base, litellm_model)，不能占用下面平台 key 池的 pool_key。
+        account_hit = account_pool_resolution(model)
+        if account_hit is not None:
+            gateway_key, gateway_base, gateway_model = account_hit
+            return gateway_key, gateway_base, gateway_model, None, None
 
         # 3. 平台 key 池(不是 admin 账号池):查 ai_relay_key_pool
         provider_code = KeyPoolSelector.model_to_provider_code(model)
