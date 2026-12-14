@@ -42,10 +42,11 @@ export interface GlassLightTheme {
   shadeTopRight: GlassLightLayer
   /** 左下角同理压暗,与左上泛光拉开明暗 */
   shadeBottomLeft: GlassLightLayer
-  /** 贴边高光(不是全宽白线):顶边左段 / 左边上段 / 右下边上段 */
-  edgeTop: readonly GlassLightStop[]
-  edgeLeft: readonly GlassLightStop[]
-  edgeRightBottom: readonly GlassLightStop[]
+  /** 圆角弧高光(李总 2026-12-14 定档:高光线必须贴着圆角弧走,不能横竖贴边) */
+  /** 左上圆角弧:光从左上射入,弧顶最亮,两端渐隐 */
+  rimTopLeft: readonly GlassLightStop[]
+  /** 右下圆角弧:光从右下射出,比入口弱一档 */
+  rimBottomRight: readonly GlassLightStop[]
 }
 
 /**
@@ -58,12 +59,8 @@ export interface GlassLightTheme {
 export const GLASS_LIGHTING = {
   /** 受光方向角:从水平向右起算,向下 33° */
   angleDeg: 33,
-  /** 贴边高光的线宽(dp) */
+  /** 圆角弧高光的线宽(dp) */
   edgeWidth: 1.5,
-  /** 贴边高光覆盖比例(相对各自边长):顶边只亮左段,不是横贯全宽 */
-  edgeSpanTop: 0.36,
-  edgeSpanLeft: 0.45,
-  edgeSpanRightBottom: 0.34,
   /** 按压径向光(仅底栏触发,参数同源) */
   press: {
     radius: 180,
@@ -122,21 +119,17 @@ export const GLASS_LIGHTING = {
         { offset: 1, opacity: 0 },
       ],
     },
-    edgeTop: [
-      { offset: 0, opacity: 0.72 },
-      { offset: 0.16, opacity: 0.2 },
+    rimTopLeft: [
+      { offset: 0, opacity: 0 },
+      { offset: 0.18, opacity: 0.5 },
+      { offset: 0.5, opacity: 0.72 },
+      { offset: 0.82, opacity: 0.22 },
       { offset: 1, opacity: 0 },
     ],
-    edgeLeft: [
-      { offset: 0, opacity: 0.72 },
-      { offset: 0.22, opacity: 0.2 },
-      { offset: 0.5, opacity: 0 },
-      { offset: 1, opacity: 0 },
-    ],
-    edgeRightBottom: [
-      { offset: 0, opacity: 0.4 },
-      { offset: 0.3, opacity: 0.2 },
-      { offset: 0.62, opacity: 0 },
+    rimBottomRight: [
+      { offset: 0, opacity: 0 },
+      { offset: 0.28, opacity: 0.3 },
+      { offset: 0.62, opacity: 0.12 },
       { offset: 1, opacity: 0 },
     ],
   } satisfies GlassLightTheme,
@@ -189,21 +182,17 @@ export const GLASS_LIGHTING = {
         { offset: 1, opacity: 0 },
       ],
     },
-    edgeTop: [
-      { offset: 0, opacity: 0.4 },
-      { offset: 0.16, opacity: 0.12 },
+    rimTopLeft: [
+      { offset: 0, opacity: 0 },
+      { offset: 0.18, opacity: 0.3 },
+      { offset: 0.5, opacity: 0.42 },
+      { offset: 0.82, opacity: 0.12 },
       { offset: 1, opacity: 0 },
     ],
-    edgeLeft: [
-      { offset: 0, opacity: 0.4 },
-      { offset: 0.22, opacity: 0.12 },
-      { offset: 0.5, opacity: 0 },
-      { offset: 1, opacity: 0 },
-    ],
-    edgeRightBottom: [
-      { offset: 0, opacity: 0.28 },
-      { offset: 0.3, opacity: 0.12 },
-      { offset: 0.62, opacity: 0 },
+    rimBottomRight: [
+      { offset: 0, opacity: 0 },
+      { offset: 0.28, opacity: 0.2 },
+      { offset: 0.62, opacity: 0.08 },
       { offset: 1, opacity: 0 },
     ],
   } satisfies GlassLightTheme,

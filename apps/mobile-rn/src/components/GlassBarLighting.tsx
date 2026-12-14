@@ -4,7 +4,7 @@
 
 import { useId, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Svg, { ClipPath, Defs, G, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { GLASS_LIGHTING, type GlassLightStop } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 
@@ -76,9 +76,8 @@ export function GlassBarLighting({
   const exitId = `glass-exit-${uid}`
   const shadeTrId = `glass-shade-tr-${uid}`
   const shadeBlId = `glass-shade-bl-${uid}`
-  const edgeTopId = `glass-edge-top-${uid}`
-  const edgeLeftId = `glass-edge-left-${uid}`
-  const edgeRbId = `glass-edge-rb-${uid}`
+  const rimTlId = `glass-rim-tl-${uid}`
+  const rimBrId = `glass-rim-br-${uid}`
   const glowId = `glass-glow-${uid}`
   const clipId = `glass-clip-${uid}`
 
@@ -110,6 +109,17 @@ export function GlassBarLighting({
   const sheenY2 = size.w * Math.tan(angle)
   const shortSide = Math.min(size.w, size.h)
   const ready = size.w > 0 && size.h > 0
+  // 圆角弧高光(2026-12-14 李总定档):高光线必须贴着圆角弧走,不再横竖贴边。
+  // 两个四分之一圆环:外弧=宿主圆角,内弧=外弧内缩一个线宽,只画左上入口与右下出口。
+  const rim = radius ?? 0
+  const rimW = GLASS_LIGHTING.edgeWidth
+  const showRim = rim > rimW + 0.5 && size.w > rim * 2 && size.h > rim * 2
+  const rimTopLeftPath =
+    `M 0 ${rim} A ${rim} ${rim} 0 0 1 ${rim} 0 ` +
+    `L ${rim} ${rimW} A ${rim - rimW} ${rim - rimW} 0 0 0 ${rimW} ${rim} Z`
+  const rimBottomRightPath =
+    `M ${size.w} ${size.h - rim} A ${rim} ${rim} 0 0 1 ${size.w - rim} ${size.h} ` +
+    `L ${size.w - rim} ${size.h - rimW} A ${rim - rimW} ${rim - rimW} 0 0 0 ${size.w - rimW} ${size.h - rim} Z`
 
   return (
     <View
@@ -185,15 +195,12 @@ export function GlassBarLighting({
               <LinearGradient id={shadeId} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={0} y2={size.h}>
                 {stopsOf(spec.bottomShade, '#000000')}
               </LinearGradient>
-              {/* 贴边高光(顶边左段 / 左边上段 / 右下边上段),均渐隐,不是全宽白线 */}
-              <LinearGradient id={edgeTopId} x1="0" y1="0" x2="1" y2="0">
-                {stopsOf(spec.edgeTop, '#FFFFFF')}
+              {/* 圆角弧高光:左上入口弧与右下出口弧,沿弧的包围盒斜向渐隐,两端不吃死 */}
+              <LinearGradient id={rimTlId} x1="0" y1="1" x2="1" y2="0">
+                {stopsOf(spec.rimTopLeft, '#FFFFFF')}
               </LinearGradient>
-              <LinearGradient id={edgeLeftId} x1="0" y1="0" x2="0" y2="1">
-                {stopsOf(spec.edgeLeft, '#FFFFFF')}
-              </LinearGradient>
-              <LinearGradient id={edgeRbId} x1="0" y1="1" x2="0" y2="0">
-                {stopsOf(spec.edgeRightBottom, '#FFFFFF')}
+              <LinearGradient id={rimBrId} x1="1" y1="0" x2="0" y2="1">
+                {stopsOf(spec.rimBottomRight, '#FFFFFF')}
               </LinearGradient>
               {pressGlow ? (
                 <RadialGradient
@@ -222,29 +229,13 @@ export function GlassBarLighting({
               <Rect width="100%" height="100%" fill={`url(#${shadeBlId})`} />
               <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
               {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
-              {/* 贴边高光与整面光同一个裁剪组:顶边左段 / 左边上段 / 右下边上段,
-                  端起端落都顺着宿主圆角走,不会再在圆角外露出直角边。 */}
-              <Rect
-                x={0}
-                y={0}
-                width={`${GLASS_LIGHTING.edgeSpanTop * 100}%`}
-                height={GLASS_LIGHTING.edgeWidth}
-                fill={`url(#${edgeTopId})`}
-              />
-              <Rect
-                x={0}
-                y={0}
-                width={GLASS_LIGHTING.edgeWidth}
-                height={`${GLASS_LIGHTING.edgeSpanLeft * 100}%`}
-                fill={`url(#${edgeLeftId})`}
-              />
-              <Rect
-                x={size.w - GLASS_LIGHTING.edgeWidth}
-                y={size.h * (1 - GLASS_LIGHTING.edgeSpanRightBottom)}
-                width={GLASS_LIGHTING.edgeWidth}
-                height={size.h * GLASS_LIGHTING.edgeSpanRightBottom}
-                fill={`url(#${edgeRbId})`}
-              />
+              {/* 圆角弧高光:与整面光同组裁剪;高光线沿圆角弧的切线走,不再有顶边/左边的横竖亮线 */}
+              {showRim ? (
+                <>
+                  <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} />
+                  <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} />
+                </>
+              ) : null}
             </G>
           </Svg>
         </>
