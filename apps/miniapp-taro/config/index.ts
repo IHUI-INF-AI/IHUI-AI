@@ -281,10 +281,6 @@ export default defineConfig(async (merge) => {
         'platform.tsx',
       ),
       'expo-image-picker$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'platform.tsx'),
-      // 2026-10-31 补:RN 壳屏(Home/Course/Live/News/Plaza/Profile)与 TabBar 都 import expo-blur,
-      // 无替身时解析到真身 ⇒ 其 `BlurView → NativeBlurModule → expo-modules-core(src/index.ts)`
-      // 把未编译 TS 拖进构建,整轮死在 ModuleParseError(5:7)。承载实现见 rn-compat/expo-blur.tsx。
-      'expo-blur$': path.resolve(__dirname, '..', 'src', 'rn-compat', 'expo-blur.tsx'),
       // 2026-11-28 H5/小程序字体收口构建复核:RN 壳 config.ts 读 expo-constants 的
       // extra.appVersion，真包入口会拉 expo-modules-core(src/index.ts 未编译 TS)，
       // Taro 不转译 node_modules 的 .ts ⇒ 整轮构建死在同一处。端内没有 Expo 配置，

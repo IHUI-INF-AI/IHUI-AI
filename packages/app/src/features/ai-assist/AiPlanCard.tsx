@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnType, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnSpacing, rnRadiusFor } from '@ihui/design-tokens';
 import {
   runAiAssistPlan,
   type AiAssistPlan,

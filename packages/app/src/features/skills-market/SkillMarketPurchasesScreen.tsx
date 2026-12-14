@@ -5,13 +5,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
-import {
-  FONT_WEIGHTS,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens';
 import type {
   SkillMarketPurchasesScreenProps,
   SkillMyPurchaseView,

@@ -263,8 +263,6 @@
   padding: var(--spacing-md) var(--spacing-xl);
   padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
   background: var(--vip-buy-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   display: flex;
   align-items: center;
   justify-content: space-between;
