@@ -14,7 +14,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchText } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable, Loading, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   search: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
   section: { gap: rnSpacing.xs },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   field: { gap: rnSpacing['2xs'], paddingTop: rnSpacing.xs },

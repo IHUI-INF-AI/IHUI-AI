@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   input: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   row: { flexDirection: 'row', gap: rnSpacing.sm },
   action: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
-  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   item: { alignItems: 'center', borderRadius: rnRadiusFor.popover, borderWidth: 1, flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing['2xs'] },
   shot: { borderRadius: rnRadius.md, borderWidth: 1, height: 320, width: '100%' },
   banner: { borderRadius: rnRadiusFor.popover, borderWidth: 1, padding: rnSpacing.sm },

@@ -29,7 +29,7 @@ import {
 
 export interface NativeGlassSurfaceProps extends Omit<ViewProps, 'children'> {
   children?: ReactNode
-  /** 圆角(dp);默认与 GLASS_BAR_SURFACE 的 rnRadius.xl 对齐。 */
+  /** 圆角(dp);默认与 GLASS_BAR_SURFACE 的 panel 档(12dp) 对齐。 */
   cornerRadius?: number
   /** regular = 磨砂自适应;clear = 更清透、折射更明显。 */
   variant?: 'regular' | 'clear'

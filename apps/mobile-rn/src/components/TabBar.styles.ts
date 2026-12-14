@@ -12,7 +12,7 @@
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import {
   GLASS_BAR_CLIP,
   GLASS_BAR_NATIVE_OVERRIDE,
@@ -79,7 +79,7 @@ export const TAB_BAR_FLOAT_GAP_TOP = TAB_BAR_GAP_TOP_PX
 /** 胶囊底部最小悬浮间距(无 safe-area 时兜底) */
 export const TAB_BAR_FLOAT_GAP_BOTTOM_MIN = TAB_BAR_GAP_BOTTOM_MIN_PX
 /** 胶囊圆角(小圆角悬浮卡,对齐钉钉风格;2026-09-22 用户定稿"小圆角";原 14,R1 吸附至 xl(12)) */
-export const TAB_BAR_RADIUS = rnRadius.xl
+export const TAB_BAR_RADIUS = rnRadiusFor.panel
 
 /**
  * 内容区底部预留(给悬浮胶囊让出滚动空间,内容可滚到胶囊底下若隐若现):

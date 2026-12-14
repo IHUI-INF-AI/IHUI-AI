@@ -11,7 +11,7 @@
  *   门 77 禁 SVG rx 字面量),奖励数字 "+N 智汇值"作视觉焦点
  * - 权益结构化:原整段灰说明拆成两条权益行(surface.muted 行底,对齐
  *   IntroducePopup benefitItem 房规),底部保留兑换用途 footnote
- * - 按钮体系:高 40 / rnRadius.xl;主钮 brand.cta + ctaForeground + 发丝边 + 投影
+ * - 按钮体系:高 40 / rnRadiusFor.panel;主钮 brand.cta + ctaForeground + 发丝边 + 投影
  *   (品牌 CTA 唯一写法,AGENTS §4);次钮文字钮;按压态走「外框拿盒与布局,
  *   面层只拿 pressed」形态(守门 131:Pressable 注册过 cssInterop,
  *   函数形态 style 会被展开成空对象静默消失)
@@ -202,7 +202,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
                 y={(COIN_SIZE - BADGE_SIZE) / 2 + 6}
                 width={BADGE_SIZE - 12}
                 height={BADGE_SIZE - 12}
-                rx={rnRadius.xl}
+                rx={rnRadiusFor.panel}
                 fill="none"
                 stroke={tokens.vip.goldEnd}
                 strokeOpacity={0.55}

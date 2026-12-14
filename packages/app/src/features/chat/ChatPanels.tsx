@@ -135,8 +135,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     panel: {
       maxHeight: PANEL_MAX_HEIGHT,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
+      borderTopLeftRadius: rnRadiusFor.panel,
+      borderTopRightRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
     },
     header: {

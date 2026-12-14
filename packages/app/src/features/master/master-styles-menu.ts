@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏样式表 · 页头「⋯」溢出菜单（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -21,8 +21,8 @@ export function createMasterMenuStyles(tk: AppThemeTokens) {
       right: 0,
       bottom: 0,
       backgroundColor: tk.surface.card,
-      borderTopLeftRadius: rnRadius.xl,
-      borderTopRightRadius: rnRadius.xl,
+      borderTopLeftRadius: rnRadiusFor.panel,
+      borderTopRightRadius: rnRadiusFor.panel,
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],

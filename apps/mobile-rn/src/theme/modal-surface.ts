@@ -18,7 +18,7 @@
  * 所以这里改成「按当前明暗现算」，消费方在 render 里传 `dark`。
  */
 import type { ViewStyle } from 'react-native'
-import { rnDarkTokens, rnLightTokens, rnRadius, withAlpha } from '@ihui/design-tokens'
+import { rnDarkTokens, rnLightTokens, withAlpha, rnRadiusFor } from '@ihui/design-tokens'
 import { glassModalScrim } from '@ihui/ui-native'
 
 type GlassTokens = Pick<typeof rnLightTokens, 'glass' | 'stroke' | 'overlay' | 'surface'>
@@ -43,7 +43,7 @@ export function modalGlassSurface(dark: boolean): ViewStyle {
   const tk = bag(dark)
   return {
     backgroundColor: withAlpha(tk.surface.card, modalFillAlpha(dark)),
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadiusFor.panel,
     borderWidth: 1,
     borderColor: tk.stroke.default,
   }
@@ -54,8 +54,8 @@ export function sheetGlassSurface(dark: boolean): ViewStyle {
   const tk = bag(dark)
   return {
     backgroundColor: withAlpha(tk.surface.card, modalFillAlpha(dark)),
-    borderTopLeftRadius: rnRadius.xl,
-    borderTopRightRadius: rnRadius.xl,
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
     borderWidth: 1,
     borderColor: tk.stroke.default,
   }

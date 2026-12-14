@@ -453,12 +453,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     bubbleUser: {
       backgroundColor: tk.vip.gold, // 历史 #FFD700
-      borderTopRightRadius: rnRadius.xs, // rpx(4)
+      borderTopRightRadius: rnRadiusFor.tiny, // rpx(4)
       marginHorizontal: rnSpacing.sm, // 历史 avatar margin 16rpx
     },
     bubbleSeller: {
       backgroundColor: tk.surface.muted, // 历史 #f0f0f0
-      borderTopLeftRadius: rnRadius.xs, // rpx(4)
+      borderTopLeftRadius: rnRadiusFor.tiny, // rpx(4)
       marginHorizontal: rnSpacing.sm, // 历史 avatar margin 16rpx
     },
     bubbleMedia: {

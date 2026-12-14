@@ -152,7 +152,7 @@ const BENEFIT_ITEM_PADDING = 4
 const BENEFIT_GAP = 8
 
 const BUTTON_HEIGHT = 40
-const BUTTON_RADIUS = rnRadius.xl
+const BUTTON_RADIUS = rnRadiusFor.panel
 const BUTTON_FONT_SIZE = rnType.strong.size
 
 // 头像圆与叠加徽标共用的边长;徽标是叠在头像上的装饰,高度不得越出头像行
