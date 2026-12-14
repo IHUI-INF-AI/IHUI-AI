@@ -8,14 +8,14 @@ import { toast } from 'sonner'
 import { CalendarCheck, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import type { SigninRule } from './types'
-import { LogPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<number, string> = {
   1: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   0: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
 }
-const c = 'px-4 py-3'
 
 export default function AdminSigninRulePage() {
   const t = useTranslations('admin.signinRule')
@@ -51,13 +51,67 @@ export default function AdminSigninRulePage() {
   const dialogInitial = crud.dialog?.row
     ? { ...crud.dialog.row, extraReward: crud.dialog.row.extraReward?.description ?? '' }
     : null
-  const head = [
-    t('colName'),
-    t('formDays'),
-    t('colPoints'),
-    t('colExtra'),
-    t('colStatus'),
-    t('colActions'),
+  const columns: Column<SigninRule>[] = [
+    {
+      key: 'name',
+      title: t('colName'),
+      render: (r) => <span className="font-medium">{r.name}</span>,
+    },
+    {
+      key: 'consecutiveDays',
+      title: t('formDays'),
+      render: (r) => <span className="tabular-nums">{r.consecutiveDays}</span>,
+    },
+    {
+      key: 'rewardPoints',
+      title: t('colPoints'),
+      render: (r) => (
+        <span className="tabular-nums text-emerald-600 dark:text-emerald-400">
+          +{r.rewardPoints}
+        </span>
+      ),
+    },
+    {
+      key: 'extraReward',
+      title: t('colExtra'),
+      render: (r) => (
+        <span className="text-muted-foreground">{r.extraReward?.description || '—'}</span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (r) => (
+        <span className={`rounded px-2 py-0.5 text-label ${BADGE[r.status] ?? BADGE[0]}`}>
+          {r.status === 1 ? t('statusOn') : t('statusOff')}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (r) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            aria-label="编辑"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => crud.openEdit(r)}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            aria-label="删除"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void crud.remove(r.id)}
+          >
+            <Trash2 className="h-4 w-4 text-rose-500" />
+          </Button>
+        </div>
+      ),
+    },
   ]
   return (
     <AdminPageContainer>
@@ -80,70 +134,13 @@ export default function AdminSigninRulePage() {
           </Button>
         </div>
       </div>
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                {head.map((h, i) => (
-                  <th key={h} className={`${c} font-medium${i === 5 ? ' text-right' : ''}`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {!list.length ? (
-                <tr>
-                  <td colSpan={6} className={`${c} py-8 text-center text-muted-foreground`}>
-                    {crud.isLoading ? '…' : t('noData')}
-                  </td>
-                </tr>
-              ) : (
-                list.map((r: SigninRule) => (
-                  <tr key={r.id}>
-                    <td className={`${c} font-medium`}>{r.name}</td>
-                    <td className={`${c} tabular-nums`}>{r.consecutiveDays}</td>
-                    <td className={`${c} tabular-nums text-emerald-600 dark:text-emerald-400`}>
-                      +{r.rewardPoints}
-                    </td>
-                    <td className={`${c} text-muted-foreground`}>
-                      {r.extraReward?.description || '—'}
-                    </td>
-                    <td className={c}>
-                      <span
-                        className={`rounded px-2 py-0.5 text-label ${BADGE[r.status] ?? BADGE[0]}`}
-                      >
-                        {r.status === 1 ? t('statusOn') : t('statusOff')}
-                      </span>
-                    </td>
-                    <td className={c}>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          aria-label="编辑"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => crud.openEdit(r)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          aria-label="删除"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => void crud.remove(r.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(r) => r.id}
+        loading={crud.isLoading}
+        emptyState={<span className="text-muted-foreground">{t('noData')}</span>}
+      />
       <LogPager
         summary={t('total', { total })}
         page={crud.page}
