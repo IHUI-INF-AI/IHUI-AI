@@ -16,6 +16,8 @@ import { Pencil, RotateCcw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { TapTarget, Button } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
+import { describeMasterError } from './master-error-text'
+
 
 interface MasterIdentityHeaderProps {
   name: string
@@ -78,7 +80,7 @@ export function MasterIdentityHeader({
       await onRename(next)
       setEditing(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '改名失败')
+      setError(describeMasterError(err, '改名失败'))
     } finally {
       setSaving(false)
     }
@@ -92,7 +94,7 @@ export function MasterIdentityHeader({
       await onReset()
       setEditing(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '恢复默认失败')
+      setError(describeMasterError(err, '恢复默认失败'))
     } finally {
       setSaving(false)
     }

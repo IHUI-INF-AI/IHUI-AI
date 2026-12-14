@@ -6,6 +6,7 @@
 
 import { type FormEvent } from 'react'
 
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import type { AgentDefinitionView } from './created-agents-card'
@@ -75,7 +76,7 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       await load(true)
       await loadUnified(true)
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : '删除失败')
+      setDeleteError(describeMasterError(err, '删除失败'))
     } finally {
       setDeleteBusy(false)
     }
@@ -99,7 +100,7 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       setRoleDeleteTarget(null)
       await loadUnified(true)
     } catch (err) {
-      setRoleDeleteError(err instanceof Error ? err.message : '删除失败')
+      setRoleDeleteError(describeMasterError(err, '删除失败'))
     } finally {
       setRoleDeleteBusy(false)
     }
@@ -121,7 +122,7 @@ export function createDeleteActions(src: CreatedAgentsSource) {
       setWorkspaceDeleteTarget(null)
       await loadUnified(true)
     } catch (err) {
-      setWorkspaceDeleteError(err instanceof Error ? err.message : '删除失败')
+      setWorkspaceDeleteError(describeMasterError(err, '删除失败'))
     } finally {
       setWorkspaceDeleteBusy(false)
     }

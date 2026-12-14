@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 
+import { describeMasterError } from './master-error-text'
 import type { AgentDefinitionDetail, VersionView } from './master-agent-editor-api'
 import { api } from './master-agent-editor-api'
 
@@ -73,7 +74,7 @@ export function useAgentEditorModel(
         )
         if (alive) fill(view)
       } catch (err) {
-        if (alive) setError(err instanceof Error ? err.message : '读取失败')
+        if (alive) setError(describeMasterError(err, '读取失败'))
       } finally {
         if (alive) setLoading(false)
       }
@@ -91,7 +92,7 @@ export function useAgentEditorModel(
       )
       setVersions(body.items ?? [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : '版本历史读取失败')
+      setError(describeMasterError(err, '版本历史读取失败'))
     } finally {
       setVersionsLoading(false)
     }

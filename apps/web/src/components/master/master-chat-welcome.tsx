@@ -11,14 +11,18 @@ import { MasterButton } from './master-button'
  * 每句都要真能落地：**第一句是派活的试水** —— 此前五句全是「查清单 / 建智能体 /
  * 查账 / 复盘」，没有一句会让总管真的把活交出去，用户也就看不到这个面板最核心的能力。
  * 派活那句刻意选了一个能秒回的小任务（数包），第一次点就有结果，才敢点第二次。
+ *
+ * 2026-12-15：按钮上挂的是一整句 20+ 字的提示词，380px 宽的右栏里折成五行，
+ * 看上去像一堵文字墙，扫读成本比读说明还高。改成分开两件事：
+ * 按钮只写短标签（一行两三个，两行放下五句），点下去仍把完整那句话填进输入框。
  */
-const PROMPTS = [
-  '派一件小事试试水：数一下项目里有多少个包，把数字报给我',
-  '看看我现在有哪些智能体',
-  '建一个专写小红书文案的智能体',
-  '查一下今天跑了哪些任务',
-  '复盘一下最近七天的运行',
-] as const
+const PROMPTS: readonly { label: string; prompt: string }[] = [
+  { label: '先派件小事试试', prompt: '派一件小事试试水：数一下项目里有多少个包，把数字报给我' },
+  { label: '看看我的智能体', prompt: '看看我现在有哪些智能体' },
+  { label: '建一个写手', prompt: '建一个专写小红书文案的智能体' },
+  { label: '今天跑了哪些', prompt: '查一下今天跑了哪些任务' },
+  { label: '复盘最近七天', prompt: '复盘一下最近七天的运行' },
+]
 
 export interface MasterChatWelcomeProps {
   masterName: string
@@ -33,15 +37,15 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
       <div className="mt-3">
         <p className="text-size-label font-medium text-master-ink">可以这样开口</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {PROMPTS.map((prompt) => (
+          {PROMPTS.map((item) => (
             <MasterButton
               size="caption"
-              key={prompt}
+              key={item.prompt}
               type="button"
-              onClick={() => onPrompt(prompt)}
+              onClick={() => onPrompt(item.prompt)}
               className="border-master-line/70 py-1 hover:text-master-ink"
             >
-              {prompt}
+              {item.label}
             </MasterButton>
           ))}
         </div>

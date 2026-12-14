@@ -16,6 +16,7 @@ import { useCallback, useState } from 'react'
 import { ChevronLeft, Network, RefreshCw, X } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
+import { describeMasterError } from './master-error-text'
 import { useSmartPoll } from './master-poll'
 import { masterRoleLabel } from './master-utils'
 import { DispatchDetail } from './dispatch-inspector-detail'
@@ -46,7 +47,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
       setDispatches(result.dispatches ?? [])
       setListError('')
     } catch (err) {
-      setListError(err instanceof Error ? err.message : '派单列表读取失败')
+      setListError(describeMasterError(err, '派单列表读取失败'))
     } finally {
       if (!silent) setListLoading(false)
     }

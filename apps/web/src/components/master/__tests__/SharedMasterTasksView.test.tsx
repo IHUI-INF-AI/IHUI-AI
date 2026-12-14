@@ -53,7 +53,8 @@ describe('SharedMasterTasksView（Web 宿主）', () => {
   it('取数失败时把可读原因带到屏幕上', async () => {
     apiMock.mockRejectedValue(new Error('network down'))
     render(<SharedMasterTasksView />)
-    await waitFor(() => expect(screen.getByText(/network down/)).toBeTruthy())
+    // 2026-12-15 起报错统一过 describeMasterError：纯英文原文不再上屏，翻成中文人话。
+    await waitFor(() => expect(screen.getByText(/连不上服务/)).toBeTruthy())
   })
 
   /**

@@ -170,20 +170,24 @@ export function MasterAssistantPanel() {
       />
       <MasterPersonaSettings value={persona} onSave={savePersona} />
 
-      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pb-1 pt-3">
+      <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto px-4 pb-1 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {persona.modelTier && persona.modelTier !== 'auto' && (
           <span
             data-testid="master-tier-badge"
-            className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-gold"
+            className="mr-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-size-caption text-master-gold"
           >
             <Gauge className="h-3.5 w-3.5" />
             {persona.modelTier === 'fast' ? '快档' : '强档'}
           </span>
         )}
+        {/* 五个入口从「带描边底色的胶囊 + flex-wrap」收成一条横滑工具条（2026-12-15）：
+            这排原在 380px 的右栏里会折成三行、占掉约 100px，把真正要看的对话挤到很矮。
+            它们是「跳去别处」的次级导航，不是主操作，用 hover 底 + 单行横滑就够；
+            屏再窄也不折行，最右侧两项靠横滑取。 */}
         <Link
           href="/master?view=artifacts"
           data-testid="master-open-artifacts"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
         >
           <PackageOpen className="h-3.5 w-3.5" />
           当前对话产物
@@ -191,7 +195,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master"
           data-testid="master-open-agents"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
         >
           <Users className="h-3.5 w-3.5" />
           我的智能体
@@ -199,7 +203,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master?view=tasks"
           data-testid="master-open-tasks"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
         >
           <ListTodo className="h-3.5 w-3.5" />
           我的任务
@@ -215,7 +219,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master/approvals"
           data-testid="master-open-approvals"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
         >
           <ShieldCheck className="h-3.5 w-3.5" />
           待你确认
@@ -228,7 +232,7 @@ export function MasterAssistantPanel() {
         <Link
           href="/master?view=collab"
           data-testid="master-open-teams"
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
         >
           <UsersRound className="h-3.5 w-3.5" />
           协作团队

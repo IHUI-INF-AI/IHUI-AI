@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { useRegistryConsoleEffects } from './registry-console-effects'
 
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { isTestDefinition } from './master-utils'
 import {
@@ -124,7 +125,7 @@ export function useRegistryConsoleSource({
           }),
         )
       } catch (err) {
-        if (!silent) setError(err instanceof Error ? err.message : '加载失败')
+        if (!silent) setError(describeMasterError(err, '加载失败'))
       } finally {
         if (!silent) setLoading(false)
       }

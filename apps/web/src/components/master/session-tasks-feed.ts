@@ -14,6 +14,7 @@ import * as React from 'react'
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
 import type { MasterRunLogItem, MasterRunView } from './master-types'
+import { describeMasterError } from './master-error-text'
 import { stripInternalIds } from './master-utils'
 
 const POLL_MS = 8_000
@@ -121,7 +122,7 @@ export function useSessionTasks(sessionId?: string) {
       setNotice(action === 'pause' ? '已发出暂停请求，会在下一个检查点停下' : '已发出继续请求')
       await load()
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : '操作失败')
+      setNotice(describeMasterError(error, '操作失败'))
     } finally {
       setBusy(null)
     }

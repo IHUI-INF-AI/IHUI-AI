@@ -8,6 +8,7 @@
  */
 'use client'
 
+import { describeMasterError } from './master-error-text'
 import { api, type AgentDefinitionDetail } from './master-agent-editor-api'
 import type { AgentEditorModel } from './master-agent-editor-model'
 
@@ -98,7 +99,7 @@ export function createAgentEditorActions(
       onSaved(`已保存「${updated.displayName}」，现在是 v${updated.version}。`)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(describeMasterError(err, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -127,7 +128,7 @@ export function createAgentEditorActions(
         onClose()
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '回滚失败')
+      setError(describeMasterError(err, '回滚失败'))
     } finally {
       setSaving(false)
     }

@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react'
 import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 
+import { describeMasterError } from './master-error-text'
 import { MasterButton } from './master-button'
 
 export type MasterStyle = 'brief' | 'detailed'
@@ -117,7 +118,7 @@ export function MasterPersonaSettings({
       setNotice('已保存，下一句对话就按新偏好')
       setOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存失败')
+      setError(describeMasterError(err, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -135,7 +136,7 @@ export function MasterPersonaSettings({
       setNotice('已恢复默认，下一句对话就按默认来')
       setOpen(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '恢复默认失败')
+      setError(describeMasterError(err, '恢复默认失败'))
     } finally {
       setSaving(false)
     }

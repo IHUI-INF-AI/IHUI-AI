@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { masterAgentSlug } from './master-utils'
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import {} from '@/hooks/use-master-pending-count'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
@@ -117,14 +118,16 @@ export function useCreatedAgentsSource() {
         // 接口契约上限就是 100（zod max(100)），传 200 会整条 400：
         // 「全部（三套）」的跨体系清单来自 /unified，这里只要动作要用的明细。
         const limit = 100
-        const defs = await api<{ items?: AgentDefinitionView[] }>(
+        // `defs` 可能整份是 null（接口这次只回了空壳）：`defs.items` 会抛
+        // 「Cannot read properties of null (reading 'items')」，那句英文会原样上屏。
+        const defs = await api<{ items?: AgentDefinitionView[] } | null>(
           `/api/agent-registry/definitions?mine=1&limit=${limit}${suffix}`,
         )
-        setDefinitions(defs.items ?? [])
+        setDefinitions(defs?.items ?? [])
         setError('')
         setUpdatedAt(new Date())
       } catch (err) {
-        setError(err instanceof Error ? err.message : '加载失败')
+        setError(describeMasterError(err, '稍后刷新再试'))
       } finally {
         if (!silent) setLoading(false)
       }
@@ -193,7 +196,7 @@ export function useCreatedAgentsSource() {
           setUnifiedError('')
           setUnifiedStale(true)
         } else {
-          setUnifiedError(err instanceof Error ? err.message : '加载失败')
+          setUnifiedError(describeMasterError(err, '稍后刷新再试'))
         }
       } finally {
         if (!silent) setUnifiedLoading(false)
@@ -243,7 +246,7 @@ export function useCreatedAgentsSource() {
         await load(true)
         await loadUnified(true)
       } catch (err) {
-        setCreateError(err instanceof Error ? err.message : '没建成，稍后再试')
+        setCreateError(describeMasterError(err, '没建成，稍后再试'))
       } finally {
         setCreating(false)
       }

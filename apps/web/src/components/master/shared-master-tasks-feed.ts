@@ -16,6 +16,7 @@ import {
   type MasterRunView,
 } from '@ihui/shared'
 
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import {
   clearMasterSession,
@@ -99,7 +100,7 @@ export function useMasterTasksFeed() {
         setHierarchy({ parent, children: loaded })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('masterTasks.loadFailed'))
+      setError(describeMasterError(err, t('masterTasks.loadFailed')))
     } finally {
       if (!silent) setLoading(false)
     }
@@ -138,7 +139,7 @@ export function useMasterTasksFeed() {
       try {
         await clearMasterSession(sessionId)
       } catch (err) {
-        memoryError = err instanceof Error ? err.message : '清空对话记录失败'
+        memoryError = describeMasterError(err, '清空对话记录失败')
       }
     }
     let hideError = ''
@@ -146,7 +147,7 @@ export function useMasterTasksFeed() {
       const hidden = await hideTaskRuns(ids)
       if (hidden !== ids.length) hideError = `服务器只收起了 ${hidden}/${ids.length} 条`
     } catch (err) {
-      hideError = err instanceof Error ? err.message : '服务器隐藏失败'
+      hideError = describeMasterError(err, '服务器隐藏失败')
     }
     for (const id of ids) hiddenRef.current.add(id)
     writeHidden(hiddenRef.current)

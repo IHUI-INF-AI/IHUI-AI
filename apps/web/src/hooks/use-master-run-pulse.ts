@@ -36,6 +36,9 @@ export interface MasterPulseRun {
   /** 真正开跑的时刻（2026-12-13 补）：在跑条要按它算「已跑多久」，
    *  拿 createdAt 会把排队/创建到开跑的空档也算进去。 */
   startedAt: string | null
+  /** 失败原因（2026-12-15 补）：动态栏里失败的那一条要能当场说清为什么，
+   *  不必让用户先点进详情。后端 /runs 本来就返回这个字段，此前只是没带过来。 */
+  errorMessage?: string | null
 }
 
 export interface MasterRunPulse {
@@ -85,6 +88,7 @@ async function load(): Promise<void> {
         status?: string
         createdAt?: string
         startedAt?: string | null
+        errorMessage?: string | null
       }>
       // 2026-12-13 实测补：limit=100 时这条聚合查询要 8 秒以上，正好撞上 6 秒超时，
       // 页面永远显示「未同步」。右栏最多只展示 20 条，请求多少就取多少，不拉整本账。
@@ -105,6 +109,7 @@ async function load(): Promise<void> {
       status: String(item.status ?? 'unknown'),
       createdAt: String(item.createdAt ?? ''),
       startedAt: item.startedAt ? String(item.startedAt) : null,
+      errorMessage: item.errorMessage ? String(item.errorMessage) : null,
     }))
     const now = Date.now()
     snapshot = {

@@ -5,6 +5,7 @@
 import type { ChatAttachmentInput } from '@ihui/types'
 import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
+import { describeMasterError } from './master-error-text'
 import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
 
 /**
@@ -88,7 +89,7 @@ export async function readAttachmentContext(
       }
       chunks.push(`【附件:${file.name}】\n${markdown.trim()}`)
     } catch (err) {
-      failures.push(`${file.name}:${err instanceof Error ? err.message : '读取失败'}`)
+      failures.push(`${file.name}:${describeMasterError(err, '读取失败')}`)
     }
   }
 

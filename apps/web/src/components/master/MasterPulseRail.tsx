@@ -38,6 +38,7 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterScheduleDialog } from './MasterScheduleDialog'
+import { MasterRunErrorNotice } from './master-run-error'
 import { agentLabel } from './my-tasks-labels'
 import { formatMonthDayTime } from '@/lib/format'
 import {
@@ -475,6 +476,20 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
                       <Clock className="h-2.5 w-2.5" aria-hidden />
                       {timeText(run.createdAt)}
                     </div>
+                    {/* 失败原因前置到列表（2026-12-15）：以前只有点进详情才看得到为什么失败，
+                        动态栏里六条记录中最该被看见的那一条反而只写「失败」两个字。
+                        这里用统一外观（MasterRunErrorNotice 会清洗英文布尔/内部 id），
+                        单行截断，不撑高列表；完整原因与「查原因」仍在详情里。 */}
+                    {run.status === 'failed' && run.errorMessage ? (
+                      <div className="mt-0.5 pl-3">
+                        <MasterRunErrorNotice
+                          message={run.errorMessage}
+                          variant="line"
+                          lines={1}
+                          className="text-size-badge"
+                        />
+                      </div>
+                    ) : null}
                   </TapTarget>
                 </li>
               ))}

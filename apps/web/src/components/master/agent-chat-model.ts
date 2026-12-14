@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { fetchApi } from '@ihui/api-client'
 import type { ChatMessage } from '@/stores/chat'
+import { describeMasterError } from './master-error-text'
 import { runMasterChatStream } from './master-chat-stream-reader'
 import { SESSION_KEY_PREFIX, type AgentChatTarget, type HistoryRow } from './agent-chat-types'
 
@@ -171,7 +172,7 @@ export function useAgentChat({
             ])
             return
           }
-          const text = err instanceof Error ? err.message : '单聊失败'
+          const text = describeMasterError(err, '单聊失败')
           upsert(`没能回上来：${text}`, text)
         } finally {
           sendingRef.current = false

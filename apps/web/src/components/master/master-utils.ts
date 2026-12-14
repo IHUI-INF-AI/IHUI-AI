@@ -118,3 +118,19 @@ export function advanceReportWatermark(
     /* 隐私模式:下一轮可能重播,可接受 */
   }
 }
+
+/**
+ * 等待时长 → 人话(2026-12-15)。
+ *
+ * 派活走同步等待，一两分钟很常见；只写「正在把这件事交给子智能体去做，可能要几分钟…」
+ * 不动的界面会被当成卡死。这里只负责把秒数说清楚，计时由调用方按 5 秒一拍刷新。
+ * 负值/NaN 返回空串，调用方据此不拼括号。
+ */
+export function formatMasterWait(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return ''
+  const total = Math.floor(seconds)
+  if (total < 60) return `${total} 秒`
+  const minutes = Math.floor(total / 60)
+  const rest = total % 60
+  return rest === 0 ? `${minutes} 分` : `${minutes} 分 ${rest} 秒`
+}

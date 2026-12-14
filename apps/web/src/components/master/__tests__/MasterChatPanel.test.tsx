@@ -202,7 +202,8 @@ describe('MasterChatPanel', () => {
 
     renderPanel()
     // 开屏例句不再只是"照着打字"的文案:点一下就走同一条发送链路。
-    fireEvent.click(screen.getByRole('button', { name: '建一个专写小红书文案的智能体' }))
+    // 2026-12-15 起按钮上是短标签（右栏放得下），发出去的仍是完整那句话。
+    fireEvent.click(screen.getByRole('button', { name: '建一个写手' }))
 
     await screen.findByText('好的')
     const body = calls.filter((call) => call.url.includes('/api/master/chat'))[0]?.body

@@ -25,7 +25,8 @@ import { cn } from '@/lib/utils'
  *
  * 六档 tone 都对应真实消费方(AGENTS §4「新增角色必须同笔有消费方」,没有消费方的档一律不开):
  * `neutral` 次级操作、`danger` 描边删除、`dangerSolid` 最终确认(实底红,3 处)、
- * `gold` 金标审批、`goldLine`/`line3` 偏好档的选中/未选中两态(各 2 处)。
+ * `gold` 金标审批、`goldLine`/`line3` 偏好档的选中/未选中两态(各 2 处)、
+ * `onDark` 深底条上的次级动作(驾驶舱页头 3 处)。
  * 三档 size 按实测密度:`badge`(12px/20px 紧凑)、`caption`(12px/24px,最常用)、
  * `label`(14px/32px,对话框主操作)。
  *
@@ -67,6 +68,11 @@ const masterButtonVariants = cva(
         // 或 text-master-canvas(#fbfaf7/#1a1815)只在亮档「看着差不多」,暗档靠画布恰好变深
         // 才碰巧能读,语义上是拿画布色/卡片色当前景 —— 实为错用(2026-12-12 实测 11 处里 5 处)。
         inkSolid: 'border-master-ink bg-master-ink font-medium text-master-ink-foreground hover:opacity-90',
+        // 深底上的一档浅描边次级动作（2026-12-15）：驾驶舱页头的记忆/偏好/工作台三枚
+        // 压在墨色条上，中性档的实底卡片色会在条上贴出三块白。墨色/前景令牌在两档主题里
+        // 是**反义**的，所以描边与文字都取「当前墨条前景色」叠透明度，两档各自反转、不写裸色。
+        onDark:
+          'border-master-ink-foreground/20 bg-transparent text-master-ink-foreground/80 hover:bg-master-ink-foreground/10 hover:text-master-ink-foreground dark:border-master-ink/20 dark:text-master-ink/80 dark:hover:bg-master-ink/10 dark:hover:text-master-ink',
       },
       size: {
         badge: 'px-1.5 py-0.5 text-size-badge',

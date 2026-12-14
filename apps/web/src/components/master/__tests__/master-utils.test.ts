@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   advanceReportWatermark,
+  formatMasterWait,
   masterStageText,
   pickFinishedRunsSince,
   readReportWatermark,
@@ -38,6 +39,26 @@ describe('masterStageText', () => {
   it('只有 agent_ops 带等待提示，别的工具不吓人', () => {
     expect(masterStageText(['create_artifact'])).not.toContain('几分钟')
     expect(masterStageText(['create_artifact', 'agent_ops'])).toContain('几分钟')
+  })
+})
+
+describe('formatMasterWait', () => {
+  it('一分钟以内按秒说', () => {
+    expect(formatMasterWait(0)).toBe('0 秒')
+    expect(formatMasterWait(45)).toBe('45 秒')
+    expect(formatMasterWait(59.8)).toBe('59 秒')
+  })
+
+  it('过了分钟按分秒说，整分钟不挂零头', () => {
+    expect(formatMasterWait(60)).toBe('1 分')
+    expect(formatMasterWait(95)).toBe('1 分 35 秒')
+    expect(formatMasterWait(600)).toBe('10 分')
+  })
+
+  it('坏值返回空串，调用方不拼出半截括号', () => {
+    expect(formatMasterWait(Number.NaN)).toBe('')
+    expect(formatMasterWait(-1)).toBe('')
+    expect(formatMasterWait(Number.POSITIVE_INFINITY)).toBe('')
   })
 })
 

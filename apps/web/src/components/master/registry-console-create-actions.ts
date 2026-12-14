@@ -5,6 +5,7 @@
 'use client'
 
 
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { masterAgentSlug } from './master-utils'
 import type { AgentCreateDraft } from './MasterAgentCreateForm'
@@ -55,7 +56,7 @@ export function createRegistryCreateActions(src: RegistryConsoleSource) {
       setNotice('定义已创建')
       await reload()
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : '创建失败')
+      setCreateError(describeMasterError(err, '创建失败'))
     } finally {
       setCreating(false)
     }

@@ -7,6 +7,7 @@
 
 import { toMasterRunSteps, type MasterRunStep, type MasterRunView } from '@ihui/shared'
 
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { HIDDEN_RUNS_KEY, TERMINAL } from './shared-master-tasks-texts'
 
@@ -49,7 +50,7 @@ export async function loadRunSteps(runId: string): Promise<{ steps: MasterRunSte
     // 日志→步骤的口径已上收到 @ihui/shared（2026-12-09）：三端共用一份过滤与字段守卫。
     return { steps: toMasterRunSteps(result.items) }
   } catch (err) {
-    return { steps: [], error: err instanceof Error ? err.message : '执行明细没取回来' }
+    return { steps: [], error: describeMasterError(err, '执行明细没取回来') }
   }
 }
 

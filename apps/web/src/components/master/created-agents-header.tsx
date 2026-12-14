@@ -14,6 +14,8 @@ import { ArrowRight, Loader2, MessageCircle, Plus, RefreshCw, Sparkles, X } from
 import { MasterButton } from './master-button'
 import { MasterAgentCreateForm } from './MasterAgentCreateForm'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import { TapTarget } from '@ihui/ui-react'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
@@ -211,26 +213,30 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
         </div>
       )}
 
-      {/* O71 建完即派活：刚建好的智能体给一条带直达按钮的成功条，
-          点「立即派活」直接开对话抽屉派第一件活，不用再去列表里找它。 */}
+      {/* 建完即派活（O71，2026-12-15 改口径）：原来这枚叫「立即派活」，点开却是
+          与这只智能体的**单独对话**（抽屉里明写「不派单」）—— 文案与行为对不上，
+          用户以为已经把活派出去了。派活只有一条路：回总管对话 @它。所以这里
+          改成预填「@名字 」再打开总局面板（与空态「派一件活」同一套交接），不发消息。
+          想先单独聊聊的，卡片上有「对话」入口。 */}
       {ctx.justCreated && ctx.view !== 'deleted' && (
         <div className="shrink-0 px-7 pt-4">
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-ink">
             <Sparkles className="h-4 w-4 shrink-0 text-master-green" />
             <span className="min-w-0 flex-1">
-              「{ctx.justCreated.displayName}」建好了，现在就能给它派第一件活。
+              「{ctx.justCreated.displayName}」建好了，交给总管就能派第一件活。
             </span>
             <MasterButton
               tone="inkSolid"
               size="compact"
               onClick={() => {
-                ctx.setChatTarget(ctx.justCreated)
+                setPendingAiPrompt(`@${ctx.justCreated?.displayName ?? ''} `)
+                useAiPanelStore.getState().openMaster()
                 ctx.setJustCreated(null)
               }}
               className="text-size-label"
             >
               <MessageCircle className="h-3.5 w-3.5" />
-              立即派活
+              交给总管派活
             </MasterButton>
             <TapTarget
               type="button"

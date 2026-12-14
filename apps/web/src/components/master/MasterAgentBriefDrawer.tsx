@@ -22,6 +22,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { describeMasterError } from './master-error-text'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import {
@@ -139,7 +140,7 @@ export function MasterAgentBriefDrawer({
       setRuns(Array.isArray(payload?.items) ? payload.items : [])
     } catch (err) {
       // 履历读不到不影响别的操作：说清原因、给重试，不挡「派一件活」。
-      setError(err instanceof Error ? err.message : '读取失败')
+      setError(describeMasterError(err, '读取失败'))
     } finally {
       setLoading(false)
     }

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchAiServiceJson } from '@ihui/api-client'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { describeMasterError } from './master-error-text'
 import { api, type ConversationArtifact } from './conversation-artifacts-meta'
 
 export function useConversationArtifacts() {
@@ -45,7 +46,7 @@ export function useConversationArtifacts() {
         setError('')
         setUpdatedAt(new Date())
       } catch (err) {
-        setError(err instanceof Error ? err.message : '产物加载失败')
+        setError(describeMasterError(err, '产物加载失败'))
       } finally {
         if (!silent) setLoading(false)
       }

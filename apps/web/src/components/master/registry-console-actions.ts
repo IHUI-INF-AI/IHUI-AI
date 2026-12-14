@@ -6,6 +6,7 @@
 
 
 import { DEFAULT_MASTER_NAME, type ApprovalView, type DefinitionView, type MasterProfileView } from './registry-console-shared'
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
 import type { RegistryConsoleSource } from './registry-console-source'
@@ -65,7 +66,7 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       )
       setVersions(result.items ?? [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : '版本加载失败')
+      setError(describeMasterError(err, '版本加载失败'))
     }
   }
 
@@ -79,7 +80,7 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       setNotice(`${item.displayName} 已${action === 'disable' ? '停用' : '启用'}`)
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '操作失败')
+      setError(describeMasterError(err, '操作失败'))
     }
   }
 
@@ -106,7 +107,7 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       setNotice('删除确认已生成，请在「待你确认」中处理；未确认前不会删除。')
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '删除预检失败')
+      setError(describeMasterError(err, '删除预检失败'))
     }
   }
 
@@ -128,14 +129,16 @@ export function createRegistryActions(src: RegistryConsoleSource) {
       setApproval(null)
       await reload()
     } catch (err) {
-      const message = err instanceof Error ? err.message : '审批失败'
-      if (message.includes('APPROVAL_EXPIRED')) {
+      // 分支判断先看原始码（describeMasterError 会把码翻成人话，翻完就认不出了）；
+      // 上屏的那句才走统一人话。
+      const raw = err instanceof Error ? err.message : ''
+      if (raw.includes('APPROVAL_EXPIRED')) {
         refreshMasterPendingCount()
         setApproval(null)
         setNotice('审批已过期，已刷新待确认列表')
         await reload()
       } else {
-        setError(message)
+        setError(describeMasterError(err, '审批失败'))
       }
     } finally {
       setDeciding(null)

@@ -43,13 +43,11 @@ const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare
  */
 const BAR_BG = 'bg-master-ink text-master-ink-foreground dark:bg-master-canvas dark:text-master-ink'
 
-/** 宽屏那四个动作按钮共用的形状；只换图标与文案，不各写一套 class。
- *  2026-12-14：页头改成墨色玻璃条后，描边与文字走「浅色压深底」那一档；
- *  原来是浅底上的 `border-master-soft-4 + ink-muted`，压到墨底上等于消失。
+/** 宽屏那三枚动作按钮共用的**形状**；颜色全交给 `MasterButton` 的 `onDark` 档。
  *  显隐按**页头自身宽度**判（`@container`），不按视口：AI 面板一展开，
- *  驾驶舱可能只剩 600px，视口还是 1280 —— 按视口判会把主按钮挤出裁切。 */
-const ACTION_BUTTON =
-  'hidden h-8 shrink-0 items-center gap-1 rounded-md border border-master-ink-foreground/20 px-2.5 text-xs text-master-ink-foreground/80 transition hover:bg-master-ink-foreground/10 hover:text-master-ink-foreground dark:border-master-ink/20 dark:text-master-ink/80 dark:hover:bg-master-ink/10 dark:hover:text-master-ink @[520px]:inline-flex'
+ *  驾驶舱可能只剩 600px，视口还是 1280 —— 按视口判会把主按钮挤出裁切。
+ *  （2026-12-15：三枚原为裸 `<button>` + 手写色值，已收进域薄壳，见门 343 口径。） */
+const ACTION_SHAPE = 'hidden h-8 shrink-0 gap-1 px-2.5 text-size-label @[520px]:inline-flex'
 
 export interface MasterCockpitHeaderProps {
   pane: CockpitPane
@@ -121,20 +119,20 @@ export function MasterCockpitHeader({
         <MasterStatusBar onDark />
       </div>
 
-      <button type="button" onClick={onOpenMemory} className={ACTION_BUTTON}>
+      <MasterButton tone="onDark" size="caption" onClick={onOpenMemory} className={ACTION_SHAPE}>
         <Brain className="h-3.5 w-3.5" aria-hidden />
         记忆
-      </button>
+      </MasterButton>
 
-      <button type="button" onClick={onOpenPersona} className={ACTION_BUTTON}>
+      <MasterButton tone="onDark" size="caption" onClick={onOpenPersona} className={ACTION_SHAPE}>
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
         偏好
-      </button>
+      </MasterButton>
 
-      <button type="button" onClick={onOpenWorkspace} className={ACTION_BUTTON}>
+      <MasterButton tone="onDark" size="caption" onClick={onOpenWorkspace} className={ACTION_SHAPE}>
         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
         工作台
-      </button>
+      </MasterButton>
 
       <MasterButton
         tone="inkSolid"

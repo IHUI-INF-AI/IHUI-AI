@@ -22,14 +22,13 @@
  *  - 默认只铺前 4 只：空态是入口不是清单，剩下几只给一个「展开」就地铺开（不跳页签）。
  */
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
-import { MasterButton } from './master-button'
 
 const SHOW_LIMIT = 4
 /**
@@ -122,6 +121,8 @@ export function CreatedAgentsEmptyStart({
 
       {listError ? (
         <p className="text-size-caption leading-5 text-master-ink-faint">
+          {/* 括号里只会是「原因」（后端中文 / 断网 / 稍后重试），主语留在这一句：
+              「你自己那份清单」和下面「现成的清单」是两批数据，不点明会分不清哪批没读到。 */}
           你自己那份清单这次没读到（{listError}）。
           <TapTarget
             type="button"
@@ -157,10 +158,14 @@ export function CreatedAgentsEmptyStart({
                   key={item.id}
                   className="group flex items-center gap-2 rounded-md border border-master-line bg-master-surface/70 px-3 py-2.5 transition hover:border-master-line-2 hover:bg-master-surface"
                 >
-                  <span className="shrink-0 text-size-label font-medium text-master-ink">{title}</span>
-                  <span className="min-w-0 flex-1 truncate text-size-label text-master-ink-faint">
-                    {description}
-                  </span>
+                  {/* 名字与简介分成两级字号：同档字号并排时，「DevOps 工程师 Docker/…」会读成一句没有分隔的话。
+                      整组用一个 min-w-0 flex-1 容器承住，窄窗口下名字先截断，不再把按钮挤出去。 */}
+                  <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                    <span className="shrink-0 truncate text-size-label font-medium text-master-ink">{title}</span>
+                    <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-faint">
+                      {description}
+                    </span>
+                  </div>
                   <TapTarget
                     type="button"
                     onClick={() => dispatchTo(title)}
@@ -187,46 +192,17 @@ export function CreatedAgentsEmptyStart({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <MasterButton
-          tone="inkSolid"
-          size="compact"
-          onClick={() => {
-            ctx.setCreateError('')
-            ctx.setJustCreated(null)
-            ctx.setCreateOpen(true)
-          }}
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden />
-          新建智能体
-        </MasterButton>
-        <TapTarget
-          type="button"
-          onClick={() => ctx.setView('all')}
-          className="rounded-md px-2 py-1 text-size-caption text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
-        >
-          看看系统内置的智能体
-        </TapTarget>
-      </div>
-
       {/*
-        最后这行是给「名字看着都差不多、不知道该点谁」的人留的出口（2026-12-14 补）。
-        上面四行是「我来挑」，这里明说还有「你说目标、它替你挑」这条路 —— 不点也不挡事。
-      */}
-      <TapTarget
-        type="button"
-        onClick={() => useAiPanelStore.getState().openMaster()}
-        className="self-start rounded-md text-size-caption text-master-ink-subtle transition hover:text-master-ink"
-      >
-        不知道派给谁？直接跟总管说目标，它会自己挑人。
-      </TapTarget>
-
-      {/*
-        再往下是「不知道开口说什么」的出口（2026-12-14 补）：
-        空屏最容易卡住的不是不会点，是不知道怎么开口。给三句真能跑的话，点一下只填不发。
+        底部只留「怎么开口」这一层（2026-12-15 收敛）。
+        原来这里还并排着「新建智能体」主按钮和「看看系统内置的智能体」链接 ——
+        前者与页头常驻的那枚主按钮同一视野、同一个动作；后者与上面「展开剩下 N 只」
+        说的是同一件事（都是"看更多"）。两个主 CTA 抢注意力，反而没人看示例。
+        建法已经写在标题那句「说一句"帮我建一个…"就能建」里，这里不再重复。
       */}
       <div className="mt-1 flex flex-col gap-1.5">
-        <span className="text-size-caption text-master-ink-faint">或者照这三句这么说（点一下填进对话，不直接发）：</span>
+        <span className="text-size-caption text-master-ink-faint">
+          不知道派给谁？直接跟总管说目标，它会自己挑人。也可以照这三句说（点一下填进对话，不直接发）：
+        </span>
         {SUGGESTIONS.map((text) => (
           <TapTarget
             key={text}

@@ -4,6 +4,7 @@
 /** 「我的智能体」的启停/复制/批量动作：只依赖取数层 ctx，不自己持有状态。 */
 'use client'
 
+import { describeMasterError } from './master-error-text'
 import { masterApi as api } from './master-api'
 import type { AgentChatTarget } from './MasterAgentChatDrawer'
 import type { AgentDefinitionView } from './created-agents-card'
@@ -54,7 +55,7 @@ export function createLifecycleActions(
       // 否则按钮文字和状态角标要等 15 秒轮询才变。
       await loadUnified(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '操作失败')
+      setError(describeMasterError(err, '操作失败'))
     } finally {
       setBusyId('')
     }
@@ -163,7 +164,7 @@ export function createLifecycleActions(
       setNotice(`已恢复「${item.displayName?.trim() || '未命名智能体'}」。`)
       await load(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '恢复失败')
+      setError(describeMasterError(err, '恢复失败'))
     } finally {
       setBusyId('')
     }
@@ -200,7 +201,7 @@ export function createLifecycleActions(
       )
       await loadUnified(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '接入调度失败')
+      setError(describeMasterError(err, '接入调度失败'))
     } finally {
       setBusyId('')
     }
@@ -239,7 +240,7 @@ export function createLifecycleActions(
       await load(true)
       await loadUnified(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '复制失败')
+      setError(describeMasterError(err, '复制失败'))
     } finally {
       setCopyingId('')
     }

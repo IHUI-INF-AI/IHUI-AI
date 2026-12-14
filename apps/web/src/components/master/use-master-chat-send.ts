@@ -16,7 +16,8 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { ChatAttachmentInput } from '@ihui/types'
 
 import type { ChatMessage } from '@/stores/chat'
-import { masterStageText } from './master-utils'
+import { describeMasterError } from './master-error-text'
+import { formatMasterWait, masterStageText } from './master-utils'
 import {
   MAX_ATTACHMENTS_PER_TURN,
   buildMasterChatBody,
@@ -96,6 +97,28 @@ export function useMasterChatSend({
         /** 同一条助手气泡按 id 就地更新：流式追加文字、收尾时用权威文本覆盖。 */
         const upsertBubble = createBubbleUpsert(assistantId, setMessages)
 
+        // 等待计时（2026-12-15）：派活是同步等待，一两分钟很常见。界面只有一行不动的
+        // 阶段话术时，用户分不清"在跑"和"卡死"。每 5 秒把「已等 X」拼到阶段话术后面；
+        // 一旦有答案进来、进入下一阶段或本轮结束就停，不让秒数粘在答案上。
+        let waitTimer: ReturnType<typeof setInterval> | null = null
+        let waitBase = ''
+        let waitStart = 0
+        const stopWaitTimer = () => {
+          if (waitTimer) {
+            clearInterval(waitTimer)
+            waitTimer = null
+          }
+        }
+        const startWaitTimer = (line: string) => {
+          stopWaitTimer()
+          waitBase = line.replace(/…$/, '')
+          waitStart = Date.now()
+          waitTimer = setInterval(() => {
+            const span = formatMasterWait(Math.round((Date.now() - waitStart) / 1000))
+            if (span) upsertBubble(`${waitBase}（已等 ${span}）…`)
+          }, 5000)
+        }
+
         // 系统消息（附件失败/中止）走同一处追加，别在三处各写一份 setMessages。
         const appendSystem = (text: string) => {
           setMessages((prev) => [
@@ -134,6 +157,7 @@ export function useMasterChatSend({
             signal: controller.signal,
             handlers: {
               onToken: (text) => {
+                stopWaitTimer()
                 if (phase === 'tool') phase = 'answer'
                 if (phase === 'answer') {
                   answer += text
@@ -148,15 +172,32 @@ export function useMasterChatSend({
                   // 进入工具阶段：后续文字只可能是答案，过渡语到此为止。
                   // 文案走 masterStageText：用户看「交给子智能体去做」，不看 agent_ops。
                   phase = 'tool'
-                  upsertBubble(masterStageText(tools))
+                  const stageLine = masterStageText(tools)
+                  startWaitTimer(stageLine)
+                  upsertBubble(stageLine)
                 } else if (stage === 'tool_result') {
-                  // 工具名对用户是黑话，这里只说结果到没到，不列英文名
-                  upsertBubble(answer || '工具跑完了，正在整理结果…')
+                  // 工具名对用户是黑话，这里只说结果到没到，不列英文名。
+                  // 计时继续：整理结果是整轮里最长的一段，这里停表等于最长那段看不见秒数。
+                  // 已经有答案在流时不计时——那时气泡里是正文，拼「已等」会把正文搅乱。
+                  stopWaitTimer()
+                  if (answer) {
+                    upsertBubble(answer)
+                  } else {
+                    startWaitTimer('工具跑完了，正在整理结果…')
+                    upsertBubble('工具跑完了，正在整理结果…')
+                  }
                 } else if (stage === 'summarize') {
-                  upsertBubble(answer || '正在整理结果…')
+                  stopWaitTimer()
+                  if (answer) {
+                    upsertBubble(answer)
+                  } else {
+                    startWaitTimer('正在整理结果…')
+                    upsertBubble('正在整理结果…')
+                  }
                 }
               },
               onFinal: (data) => {
+                stopWaitTimer()
                 finalArrived = true
                 if (data.session_id) {
                   setSessionId(data.session_id)
@@ -202,17 +243,19 @@ export function useMasterChatSend({
               // 两条通道都失败：以**回落通道**的原因为准。
               // 流式那句"流式通道不可用（HTTP 403）"是内部降级路径的中间态，直接吐给用户
               // 等于让人去看实现细节；回落这一步才是真正让这次发送失败的地方。
-              upsertBubble(
-                `调用失败：${fallbackErr instanceof Error ? fallbackErr.message : '发送失败'}`,
-                { error: true },
-              )
+              // 文案同样要过 describeMasterError：裸 err.message 会把
+              // "Failed to fetch"、"Cannot read properties of null" 这类英文原文甩给用户。
+              upsertBubble(`调用失败：${describeMasterError(fallbackErr, '发送失败')}`, {
+                error: true,
+              })
               return
             }
           }
 
-          const text = err instanceof Error ? err.message : '发送失败'
+          const text = describeMasterError(err, '发送失败')
           upsertBubble(`调用失败：${text}`, { error: true })
         } finally {
+          stopWaitTimer()
           sendingRef.current = false
           setSending(false)
           if (abortRef.current === controller) abortRef.current = null

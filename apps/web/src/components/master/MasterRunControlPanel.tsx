@@ -113,6 +113,7 @@ export function MasterRunControlPanel({
       }
       setResult(payload.data)
     } catch (err) {
+      // 这是运维面板：排查要看得见错误码，不做「人话化」（用户面才翻成人话）。
       setError(err instanceof Error ? err.message : '控制请求失败')
     } finally {
       setBusy(null)

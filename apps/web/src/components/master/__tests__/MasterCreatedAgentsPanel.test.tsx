@@ -6,6 +6,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
+import { resetPendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
 // 空态里的「交给 AI」按钮依赖 next-intl provider（真站有，单测没有）；本文件只验列表与接口接缝。
 vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
@@ -134,6 +136,7 @@ const baseUnifiedCounts = unifiedPayload.counts
 
 beforeEach(() => {
   calls = []
+  resetPendingAiPrompt()
   definitionItems = [activeDefinition, disabledDefinition]
   unifiedFail = false
   linkReactivated = false
@@ -853,7 +856,7 @@ describe('MasterCreatedAgentsPanel', () => {
     })
   })
 
-  it('O71 建完即派活：成功条给直达按钮，点开就是对新智能体的派活对话', async () => {
+  it('O71 建完即派活：成功条把「@名字」交给总管对话，不打开单独对话', async () => {
     render(<MasterCreatedAgentsPanel />)
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
@@ -863,19 +866,22 @@ describe('MasterCreatedAgentsPanel', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
 
-    // 建好后成功条带「立即派活」直达按钮，不用再去列表里找它点对话。
-    const dispatch = await screen.findByRole('button', { name: /立即派活/ })
-    expect(screen.getByText(/「周报整理员」建好了，现在就能给它派第一件活/)).toBeTruthy()
+    // 2026-12-15 改口径：原来这枚按钮叫「立即派活」，点开却是「不派单」的单独对话 ——
+    // 文案与行为对不上。现在它把「@名字 」预填进总管对话（只填不发），派活只有这一条路。
+    const dispatch = await screen.findByRole('button', { name: /交给总管派活/ })
+    expect(screen.getByText(/「周报整理员」建好了，交给总管就能派第一件活/)).toBeTruthy()
 
     fireEvent.click(dispatch)
 
-    // 成功条收掉，派活抽屉打开且对准刚建好的那个智能体。
-    await waitFor(() => expect(screen.queryByRole('button', { name: /立即派活/ })).toBeNull())
-    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
-    expect(within(drawer).getByText('周报整理员')).toBeTruthy()
+    await waitFor(() => expect(takePendingAiPrompt()).toBe('@周报整理员 '))
+    expect(useAiPanelStore.getState().masterMode).toBe(true)
+    // 成功条收掉，不再重复引导。
+    await waitFor(() => expect(screen.queryByRole('button', { name: /交给总管派活/ })).toBeNull())
+    // 单独对话抽屉不该被这条路径打开。
+    expect(screen.queryByRole('dialog', { name: '派活对话抽屉' })).toBeNull()
   })
 
-  it('复制出副本后直接给「立即派活」，不用回列表里再找它', async () => {
+  it('复制出副本后同样交给总管派活，不用回列表里再找它', async () => {
     render(<MasterCreatedAgentsPanel />)
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
@@ -890,14 +896,12 @@ describe('MasterCreatedAgentsPanel', () => {
       })
     })
 
-    // 复制也要像新建一样：成功条带「立即派活」直达，点开就是对准副本的派活对话。
-    const dispatch = await screen.findByRole('button', { name: /立即派活/ })
-    expect(screen.getByText(/「内容策划助手 副本」建好了，现在就能给它派第一件活/)).toBeTruthy()
+    const dispatch = await screen.findByRole('button', { name: /交给总管派活/ })
+    expect(screen.getByText(/「内容策划助手 副本」建好了/)).toBeTruthy()
 
     fireEvent.click(dispatch)
-    await waitFor(() => expect(screen.queryByRole('button', { name: /立即派活/ })).toBeNull())
-    const drawer = await screen.findByRole('dialog', { name: '派活对话抽屉' })
-    expect(within(drawer).getByText('内容策划助手 副本')).toBeTruthy()
+    await waitFor(() => expect(takePendingAiPrompt()).toBe('@内容策划助手 副本 '))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /交给总管派活/ })).toBeNull())
   })
 
   it('全部（三套）视图里注册表项也能一键复制', async () => {
