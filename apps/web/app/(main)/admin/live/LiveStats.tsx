@@ -7,7 +7,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Radio, CheckCircle2, Eye } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
-import { StatCard } from './StatCard'
+import { StatCard } from '@/components/common/stat-card'
 import { type LiveStatistics, api } from './types'
 
 export function LiveStats({ t }: { t: ReturnType<typeof useTranslations<'admin.live'>> }) {

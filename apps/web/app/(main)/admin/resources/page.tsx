@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { type Resource, type Category, fetchResources, api, selectClass, PAGE_SIZE } from './types'
-import { StatCard } from './StatCard'
+import { StatCard } from '@/components/common/stat-card'
 import { ResourcesTable } from './ResourcesTable'
 import { ResourceFormDialog } from './ResourceFormDialog'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
