@@ -6,6 +6,7 @@ package __PACKAGE__.remotehost
 
 import android.app.Activity
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
@@ -56,7 +57,16 @@ class RemoteHostModule(private val ctx: ReactApplicationContext) :
     pendingBitrate = if (bitrate >= 1_000_000) bitrate else 8_000_000
     try {
       val manager = ctx.getSystemService(MediaProjectionManager::class.java)
-      activity.startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE)
+      // 2026-12-14：Android 14（API 34）起系统弹窗默认停在「共享一个应用」，
+      // 用户不手动改成「共享整个屏幕」就只录得到一个 App，远控方看到的是别人手机的
+      // 单个界面而不是桌面。用 createConfigForDefaultDisplay() 直接把范围钉死成整屏，
+      // 弹窗里不再出现这个选择项，也就不可能误选（旧系统无此 API，仍走原弹窗）。
+      val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+      } else {
+        manager.createScreenCaptureIntent()
+      }
+      activity.startActivityForResult(intent, REQUEST_CAPTURE)
     } catch (e: Throwable) {
       pendingPromise = null
       promise.reject("capture_intent_failed", e.message, e)
