@@ -51,6 +51,10 @@ export const TEXTS: Record<string, string> = {
   'masterTasks.hierarchyClear': '清除记录',
   'masterTasks.clearBusy': '正在清除…',
   'masterTasks.hierarchyWaiting': '总管任务已建立，等待拆出任务…',
+  // 2026-12-15 补：父牌已经跑完却还挂着「等待拆出任务…」，读起来像卡住了。
+  // 已结束且没拆出子任务时改说这两种话。
+  'masterTasks.hierarchyNoChildren': '这次没拆出子任务',
+  'masterTasks.hierarchySelfDone': '这次没拆出子任务，总管自己干完了',
   'masterTasks.inspect': '详情',
   'masterTasks.noMatch': '没有匹配的任务',
   'masterTasks.stepCount': '已回报 {count} 步',

@@ -163,6 +163,26 @@ const BOOL_ONLY = /^(true|false)$/i
 const BOOL_REASON = '上游只回了失败标记、没给具体原因'
 
 /**
+ * 机器写的英文原因 → 人话（2026-12-15）。
+ *
+ * 病灶：编排侧服务重启、请求中止时直接把内部标记写进 error_message，历史记录不会重写，
+ * 用户就在任务行里读到「service restart interrupted run before terminal state」。
+ * 只在展示层翻译，不动库字段；新增标记先在这里登记，别在页面里另写一张表。
+ */
+const MACHINE_REASONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [
+    /^service restart interrupted run before terminal state\.?$/i,
+    '服务重启把这次运行打断了，没等到结果',
+  ],
+  [/^request (?:was )?aborted\.?$/i, '这次运行被中止了'],
+]
+
+/** 一个汉字都没有、只有 ASCII 的报错，对用户等于没有信息量。 */
+const ASCII_ONLY = /^[\x20-\x7E]+$/
+const HAS_WORD = /[A-Za-z]{3}/
+const LOST_REASON = '这次运行没跑完，具体原因记在运行日志里'
+
+/**
  * 把运行失败原因里的人话化（2026-12-14，全端共用唯一实现）。
  *
  * 病灶：上游模型有时只回 `error=true` 不给详情，编排侧早先直接把布尔拼进文案，
@@ -178,7 +198,12 @@ export function humanizeRunError(value?: string | null): string {
     .trim()
   if (!one) return '当时没有留下报错信息'
   if (BOOL_ONLY.test(one)) return BOOL_REASON
-  return one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
+  const tail = one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
+  for (const [pattern, words] of MACHINE_REASONS) if (pattern.test(tail)) return words
+  // 纯英文的机器标记（ETIMEDOUT、fetch failed 之类）翻不出更多信息，
+  // 与其把英文甩给用户，不如说清"没跑完"并指向日志。
+  if (ASCII_ONLY.test(tail) && HAS_WORD.test(tail)) return LOST_REASON
+  return tail
 }
 
 /**
@@ -273,11 +298,9 @@ export interface MasterPulseCounts {
  * - 没有非零值、但有维度没取到 → unknown：说「未同步」，不拿 0 冒充一切正常。
  */
 export function judgeMasterPulse(counts: MasterPulseCounts): 'busy' | 'quiet' | 'unknown' {
-  const nonzero =
-    (counts.active ?? 0) > 0 || (counts.failed ?? 0) > 0 || (counts.pending ?? 0) > 0
+  const nonzero = (counts.active ?? 0) > 0 || (counts.failed ?? 0) > 0 || (counts.pending ?? 0) > 0
   if (nonzero) return 'busy'
-  const allKnown =
-    counts.active !== null && counts.failed !== null && counts.pending !== null
+  const allKnown = counts.active !== null && counts.failed !== null && counts.pending !== null
   return allKnown ? 'quiet' : 'unknown'
 }
 
@@ -372,20 +395,12 @@ export function masterLastRunLabel(status?: string | null): string {
 // ---------------------------------------------------------------------------
 
 /**
- * 新建智能体时机器名的唯一生成处。
+ * 新建智能体时机器名的唯一生成处 —— 实现住在 `./naming`(根桶从那里转出)。
  *
- * 用户只填中文名，不再手输英文 slug 或团队 UUID；机器名由这里出，保证形如 `agent-xxx`。
- * 中文没有拼音依赖，用 FNV-1a 哈希 + 时间尾数，碰撞概率足够低；真撞了由调用方报「换个名字」。
+ * 本文件此前另抄了一份逐字相同的 FNV-1a 实现(2026-12-15 收敛):两处都在,
+ * 改算法就会漂移出一批新旧混用的机器名。这里只做同源转出,不得再写第二份。
  */
-export function masterAgentSlug(displayName: string): string {
-  const text = String(displayName ?? '').trim()
-  let hash = 2166136261
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index)
-    hash = Math.imul(hash, 16777619) >>> 0
-  }
-  return `agent-${hash.toString(36)}-${Date.now().toString(36).slice(-4)}`
-}
+export { masterAgentSlug } from './naming'
 
 // ---------------------------------------------------------------------------
 // 后端原始行 → 视图契约

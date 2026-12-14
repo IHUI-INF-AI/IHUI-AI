@@ -91,11 +91,18 @@ describe('humanizeError', () => {
   })
 
   it('正常中文报错原样保留，空值给一句人话而不是空白', () => {
-    expect(humanizeError('service restart interrupted run before terminal state')).toBe(
-      'service restart interrupted run before terminal state',
-    )
+    expect(humanizeError('子智能体超时了')).toBe('子智能体超时了')
     expect(humanizeError(null)).toBe('当时没有留下报错信息')
     expect(humanizeError('   ')).toBe('当时没有留下报错信息')
+  })
+
+  it('机器写的英文标记翻成人话，不把英文甩给用户', () => {
+    expect(humanizeError('service restart interrupted run before terminal state')).toBe(
+      '服务重启把这次运行打断了，没等到结果',
+    )
+    expect(humanizeError('Request aborted')).toBe('这次运行被中止了')
+    // 没登记过的纯英文标记：翻不出更多信息，就统一指到运行日志。
+    expect(humanizeError('ETIMEDOUT')).toBe('这次运行没跑完，具体原因记在运行日志里')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

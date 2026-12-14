@@ -6188,6 +6188,8 @@
     "hierarchyClear": "記録を消去",
     "clearBusy": "消去中…",
     "hierarchyWaiting": "マスターツールが作成され、タスクの分解を待っています…",
+    "hierarchyNoChildren": "今回はサブタスクに分割されませんでした",
+    "hierarchySelfDone": "今回はサブタスクに分割されず、マスターが自分で完了しました",
     "inspect": "詳細",
     "noMatch": "一致するタスクがありません",
     "stepCount": "{count} ステップ報告済み"

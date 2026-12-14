@@ -6183,6 +6183,8 @@
     "hierarchyClear": "清除紀錄",
     "clearBusy": "正在清除…",
     "hierarchyWaiting": "總管任務已建立，等待拆出任務…",
+    "hierarchyNoChildren": "這次沒拆出子任務",
+    "hierarchySelfDone": "這次沒拆出子任務，總管自己幹完了",
     "inspect": "詳情",
     "noMatch": "沒有符合的任務",
     "stepCount": "已回報 {count} 步"

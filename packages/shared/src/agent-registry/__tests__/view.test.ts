@@ -114,6 +114,19 @@ describe('报错说法（三端唯一入口）', () => {
     expect(cleanRunErrorText('')).toBe('当时没有留下报错信息')
     expect(cleanRunErrorText(null)).toBe('当时没有留下报错信息')
   })
+
+  it('编排侧写的英文标记翻成人话', () => {
+    expect(cleanRunErrorText('service restart interrupted run before terminal state')).toBe(
+      '服务重启把这次运行打断了，没等到结果',
+    )
+    expect(cleanRunErrorText(' request aborted ')).toBe('这次运行被中止了')
+    // 未登记的纯英文标记：统一指向运行日志，不把英文原样摆给用户。
+    expect(cleanRunErrorText('fetch failed')).toBe('这次运行没跑完，具体原因记在运行日志里')
+    // 含中文的技术报错照旧保留，那是有用的定位信息。
+    expect(cleanRunErrorText('定义引用了未登记的 MCP 工具: web_search')).toBe(
+      '定义引用了未登记的 MCP 工具: web_search',
+    )
+  })
 })
 
 describe('阶段话术', () => {
