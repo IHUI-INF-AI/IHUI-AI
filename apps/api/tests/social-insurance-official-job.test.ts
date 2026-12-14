@@ -129,7 +129,9 @@ describe('全部官方事项的脚本初稿', () => {
   const ALL = [
     'salary',
     'personnel',
+    'personnel_change',
     'declaration',
+    'assessment',
     'payment',
     'proof',
     'records',
@@ -137,10 +139,11 @@ describe('全部官方事项的脚本初稿', () => {
     'statistics',
     'project',
     'transfer',
+    'refund',
     'personal',
   ]
 
-  it('11 类事项都有脚本且结构合法，说明不为空', () => {
+  it('14 类事项都有脚本且结构合法，说明不为空', () => {
     expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual([...ALL].sort())
     for (const jobType of ALL) {
       const script = defaultScriptFor(jobType)
