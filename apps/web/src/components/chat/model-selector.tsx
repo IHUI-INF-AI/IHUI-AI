@@ -63,6 +63,7 @@ import { providerToTemplateCode, BACKEND_BUILTIN_FREE_CODES } from '@/lib/llm-te
 import {
   buildCapabilitySegments,
   filterByCapabilities,
+  formatContextTokens,
   formatModelDisplayLabel,
   groupByCategory,
   idProbeKeys,
@@ -555,35 +556,42 @@ export function ModelCapsSummary({
 /**
  * 模型详情里的能力徽章(2026-12-14 立)。
  *
- * 把原来名称下方那排「流式 · 工具 · 上下文」文本改成和「视觉」同形的徽章,
- * 折叠在详情按钮里;状态色沿用原摘要行的口径。
+ * 只摆模型真正具备的能力,不再用 ✓/✗/? 符号:支持的直接显示,
+ * 不支持或未测到的不占位置,避免详情区一排小字加符号显得杂乱。
  */
 function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
-  const segments = buildCapabilitySegments(opt, {
-    stream: t('capStream'),
-    tools: t('capTools'),
-    context: t('capContext'),
-  })
+  const verified = opt.capsVerified
+  const caps = opt.capabilities
+  const items: Array<{ key: string; label: string }> = []
+  if (verified?.stream === true) items.push({ key: 'stream', label: t('capStream') })
+  if (verified?.tools === true) items.push({ key: 'tools', label: t('capTools') })
+  if (verified?.context?.ok === true) {
+    const tokens = verified.context.tokens ?? 0
+    items.push({
+      key: 'context',
+      label: tokens > 0 ? `${t('capContext')} ${formatContextTokens(tokens)}` : t('capContext'),
+    })
+  }
+  if (caps?.vision === true) items.push({ key: 'vision', label: t('modelCapVision') })
+  if (caps?.reasoning === true) items.push({ key: 'reasoning', label: t('modelCapReasoning') })
+  if (caps?.fim === true) items.push({ key: 'fim', label: t('modelCapFim') })
   const priceText = pricePerMillionText(opt)
+  if (items.length === 0 && !priceText) {
+    return <span className="text-size-badge text-muted-foreground">{t('modelDetailEmpty')}</span>
+  }
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {segments.map((seg) => (
+      {items.map((item) => (
         <span
-          key={seg.key}
-          className={cn(
-            'inline-flex shrink-0 items-center rounded-md border px-1 py-px text-size-badge font-medium leading-tight',
-            seg.state === 'ok' && 'border-border bg-background/60 text-muted-foreground',
-            seg.state === 'fail' &&
-              'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-            seg.state === 'unknown' && 'border-dashed border-border/70 text-muted-foreground/60',
-          )}
+          key={item.key}
+          className="inline-flex shrink-0 items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
         >
-          {seg.text}
+          {item.label}
         </span>
       ))}
       {priceText && (
-        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1 py-px text-size-badge font-medium leading-tight text-muted-foreground">
+        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground">
           {priceText}
         </span>
       )}
@@ -594,7 +602,6 @@ function ModelCapsBadges({ opt }: { opt: ModelOption }) {
 /** 模型详情面板:点名称右侧的箭头展开,把能力、上下文、价格、接入档一次看全。 */
 function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boolean }) {
   const t = useTranslations('chat')
-  const caps = opt.capabilities
   const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
   const scopeLabel =
     showScope && opt.channel === 'pool'
@@ -604,29 +611,11 @@ function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boo
       : null
   return (
     <div
-      className="mt-1.5 w-full space-y-1.5 rounded-md bg-muted/40 px-2 py-1.5"
+      className="ml-10 mt-1 space-y-1.5 rounded-md border border-stroke-subtle bg-muted/30 px-2 py-1.5"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
       <ModelCapsBadges opt={opt} />
-      <div className="flex flex-wrap items-center gap-1">
-        {CAP_FILTER_ITEMS.filter((item) => item.key !== 'tools').map(({ key, labelKey }) => {
-          const on = caps?.[key] === true
-          return (
-            <span
-              key={key}
-              className={cn(
-                'inline-flex shrink-0 items-center rounded-md border px-1 py-px text-size-badge font-medium leading-tight',
-                on
-                  ? 'border-violet-500/30 bg-violet-500/15 text-violet-700 dark:text-violet-300'
-                  : 'border-dashed border-border/70 text-muted-foreground/50',
-              )}
-            >
-              {t(labelKey)}
-            </span>
-          )
-        })}
-      </div>
       {showScope && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-muted-foreground/70">
           {scopeLabel ? <span>{scopeLabel}</span> : null}

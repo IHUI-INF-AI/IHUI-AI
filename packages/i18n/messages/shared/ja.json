@@ -961,6 +961,7 @@
     "modelDetailShow": "モデル詳細を表示",
     "modelDetailHide": "モデル詳細を閉じる",
     "modelDetailTitle": "モデルの詳細",
+    "modelDetailEmpty": "能力情報なし",
     "capPriceHint": "実際の単価。モデル比較はこれを基準とします",
     "duplicatePendingTitle": "重複保留中",
     "duplicatePendingDesc": "以下の項目に重複があります。処理してから続行してください",

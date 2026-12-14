@@ -1075,6 +1075,7 @@
     "modelDetailShow": "View model details",
     "modelDetailHide": "Hide model details",
     "modelDetailTitle": "Model details",
+    "modelDetailEmpty": "No capability data",
     "capPriceHint": "Actual unit price, used for model comparison",
     "duplicatePendingTitle": "Duplicate Pending",
     "duplicatePendingDesc": "The following items have duplicates. Please handle them before proceeding",
