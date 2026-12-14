@@ -35,7 +35,8 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useRelayOpsWs } from '@/hooks/use-relay-ops-ws'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface AlertRule {
@@ -216,6 +217,90 @@ export default function AlertRulesPage() {
 
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
 
+  const ruleColumns: Column<AlertRule>[] = [
+    { key: 'name', title: '规则名', render: (rule) => <TruncatedText value={rule.name} /> },
+    { key: 'metric', title: '指标', render: (rule) => METRIC_LABEL[rule.metric] ?? rule.metric },
+    {
+      key: 'condition',
+      title: '条件',
+      render: (rule) => (
+        <span className="tabular-nums">
+          {rule.comparison === 'gt' ? '>' : '<'} {Number(rule.threshold)}
+        </span>
+      ),
+    },
+    {
+      key: 'cooldown',
+      title: '冷却',
+      render: (rule) => <span className="tabular-nums">{rule.cooldownMinutes} 分钟</span>,
+    },
+    {
+      key: 'enabled',
+      title: '启用',
+      render: (rule) => (
+        <Switch
+          checked={rule.enabled}
+          onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
+          disabled={busy}
+          aria-label={`启用 ${rule.name}`}
+        />
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (rule) => (
+        <div className="flex gap-1">
+          <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
+            <span>编辑</span>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              void confirm({
+                title: '确认删除规则',
+                description: `确认删除「${rule.name}」?`,
+                variant: 'destructive',
+              }).then((ok) => {
+                if (ok) deleteMut.mutate(rule.id)
+              })
+            }}
+          >
+            <Trash2 className="h-3 w-3" aria-hidden />
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
+  const eventColumns: Column<AlertEvent>[] = [
+    {
+      key: 'ruleName',
+      title: '规则',
+      render: (ev) => <span className="font-medium">{ev.ruleName}</span>,
+    },
+    { key: 'message', title: '消息', render: (ev) => <TruncatedText value={ev.message} /> },
+    {
+      key: 'observed',
+      title: '观测/阈值',
+      render: (ev) => (
+        <span className="tabular-nums">
+          {Number(ev.observedValue)} / {Number(ev.threshold)}
+        </span>
+      ),
+    },
+    { key: 'pushStatus', title: '推送', render: (ev) => ev.pushStatus },
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (ev) => (
+        <span className="text-muted-foreground">{new Date(ev.createdAt).toLocaleString('zh-CN')}</span>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -247,113 +332,26 @@ export default function AlertRulesPage() {
         </div>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">规则名</th>
-              <th className="px-3 py-2 font-medium">指标</th>
-              <th className="px-3 py-2 font-medium">条件</th>
-              <th className="px-3 py-2 font-medium">冷却</th>
-              <th className="px-3 py-2 font-medium">启用</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(rulesQ.data ?? []).length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  {rulesQ.isLoading ? '加载中...' : '暂无规则,点击「新建规则」创建第一条告警'}
-                </td>
-              </tr>
-            ) : (
-              (rulesQ.data ?? []).map((rule) => (
-                <tr key={rule.id}>
-                  <td className="px-3 py-2">
-                    <TruncatedText value={rule.name} />
-                  </td>
-                  <td className="px-3 py-2">{METRIC_LABEL[rule.metric] ?? rule.metric}</td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {rule.comparison === 'gt' ? '>' : '<'} {Number(rule.threshold)}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">{rule.cooldownMinutes} 分钟</td>
-                  <td className="px-3 py-2">
-                    <Switch
-                      checked={rule.enabled}
-                      onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
-                      disabled={busy}
-                      aria-label={`启用 ${rule.name}`}
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <div className="flex gap-1">
-                      <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-                        <span>编辑</span>
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          void confirm({
-                            title: '确认删除规则',
-                            description: `确认删除「${rule.name}」?`,
-                            variant: 'destructive',
-                          }).then((ok) => {
-                            if (ok) deleteMut.mutate(rule.id)
-                          })
-                        }}
-                      >
-                        <Trash2 className="h-3 w-3" aria-hidden />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable
+        columns={ruleColumns}
+        data={rulesQ.data ?? []}
+        rowKey={(rule) => rule.id}
+        loading={rulesQ.isLoading}
+        loadingRows={6}
+        emptyState={
+          <span className="text-muted-foreground">暂无规则，点击「新建规则」创建第一条告警</span>
+        }
+      />
 
       <h2 className="pt-2 text-base font-medium">最近告警事件</h2>
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">规则</th>
-              <th className="px-3 py-2 font-medium">消息</th>
-              <th className="px-3 py-2 font-medium">观测/阈值</th>
-              <th className="px-3 py-2 font-medium">推送</th>
-              <th className="px-3 py-2 font-medium">时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(eventsQ.data ?? []).length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-3 py-8 text-center text-muted-foreground">
-                  暂无告警事件
-                </td>
-              </tr>
-            ) : (
-              (eventsQ.data ?? []).map((ev) => (
-                <tr key={ev.id}>
-                  <td className="truncate px-3 py-2 font-medium">{ev.ruleName}</td>
-                  <td className="px-3 py-2">
-                    <TruncatedText value={ev.message} />
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {Number(ev.observedValue)} / {Number(ev.threshold)}
-                  </td>
-                  <td className="px-3 py-2">{ev.pushStatus}</td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {new Date(ev.createdAt).toLocaleString('zh-CN')}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable
+        columns={eventColumns}
+        data={eventsQ.data ?? []}
+        rowKey={(ev) => ev.id}
+        loading={eventsQ.isLoading}
+        loadingRows={4}
+        emptyState={<span className="text-muted-foreground">暂无告警事件</span>}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
