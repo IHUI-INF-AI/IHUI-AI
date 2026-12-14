@@ -14,8 +14,9 @@
 回环：发往网关的请求带 ``X-Ihui-Account-Pool-Only: 1``。网关账号池失败时
 就地返回，不再回打 ai-service（否则 api → ai-service → api）。
 
-网关凭据只读环境变量 ``IHUI_API_KEY``，不进代码、不进日志。未配置时本模块
-返回 None，调用方保持原解析（不拿空 key 去打网关）。
+放行不靠 ``IHUI_API_KEY``。每次调用现签一枚内部短期票（用途
+``account-pool-chat``，主体 ``service:ai-service``），网关验票后只选运营号池。
+签不出票就抛错，调用方不得改打官方 key 或平台 key 池。
 """
 
 from __future__ import annotations
@@ -64,6 +65,10 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。
 ACCOUNT_POOL_ONLY_HEADER = "X-Ihui-Account-Pool-Only"
 ACCOUNT_POOL_TIMEOUT_S = 90
+# 内部票用途。与两侧 INTERNAL_TICKET_SCOPES 里的 account-pool-chat 同笔。
+ACCOUNT_POOL_CHAT_SCOPE = "account-pool-chat"
+# LiteLLM 的 OpenAI 兼容客户端拒绝空 api_key。这不是凭据，网关看到只走账号池的头时不认它。
+ACCOUNT_POOL_SERVICE_BEARER = "account-pool-service"
 
 
 def gateway_model_of(model: str | None) -> str | None:
@@ -97,24 +102,38 @@ def is_account_pool_base(api_base: str | None) -> bool:
 
 
 def account_pool_resolution(model: str | None) -> tuple[str, str, str] | None:
-    """命中则返回 (api_key, api_base, litellm_model)。未配置网关凭据则 None。"""
+    """官方厂商形态返回 (占位 bearer, api_base, litellm_model)。不是这类模型则 None。"""
     target = gateway_model_of(model)
     if target is None:
         return None
-    key = (os.environ.get("IHUI_API_KEY") or "").strip()
-    if not key:
-        return None
     base = account_pool_gateway_base()
-    return key, base, f"openai/{target}"
+    return ACCOUNT_POOL_SERVICE_BEARER, base, f"openai/{target}"
 
 
 def apply_account_pool_call(call_kwargs: dict[str, Any], api_base: str | None) -> None:
-    """账号池反代这次调用：禁止网关再回打 ai-service，并给慢账号留超时。"""
+    """账号池反代这次调用：现签内部票，禁止回环，并给慢账号留超时。
+
+    票是一次性的，所以每次调用都重新签，并把 litellm 重试关掉。
+    签不出票时抛错，不把这次调用放去官方 key。
+    """
     if not is_account_pool_base(api_base):
         return
+    from app.core.internal_ticket import (
+        INTERNAL_SERVICE_PRINCIPAL_AI,
+        require_internal_service_headers,
+    )
+
     headers = dict(call_kwargs.get("extra_headers") or {})
     headers[ACCOUNT_POOL_ONLY_HEADER] = "1"
+    headers.update(
+        require_internal_service_headers(
+            INTERNAL_SERVICE_PRINCIPAL_AI,
+            ACCOUNT_POOL_CHAT_SCOPE,
+        )
+    )
     call_kwargs["extra_headers"] = headers
+    # 同一张票不能给 litellm 的自动重试再用（网关验票即核销）。
+    call_kwargs["num_retries"] = 0
     timeout = call_kwargs.get("timeout") or 0
     if isinstance(timeout, (int, float)) and not isinstance(timeout, bool):
         if timeout < ACCOUNT_POOL_TIMEOUT_S:

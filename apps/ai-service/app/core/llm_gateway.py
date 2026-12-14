@@ -285,6 +285,7 @@ from ..services.key_pool_selector import KeyPoolSelector
 from .account_pool_route import (
     account_pool_resolution,
     apply_account_pool_call,
+    gateway_model_of,
     is_account_pool_base,
 )
 
@@ -3234,6 +3235,9 @@ class LLMGateway:
             api_key, api_base, _, _, _ = await self._resolve(model, owner_uuid)
         if not api_key:
             return None
+        # 账号池反代已经改写到本机 /v1。原生适配器会按厂商直连官方端点，这里必须让路。
+        if is_account_pool_base(api_base):
+            return None
         # 批 58:on 时用 ProviderConfig 强类型校验归一 api_base(去末尾斜杠);off 原样透传
         if _llm_provider_config_enabled_from_env():
             api_base = _normalize_provider_api_base(api_base)
@@ -3250,13 +3254,13 @@ class LLMGateway:
         model: str,
         owner_uuid: str | None = None,
     ) -> tuple[str | None, str | None, str | None, str | None, int | None]:
-        """优先 BYOK → admin 账号池反代 → 平台 key 池 → .env。
+        """优先 BYOK → admin 账号池反代。官方厂商形态到此为止，不再落到平台 key 池或 .env。
 
         1. BYOK 用户私有配置(_resolve_from_db 查 ai_model_config WHERE owner_uuid=?)
-        2. admin 账号池反代(account_pool_route:官方厂商形态改写到本机 /v1)
-           未配置 IHUI_API_KEY 时跳过,不拿空凭据打网关。
-        3. 平台 key 池(KeyPoolSelector 查 ai_relay_key_pool)。这不是 admin 账号池。
-        4. .env 单 key(_resolve_provider 兜底)
+        2. admin 账号池反代(account_pool_route:官方厂商形态改写到本机 /v1，内部短期票)
+           官方形态命中后不再往下走。签票失败由 apply_account_pool_call 抛错。
+        3. 仅非官方形态才继续:平台 key 池(ai_relay_key_pool，不是 admin 账号池)
+        4. 再不行才 .env 单 key(_resolve_provider)
 
         Returns:
             (api_key, api_base, litellm_model, key_pool_id, config_id)
@@ -3277,6 +3281,10 @@ class LLMGateway:
         if account_hit is not None:
             gateway_key, gateway_base, gateway_model = account_hit
             return gateway_key, gateway_base, gateway_model, None, None
+        if gateway_model_of(model) is not None:
+            raise ValueError(
+                "官方厂商模型必须走 admin 账号池反代,不能改打官方 key 或平台 key 池"
+            )
 
         # 3. 平台 key 池(不是 admin 账号池):查 ai_relay_key_pool
         provider_code = KeyPoolSelector.model_to_provider_code(model)
@@ -5206,6 +5214,8 @@ class LLMGateway:
                     k: v for k, v in call_kwargs.items() if k not in ("stream", "stream_usage")
                 }
                 fb_kwargs["stream"] = False
+                # 上一张内部票已被这次流式请求核销，非流式重试必须另签一枚。
+                apply_account_pool_call(fb_kwargs, api_base)
                 # 2026-10-19:fallback 也过并发槽(它打的是同一个 provider,
                 # 不占槽就等于主路径的闸对它无效)。
                 async with provider_slot(provider_code):

@@ -1159,6 +1159,7 @@ function sendApiKeyAuthError(
  * (RATE_BACKEND_UNAVAILABLE,fail-close)。
  */
 export const requireApiKeyAuth: preHandlerAsyncHookHandler = async (request, reply) => {
+  if (request.accountPoolServiceCall) return
   let apiKey: AuthenticatedApiKey | undefined
   try {
     apiKey = await authenticateApiKey(request)
@@ -1226,6 +1227,7 @@ export function requireApiKeyPermission(perm: ApiKeyPermission): preHandlerAsync
  */
 export function requireApiKeyQuota(): preHandlerAsyncHookHandler {
   return async (request, reply) => {
+    if (request.accountPoolServiceCall) return
     if (!request.apiKey) {
       return reply.status(401).send({ code: 401, message: '请提供 API Key 鉴权' })
     }

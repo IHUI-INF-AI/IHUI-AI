@@ -36,6 +36,8 @@ declare module 'fastify' {
     internalUserRoleId?: number
     /** API Key 鉴权后注入的上下文(由 plugins/api-key-auth.ts 设置)。与 JWT 鉴权独立。 */
     apiKey?: AuthenticatedApiKey
+    /** ai-service 用内部短期票打 /v1 选运营账号池。为真时不再要求用户 API Key。 */
+    accountPoolServiceCall?: boolean
     /** O6 开放能力闸的放行凭据(由 utils/open-capability-gate.ts 注入)。
      *  缺失 = 本请求未走登记表通道,`authenticate()` 保持完全原始的人 JWT 语义。 */
     openCapability?: OpenCapabilityGrant

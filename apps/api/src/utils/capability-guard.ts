@@ -86,6 +86,10 @@ async function enforceCapability(
   reply: FastifyReply,
 ): Promise<boolean> {
   const entry = requireCapabilityOrThrow(scope)
+  if (request.accountPoolServiceCall) {
+    request.capability = entry
+    return true
+  }
   if (!(await ensureApiKey(request, reply))) return false
   if (!isM2MAllowed(scope)) {
     await reply.status(403).send({

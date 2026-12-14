@@ -9,7 +9,7 @@
 > 落在预算外。本表把全部硬约束压进预算;每条一句话,细节回正文。
 - 0 以人为本、重交付结果:先问谁在用/要办成什么;交付不了真结果 = 没有;卖结果不卖过程。
 - 0.1 零付费:任何环节不花钱,只走免费额度/已有资源;付费门当场改零成本或标记未完成。
-- 0.2 零付费模型只走 admin 账号池反代:本机 API `/v1` 按账号池选号。裸模型名(`glm-`/`claude-`/`gpt-`)和厂商前缀(`deepseek/`、`openai/`)会打到官方 key,不算用了账号池。`ai_relay_key_pool` 是平台 key 轮换,不是 admin 账号池。开发、评测、ai-service 默认解析在官方 key 之前先走账号池(需本机 `IHUI_API_KEY`,不入库);请求带 `X-Ihui-Account-Pool-Only`,账号池失败禁止再回打造成回环。已带 `workbuddy/`、`ihui/`、`ihui_relay/` 的句柄不再改写。
+- 0.2 零付费模型只走 admin 账号池反代:本机 API `/v1` 按账号池选号。裸模型名(`glm-`/`claude-`/`gpt-`)和厂商前缀(`deepseek/`、`openai/`)会打到官方 key,不算用了账号池。`ai_relay_key_pool` 是平台 key 轮换,不是 admin 账号池。开发、评测、ai-service 把官方形态改写到本机 `/v1`，用内部短期票选运营号池；签不出票或账号池失败就停，禁止落到官方 key 或平台 key 池。请求带 `X-Ihui-Account-Pool-Only`，禁止再回打造成回环。已带 `workbuddy/`、`ihui/`、`ihui_relay/` 的句柄不再改写。
 - 1 数字现读:计数/门号/用例都重跑脚本取现值,不引用登记读数。
 - 2 恒红门:与本次提交无关的红门只 warn/棘轮,升 blocking 前置 = 存量归零。
 - 3 没判≠判过:取不到输入 exit 2 显式未判定;0 候选不记绿。

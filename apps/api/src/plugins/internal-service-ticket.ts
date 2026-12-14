@@ -69,6 +69,7 @@ export const INTERNAL_TICKET_SCOPES = [
   'checkin-pool', // api → ai-service 号池/签到同步
   'prompt-scan-bypass', // api → ai-service 服务间正文免注入扫描
   'model-catalog', // api → ai-service 号池模型的代次判定
+  'account-pool-chat', // ai-service → /v1 只选运营账号池，不回落官方 key
 ] as const
 
 export type InternalTicketScope = (typeof INTERNAL_TICKET_SCOPES)[number]

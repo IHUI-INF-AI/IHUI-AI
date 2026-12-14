@@ -97,7 +97,10 @@ import { recordUsage } from '../services/channel-quota-service.js'
 import { recordChannelResult, type SelectedChannelKey } from '../services/relay-channel-router.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
-import { isAccountPoolOnly } from '../services/account-pool-gateway.js'
+import {
+  acceptAccountPoolServiceTicket,
+  isAccountPoolOnly,
+} from '../services/account-pool-gateway.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
 import { startStopwatch, type ElapsedSample, type Stopwatch } from '../utils/elapsed-ms.js'
 import { persistableLatency } from '../utils/latency-persistence.js'
@@ -1996,7 +1999,12 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           503: errorResponseSchema,
         },
       },
-      preHandler: [requireApiKeyAuth, requireCapability('chat:write'), requireApiKeyQuota()],
+      preHandler: [
+        acceptAccountPoolServiceTicket,
+        requireApiKeyAuth,
+        requireCapability('chat:write'),
+        requireApiKeyQuota(),
+      ],
     },
     async (request, reply) => {
       const parsed = chatCompletionSchema.safeParse(request.body)
