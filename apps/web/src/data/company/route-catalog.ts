@@ -36,7 +36,6 @@ const EXCLUDED_EXACT = new Set([
   '/forbidden',
   '/apple/callback',
   '/google/callback',
-  '/agent-step-recorder',
   '/channel-status',
   '/gen-ui-audit-verify',
   '/m/master',

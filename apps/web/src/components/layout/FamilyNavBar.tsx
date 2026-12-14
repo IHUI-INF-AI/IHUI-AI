@@ -115,7 +115,6 @@ const FAMILIES: Family[] = [
       { href: '/agent-plan', label: '计划', labelKey: 'agentPlan' },
       { href: '/agent-kanban', label: '看板', labelKey: 'agentKanban' },
       { href: '/agent-timeline', label: '活动时间线', labelKey: 'agentTimeline' },
-      { href: '/agent-step-recorder', label: '步骤记录', labelKey: 'agentStepRecorder' },
     ],
   },
   {

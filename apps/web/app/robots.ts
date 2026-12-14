@@ -75,7 +75,6 @@ const DISALLOWED_PATHS = [
   '/spec/',
   '/schedule/',
   '/tasks/',
-  '/task-receiver/',
   '/developer/relay/keys/',
   '/developer/logs/',
   '/models/usage/',
