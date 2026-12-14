@@ -27,7 +27,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 export type { SkillMarketEntryView, SkillMarketListScreenProps }
 
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     searchBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     tagRow: {
       paddingHorizontal: rnSpacing.lg,

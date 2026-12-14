@@ -23,7 +23,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type RepoWikiKind = 'overview' | 'module'
 
 export interface RepoWikiDocView {
@@ -369,14 +369,14 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     outlineBtn: {
       ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline')},
     /** 纯图标按钮:沿用所在按钮族的实底/描边,收成 40×40 方形(2026-11-23 用户定档) */
     iconSquare: {
       width: rnSpacing['4xl'],

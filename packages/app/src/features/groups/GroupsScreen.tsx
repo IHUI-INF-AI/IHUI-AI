@@ -32,7 +32,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
@@ -482,14 +482,14 @@ function createStyles(tk: AppThemeTokens) {
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     secondaryButton: {
       ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    secondaryButtonText: { fontSize: rnType.label.size, color: tk.text.primary },
+    secondaryButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
     /** 纯图标按钮:沿用所在按钮族的描边/底色,宽度收成方形(2026-11-23 用户定档) */
     iconSquare: { width: 40, paddingHorizontal: rnSpacing.none, justifyContent: 'center' },
     actionGrow: { flexGrow: 1 },
@@ -580,7 +580,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    smallButtonText: { fontSize: rnType.label.size, color: tk.text.primary },
+    smallButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',

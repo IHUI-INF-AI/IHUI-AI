@@ -12,7 +12,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
 
@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnDisabled: { backgroundColor: tk.text.secondary },
     submitBtnText: {
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

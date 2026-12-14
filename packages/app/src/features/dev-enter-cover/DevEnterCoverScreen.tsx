@@ -10,7 +10,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
@@ -142,7 +142,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
   })
 }

@@ -25,7 +25,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 
-import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
@@ -436,7 +436,7 @@ function createStyles(tk: AppThemeTokens) {
     enterBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
   })
 }

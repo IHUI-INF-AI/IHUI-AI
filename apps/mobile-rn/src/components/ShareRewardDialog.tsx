@@ -123,7 +123,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
   // 玻璃面按当前明暗现算(模块常量会在 import 时冻死亮色档)
   const dark = currentRnTheme() === 'dark'
   return (
-    <AppModal visible variant="fade" onRequestClose={onClose}>
+    <AppModal sameWindow visible variant="fade" onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
         {/* 遮罩点击关闭:与卡片兄弟共存(对齐 IntroducePopup absoluteFill 形态) */}
         <Pressable

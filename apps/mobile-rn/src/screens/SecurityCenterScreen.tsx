@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { buttonAppearance, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -591,7 +591,7 @@ function makeStyles() {
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     dangerButton: {
       backgroundColor: 'transparent',

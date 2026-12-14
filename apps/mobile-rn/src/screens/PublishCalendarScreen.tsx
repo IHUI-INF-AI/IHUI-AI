@@ -36,7 +36,7 @@ import { BottomPops, appAlert } from '../components/BottomPops'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -457,7 +457,7 @@ function makeStyles() {
     primaryBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     disabled: { opacity: 0.5 },
   })

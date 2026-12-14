@@ -24,7 +24,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
@@ -636,14 +636,14 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     outlineBtn: {
       ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline')},
     dangerText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

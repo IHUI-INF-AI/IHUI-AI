@@ -16,7 +16,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
   name: string
@@ -266,7 +266,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     disabled: { opacity: 0.5 },
   } satisfies Record<string, ViewStyle | TextStyle>)

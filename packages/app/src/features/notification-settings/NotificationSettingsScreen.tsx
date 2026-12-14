@@ -19,7 +19,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
   NotificationRingtoneConfig,
@@ -205,7 +205,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     saveBtnDisabled: { backgroundColor: tk.text.secondary },
-    saveBtnText: { color: tk.brand.ctaForeground, ...rnType.title },
+    saveBtnText: { color: buttonForeground(tk, 'primary'), ...rnType.title },
   })
 }
 

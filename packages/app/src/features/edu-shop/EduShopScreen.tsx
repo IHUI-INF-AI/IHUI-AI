@@ -9,7 +9,7 @@ import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppImage, Dialog, Loading, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -362,25 +362,25 @@ function createStyles(tk: AppThemeTokens) {
     },
     buyBtnText: {
       fontSize: rnType.body.size,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontWeight: FONT_WEIGHTS.semibold,
     },
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary')},
     minorBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
       paddingHorizontal: rnSpacing.md,
     },
-    minorBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    minorBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary')},
     dangerBtn: {
       ...buttonAppearance(tk, 'danger', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
     dangerBtnText: {
       fontSize: rnType.body.size,
-      color: tk.surface.onBrand,
+      color: buttonForeground(tk, 'danger'),
       fontWeight: FONT_WEIGHTS.semibold,
     },
     modalDesc: { ...rnType.body, color: tk.text.secondary },

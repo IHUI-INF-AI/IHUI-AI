@@ -19,7 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { ImportAnalysisSheet } from './ImportAnalysisSheet'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * 外部会话导入共享屏(D28 多端同步,2026-09-21 立)
  *
@@ -617,7 +617,7 @@ function createStyles(tk: AppThemeTokens) {
     pickButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     linkText: { fontSize: rnType.label.size, color: tk.success.deepText },
     rowCard: {
@@ -644,7 +644,7 @@ function createStyles(tk: AppThemeTokens) {
     commitButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     warningBox: {
       flexDirection: 'row',
@@ -676,7 +676,7 @@ function createStyles(tk: AppThemeTokens) {
     resultBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     resultBtnOutline: {
       paddingHorizontal: rnSpacing['sm-loose'],

@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -184,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnDisabled: { opacity: 0.5 },
     submitBtnText: {
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

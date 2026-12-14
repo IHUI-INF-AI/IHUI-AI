@@ -117,7 +117,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
-      borderColor: 'transparent',
+      borderColor: tk.stroke.subtle,
       backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },

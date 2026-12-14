@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
     moreBtn: {
       ...buttonAppearance(tk, 'tertiary', 'regular'),
     },
-    moreBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    moreBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'tertiary')},
     btnPressed: { opacity: 0.6 },
   })
 }

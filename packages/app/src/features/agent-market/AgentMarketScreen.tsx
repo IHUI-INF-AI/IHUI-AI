@@ -169,8 +169,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
       borderWidth: 1,
-      borderColor: 'transparent',
-      // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白零变化
+      borderColor: tk.stroke.subtle,
+      // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白,靠 stroke.subtle 立轮廓
       backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },

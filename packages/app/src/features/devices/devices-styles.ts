@@ -18,7 +18,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 export function createStyles(tokens: AppThemeTokens) {
   return StyleSheet.create({
@@ -78,7 +78,7 @@ export function createStyles(tokens: AppThemeTokens) {
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     outlineButton: {
       ...buttonAppearance(tokens, 'outline', 'regular'),

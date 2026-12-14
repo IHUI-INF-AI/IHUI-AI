@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react-native'
@@ -317,7 +317,7 @@ function makeStyles() {
     applyBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     card: {
       padding: rnSpacing['md-loose'],
@@ -367,7 +367,7 @@ function makeStyles() {
     submitBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     stateBox: {
       alignItems: 'center',
@@ -414,7 +414,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { fontSize: rnType.label.size, color: tokens.text.primary },
+    pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary')},
     pageInfo: { fontSize: rnType.label.size, color: tokens.text.secondary },
   })
 }

@@ -14,7 +14,7 @@ import {
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -152,7 +152,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.medium,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     secondaryBtn: {
       alignSelf: 'flex-start',

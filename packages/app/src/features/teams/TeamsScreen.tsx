@@ -13,7 +13,7 @@ import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
   name: string
@@ -293,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'secondary', 'touch'),
       flex: 1,
     },
-    cancelBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    cancelBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary')},
     submitBtn: {
       ...buttonAppearance(tk, 'primary', 'touch'),
       flex: 1,
@@ -301,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.6 },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },

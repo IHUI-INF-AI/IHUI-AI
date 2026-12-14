@@ -230,7 +230,7 @@ export function BottomPops({
   const sheen = modalSheen(dark)
 
   return (
-    <AppModal visible={rendered} variant="none" onRequestClose={handleClose}>
+    <AppModal sameWindow visible={rendered} variant="none" onRequestClose={handleClose}>
       {/* 键盘避让住在这一层:本件的 root 即 Modal 内唯一满屏容器,换成 KeyboardAvoidingView
           是改动面最小的加法(RN Modal 是独立原生窗,挂在 Modal 外的避让对它不生效)。
           此前弹层里任何 autoFocus 输入框都被键盘整个盖住 —— 而本件是全端底部弹层的唯一承载件。

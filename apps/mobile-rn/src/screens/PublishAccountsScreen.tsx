@@ -41,7 +41,7 @@ import { useI18n } from '../i18n'
 import { API_BASE_URL } from '../lib/config'
 import { ensureFreshToken } from '../lib/token'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { buttonAppearance, Loading, log, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, log, Tappable } from '@ihui/ui-native'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 interface PublishAccount {
@@ -519,7 +519,7 @@ function makeStyles() {
     outlineBtnText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.text.primary,
+      color: buttonForeground(tokens, 'outline'),
     },
     primaryBtn: {
       ...buttonAppearance(tokens, 'primary', 'touch'),
@@ -528,7 +528,7 @@ function makeStyles() {
     primaryBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     dangerBtn: {
       height: rnControlHeight.medium,

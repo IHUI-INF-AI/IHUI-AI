@@ -12,7 +12,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Switch, Tappable } from '@ihui/ui-native'
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentSettingScreenProps }
 
@@ -128,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     saveBtnDisabled: { opacity: 0.5 },
     saveBtnText: {
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

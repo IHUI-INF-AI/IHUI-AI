@@ -8,7 +8,7 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
 
 export function createMasterAgentStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
@@ -112,7 +112,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
     },
-    confirmButtonText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    confirmButtonText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'secondary')},
     confirmButtonDanger: {
       borderColor: tk.danger.DEFAULT,
       backgroundColor: tk.danger.DEFAULT,

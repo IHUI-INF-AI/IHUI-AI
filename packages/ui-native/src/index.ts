@@ -125,3 +125,8 @@ export {
   type GlassModalBackdropRenderer,
   type GlassModalSurfaceProps,
 } from './glass-modal-surface'
+export {
+  SameWindowModalHost,
+  closeTopSameWindowModal,
+  sameWindowModalCount,
+} from './modal-overlay-host'

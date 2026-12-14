@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
@@ -270,7 +270,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing['sm-loose'],
     },
     pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { fontSize: rnType.label.size, color: tokens.text.primary },
+    pageBtnText: { fontSize: rnType.label.size, color: buttonForeground(tokens, 'secondary')},
     pageInfo: { fontSize: rnType.label.size, color: tokens.text.secondary },
   })
 }

@@ -8,7 +8,7 @@ import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, AppImage, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -255,7 +255,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     followBtnText: {
       ...rnType.body,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontWeight: FONT_WEIGHTS.semibold,
     },
     followBtnTextOn: {
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       gap: rnSpacing.sm,
     },
-    messageBtnText: { ...rnType.body, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    messageBtnText: { ...rnType.body, color: buttonForeground(tk, 'tertiary'), fontWeight: FONT_WEIGHTS.semibold },
     btnDisabled: { opacity: 0.6 },
     btnPressed: { opacity: 0.6 },
   })

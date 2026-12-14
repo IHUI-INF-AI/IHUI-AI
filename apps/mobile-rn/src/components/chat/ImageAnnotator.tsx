@@ -27,7 +27,7 @@ import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { FONT_WEIGHTS, rnCssLight, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
-import { buttonAppearance, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native'
 
 /** 画布内相邻采样点的最小位移(px):小于此位移不记点,抑制手抖产生密集垃圾点 */
 const MIN_POINT_GAP = 2
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   footerBtnText: {
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.text.primary,
+    color: buttonForeground(tokens, 'tertiary'),
   },
   footerBtnPrimaryText: {
     color: tokens.brand.ctaForeground,

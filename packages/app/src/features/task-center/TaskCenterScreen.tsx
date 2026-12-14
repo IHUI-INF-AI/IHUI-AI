@@ -12,7 +12,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
 
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     goBtn: { backgroundColor: tk.surface.card },
     claimedBtn: { backgroundColor: tk.surface.card },
-    actionBtnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
+    actionBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'primary')},
     claimedBtnText: { fontSize: rnType.body.size, color: tk.text.medium },
   })
 }

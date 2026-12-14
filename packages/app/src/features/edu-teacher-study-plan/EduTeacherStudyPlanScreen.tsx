@@ -29,6 +29,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import {
   buttonAppearance,
+  buttonForeground,
   KeyboardAware,
   AppModal,
   DIALOG_HEIGHT_RATIOS,
@@ -900,7 +901,7 @@ function createStyles(tk: AppThemeTokens) {
     createBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.5 },
     /* 计划列表 */
@@ -1149,7 +1150,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

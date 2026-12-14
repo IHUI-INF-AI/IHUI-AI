@@ -25,8 +25,9 @@
  * statusBarTranslucent:不传则按档位默认(透明弹层 = 穿透,全屏 = 不穿透);
  * 需要与原文件逐字一致时显式传布尔,迁移时以原值为准。
  */
-import type { ReactNode } from 'react'
-import { Modal } from './rn'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Animated, Modal, Platform } from './rn'
+import { pushSameWindowModal, removeSameWindowModal, updateSameWindowModal } from './modal-overlay-host'
 
 export type AppModalVariant = 'fade' | 'slide' | 'full' | 'none'
 
@@ -45,6 +46,12 @@ export interface AppModalProps {
   statusBarTranslucent?: boolean
   /** 呈现方式(仅 iOS 生效);全屏编辑态等需要 overFullScreen 时显式传 */
   presentationStyle?: AppModalPresentationStyle
+  /**
+   * 同窗口承载(2026-12-14):不走独立原生 Modal 窗口,改挂到 App 根的
+   * `SameWindowModalHost` 绝对层。玻璃取样模块只能读本窗口背后的像素,弹层要
+   * 真折射(而非染色)必须开这一档。仅安卓/iOS 生效,web 仍走 Modal。
+   */
+  sameWindow?: boolean
   children?: ReactNode
   testID?: string
 }
@@ -66,6 +73,7 @@ export function AppModal({
   opaque,
   statusBarTranslucent,
   presentationStyle,
+  sameWindow,
   children,
   testID,
 }: AppModalProps) {
@@ -73,6 +81,17 @@ export function AppModal({
   const isOpaque = opaque ?? preset.opaque ?? false
   // 全屏不透明页要尊重安全区(不穿透);显式传值时以调用方为准
   const translucent = statusBarTranslucent ?? !isOpaque
+
+  // 同窗口档:内容挂到根视图的绝对层,玻璃取样才读得到背后的页面像素。
+  // web 没有原生取样,继续走 Modal(backdrop-filter 在 Modal 里同样生效)。
+  if (sameWindow && Platform.OS !== 'web') {
+    return (
+      <SameWindowLayer visible={visible} fade={variant === 'fade'} onRequestClose={onRequestClose} testID={testID}>
+        {children}
+      </SameWindowLayer>
+    )
+  }
+
   /* modal-exempt: 统一底座自身,全仓唯一允许直接写 <Modal> 的地方 */
   return (
     <Modal
@@ -87,5 +106,57 @@ export function AppModal({
       {children}
     </Modal>
   )
+}
+
+/**
+ * 同窗口承载层:把 children 推进根绝对层的栈里。淡入只做 fade 档(slide/none 档的
+ * 位移动画本来就由调用方自己的 Animated 画);卸载/收起时从栈里摘掉,不留幽灵层。
+ */
+function SameWindowLayer({
+  visible,
+  fade,
+  onRequestClose,
+  testID,
+  children,
+}: {
+  visible: boolean
+  fade: boolean
+  onRequestClose: () => void
+  testID?: string
+  children?: ReactNode
+}) {
+  const keyRef = useRef<number | null>(null)
+  const opacity = useRef(new Animated.Value(fade ? 0 : 1)).current
+  // 每次渲染都刷新栈里的内容(props 变了不必重挂)
+  useEffect(() => {
+    if (!visible) {
+      if (keyRef.current != null) {
+        removeSameWindowModal(keyRef.current)
+        keyRef.current = null
+      }
+      return
+    }
+    const node = (
+      <Animated.View style={{ flex: 1, opacity: fade ? opacity : 1 }} testID={testID}>
+        {children}
+      </Animated.View>
+    )
+    if (keyRef.current == null) {
+      keyRef.current = pushSameWindowModal(node, onRequestClose)
+      if (fade) {
+        opacity.setValue(0)
+        Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start()
+      }
+    } else {
+      updateSameWindowModal(keyRef.current, node)
+    }
+  }, [visible, children, fade, onRequestClose, opacity, testID])
+  useEffect(
+    () => () => {
+      if (keyRef.current != null) removeSameWindowModal(keyRef.current)
+    },
+    [],
+  )
+  return null
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
