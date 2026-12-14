@@ -39,7 +39,8 @@ import {
   type SkillSellerAccountsResponse,
 } from '@ihui/shared/skills/market'
 import { apiOrThrow, fetchRaw } from '@/lib/api'
-import { ListPager, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { PAGE_SIZE, STATUS_LABEL, shortId } from './skill-market-shared'
 import { SettlementPanel } from './components/settlement-panel'
@@ -225,8 +226,90 @@ export default function AdminSkillMarketPage() {
   })
 
   const total = listQuery.data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = listQuery.data?.items ?? []
+  type SkillOrder = (typeof items)[number]
+
+  const columns: Column<SkillOrder>[] = [
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (item) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          {dateFmt.format(new Date(item.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'skill',
+      title: '技能',
+      render: (item) => (
+        <div>
+          <div className="font-medium">{item.skillName}</div>
+          <div className="font-mono text-label text-muted-foreground" title={item.id}>
+            {shortId(item.id)}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'parties',
+      title: '买家 / 卖家',
+      render: (item) => (
+        <div>
+          <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
+          <div className="text-label text-muted-foreground">
+            卖家：{item.sellerNickname ?? (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'price',
+      title: '金额',
+      render: (item) => (
+        <span className="whitespace-nowrap font-medium">{formatPrice(item.priceCents)}</span>
+      ),
+    },
+    {
+      key: 'share',
+      title: '分成',
+      render: (item) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          作者 {formatPrice(item.authorShareCents)} / 平台 {formatPrice(item.platformShareCents)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (item) => (
+        <div>
+          <div>{STATUS_LABEL[item.status] ?? item.status}</div>
+          {item.status === 'refunded' && item.refundedAt && (
+            <div className="text-label text-muted-foreground">
+              退 {formatPrice(item.refundAmountCents)} · 扣回{' '}
+              {item.sellerClawbackCents === null ? '未记录' : formatPrice(item.sellerClawbackCents)} ·{' '}
+              {dateFmt.format(new Date(item.refundedAt))}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (item) =>
+        item.status === 'paid' ? (
+          <Button variant="outline" size="sm" onClick={() => openRefund(item)}>
+            <Undo2 className="mr-1 h-4 w-4" />
+            退款
+          </Button>
+        ) : (
+          <span className="text-label text-muted-foreground">已退款</span>
+        ),
+    },
+  ]
   const requestTotal = refundRequestsQuery.data?.total ?? 0
   const requestTotalPages = Math.max(1, Math.ceil(requestTotal / PAGE_SIZE))
   const dateFmt = new Intl.DateTimeFormat('zh-CN', {
@@ -461,105 +544,27 @@ export default function AdminSkillMarketPage() {
             <span className="text-body text-muted-foreground">共 {total} 笔</span>
           </div>
 
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">时间</th>
-                  <th className="px-4 py-2.5 font-medium">技能</th>
-                  <th className="px-4 py-2.5 font-medium">买家 / 卖家</th>
-                  <th className="px-4 py-2.5 font-medium">金额</th>
-                  <th className="px-4 py-2.5 font-medium">分成</th>
-                  <th className="px-4 py-2.5 font-medium">状态</th>
-                  <th className="px-4 py-2.5 text-right font-medium">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {listQuery.isLoading ? (
-                  <tr>
-                    <td colSpan={7} className="empty-state">
-                      <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                      加载中…
-                    </td>
-                  </tr>
-                ) : listQuery.error ? (
-                  <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-destructive">
-                      {(listQuery.error as Error).message}
-                    </td>
-                  </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="empty-state">
-                      <RotateCcw className="empty-state-icon" />
-                      暂无交易记录
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((item) => (
-                    <tr key={item.id} className="transition-colors hover:bg-muted/30">
-                      <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                        {dateFmt.format(new Date(item.createdAt))}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <div className="font-medium">{item.skillName}</div>
-                        <div className="font-mono text-label text-muted-foreground" title={item.id}>
-                          {shortId(item.id)}
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
-                        <div className="text-label text-muted-foreground">
-                          卖家：
-                          {item.sellerNickname ??
-                            (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 font-medium">
-                        {formatPrice(item.priceCents)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                        作者 {formatPrice(item.authorShareCents)} / 平台{' '}
-                        {formatPrice(item.platformShareCents)}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <div>{STATUS_LABEL[item.status] ?? item.status}</div>
-                        {item.status === 'refunded' && item.refundedAt && (
-                          <div className="text-label text-muted-foreground">
-                            退 {formatPrice(item.refundAmountCents)} · 扣回{' '}
-                            {item.sellerClawbackCents === null
-                              ? '未记录'
-                              : formatPrice(item.sellerClawbackCents)}{' '}
-                            · {dateFmt.format(new Date(item.refundedAt))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        {item.status === 'paid' ? (
-                          <Button variant="outline" size="sm" onClick={() => openRefund(item)}>
-                            <Undo2 className="mr-1 h-4 w-4" />
-                            退款
-                          </Button>
-                        ) : (
-                          <span className="text-label text-muted-foreground">已退款</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </AdminTable>
-          </div>
-
-          <ListPager
-            summary={`第 ${page} / ${totalPages} 页`}
-            page={page}
-            totalPages={totalPages}
-            prevLabel={'上一页'}
-            nextLabel={'下一页'}
-            onPrev={() => setPage((p) => Math.max(1, p - 1))}
-            onNext={() => setPage((p) => p + 1)}
-          />
+          {listQuery.error ? (
+            <div className="rounded-md border border-border bg-card px-4 py-10 text-center text-label text-destructive">
+              {(listQuery.error as Error).message}
+            </div>
+          ) : (
+            <DataTable
+              columns={columns}
+              data={items}
+              rowKey={(item) => item.id}
+              loading={listQuery.isLoading}
+              loadingRows={6}
+              emptyState={
+                <span className="flex flex-col items-center gap-2">
+                  <RotateCcw className="h-6 w-6 text-muted-foreground" />
+                  暂无交易记录
+                </span>
+              }
+              pagination={{ page, pageSize: PAGE_SIZE, total }}
+              onPageChange={setPage}
+            />
+          )}
         </>
       )}
 
