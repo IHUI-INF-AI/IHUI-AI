@@ -302,7 +302,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

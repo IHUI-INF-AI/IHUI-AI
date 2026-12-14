@@ -181,7 +181,6 @@ const styles = StyleSheet.create({
   input: { flex: 1 },
   loadButton: {
     height: rnControlHeight.regular,
-    paddingHorizontal: rnSpacing.md,
     borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',

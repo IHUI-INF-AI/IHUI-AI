@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,

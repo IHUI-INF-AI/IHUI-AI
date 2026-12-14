@@ -104,7 +104,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: tk.surface.card,
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
     },
     row: {
       flexDirection: 'row',

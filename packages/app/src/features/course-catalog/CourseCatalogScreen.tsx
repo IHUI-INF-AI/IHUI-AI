@@ -90,7 +90,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: { padding: rnSpacing['sm-loose'] },
     card: {
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',

@@ -106,7 +106,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
       lineHeight: rnType.strong.lineHeight,
-      paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },
     card: {

@@ -358,7 +358,6 @@ function createStyles(tk: AppThemeTokens) {
     buyBtn: {
       ...buttonAppearance(tk, 'primary', 'compact'),
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     buyBtnText: {
       fontSize: rnType.body.size,

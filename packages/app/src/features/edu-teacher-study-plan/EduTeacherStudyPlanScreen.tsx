@@ -816,7 +816,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
     },

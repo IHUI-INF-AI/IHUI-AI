@@ -110,7 +110,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

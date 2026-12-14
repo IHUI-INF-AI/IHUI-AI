@@ -120,7 +120,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
     },
     tableCard: { paddingVertical: rnSpacing.sm },
     row: {

@@ -186,7 +186,6 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
   },

@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   textarea: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    padding: rnSpacing.md,
+    paddingVertical: rnSpacing.md,
     minHeight: 100,
     textAlignVertical: 'top',
     fontSize: rnType.body.size,

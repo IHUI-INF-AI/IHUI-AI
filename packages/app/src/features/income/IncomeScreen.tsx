@@ -229,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     summaryCard: {
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },

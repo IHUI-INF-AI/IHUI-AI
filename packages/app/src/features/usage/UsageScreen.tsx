@@ -270,7 +270,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',

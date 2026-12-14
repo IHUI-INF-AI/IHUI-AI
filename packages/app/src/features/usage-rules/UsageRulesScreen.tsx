@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
     introCard: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       borderWidth: 1,
       borderColor: 'transparent',
     },

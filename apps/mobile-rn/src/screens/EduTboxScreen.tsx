@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
-    padding: rnSpacing.md,
+    paddingVertical: rnSpacing.md,
     gap: rnSpacing.sm,
   },
   cardHead: {

@@ -186,7 +186,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: { padding: rnSpacing['sm-loose'] },
     subtitle: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,
       color: tk.text.medium,

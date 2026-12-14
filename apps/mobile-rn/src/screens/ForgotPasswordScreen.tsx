@@ -178,7 +178,6 @@ const styles = StyleSheet.create({
   codeButton: {
     borderRadius: rnRadius.md,
     borderWidth: 1,
-    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.sm,
     minWidth: 88,
     alignItems: 'center',

@@ -586,7 +586,6 @@ function createStyles(tk: AppThemeTokens) {
     retryBtn: {
       ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     retryBtnText: { color: buttonForeground(tk, 'primary'), fontSize: rnType.body.size },
   })

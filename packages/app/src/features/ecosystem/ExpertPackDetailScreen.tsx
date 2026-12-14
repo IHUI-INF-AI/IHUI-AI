@@ -149,7 +149,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: {
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       paddingBottom: rnSpacing['4xl'],
       gap: rnSpacing.sm,
     },

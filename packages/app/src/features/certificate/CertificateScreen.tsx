@@ -136,7 +136,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: { padding: rnSpacing['sm-loose'] },
     card: {
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,

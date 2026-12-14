@@ -186,7 +186,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
-      padding: rnSpacingFor.cardPad,
+      paddingVertical: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

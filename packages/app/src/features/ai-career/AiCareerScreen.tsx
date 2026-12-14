@@ -202,7 +202,7 @@ function createStyles(tk: AppThemeTokens) {
     content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
     backBtn: { paddingBottom: rnSpacing.xs },
     questionCard: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       borderWidth: 1,

@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.panel,
-    padding: rnSpacing.lg,
+    paddingVertical: rnSpacing.lg,
     gap: rnSpacing.sm,
   },
   cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },

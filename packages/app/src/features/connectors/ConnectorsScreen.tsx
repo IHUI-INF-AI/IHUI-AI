@@ -297,7 +297,7 @@ function createStyles(tk: AppThemeTokens) {
     bodyContent: { padding: rnSpacing.md },
     quickBox: {
       marginBottom: rnSpacing.md,
-      padding: rnSpacing.md,
+      paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,

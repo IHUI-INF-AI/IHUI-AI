@@ -359,7 +359,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     scrollContent: {
-      padding: rnSpacing.md, // rpx(24)
+      paddingVertical: rnSpacing.md, // rpx(24)
       paddingBottom: rnSpacing['2xl'], // rpx(48)
       gap: rnSpacing.md, // rpx(24)
     },

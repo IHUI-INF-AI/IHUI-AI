@@ -191,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 滚动区 */
     scrollContent: {
-      padding: rnSpacing.lg,
+      paddingVertical: rnSpacing.lg,
     },
     stackGapLg: {
       gap: rnSpacing.md, // gap-3

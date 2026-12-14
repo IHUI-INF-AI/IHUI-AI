@@ -431,7 +431,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     chatListContent: {
-      padding: rnSpacing['sm-loose'], // 历史 .chat-messages padding 20rpx
+      paddingVertical: rnSpacing['sm-loose'], // 历史 .chat-messages padding 20rpx
       paddingBottom: rnSpacing['3xl'], // rpx(60)
     },
     messageRow: {

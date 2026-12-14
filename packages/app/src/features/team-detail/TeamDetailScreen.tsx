@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,
-      padding: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing['md-loose'],
       gap: rnSpacing.md,
     },
     avatar: {

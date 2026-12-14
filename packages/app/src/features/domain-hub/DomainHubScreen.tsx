@@ -108,7 +108,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.md,
       minHeight: 56,
-      paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,

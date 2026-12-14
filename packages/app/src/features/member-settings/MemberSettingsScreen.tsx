@@ -117,7 +117,6 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: 'transparent',
-      paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       gap: rnSpacing.xs,
     },

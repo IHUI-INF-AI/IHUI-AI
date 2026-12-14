@@ -374,7 +374,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     articleBody: {
-      paddingHorizontal: rnSpacing['md-loose'],
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['5xl'],
     },

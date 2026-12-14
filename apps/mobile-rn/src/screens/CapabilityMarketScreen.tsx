@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
-    padding: rnSpacing['md-loose'],
+    paddingVertical: rnSpacing['md-loose'],
     gap: rnSpacing['xs-loose'],
   },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },

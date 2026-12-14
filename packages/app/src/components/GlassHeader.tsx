@@ -62,12 +62,8 @@ export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> 
  *
  * 2026-12-14 李总「本项目彻底不用液态玻璃了…给我设置为纯色」:
  * 原实现是一枚玻璃面(取样源 + 受光层 + 冷调染色 + 顶缘白线 + 底缘暗线 + 投影)。
- * 全部摘除,现在就是一块纯色面:`surface.card` + 一条 `stroke.default` 细描边。
+ * 全部摘除,现在就是一块纯色面:`surface.card` + 一条 `stroke.subtle` 细描边。
  * 没有 backdrop、没有模糊、没有光影、没有投影 —— 改色只改下面的 style。
- *
- * 描边档 2026-12-14 由 `stroke.subtle`(6%) 提到 `stroke.default`(10%):
- * 纯色化后 #FFFFFF 面与 #F5F5F5 页底只有 4% 亮度差,6% 描边在真机上几乎看不见;
- * 与底栏 `BAR_SURFACE`(theme/bar-surface.ts) 同档,顶底一致。
  */
 export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ReactNode
@@ -100,7 +96,7 @@ export function GlassHeaderSurface({
           borderRadius: shellRadius,
           backgroundColor: tk.surface.card,
           borderWidth: 1,
-          borderColor: tk.stroke.default,
+          borderColor: tk.stroke.subtle,
         },
         inset > 0 && { marginHorizontal: inset },
         style,
