@@ -18,22 +18,11 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
-interface DevPreferences {
-  defaultVersion: string
-  sandboxAutoRun: boolean
-  errorReport: boolean
-}
-
-interface DevSettings {
-  info?: { name: string; email: string; company?: string; website?: string }
-  preferences?: DevPreferences
-}
-
-const DEFAULT_PREFS: DevPreferences = {
-  defaultVersion: 'v1',
-  sandboxAutoRun: false,
-  errorReport: true,
-}
+import {
+  DEFAULT_DEV_PREFERENCES as DEFAULT_PREFS,
+  type DevPreferences,
+  type DevSettings,
+} from '@ihui/shared/constants/developer-settings'
 
 function DeveloperSettingsScreen() {
   const { t } = useI18n()

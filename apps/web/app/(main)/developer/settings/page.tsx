@@ -18,29 +18,12 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-interface DevInfo {
-  name: string
-  email: string
-  company?: string
-  website?: string
-}
-
-interface DevPreferences {
-  defaultVersion: string
-  sandboxAutoRun: boolean
-  errorReport: boolean
-}
-
-interface DevSettings {
-  info?: DevInfo
-  preferences?: DevPreferences
-}
-
-const DEFAULT_PREFS: DevPreferences = {
-  defaultVersion: 'v1',
-  sandboxAutoRun: false,
-  errorReport: true,
-}
+import {
+  DEFAULT_DEV_PREFERENCES as DEFAULT_PREFS,
+  type DevInfo,
+  type DevPreferences,
+  type DevSettings,
+} from '@ihui/shared/constants/developer-settings'
 
 export default function SettingsPage() {
   const t = useTranslations('developer.settings')

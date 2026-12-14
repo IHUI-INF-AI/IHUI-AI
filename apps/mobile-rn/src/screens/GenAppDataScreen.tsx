@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   fieldValue: { fontSize: rnType.body.size },
   actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
   action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
+  hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   retry: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

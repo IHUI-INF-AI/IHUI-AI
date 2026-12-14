@@ -1,0 +1,52 @@
+/**
+ * TraceReplay 默认收起（2026-12-15）：
+ * 每条带 ≥2 个工具的消息都会挂这个组件，摊开时固定占掉「标题 + 三枚控制钮 + 整条时间线」，
+ * 历史长对话里正文被回放器挤走。这里锁住三件事：
+ *   1) 首屏只有一行开关，时间线不渲染；
+ *   2) 开关带 aria-expanded=false（状态语义、不是动作图标）；
+ *   3) 点开后时间线与播放/单步/重置全部回来。
+ */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { ToolCall } from '@ihui/types'
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
+// StreamRow 会牵出活动行全家（图标/耗时/状态徽标），这里只关心显隐门，替身即可。
+vi.mock('@/components/chat/stream/stream-ui', () => ({
+  StreamRow: ({ testId, title }: { testId?: string; title: string }) => (
+    <div data-testid={testId}>{title}</div>
+  ),
+}))
+
+import { TraceReplay } from '../trace-replay'
+
+const calls = [
+  { id: 'a', toolName: 'read_file', args: {}, result: {}, status: 'success', durationMs: 120 },
+  { id: 'b', toolName: 'write_file', args: {}, result: {}, status: 'success', durationMs: 80 },
+] as unknown as ToolCall[]
+
+afterEach(cleanup)
+
+describe('TraceReplay 默认收起', () => {
+  it('首屏只有一行开关，时间线不占位', () => {
+    render(<TraceReplay toolCalls={calls} />)
+    const toggle = screen.getByTestId('trace-replay-toggle')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByTestId('trace-step-0')).toBeNull()
+    expect(screen.queryByTestId('trace-replay-play')).toBeNull()
+  })
+
+  it('点开后露出时间线与控制钮，再点收回', () => {
+    render(<TraceReplay toolCalls={calls} />)
+    fireEvent.click(screen.getByTestId('trace-replay-toggle'))
+    expect(screen.getByTestId('trace-replay-toggle').getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('trace-step-0')).toBeTruthy()
+    expect(screen.getByTestId('trace-replay-play')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('trace-replay-toggle'))
+    expect(screen.queryByTestId('trace-step-0')).toBeNull()
+  })
+})

@@ -13,6 +13,7 @@
  * 集中到购买中枢,用户不必在充值页/订阅页之间来回找。
  */
 import * as React from 'react'
+import { TOPUP_QUICK_AMOUNTS as QUICK_AMOUNTS, TOPUP_MIN_YUAN as MIN_YUAN, TOPUP_MAX_YUAN as MAX_YUAN, TOPUP_DEFAULT_YUAN as DEFAULT_YUAN } from '@ihui/shared/constants/topup'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loader2, Wallet } from 'lucide-react'
@@ -33,12 +34,6 @@ import { fetchApi } from '@/lib/api'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-
-/** 快捷金额档位(元) */
-const QUICK_AMOUNTS = [50, 100, 200, 500, 1000, 2000] as const
-const MIN_YUAN = 1
-const MAX_YUAN = 50000
-const DEFAULT_YUAN = 100
 
 interface PaymentCreateData {
   outTradeNo: string

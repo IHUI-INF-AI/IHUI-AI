@@ -16,12 +16,12 @@
  */
 
 import * as React from 'react'
+import { POLL_RETRY_MS as RETRY_MS } from '@/lib/poll-backoff'
 
 import { fetchApi } from '@ihui/api-client'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
 const POLL_MS = 60_000
-const RETRY_MS = [3_000, 8_000, 20_000]
 
 export type HealthVerdict = 'healthy' | 'watch' | 'critical' | 'idle'
 

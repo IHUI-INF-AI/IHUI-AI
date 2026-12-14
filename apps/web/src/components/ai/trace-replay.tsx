@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Pause, Play, RotateCcw, Route, SkipForward } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pause, Play, RotateCcw, Route, SkipForward } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { describeToolCall } from '@ihui/shared/chat'
@@ -48,6 +48,13 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
   const tStream = useTranslations('taskStatus')
   const [pb, setPb] = React.useState(() => initialPlayback(toolCalls.length))
   const timerRef = React.useRef<number | null>(null)
+  /**
+   * 展开态默认关（2026-12-15）：
+   * 每条带 ≥2 个工具的消息都会渲染本组件，摊开时固定占掉「标题 + 三个控制钮 + 整条时间线」，
+   * 历史长对话里一屏能出现四五条 —— 正文反而被回放器挤走。收起后只留一行标题，
+   * 想重演再点开，播放/单步/重置与逐行状态一条不少。
+   */
+  const [open, setOpen] = React.useState(false)
 
   const total = toolCalls.length
 
@@ -101,85 +108,107 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
 
   return (
     <div
-      className="mt-2 rounded-md border border-stroke-subtle bg-muted/20 p-2"
+      className="mt-2 rounded-md border border-stroke-subtle bg-muted/20 px-2 py-1.5"
       data-testid="trace-replay"
     >
-      {/* 控制行 */}
-      <div className="flex items-center gap-1.5">
+      {/* 折叠头（2026-12-15）：默认收起，只留一行标题；想重演再点开，控制钮与时间线一条不少。 */}
+      <TapTarget
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={t('title')}
+        data-testid="trace-replay-toggle"
+        className="flex w-full items-center gap-1.5 rounded-md text-left"
+      >
         <Route className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden />
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
-        <span className="text-size-badge tabular-nums text-muted-foreground/60">
-          {t('stepCounter', { current: pb.cursor + 1, total })}
-        </span>
+        {open ? (
+          <span className="text-size-badge tabular-nums text-muted-foreground/60">
+            {t('stepCounter', { current: pb.cursor + 1, total })}
+          </span>
+        ) : null}
         <span className="flex-1" />
-        <TapTarget
-          type="button"
-          onClick={handlePlay}
-          disabled={total === 0}
-          aria-label={pb.playing ? t('pause') : pb.finished ? t('replay') : t('play')}
-          data-testid="trace-replay-play"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
-        >
-          {pb.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-        </TapTarget>
-        <TapTarget
-          type="button"
-          onClick={handleStep}
-          disabled={pb.finished}
-          aria-label={t('stepForward')}
-          data-testid="trace-replay-step"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
-        >
-          <SkipForward className="h-3.5 w-3.5" />
-        </TapTarget>
-        <TapTarget
-          type="button"
-          onClick={handleReset}
-          aria-label={t('reset')}
-          data-testid="trace-replay-reset"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-        </TapTarget>
-      </div>
+        {open ? (
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden />
+        )}
+      </TapTarget>
 
-      {/* 时间线 */}
-      <ol className="mt-1.5 space-y-0.5">
-        {toolCalls.map((call, i) => {
-          const isCurrent = i === pb.cursor
-          const isDone = i < pb.cursor
-          const dimmed = active && !isCurrent && !isDone
-          const view = describeToolCall({ toolName: call.toolName, args: call.args })
-          const title = view.nameKey ? tStream(view.nameKey) : view.codeName
-          return (
-            <li
-              key={call.id || i}
-              data-testid={`trace-step-${i}`}
-              data-trace-state={isCurrent ? 'current' : isDone ? 'done' : 'pending'}
+      {open ? (
+        <>
+          {/* 控制行 */}
+          <div className="mt-1 flex items-center justify-end gap-1.5">
+            <TapTarget
+              type="button"
+              onClick={handlePlay}
+              disabled={total === 0}
+              aria-label={pb.playing ? t('pause') : pb.finished ? t('replay') : t('play')}
+              data-testid="trace-replay-play"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
             >
-              {/* 回放步骤并入消息流活动行模板:同一字号/行高/状态图标,禁止再自配 9/10/11px 档,
+              {pb.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            </TapTarget>
+            <TapTarget
+              type="button"
+              onClick={handleStep}
+              disabled={pb.finished}
+              aria-label={t('stepForward')}
+              data-testid="trace-replay-step"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none disabled:opacity-50"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+            </TapTarget>
+            <TapTarget
+              type="button"
+              onClick={handleReset}
+              aria-label={t('reset')}
+              data-testid="trace-replay-reset"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </TapTarget>
+          </div>
+
+          {/* 时间线 */}
+          <ol className="mt-1.5 space-y-0.5">
+            {toolCalls.map((call, i) => {
+              const isCurrent = i === pb.cursor
+              const isDone = i < pb.cursor
+              const dimmed = active && !isCurrent && !isDone
+              const view = describeToolCall({ toolName: call.toolName, args: call.args })
+              const title = view.nameKey ? tStream(view.nameKey) : view.codeName
+              return (
+                <li
+                  key={call.id || i}
+                  data-testid={`trace-step-${i}`}
+                  data-trace-state={isCurrent ? 'current' : isDone ? 'done' : 'pending'}
+                >
+                  {/* 回放步骤并入消息流活动行模板:同一字号/行高/状态图标,禁止再自配 9/10/11px 档,
                   也不得把 read_file 这类英文码名摆在界面上 */}
-              <StreamRow
-                status={TRACE_STATUS[call.status]}
-                kind={streamKindForTool(call.toolName)}
-                title={title}
-                subject={view.subject}
-                subjectKind={view.subjectKind}
-                leading={`${i + 1}.`}
-                elapsedMs={call.durationMs}
-                trailing={t(`status_${call.status}` as 'status_success')}
-                className={cn(
-                  'rounded-md px-1.5',
-                  isCurrent && 'bg-primary/10 font-medium',
-                  (isDone || !active) && 'text-muted-foreground',
-                  dimmed && 'opacity-45',
-                )}
-                testId={`trace-row-${i}`}
-              />
-            </li>
-          )
-        })}
-      </ol>
+                  <StreamRow
+                    status={TRACE_STATUS[call.status]}
+                    kind={streamKindForTool(call.toolName)}
+                    title={title}
+                    subject={view.subject}
+                    subjectKind={view.subjectKind}
+                    leading={`${i + 1}.`}
+                    elapsedMs={call.durationMs}
+                    trailing={t(`status_${call.status}` as 'status_success')}
+                    className={cn(
+                      'rounded-md px-1.5',
+                      isCurrent && 'bg-primary/10 font-medium',
+                      (isDone || !active) && 'text-muted-foreground',
+                      dimmed && 'opacity-45',
+                    )}
+                    testId={`trace-row-${i}`}
+                  />
+                </li>
+              )
+            })}
+          </ol>
+        </>
+      ) : null}
     </div>
   )
 }

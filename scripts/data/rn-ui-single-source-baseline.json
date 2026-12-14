@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-14T23:31:47.043Z",
+  "generatedAt": "2026-12-14T23:47:21.993Z",
   "fileCount": 1286,
   "rules": [
     {
@@ -143,6 +143,11 @@
       "id": "R28",
       "label": "SearchInput 未传 colorScheme(暗档会糊一块亮档白底搜索井)",
       "fix": "所有 <SearchInput> 一律传 colorScheme={...}(共享屏取 props.colorScheme,端内屏取 resolvedTheme);组件按注入的明暗档取 token,不传即默认 light"
+    },
+    {
+      "id": "R29",
+      "label": "手搓字号(fontSize 数值字面量,未经 rnType 档位)",
+      "fix": "字号一律取 rnType 档位(@ihui/design-tokens):徽标 badge / 辅助 caption / 说明 label / 小正 bodySm / 正文 body / 强调 strong / 标题 title;需要整块形态时直接展开 ...rnType.bodySm(自带 fontSize/lineHeight/weight)"
     }
   ],
   "totals": {
@@ -173,7 +178,8 @@
     "R25": 0,
     "R26": 0,
     "R27": 0,
-    "R28": 0
+    "R28": 0,
+    "R29": 0
   },
   "files": {
     "R1": {},
@@ -203,6 +209,7 @@
     "R25": {},
     "R26": {},
     "R27": {},
-    "R28": {}
+    "R28": {},
+    "R29": {}
   }
 }
