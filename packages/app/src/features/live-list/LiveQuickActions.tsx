@@ -75,8 +75,7 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      // 宿主 LiveListScreen 用 GlassPage,水平留白已由骨架 gutter 统一承担,本层归零避免叠加
-      paddingHorizontal: 0,
+      // 宿主 LiveListScreen 用 GlassPage,水平留白已由骨架 gutter 统一承担,本层不再写
       paddingBottom: rnSpacing.sm,
     },
     hostBtn: { flex: 1 },
