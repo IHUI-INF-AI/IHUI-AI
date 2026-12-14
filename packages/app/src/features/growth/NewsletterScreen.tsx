@@ -18,6 +18,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { readList } from './read-list'
 
 export { NEWSLETTER_INTERESTS, NEWSLETTER_RECOMMENDED } from '@ihui/shared/data/growth'
 export type { NewsletterInterest } from '@ihui/shared/data/growth'
@@ -225,17 +226,6 @@ export function NewsletterScreen({
       </ScrollView>
     </PageShell>
   )
-}
-
-/** 读 i18n 里的字符串数组(t() 取不到时返回空数组,不把键名渲染给用户) */
-function readList(t: TFunction, prefix: string): string[] {
-  const out: string[] = []
-  for (let i = 0; i < 20; i += 1) {
-    const v = t(`${prefix}.${i}`)
-    if (v === `${prefix}.${i}` || !v) break
-    out.push(v)
-  }
-  return out
 }
 
 function createStyles(tk: AppThemeTokens) {

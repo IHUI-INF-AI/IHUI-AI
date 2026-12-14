@@ -629,4 +629,27 @@ $cf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
 - 看订单:`select order_id, network, status, expires_at, tx_hash from usdt_payments order by created_at desc`
 - 探链路:`api.etherscan.io` 超时是**正常现象**(国内不可达),`api.trongrid.io` 应 200/1s
 - `USDT_ERC20_ADDRESS` 目前为 null ⇒ ERC20 下单会被地址校验直接拒绝,不会持续产生新死单;真要用 ERC20 必须先解决 etherscan 可达性
+
+### 10.9 `ssh prod` 连不上(2026-12-14 修通)
+
+**先说清楚这条链连的是谁**:`~/.ssh/config` 里 `Host prod` 的 ProxyCommand 是 `cf-ssh-proxy.ps1`,走 `cloudflared access ssh --hostname ssh.aizhs.top`;而隧道 `ihui-local2` 的 ingress 里 `ssh.aizhs.top → ssh://127.0.0.1:22`。也就是说 **`ssh prod` 连回的是本机**(hostname `lichunchuan`),不是 `175.17.199.158` 那台只开 8801 的生产机。想连那台必须先在那台主机上开 OpenSSH Server。
+
+**三种报错对应三层根因**:
+
+| 报错 | 根因 | 修法 |
+|---|---|---|
+| `websocket: bad handshake` + `Connection closed by UNKNOWN port 65535` | `ssh.aizhs.top` 的 DNS 记录没指向活跃隧道(与 www 全站 530 同源) | `cloudflared tunnel route dns --overwrite-dns ihui-local2 ssh.aizhs.top` |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` + `Password authentication is disabled` | 本机 sshd 的 host key 换过,known_hosts 留着旧指纹 | 验证新指纹 == `ssh-keyscan -t ed25519 127.0.0.1` 算出来的值(一致即安全),再 `ssh-keygen -R ssh.aizhs.top` |
+| `Permission denied (publickey,...)` | `sshd_config` 里 `Match Group administrators` 把管理员账户的 authorized_keys 指到 `__PROGRAMDATA__/ssh/administrators_authorized_keys`,该文件不存在;用户级 `~/.ssh/authorized_keys` 对管理员**不生效** | 提权写该文件 + `icacls /inheritance:r /grant "SYSTEM:(F)" /grant "BUILTIN\Administrators:(F)"` |
+
+**一键修复**(幂等,非管理员会自动请求一次 UAC):
+`pwsh -NoProfile -ExecutionPolicy Bypass -File deploy/local-prod/ensure-ssh-access.ps1`
+
+**验证**:`ssh -o BatchMode=yes prod "echo CONNECT_OK"` 返回 `CONNECT_OK` 即通。
+
+**几个必须记住的事实**:
+- `C:\ProgramData\ssh` 和 `~/.ssh` 在 UAC 降权令牌下**连列目录都会被拒**(`Attempted to perform an unauthorized operation`),但已知路径的文件能读。所以排查看"能不能读"没用,要看"能不能写"。
+- 判断指纹变化是不是真的中间人:抓本机 22 的公钥算指纹,与远端给的一字不差就说明是本机换了 host key,不是攻击。
+- `administrators_authorized_keys` 的 ACL 错了 sshd 会**静默忽略**该文件,只给 `Permission denied`,不报 ACL 问题。
+- 当前 22 对公网放行(`OpenSSH Server (TCP 22)` Allow Any)且 `PasswordAuthentication` 默认 yes。要收紧就显式写 `PasswordAuthentication no` 再重启 sshd,但那样密钥丢了就再也进不来,改之前必须先确认公钥登录真的可用。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
