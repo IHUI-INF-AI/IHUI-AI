@@ -22,7 +22,8 @@ import { Gauge, Loader2, RotateCcw } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { RelayPoolPolicyCard } from '@/components/admin/relay-pool-policy-card'
 
 interface KeyRow {
@@ -67,6 +68,122 @@ export default function KeySchedulingPage() {
 
   /** 引用稳定:避免 `?? []` 每次渲染new 数组导致 useEffect 依赖失稳反复执行 */
   const rows = React.useMemo(() => listQ.data ?? [], [listQ.data])
+
+  const columns: Column<KeyRow>[] = [
+    {
+      key: 'providerCode',
+      title: '渠道',
+      render: (row) => <span className="font-medium">{row.providerCode}</span>,
+    },
+    {
+      key: 'keyPrefix',
+      title: 'Key 前缀',
+      render: (row) => <span className="font-mono text-muted-foreground">{row.keyPrefix ?? '—'}</span>,
+    },
+    {
+      key: 'health',
+      title: '健康',
+      render: (row) => {
+        const down = row.healthStatus === 'down'
+        return (
+          <>
+            <Badge variant={down ? 'destructive' : 'outline'}>
+              {HEALTH_LABEL[row.healthStatus ?? 'unknown'] ?? row.healthStatus ?? '未知'}
+            </Badge>
+            {!row.isEnabled && <span className="ml-1 text-muted-foreground">(已停用)</span>}
+          </>
+        )
+      },
+    },
+    {
+      key: 'priority',
+      title: '优先级/权重',
+      render: (row) => (
+        <span className="tabular-nums">
+          {row.priority} / {row.weight ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'tempUnschedulable',
+      title: '临时摘除',
+      render: (row) => (
+        <Switch
+          checked={row.tempUnschedulable}
+          disabled={patchBusy}
+          onCheckedChange={(v) =>
+            patchMut.mutate({
+              id: row.id,
+              body: { tempUnschedulable: v },
+              successText: v ? '已临时摘除该账号' : '已恢复该账号参与调度',
+            })
+          }
+          aria-label={`临时摘除 ${row.providerCode} ${row.keyPrefix ?? ''}`}
+        />
+      ),
+    },
+    {
+      key: 'rateMultiplier',
+      title: '倍率覆盖',
+      render: (row) => {
+        const draft = drafts[row.id] ?? { rateMultiplier: '', rpmOverride: '' }
+        return (
+          <Input
+            className="h-7 w-20"
+            inputMode="decimal"
+            value={draft.rateMultiplier}
+            placeholder="全局"
+            aria-label={`倍率覆盖 ${row.providerCode} ${row.keyPrefix ?? ''}`}
+            onChange={(e) => setDraft(row.id, { rateMultiplier: e.target.value })}
+          />
+        )
+      },
+    },
+    {
+      key: 'rpmOverride',
+      title: 'RPM 覆盖',
+      render: (row) => {
+        const draft = drafts[row.id] ?? { rateMultiplier: '', rpmOverride: '' }
+        return (
+          <Input
+            className="h-7 w-20"
+            inputMode="numeric"
+            value={draft.rpmOverride}
+            placeholder="全局"
+            aria-label={`RPM 覆盖 ${row.providerCode} ${row.keyPrefix ?? ''}`}
+            onChange={(e) => setDraft(row.id, { rpmOverride: e.target.value })}
+          />
+        )
+      },
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (row) => (
+        <div className="flex gap-1">
+          <Button size="xs" variant="outline" disabled={patchBusy} onClick={() => saveOverrides(row)}>
+            <span>保存覆盖</span>
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={patchBusy}
+            onClick={() => {
+              setDraft(row.id, { rateMultiplier: '', rpmOverride: '' })
+              patchMut.mutate({
+                id: row.id,
+                body: { rateMultiplier: null, rpmOverride: null },
+                successText: '已恢复全局调度参数',
+              })
+            }}
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden />
+            <span>恢复全局</span>
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   /** 首次渲染时用服务端值填充草稿;用户编辑不动服务端值,保存后由 invalidate 重取 */
   React.useEffect(() => {
@@ -169,118 +286,14 @@ export default function KeySchedulingPage() {
         </p>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">渠道</th>
-              <th className="px-3 py-2 font-medium">Key 前缀</th>
-              <th className="px-3 py-2 font-medium">健康</th>
-              <th className="px-3 py-2 font-medium">优先级/权重</th>
-              <th className="px-3 py-2 font-medium">临时摘除</th>
-              <th className="px-3 py-2 font-medium">倍率覆盖</th>
-              <th className="px-3 py-2 font-medium">RPM 覆盖</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
-                  {listQ.isLoading ? '加载中...' : '号池暂无 Key 条目'}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const draft = drafts[row.id] ?? { rateMultiplier: '', rpmOverride: '' }
-                const down = row.healthStatus === 'down'
-                return (
-                  <tr key={row.id}>
-                    <td className="px-3 py-2 font-medium">{row.providerCode}</td>
-                    <td className="px-3 py-2 font-mono text-muted-foreground">
-                      {row.keyPrefix ?? '—'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Badge variant={down ? 'destructive' : 'outline'}>
-                        {HEALTH_LABEL[row.healthStatus ?? 'unknown'] ?? row.healthStatus ?? '未知'}
-                      </Badge>
-                      {!row.isEnabled && (
-                        <span className="ml-1 text-muted-foreground">(已停用)</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {row.priority} / {row.weight ?? '—'}
-                    </td>
-                    <td className="px-3 py-2">
-                      <Switch
-                        checked={row.tempUnschedulable}
-                        disabled={patchBusy}
-                        onCheckedChange={(v) =>
-                          patchMut.mutate({
-                            id: row.id,
-                            body: { tempUnschedulable: v },
-                            successText: v ? '已临时摘除该账号' : '已恢复该账号参与调度',
-                          })
-                        }
-                        aria-label={`临时摘除 ${row.providerCode} ${row.keyPrefix ?? ''}`}
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <Input
-                        className="h-7 w-20"
-                        inputMode="decimal"
-                        value={draft.rateMultiplier}
-                        placeholder="全局"
-                        aria-label={`倍率覆盖 ${row.providerCode} ${row.keyPrefix ?? ''}`}
-                        onChange={(e) => setDraft(row.id, { rateMultiplier: e.target.value })}
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <Input
-                        className="h-7 w-20"
-                        inputMode="numeric"
-                        value={draft.rpmOverride}
-                        placeholder="全局"
-                        aria-label={`RPM 覆盖 ${row.providerCode} ${row.keyPrefix ?? ''}`}
-                        onChange={(e) => setDraft(row.id, { rpmOverride: e.target.value })}
-                      />
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex gap-1">
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={patchBusy}
-                          onClick={() => saveOverrides(row)}
-                        >
-                          <span>保存覆盖</span>
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={patchBusy}
-                          onClick={() => {
-                            setDraft(row.id, { rateMultiplier: '', rpmOverride: '' })
-                            patchMut.mutate({
-                              id: row.id,
-                              body: { rateMultiplier: null, rpmOverride: null },
-                              successText: '已恢复全局调度参数',
-                            })
-                          }}
-                        >
-                          <RotateCcw className="h-3 w-3" aria-hidden />
-                          <span>恢复全局</span>
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
+      <DataTable
+        columns={columns}
+        data={rows}
+        rowKey={(row) => row.id}
+        loading={listQ.isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">号池暂无 Key 条目</span>}
+      />
       {/* 全局策略默认档(只读):本页的 per-key 覆盖就叠在这张档之上 */}
       <RelayPoolPolicyCard />
 
