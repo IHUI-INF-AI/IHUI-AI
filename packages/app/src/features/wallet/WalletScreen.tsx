@@ -2,14 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import {
+  cardSurfaceRaised, useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { formatPrice } from '@ihui/shared/utils'
 import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -289,11 +290,8 @@ function createStyles(tk: AppThemeTokens) {
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {
+      ...cardSurfaceRaised(tk, 'subtle'),
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     cardLabel: { fontSize: rnType.body.size, color: tk.text.medium },
@@ -305,12 +303,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardValueMuted: { color: tk.text.secondary },
     overviewSection: {
+      ...cardSurfaceRaised(tk, 'subtle'),
       marginBottom: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
     },
     overviewTitle: {
       fontSize: rnType.body.size,
@@ -365,11 +360,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     flowRow: {
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
       gap: rnSpacing['2xs'],
     },
     flowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

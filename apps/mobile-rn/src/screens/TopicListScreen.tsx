@@ -13,7 +13,8 @@
  *   否则进话题详情
  * - 样式:getRnTokens 语义 token(零 hex,过 check:rn-parity);图标 lucide-react-native(无 emoji)
  */
-import { useCallback, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useMemo, useState } from 'react'
 import {
   FlatList,
   StyleSheet,
@@ -288,11 +289,10 @@ const createStyles = (tk: RnThemeTokens) =>
       marginBottom: rpx(16),
     },
     card: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       padding: rpx(24),
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     cardPressed: {
       opacity: 0.6,

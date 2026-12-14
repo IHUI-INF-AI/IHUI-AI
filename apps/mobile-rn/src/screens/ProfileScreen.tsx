@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import {
+  cardSurfaceRaised, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -2292,15 +2293,12 @@ const styles = StyleSheet.create({
   },
   /** 远程控制一级入口卡：用户卡正下方第一块，不再藏进设置三层 */
   remoteCard: {
+    ...cardSurfaceRaised(tokens),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(14),
     paddingHorizontal: rpx(20),
     paddingVertical: rpx(18),
-    borderRadius: rnRadius.lg,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
   },
   remoteIcon: {
     width: rpx(72),
@@ -2324,16 +2322,13 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   quickGrid: {
+    ...cardSurfaceRaised(tokens),
     // 2026-12-12 模拟器复验:flexWrap 容器自身必须是确定宽度,否则百分比 flexBasis 无基准(8 入口仍挤一行)
     width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: rpx(8),
-    borderRadius: rnRadius.lg,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
   },
   quickItem: {
     // 2026-12-12 模拟器实拍修正:百分比 width 在 flexWrap 容器里会被内容宽度挤压,

@@ -13,7 +13,8 @@
  *
  * 平台特有:依赖 react-native FlatList/不适合共享层。
  */
-import { tokens } from '../theme/active-tokens'
+import {
+  cardSurface, tokens } from '../theme/active-tokens'
 import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
@@ -231,11 +232,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   card: {
+    ...cardSurface(tokens),
     flexDirection: 'row',
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
     padding: rnSpacing.md,
     // 投影:列表卡片 → 档位 sm(原 1/.05/3 + elevation 2,视觉即 sm)
     ...ELEVATION_STEPS.sm,

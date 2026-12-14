@@ -8,7 +8,8 @@
 // 只换掉 `tokens` 直取、改成 `createStyles(tk)`,数值档位逐字不动:
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
-import { StyleSheet } from 'react-native'
+import {
+  cardSurface, StyleSheet } from 'react-native'
 import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
@@ -37,11 +38,8 @@ export function createStyles(tokens: AppThemeTokens) {
     },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
+      ...cardSurface(tokens),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

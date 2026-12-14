@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -238,14 +239,11 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   summaryCard: {
+    ...cardSurface(tokens),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
   },
   summaryIcon: {
     width: 42,
@@ -263,10 +261,7 @@ const styles = StyleSheet.create({
   },
   summaryHint: { fontSize: rnType.caption.size, color: tokens.text.medium },
   card: {
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
+    ...cardSurface(tokens),
     overflow: 'hidden',
   },
   cardHead: {

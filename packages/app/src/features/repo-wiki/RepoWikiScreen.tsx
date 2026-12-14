@@ -14,7 +14,8 @@
  * 能力并集:modulePath、model、生成时间、文件数同时保留;
  * 详情正文渲染由宿主注入(web MarkdownStream / RN 纯文本),不让任何一端丢渲染能力。
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  cardSurface, useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
 import {
@@ -23,7 +24,6 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
@@ -403,9 +403,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

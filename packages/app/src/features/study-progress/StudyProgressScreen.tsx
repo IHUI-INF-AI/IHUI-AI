@@ -133,13 +133,10 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.lg,
     },
     statCard: {
+      ...cardSurface(tk),
       flex: 1,
       minWidth: '45%',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
     statValue: {
@@ -155,11 +152,8 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },
     cardTitle: {

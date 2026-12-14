@@ -13,7 +13,8 @@
  *  - 归属由后端从登录凭据决定,请求里不再带 ownerUuid。
  *  - 端点不支持服务端搜索/分页,搜索与"加载更多"都在已取回的数组上做。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -439,14 +440,11 @@ const styles = StyleSheet.create({
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
+    ...cardSurface(tokens),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['sm-loose'],
     padding: rnSpacing.lg,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
   },
   cardChecked: { borderColor: tokens.brandAccent.deep },
   checkHit: { paddingVertical: rnSpacing['2xs'] },

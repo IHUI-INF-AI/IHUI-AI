@@ -18,6 +18,7 @@
  *   interface FunctionBlockColumnProps { blocks: FunctionBlock[]; onBlockPress?: (id: string) => void; columns?: number }
  */
 import {
+  cardSurface,
   StyleSheet,
   Text,
   View,
@@ -112,10 +113,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   } as ViewStyle,
   card: {
+    ...cardSurface(tk),
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: tk.surface.card,
-    borderRadius: rnRadiusFor.card,
     padding: CARD_PADDING,
   } as ViewStyle,
   gridCard: {

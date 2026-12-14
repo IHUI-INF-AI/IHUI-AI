@@ -16,7 +16,8 @@
  * 带 `{主题}` 占位的模板原样发给模型 —— 那不是 web 的"放入草稿"语义。故这里改为
  * 「预览 + 复制 + 去对话」:复制到剪贴板,由用户在输入框粘贴并补全占位符。
  */
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import {
+  cardSurface, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../components/common/ListDialog'
@@ -360,11 +361,8 @@ const styles = StyleSheet.create({
   },
   retryText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   card: {
+    ...cardSurface(tokens),
     padding: rnSpacing.lg,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
     gap: rnSpacing.sm,
   },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

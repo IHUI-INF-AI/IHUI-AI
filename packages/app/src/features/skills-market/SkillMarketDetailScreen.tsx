@@ -282,13 +282,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     metaCard: {
+      ...cardSurface(tk),
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     metaRow: {
       flexDirection: 'row',
@@ -323,11 +320,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     desc: {
       fontSize: rnType.body.size,

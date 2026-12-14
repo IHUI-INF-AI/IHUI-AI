@@ -10,10 +10,11 @@
  * - 三操作只接收注入回调,段内不触碰任何平台 API(小程序 share 的 openType 由宿主壳承担);
  * - `normalizeExamAnswer` 是跨端答案口径唯一实现(数组答案以 "、" 连接,空答案回落空串)。
  */
-import { useMemo, type ReactNode } from 'react'
+import {
+  cardSurface, useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
@@ -255,11 +256,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium, marginBottom: rnSpacing.md },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.sm,
     },
     reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },

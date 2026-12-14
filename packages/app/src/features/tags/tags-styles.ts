@@ -94,10 +94,8 @@ export function createTagsStyles(tk: AppThemeTokens) {
     },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },

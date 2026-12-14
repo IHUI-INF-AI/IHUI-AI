@@ -13,7 +13,8 @@
  * 观感零漂移:样式值逐值搬运自 VipScreen 原内联实现(含 vip.gold 金色档),不在此另立新档。
  */
 
-import { useMemo } from 'react'
+import {
+  cardSurface, useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -179,13 +180,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     plansCard: {
+      ...cardSurface(tk),
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     plansTitle: {
       ...rnType.title,

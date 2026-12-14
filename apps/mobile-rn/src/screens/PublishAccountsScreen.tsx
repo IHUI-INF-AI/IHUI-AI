@@ -18,7 +18,8 @@
  * 「重新授权」走真实扫码链路:start → 轮询 status → 展示服务端截图二维码 → 成功自动刷新。
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import {
+  cardSurface, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -452,11 +453,8 @@ function makeStyles() {
     body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     card: {
+      ...cardSurface(tokens),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tokens.surface.card,
       gap: rnSpacing['xs-loose'],
     },
     itemHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },

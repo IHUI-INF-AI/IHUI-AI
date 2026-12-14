@@ -8,7 +8,6 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -35,13 +34,12 @@ export function createCartStyles(tk: AppThemeTokens) {
     },
     listContent: { paddingBottom: rnSpacing.xl, gap: rnSpacing.md },
     card: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
       marginHorizontal: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     checkbox: {
       width: 20,

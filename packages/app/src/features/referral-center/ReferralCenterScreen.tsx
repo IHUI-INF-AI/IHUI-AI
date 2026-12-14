@@ -4,10 +4,11 @@
 
 // i18n-content-exempt-file: 推广中心为新投放屏,文案随佣金规则一同定稿(中文单语),i18n 键待与 referrer 体系合并时统一抽取 until 2027-05-31
 
-import { useMemo } from 'react'
+import {
+  cardSurface, useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
@@ -178,8 +179,7 @@ function createStyles(tk: AppThemeTokens) {
     // 页根容器:水平留白由 PageFrame.gutter 统一给,这里只管上下
     body: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

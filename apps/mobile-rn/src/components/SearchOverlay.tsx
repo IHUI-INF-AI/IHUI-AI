@@ -27,7 +27,8 @@
  *
  * 全屏 SearchScreen 路由保留(直链仍可达),本组件只是三处入口统一的弹窗形态。
  */
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import {
+  cardSurface, memo, useCallback, useMemo, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { useNavigation } from '@react-navigation/native'
@@ -490,11 +491,8 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.md,
   },
   cardFace: {
+    ...cardSurface(tokens),
     padding: rnSpacing.md,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
   },
   cardPressed: {
     opacity: 0.6,

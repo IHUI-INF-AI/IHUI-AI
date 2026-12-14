@@ -15,7 +15,8 @@
  *   从而不在端内留第二处排序出口。
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
@@ -316,12 +317,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingLeft: rnSpacing.xs,
     },
     row: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       marginBottom: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     rowIcon: {
       width: 40,

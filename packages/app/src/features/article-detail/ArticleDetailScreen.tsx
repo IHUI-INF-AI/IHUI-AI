@@ -117,12 +117,11 @@ function createStyles(tk: AppThemeTokens) {
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     stat: {
+      ...cardSurface(tk),
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
-      backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.card,
     },
     content: {
       fontSize: rnType.title.size,

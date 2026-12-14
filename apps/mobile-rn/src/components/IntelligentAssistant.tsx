@@ -1,4 +1,5 @@
-import { useI18n } from '../i18n'
+import {
+  cardSurfaceRaised, useI18n } from '../i18n'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // i18n-content-exempt-file: RN端组件UI文案,按AGENTS §19 RN端不强制t(),硬编码中文为历史常态(2026-11-15全量豁免清零) until 2027-05-31
@@ -139,12 +140,9 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   welcomeCard: {
+    ...cardSurfaceRaised(tokens, 'subtle'),
     // 卡片按 2026-09-27 角色表收 card 档 lg(8)(旧裁决取 2xl 与小程序同档,卡片类已由用户定档统一为 lg)
-    borderRadius: rnRadiusFor.card,
     padding: IA_PADDING_PX,
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.subtle,
     overflow: 'hidden',
   },
   welcomeContent: {

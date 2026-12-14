@@ -17,8 +17,7 @@ export function createUseCaseStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
     },
     listCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       overflow: 'hidden',
     },
     listRow: {

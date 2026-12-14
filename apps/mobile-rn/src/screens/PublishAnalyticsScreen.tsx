@@ -15,7 +15,8 @@
  * 这些是真实聚合端点,不是占位:overview 在 ai-service 不可达时回全 0,
  * 本屏按"有数据才画图"处理,全 0 且无账号时显示空态而不是一张全 0 的假报表。
  */
-import { useCallback, useEffect, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -298,13 +299,10 @@ function makeStyles() {
     // 2026-11-25(C9):statGrid 卡片间距统一 cardGap 12(rnSpacing.md),原 8 与其它统计栅格不同档
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     statCard: {
+      ...cardSurface(tokens),
       minWidth: 96,
       width: '48%',
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tokens.surface.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
       gap: rnSpacing.xs,
     },
     statValue: {
@@ -314,11 +312,8 @@ function makeStyles() {
     },
     statLabel: { fontSize: rnType.caption.size, color: tokens.text.medium },
     card: {
+      ...cardSurface(tokens),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
     cardTitle: {

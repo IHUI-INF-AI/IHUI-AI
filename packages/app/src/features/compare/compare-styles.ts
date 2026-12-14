@@ -19,10 +19,8 @@ export function createCompareStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       overflow: 'hidden',
     },
     itemRow: {
@@ -62,10 +60,8 @@ export function createCompareStyles(tk: AppThemeTokens) {
     statText: { fontSize: rnType.label.size, color: tk.text.secondary },
     statStrong: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     dimCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },
@@ -83,10 +79,9 @@ export function createCompareStyles(tk: AppThemeTokens) {
     vsLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     vsValue: { fontSize: rnType.label.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     verdictCard: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       gap: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.md,
     },
     verdictMain: { flex: 1, gap: rnSpacing.xs },

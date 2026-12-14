@@ -7,7 +7,8 @@
  * 圆角只走 rnRadiusFor 档位;描边只取 tk.border.*(墨档禁用,守门 83 R8)。
  */
 
-import { StyleSheet, type TextStyle } from 'react-native'
+import {
+  cardSurface, StyleSheet, type TextStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance } from '@ihui/ui-native'
@@ -77,11 +78,8 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     archivedToggleText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     list: { flex: 1, paddingHorizontal: rnSpacing.md },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

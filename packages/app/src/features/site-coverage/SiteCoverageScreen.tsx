@@ -8,9 +8,10 @@
  * 数据源 `@ihui/shared/data/site-coverage`（逐条镜像台账 excluded 行，单测把两边键集与归类比对）。
  * 本屏只读不写：点任一条路径交系统浏览器打开对应网页（`onOpenWeb` 注入），让用户自己能对照。
  */
-import { useMemo } from 'react'
+import {
+  cardSurfaceRaised, useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
   SITE_COVERAGE_EXCLUDED,
@@ -115,10 +116,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     summaryCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk, 'subtle'),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.subtle,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
@@ -134,10 +133,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.tertiary,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk, 'subtle'),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.subtle,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

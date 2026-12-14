@@ -92,12 +92,9 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       color: tk.text.secondary,
     },
     hierarchy: {
+      ...cardSurfaceRaised(tk),
       gap: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
     hierarchyHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     hierarchyTitle: {
@@ -140,10 +137,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       color: tk.text.primary,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

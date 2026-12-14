@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 跨端共享 UI:不含平台 API。文件选择 / multipart 上传由调用端(RN)以 props 注入。
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import {
   AlertTriangle,
@@ -586,12 +587,9 @@ function createStyles(tk: AppThemeTokens) {
     errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
     doneText: { fontSize: rnType.label.size, color: tk.success.deepText },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
     },
     cardHead: {
       flexDirection: 'row',
@@ -601,14 +599,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     sourceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     sourceCard: {
+      ...cardSurface(tk),
       flexGrow: 1,
       flexBasis: '46%',
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     sourceCardActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     sourceLabel: {

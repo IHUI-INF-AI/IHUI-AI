@@ -5,7 +5,8 @@
 /**
  * 「AI 总管」共享屏样式表 · 智能体清单 / 删除二次确认弹层（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import {
+  cardSurfaceRaised, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
@@ -76,14 +77,11 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       backgroundColor: tk.overlay.modal,
     },
     confirmCard: {
+      ...cardSurfaceRaised(tk),
       width: '100%',
       maxWidth: 420,
       padding: rnSpacing.lg,
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
     confirmTitle: {
       fontSize: rnType.subtitle.size,

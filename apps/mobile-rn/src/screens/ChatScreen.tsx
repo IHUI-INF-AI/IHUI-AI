@@ -32,7 +32,9 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
-import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
+import {
+  cardSurface,
+  cardSurfaceRaised, mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
@@ -309,7 +311,6 @@ import { API_BASE_URL } from '../lib/config'
 import {
   rnControlHeight,
   rnGeometry,
-  rnRadius,
   rnSpacing,
   rnType,
   FONT_WEIGHTS,
@@ -4978,10 +4979,9 @@ const styles = StyleSheet.create({
     color: tokens.text.medium,
   },
   interactionCard: {
+    ...cardSurface(tokens),
     marginBottom: rpx(16),
     padding: rpx(12),
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
     gap: rpx(8),
   },
   questionOption: {
@@ -5341,12 +5341,9 @@ const styles = StyleSheet.create({
     gap: rpx(16),
   },
   materialCard: {
+    ...cardSurfaceRaised(tokens, 'subtle'),
     width: 120,
     height: 56,
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.subtle,
-    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rpx(12),
     justifyContent: 'center',

@@ -16,7 +16,8 @@
  * - 浅色优雅风,主题 token 入口;圆角守门(AGENTS.md §4,无 rounded-full);无分割线(列表 gap 间距)
  * - 配色仅走 brand 黑 / success 绿 / warning 橙 / danger 红(禁用 purple/indigo)
  */
-import { useState } from 'react'
+import {
+  cardSurfaceRaised, useState } from 'react'
 import {
   FlatList,
   StyleSheet,
@@ -323,10 +324,7 @@ const styles = StyleSheet.create({
     width: '100%',
   } as ViewStyle,
   card: {
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.subtle,
-    borderRadius: rnRadiusFor.card,
+    ...cardSurfaceRaised(tokens, 'subtle'),
     padding: CARD_PADDING,
   } as ViewStyle,
   cardPressed: {

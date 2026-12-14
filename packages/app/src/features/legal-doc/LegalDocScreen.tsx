@@ -142,12 +142,9 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
     card: {
+      ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],
       marginBottom: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary },
     updatedAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },

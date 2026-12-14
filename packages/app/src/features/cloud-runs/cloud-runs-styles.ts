@@ -43,10 +43,8 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
 
     card: {
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],
     },

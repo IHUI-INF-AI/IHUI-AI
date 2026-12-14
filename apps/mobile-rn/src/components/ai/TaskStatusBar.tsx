@@ -12,7 +12,8 @@
  *
  * 平台特有:依赖 react-native / lucide-react-native API,不适合共享。
  */
-import { useEffect, useMemo, useState } from 'react'
+import {
+  cardSurface, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -23,7 +24,7 @@ import { tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import type { PlanStepItem, ToolCallItem } from '../../utils/chat-render-model'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 
 export interface TaskStatusBarProps {
@@ -185,10 +186,7 @@ export function TaskStatusBar({ planSteps, toolCalls, isStreaming }: TaskStatusB
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: rnSpacing.lg, marginBottom: rnSpacing.sm },
   card: {
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
+    ...cardSurface(tokens),
     overflow: 'hidden',
   },
   cardActive: { borderColor: tokens.brandAccent.deep },

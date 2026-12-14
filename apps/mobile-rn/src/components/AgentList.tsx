@@ -16,7 +16,8 @@
  *
  * 平台特有:依赖 react-native Animated/ScrollView,不适合共享层。
  */
-import { useDialogHeightStyle } from '../lib/use-dialog-height'
+import {
+  cardSurfaceRaised, useDialogHeightStyle } from '../lib/use-dialog-height'
 import { useEffect, useRef } from 'react'
 import {
   Animated,
@@ -254,10 +255,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   content: {
-    backgroundColor: tokens.surface.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.subtle,
-    borderRadius: rnRadiusFor.card,
+    ...cardSurfaceRaised(tokens, 'subtle'),
     maxHeight: undefined,
   },
   contentBody: {

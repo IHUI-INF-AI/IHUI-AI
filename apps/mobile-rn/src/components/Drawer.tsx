@@ -37,7 +37,9 @@
  *
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
  */
-import { currentRnTheme, tokens } from '../theme/active-tokens'
+import {
+  cardSurface,
+  cardSurfaceRaised, currentRnTheme, tokens } from '../theme/active-tokens'
 import {
   ELEVATION_STEPS,
   rnGeometry,
@@ -1937,16 +1939,13 @@ const styles = StyleSheet.create({
   // web SidebarChatHistory: rounded-lg border border-border bg-card p-1.5,
   // 列表 max-h-44(176px)内部滚动 —— 长历史不再把下方主导航顶出屏幕。
   historyCard: {
+    ...cardSurfaceRaised(tokens),
     // web 卡片是 w-full 无 mx-2(p-1.5 容器),宽度与上方「新建任务」按钮一致;
     // 外层已经是 px-2,本卡不得再加横向外边距,否则比 web 窄 8dp。
     // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
     // 卡片再叠 marginTop 就成 8dp,故这里归零,间距只由快捷行那一份提供。
     marginTop: 0,
     marginBottom: rnSpacing.xs,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: tokens.stroke.default,
-    backgroundColor: tokens.surface.card,
     padding: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },
@@ -2092,12 +2091,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   userMenu: {
+    ...cardSurface(tokens),
     position: 'absolute',
     left: 8,
     right: 8,
     // 下拉菜单容器:角色档 card(§3.1"下拉"定在 card,2026-09-27 用户定档卡片一律此档)
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
     paddingVertical: rnSpacing.xs,
     // 投影:用户下拉菜单浮层 → 档位 lg(原 -4/.15/12 + elevation 12)
     ...ELEVATION_STEPS.lg,

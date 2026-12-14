@@ -16,6 +16,7 @@
 
 import * as React from 'react'
 import {
+  cardSurface,
   Animated,
   AppState,
   Easing,
@@ -29,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
 import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
 import { HEADER_HEIGHT_PX } from '@ihui/rn-app'
-import { FONT_WEIGHTS, ELEVATION_STEPS, UPDATE_PROMPT, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { appAlert } from './BottomPops'
@@ -468,15 +469,13 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.loading,
   },
   applyingCard: {
+    ...cardSurface(tokens),
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.md,
     paddingHorizontal: rnSpacing.xl,
     paddingVertical: rnSpacing.md,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     // 投影:重启遮罩上的提示卡 → 档位 lg
     ...ELEVATION_STEPS.lg,
   },
@@ -498,15 +497,13 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
   },
   mandatoryCard: {
+    ...cardSurface(tokens),
     width: '100%',
     maxWidth: 360,
     gap: rnSpacing.lg,
     alignItems: 'center',
     padding: rnSpacing.xl,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     // 投影:强制阻塞卡片 → 档位 lg
     ...ELEVATION_STEPS.lg,
   },

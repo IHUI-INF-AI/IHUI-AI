@@ -22,7 +22,8 @@
  *     2026-10-31 收三抄漂移),本端只留「档位 → i18n 键」与「档位 → 配色」两张映射表;
  *  ③ unjudged=true 不冒充成功:reason 原样摆出来;取不到巡检态写「状态未知」,不写成「未启用」。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
@@ -415,10 +416,8 @@ export function WorkbuddyTaskSection({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
+    ...cardSurface(tokens),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     padding: rnSpacingFor.cardPad,
     gap: rnSpacing.sm,
   },
