@@ -890,6 +890,13 @@ export default function RemotePage() {
       if (kind === 'monitors') {
         const list = Array.isArray(msg.list) ? (msg.list as MonitorInfo[]) : []
         setMonitors(list)
+        // 列表里没有当前选中的那块屏（拔掉外接屏、换了被控设备）就回落到第一块：
+        // 否则会一直带着失效的 monitor 发 start，被控端每次都得拒一遍。
+        const first = list[0]
+        if (first && !list.some((m) => m.index === monitorRef.current)) {
+          monitorRef.current = first.index
+          setMonitor(first.index)
+        }
         return
       }
       if (kind === 'clipboard') {
@@ -913,6 +920,12 @@ export default function RemotePage() {
         setAudioOn(false)
         audioOnRef.current = false
         setMessage(String(msg.message ?? '被控端声音不可用'))
+        return
+      }
+      if (kind === 'screen_error') {
+        // 被控端如实拒绝（例：Android 只允许共享主屏，切不到第 2 块屏），
+        // 不静默吞掉，否则用户点了显示器按钮看不到任何反馈。
+        setMessage(String(msg.message ?? '被控端无法切换显示器'))
         return
       }
       if (kind === 'term_output' || kind === 'term_error') {

@@ -39,6 +39,15 @@ class ScreenEncoder(
   private var display: VirtualDisplay? = null
   private var thread: Thread? = null
 
+  /**
+   * 本机镜像屏的 displayId（2026-12-14 补）。
+   *
+   * 枚举显示器时要把自己建的这块 VirtualDisplay 排除掉 —— 否则控制端会看到
+   * 「2 块屏」，第二块就是镜像自己，点进去等于递归看自己。未建屏时为 -1。
+   */
+  val mirrorDisplayId: Int
+    get() = display?.display?.displayId ?: -1
+
   // —— 帧管道（2026-12-11 机主定案：#14 采集/编码/发送三段解耦）——
   // 编码输出线程只负责「取帧入队」，独立发送线程负责 socket.send。
   // 队列有界（2 帧）且丢旧保新：网络一慢，旧帧被丢掉，延迟不累积；

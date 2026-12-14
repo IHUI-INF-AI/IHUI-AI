@@ -51,7 +51,20 @@ class RemoteHostClient(
   private val onAudioStart: (() -> Unit)? = null,
   /** audio_stop：停止回传系统声音。 */
   private val onAudioStop: (() -> Unit)? = null,
+  /** monitors_get：控制端要本机的显示器列表（2026-12-14 补）。 */
+  private val onMonitorsGet: (() -> Unit)? = null,
 ) {
+  /**
+   * 最近一次 start 携带的显示器序号（2026-12-14 补）。
+   *
+   * Web 控制端切换显示器时不是发新消息，而是重发一条带 `monitor` 的 start
+   * （见 page.tsx 的 applyMonitor → sendStart(true)）。所以这里把 start 里的
+   * monitor 记下来，服务层在 onStart 里读它决定要不要换采集目标。
+   * 默认 0 = 主屏，与 Web 端 `monitor` 初始值一致。
+   */
+  @Volatile
+  var startMonitor: Int = 0
+    private set
   private var ws: WebSocket? = null
   private val closedByUs = java.util.concurrent.atomic.AtomicBoolean(false)
   private val disconnectNotified = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -116,7 +129,10 @@ class RemoteHostClient(
         return
       }
       when (msg.optString("type")) {
-        "start" -> onStart()
+        "start" -> {
+          startMonitor = msg.optInt("monitor", 0)
+          onStart()
+        }
         "stop" -> onStop()
         "input" -> {
           val ev = msg.optJSONObject("event")
@@ -143,6 +159,7 @@ class RemoteHostClient(
         "file_get" -> onFileGet?.invoke(msg.optString("id", ""), msg.optString("path", ""))
         "audio_start" -> onAudioStart?.invoke()
         "audio_stop" -> onAudioStop?.invoke()
+        "monitors_get" -> onMonitorsGet?.invoke()
       }
     }
 

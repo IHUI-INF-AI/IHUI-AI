@@ -11,6 +11,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Point
+import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
@@ -18,6 +20,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import android.view.Display
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.min
 
@@ -209,12 +213,25 @@ class RemoteHostService : Service() {
       onStart = {
         // 控制端点了「开始」：编码器起不来就只报状态，不打断服务
         idleHandler.removeCallbacks(idleStop)
+        // 控制端切显示器时会重发一条带 monitor 的 start（page.tsx 的 applyMonitor）。
+        // Android 的 MediaProjection 只镜像主屏，非主屏的请求如实说不，不假装切成功。
+        val wantMonitor = client?.startMonitor ?: 0
+        if (wantMonitor != 0) {
+          statusText = "Android 只允许共享主屏，已保持主屏画面"
+          client?.sendJson(
+            JSONObject()
+              .put("type", "screen_error")
+              .put("message", "Android 系统限制：MediaProjection 只能镜像主屏，无法切到第 ${wantMonitor + 1} 块屏"),
+          )
+        }
         try {
           // 2026-12-14 真机：采集已在跑（待命态）时新控制端加入，start() 走 resume 分支不会再发
           // ready（avcC/SPS-PPS），新控制端缺 description 只能停在「等待画面」。所以先补发一次。
           val readyResent = enc.resendReady()
           enc.start()
-          statusText = if (readyResent) "正在推流" else "正在推流（等待首个关键帧）"
+          if (wantMonitor == 0) {
+            statusText = if (readyResent) "正在推流" else "正在推流（等待首个关键帧）"
+          }
         } catch (e: Throwable) {
           Log.w(TAG, "启动编码失败: ${e.message}")
           statusText = "启动编码失败：${e.message}"
@@ -238,6 +255,7 @@ class RemoteHostService : Service() {
         }
       },
       onState = { text -> statusText = text },
+      onMonitorsGet = { reportMonitors() },
       // 控制端走掉/网络断掉后没人看：屏幕采集不能一直跑（白耗电 + 状态栏常亮），
       // 但也不能立刻拆 —— 拆 VirtualDisplay 就得重弹系统授权。折中是暂停采集发帧、
       // 保持待命，空闲 30 分钟没人连才真正收摊（2026-12-13 真机：断了再连必然黑屏）。
@@ -274,6 +292,54 @@ class RemoteHostService : Service() {
     )
     client = c
     c.connect()
+  }
+
+  /**
+   * 回报本机显示器列表（2026-12-14 补）。
+   *
+   * Web 控制端「会话面板」按这份列表画显示器按钮（`{type:'monitors', list:[{index,width,height,left,top}]}`）。
+   * 以前被控端不认这条消息，面板永远停在「被控端还没回显示器列表（旧版被控端只有主屏）」。
+   *
+   * 三条如实原则：
+   *  1. 用 DisplayManager 枚举真实显示屏，不编造数量；
+   *  2. 排除自己建的镜像 VirtualDisplay（`mirrorDisplayId`），否则会出现「第 2 块屏是它自己」的递归；
+   *  3. 只报「看得见、有尺寸」的屏：手机会始终只有 1 块内置屏，外接 HDMI/投屏时才会多出来，
+   *     这种设备上多出来的那块同样报上去，让控制端知道存在，但切换由 onStart 里的系统限制说明兜住。
+   */
+  private fun reportMonitors() {
+    val list = JSONArray()
+    try {
+      val dm = getSystemService(DisplayManager::class.java)
+      val selfId = encoder?.mirrorDisplayId ?: -1
+      var index = 0
+      for (d in dm?.displays.orEmpty()) {
+        if (d == null) continue
+        if (d.displayId == selfId) continue
+        // 只收「开着或本来就该有」的屏：关掉的副屏报上去只会让用户点出黑画面
+        if (d.displayId != Display.DEFAULT_DISPLAY && d.state != Display.STATE_ON) continue
+        val size = Point()
+        try {
+          @Suppress("DEPRECATION")
+          d.getRealSize(size)
+        } catch (_: Throwable) {
+          continue
+        }
+        if (size.x <= 0 || size.y <= 0) continue
+        list.put(
+          JSONObject()
+            .put("index", index)
+            .put("width", size.x)
+            .put("height", size.y)
+            .put("left", 0)
+            .put("top", 0),
+        )
+        index += 1
+      }
+    } catch (e: Throwable) {
+      Log.w(TAG, "枚举显示器失败: ${e.message}")
+    }
+    Log.i(TAG, "report monitors count=${list.length()}")
+    client?.sendJson(JSONObject().put("type", "monitors").put("list", list))
   }
 
   override fun onDestroy() {
