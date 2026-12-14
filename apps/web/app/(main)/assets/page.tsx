@@ -5,7 +5,6 @@
 
 import Link from 'next/link'
 import * as React from 'react'
-import dynamic from 'next/dynamic'
 import {
   ArrowUpRight,
   Brain,
@@ -14,7 +13,6 @@ import {
   Image as ImageIcon,
   KeyRound,
   ListChecks,
-  Loader2,
   Wallet,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -50,59 +48,22 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-function TabLoading() {
-  return (
-    <div className="text-muted-foreground flex items-center justify-center py-16">
-      <Loader2 className="h-5 w-5 animate-spin" />
-    </div>
-  )
-}
-
-const WalletView = dynamic(() => import('@/features/assets/views/wallet'), { ssr: false, loading: () => <TabLoading /> })
-const PointsView = dynamic(() => import('@/features/assets/views/points'), { ssr: false, loading: () => <TabLoading /> })
-const EduPointsView = dynamic(() => import('@/features/assets/views/edu-points'), {
-  ssr: false,
-  loading: () => <TabLoading />,
-})
-const TokenValueView = dynamic(() => import('@/features/assets/views/token-value'), {
-  ssr: false,
-  loading: () => <TabLoading />,
-})
-const CreditsView = dynamic(() => import('@/features/assets/views/credits'), {
-  ssr: false,
-  loading: () => <TabLoading />,
-})
-
-type AssetTab = 'overview' | 'wallet' | 'points' | 'edu-points' | 'token-value' | 'credits'
-const ASSET_TABS: readonly AssetTab[] = [
-  'overview',
-  'wallet',
-  'points',
-  'edu-points',
-  'token-value',
-  'credits',
-]
+type AssetTab = 'overview'
+const ASSET_TABS: readonly AssetTab[] = ['overview']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
-  const tv = useTranslations('tokenValue')
-  const tvip = useTranslations('vip')
   const { allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
   const [loading, setLoading] = React.useState(false)
 
   const tabs = React.useMemo(
-    () =>
-      [
-        { key: 'overview', label: tn('assets') },
-        { key: 'wallet', label: tn('wallet') },
-        { key: 'points', label: tn('points') },
-        { key: 'edu-points', label: tn('eduPoints') },
-        { key: 'token-value', label: tv('title') },
-        { key: 'credits', label: tvip('creditsTitle') },
-      ] as const satisfies ReadonlyArray<{ key: AssetTab; label: string }>,
-    [tn, tv, tvip],
+    () => [{ key: 'overview', label: tn('assets') }] as const satisfies ReadonlyArray<{
+      key: AssetTab
+      label: string
+    }>,
+    [tn],
   )
 
   const selectTab = React.useCallback((next: AssetTab) => {
@@ -289,15 +250,7 @@ export default function AssetsPage() {
             素材/知识/记忆的逐条导出在各自页面内完成。
           </p>
         </>
-      ) : (
-        <React.Suspense fallback={<TabLoading />}>
-          {tab === 'wallet' ? <WalletView /> : null}
-          {tab === 'points' ? <PointsView /> : null}
-          {tab === 'edu-points' ? <EduPointsView /> : null}
-          {tab === 'token-value' ? <TokenValueView /> : null}
-          {tab === 'credits' ? <CreditsView /> : null}
-        </React.Suspense>
-      )}
+      ) : null}
     </div>
   )
 }
