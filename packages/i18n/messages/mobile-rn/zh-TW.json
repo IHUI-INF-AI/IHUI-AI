@@ -8422,7 +8422,14 @@
     "daily": "每日",
     "remaining": "可用",
     "history": "最近分析",
-    "noHistory": "暫無分析記錄"
+    "noHistory": "暫無分析記錄",
+    "analyseTitle": "發起股票分析",
+    "symbolPlaceholder": "股票代碼，如 AAPL",
+    "questionPlaceholder": "想了解什麼？",
+    "analyse": "開始分析",
+    "analysing": "分析中…",
+    "balanceNotEnough": "可用積分不足",
+    "analysisFailed": "分析失敗，請重試"
   },
   "fundScreen": {
     "type": "類型",

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -39,6 +39,11 @@ export function StockAnalysisScreen() {
   const [rows, setRows] = useState<StockAnalysisResult[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [symbol, setSymbol] = useState('')
+  const [question, setQuestion] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [result, setResult] = useState<StockAnalysisResult | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -64,6 +69,35 @@ export function StockAnalysisScreen() {
     void load()
   }, [load])
 
+  const canSubmit = symbol.trim().length > 0 && question.trim().length > 0 && !submitting
+
+  const submit = useCallback(async () => {
+    if (!canSubmit) return
+    setSubmitting(true)
+    setSubmitError('')
+    setResult(null)
+    try {
+      const res = await fetchApi<StockAnalysisResult>('/api/stock/analyse', {
+        method: 'POST',
+        body: JSON.stringify({ symbol: symbol.trim(), question: question.trim() }),
+      })
+      if (!res.success) {
+        setSubmitError(
+          res.status === 402
+            ? t('stockScreen.balanceNotEnough')
+            : res.error || t('stockScreen.analysisFailed'),
+        )
+        return
+      }
+      setResult(res.data ?? null)
+      void load()
+    } catch (e) {
+      setSubmitError((e as Error).message || t('stockScreen.analysisFailed'))
+    } finally {
+      setSubmitting(false)
+    }
+  }, [canSubmit, load, question, symbol, t])
+
   return (
     <GlassPage
       style={[styles.container, { backgroundColor: tk.surface.bg }]}
@@ -73,6 +107,53 @@ export function StockAnalysisScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        <View
+          style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.border.light }]}
+        >
+          <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
+            {t('stockScreen.analyseTitle')}
+          </Text>
+          <TextField
+            value={symbol}
+            onChangeText={setSymbol}
+            placeholder={t('stockScreen.symbolPlaceholder')}
+            autoCapitalize="characters"
+            colorScheme={resolvedTheme}
+            style={styles.input}
+          />
+          <TextField
+            value={question}
+            onChangeText={setQuestion}
+            placeholder={t('stockScreen.questionPlaceholder')}
+            multiline
+            colorScheme={resolvedTheme}
+            style={[styles.input, styles.questionInput]}
+          />
+          <Tappable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canSubmit }}
+            disabled={!canSubmit}
+            onPress={() => void submit()}
+            style={[
+              styles.submit,
+              { backgroundColor: canSubmit ? tk.brand.cta : tk.border.medium },
+            ]}
+          >
+            <Text style={[styles.submitText, { color: tk.brand.ctaForeground }]}>
+              {submitting ? t('stockScreen.analysing') : t('stockScreen.analyse')}
+            </Text>
+          </Tappable>
+          {submitError ? (
+            <Text style={[styles.formError, { color: tk.text.secondary }]}>{submitError}</Text>
+          ) : null}
+          {result ? (
+            <View style={styles.resultBlock}>
+              <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{result.symbol}</Text>
+              <Text style={[styles.desc, { color: tk.text.secondary }]}>{result.analysis}</Text>
+            </View>
+          ) : null}
+        </View>
+
         {loading ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
         ) : error ? (
@@ -167,5 +248,16 @@ const styles = StyleSheet.create({
   },
   meta: { fontSize: rnType.caption.size },
   desc: { fontSize: rnType.bodySm.size },
+  input: { marginTop: rnSpacing.xs },
+  questionInput: { minHeight: 96, textAlignVertical: 'top' },
+  submit: {
+    borderRadius: rnRadius.md,
+    paddingVertical: rnSpacing.sm,
+    alignItems: 'center',
+    marginTop: rnSpacing.xs,
+  },
+  submitText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  formError: { fontSize: rnType.caption.size },
+  resultBlock: { gap: rnSpacing.xs, marginTop: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

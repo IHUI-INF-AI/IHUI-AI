@@ -47,7 +47,7 @@ export interface WebPortalSection {
 /**
  * 门户分组配置:覆盖移动端未原生实现的全部复杂功能域
  */
-export const WEB_PORTAL_SECTIONS = [
+export const WEB_PORTAL_SECTIONS: readonly WebPortalSection[] = [
   // 2026-12-09:「我的公司」是全员级入口(10 部门 / 能力库 / 部门详情)。四端只保留
   // 一个共享门户入口,移动端不重造部门原生树;标题用「OPC 公司」与既有分销公司区分。
   {
@@ -141,7 +141,7 @@ export const WEB_PORTAL_SECTIONS = [
     fallbackLabel: '开放平台',
     entries: [],
   },
-] as const satisfies readonly WebPortalSection[]
+]
 
 /**
  * 拼接门户条目的完整 URL。
