@@ -28,7 +28,6 @@ import {
 import {
   FONT_WEIGHTS,
   rnControlHeight,
-  rnRadius,
   rnSpacing,
   rnTokens,
   rnType, rnRadiusFor
@@ -171,7 +170,7 @@ export function LlmCompareDialog({
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: 4,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     // 基础色(2026-12-13):base 只给宽度不给色、使用处 spread 后才补 —— RN 缺省边框色落黑,
     // 任何忘补的调用方都出黑边。base 给默认浅描边,使用处仍可整体覆盖。
@@ -334,7 +333,7 @@ export function LlmCompareDialog({
         <View
           style={{
             padding: rnSpacing.sm,
-            borderRadius: rnRadius.md,
+            borderRadius: rnRadiusFor.popover,
             borderWidth: 1,
             borderColor: tone.border.light,
             backgroundColor: tone.surface.muted,
@@ -419,7 +418,7 @@ export function LlmCompareDialog({
                 key={String(o.model.id)}
                 style={{
                   width: 168,
-                  borderRadius: rnRadius.md,
+                  borderRadius: rnRadiusFor.popover,
                   borderWidth: 1,
                   borderColor: tone.border.light,
                   backgroundColor: tone.surface.card,
@@ -530,7 +529,7 @@ export function LlmCompareDialog({
           onPress={onClose}
           style={{
             height: rnControlHeight.compact,
-            borderRadius: rnRadius.md,
+            borderRadius: rnRadiusFor.control,
             borderWidth: 1,
             borderColor: tone.border.medium,
             alignItems: 'center',

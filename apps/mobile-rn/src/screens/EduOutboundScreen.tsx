@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -275,11 +275,11 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   status: { fontSize: rnType.caption.size },
   multiline: { minHeight: 88, textAlignVertical: 'top' },
-  primary: { alignItems: 'center', borderRadius: rnRadius.md, paddingVertical: rnSpacing.sm },
+  primary: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.sm },
   primaryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   meta: { fontSize: rnType.caption.size },
   actions: { flexDirection: 'row', gap: rnSpacing.xs, flexWrap: 'wrap' },
-  action: { borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  action: { borderRadius: rnRadiusFor.control, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   actionText: { fontSize: rnType.caption.size },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

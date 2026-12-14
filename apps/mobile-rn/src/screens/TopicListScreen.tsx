@@ -30,7 +30,6 @@ import { fetchApi } from '@ihui/api-client'
 import {
   getRnTokens,
   type RnThemeTokens,
-  rnRadius,
   rnType,
   rnSpacing,
   taroSpacing,
@@ -301,7 +300,7 @@ const createStyles = (tk: RnThemeTokens) =>
     cover: {
       width: rpx(100),
       height: rpx(100),
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     coverFallback: {

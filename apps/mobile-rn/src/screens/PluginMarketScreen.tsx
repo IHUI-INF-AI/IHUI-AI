@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -206,13 +206,13 @@ const styles = StyleSheet.create({
   bodyContent: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   tabs: { flexDirection: 'row', gap: rnSpacing.sm },
   tab: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
   search: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     fontSize: rnType.body.size,
     paddingHorizontal: rnSpacing.md,
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', gap: rnSpacing.sm },
   meta: { fontSize: rnType.caption.size },
   chip: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],

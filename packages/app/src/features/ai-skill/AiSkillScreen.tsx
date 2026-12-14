@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
@@ -243,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryBadge: {
       marginLeft: rnSpacing.sm, // ml-2
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.chip, // rounded-md
       paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
       paddingVertical: rnSpacing['2xs'], // py-0.5
       backgroundColor: tk.surface.muted,
@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'], // gap-1.5
     },
     tagChip: {
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.chip, // rounded-md
       paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
       paddingVertical: rnSpacing['2xs'], // py-0.5
       backgroundColor: tk.warning.orangeLight,

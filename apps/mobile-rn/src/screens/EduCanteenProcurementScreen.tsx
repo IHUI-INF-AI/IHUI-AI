@@ -18,7 +18,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -692,7 +692,7 @@ function Action({
 
 const styles = StyleSheet.create({
   tabBar: { flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
-  tab: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
+  tab: { alignItems: 'center', borderRadius: rnRadiusFor.chip, borderWidth: 1, flex: 1, paddingVertical: rnSpacing.xs },
   tabText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
@@ -703,13 +703,13 @@ const styles = StyleSheet.create({
   badge: { fontSize: rnType.caption.size },
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
+  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
   actionText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
-  receipt: { borderRadius: rnRadius.md, borderWidth: 1, height: 180, resizeMode: 'cover', width: '100%' },
+  receipt: { borderRadius: rnRadiusFor.popover, borderWidth: 1, height: 180, resizeMode: 'cover', width: '100%' },
   field: { gap: rnSpacing.xs },
-  input: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+  input: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  chip: { borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+  chip: { borderRadius: rnRadiusFor.chip, borderWidth: 1, paddingHorizontal: rnSpacing.sm, paddingVertical: rnSpacing.xs },
   itemRow: { borderBottomWidth: 1, flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between', paddingVertical: rnSpacing.xs },
   itemName: { flex: 1, fontSize: rnType.bodySm.size },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },

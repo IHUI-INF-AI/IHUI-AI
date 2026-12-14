@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       marginHorizontal: rnSpacing.lg, // mx-4
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.popover, // rounded-md
       paddingHorizontal: rnSpacing.md, // px-3
       paddingVertical: rnSpacing.sm, // py-2
       backgroundColor: tk.warning.orangeLight, // bg-amber-50 dark:bg-amber-900/20
@@ -215,7 +215,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary, // dark:text-neutral-100
     },
     idBadge: {
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.chip, // rounded-md
       paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
       paddingVertical: rnSpacing['2xs'], // py-0.5
       backgroundColor: tk.surface.muted, // bg-gray-100 dark:bg-neutral-800
@@ -236,7 +236,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'], // gap-1.5
     },
     tag: {
-      borderRadius: rnRadius.md, // rounded-md
+      borderRadius: rnRadiusFor.chip, // rounded-md
       paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
       paddingVertical: rnSpacing['2xs'], // py-0.5
       backgroundColor: tk.surface.muted, // bg-orange-50 dark:bg-orange-900/30 → 共享层强调色浅底

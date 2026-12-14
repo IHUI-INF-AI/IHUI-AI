@@ -14,7 +14,7 @@ import { StyleSheet, Text } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { appAlert } from './BottomPops'
 import { attendanceStatusLabel } from './attendance-status'
 import { useI18n } from '../i18n'
@@ -86,7 +86,7 @@ function styles(tk: ReturnType<typeof getTokens>) {
     btn: {
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

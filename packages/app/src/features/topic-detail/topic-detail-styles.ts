@@ -41,7 +41,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     followBtn: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     followBtnActive: { backgroundColor: tk.surface.muted },
@@ -85,7 +85,7 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     postImg: {
       width: 100,
       height: 100,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     imgMore: { alignItems: 'center', justifyContent: 'center' },

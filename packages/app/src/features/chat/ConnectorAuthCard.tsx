@@ -25,7 +25,7 @@
 import { useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens, type AppThemeMode } from '../../theme/tokens'
 
 /** 连接器授权卡五态(穷尽,组件内不得有 default 分支)—— 与 web 端 CONNECTOR_AUTH_STATES 逐字同 */
@@ -186,7 +186,7 @@ export function ConnectorAuthCard({
 
 /**
  * 与 web 端类名档的对应(p-3=12 / gap-1.5=6 / gap-2=8 / gap-1=4 / px-1.5 py-0.5=6×2 /
- * text-xs=12 / text-caption=11 / rounded-md=rnRadius.md / rounded-md=rnRadius.md)。
+ * text-xs=12 / text-caption=11 / rounded-md=rnRadiusFor.popover / rounded-md=rnRadiusFor.popover)。
  * 颜色一律取主题 token,不落新色值:`bg-muted/30`→surface.muted、
  * `bg-muted/50`→border.light(chip 底,深浅两态各自翻转)、`text-muted-foreground`→text.tertiary、
  * `text-emerald-600 / dark:text-emerald-500`→light 取 success.deep、dark 取 success.DEFAULT
@@ -196,7 +196,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],
     },
@@ -233,7 +233,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     chip: {
       backgroundColor: tk.border.light,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
     },
@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     flatChip: {
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
     },
@@ -260,7 +260,7 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
     },
     moreInfo: {
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
     },

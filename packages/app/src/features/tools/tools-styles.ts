@@ -69,7 +69,7 @@ export function createToolsStyles(tk: AppThemeTokens) {
     iconChip: {
       width: 40,
       height: 40,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
@@ -102,7 +102,7 @@ export function createToolsStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     refreshText: {

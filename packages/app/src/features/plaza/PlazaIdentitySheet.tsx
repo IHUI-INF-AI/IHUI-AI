@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { User } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { AppImage, Dialog, Tappable } from '@ihui/ui-native'
@@ -154,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     item: {
       paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       borderWidth: 1,
       borderColor: tk.border.light,
       alignItems: 'center',

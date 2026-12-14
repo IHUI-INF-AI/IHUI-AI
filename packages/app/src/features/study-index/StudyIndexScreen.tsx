@@ -37,7 +37,6 @@ import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 import {
   ELEVATION_STEPS,
   rnGeometry,
-  rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight,
@@ -461,7 +460,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     searchInput: {
       height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing.md,
@@ -534,7 +533,7 @@ function createStyles(tk: AppThemeTokens) {
     previewBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     } as ViewStyle,
     previewBadgeFree: {
       backgroundColor: tk.success.lighter,
@@ -640,7 +639,7 @@ function createStyles(tk: AppThemeTokens) {
     gridAvatar: {
       width: 12,
       height: 12,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       marginRight: rnSpacing.sm,
     } as ImageStyle,
     gridAuthor: {

@@ -9,7 +9,7 @@ import { appAlert, BottomPops } from '../components/BottomPops'
 import { useRefreshOnFocus } from '../hooks'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { RN_FONT_FAMILIES, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { RN_FONT_FAMILIES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   importAiSkill,
   listAiSkills,
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     minHeight: 140,
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
     backgroundColor: tokens.surface.inputBg,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   cancelButton: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   successText: {

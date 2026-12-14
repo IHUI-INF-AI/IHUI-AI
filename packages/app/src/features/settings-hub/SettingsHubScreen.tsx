@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Activity, Link2, Receipt, Settings, Shield, User } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -65,7 +65,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     iconBox: {
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     body: { flex: 1, gap: rnSpacing['2xs'] },

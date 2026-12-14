@@ -25,7 +25,7 @@ import {
   listKnowledgeDocs,
   type KnowledgeDocSummary,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import Empty from '../components/common/Empty'
 import { tokens } from '../theme/active-tokens'
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   input: {
     height: rnControlHeight.medium,
     paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
     color: tokens.text.primary,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   feedbackBox: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.success.light,
   },
   feedbackBoxError: { backgroundColor: tokens.danger.light },
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.card,
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.danger.DEFAULT,
   },
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   checkbox: {
     width: 20,
     height: 20,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
     alignItems: 'center',
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.surface.muted,
   },
   metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },

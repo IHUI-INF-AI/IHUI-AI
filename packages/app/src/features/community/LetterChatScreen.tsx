@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { MessageSquare, Trash2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -258,7 +258,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       fontSize: rnType.body.size,
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     sendBtn: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     sendBtnDisabled: { opacity: 0.5 },

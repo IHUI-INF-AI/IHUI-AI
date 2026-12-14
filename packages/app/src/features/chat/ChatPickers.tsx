@@ -14,7 +14,7 @@
  */
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -344,7 +344,7 @@ function createStyles(tokens: AppThemeTokens) {
       alignItems: 'center',
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       gap: rnSpacing.sm,
     },
     rowActive: {
@@ -353,7 +353,7 @@ function createStyles(tokens: AppThemeTokens) {
     icon: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.muted,
     },
     iconFallback: {
@@ -368,7 +368,7 @@ function createStyles(tokens: AppThemeTokens) {
     cover: {
       width: 50,
       height: 50,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.muted,
     },
     rowBody: {
@@ -391,7 +391,7 @@ function createStyles(tokens: AppThemeTokens) {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['2xs'],
       paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.surface.muted,
       fontSize: rnType.caption.size,
       color: tokens.text.medium,
@@ -402,7 +402,7 @@ function createStyles(tokens: AppThemeTokens) {
     removeButton: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tokens.surface.muted,
     },
     removeText: {

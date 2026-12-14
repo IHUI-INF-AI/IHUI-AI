@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -308,7 +308,7 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.muted,
     },
     cardButtonText: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -321,7 +321,7 @@ function createStyles(tk: AppThemeTokens) {
     banner: {
       marginHorizontal: rnSpacing.md,
       marginTop: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],

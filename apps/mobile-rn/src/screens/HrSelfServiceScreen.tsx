@@ -8,7 +8,7 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   tab: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
   },
   tabText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium },

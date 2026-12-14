@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Calendar, Download, Star, User } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     iconBox: {
       width: 40,
       height: 40,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
@@ -264,7 +264,7 @@ function createStyles(tk: AppThemeTokens) {
     badgePrimary: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.brand.cta,
     },
     badgePrimaryText: {

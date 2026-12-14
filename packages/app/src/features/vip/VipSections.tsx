@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
@@ -211,7 +211,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing['2xs'],
       paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: baseTokens.vip.gold,
       color: baseTokens.gray['800'],
       fontSize: rnType.caption.size,
@@ -249,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
     checkbox: {
       width: 18,
       height: 18,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.medium,
       alignItems: 'center',

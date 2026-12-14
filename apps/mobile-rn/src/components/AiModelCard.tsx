@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { rnType, FONT_WEIGHTS, rnRadius, rnSpacing, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnSpacing, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { rpx } from '../utils/rpx'
 
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(4),
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
   },
   tagText: {
     fontSize: rnType.caption.size,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(4),
     backgroundColor: tokens.warning.light,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
   },
   badgeText: {
     fontSize: rnType.caption.size,
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   groupLogo: {
     width: rpx(36),
     height: rpx(36),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.brand.cta,
     marginRight: rpx(taroSpacing['xs-loose']),
     alignItems: 'center',
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(8),
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
   },
   buyBtnText: {
     fontSize: rnType.label.size,
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(10),
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
   },
   settingBtnText: {
     fontSize: rnType.body.size,

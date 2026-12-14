@@ -7,7 +7,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseQAAskScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -84,7 +84,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 120,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.inputBg,
@@ -97,7 +97,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       backgroundColor: tk.brand.cta,
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       alignItems: 'center',
     },
     btnDisabled: { opacity: 0.6 },

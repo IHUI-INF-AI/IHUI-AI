@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -55,7 +55,7 @@ export function extractToc(content: string): KnowledgeEntryTocItem[] {
  * - 正文:RN 无 markdown 渲染组件,按原文 `<Text selectable>` 直出(不引新依赖);
  *   web 的 MarkdownViewer 排版能力不在本屏承诺范围内
  * - 平台无关:取数、导航由 wrapper 注入;`prev`/`next` 缺失时不留空位(web 留空 `<span/>`)
- * - 样式:getTokens(colorScheme) 语义 token,零 hex,间距走 rnSpacing/rnType/rnRadius
+ * - 样式:getTokens(colorScheme) 语义 token,零 hex,间距走 rnSpacing/rnType/rnRadiusFor
  * - i18n:knowledgeBase.read*(新增) + 复用 knowledgeBase.retry / common.back
  */
 export function KnowledgeEntryReadingScreen({
@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
     tagChip: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.card,
     },
     tagText: {

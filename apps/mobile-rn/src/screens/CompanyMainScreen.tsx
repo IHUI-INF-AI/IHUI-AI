@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
     // 主按钮档取 touch(44):无障碍最小边,不写裸数(门 331 CONTROL_HEIGHT_TOKEN)
     height: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -122,7 +122,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     quickIconBox: {
       width: 36,
       height: 36,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
@@ -141,7 +141,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
@@ -155,7 +155,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     // —— 列表行 ——
@@ -184,13 +184,13 @@ export function createStudentStyles(tk: AppThemeTokens) {
     thumb: {
       width: 84,
       height: 48,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     thumbPlaceholder: {
       width: 84,
       height: 48,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
@@ -208,7 +208,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brandAccent.deep,
     },
     // —— 操作按钮 ——
-    iconBtn: { padding: rnSpacing['xs-loose'], borderRadius: rnRadius.md },
+    iconBtn: { padding: rnSpacing['xs-loose'], borderRadius: rnRadiusFor.control },
     dangerText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -221,7 +221,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     ctaBtnText: {
@@ -234,7 +234,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingVertical: 9,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
@@ -252,7 +252,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
@@ -283,7 +283,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     refreshText: {
@@ -307,7 +307,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     input: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -317,7 +317,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     inputArea: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,

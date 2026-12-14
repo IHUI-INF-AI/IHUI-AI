@@ -7,7 +7,6 @@ import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from
 import { Search } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -47,7 +46,7 @@ const SEARCH_DEBOUNCE_MS = 300
  * - 取数全在宿主:`GET /api/knowledge-base?page&pageSize&categoryId&search` 与
  *   `GET /api/knowledge-base/categories`;本屏只做呈现 + 回调(分类 id 原样回吐,含 'all' 哨兵)
  * - 三态:首屏骨架(header 常驻)→ 错误态(重试)→ 空态(刷新);下拉刷新与上拉加载更多并存
- * - 样式:getTokens(colorScheme) 语义 token(零 hex),间距走 rnSpacing/rnType/rnRadius
+ * - 样式:getTokens(colorScheme) 语义 token(零 hex),间距走 rnSpacing/rnType/rnRadiusFor
  * - i18n:knowledgeBase.*(与 web 同键)+ common.search / common.retry / common.back
  *
  * ⚠️ 域边界:本屏读 `knowledge_base` 表(带分类/作者/更新时间),与 RAG 文档列表
@@ -293,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.card,
     },
     searchInput: {

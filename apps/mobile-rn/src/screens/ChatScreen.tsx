@@ -4939,7 +4939,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(6),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     marginBottom: rpx(8),
   },
@@ -4948,14 +4948,14 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   tishiCardWrap: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     overflow: 'hidden',
   },
   // ── 上下文自动压缩提示条(chatAlert.compaction.*) ──
   compactionBanner: {
     marginBottom: rpx(16),
     padding: rpx(12),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.card,
   },
   compactionTitle: {
@@ -4987,7 +4987,7 @@ const styles = StyleSheet.create({
   questionOption: {
     paddingVertical: rpx(8),
     paddingHorizontal: rpx(taroSpacing.xs),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.light,
   },
@@ -4996,7 +4996,7 @@ const styles = StyleSheet.create({
   questionSubmit: {
     paddingVertical: rpx(8),
     paddingHorizontal: rpx(taroSpacing['xs-loose']),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   questionSubmitText: {
@@ -5075,7 +5075,7 @@ const styles = StyleSheet.create({
     maxHeight: rpx(96),
     paddingVertical: rpx(8),
     paddingHorizontal: rpx(10),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
     borderColor: tokens.stroke.field,
     backgroundColor: tokens.surface.inputBg,
@@ -5355,7 +5355,7 @@ const styles = StyleSheet.create({
     right: 2,
     width: 16,
     height: 16,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.text.secondary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -5382,7 +5382,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: 48,
     height: 48,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.card,
   },
   imgsListClose: {
@@ -5391,7 +5391,7 @@ const styles = StyleSheet.create({
     right: -4,
     width: 16,
     height: 16,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.danger.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -5486,7 +5486,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignSelf: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     padding: rpx(3),
     marginBottom: rpx(12),
   },
@@ -5547,7 +5547,7 @@ const styles = StyleSheet.create({
   detailDialogRetryBtn: {
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(12),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   detailDialogRetryText: {
@@ -5570,7 +5570,7 @@ const styles = StyleSheet.create({
   panelIconTile: {
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
@@ -5643,7 +5643,7 @@ const styles = StyleSheet.create({
   },
   fangdaSendBtn: {
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     paddingVertical: rpx(24),
     alignItems: 'center',
   },
@@ -5674,7 +5674,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(28),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
   },
   ttsOptionText: {
@@ -5700,7 +5700,7 @@ const styles = StyleSheet.create({
   },
   urlInputConfirmBtn: {
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     paddingVertical: rpx(24),
     alignItems: 'center',
   },
@@ -5727,7 +5727,7 @@ const styles = StyleSheet.create({
   fileUploadTypeBadge: {
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(12),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.surface.muted,
   },
   fileUploadTypeText: {
@@ -5740,7 +5740,7 @@ const styles = StyleSheet.create({
   },
   fileUploadConfirmBtn: {
     backgroundColor: tokens.brand.cta,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     paddingVertical: rpx(24),
     alignItems: 'center',
     marginTop: rpx(8),

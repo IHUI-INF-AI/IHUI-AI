@@ -12,7 +12,7 @@ import { ListDialog } from '../common/ListDialog'
 import { Mic } from 'lucide-react-native'
 import { listVoiceNotes, type VoiceNoteItem } from '@ihui/api-client'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { formatShortDateTime } from '../../utils/date-utils'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
   },
   newRecordText: {
     fontSize: rnType.strong.size,
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
   },
   notesRowTitle: {
     fontSize: rnType.strong.size,
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(16),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     marginBottom: rpx(24),
   },

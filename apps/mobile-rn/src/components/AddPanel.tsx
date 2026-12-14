@@ -27,7 +27,7 @@ import { ChevronRight, Plus } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from './BottomPops'
 
-import { rnType, FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnGeometry, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { Tappable } from '@ihui/ui-native'
 
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   plusButton: {
     width: rnGeometry.controlBox,
     height: rnGeometry.controlBox,
-    borderRadius: rnRadius.md, // control 档 sm(4)(RADIUS_ROLES:control→sm)
+    borderRadius: rnRadiusFor.control, // control 档 sm(4)(RADIUS_ROLES:control→sm)
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   heroIconTile: {
     width: rnGeometry.tapBox,
     height: rnGeometry.tapBox,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',

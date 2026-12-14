@@ -7,7 +7,6 @@ import {
   FONT_WEIGHTS,
   rnHue,
   rnHueTintOnly,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType, rnRadiusFor
@@ -175,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
     lecturer: { fontSize: rnType.body.size, color: tk.text.secondary },
     levelBadge: {
       backgroundColor: LEVEL_TINT,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
@@ -192,7 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
     },
@@ -205,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     freeTag: {
       backgroundColor: FREE_TINT,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },

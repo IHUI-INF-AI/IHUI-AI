@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { ChatScreenMessage } from '@ihui/types'
 import type { TFunction } from '@ihui/types'
 import {
@@ -251,7 +251,7 @@ function createStyles(tk: AppThemeTokens) {
     chip: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     summary: {
@@ -299,7 +299,7 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing['md-loose'],
       marginBottom: rnSpacing.xs,
       padding: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,
     },
     detailRow: {

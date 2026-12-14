@@ -7,7 +7,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { Refreshable } from '@ihui/ui-native'
@@ -139,7 +139,7 @@ function createStyles(tk: AppThemeTokens) {
       minWidth: 18,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md, // 数字计数徽章按 §4 模板取 chip 档 md(项目不允许胶囊)
+      borderRadius: rnRadiusFor.chip, // 数字计数徽章按 §4 模板取 chip 档 md(项目不允许胶囊)
       backgroundColor: tk.danger.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',

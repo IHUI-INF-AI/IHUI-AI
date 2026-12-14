@@ -7,7 +7,6 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -349,7 +348,7 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     examInput: {
       marginTop: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
@@ -406,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
     badge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     badgeText: { fontSize: rnType.caption.size, color: tk.text.medium },

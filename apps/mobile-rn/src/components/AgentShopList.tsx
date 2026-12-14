@@ -18,7 +18,7 @@ import { Star, ThumbsUp } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
 
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ELEVATION_STEPS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
     overflow: 'hidden',
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   reactionBtn: {
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   reactionText: {

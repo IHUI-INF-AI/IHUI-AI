@@ -25,7 +25,7 @@ import {
   eduHistoryStudents,
 } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -656,7 +656,7 @@ function Action({
 
 const styles = StyleSheet.create({
   tabBar: { flexDirection: 'row', gap: rnSpacing.xs, paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
-  tab: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
+  tab: { alignItems: 'center', borderRadius: rnRadiusFor.chip, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
   tabText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
   body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
   pageHint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.md, textAlign: 'center' },
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   metric: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: '48%' },
   metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, justifyContent: 'space-between' },
-  action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
+  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.xs },
   actionText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

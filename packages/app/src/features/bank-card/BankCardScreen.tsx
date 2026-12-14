@@ -7,7 +7,7 @@ import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -362,7 +362,7 @@ function createStyles(tk: AppThemeTokens) {
     addBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -422,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
     ghostBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -430,7 +430,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     primaryBtnText: {
@@ -460,13 +460,13 @@ function createStyles(tk: AppThemeTokens) {
     badge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: 'rgba(255,255,255,0.25)',
     },
     readOnlyBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: rnCssLight.white45,
     },
@@ -500,7 +500,7 @@ function createStyles(tk: AppThemeTokens) {
     confirmBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: rnCssLight.white12,
       gap: rnSpacing.sm,
     },

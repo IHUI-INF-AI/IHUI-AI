@@ -15,7 +15,7 @@
  * 低于成本与运行时风险 —— route name 是字符串,漏改一处即崩。
  * 改用本头注 + 台账 note 消除误读,行为零变化。
  */
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     // 整份样式原先挂在横向行里的 Pressable 上(flex 指宽度),搬到子 View 后同一份 flex 落在
     // 列方向上会把内容高度压成 0 ⇒ 按钮盒在、文字被裁掉(真机 VC53 实拍)。
     paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

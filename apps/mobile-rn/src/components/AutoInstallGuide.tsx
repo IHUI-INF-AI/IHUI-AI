@@ -28,7 +28,6 @@ import {
   FONT_WEIGHTS,
   ELEVATION_STEPS,
   rnControlHeight,
-  rnRadius,
   rnSpacing,
   rnType,
   rnCssLight, rnRadiusFor
@@ -330,7 +329,7 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: rnSpacing.xl * 2,
     height: rnSpacing.xl * 2,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
@@ -363,7 +362,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
   },
   ghostText: { color: tokens.text.secondary, fontSize: rnType.bodySm.size },
   actionBtn: {
@@ -372,7 +371,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.medium,

@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AppImage, Loading, Refreshable, Tappable } from '@ihui/ui-native'
 import { Eye, Newspaper, Pin } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { NewsCategoryArticle, NewsCategoryScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -38,7 +38,7 @@ export type { NewsCategoryArticle, NewsCategoryScreenProps }
  * - 分类缺失(id 不在 `/news/categories` 里):整屏「资讯不存在」+ 返回入口,对齐 web 的
  *   `!category` 分支;分类接口自身失败时**不**判缺失,只退化成通用标题继续渲染列表
  * - 平台无关:取数 / id→name 解析 / 导航全由 wrapper 注入,本屏零 fetch、零 navigation
- * - 样式:getTokens(colorScheme) 语义 token,零 hex,间距走 rnSpacing/rnType/rnRadius
+ * - 样式:getTokens(colorScheme) 语义 token,零 hex,间距走 rnSpacing/rnType/rnRadiusFor
  * - i18n:`news.category*`(新增,与资讯详情屏的 `news.*` 键名不重叠)+ `common.retry`
  */
 export function NewsCategoryScreen({
@@ -278,7 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     cover: {
       width: 96,
       height: 68,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     coverFallback: {
@@ -355,7 +355,7 @@ function createStyles(tk: AppThemeTokens) {
     pagerBtn: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.muted,
     },
     pagerBtnDisabled: {

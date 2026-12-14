@@ -7,7 +7,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiAssistantScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -141,7 +141,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
       color: tk.text.primary,
@@ -197,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
     tag: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },

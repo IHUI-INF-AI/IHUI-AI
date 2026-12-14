@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 // ai-entry-exempt: 邀请码空态在共享 DistributionScreen 的 qrSheet 内,AI 出口已由该屏 InlineAiAsk 承担 until 2027-03-08
 import { useTheme } from '../context/ThemeContext'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
@@ -508,7 +508,7 @@ const shellStyles = {
   shareBtnWrap: { paddingHorizontal: rpx(taroSpacing.lg), paddingBottom: rpx(8) } as const,
   shareBtn: {
     height: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

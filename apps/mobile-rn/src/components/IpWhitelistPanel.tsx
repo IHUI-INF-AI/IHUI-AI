@@ -8,7 +8,7 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 import { ShieldCheck } from 'lucide-react-native'
-import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, RN_FONT_FAMILIES, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     gap: rpx(16),
     paddingVertical: rpx(12),
     paddingHorizontal: rpx(taroSpacing.sm),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
     borderColor: tokens.border.light,
   },
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   addBtn: {
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(14),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   },
   addBtnBusy: { opacity: 0.6 },

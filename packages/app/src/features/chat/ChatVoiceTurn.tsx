@@ -334,7 +334,7 @@ function createStyles(tokens: AppThemeTokens) {
     actionButton: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tokens.surface.muted,
     },
     actionText: {
@@ -376,7 +376,7 @@ function createStyles(tokens: AppThemeTokens) {
     toneButton: {
       alignItems: 'center',
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tokens.surface.muted,
     },
     toneButtonActive: {
@@ -392,7 +392,7 @@ function createStyles(tokens: AppThemeTokens) {
     confirmButton: {
       alignItems: 'center',
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tokens.brand.cta,
     },
     confirmText: {

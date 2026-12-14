@@ -7,7 +7,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   loadButton: {
     height: rnControlHeight.regular,
     paddingHorizontal: rnSpacing.md,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: 1,
     padding: rnSpacing.sm,
   },

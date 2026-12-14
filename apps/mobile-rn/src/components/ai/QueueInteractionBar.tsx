@@ -20,7 +20,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -354,7 +354,7 @@ export function QueueInteractionBar({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     padding: rpx(16),
     gap: rpx(10),
   },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   },
   opBtn: {
     padding: rpx(4),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
   },
   opBtnMuted: {
     opacity: 0.4,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     paddingVertical: rpx(6),
     paddingHorizontal: rpx(taroSpacing['xs-loose']),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.inputBg,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
   textBtn: {
     paddingVertical: rpx(6),
     paddingHorizontal: rpx(taroSpacing.xs),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
   },
   textBtnPressed: {
     backgroundColor: tokens.surface.muted,

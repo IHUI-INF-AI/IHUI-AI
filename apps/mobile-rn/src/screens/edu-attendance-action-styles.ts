@@ -13,7 +13,7 @@
  * —— 提示行只有学生端有、`statsArea` 只有教师端有,强行并进来只会多两个恒空键。
  */
 import { StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens } from '@ihui/rn-app'
 
 type Tk = ReturnType<typeof getTokens>
@@ -26,7 +26,7 @@ export function createAttendanceActionStyles(tk: Tk) {
     primaryBtn: {
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,
@@ -49,7 +49,7 @@ export function createAttendanceActionStyles(tk: Tk) {
       gap: rnSpacing.xs,
       marginHorizontal: rnSpacing.lg,
       marginTop: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,

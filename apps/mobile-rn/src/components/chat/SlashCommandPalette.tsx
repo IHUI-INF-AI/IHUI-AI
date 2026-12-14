@@ -24,7 +24,7 @@ import {
   Target,
 } from 'lucide-react-native'
 import { tokens, currentRnTheme } from '../../theme/active-tokens'
-import { rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import type { SlashCommand } from '../../lib/slash-commands'
 import { Tappable } from '@ihui/ui-native'
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     gap: rpx(16),
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(20),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
   },
   itemHighlighted: {

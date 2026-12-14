@@ -14,7 +14,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import {
   FONT_WEIGHTS,
   rnGeometry,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -364,7 +363,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'relative',
       width: IMAGE_PREVIEW_SIZE,
       height: IMAGE_PREVIEW_SIZE,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       overflow: 'hidden',
       backgroundColor: tk.surface.muted,
     },

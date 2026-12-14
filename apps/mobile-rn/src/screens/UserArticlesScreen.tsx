@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -233,7 +233,7 @@ function makeStyles() {
     cover: {
       width: 84,
       height: 64,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.muted,
     },
     cardMain: { flex: 1, gap: rnSpacing.xs },
@@ -247,7 +247,7 @@ function makeStyles() {
     badge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     badgePublished: { backgroundColor: tokens.success.light },
     badgeDraft: { backgroundColor: tokens.surface.muted },

@@ -41,7 +41,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     marginLeft: MODEL_LIST_BADGE_MARGIN_LEFT_PX,
     paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
     paddingVertical: MODEL_LIST_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: RANK_GOLD_BG,
   },
   rankBadgeText: {
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     marginLeft: MODEL_LIST_BADGE_MARGIN_LEFT_PX,
     paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
     paddingVertical: MODEL_LIST_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.danger.DEFAULT,
   },
   newBadgeText: {
@@ -531,7 +531,7 @@ const styles = StyleSheet.create({
   freeBadge: {
     paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
     paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.success.lighter,
   },
   freeBadgeText: {
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   paidBadge: {
     paddingHorizontal: MODEL_LIST_PRICE_BADGE_PADDING_X_PX,
     paddingVertical: MODEL_LIST_PRICE_BADGE_PADDING_Y_PX,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.warning.amberLight,
   },
   paidBadgeText: {

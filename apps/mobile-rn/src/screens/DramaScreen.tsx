@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
   input: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     fontSize: rnType.body.size,
     paddingHorizontal: rnSpacing.md,
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1 },
   hr: { height: 1 },
-  action: { alignItems: 'center', borderRadius: rnRadius.md, paddingVertical: rnSpacing.md },
+  action: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.md },
   actionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   error: { fontSize: rnType.caption.size },
   result: { gap: rnSpacing.xs },

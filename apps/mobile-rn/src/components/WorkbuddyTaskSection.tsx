@@ -28,7 +28,7 @@ import { Tappable } from '@ihui/ui-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { ChevronDown, ListChecks } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { CheckinSchedulerStatusResponse, CheckinWbSweepSummary } from '@ihui/types'
 import {
   composeWbSweepText,
@@ -451,12 +451,12 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     color: tokens.error.onBg,
     backgroundColor: tokens.error.bg,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
   },
   sweep: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     paddingHorizontal: rnSpacing['xs-loose'],
@@ -476,7 +476,7 @@ const styles = StyleSheet.create({
   action: {
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   actionOff: { opacity: 0.5 },
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground ?? tokens.surface.bg,
   },
   list: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     paddingHorizontal: rnSpacing['xs-loose'],
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
   taskCode: { fontSize: rnType.caption.size, color: tokens.text.medium },
   taskMeta: { fontSize: rnType.caption.size, color: tokens.text.secondary },
   result: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
     paddingHorizontal: rnSpacing['xs-loose'],

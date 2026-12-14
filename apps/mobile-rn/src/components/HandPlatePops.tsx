@@ -4,7 +4,7 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { rnControlHeight, rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
+import { rnControlHeight, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useState } from 'react'
 import { Check } from 'lucide-react-native'
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   purchasePaymentIcon: {
     width: 24,
     height: 24,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.success.DEFAULT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   checkbox: {
     width: CHECKBOX_SIZE,
     height: CHECKBOX_SIZE,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
     alignItems: 'center',
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   purchasePayBtn: {
     height: rnControlHeight.touch,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

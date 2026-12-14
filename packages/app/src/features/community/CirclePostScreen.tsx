@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -224,7 +224,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       fontSize: rnType.body.size,
@@ -235,7 +235,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 140,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       fontSize: rnType.body.size,
@@ -246,7 +246,7 @@ function createStyles(tk: AppThemeTokens) {
     thumbBox: {
       width: 84,
       height: 84,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       overflow: 'hidden',
       backgroundColor: tk.surface.muted,
     },
@@ -265,7 +265,7 @@ function createStyles(tk: AppThemeTokens) {
     thumbAdd: {
       width: 84,
       height: 84,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       alignItems: 'center',
@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtn: {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     submitText: {
@@ -288,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
     cancelBtn: {
       paddingHorizontal: rnSpacing.xl,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.medium,
     },

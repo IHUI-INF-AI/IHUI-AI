@@ -49,7 +49,6 @@ import { rpx } from '../utils/rpx'
 
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
   taroSpacing,
@@ -386,7 +385,7 @@ const styles = StyleSheet.create({
   searchBtn: {
     height: rnControlHeight.regular,
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',
@@ -456,7 +455,7 @@ const styles = StyleSheet.create({
   setBtn: {
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(6),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.brand.cta,
   } as ViewStyle,
   setBtnText: {
@@ -519,7 +518,7 @@ const styles = StyleSheet.create({
   promptBtn: {
     width: rpx(143) / 2,
     height: rpx(54) / 2,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

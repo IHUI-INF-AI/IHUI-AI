@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
     playBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     playBtnDisabled: { backgroundColor: tk.border.medium },
@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     closeBtn: {
       marginTop: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },

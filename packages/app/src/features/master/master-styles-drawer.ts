@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏样式表 · 会话抽屉（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -62,7 +62,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
     },
     sessionRowActive: { backgroundColor: tk.surface.muted },
     sessionBody: { flex: 1, gap: rnSpacing['2xs'] },
@@ -76,7 +76,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
     sessionDelete: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
     },
     sheetEmpty: {
       paddingHorizontal: rnSpacing['sm-loose'],

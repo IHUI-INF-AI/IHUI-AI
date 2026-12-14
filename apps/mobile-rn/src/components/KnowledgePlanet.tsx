@@ -32,7 +32,7 @@ import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import { Eye, MessageCircle, Share2, ThumbsUp, type LucideIcon } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
 import { useI18n } from '../i18n'
 import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
   headerIcon: {
     width: 24,
     height: 24,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.brand.cta,
     marginRight: rnSpacing.sm,
   } as ViewStyle,
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   authorBadge: {
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: AUTHOR_BADGE_PADDING_H,
     paddingVertical: AUTHOR_BADGE_PADDING_V,
   } as ViewStyle,
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   } as TextStyle,
   categoryBadge: {
     backgroundColor: tokens.warning.DEFAULT,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: CATEGORY_BADGE_PADDING_H,
     paddingVertical: CATEGORY_BADGE_PADDING_V,
   } as ViewStyle,

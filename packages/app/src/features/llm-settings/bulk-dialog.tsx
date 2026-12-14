@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { Download, FileJson, Upload, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
@@ -230,7 +230,7 @@ export function LlmBulkDialog({
   const tabStyle = (active: boolean): ViewStyle => ({
     flex: 1,
     height: rnControlHeight.compact,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     borderWidth: 1,
     borderColor: active ? tone.brand.cta : tone.border.light,
     backgroundColor: active ? tone.brand.cta : tone.surface.card,
@@ -245,7 +245,7 @@ export function LlmBulkDialog({
   })
   const btnStyle: ViewStyle = {
     height: rnControlHeight.regular,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tone.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',
@@ -319,7 +319,7 @@ export function LlmBulkDialog({
           <View
             style={{
               padding: rnSpacing.xs,
-              borderRadius: rnRadius.md,
+              borderRadius: rnRadiusFor.popover,
               backgroundColor: tone.surface.muted,
               marginBottom: rnSpacing.sm,
             }}
@@ -354,7 +354,7 @@ export function LlmBulkDialog({
                   style={{
                     flex: 1,
                     height: rnControlHeight.compact,
-                    borderRadius: rnRadius.md,
+                    borderRadius: rnRadiusFor.chip,
                     borderWidth: 1,
                     borderColor: format === f ? tone.brand.cta : tone.border.light,
                     alignItems: 'center',
@@ -411,7 +411,7 @@ export function LlmBulkDialog({
                 }}
                 style={{
                   height: rnControlHeight.compact,
-                  borderRadius: rnRadius.md,
+                  borderRadius: rnRadiusFor.control,
                   borderWidth: 1,
                   borderColor: tone.border.light,
                   alignItems: 'center',

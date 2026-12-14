@@ -15,7 +15,7 @@
  */
 
 import { StyleSheet, Text, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { assertRequiredPort, isPortErrorState } from '../../host/ports'
 import type { MediaPort, OnToast } from '../../host/ports'
@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 18,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.danger.DEFAULT,
       zIndex: 2,
     },

@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   canComputeJumpVisibility,
   computeJumpVisibility,
@@ -489,7 +489,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     codeWrap: {
       marginVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
@@ -510,7 +510,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.primary,
     },
-    image: { width: 160, height: 120, borderRadius: rnRadius.md },
+    image: { width: 160, height: 120, borderRadius: rnRadiusFor.popover },
     fullscreen: {
       flex: 1,
       // 全屏看图取 surface.dark(随主题的不透明深色画布),不写死 rgba 第二份真相

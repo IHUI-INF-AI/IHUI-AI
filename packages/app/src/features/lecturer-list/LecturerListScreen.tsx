@@ -211,7 +211,7 @@ function createStyles(tk: AppThemeTokens) {
       margin: rnSpacing.md, // rpx(24)
       paddingHorizontal: rnSpacing.md, // rpx(24)
       height: rnControlHeight.regular, // rpx(72)
-      borderRadius: rnRadius.md, // 搜索框是控件 ⇒ control 档 sm(项目不允许胶囊)
+      borderRadius: rnRadiusFor.control, // 搜索框是控件 ⇒ control 档 sm(项目不允许胶囊)
       backgroundColor: tk.surface.card,
     },
     searchInput: {
@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     titleBadge: {
       paddingHorizontal: rnSpacing['xs-loose'], // rpx(12)
       paddingVertical: rnSpacing['2xs'], // rpx(4)
-      borderRadius: rnRadius.md, // rpx(12)
+      borderRadius: rnRadiusFor.chip, // rpx(12)
       backgroundColor: tk.surface.muted,
       flexShrink: 1,
     },

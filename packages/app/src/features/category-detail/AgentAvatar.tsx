@@ -4,7 +4,7 @@
 
 import { StyleSheet, View } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens } from '../../theme/tokens'
 
 import { AppImage } from '@ihui/ui-native'
@@ -21,7 +21,7 @@ export interface AgentAvatarProps {
  */
 export function AgentAvatar({ avatar, name, size = 40, colorScheme = 'light' }: AgentAvatarProps) {
   const tk = getTokens(colorScheme)
-  const box = { width: size, height: size, borderRadius: rnRadius.md }
+  const box = { width: size, height: size, borderRadius: rnRadiusFor.popover }
 
   if (avatar) {
     return (

@@ -7,7 +7,6 @@ import {
   FONT_WEIGHTS,
   rnHue,
   rnHueTintOnly,
-  rnRadius,
   rnSpacing,
   rnType, rnRadiusFor
 } from '@ihui/design-tokens'
@@ -184,7 +183,7 @@ function createStyles(tk: AppThemeTokens) {
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
       backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
     },
@@ -204,7 +203,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     freeTag: {
       backgroundColor: FREE_TINT,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },

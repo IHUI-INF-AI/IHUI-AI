@@ -20,7 +20,6 @@ import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../typ
 
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -394,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
     featureTag: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: baseTokens.vip.gold,
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -409,7 +408,7 @@ function createStyles(tk: AppThemeTokens) {
     checkbox: {
       width: 18,
       height: 18,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.medium,
       alignItems: 'center',
@@ -439,7 +438,7 @@ function createStyles(tk: AppThemeTokens) {
     buyBtn: {
       minWidth: 140,
       height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: baseTokens.vip.gold,

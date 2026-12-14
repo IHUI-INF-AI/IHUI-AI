@@ -31,7 +31,7 @@ import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 import { Check } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import Empty from './common/Empty'
 
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   icon: {
     width: 20,
     height: 20,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
   },
   iconFallback: {
     backgroundColor: tokens.surface.muted,
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.badge.size,
     color: tokens.surface.light,
     backgroundColor: tokens.danger.DEFAULT,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.xs,
     paddingVertical: 1,
     marginLeft: rnSpacing['xs-loose'],

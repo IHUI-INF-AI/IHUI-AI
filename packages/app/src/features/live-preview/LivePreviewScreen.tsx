@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LivePreviewItem, LivePreviewScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -122,7 +122,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xl,
       backgroundColor: tk.brand.cta,
       paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       alignItems: 'center',
     },
     btnDisabled: { opacity: 0.6 },

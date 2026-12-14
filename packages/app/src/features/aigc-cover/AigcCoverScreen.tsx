@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       left: 8,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: 'rgba(0,0,0,0.55)',
     },
     previewBadgeText: { fontSize: rnType.label.size, color: tk.surface.light },
@@ -203,7 +203,7 @@ function createStyles(tk: AppThemeTokens) {
     aiGenBtn: {
       marginTop: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: primary,
       alignItems: 'center',
     },
@@ -219,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     confirmBtn: {
       paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: primary,
       alignItems: 'center',
       justifyContent: 'center',

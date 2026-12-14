@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
 import { listPendingDecisions, type PendingDecisionItem } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -200,7 +200,7 @@ function makeStyles() {
     countBadge: {
       minWidth: 18,
       paddingHorizontal: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.brand.cta,
       alignItems: 'center',
     },
@@ -227,7 +227,7 @@ function makeStyles() {
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tokens.surface.bg,
     },
     itemHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
@@ -241,7 +241,7 @@ function makeStyles() {
     overdueBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tokens.danger.DEFAULT,
       backgroundColor: tokens.surface.card,
@@ -255,7 +255,7 @@ function makeStyles() {
     typeChip: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tokens.surface.muted,
     },
     typeChipText: { fontSize: rnType.badge.size, color: tokens.text.secondary },

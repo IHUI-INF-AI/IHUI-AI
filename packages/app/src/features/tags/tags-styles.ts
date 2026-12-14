@@ -126,7 +126,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: 5,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     popularChipText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     popularChipCount: { fontSize: rnType.caption.size, opacity: 0.75 },
@@ -153,7 +153,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
     },
     resourceId: {
       flex: 1,
@@ -174,7 +174,7 @@ export function createTagsStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     refreshText: {

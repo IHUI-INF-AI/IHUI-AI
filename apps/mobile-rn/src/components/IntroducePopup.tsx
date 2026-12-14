@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   levelBadge: {
     alignSelf: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing.xs,
     marginBottom: rnSpacing['sm-loose'],

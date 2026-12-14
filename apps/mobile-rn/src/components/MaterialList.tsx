@@ -14,7 +14,7 @@
  *
  * 视觉规范(2026-10-18 美化改版):
  *   - 标题头 16 / 行标题 14 / 预览 12 / 时间 11 / tab 13
- *   - 行改白卡:surface.card + rnRadius.md + padding 12 + 行距 8(去 hairline,AGENTS 禁分割线)
+ *   - 行改白卡:surface.card + rnRadiusFor.card + padding 12 + 行距 8(去 hairline,AGENTS 禁分割线)
  *   - 缩略图 50×50(原 100rpx),圆角 6
  *   - 空态:Library 图标 + 文案;onClose 提供时标题行渲染 X 关闭钮(弹窗场景免外部再造头部)
  *   - 颜色全部走 主题 token 入口:选中 tab = brand 黑底白字;禁用 purple/indigo
@@ -37,7 +37,7 @@ import {
 } from 'react-native'
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { AppImage, Tappable } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   // 行改卡片(2026-10-18 美化):白卡 + md 圆角 + 间距,去 hairline 分割线(AGENTS 禁分割线)
   row: {
     backgroundColor: tokens.surface.card,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     padding: rnSpacing.md,
     marginBottom: rnSpacing.sm,
   },
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     marginLeft: rnSpacing.sm,
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   detailBtnText: {
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   thumb: {
     width: 50,
     height: 50,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
   },
   thumbPlaceholder: {

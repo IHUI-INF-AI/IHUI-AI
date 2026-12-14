@@ -4,11 +4,11 @@
 
 /**
  * 快捷笔记屏样式(D03,从 QuickNotesScreen 拆出的纯样式模块)
- * 圆角只走 rnRadius 档位;描边只取 tk.border.*(墨档禁用,守门 83 R8)。
+ * 圆角只走 rnRadiusFor 档位;描边只取 tk.border.*(墨档禁用,守门 83 R8)。
  */
 
 import { StyleSheet, type TextStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance } from '@ihui/ui-native'
 
@@ -41,7 +41,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     addBtnText: {
@@ -94,7 +94,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
     badgeArchived: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
     badgeArchivedText: { fontSize: rnType.caption.size, color: tk.text.medium },
@@ -112,7 +112,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     insertBtnText: {
@@ -150,14 +150,14 @@ export function createQuickNoteEditorStyles(tk: AppThemeTokens) {
     cancelBtn: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.muted,
     },
     cancelBtnText: { color: tk.text.secondary, fontSize: rnType.body.size },
     saveBtn: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     saveBtnText: {

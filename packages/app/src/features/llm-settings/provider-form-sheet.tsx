@@ -20,7 +20,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { DIALOG_HEIGHT_RATIOS, Sheet, Switch, Tappable } from '@ihui/ui-native'
 import { Check, ChevronDown, ClipboardPaste, FileText, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
@@ -264,7 +264,7 @@ export function LlmProviderFormSheet({
   const boxStyle = {
     borderWidth: 1,
     borderColor: tone.border.light,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tone.surface.card,
   }
 
@@ -498,7 +498,7 @@ export function LlmProviderFormSheet({
           style={{
             marginTop: rnSpacing.md,
             minHeight: rnControlHeight.touch,
-            borderRadius: rnRadius.md,
+            borderRadius: rnRadiusFor.control,
             backgroundColor: tone.brand.cta,
             alignItems: 'center',
             justifyContent: 'center',

@@ -147,7 +147,7 @@ function createStyles(tk: AppThemeTokens) {
     roleBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     roleBadgeOwner: { backgroundColor: tk.brand.cta },
     roleBadgeAdmin: { backgroundColor: tk.success.DEFAULT },

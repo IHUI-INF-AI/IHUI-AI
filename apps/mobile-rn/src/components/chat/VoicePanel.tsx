@@ -11,7 +11,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Loader2, Mic } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { buttonAppearance, Tappable } from '@ihui/ui-native'
 
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(28),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     alignItems: 'center',
   },
   ttsOptionText: {
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(32),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

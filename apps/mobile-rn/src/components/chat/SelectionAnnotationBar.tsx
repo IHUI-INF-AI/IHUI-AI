@@ -13,7 +13,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Eraser, MessageSquarePlus, X } from 'lucide-react-native'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import {
   removeAllAnnotations,
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     gap: rpx(6),
     paddingHorizontal: rpx(taroSpacing['xs-loose']),
     paddingVertical: rpx(6),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   badge: {
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     height: rpx(28),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.brandAccent.deep,
     paddingHorizontal: rpx(taroSpacing['2xs']),
   },
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: rpx(36),
     height: rpx(36),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   panel: {
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     height: rpx(56),
     paddingHorizontal: rpx(taroSpacing['xs-loose']),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
     backgroundColor: tokens.surface.inputBg,
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     height: rpx(56),
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   addBtnText: {

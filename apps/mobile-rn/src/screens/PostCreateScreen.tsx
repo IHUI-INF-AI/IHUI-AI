@@ -15,7 +15,7 @@ import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'PostCreate'>
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.medium,
     backgroundColor: tokens.surface.card,

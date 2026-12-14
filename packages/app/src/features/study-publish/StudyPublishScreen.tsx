@@ -9,7 +9,7 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -625,7 +625,7 @@ function createFieldStyles(tk: AppThemeTokens) {
     input: {
       borderWidth: 1,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
@@ -670,7 +670,7 @@ function createCoverStyles(tk: AppThemeTokens) {
     clearBtn: {
       width: '100%',
       height: '100%',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.overlay.modal,
       alignItems: 'center',
       justifyContent: 'center',

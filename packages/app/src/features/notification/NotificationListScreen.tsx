@@ -288,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
     segmentItem: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
     },
     segmentActive: {
       backgroundColor: tk.surface.card,
@@ -317,7 +317,7 @@ function createStyles(tk: AppThemeTokens) {
     chip: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     chipActive: { backgroundColor: tk.surface.card },
     chipText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.card,
     },
   })

@@ -4,7 +4,7 @@
 
 import { t as tStatic } from '../i18n'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -508,7 +508,7 @@ function createStyles(tk: RnThemeTokens) {
     } as ViewStyle,
     shareBtn: {
       height: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

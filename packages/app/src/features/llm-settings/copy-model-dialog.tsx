@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { Switch, Tappable } from '@ihui/ui-native'
 import { Copy, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
@@ -151,7 +151,7 @@ export function LlmCopyModelDialog({
         <View
           style={{
             padding: rnSpacing.sm,
-            borderRadius: rnRadius.md,
+            borderRadius: rnRadiusFor.popover,
             backgroundColor: tone.surface.muted,
             marginBottom: rnSpacing.sm,
           }}
@@ -188,7 +188,7 @@ export function LlmCopyModelDialog({
                 gap: rnSpacing.xs,
                 paddingVertical: rnSpacing.xs,
                 paddingHorizontal: rnSpacing.sm,
-                borderRadius: rnRadius.md,
+                borderRadius: rnRadiusFor.chip,
                 borderWidth: 1,
                 borderColor: targetId === p.id ? tone.brand.cta : tone.border.light,
                 backgroundColor: tone.surface.card,
@@ -233,7 +233,7 @@ export function LlmCopyModelDialog({
           disabled={targetId === null || busy}
           style={{
             height: rnControlHeight.regular,
-            borderRadius: rnRadius.md,
+            borderRadius: rnRadiusFor.control,
             backgroundColor: tone.brand.cta,
             alignItems: 'center',
             justifyContent: 'center',

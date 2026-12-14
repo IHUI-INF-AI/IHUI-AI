@@ -21,7 +21,6 @@ import { ErrorToast } from '../../components/ErrorToast'
 import {
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -397,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.danger.DEFAULT,
     },
     errorRetryText: {
@@ -462,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
       marginLeft: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     tagLive: { backgroundColor: tk.danger.DEFAULT },
     tagUpcoming: { backgroundColor: tk.warning.DEFAULT },

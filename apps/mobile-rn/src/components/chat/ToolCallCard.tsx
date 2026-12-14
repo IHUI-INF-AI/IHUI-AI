@@ -9,7 +9,7 @@ import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { Platform, StyleSheet, Text, View } from 'react-native'
 import { tokens } from '../../theme/active-tokens'
-import { rnType, RN_FONT_FAMILIES, rnRadius } from '@ihui/design-tokens'
+import { rnType, RN_FONT_FAMILIES, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 import {
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   toolDiffBlock: {
     marginTop: rpx(2),
     padding: rpx(8),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
     gap: rpx(4),
   },
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   terminalBody: {
     marginTop: rpx(2),
     padding: rpx(8),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
     gap: rpx(4),
   },

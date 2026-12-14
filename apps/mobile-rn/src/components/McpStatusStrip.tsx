@@ -24,7 +24,7 @@
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { mcpStatusEvent, type McpStatusEvent } from '@ihui/types'
 import {
   MCP_MOBILE_SETTINGS_HINT_KEY,
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   strip: {
     marginHorizontal: rnSpacing['sm-loose'],
     marginTop: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,

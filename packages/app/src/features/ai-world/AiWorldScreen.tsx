@@ -15,7 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
@@ -569,7 +569,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.xs,
     },
     tabChip: {
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
     },
@@ -597,7 +597,7 @@ function createStyles(tk: AppThemeTokens) {
     searchInput: {
       minHeight: rnControlHeight.regular,
       flex: 1,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing.md,
@@ -643,7 +643,7 @@ function createStyles(tk: AppThemeTokens) {
     entryCoverFallback: {
       width: 64,
       height: 64,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -693,7 +693,7 @@ function createStyles(tk: AppThemeTokens) {
     rankBadge: {
       width: 32,
       height: 32,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -767,7 +767,7 @@ function createStyles(tk: AppThemeTokens) {
     benchmarkAction: {
       marginTop: rnSpacing.lg,
       alignSelf: 'flex-start',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,

@@ -36,7 +36,6 @@ import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnLightTokens,
-  rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight, rnRadiusFor
@@ -576,7 +575,7 @@ function makeStyles() {
     input: {
       height: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tokens.border.medium,
       color: tokens.text.primary,
@@ -618,7 +617,7 @@ function makeStyles() {
     backupBox: {
       marginTop: rnSpacing.sm,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: 'transparent',
       gap: rnSpacing['xs-loose'],
     },

@@ -70,7 +70,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
       gap: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
     row: {
@@ -94,7 +94,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
       backgroundColor: STATUS_PALETTE.degraded.bg,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
     },
     noticeText: { flex: 1, fontSize: rnType.bodySm.size, color: STATUS_PALETTE.degraded.fg },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
@@ -110,7 +110,7 @@ export function createStatusStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xl,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     refreshText: {

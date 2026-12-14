@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import {
   dayDetailView,
   heatmapBucket,
@@ -212,7 +212,7 @@ function createStyles(tk: AppThemeTokens) {
     legendChip: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     legendChipText: { fontSize: rnType.caption.size },
     detail: {

@@ -35,7 +35,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { Heart, MessageCircle, Share2 } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, shareContent } from '@ihui/ui-native'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 38,
     maxHeight: 80,
-    borderRadius: rnRadius.md, // 输入框是控件 ⇒ control 档 sm(项目不允许胶囊)
+    borderRadius: rnRadiusFor.control, // 输入框是控件 ⇒ control 档 sm(项目不允许胶囊)
     borderWidth: 1,
     borderColor: tokens.border.light,
     backgroundColor: tokens.surface.inputBg,
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   commentSendBtn: {
     height: rnControlHeight.regular,
     paddingHorizontal: rnSpacing.lg,
-    borderRadius: rnRadius.md, // 发送按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
+    borderRadius: rnRadiusFor.control, // 发送按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
     backgroundColor: tokens.brand.cta,
     alignItems: 'center',
     justifyContent: 'center',

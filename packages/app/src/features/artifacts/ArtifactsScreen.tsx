@@ -18,7 +18,6 @@ import {
   FONT_WEIGHTS,
   rnHue,
   rnHueTintOnly,
-  rnRadius,
   rnTokens,
   rnSpacing,
   rnType, rnRadiusFor
@@ -148,7 +147,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
     },
@@ -165,7 +164,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -185,7 +184,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -225,7 +224,7 @@ export function ArtifactsScreen({
         paddingTop: rnSpacing.xs,
       },
       pagerBtn: {
-        borderRadius: rnRadius.md,
+        borderRadius: rnRadiusFor.control,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: tk.border.medium,
         paddingHorizontal: rnSpacing['sm-loose'],

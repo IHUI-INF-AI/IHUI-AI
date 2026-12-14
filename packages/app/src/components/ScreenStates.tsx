@@ -447,7 +447,7 @@ function createStyles(tk: AppThemeTokens) {
     skeletonLineSm: { height: 10, width: '50%' },
     gridRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     gridCell: { width: '47%', gap: rnSpacing.sm },
-    gridThumb: { height: 92, width: '100%', borderRadius: rnRadius.md },
+    gridThumb: { height: 92, width: '100%', borderRadius: rnRadiusFor.popover },
     gridLine: { height: 10, width: '70%' },
     // 空态 / 错误态
     stateWrap: {
@@ -507,7 +507,7 @@ function createStyles(tk: AppThemeTokens) {
       // fontSize 26 / width 64 / paddingVertical 9),三端同形。
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
       paddingVertical: 9,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
     stateBtnText: {
@@ -520,7 +520,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
       paddingVertical: 9,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
     },

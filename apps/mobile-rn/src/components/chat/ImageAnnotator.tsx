@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     gap: rpx(6),
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(12),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   toolBtnActive: {
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: rpx(taroSpacing['sm-loose']),
     paddingVertical: rpx(14),
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
     color: tokens.text.primary,

@@ -5,7 +5,7 @@
 /**
  * 「AI 总管」共享屏样式表 · 来源页感知条 / 会话产物速览 / 语音输入（2026-12-10 O76 第二十九刀），从 master-styles 原样抽出。
  */
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { buttonAppearance } from '@ihui/ui-native'
@@ -19,7 +19,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -38,7 +38,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -72,7 +72,7 @@ export function createMasterBarStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,
     },
     voiceStatusText: {

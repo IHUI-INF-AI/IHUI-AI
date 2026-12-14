@@ -9,7 +9,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ListDialog } from '../common/ListDialog'
 import { Sparkles } from 'lucide-react-native'
 import { tokens } from '../../theme/active-tokens'
-import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, taroSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { rpx } from '../../utils/rpx'
 import AgentList, { type AgentListItem } from '../../components/AgentList'
 
@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(20),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     gap: rpx(8),
   },
   personaLabelRow: {
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing['xs-loose']),
     paddingVertical: rpx(4),
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
   },
   personaMetaText: {
     fontSize: rnType.caption.size,

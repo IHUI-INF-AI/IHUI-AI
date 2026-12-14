@@ -25,7 +25,6 @@ import { X } from 'lucide-react-native'
 
 import {
   ELEVATION_STEPS,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
@@ -207,7 +206,7 @@ const styles = StyleSheet.create({
     maxHeight: STACK_MAX_HEIGHT,
     marginTop: rnSpacing.sm,
     padding: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: rnCssLight.white15,
   },
   stackText: {

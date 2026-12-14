@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import type { TextInput } from 'react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { escapeRegExp, searchMessages } from '@ihui/shared/utils/message-search'
 import { Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   searchField: {
     height: rnControlHeight.touch,
     flexShrink: 0,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: 'transparent',
     backgroundColor: tokens.surface.inputBg,

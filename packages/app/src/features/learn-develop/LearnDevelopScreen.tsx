@@ -20,7 +20,6 @@ import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 import {
   FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
-  rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight, rnRadiusFor
@@ -246,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     detailsButton: {
       width: '100%',
       height: '100%',
-      borderRadius: rnRadius.md, // 订阅按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
+      borderRadius: rnRadiusFor.control, // 订阅按钮是控件 ⇒ control 档 sm(项目不允许胶囊)
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.warning.amber,
@@ -274,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     entryBar: {
       alignSelf: 'stretch',
       height: 6,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
       marginTop: rnSpacing['2xs'],
@@ -294,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
     courseCover: {
       width: 110,
       height: 110,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.border.light,
     } as ImageStyle,
     courseBody: { flex: 1, gap: rnSpacing.xs } as ViewStyle,

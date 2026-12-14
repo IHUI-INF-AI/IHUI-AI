@@ -5,7 +5,7 @@
 /**
  * 「我的任务」共享屏的样式表（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -31,7 +31,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing.xs,
       minHeight: rnControlHeight.mini,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -44,7 +44,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       marginBottom: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       height: rnControlHeight.mini,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       backgroundColor: tk.surface.card,
@@ -110,7 +110,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       marginLeft: 'auto',
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
     },
@@ -154,7 +154,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     dot: { width: 6, height: 6, borderRadius: rnRadiusFor.full },
     badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.medium },

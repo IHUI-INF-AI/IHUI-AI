@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { Text, View, StyleSheet, type ViewStyle } from 'react-native'
 import { Calendar, CreditCard, Tag } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CategoryHeaderProps } from '@ihui/types'
 
@@ -99,7 +99,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     badgeEnabled: { backgroundColor: tk.success.light },
     badgeDisabled: { backgroundColor: tk.surface.card },

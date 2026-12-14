@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.medium,
   },
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   summaryIcon: {
     width: 42,
     height: 42,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   stepBadge: {
     width: 26,
     height: 26,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.chip,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: tokens.surface.muted,
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing['md-loose'],
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.popover,
     backgroundColor: 'transparent',
   },
   nodesTitle: {

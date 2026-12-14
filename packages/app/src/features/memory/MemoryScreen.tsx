@@ -11,7 +11,6 @@ import type { TFunction } from '../../types'
 
 import {
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -569,7 +568,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     searchInput: {
       minHeight: rnControlHeight.regular, // h-9
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing.md,
@@ -603,7 +602,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     miniTag: {
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -625,7 +624,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     deleteBtn: {
       alignSelf: 'flex-start',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.danger.light,
       paddingHorizontal: rnSpacing.sm,
@@ -643,7 +642,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     detailBtn: {
       alignSelf: 'flex-start',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.medium,
       paddingHorizontal: rnSpacing.sm,
@@ -660,7 +659,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     textInput: {
       minHeight: 96,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       padding: rnSpacing.md,
@@ -671,7 +670,7 @@ function createStyles(tk: AppThemeTokens) {
     categoryInput: {
       marginTop: rnSpacing.sm,
       minHeight: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: rnSpacing.md,
@@ -686,7 +685,7 @@ function createStyles(tk: AppThemeTokens) {
     saveBtn: {
       marginTop: rnSpacing.lg,
       alignItems: 'center',
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
       paddingVertical: rnSpacing.md,
     },

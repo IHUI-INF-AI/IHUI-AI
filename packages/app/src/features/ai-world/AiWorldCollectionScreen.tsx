@@ -12,7 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -217,13 +217,13 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     rowCover: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.muted,
     },
     rowCoverFallback: {
       width: 48,
       height: 48,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.popover,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,

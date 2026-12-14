@@ -16,7 +16,7 @@ import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
 import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { GlassPage } from '../../components/GlassPage'
 
 import { Tappable } from '@ihui/ui-native'
@@ -154,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
     actions: { gap: rnSpacing['sm-loose'] } as ViewStyle,
     primaryBtn: {
       backgroundColor: tk.brand.cta,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing['md-loose'],
       alignItems: 'center',
     } as ViewStyle,
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     } as TextStyle,
     secondaryBtn: {
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.control,
       paddingVertical: rnSpacing.md,
       alignItems: 'center',
       backgroundColor: tk.surface.card,

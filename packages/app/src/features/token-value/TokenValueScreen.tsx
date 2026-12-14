@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     popularBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.brand.cta,
     },
     popularText: {
