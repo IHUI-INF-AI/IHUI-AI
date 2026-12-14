@@ -14,6 +14,8 @@ import {
   View,
 } from './rn'
 import { AppModal } from './app-modal'
+import { glassModalScrim } from './glass-modal-surface'
+import { useAppColorScheme } from './color-scheme'
 import { ELEVATION_STEPS, cn } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from './dialog-geometry'
 import { useDialogMaxHeightStyle } from './use-dialog-height'
@@ -76,6 +78,7 @@ export function Sheet({
 }: SheetProps) {
   // 旋转/分屏后窗口高度会变,隐藏位移必须取当次值
   const { height: screenHeight } = useWindowDimensions()
+  const dark = useAppColorScheme() === 'dark'
   const maxHeightStyle = useDialogMaxHeightStyle(heightRatio)
   const handleVisible = showHandle ?? side === 'bottom'
   const [modalVisible, setModalVisible] = useState(false)
@@ -133,7 +136,11 @@ export function Sheet({
   return (
     <AppModal visible={modalVisible} variant="none" onRequestClose={close}>
       {/* pressable-exempt: 遮罩层,按压即关闭,不应带按压态反馈 */}
-      <Pressable className="flex-1 bg-black/50" onPress={close}>
+      <Pressable
+        className="flex-1"
+        style={{ backgroundColor: glassModalScrim(dark) }}
+        onPress={close}
+      >
         <Animated.View
           onStartShouldSetResponder={() => true}
           onResponderRelease={(e) => e.stopPropagation()}

@@ -19,6 +19,7 @@
  */
 import type { ViewStyle } from 'react-native'
 import { rnDarkTokens, rnLightTokens, rnRadius, withAlpha } from '@ihui/design-tokens'
+import { glassModalScrim } from '@ihui/ui-native'
 
 type GlassTokens = Pick<typeof rnLightTokens, 'glass' | 'stroke' | 'overlay' | 'surface'>
 
@@ -61,11 +62,11 @@ export function sheetGlassSurface(dark: boolean): ViewStyle {
 }
 
 /**
- * 模态遮罩：玻璃要透，遮罩就不能再压到 0.4/0.6 —— 那会把背后压成纯灰，
- * 透出来也没内容。降到亮 0.12 / 暗 0.3，只做「层级提醒」不做「遮死」。
+ * 模态遮罩:浓度取 `glassModalScrim` 这一枚唯一源(亮 0.12 / 暗 0.3)。
+ * 玻璃要透,遮罩就不能再压到 0.4/0.6 —— 那会把背后压成纯灰,透出来也没内容。
  */
 export function modalScrim(dark: boolean): string {
-  return withAlpha('#000000', dark ? 0.3 : 0.12)
+  return glassModalScrim(dark)
 }
 
 /**

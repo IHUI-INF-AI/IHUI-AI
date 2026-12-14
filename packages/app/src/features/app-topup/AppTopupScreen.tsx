@@ -25,6 +25,7 @@ import {
   AppImage,
   AppModal,
   GlassModalSurface,
+  glassModalScrim,
   Tappable,
   Refreshable,
 } from '@ihui/ui-native'
@@ -186,7 +187,7 @@ export function AppTopupScreen({
       {/* 安卓返回键关"充值说明"(与 modalClose/我知道了 同语义),不再穿透到退出确认 */}
       <AppModal sameWindow visible={introVisible} variant="fade" onRequestClose={onCloseIntro}>
         <View
-          style={styles.modalOverlay}
+          style={[styles.modalOverlay, { backgroundColor: glassModalScrim(colorScheme === 'dark') }]}
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseIntro}
         >
@@ -371,8 +372,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalOverlay: {
       flex: 1,
-      // 遮罩压深一档:玻璃弹层要"浮"在暗底上才读得出通透,浅遮罩会让背后的字透成灰影。
-      backgroundColor: 'rgba(0,0,0,0.68)',
+      // 遮罩浓度取全局唯一源玻璃档(亮 0.12 / 暗 0.3),不在本文件另写内联黑:
+      // 0.68 那档会把背后压成纯灰,弹窗再取样也读不出"透"(2026-12-14 李总反馈)
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing['2xl'],

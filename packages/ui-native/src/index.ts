@@ -122,6 +122,7 @@ export { useDialogHeightStyle, useDialogMaxHeightStyle } from './use-dialog-heig
 export {
   GlassModalProvider,
   GlassModalSurface,
+  glassModalScrim,
   type GlassModalBackdropRenderer,
   type GlassModalSurfaceProps,
 } from './glass-modal-surface'

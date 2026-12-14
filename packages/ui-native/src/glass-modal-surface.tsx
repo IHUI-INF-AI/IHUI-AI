@@ -61,6 +61,17 @@ export function GlassModalProvider({
 /** web 的玻璃模糊:与顶部标签栏同一档(24px),不另立第二档值。 */
 const WEB_BLUR = 'blur(24px) saturate(1.5)'
 
+/**
+ * 弹层遮罩浓度(全项目唯一源,2026-12-14 立)。
+ *
+ * 病灶:玻璃要"透",遮罩就不能先把它压死 —— 此前各处散落 `rgba(0,0,0,0.5)` /
+ * `rgba(0,0,0,0.68)` 的内联黑,弹窗背后被压成纯灰,取样层再准也读不出通透
+ * (李总原话「也不透,也没折射」)。这里收到 亮 0.12 / 暗 0.3,只做层级提醒。
+ */
+export function glassModalScrim(dark: boolean): string {
+  return withAlpha('#000000', dark ? 0.3 : 0.12)
+}
+
 /** 铺满父容器的绝对层(RN 无 StyleSheet.absoluteFill 依赖时手写同等值)。 */
 const ABSOLUTE_FILL: ViewStyle = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }
 
