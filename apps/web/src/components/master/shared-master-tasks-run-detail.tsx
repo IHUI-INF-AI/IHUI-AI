@@ -14,12 +14,12 @@ import {
   type MasterRunView,
 } from '@ihui/shared'
 
-import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
 import { MasterRunErrorNotice } from './master-run-error'
+import { durationText, whenText } from './master-failure-brief'
 import { agentLabel } from './my-tasks-labels'
 import { Button } from '@ihui/ui-react'
 
@@ -112,20 +112,20 @@ export function RunDetailDialog({
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-master-soft-4 px-3 py-2.5 text-size-caption">
+          {/* 2026-12-15：时间不再印 ISO 原文（2026-12-14T04:44:54.414Z），
+              与列表行同一套说法；「任务编号」那行裸 UUID 对用户没用，换成用时。 */}
           <span className="text-master-ink-faint">创建时间</span>
-          <span className="text-right text-master-ink-muted">{run.createdAt || '—'}</span>
+          <span className="text-right text-master-ink-muted">{whenText(run.createdAt)}</span>
           <span className="text-master-ink-faint">结束时间</span>
-          <span className="text-right text-master-ink-muted">{run.endedAt || '—'}</span>
+          <span className="text-right text-master-ink-muted">
+            {run.endedAt ? whenText(run.endedAt) : '—'}
+          </span>
+          <span className="text-master-ink-faint">用时</span>
+          <span className="text-right text-master-ink-muted">
+            {durationText({ startedAt: run.startedAt, endedAt: run.endedAt }) || '—'}
+          </span>
           <span className="text-master-ink-faint">产物</span>
           <span className="text-right text-master-ink-muted">{run.artifactCount} 个</span>
-          <span className="text-master-ink-faint">任务编号</span>
-          <TooltipProvider>
-            <Tooltip content={run.id}>
-              <span className="truncate text-right font-mono text-size-badge text-master-ink-subtle">
-                {run.id}
-              </span>
-            </Tooltip>
-          </TooltipProvider>
         </div>
 
         {run.errorMessage && <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />}
