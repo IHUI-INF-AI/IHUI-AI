@@ -370,7 +370,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
       backgroundColor: tk.surface.inputBg,

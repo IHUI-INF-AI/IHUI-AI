@@ -224,7 +224,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       overflow: 'hidden',
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     cardPressed: {
       opacity: 0.6,

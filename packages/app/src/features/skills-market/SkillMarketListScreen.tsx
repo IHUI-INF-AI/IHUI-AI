@@ -352,7 +352,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       minHeight: rnControlHeight.touch,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
@@ -375,7 +375,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 3,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     tagChipActive: {

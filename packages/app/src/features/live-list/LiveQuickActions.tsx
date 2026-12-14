@@ -86,7 +86,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     actionPrimary: {
       backgroundColor: tk.brand.cta,
@@ -94,7 +94,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionSecondary: {
       backgroundColor: tk.surface.card,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     label: {
       fontSize: rnType.body.size,

@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     chip: {
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },

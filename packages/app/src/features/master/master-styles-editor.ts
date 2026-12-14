@@ -30,7 +30,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     editorLoading: {
@@ -54,7 +54,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
@@ -73,7 +73,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadiusFor.tiny,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: 'transparent',
     },
     editorSwitchBoxOn: {
@@ -96,7 +96,7 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
       borderTopWidth: 1,
-      borderTopColor: tk.border.light,
+      borderTopColor: tk.stroke.default,
     },
     editorSaveButton: { borderColor: tk.brand.cta, backgroundColor: tk.brand.cta },
   })

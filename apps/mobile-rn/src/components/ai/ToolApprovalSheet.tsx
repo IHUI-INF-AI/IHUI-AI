@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(10),
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
   },
   scopeOptionActive: {
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(10),
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.muted,
   },
   scopeText: {
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(10),
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.bodySm.size,
@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
     paddingVertical: rpx(22),
     borderRadius: rnRadiusFor.control,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   rejectText: {
     fontSize: rnType.body.size,

@@ -162,7 +162,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,

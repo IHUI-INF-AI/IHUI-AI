@@ -474,7 +474,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     entryText: { fontSize: rnType.label.size, color: tk.text.primary },
     txState: { paddingVertical: rnSpacing.lg, gap: rnSpacing['xs-loose'] },

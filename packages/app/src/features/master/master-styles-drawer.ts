@@ -30,7 +30,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
       maxWidth: 360,
       backgroundColor: tk.surface.card,
       borderLeftWidth: 1,
-      borderLeftColor: tk.border.light,
+      borderLeftColor: tk.stroke.default,
     },
     sheetHeader: {
       flexDirection: 'row',

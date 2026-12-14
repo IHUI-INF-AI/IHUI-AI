@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     carouselCover: {
       width: '100%',
       height: 96,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -324,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: 'transparent',
     },
-    mediaCover: { width: '100%', aspectRatio: 3 / 4, backgroundColor: tk.border.light },
+    mediaCover: { width: '100%', aspectRatio: 3 / 4, backgroundColor: tk.stroke.default },
     videoBadge: {
       position: 'absolute',
       top: 8,
@@ -375,7 +375,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 64,
       height: 64,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
     audioInfo: { flex: 1, marginLeft: rnSpacing.md },
     audioDuration: {

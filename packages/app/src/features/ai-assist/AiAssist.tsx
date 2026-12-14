@@ -269,7 +269,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,

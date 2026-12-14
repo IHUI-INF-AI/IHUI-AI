@@ -22,7 +22,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.popover,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     agentMetaRow: {
@@ -58,7 +58,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     agentActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
@@ -82,7 +82,7 @@ export function createMasterAgentStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     confirmTitle: {

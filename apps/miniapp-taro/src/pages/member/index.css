@@ -80,7 +80,7 @@
   margin: 0 var(--spacing-sm-loose) var(--spacing-md); /* RN levelsSection paddingH 10 → 20rpx;cardSpacing 12 → 24rpx */
   padding: var(--spacing-md-loose); /* RN card padding 14 → 28rpx */
   background: var(--color-background); /* RN card bg = tk.surface.bg */
-  border: 2rpx solid var(--color-stroke-default); /* RN borderWidth 1 + tk.border.light */
+  border: 2rpx solid var(--color-stroke-default); /* RN borderWidth 1 + tk.stroke.default */
   border-radius: var(--radius-lg);
 }
 .member-card-title {

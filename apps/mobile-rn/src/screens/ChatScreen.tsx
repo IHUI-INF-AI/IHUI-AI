@@ -4989,7 +4989,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.xs),
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   questionOptionOn: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
   questionActions: { flexDirection: 'row', gap: rpx(8), marginTop: rpx(4) },

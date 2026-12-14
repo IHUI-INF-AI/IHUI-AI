@@ -157,7 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     itemCoverImage: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     } as ImageStyle,
     itemBody: {
       flex: 1,

@@ -280,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     retryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     card: {
@@ -376,7 +376,7 @@ function createStyles(tk: AppThemeTokens) {
     secondaryButton: {
       backgroundColor: 'transparent',
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     secondaryButtonText: {
       fontSize: rnType.strong.size,

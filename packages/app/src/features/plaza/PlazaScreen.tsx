@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     searchInput: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,

@@ -3,80 +3,65 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * native-glass.ts(小程序 / H5 端内替身,2026-12-06)。
+ * expo-blur 测试替身。
  *
- * RN 侧真相源 `apps/mobile-rn/src/theme/native-glass.ts` 在函数体内运行时
- * `require('expo-glass-effect')` / `require('expo-android-glass-view')`。webpack 静态
- * 解析仍会跟进这两个包,而它们的构建产物是**未编译 JSX**
- * (2026-12-06 实测:`expo-android-glass-view/build/AndroidGlassSlider.js` →
- * ModuleParseError: Unexpected token 24:12),小程序 / H5 构建当场中止。
+ * 为什么必须有:真包 src/BlurView.ts 链式 `import 'expo-modules-core'`,其
+ * setUpJsLogger.fx.ts 在模块求值期读裸全局 `__DEV__`、EventEmitter.ts 读
+ * `globalThis.Expo.EventEmitter` —— jsdom 里两样都没有 ⇒ **收集期**整文件加载失败
+ * (一条断言都不跑),报错落在无关的 import 处,极难定位。
  *
- * 小程序与 H5 本来就没有这两套原生玻璃(iOS UIGlassEffect / Android AGSL),判断结果
- * 恒为"不可用",全部回落到 expo-blur + 半透明底。替身与真相源**同签名**,由
- * `config/index.ts` 的 rnShellReplacements 在 mini / h5 两段同时登记;
- * 只改构建面的解析落点,RN 端行为零变化。
+ * alias 已收口在 vitest.config.ts(与 expo-device / expo-haptics 同批),本文件是它的落点。
+ * 即使当前 RN 源码零消费,替身也必须留在位 —— 删掉等于撤掉收集期防炸网,
+ * `vitest-alias-stub-manifest` 会判别名落点缺失。
  */
+import * as React from 'react'
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- FIXME(any): 原生模块替身须容纳 RN 侧对原生导出的任意调用形态,待原生包提供类型声明后收窄 */
-export type IosGlassModule = any
-export type AndroidGlassModule = any
+export type BlurTint =
+  | 'light'
+  | 'dark'
+  | 'default'
+  | 'extraLight'
+  | 'extraDark'
+  | 'regular'
+  | 'prominent'
+  | 'systemUltraThinMaterial'
+  | 'systemThinMaterial'
+  | 'systemMaterial'
+  | 'systemThickMaterial'
+  | 'systemChromeMaterial'
+  | 'systemUltraThinMaterialLight'
+  | 'systemThinMaterialLight'
+  | 'systemMaterialLight'
+  | 'systemThickMaterialLight'
+  | 'systemChromeMaterialLight'
+  | 'systemUltraThinMaterialDark'
+  | 'systemThinMaterialDark'
+  | 'systemMaterialDark'
+  | 'systemThickMaterialDark'
+  | 'systemChromeMaterialDark'
 
-/** 底部标签栏内容层的取样源名称;与 RN 真相源同值。 */
-export const TAB_BAR_GLASS_BACKDROP_SOURCE = 'ihui-tab-bar-backdrop'
+export type BlurMethod = 'none' | 'dimezisBlurView'
+export type BlurTargetViewRef = unknown
 
-/** 小程序 / H5 无 ExpoGlassEffect。 */
-export function loadIosGlassModule(): IosGlassModule | null {
-  return null
+export interface BlurViewProps extends Record<string, unknown> {
+  children?: React.ReactNode
+  tint?: BlurTint
+  intensity?: number
+  experimentalBlurMethod?: BlurMethod
+  blurTarget?: BlurTargetViewRef
 }
 
-/** 小程序 / H5 无 ExpoAndroidGlassView。 */
-export function loadAndroidGlassModule(): AndroidGlassModule | null {
-  return null
+/** 真包用原生层做高斯模糊;测试只关心"子节点原样可见、不抛"。 */
+export function BlurView(props: BlurViewProps): React.ReactElement | null {
+  const { children } = props
+  return React.createElement(React.Fragment, null, children ?? null)
 }
 
-/** 纯判据,照搬真相源语义:系统版本与 API 能力双真才算可用。 */
-export function iosGlassAvailableFromFlags(liquid: boolean, api: boolean): boolean {
-  return liquid && api
+/** Android 的模糊目标容器,语义同 BlurView:透传子节点。 */
+export function BlurTargetView(props: BlurViewProps): React.ReactElement | null {
+  const { children } = props
+  return React.createElement(React.Fragment, null, children ?? null)
 }
 
-export function hasIosNativeGlass(): boolean {
-  return false
-}
-
-export interface AndroidBackdropInfo {
-  supported?: boolean
-  sdkIntFull?: number
-}
-
-/** Android 13(API 33)+ 才启用 AGSL 真玻璃。 */
-export function androidGlassAvailableFromInfo(
-  info: AndroidBackdropInfo | null | undefined,
-): boolean {
-  return !!info && androidApiLevel(info.sdkIntFull ?? 0) >= 33
-}
-
-export function platformBackdropFromInfo(info: AndroidBackdropInfo | null | undefined): boolean {
-  return !!info?.supported
-}
-
-/** 把 sdkIntFull(major*100000+minor)还原成 API 号;旧包给裸 API 号时原样返回。 */
-export function androidApiLevel(sdkIntFull: number): number {
-  if (!Number.isFinite(sdkIntFull) || sdkIntFull <= 0) return 0
-  return sdkIntFull >= 100000 ? Math.floor(sdkIntFull / 100000) : sdkIntFull
-}
-
-export function hasAndroidNativeGlass(): boolean {
-  return false
-}
-
-export function hasAndroidPlatformBackdrop(): boolean {
-  return false
-}
-
-export type NativeGlassTarget = 'ios' | 'android' | null
-
-/** 小程序 / H5 永远走现有兜底玻璃。 */
-export function nativeGlassTarget(): NativeGlassTarget {
-  return null
-}
+export default { BlurView, BlurTargetView }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -232,13 +232,13 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     chip: {
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
       borderRadius: rnRadiusFor.chip,
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
     },
     chipPressed: {
-      backgroundColor: tk.border.medium,
+      backgroundColor: tk.stroke.strong,
     },
     chipText: {
       fontSize: rnType.caption.size,

@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   stripLabel: {
     fontSize: rnType.caption.size,
@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   rowFailed: {
     borderColor: tokens.danger.light,
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
     paddingLeft: rnSpacing.sm,
     borderLeftWidth: 2,
-    borderLeftColor: tokens.border.light,
+    borderLeftColor: tokens.stroke.default,
   },
   iterationHead: {
     flexDirection: 'row',
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   toolFailed: {
     borderColor: tokens.danger.light,

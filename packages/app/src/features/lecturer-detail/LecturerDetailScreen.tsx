@@ -265,7 +265,7 @@ export function LecturerDetailScreen({
                         <Star
                           key={i}
                           size={14}
-                          color={i < stars ? tk.vip.goldText : tk.border.light}
+                          color={i < stars ? tk.vip.goldText : tk.stroke.default}
                           fill={i < stars ? tk.vip.gold : undefined}
                         />
                       ))}

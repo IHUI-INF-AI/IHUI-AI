@@ -483,7 +483,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     retryBtnText: {
       fontSize: rnType.caption.size,

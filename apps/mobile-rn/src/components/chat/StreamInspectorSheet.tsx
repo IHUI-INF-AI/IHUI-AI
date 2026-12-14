@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     backgroundColor: 'transparent',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   frameHead: {
     flexDirection: 'row',

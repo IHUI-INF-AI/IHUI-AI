@@ -51,7 +51,7 @@ const SIZE_KEY: Record<ButtonSize, 'mini' | 'compact' | 'regular' | 'medium' | '
 export interface ButtonAppearanceTokens {
   brand: { cta: string; ctaForeground: string }
   surface: { card: string; muted: string }
-  border: { light: string }
+  stroke: { default: string; strong: string }
   danger: { DEFAULT: string }
   text: { primary: string }
 }
@@ -83,7 +83,7 @@ export function buttonAppearance(
         ...base,
         backgroundColor: tk.surface.card,
         borderWidth: BORDER_WIDTH,
-        borderColor: tk.border.light,
+        borderColor: tk.stroke.default,
       }
     case 'tertiary':
       return { ...base, backgroundColor: tk.surface.muted }
@@ -94,7 +94,7 @@ export function buttonAppearance(
         ...base,
         backgroundColor: 'transparent',
         borderWidth: BORDER_WIDTH,
-        borderColor: tk.border.light,
+        borderColor: tk.stroke.default,
       }
     case 'danger':
       return { ...base, backgroundColor: tk.danger.DEFAULT }

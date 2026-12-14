@@ -148,7 +148,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarFallback: {
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
     avatarEditBadge: {
       position: 'absolute',
@@ -170,7 +170,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarActionBtnOutline: {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     avatarActionPrimaryText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
     avatarActionOutlineText: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -179,7 +179,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarUrlEntry: { width: '100%', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     avatarUrlInput: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: 50,
@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     fieldInput: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       alignItems: 'center',
     },
     genderItemActive: { backgroundColor: tk.brand.cta },

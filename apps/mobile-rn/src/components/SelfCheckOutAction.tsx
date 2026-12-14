@@ -88,7 +88,7 @@ function styles(tk: ReturnType<typeof getTokens>) {
       marginTop: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.lg,

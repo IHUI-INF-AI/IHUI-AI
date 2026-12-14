@@ -70,7 +70,7 @@ export function createQuickNotesStyles(tk: AppThemeTokens) {
       height: 14,
       borderRadius: rnRadiusFor.tiny,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
     },
     archivedDotOn: { backgroundColor: tk.brandAccent.deep, borderColor: tk.brandAccent.deep },

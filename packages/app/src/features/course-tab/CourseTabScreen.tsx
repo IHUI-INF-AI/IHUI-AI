@@ -506,7 +506,7 @@ function createStyles(tk: AppThemeTokens) {
     // 全部课程
     searchInput: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
@@ -541,7 +541,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 110,
       height: 110,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     } as ImageStyle,
     courseImageFallback: {
       alignItems: 'center',
@@ -575,7 +575,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: 'transparent',
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     } as ViewStyle,
     levelText: {
       fontSize: rnType.label.size,

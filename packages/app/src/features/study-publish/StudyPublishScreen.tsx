@@ -594,7 +594,7 @@ function createFieldStyles(tk: AppThemeTokens) {
     label: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     input: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.control,
       height: rnControlHeight.touch,
       paddingHorizontal: rnSpacing.md,

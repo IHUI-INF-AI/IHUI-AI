@@ -177,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     statText: { fontSize: rnType.body.size, color: tk.text.secondary },
@@ -226,7 +226,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     postCard: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,

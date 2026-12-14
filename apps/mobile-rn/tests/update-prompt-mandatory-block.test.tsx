@@ -80,7 +80,7 @@ function tokenProxy(): unknown {
 }
 vi.mock('../src/theme/active-tokens', () => ({
   tokens: tokenProxy(),
-  // glass-bar-surface.ts 现在读当前主题档(玻璃材质分亮/暗两套),替身少这条就挂载即崩
+  // bar-surface.ts 现在读当前主题档(玻璃材质分亮/暗两套),替身少这条就挂载即崩
   currentRnTheme: () => 'light',
 }))
 // design-tokens 的 rnSpacing/rnRadius/rnType/ELEVATION_STEPS 同在 StyleSheet.create 顶层展开,
@@ -91,6 +91,8 @@ vi.mock('@ihui/design-tokens', () => ({
   rnLightTokens: tokenProxy(),
   rnDarkTokens: tokenProxy(),
   rnSpacing: tokenProxy(),
+  // pagePadX 唯一角色(2026-12-14):页面骨架收口后屏里按 rnSpacingFor.pagePadX 取横向留白
+  rnSpacingFor: tokenProxy(),
   rnRadius: tokenProxy(),
   rnRadiusFor: tokenProxy(),
   rnControlHeight: tokenProxy(),
@@ -99,7 +101,7 @@ vi.mock('@ihui/design-tokens', () => ({
   FONT_WEIGHTS: tokenProxy(),
   UPDATE_PROMPT: tokenProxy(),
   GEOMETRY_PX: tokenProxy(),
-  // glass-bar-surface 的 modalSurfaceColor() 用 withAlpha('#0e1726', 0.92) 算弹层介质色;
+  // bar-surface 的 modalSurfaceColor() 用 withAlpha('#0e1726', 0.92) 算弹层介质色;
   // 代理本身可调用(apply 返回 rgba 叶子),补这一条即可,不必把真模块拖进来。
   withAlpha: tokenProxy(),
   getRnTokens: () => tokenProxy(),

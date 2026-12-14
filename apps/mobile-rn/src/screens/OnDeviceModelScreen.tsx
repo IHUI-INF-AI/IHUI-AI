@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.border.light,
+    borderColor: tokens.stroke.default,
   },
   modelName: { ...rnType.title, color: tokens.text.primary },
   meta: { ...rnType.caption, color: tokens.text.secondary, lineHeight: 20 },

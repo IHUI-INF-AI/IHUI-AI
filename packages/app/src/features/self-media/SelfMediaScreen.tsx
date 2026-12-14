@@ -348,7 +348,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 64, // min-h-[64px]
       borderRadius: rnRadius.md, // rounded-md
       borderWidth: 1,
-      borderColor: tk.border.light, // border-gray-200
+      borderColor: tk.stroke.default, // border-gray-200
       padding: rnSpacing['sm-loose'], // p-2.5
       fontSize: rnType.label.size, // text-xs
       color: tk.text.primary, // dark:text-neutral-100

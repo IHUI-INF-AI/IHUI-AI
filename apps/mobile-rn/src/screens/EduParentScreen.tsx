@@ -196,7 +196,7 @@ function EduParentScreen() {
           accessibilityRole="button"
           style={{
             borderWidth: 1,
-            borderColor: tk.border.medium,
+            borderColor: tk.stroke.strong,
             borderRadius: rnRadiusFor.control,
             paddingHorizontal: rnSpacing.md,
             paddingVertical: rnSpacing.xs,

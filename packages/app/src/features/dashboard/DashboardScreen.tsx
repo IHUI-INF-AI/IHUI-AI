@@ -173,7 +173,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     retryBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     section: {},

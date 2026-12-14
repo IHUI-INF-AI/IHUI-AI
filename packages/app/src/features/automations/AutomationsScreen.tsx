@@ -305,7 +305,7 @@ function createStyles(tk: RnThemeTokens) {
         paddingVertical: rnSpacing.sm,
         borderRadius: rnRadiusFor.control,
         borderWidth: 1,
-        borderColor: tk.border.medium,
+        borderColor: tk.stroke.strong,
         alignItems: 'center',
       },
       outlineBtnText: { fontSize: rnType.body.size, color: tk.text.primary },

@@ -306,7 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       // 未选中也给中性细描边(不再用 transparent 占位):状态切换只换颜色不改宽度,
       // 选中态由 amountCardActive 换成品牌强调描边。
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
@@ -326,7 +326,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing['md-loose'],
       minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
@@ -342,7 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.xl,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     payItemActive: {

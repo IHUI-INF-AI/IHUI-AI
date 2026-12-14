@@ -200,7 +200,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },
-    playBtnDisabled: { backgroundColor: tk.border.medium },
+    playBtnDisabled: { backgroundColor: tk.stroke.strong },
     playBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,

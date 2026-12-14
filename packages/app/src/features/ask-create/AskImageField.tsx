@@ -184,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderWidth: 1,
       borderStyle: 'dashed',
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.surface.card,
     },

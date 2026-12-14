@@ -72,7 +72,7 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       paddingVertical: 5,
       borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.muted,
     },
     favBtnActive: {

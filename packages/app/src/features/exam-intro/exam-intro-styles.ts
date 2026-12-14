@@ -25,7 +25,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing['sm-loose'],
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     paperTitle: {
       fontSize: rnType.title.size,
@@ -62,7 +62,7 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       marginBottom: rnSpacing['sm-loose'],
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     sectionTitle: {
       fontSize: rnType.strong.size,

@@ -113,7 +113,7 @@ export function LlmCopyModelDialog({
     justifyContent: 'space-between',
     paddingVertical: rnSpacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: tone.border.light,
+    borderBottomColor: tone.stroke.default,
   }
   const labelStyle = { fontSize: rnType.caption.size, color: tone.text.tertiary, marginBottom: 4 }
 
@@ -127,7 +127,7 @@ export function LlmCopyModelDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: 1,
-          borderBottomColor: tone.border.light,
+          borderBottomColor: tone.stroke.default,
         }}
       >
         <Tappable
@@ -190,7 +190,7 @@ export function LlmCopyModelDialog({
                 paddingHorizontal: rnSpacing.sm,
                 borderRadius: rnRadiusFor.chip,
                 borderWidth: 1,
-                borderColor: targetId === p.id ? tone.brand.cta : tone.border.light,
+                borderColor: targetId === p.id ? tone.brand.cta : tone.stroke.default,
                 backgroundColor: tone.surface.card,
                 marginBottom: rnSpacing.xs,
               }}
@@ -224,7 +224,7 @@ export function LlmCopyModelDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderTopWidth: 1,
-          borderTopColor: tone.border.light,
+          borderTopColor: tone.stroke.default,
         }}
       >
         <Button onPress={() => void submit()} disabled={targetId === null || busy}>

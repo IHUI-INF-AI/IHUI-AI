@@ -492,7 +492,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.popover,
       backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       overflow: 'hidden',
     },
     codeHead: {

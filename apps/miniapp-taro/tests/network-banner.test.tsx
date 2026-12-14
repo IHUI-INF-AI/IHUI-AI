@@ -6,7 +6,7 @@
  * 小程序连通性浮层:形态锁(与 RN OfflineBanner / Web ConnectivityBanner 同一张脸)。
  *
  * 2026-12-06 用户二次定档「跟顶部标签栏同一套液态玻璃」后,这把锁改成锁三件事:
- *   ① 面是**统一一档**的玻璃(与顶栏/底栏同一枚 `glassBarSurface` 派生),三档不再各自换底色;
+ *   ① 面是**统一一档**的玻璃(与顶栏/底栏同一枚 `dockSurface` 派生),三档不再各自换底色;
  *   ② 差异落在**图标语义色**(断网红 / 慢网琥珀 / 未判定中性),文字统一主文字色;
  *   ③ 仍然是 `position:fixed` 覆盖层 + 未入场滑入,- none 不渲染任何节点。
  */
@@ -52,14 +52,14 @@ vi.mock('@/lib/network-status', () => ({
   subscribeNetworkStatus: () => () => {},
 }))
 
-import { glassChipSurface } from '../src/constants/glass-bar-surface'
+import { chipSurface } from '../src/constants/bar-surface'
 
 import NetworkBanner, {
   networkBannerPillStyle,
   networkBannerTone,
 } from '../src/components/NetworkBanner'
 
-const GLASS_BG = String(glassChipSurface('light').backgroundColor)
+const SURFACE_BG = String(chipSurface('light').backgroundColor)
 
 function render(banner: string, reason = 'no-sample'): string {
   status.now = { banner, reason }
@@ -79,25 +79,25 @@ describe('小程序连通性浮层', () => {
     expect(html).toContain('justify-content:center')
   })
 
-  it('面是顶栏同款液态玻璃:半透明玻璃底 + 24px 背景模糊 + 12px 同档圆角 + 细描边', () => {
+  it('面是与顶栏同款的纯色卡面:不透明卡底 + 12px 同档圆角 + 细描边,无背景模糊', () => {
     const html = render('slow', 'slow-response')
-    // 与顶部标签栏同一枚 token（glassChipSurface 派生），不在此硬编码 alpha
-    expect(html).toContain('background-color:' + GLASS_BG)
-    // 模糊半径取共享单一源 TAB_BAR_GLASS_BLUR_PX = 24,与顶栏/底栏同档
-    expect(html).toContain('backdrop-filter:blur(24px)')
-    expect(html).toContain('-webkit-backdrop-filter:blur(24px)')
+    // 与顶部标签栏同一枚 token（chipSurface 派生）
+    expect(html).toContain('background-color:' + SURFACE_BG)
+    // 2026-12-14 纯色化:背景模糊随材质删除,不得回潮
+    expect(html).not.toContain('backdrop-filter')
+    expect(html).not.toContain('-webkit-backdrop-filter')
     // 圆角 rnRadius.xl(12px) → 24rpx
     expect(html).toContain('border-radius:24rpx')
-    // 描边取 border.light(rgba(0,0,0,0.1)),不再是语义实底
-    expect(html).toContain('border:1rpx solid rgba(0,0,0,0.1)')
+    // 描边取中性 stroke.default(rgba(0, 0, 0, 0.1)),不再是语义实底
+    expect(html).toContain('border:1rpx solid rgba(0, 0, 0, 0.1)')
   })
 
-  it('三档共用同一块玻璃底(不再按档换底色),差异只落在图标语义色', () => {
+  it('三档共用同一块卡面底(不再按档换底色),差异只落在图标语义色', () => {
     const surfaces = ['offline', 'slow', 'unconfirmed'].map((kind) => {
       status.now = { banner: kind, reason: 'probe-target-unreachable' }
       const html = renderToStaticMarkup(createElement(NetworkBanner))
       const m = html.match(/background-color:([^;]+);/)
-      expect(m?.[1]).toBe(GLASS_BG)
+      expect(m?.[1]).toBe(SURFACE_BG)
       return m?.[1]
     })
     expect(new Set(surfaces).size).toBe(1)

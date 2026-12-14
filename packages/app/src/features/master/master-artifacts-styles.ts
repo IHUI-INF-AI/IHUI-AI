@@ -20,7 +20,7 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     list: { flex: 1 },
     listContent: {
@@ -41,7 +41,7 @@ export function createArtifactStyles(tk: AppThemeTokens) {
     card: {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.card,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,

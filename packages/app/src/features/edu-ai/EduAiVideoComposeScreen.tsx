@@ -402,7 +402,7 @@ export function EduAiVideoComposeScreen({
                           alignSelf: 'center',
                           flex: 1,
                           width: StyleSheet.hairlineWidth,
-                          backgroundColor: tk.border.light,
+                          backgroundColor: tk.stroke.default,
                         }}
                       />
                     ) : null}

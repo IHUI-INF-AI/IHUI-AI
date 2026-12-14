@@ -223,7 +223,7 @@ export function MessageInput({
                       styles.voiceBarLine,
                       {
                         height: 4 + ((n * 7) % 20),
-                        backgroundColor: isRecording ? tk.success.DEFAULT : tk.border.light,
+                        backgroundColor: isRecording ? tk.success.DEFAULT : tk.stroke.default,
                       },
                     ]}
                   />
@@ -367,7 +367,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
       color: tk.text.primary,
       backgroundColor: tk.surface.card,
@@ -377,7 +377,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 80,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderStyle: 'dashed',
       alignItems: 'center',
       justifyContent: 'center',
@@ -393,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 72,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
     fileImage: { width: '100%', height: '100%' },
     fileVideoPlaceholder: {
@@ -497,7 +497,7 @@ function createStyles(tk: AppThemeTokens) {
     sendBtnStop: {
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     sendBtnDisabled: { backgroundColor: tk.text.secondary },
     sendBtnText: {

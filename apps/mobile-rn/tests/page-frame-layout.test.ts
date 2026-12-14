@@ -49,7 +49,7 @@ describe('统一页头布局', () => {
   it('标题与副标题收进中间列,不再各页写字号', () => {
     const src = read('packages/app/src/components/PageHeader.tsx')
     expect(src).toMatch(/function normalizeHeaderChildren/)
-    expect(src).toMatch(/key="glass-header-text"/)
+    expect(src).toMatch(/key="page-header-text"/)
     expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
     expect(src).toMatch(/fontWeight: FONT_WEIGHTS\.semibold/)
     expect(src).toMatch(/fontSize: rnType\.label\.size/)

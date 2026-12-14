@@ -400,7 +400,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     /** 2× 字号:6 项压一行时每格约 57dp,4 字标签只能显示「我的..」;改为 3×2。 */
@@ -452,7 +452,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacing['md-loose'],
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     logoutText: {
       fontSize: rnType.body.size,

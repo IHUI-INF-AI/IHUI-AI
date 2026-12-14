@@ -143,7 +143,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     exportBtnText: {
       fontSize: rnType.label.size,
@@ -236,7 +236,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     ghostBtnText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     // —— 分页 ——
@@ -254,7 +254,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.control,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     pagerBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     pagerBtnTextDisabled: { fontSize: rnType.bodySm.size, color: tk.text.medium },
@@ -266,7 +266,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['3xl'],
       borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       borderStyle: 'dashed',
     },
     emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
@@ -295,9 +295,9 @@ export function createStudentStyles(tk: AppThemeTokens) {
       height: 20,
       width: 160,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
-    skeletonRow: { height: 56, borderRadius: rnRadiusFor.card, backgroundColor: tk.border.light },
+    skeletonRow: { height: 56, borderRadius: rnRadiusFor.card, backgroundColor: tk.stroke.default },
     // —— 表单(线下学习记录)——
     formLabel: {
       fontSize: rnType.label.size,
@@ -306,7 +306,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     input: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -316,7 +316,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     },
     inputArea: {
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
       borderRadius: rnRadiusFor.control,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,

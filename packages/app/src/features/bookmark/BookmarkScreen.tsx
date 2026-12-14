@@ -184,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     loadMoreText: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center' },
   })

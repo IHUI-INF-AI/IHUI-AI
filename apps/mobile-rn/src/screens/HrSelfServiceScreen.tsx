@@ -113,7 +113,7 @@ export function HrSelfServiceScreen() {
               onPress={() => setTab(item)}
               style={[
                 styles.tab,
-                { borderColor: active ? tk.brand.cta : tk.border.light },
+                { borderColor: active ? tk.brand.cta : tk.stroke.default },
                 active && { backgroundColor: tk.brand.cta },
               ]}
             >
@@ -152,7 +152,7 @@ export function HrSelfServiceScreen() {
                 key={String(row.id ?? row.uuid ?? index)}
                 style={[
                   styles.card,
-                  { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                 ]}
               >
                 <View style={styles.cardHead}>

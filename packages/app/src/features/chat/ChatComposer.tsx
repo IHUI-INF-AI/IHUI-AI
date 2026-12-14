@@ -558,7 +558,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
@@ -569,7 +569,7 @@ function createStyles(tk: AppThemeTokens) {
       height: FILE_BOX,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: tk.surface.muted,
@@ -591,7 +591,7 @@ function createStyles(tk: AppThemeTokens) {
       height: FILE_BOX,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
     fileImage: { width: '100%', height: '100%' },
     filePlaceholder: {
@@ -630,7 +630,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     toggleChipActive: {
@@ -725,7 +725,7 @@ function createStyles(tk: AppThemeTokens) {
     stopBtn: {
       backgroundColor: tk.surface.muted,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     stopBtnText: {
       fontSize: rnType.body.size,

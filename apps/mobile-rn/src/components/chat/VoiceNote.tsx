@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
@@ -676,7 +676,7 @@ const styles = StyleSheet.create({
   },
   transcriptBox: {
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.popover, // control 档 sm(4)
     padding: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   primaryBtnText: { fontSize: rnType.label.size, color: tokens.brand.ctaForeground },
   outlineBtn: {
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing['xs-loose'],
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
   outlineBtnText: { fontSize: rnType.label.size, color: tokens.text.secondary },
   searchInput: {
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['xs-loose'],
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.chip, // chip 档 md(6)
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: 3,
@@ -764,7 +764,7 @@ const styles = StyleSheet.create({
   groupInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     borderRadius: rnRadiusFor.control, // control 档 sm(4)
     paddingHorizontal: rnSpacing['xs-loose'],
     paddingVertical: rnSpacing.xs,

@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     scenarioRowActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
@@ -390,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     categoryRow: {
       paddingVertical: rnSpacing.xs,
@@ -405,7 +405,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.inputBg,
     },
     footer: {

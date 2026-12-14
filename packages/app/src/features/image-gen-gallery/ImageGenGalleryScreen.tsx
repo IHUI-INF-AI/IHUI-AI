@@ -219,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.medium,
+      borderColor: tk.stroke.strong,
     },
     retryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     // 空态样式已收编到共享 EmptyState bare 档(2026-12-14),本屏不再自建 emptyBox/emptyText。

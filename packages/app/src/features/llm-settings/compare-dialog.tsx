@@ -174,7 +174,7 @@ export function LlmCompareDialog({
     borderWidth: 1,
     // 基础色(2026-12-13):base 只给宽度不给色、使用处 spread 后才补 —— RN 缺省边框色落黑,
     // 任何忘补的调用方都出黑边。base 给默认浅描边,使用处仍可整体覆盖。
-    borderColor: tone.border.light,
+    borderColor: tone.stroke.default,
     marginRight: rnSpacing['2xs'],
     marginBottom: rnSpacing['2xs'],
   }
@@ -283,7 +283,7 @@ export function LlmCompareDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: 1,
-          borderBottomColor: tone.border.light,
+          borderBottomColor: tone.stroke.default,
         }}
       >
         <Tappable
@@ -335,7 +335,7 @@ export function LlmCompareDialog({
             padding: rnSpacing.sm,
             borderRadius: rnRadiusFor.popover,
             borderWidth: 1,
-            borderColor: tone.border.light,
+            borderColor: tone.stroke.default,
             backgroundColor: tone.surface.muted,
             marginBottom: rnSpacing.sm,
           }}
@@ -364,7 +364,7 @@ export function LlmCompareDialog({
                     onPress={() => toggle(o.model.id)}
                     style={{
                       ...chipBase,
-                      borderColor: checked ? tone.brand.cta : tone.border.light,
+                      borderColor: checked ? tone.brand.cta : tone.stroke.default,
                       backgroundColor: checked ? tone.surface.card : 'transparent',
                     }}
                   >
@@ -420,7 +420,7 @@ export function LlmCompareDialog({
                   width: 168,
                   borderRadius: rnRadiusFor.popover,
                   borderWidth: 1,
-                  borderColor: tone.border.light,
+                  borderColor: tone.stroke.default,
                   backgroundColor: tone.surface.card,
                   overflow: 'hidden',
                 }}
@@ -429,7 +429,7 @@ export function LlmCompareDialog({
                   style={{
                     padding: rnSpacing.sm,
                     borderBottomWidth: 1,
-                    borderBottomColor: tone.border.light,
+                    borderBottomColor: tone.stroke.default,
                   }}
                 >
                   <Text
@@ -472,7 +472,7 @@ export function LlmCompareDialog({
                         paddingHorizontal: rnSpacing.sm,
                         paddingVertical: 6,
                         borderBottomWidth: 1,
-                        borderBottomColor: tone.border.light,
+                        borderBottomColor: tone.stroke.default,
                         backgroundColor: v.best ? hiBg : 'transparent',
                       }}
                     >
@@ -521,7 +521,7 @@ export function LlmCompareDialog({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderTopWidth: 1,
-          borderTopColor: tone.border.light,
+          borderTopColor: tone.stroke.default,
         }}
       >
         <Tappable
@@ -531,7 +531,7 @@ export function LlmCompareDialog({
             height: rnControlHeight.compact,
             borderRadius: rnRadiusFor.control,
             borderWidth: 1,
-            borderColor: tone.border.medium,
+            borderColor: tone.stroke.strong,
             alignItems: 'center',
             justifyContent: 'center',
           }}

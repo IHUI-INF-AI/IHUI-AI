@@ -461,7 +461,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,
       color: tk.text.primary,

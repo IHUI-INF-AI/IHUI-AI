@@ -143,7 +143,7 @@ export function EduTboxScreen() {
         <View
           style={[
             styles.card,
-            { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+            { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
           ]}
         >
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -200,7 +200,7 @@ export function EduTboxScreen() {
               onPress={() => void openDetail(device.id)}
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <View style={styles.cardHead}>
@@ -224,7 +224,7 @@ export function EduTboxScreen() {
           <View
             style={[
               styles.card,
-              { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+              { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
             ]}
           >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>
@@ -237,7 +237,7 @@ export function EduTboxScreen() {
                   accessibilityRole="button"
                   disabled={sending === command.key}
                   onPress={() => void send(command.key)}
-                  style={[styles.action, { borderColor: tk.border.medium }]}
+                  style={[styles.action, { borderColor: tk.stroke.strong }]}
                 >
                   <Text style={[styles.actionText, { color: tk.text.primary }]}>
                     {t(`tboxScreen.${command.label}`)}

@@ -37,6 +37,11 @@
  *   R5(blocking)输入框族键(input / searchInput / commentInput / editorInput / textarea …)
  *      底色必须是 `surface.inputBg` —— 用 `surface.bg` 在暗档会比输入框档更暗、与卡片糊在一起,
  *      输入框就"消失"了。确需随卡片同底时行内写 `input-bg-exempt: <原因>` 豁免。
+ *   R6(blocking)区域/行容器禁铺 `surface.bg` —— 页底只属于页面根,内层刷页底色就是在卡片里
+ *      打一块同色洞。页面根形状(flex:1 且无内边距)与全屏画布写 `region-bg-exempt` 放行。
+ *   R7(blocking)描边只许八角色 `stroke.*`,`tk.border.light` / `tk.border.medium` 旧族零容忍
+ *      —— 2026-12-14 全仓一次性收编(543 处 / 246 文件),立判据防回潮。旧族值与角色档不同源
+ *      (亮档 0.16 vs 0.18、暗档 0.20 vs 0.22),两套并存即两套观感,故不给豁免口子。
  *
  * 用法:
  *   node scripts/check-rn-surface-layers.mjs            # 判仓库
@@ -95,6 +100,8 @@ const INPUT_FONT_RE = /fontSize\s*:/
 const INPUT_WRONG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.(bg|muted|card)\\b`)
 /** R5 豁免:输入框确需随卡片同底 */
 const INPUT_BG_OK_RE = /input-bg-exempt\s*:/
+/** R7 描边旧族:2026-12-14 已零残留,再出现即回潮(值也不同源,不容辩) */
+const LEGACY_STROKE_RE = /\b(?:tk|tokens|tone|theme|baseTokens|lightTokens|darkTokens|t)\.border\.(?:light|medium)\b/
 
 /** 页面级根容器键 */
 const ROOT_KEY_RE =
@@ -325,6 +332,19 @@ export function judgeSource(src, relPath = '') {
     }
   }
 
+  // R7(2026-12-14 立):描边旧族 border.light/medium 零容忍。
+  // 立因:同仓并存两套描边取值(旧族亮档 0.16/暗档 0.20,角色档 0.16→0.18 / 0.22),
+  // 组装出来的观感一律"差一点点",改主题时改一处另一处不动 ⇒ 就是"乱七八糟"的来源。
+  // 走行扫描而不是样式块扫描:描边会出现在内联 JSX、三元、模板字符串里,块扫描看不全。
+  if (!isStub) {
+    const srcLines = src.split('\n')
+    for (let i = 0; i < srcLines.length; i++) {
+      if (LEGACY_STROKE_RE.test(srcLines[i])) {
+        blocking.push({ line: i + 1, key: '<stroke>', rule: 'R7', detail: '描边取了 border.light/medium 旧族,必须走 stroke.* 八角色' })
+      }
+    }
+  }
+
   return { blocking, warn }
 }
 
@@ -391,6 +411,12 @@ function selfTest() {
     ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg },', 1, 0],
     ['body: { flex: 1, backgroundColor: tokens.surface.bg },', 0, 0],
     ['row: { paddingHorizontal: rnSpacing.md, backgroundColor: tokens.surface.bg /* region-bg-exempt: 全屏画布页 */ },', 0, 0],
+    // R7(2026-12-14):描边旧族零容忍,角色档放行
+    ['card: { borderWidth: 1, borderColor: tk.border.light },', 1, 0],
+    ['card: { borderWidth: 1, borderColor: tk.border.medium },', 1, 0],
+    ['<View style={{ borderBottomColor: tokens.border.light }} />', 1, 0],
+    ['card: { borderWidth: 1, borderColor: tk.stroke.default },', 0, 0],
+    ['card: { borderWidth: 1, borderColor: tk.stroke.strong },', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {
@@ -480,7 +506,7 @@ function main() {
   }
 
   if (blocking.length === 0) {
-    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色;${files.length} 个文件)`)
+    console.log(`[rn-surface-layers] 通过:0 处违规(R1 浅色作容器底 / R2 卡片用页底色 / R3 页面根非页底 / R4 大块区域铺灰底 / R5 输入框底 / R6 区域容器铺页底色 / R7 描边旧族;${files.length} 个文件)`)
   } else {
     console.log(`[rn-surface-layers] 红:${blocking.length} 处容器底色违反四层契约`)
     for (const item of blocking) console.log(`  ${item.file}:${item.line} [${item.key}] [${item.rule}] ${item.detail}`)

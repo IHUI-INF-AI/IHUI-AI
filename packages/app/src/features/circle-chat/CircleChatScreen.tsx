@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       flex: 1,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],

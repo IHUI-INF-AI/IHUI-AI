@@ -65,7 +65,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     table: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
     },

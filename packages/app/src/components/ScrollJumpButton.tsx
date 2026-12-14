@@ -75,7 +75,7 @@ export function ScrollJumpButton({
   // hairline=中性描边(web border-input;§4 描边不得取墨档,故不碰 text/brand)。
   const themed = {
     backgroundColor: tk.surface.bg,
-    borderColor: tk.border.medium,
+    borderColor: tk.stroke.strong,
   }
 
   return (

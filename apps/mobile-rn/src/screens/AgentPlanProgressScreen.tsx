@@ -112,7 +112,7 @@ export function AgentPlanProgressScreen() {
             <View
               style={[
                 styles.card,
-                { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
               ]}
             >
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
@@ -126,7 +126,7 @@ export function AgentPlanProgressScreen() {
                   <Text style={[styles.meta, { color: tk.text.secondary }]}>
                     {t('planProgress.progress')}: {done}/{total} ({pct}%)
                   </Text>
-                  <View style={[styles.track, { backgroundColor: tk.border.light }]}>
+                  <View style={[styles.track, { backgroundColor: tk.stroke.default }]}>
                     <View
                       style={[styles.fill, { width: `${pct}%`, backgroundColor: tk.brand.cta }]}
                     />
@@ -144,13 +144,13 @@ export function AgentPlanProgressScreen() {
                   key={task.task_id}
                   style={[
                     styles.taskRow,
-                    { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.default },
                   ]}
                 >
                   <View
                     style={[
                       styles.dot,
-                      { backgroundColor: task.status === 'done' ? tk.brand.cta : tk.border.medium },
+                      { backgroundColor: task.status === 'done' ? tk.brand.cta : tk.stroke.strong },
                     ]}
                   />
                   <Text style={[styles.taskText, { color: tk.text.primary }]} numberOfLines={2}>

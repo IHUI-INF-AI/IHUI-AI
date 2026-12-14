@@ -226,7 +226,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     row: {
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.card,
       // 2026-11-28:补卡片底色(有描边无填充,页面灰底透出、卡片感残缺;同族 EduGradeTrend 卡均带 surface.card)
       backgroundColor: tk.surface.card,

@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadius.md,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
   },
   retryText: {
     fontSize: rnType.label.size,
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     borderRadius: rnRadius.md,
     borderWidth: 1,
-    borderColor: tokens.border.medium,
+    borderColor: tokens.stroke.strong,
     color: tokens.text.primary,
     fontSize: rnType.body.size,
     backgroundColor: tokens.surface.inputBg,

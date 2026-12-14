@@ -233,7 +233,7 @@ function makeStyles() {
       paddingHorizontal: rnSpacing.md,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
-      borderColor: tokens.border.medium,
+      borderColor: tokens.stroke.strong,
       color: tokens.text.primary,
       fontSize: rnType.strong.size,
       backgroundColor: tokens.surface.inputBg,
@@ -261,7 +261,7 @@ function makeStyles() {
       height: 20,
       borderRadius: rnRadiusFor.control,
       borderWidth: 2,
-      borderColor: tokens.border.medium,
+      borderColor: tokens.stroke.strong,
     },
     radioOn: {
       backgroundColor: tokens.brand.cta,

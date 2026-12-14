@@ -192,7 +192,7 @@ function createStyles(tk: AppThemeTokens) {
     secondaryBtn: {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
     },
     primaryText: {
       fontSize: rnType.strong.size,

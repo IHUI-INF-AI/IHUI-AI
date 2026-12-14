@@ -249,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
     courseCoverPlaceholder: {
       width: '100%',
       height: '100%',
-      backgroundColor: tk.border.light,
+      backgroundColor: tk.stroke.default,
     },
     courseCoverEmoji: { fontSize: GLYPH_BOX_SIZES.md },
     courseInfo: {

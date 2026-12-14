@@ -468,7 +468,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
     secondaryBtnText: {
@@ -499,7 +499,7 @@ function createStyles(tk: AppThemeTokens) {
     input: {
       borderRadius: rnRadius.md,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -517,7 +517,7 @@ function createStyles(tk: AppThemeTokens) {
     resultBox: {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       padding: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
@@ -565,7 +565,7 @@ function createStyles(tk: AppThemeTokens) {
     promptBox: {
       borderRadius: rnRadiusFor.card, // rounded-lg
       borderWidth: 1, // border
-      borderColor: tk.border.light,
+      borderColor: tk.stroke.default,
       padding: rnSpacing.md, // p-3
       backgroundColor: tk.surface.card,
     },

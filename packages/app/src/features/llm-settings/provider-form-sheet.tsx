@@ -263,7 +263,7 @@ export function LlmProviderFormSheet({
 
   const boxStyle = {
     borderWidth: 1,
-    borderColor: tone.border.light,
+    borderColor: tone.stroke.default,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tone.surface.card,
   }
@@ -284,7 +284,7 @@ export function LlmProviderFormSheet({
           paddingHorizontal: rnSpacing.md,
           paddingVertical: rnSpacing.sm,
           borderBottomWidth: 1,
-          borderBottomColor: tone.border.light,
+          borderBottomColor: tone.stroke.default,
         }}
       >
         <Tappable
