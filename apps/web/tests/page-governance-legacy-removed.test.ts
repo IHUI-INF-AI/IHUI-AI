@@ -137,6 +137,9 @@ const legacyExactPaths = [
   '/models/skills',
   '/models/users',
   '/points',
+  '/points/mall',
+  '/points/sign-in',
+  '/points/tasks',
   '/publish',
   '/share',
   '/skills',
@@ -156,8 +159,17 @@ const legacyExactPaths = [
   '/vip/trader',
   '/vip/credits',
   '/wallet',
-  // 2026-12-15 复核：当前在册的 points/edu-notes/内部运维与 edu 在飞页均为在用跨端页，
-  // 不属被替代旧页；旧页零保留只继续约束 /vip/trader 与 /capabilities。
+  '/api-test',
+  '/boot-status',
+  '/bi-dashboard',
+  '/cost-dashboard',
+  '/self-healing',
+  '/patrol',
+  '/security-audit',
+  '/play-beta',
+  '/edu/dashboard',
+  '/edu/exam',
+  '/edu/notes',
 ] as const
 
 const legacyRedirectShellPaths = [
