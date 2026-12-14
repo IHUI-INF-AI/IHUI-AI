@@ -38,6 +38,10 @@ const KOTLIN_FILES = [
   'TouchInjector.kt',
   'RemoteHostService.kt',
   'RemoteHostModule.kt',
+  'ClipboardController.kt',
+  'TerminalController.kt',
+  'FileController.kt',
+  'AudioController.kt',
 ]
 
 const PERMISSIONS = [

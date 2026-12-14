@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import org.json.JSONObject
 import kotlin.math.min
 
 /**
@@ -45,6 +46,11 @@ class RemoteHostService : Service() {
   private var encoder: ScreenEncoder? = null
   private var client: RemoteHostClient? = null
   private var projectionCallback: MediaProjection.Callback? = null
+  // —— 剪贴板 / 终端 / 文件 / 声音（2026-12-14 补：Web 控制端早有这些消息，被控端此前静默丢弃）——
+  private var clipboard: ClipboardController? = null
+  private var terminal: TerminalController? = null
+  private var fileTransfer: FileController? = null
+  private var audio: AudioController? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -140,6 +146,29 @@ class RemoteHostService : Service() {
     }
     projection = mp
 
+    // —— 剪贴板 / 终端 / 文件 / 声音（2026-12-14 补）——
+    // 剪贴板：读方向受 Android 10+ 限制（后台读 primaryClip 会拿到空），尽力而为；写方向不受限。
+    val clip = ClipboardController(this).apply {
+      onText = { text ->
+        client?.sendJson(JSONObject().put("type", "clipboard").put("text", text))
+      }
+      attach()
+    }
+    clipboard = clip
+    val term = TerminalController()
+    terminal = term
+    val files = FileController(this).apply {
+      sendJson = { obj -> client?.sendJson(obj) }
+    }
+    fileTransfer = files
+    val sound = AudioController(mp).apply {
+      sendJson = { obj -> client?.sendJson(obj) }
+      onError = { message ->
+        client?.sendJson(JSONObject().put("type", "audio_error").put("message", message))
+      }
+    }
+    audio = sound
+
     // 用户在系统弹窗里点「停止」时，整套必须跟着收摊，否则会留下吊销的投影对象
     val callback = object : MediaProjection.Callback() {
       override fun onStop() {
@@ -181,8 +210,11 @@ class RemoteHostService : Service() {
         // 控制端点了「开始」：编码器起不来就只报状态，不打断服务
         idleHandler.removeCallbacks(idleStop)
         try {
+          // 2026-12-14 真机：采集已在跑（待命态）时新控制端加入，start() 走 resume 分支不会再发
+          // ready（avcC/SPS-PPS），新控制端缺 description 只能停在「等待画面」。所以先补发一次。
+          val readyResent = enc.resendReady()
           enc.start()
-          statusText = "正在推流"
+          statusText = if (readyResent) "正在推流" else "正在推流（等待首个关键帧）"
         } catch (e: Throwable) {
           Log.w(TAG, "启动编码失败: ${e.message}")
           statusText = "启动编码失败：${e.message}"
@@ -226,6 +258,19 @@ class RemoteHostService : Service() {
         }
         statusText = if (resent) "已重连，画面已就绪" else "已重连，等待画面就绪"
       },
+      // —— 剪贴板 / 终端 / 文件 / 声音（2026-12-14 补）——
+      onClipboardWatch = { on -> clip.watch(on) },
+      onClipboardSet = { text ->
+        val ok = clip.write(text)
+        client?.sendJson(JSONObject().put("type", "clipboard_ack").put("ok", ok))
+      },
+      onTermRun = { cmd -> term.run(cmd) { result -> client?.sendJson(result) } },
+      onFileBegin = { id, name, size -> files.begin(id, name, size) },
+      onFileChunk = { id, b64 -> files.chunk(id, b64) },
+      onFileEnd = { id -> files.finish(id) },
+      onFileGet = { id, path -> files.get(id, path) },
+      onAudioStart = { sound.start() },
+      onAudioStop = { sound.stop() },
     )
     client = c
     c.connect()
@@ -244,6 +289,18 @@ class RemoteHostService : Service() {
     } catch (_: Throwable) {
     }
     encoder = null
+    try {
+      audio?.stop()
+    } catch (_: Throwable) {
+    }
+    audio = null
+    try {
+      clipboard?.detach()
+    } catch (_: Throwable) {
+    }
+    clipboard = null
+    terminal = null
+    fileTransfer = null
     try {
       projectionCallback?.let { projection?.unregisterCallback(it) }
       projection?.stop()

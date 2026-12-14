@@ -32,6 +32,25 @@ class RemoteHostClient(
   private val onDisconnect: (() -> Unit)? = null,
   /** 断线后自动重连成功时回调：服务层据此重发 avcC 并恢复采集（2026-12-13 补）。 */
   private val onReconnected: (() -> Unit)? = null,
+  // —— 剪贴板 / 终端 / 文件 / 声音（2026-12-14 补：Web 控制端早已有这些消息，被控端此前静默丢弃）——
+  /** clipboard_watch {on}：开启/关闭本机剪贴板监听。 */
+  private val onClipboardWatch: ((Boolean) -> Unit)? = null,
+  /** clipboard_set {text}：把控制端内容写进本机剪贴板。 */
+  private val onClipboardSet: ((String) -> Unit)? = null,
+  /** term_run {command}：执行终端命令。 */
+  private val onTermRun: ((String) -> Unit)? = null,
+  /** file_begin {id,name,size}：开始接收控制端上传的文件。 */
+  private val onFileBegin: ((String, String, Long) -> Unit)? = null,
+  /** file_chunk {id,data}：接收文件分块（base64）。 */
+  private val onFileChunk: ((String, String) -> Unit)? = null,
+  /** file_end {id}：接收结束并落盘。 */
+  private val onFileEnd: ((String) -> Unit)? = null,
+  /** file_get {id,path}：控制端要取本机文件。 */
+  private val onFileGet: ((String, String) -> Unit)? = null,
+  /** audio_start：开始回传系统声音。 */
+  private val onAudioStart: (() -> Unit)? = null,
+  /** audio_stop：停止回传系统声音。 */
+  private val onAudioStop: (() -> Unit)? = null,
 ) {
   private var ws: WebSocket? = null
   private val closedByUs = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -110,6 +129,20 @@ class RemoteHostClient(
         }
         "viewer_joined" -> onState("控制端已进入")
         "viewer_left" -> onState("控制端已离开，画面暂停")
+        // —— 剪贴板 / 终端 / 文件 / 声音（2026-12-14 补）——
+        "clipboard_watch" -> onClipboardWatch?.invoke(msg.optBoolean("on", false))
+        "clipboard_set" -> onClipboardSet?.invoke(msg.optString("text", ""))
+        "term_run" -> onTermRun?.invoke(msg.optString("command", ""))
+        "file_begin" -> onFileBegin?.invoke(
+          msg.optString("id", ""),
+          msg.optString("name", ""),
+          msg.optLong("size", 0L),
+        )
+        "file_chunk" -> onFileChunk?.invoke(msg.optString("id", ""), msg.optString("data", ""))
+        "file_end" -> onFileEnd?.invoke(msg.optString("id", ""))
+        "file_get" -> onFileGet?.invoke(msg.optString("id", ""), msg.optString("path", ""))
+        "audio_start" -> onAudioStart?.invoke()
+        "audio_stop" -> onAudioStop?.invoke()
       }
     }
 
@@ -142,6 +175,13 @@ class RemoteHostClient(
     closedByUs.set(false)
     retry = 0
     connectInternal()
+  }
+
+  /** 通用 JSON 发送（剪贴板/终端/文件/声音回执，2026-12-14 补）。 */
+  fun sendJson(obj: JSONObject) {
+    val socket = ws ?: return
+    if (!open) return
+    socket.send(obj.toString())
   }
 
   /** 告诉控制端编码参数与 avcC，控制端据此 configure 解码器。 */
