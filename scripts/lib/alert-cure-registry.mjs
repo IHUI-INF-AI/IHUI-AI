@@ -74,6 +74,12 @@ export const CURE_REGISTRY = [
     verify: 'scripts/security/security-event-intake.mjs',
     note: 'Windows 安全事件入库。属采集腿，有事件才报，非故障。',
   },
+  {
+    match: '生产资产断链',
+    kind: 'auto',
+    verify: 'scripts/check-asset-path-health.mjs',
+    note: '受管 .env 引用的绝对路径可达性 + 证书到期。2026-12-14 两机现读全绿(本机 .env 8+1 键、生产 .env 6+6+2 键,证书 ok/err 正常);verify 现跑 exit 0 = 自愈,exit 1 = 复判红,不再靠人盯。',
+  },
 
   // ---------- human：必须人办，报一次，进工单 ----------
   {
