@@ -31,6 +31,12 @@ vi.mock('@/hooks/use-master-pending-count', () => ({
   useMasterPendingCount: () => h.pending,
 }))
 vi.mock('@/components/common/Toaster', () => ({ toast: h.toast }))
+// 2026-12-14 起轮询加游客守卫（未登录不拉运行账本）。本文件验的是「通知怎么弹」，
+// 与登录态无关，直接放行轮询，避免用例被环境守卫挡在门外。
+vi.mock('@/lib/auth-poll-guard', () => ({
+  isPollingLoggedIn: () => true,
+  onPollingAuthChange: () => () => {},
+}))
 
 import { MasterGlobalNotifier } from '../MasterGlobalNotifier'
 
@@ -56,7 +62,7 @@ function runView(overrides: Partial<MasterRunView> = {}): MasterRunView {
 function stubRuns(items: MasterRunView[]) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify({ code: 0, data: { items } }), { status: 200 })),
+    vi.fn(async () => new Response(JSON.stringify({ code: 0, message: 'ok', data: { items } }), { status: 200 })),
   )
 }
 

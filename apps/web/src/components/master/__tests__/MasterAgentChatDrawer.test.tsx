@@ -115,7 +115,7 @@ describe('MasterAgentChatDrawer', () => {
         }
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ code: 0, data: { messages: [] } }),
+          json: () => Promise.resolve({ code: 0, message: 'ok', data: { messages: [] } }),
         } as Response)
       }),
     )
@@ -140,15 +140,21 @@ describe('MasterAgentChatDrawer', () => {
       'fetch',
       vi.fn((_url: string, init?: RequestInit) => {
         if (init?.method === 'POST') {
+          const body = JSON.stringify({ detail: '这个智能体当前是停用状态，先启用再聊' })
           return Promise.resolve({
             ok: false,
             status: 409,
-            json: () => Promise.resolve({ detail: '这个智能体当前是停用状态，先启用再聊' }),
+            headers: new Headers({ 'content-type': 'application/json' }),
+            text: async () => body,
+            json: () => Promise.resolve(JSON.parse(body)),
           } as Response)
         }
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ code: 0, data: { messages: [] } }),
+          status: 200,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          text: async () => JSON.stringify({ code: 0, message: 'ok', data: { messages: [] } }),
+          json: () => Promise.resolve({ code: 0, message: 'ok', data: { messages: [] } }),
         } as Response)
       }),
     )

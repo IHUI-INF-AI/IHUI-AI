@@ -52,6 +52,7 @@ function mockFetch(
           status: 200,
           json: async () => ({
             code: 0,
+            message: 'ok',
             data: detailView({
               version: 4,
               budget: body.budget,
@@ -66,6 +67,7 @@ function mockFetch(
         status: 200,
         json: async () => ({
           code: 0,
+          message: 'ok',
           data: url.includes('/versions') ? { items: [] } : detailView(getDetail),
         }),
       } as Response
@@ -262,7 +264,8 @@ describe('MasterAgentEditor 只读态不冒充可编辑', () => {
     renderEditor()
     await screen.findByDisplayValue('评审员')
     expect(screen.getAllByRole('button', { name: '移除 read_file' })).toHaveLength(1)
-    expect(screen.getByPlaceholderText('输名字后回车添加')).toBeTruthy()
+    // 工具区与技能区各有一个同类芯片字段（同一共享组件），添加入口按区块各留一个。
+    expect(screen.getAllByPlaceholderText('输名字后回车添加').length).toBeGreaterThan(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

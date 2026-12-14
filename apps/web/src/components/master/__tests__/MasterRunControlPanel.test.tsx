@@ -12,6 +12,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** 统一包络应答：text() 与 json() 同源，满足 fetchApi 的响应契约校验。 */
+function envelopeResponse(init: { ok: boolean; status?: number; payload: unknown }): Response {
+  const body = JSON.stringify(init.payload)
+  return {
+    ok: init.ok,
+    status: init.status ?? 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  } as Response
+}
+
 describe('MasterRunControlPanel', () => {
   it('按 runId 暂停，并显示真实 outcome/状态', async () => {
     const calls: Array<{ url: string; body?: string }> = []
@@ -19,14 +31,16 @@ describe('MasterRunControlPanel', () => {
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
         calls.push({ url, body: init?.body as string | undefined })
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
+        return Promise.resolve(
+          envelopeResponse({
+            ok: true,
+            payload: {
               code: 0,
+              message: 'ok',
               data: { outcome: 'paused', runStatus: 'paused', checkpointId: 'ckpt-1' },
-            }),
-        } as Response)
+            },
+          }),
+        )
       }),
     )
 
@@ -50,14 +64,16 @@ describe('MasterRunControlPanel', () => {
           body: init?.body as string | undefined,
           credentials: init?.credentials,
         })
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
+        return Promise.resolve(
+          envelopeResponse({
+            ok: true,
+            payload: {
               code: 0,
+              message: 'ok',
               data: { outcome: 'steered', delivery: 'next_iteration' },
-            }),
-        } as Response)
+            },
+          }),
+        )
       }),
     )
 
@@ -79,14 +95,13 @@ describe('MasterRunControlPanel', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() =>
-        Promise.resolve({
-          ok: false,
-          status: 409,
-          json: () =>
-            Promise.resolve({
-              detail: { code: 'AGENT_RUN_ALREADY_TERMINAL', message: 'run 已终态' },
-            }),
-        } as Response),
+        Promise.resolve(
+          envelopeResponse({
+            ok: false,
+            status: 409,
+            payload: { detail: { code: 'AGENT_RUN_ALREADY_TERMINAL', message: 'run 已终态' } },
+          }),
+        ),
       ),
     )
 

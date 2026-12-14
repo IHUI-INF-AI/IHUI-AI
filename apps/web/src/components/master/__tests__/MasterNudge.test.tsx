@@ -10,10 +10,12 @@ const MINUTE = 60 * 1000
 const REPORT_KEY = 'master:run-report-at:s1'
 
 function jsonResponse(data: unknown): Response {
+  const body = JSON.stringify({ code: 0, message: 'ok', data })
   return {
     ok: true,
     status: 200,
-    json: async () => ({ code: 0, message: 'ok', data }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
   } as Response
 }
 
@@ -42,6 +44,12 @@ async function importNudge() {
   return mod.MasterNudge
 }
 
+/** 待确认角标走 useMasterPendingCount，其轮询受登录守卫约束：未登录不发请求。 */
+async function loginForPolling() {
+  const { useAuthStore } = await import('@/stores/auth')
+  useAuthStore.setState({ isAuthenticated: true, token: 'test-token' })
+}
+
 const CASE_TIMEOUT = 30_000
 
 beforeEach(() => {
@@ -58,6 +66,7 @@ describe('MasterNudge', () => {
   it(
     '有待确认时先说审批',
     async () => {
+      await loginForPolling()
       vi.stubGlobal(
         'fetch',
         vi.fn((url: string) => {

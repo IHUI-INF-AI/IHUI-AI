@@ -124,7 +124,9 @@ export function MasterRunsSummaryCard({
   return (
     <div className="mb-3 rounded-lg border border-master-line-2 bg-master-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-size-label font-medium text-master-ink">近 {summary.windowDays} 天成绩</p>
+        <p className="text-size-label font-medium text-master-ink">
+          {`近 ${summary.windowDays} 天成绩`}
+        </p>
         <div className="flex items-center gap-2">
           <div className="flex rounded-md border border-master-line bg-master-surface p-0.5">
             {WINDOW_CHOICES.map((choice) => (

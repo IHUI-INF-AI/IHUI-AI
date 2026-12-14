@@ -46,11 +46,11 @@ function stubSchedule(items: unknown[]): Call[] {
     calls.push({ url: String(url), init })
     if (String(url).endsWith('/api/master/schedule') && (init?.method ?? 'GET') === 'GET') {
       return new Response(
-        JSON.stringify({ code: 0, data: { total: items.length, count: items.length, items } }),
+        JSON.stringify({ code: 0, message: 'ok', data: { total: items.length, count: items.length, items } }),
         { status: 200, headers: { 'content-type': 'application/json' } },
       )
     }
-    return new Response(JSON.stringify({ code: 0, data: {} }), {
+    return new Response(JSON.stringify({ code: 0, message: 'ok', data: {} }), {
       status: 200,
       headers: { 'content-type': 'application/json' },
     })

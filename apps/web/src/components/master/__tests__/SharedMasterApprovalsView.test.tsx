@@ -43,7 +43,14 @@ afterEach(() => {
 })
 
 function jsonResponse(data: unknown) {
-  return { ok: true, json: async () => ({ code: 0, message: 'ok', data }) }
+  const body = JSON.stringify({ code: 0, message: 'ok', data })
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    text: async () => body,
+    json: async () => JSON.parse(body),
+  }
 }
 
 describe('SharedMasterApprovalsView', () => {

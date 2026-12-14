@@ -12,6 +12,8 @@ import { TooltipProvider } from '@radix-ui/react-tooltip'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { failEnvelope, okEnvelope, sseFinal } from './envelope-response'
+
 vi.mock('next/navigation', () => ({
   // 2026-12-05:EmptyState 加了按路由给提示词(P2-11),mock 里缺 usePathname 会把整组用例带崩。
   usePathname: () => '/master',
@@ -148,15 +150,11 @@ describe('MasterChatPanel', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
-        calls.push({ url, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              code: 0,
-              data: { final_response: '已列出 2 个智能体', session_id: 'conv-master-1' },
-            }),
-        } as Response)
+        const u = String(url)
+        calls.push({ url: u, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+        const reply = { final_response: '已列出 2 个智能体', session_id: 'conv-master-1' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
       }),
     )
 
@@ -178,7 +176,8 @@ describe('MasterChatPanel', () => {
     fireEvent.change(input, { target: { value: '看最近一次运行' } })
     fireEvent.click(screen.getByTestId('send-button'))
     await waitFor(() => {
-      expect(calls.filter((call) => call.url === '/api/master/chat')[1]?.body).toMatchObject({
+      const second = calls.filter((call) => call.url.includes('/api/master/chat'))[1]?.body
+      expect(second).toMatchObject({
         message: '看最近一次运行',
         session_id: 'conv-master-1',
       })
@@ -190,18 +189,14 @@ describe('MasterChatPanel', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
         calls.push({
-          url: String(url),
+          url: u,
           body: JSON.parse(String(init?.body)) as Record<string, unknown>,
         })
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              code: 0,
-              data: { final_response: '好的', session_id: 'conv-master-2' },
-            }),
-        } as Response)
+        const reply = { final_response: '好的', session_id: 'conv-master-2' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
       }),
     )
 
@@ -210,7 +205,7 @@ describe('MasterChatPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '建一个专写小红书文案的智能体' }))
 
     await screen.findByText('好的')
-    const body = calls.filter((call) => call.url === '/api/master/chat')[0]?.body
+    const body = calls.filter((call) => call.url.includes('/api/master/chat'))[0]?.body
     expect(body).toMatchObject({ message: '建一个专写小红书文案的智能体' })
   })
 
@@ -220,33 +215,26 @@ describe('MasterChatPanel', () => {
       'fetch',
       vi.fn((url: string) => {
         calls.push(String(url))
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              code: 0,
-              data: {
-                session_id: 'conv-history-1',
-                messages: [
-                  { role: 'user', content: '查一下健康', created_at: '2026-11-30T00:48:56.381Z' },
-                  {
-                    role: 'assistant',
-                    content: '健康检查完成',
-                    created_at: '2026-11-30T00:48:57.381Z',
-                    tool_calls: [
-                      {
-                        tool: 'agent_ops',
-                        arguments: { action: 'health' },
-                        result: { ok: true },
-                        ok: true,
-                        duration_ms: 16,
-                      },
-                    ],
-                  },
-                ],
-              },
-            }),
-        } as Response)
+        return okEnvelope({
+          session_id: 'conv-history-1',
+          messages: [
+            { role: 'user', content: '查一下健康', created_at: '2026-11-30T00:48:56.381Z' },
+            {
+              role: 'assistant',
+              content: '健康检查完成',
+              created_at: '2026-11-30T00:48:57.381Z',
+              tool_calls: [
+                {
+                  tool: 'agent_ops',
+                  arguments: { action: 'health' },
+                  result: { ok: true },
+                  ok: true,
+                  duration_ms: 16,
+                },
+              ],
+            },
+          ],
+        })
       }),
     )
 
@@ -270,23 +258,14 @@ describe('MasterChatPanel', () => {
           body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined,
         })
         if (u.includes('/convert-markdown')) {
-          return Promise.resolve({
-            ok: true,
-            json: () =>
-              Promise.resolve({
-                code: 0,
-                data: { markdown: '第二季度营收 1200 万，环比 +12%', fileName: '季度报告.pdf' },
-              }),
-          } as Response)
+          return okEnvelope({
+            markdown: '第二季度营收 1200 万，环比 +12%',
+            fileName: '季度报告.pdf',
+          })
         }
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              code: 0,
-              data: { final_response: '看完了，营收环比增长 12%', session_id: 'conv-attach-1' },
-            }),
-        } as Response)
+        const reply = { final_response: '看完了，营收环比增长 12%', session_id: 'conv-attach-1' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
       }),
     )
 
@@ -304,9 +283,9 @@ describe('MasterChatPanel', () => {
     )
     // 2. 正文进独立字段,message 保持用户原话(否则 8000 字上限会把正文截掉)
     const chatCall = calls.find(
-      (call) => call.url === '/api/master/chat' && call.body?.message === '帮我看下这份报告',
+      (call) => call.url.includes('/api/master/chat') && call.body?.message === '帮我看下这份报告',
     )
-    expect(chatCall, '找不到非流式回落的那次 /api/master/chat 调用').toBeTruthy()
+    expect(chatCall, '找不到带附件上下文的那次 /api/master/chat 调用').toBeTruthy()
     expect(String(chatCall?.body?.attachment_context)).toContain('第二季度营收 1200 万')
     expect(String(chatCall?.body?.message)).not.toContain('第二季度营收')
     // 3. 用户气泡带上文件名,这一轮发了什么一眼可见
@@ -318,15 +297,11 @@ describe('MasterChatPanel', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn((url: string) => {
-        calls.push(String(url))
-        return Promise.resolve({
-          ok: true,
-          json: () =>
-            Promise.resolve({
-              code: 0,
-              data: { final_response: '收到', session_id: 'conv-img-1' },
-            }),
-        } as Response)
+        const u = String(url)
+        calls.push(u)
+        const reply = { final_response: '收到', session_id: 'conv-img-1' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
       }),
     )
 
@@ -349,59 +324,42 @@ describe('MasterChatPanel', () => {
       vi.fn((url: string) => {
         const u = String(url)
         if (u.includes('/chat/sessions')) {
-          return Promise.resolve({
-            ok: true,
-            json: () =>
-              Promise.resolve({
-                code: 0,
-                data: {
-                  total: 2,
-                  sessions: [
-                    {
-                      session_id: 'master-1',
-                      title: '整理周报',
-                      last_message: '已整理完',
-                      updated_at: '2026-12-02T10:00:00Z',
-                    },
-                    {
-                      session_id: 'master-2',
-                      title: '核对运行账本',
-                      last_message: '三个任务在跑',
-                      updated_at: '2026-12-01T10:00:00Z',
-                    },
-                  ],
-                },
-              }),
-          } as Response)
+          return okEnvelope({
+            total: 2,
+            sessions: [
+              {
+                session_id: 'master-1',
+                title: '整理周报',
+                last_message: '已整理完',
+                updated_at: '2026-12-02T10:00:00Z',
+              },
+              {
+                session_id: 'master-2',
+                title: '核对运行账本',
+                last_message: '三个任务在跑',
+                updated_at: '2026-12-01T10:00:00Z',
+              },
+            ],
+          })
         }
         if (u.includes('/chat/history')) {
-          return Promise.resolve({
-            ok: true,
-            json: () =>
-              Promise.resolve({
-                code: 0,
-                data: {
-                  session_id: 'master-1',
-                  messages: [
-                    {
-                      role: 'user',
-                      content: '上周的进度怎么样',
-                      created_at: '2026-12-02T10:00:00Z',
-                    },
-                    {
-                      role: 'assistant',
-                      content: '周报已经整理好了',
-                      created_at: '2026-12-02T10:00:05Z',
-                    },
-                  ],
-                },
-              }),
-          } as Response)
+          return okEnvelope({
+            session_id: 'master-1',
+            messages: [
+              {
+                role: 'user',
+                content: '上周的进度怎么样',
+                created_at: '2026-12-02T10:00:00Z',
+              },
+              {
+                role: 'assistant',
+                content: '周报已经整理好了',
+                created_at: '2026-12-02T10:00:05Z',
+              },
+            ],
+          })
         }
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ code: 0, data: {} }),
-        } as Response)
+        return okEnvelope({})
       }),
     )
 
@@ -426,35 +384,25 @@ describe('MasterChatPanel', () => {
         const u = String(url)
         if (u.includes('/chat/sessions')) {
           sessionCalls.push(u)
-          return Promise.resolve({
-            ok: true,
-            json: () =>
-              Promise.resolve({
-                code: 0,
-                data: {
-                  total: 2,
-                  sessions: [
-                    {
-                      session_id: 'master-1',
-                      title: '整理周报',
-                      last_message: '已整理完',
-                      updated_at: '2026-12-02T10:00:00Z',
-                    },
-                    {
-                      session_id: 'master-2',
-                      title: '核对运行账本',
-                      last_message: '三个任务在跑',
-                      updated_at: '2026-12-01T10:00:00Z',
-                    },
-                  ],
-                },
-              }),
-          } as Response)
+          return okEnvelope({
+            total: 2,
+            sessions: [
+              {
+                session_id: 'master-1',
+                title: '整理周报',
+                last_message: '已整理完',
+                updated_at: '2026-12-02T10:00:00Z',
+              },
+              {
+                session_id: 'master-2',
+                title: '核对运行账本',
+                last_message: '三个任务在跑',
+                updated_at: '2026-12-01T10:00:00Z',
+              },
+            ],
+          })
         }
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ code: 0, data: {} }),
-        } as Response)
+        return okEnvelope({})
       }),
     )
 
@@ -486,35 +434,22 @@ describe('MasterChatPanel', () => {
             url: u,
             body: JSON.parse(String(init.body)) as Record<string, unknown>,
           })
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ code: 0, data: { session_id: 'master-1', title: '本周周报' } }),
-          } as Response)
+          return okEnvelope({ session_id: 'master-1', title: '本周周报' })
         }
         if (u.includes('/chat/sessions')) {
-          return Promise.resolve({
-            ok: true,
-            json: () =>
-              Promise.resolve({
-                code: 0,
-                data: {
-                  total: 1,
-                  sessions: [
-                    {
-                      session_id: 'master-1',
-                      title: '整理周报',
-                      last_message: '已整理完',
-                      updated_at: '2026-12-02T10:00:00Z',
-                    },
-                  ],
-                },
-              }),
-          } as Response)
+          return okEnvelope({
+            total: 1,
+            sessions: [
+              {
+                session_id: 'master-1',
+                title: '整理周报',
+                last_message: '已整理完',
+                updated_at: '2026-12-02T10:00:00Z',
+              },
+            ],
+          })
         }
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ code: 0, data: {} }),
-        } as Response)
+        return okEnvelope({})
       }),
     )
 
@@ -539,12 +474,31 @@ describe('MasterChatPanel', () => {
     })
   })
 
-  it('失败时显示错误码，不伪造成功', async () => {
+  it('失败时明确说失败，不伪造成功', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(() =>
-        Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) } as Response),
-      ),
+      vi.fn((url: string) => {
+        const u = String(url)
+        if (u.includes('/chat/stream')) {
+          // 流式先失败：error 事件是业务结论，组件拿到后应回落非流式，而不是重连。
+          const payload = `event: error\ndata: ${JSON.stringify({ message: '上游不可用' })}\n\n`
+          const stream = new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(payload))
+              controller.close()
+            },
+          })
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-type': 'text/event-stream' }),
+            body: stream,
+            text: () => Promise.resolve(payload),
+            json: () => Promise.resolve({}),
+          } as unknown as Response)
+        }
+        return failEnvelope('删除需要你确认', 403)
+      }),
     )
 
     renderPanel()
@@ -553,8 +507,10 @@ describe('MasterChatPanel', () => {
     })
     fireEvent.click(screen.getByTestId('send-button'))
 
-    const failures = await screen.findAllByText(/调用失败：HTTP 403/)
+    const failures = await screen.findAllByText(/调用失败/)
     expect(failures.length).toBeGreaterThan(0)
+    // 内部 errorCode / HTTP 状态码不上屏：用户只该看到一句能懂的话。
+    expect(screen.queryByText(/HTTP 403/)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
