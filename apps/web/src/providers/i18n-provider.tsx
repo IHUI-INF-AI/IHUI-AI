@@ -166,53 +166,46 @@ export function I18nProvider({
   }, [locale, loadedLocale])
 
   // 2026-12-13：只在**真的发生客户端路由切换**时补词。
-  // 旧实现“空闲 3 秒 / 任意点击或按键”就下载全量：首页静置 3 秒会偷偷拉约 1.5MB
+  // 旧实现「空闲 3 秒 / 任意点击或按键」就下载全量：首页静置 3 秒会偷偷拉约 1.5MB
   // 词库，首屏刚快起来又被网络长尾拖住；用户点一下侧栏也要先等整本词库。
-  // 2026-12-14：切页也不再拉整本 —— 生产实测那枚整本 chunk 约 999KB，一次软路由就付。
-  // 改为向 /i18n-messages 要“目标路由切片”（几十 KB），合并进已就位的词库；
-  // 接口不可用/无映射时才回落到整本（行为不退化），真缺键仍由 handleError 兜底一次。
+  // 2026-12-14：切页补词改走 `/i18n-messages` 切片接口 —— 只回本页新增的命名空间
+  // （几十 KB），壳级词库首帧客户端已持有，不再重复下载整本（生产实测整本 chunk 约 999KB）。
+  // 接口映射不到该路由（messages=null）或请求失败时回落整本，行为不退化。
   const initialPathRef = useRef(pathname)
   useEffect(() => {
     if (pathname === initialPathRef.current) return
     if (messagesComplete || !locale || loadedLocale !== locale) return
-    const load = LOADERS[locale]
-    if (!load) return
-    const target = pathname
     let cancelled = false
-    const ctrl = new AbortController()
-    const fallbackToFull = () => {
-      load()
-        .then((m) => {
-          if (!cancelled) {
-            setMessages(m)
-            setLoadedLocale(locale)
-          }
-        })
-        .catch((err: unknown) => {
-          reportI18nError(err instanceof Error ? err : new Error(String(err)))
-        })
+    const applyFull = () => {
+      const load = LOADERS[locale]
+      if (!load) return Promise.resolve()
+      return load().then((m) => {
+        if (!cancelled) setMessages(m)
+      })
     }
     fetch(
-      `/i18n-messages?locale=${encodeURIComponent(locale)}&path=${encodeURIComponent(target ?? '/')}`,
-      { signal: ctrl.signal, headers: { accept: 'application/json' }, credentials: 'same-origin' },
+      `/i18n-messages?locale=${encodeURIComponent(locale)}&path=${encodeURIComponent(pathname)}`,
+      { credentials: 'same-origin' },
     )
-      .then((r) => (r.ok ? (r.json() as Promise<{ messages?: Messages | null }>) : null))
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ messages: AbstractIntlMessages | null }>) : null,
+      )
       .then((data) => {
         if (cancelled) return
-        if (data?.messages) {
-          setMessages((prev) => mergeMessages(prev as Messages, data.messages as Messages) as AbstractIntlMessages)
+        const slice = data?.messages
+        if (slice && Object.keys(slice).length > 0) {
+          // 顶层浅合并:切片只带本页命名空间,与已持有的壳级词库不重叠,不破坏既有引用
+          setMessages((prev) => ({ ...prev, ...slice }))
           return
         }
-        // 该路由没有切片映射（或接口缺失）⇒ 沿用旧的整本加载
-        fallbackToFull()
+        return applyFull()
       })
-      .catch(() => {
-        // 请求被下一次切页 abort 属正常；其余失败同样回落到整本
-        if (!cancelled) fallbackToFull()
+      .catch(() => applyFull())
+      .catch((err: unknown) => {
+        reportI18nError(err instanceof Error ? err : new Error(String(err)))
       })
     return () => {
       cancelled = true
-      ctrl.abort()
     }
   }, [pathname, locale, loadedLocale, messagesComplete])
 
@@ -240,38 +233,20 @@ export function I18nProvider({
   // 万一机械扫描的映射漏了某个 ns，next-intl 会抛 MISSING_MESSAGE（界面短暂显示
   // 「文案暂不可用」）。这里只兜底一次：收到 MISSING_MESSAGE 且词库不完整时异步拉整本替换，
   // 不阻塞首屏、不重复拉取（hydrateFullRef 保证只做一次）。
-  // 2026-12-14 二次收紧：此前是「收到即拉」，首页页脚漏一个 businessLicense.* 就把
-  // 1.5MB 整本词库拖回首屏关键窗口（实测 TBT 翻倍、LCP +1s）。现在延迟 8s 再补，
-  // 并校验语言未被切换，保证首屏主线程先跑完；漏键页面先显示兜底文案，不白屏。
   const hydrateFullRef = useRef(false)
-  const hydrateTimerRef = useRef<number | null>(null)
-  useEffect(
-    () => () => {
-      if (hydrateTimerRef.current !== null) {
-        window.clearTimeout(hydrateTimerRef.current)
-        hydrateTimerRef.current = null
-      }
-    },
-    [],
-  )
   const handleError = (error: { code?: string; message?: string }) => {
     reportI18nError(error)
     if (messagesComplete || hydrateFullRef.current) return
     if (String(error.code ?? '') !== 'MISSING_MESSAGE') return
     const load = LOADERS[locale]
-    if (!load || typeof window === 'undefined') return
+    if (!load) return
     hydrateFullRef.current = true
-    hydrateTimerRef.current = window.setTimeout(() => {
-      hydrateTimerRef.current = null
-      // 等待期间用户可能已切语言：旧 locale 的整本词库绝不能覆盖新语言。
-      if (useLanguageStore.getState().locale !== locale) return
-      load()
-        .then((m) => {
-          setMessages(m)
-          setLoadedLocale(locale)
-        })
-        .catch(() => {})
-    }, 8000)
+    load()
+      .then((m) => {
+        setMessages(m)
+        setLoadedLocale(locale)
+      })
+      .catch(() => {})
   }
 
   return (

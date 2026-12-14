@@ -75,25 +75,9 @@ const WEB_SHELL_KEYS = [
   'messageDetail',
   'unifiedSuggestion',
   'fileMention',
-  // 2026-12-14:首页页脚营业执照卡片(businessLicense.*)是常驻可见区,漏了它
-  // next-intl 会抛 MISSING_MESSAGE,触发 Provider 自愈把整本 1.5MB 词库拉回来,
-  // 首屏 TBT 直接翻倍 —— 必须随首页裁剪集下发。
-  'businessLicense',
-  // 2026-12-14 三修:营销区三本词库(marketing 10.8KB / enterprise 5.6KB / home 2.4KB,
-  // 原始字节合计 19KB,brotli 后约 6KB)改为**所有路由常备**。
-  // 起因:/login 是软路由,挂载即 router.replace('/') 把用户送回首页;客户端切页不会换
-  // 服务端下发的切片,于是首页营销区开始抛 MISSING_MESSAGE(marketing.marquee/welcome/
-  // features),界面短暂显示「文案暂不可用」,还额外触发一次 1.5MB 整本词库回补。
-  // 与其给每个「可能回首页」的路由逐个补 ns,不如把这三本按 6KB 的成本常备,一次性
-  // 消掉整类缺键。原先 sliceRouteMessages 里 isHome 特判随之删除。
-  'marketing',
-  'enterprise',
-  'home',
 ] as const
 
-const SHELL_KEYS = Array.from(
-  new Set<string>([...Object.keys(sharedZhCN), ...WEB_SHELL_KEYS]),
-)
+const SHELL_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...WEB_SHELL_KEYS]))
 
 /** 只保留顶层命名空间；嵌套结构原样复用，避免深拷贝破坏 next-intl 的类型/引用。 */
 export function pickMessages(
@@ -153,13 +137,16 @@ const ROUTE_ALIASES: Record<string, readonly string[]> = {
  * 服务端序列化与浏览器解析都压在首屏上（TTFB 4.27s，游客首屏 6.8s）。
  *
  * 本函数按 route-ns-map.json 的精确映射给当前路由切片：
- * - 命中映射 → 下发「shared 全量 + web 全局壳 + 本页命名空间」，complete=false；
+ * - 命中映射 → 下发「shared 全量 + web 全局壳（去掉营销区）+ 本页命名空间」，complete=false；
  * - 未命中（多为纯 server 页面、无客户端取词）→ 返回 null，调用方回退全量，保证零回归。
  *
- * 首页仍走 pickHomeMessages（以 shared 为底，web 只覆盖壳 + 营销区），两者并存不互相踩。
- * 2026-12-14 三修：营销区三本词库已并入 WEB_SHELL_KEYS 常备，这里不再对首页做特判。
+ * 首页仍走 pickHomeMessages（以 shared 为底，web 只覆盖壳），两者并存不互相踩。
  */
-const CORE_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...WEB_SHELL_KEYS]))
+const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
+  (k) => k !== 'marketing' && k !== 'enterprise' && k !== 'home',
+)
+const CORE_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...CORE_WEB_KEYS]))
+const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
 
 function escapeSeg(seg: string): string {
   return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -192,36 +179,39 @@ export function sliceRouteMessages(
   allMessages: AbstractIntlMessages,
 ): { messages: AbstractIntlMessages; complete: boolean } | null {
   const path = normalizeRoutePath(pathname)
+  const isHome = path === '/'
   for (const pattern of ROUTE_PATTERNS) {
     if (!pattern.re.test(path)) continue
-    const keys = [...CORE_KEYS, ...pattern.ns]
+    const keys = [...CORE_KEYS, ...(isHome ? HOME_KEYS : []), ...pattern.ns]
     return { messages: pickMessages(allMessages, keys), complete: false }
   }
   return null
 }
 
 /**
- * 切页补词用切片(2026-12-14 立):只给**本页新增**的命名空间。
+ * 切页补词切片（2026-12-14）：给 `/i18n-messages` 用的「只发本页新增」版本。
  *
- * 与服务端首帧切片(上面的 sliceRouteMessages)的唯一差别:不再重复下发 CORE_KEYS。
- * 立因(线上实测):/pricing 的首帧切片 478KB,里面 admin(118KB)/ai(51KB)/chat(39KB)
- * 这些壳级词库客户端**首帧就已经持有**,再下一遍纯属重复流量 —— 切页只要本页那几本。
- * 调用方(i18n-provider)按 mergeMessages 合并,缺键仍由 MISSING_MESSAGE 兜底整本。
+ * 与 `sliceRouteMessages` 的唯一差别是**不含 CORE**：壳级词库（shared 全量 + web 全局壳）
+ * 客户端首帧已持有，切页再发一遍纯属重复下载。首页把 marketing/enterprise/home 一起带上，
+ * 因为那三个命名空间正是被 CORE 特意剔除的营销区词条。
+ *
+ * 复用同一份 `ROUTE_PATTERNS` / `normalizeRoutePath` / `pickMessages`，不复制第二张映射表。
+ * 映射不到的路由返回 null，由调用方回落整本（行为不退化）。
  */
 export function sliceNavMessages(
   pathname: string,
   allMessages: AbstractIntlMessages,
 ): { messages: AbstractIntlMessages; complete: boolean } | null {
   const path = normalizeRoutePath(pathname)
+  const isHome = path === '/'
   for (const pattern of ROUTE_PATTERNS) {
     if (!pattern.re.test(path)) continue
-    const core = new Set(CORE_KEYS)
-    const extra = pattern.ns.filter((key) => !core.has(key))
-    if (extra.length === 0) return { messages: {}, complete: false }
-    return { messages: pickMessages(allMessages, extra), complete: false }
+    const keys = Array.from(new Set<string>([...(isHome ? HOME_KEYS : []), ...pattern.ns]))
+    return { messages: pickMessages(allMessages, keys), complete: false }
   }
   return null
 }
+
 /**
  * 所有路由的首屏词库裁剪（2026-12-13）。
  *
