@@ -19,7 +19,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   },
   flex1: { flex: 1, gap: rnSpacing['2xs'] },
   search: {
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
