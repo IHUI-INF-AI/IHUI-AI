@@ -8,6 +8,7 @@
  * 单独成文件的原因：这是纯函数，测试要能直接 import 断言，不必渲染抽屉。
  * 时间格式也只在这里写一次 —— 抽屉和它对同一批运行记录不能出现两种写法。
  */
+import { humanizeRunError } from '@ihui/shared'
 
 /** 后端落库的终态里，这几种算「跑砸了」，值得让人复盘。 */
 const FAILURE_STATUSES = new Set(['failed', 'timeout', 'canceled', 'cancelled'])
@@ -45,22 +46,14 @@ function clip(text: string, max: number): string {
   return one.length > max ? `${one.slice(0, max)}…` : one
 }
 
-const BOOL_TAIL = /([:：])\s*(true|false)\s*$/i
-const BOOL_ONLY = /^(true|false)$/i
-const BOOL_REASON = '上游只回了失败标记、没给具体原因'
-
 /**
  * 把库里已经落下的英文布尔尾巴换成人话（2026-12-14）。
  *
- * 病灶：上游有时只回 `error=True` 不给详情，历史运行里就留下了
- * 「子智能体没有产出结果：True」。编排侧当天已修，但**已经入库的那些记录不会重写**，
- * 用户翻开履历照样看到英文。这里只做展示层清洗，不动库、不改原始字段。
+ * 实现唯一源在 `@ihui/shared` 的 humanizeRunError —— 共享屏（RN/Web 同一份）
+ * 也在用同一句文案。这里只保留薄委托，避免两端各写一份正则。
  */
 export function humanizeError(raw: string | null): string {
-  const one = (raw ?? '').replace(/\s+/g, ' ').trim()
-  if (!one) return '当时没有留下报错信息'
-  if (BOOL_ONLY.test(one)) return BOOL_REASON
-  return one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
+  return humanizeRunError(raw)
 }
 
 /**

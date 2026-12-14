@@ -9,6 +9,8 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import type { MasterRunStep as RunStep, MasterRunView as AgentRunView } from './master-types'
 import { MasterButton } from './master-button'
+import { MasterReviewFailureButton } from './master-review-failure-button'
+import { humanizeError } from './master-failure-brief'
 import {
   RUN_DETAIL_OVERLAY_ID,
   agentLabel,
@@ -122,9 +124,12 @@ export function RunDetailDialog({
 
         {run.errorMessage && (
           <div className="mt-3 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-label leading-5 text-master-red">
-            {stripInternalIds(run.errorMessage)}
+            {stripInternalIds(humanizeError(run.errorMessage))}
           </div>
         )}
+
+        {/* 报错就在眼前，动作也放在眼前：不用把报错抄进对话框再问一遍。 */}
+        <MasterReviewFailureButton run={run} onDone={onClose} className="mt-1.5" />
 
         <div className="mt-4">
           <p className="text-size-label font-medium text-master-ink-muted">执行明细</p>
