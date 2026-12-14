@@ -8,6 +8,10 @@ $tmpDist = '.next-build'
 $env:IHUI_BUILD_DIST = $tmpDist
 $env:IHUI_TURBOPACK_ROOT = 'D:\'
 $env:IHUI_SKIP_TS_CHECK = '1'
+# 2026-12-15：Next 默认构建开始时 cleanDistDir，Windows 上删 <distDir>/types 稳定抛
+# ENOTEMPTY(实测 12-15 06:28~06:45 连续多轮 rc=1)。本脚本每轮已自行 rd /s /q .next-build，
+# 故显式关闭框架侧清理，避免"清不掉 → 整次构建被打断"。
+$env:IHUI_SKIP_CLEAN_DIST = '1'
 $env:NODE_OPTIONS = '--max-old-space-size=12288'
 $nodeExe = 'D:\DevEnv\runtimes\node\node.exe'
 $pwshExe = 'C:\Program Files\PowerShell\7\pwsh.exe'

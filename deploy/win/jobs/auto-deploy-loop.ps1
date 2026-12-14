@@ -237,6 +237,22 @@ function Invoke-Cycle {
         $deployed = Get-Marker
         W ("head=$head origin=$origin deployed=$deployed")
         if ($head -eq $deployed) { W ("空闲：HEAD 已上线 " + $head.Substring(0,8)); return }
+        # 2026-12-15：构建失败退避。同一 commit 连续构建失败时 20 分钟内不再重试，
+        # 避免"坏代码每 2 分钟空转烧 CPU"（实测 12-15 04:14~07:19 十余轮全败，全是同一处编译错误）。
+        # head 一旦变化（有人修了）立即恢复重试，不影响正常推进。
+        $failStamp = Join-Path $Jobs '.build-fail.json'
+        if (Test-Path $failStamp) {
+            try {
+                $frec = Get-Content $failStamp -Raw | ConvertFrom-Json
+                if ($frec.commit -eq $head -and $frec.at) {
+                    $fage = ((Get-Date) - [datetime]::Parse($frec.at)).TotalMinutes
+                    if ($fage -lt 20) {
+                        W ("退避：同一提交 " + $head.Substring(0,8) + (" 上次构建失败 {0:N0} 分钟前(<20)，本轮跳过" -f $fage))
+                        return
+                    }
+                }
+            } catch { }
+        }
         # 节流：两次真实上线至少间隔 30 分钟，避免上游连续提交导致反复换位
         if (Test-Path $Marker) {
             $ageMin = ((Get-Date) - (Get-Item $Marker).LastWriteTime).TotalMinutes
@@ -261,9 +277,11 @@ function Invoke-Cycle {
                 return
             }
             Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
+            [pscustomobject]@{ commit = $head; at = (Get-Date).ToString('o'); kind = 'build-fail' } | ConvertTo-Json -Compress | Out-File -LiteralPath $failStamp -Encoding UTF8
             W '构建失败，保留线上版本不动'; return
         }
         Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
+        Remove-Item $failStamp -ErrorAction SilentlyContinue
         $bid = (Get-Content (Join-Path $Repo 'apps\web\.next-deploy\BUILD_ID') -Raw).Trim()
         # 2026-12-09: 构建产物必须含关键路由，缺页不换位（防止线上 404 复发）
         # 2026-12-14 更新:账户资产域真删真并 —— 旧 vip\credits / vip\refund 已被 /assets 取代并从路由表删除
