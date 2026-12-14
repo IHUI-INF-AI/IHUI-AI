@@ -249,16 +249,29 @@ try {
     if ($aiProcs.Count -gt 0) {
       Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service starting (8803): 进程在(pid={1})但未监听，本轮不重复拉起" -f (Get-Date), $aiProcs[0].ProcessId)
     } else {
-    Rotate-LogPair 'ai'
-    # 这里不要再给 launcher 加 -RedirectStandardOutput/-RedirectStandardError：
-    # 一旦有重定向，Start-Process 会忽略 -WindowStyle Hidden，弹出一个可见的 pwsh 控制台；
-    # 而且它会以截断方式打开 ai-prod.*.log，把 run-ai-prod 刚写的日志清成 0 字节。
-    # 输出统一由 run-ai-prod.ps1 自己接管（pythonw + cmd 文件重定向，全程无控制台）。
-    Start-Process -FilePath $Pwsh -ArgumentList @(
-      '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
-      '-File', (Join-Path $Root 'deploy\local-prod\run-ai-prod-auth.ps1')
-    ) -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
-    Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803)" -f (Get-Date))
+      # 拉起方式（2026-12-14 定）：优先委托给常驻任务 IHUI AI Service Signin Residency。
+      # 它内部用 detached spawn 起 uvicorn，服务进程不在本脚本（及其调用者）的 Job Object 里。
+      # 反例（本脚本此前用的）：Start-Process run-ai-prod-auth.ps1 拉起的整棵树会随调用方
+      # 任务超时收尾被一并杀掉 —— 实测 8803 每 4~5 分钟报一次 Application shutdown 后重启，
+      # 日志形态「reap 保留 pid=A → A 退出 → start」，而 A 自己并没有报错。
+      # 找不到该任务时才回落本地启动器（保证离线/新机仍能自愈）。
+      $aiTaskName = 'IHUI AI Service Signin Residency'
+      $aiTask = Get-ScheduledTask -TaskName $aiTaskName -ErrorAction SilentlyContinue
+      if ($aiTask) {
+        & "$env:SystemRoot\System32\schtasks.exe" /run /tn $aiTaskName *> $null
+        Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803) via task: {1}" -f (Get-Date), $aiTaskName)
+      } else {
+        Rotate-LogPair 'ai'
+        # 这里不要再给 launcher 加 -RedirectStandardOutput/-RedirectStandardError：
+        # 一旦有重定向，Start-Process 会忽略 -WindowStyle Hidden，弹出一个可见的 pwsh 控制台；
+        # 而且它会以截断方式打开 ai-prod.*.log，把 run-ai-prod 刚写的日志清成 0 字节。
+        # 输出统一由 run-ai-prod.ps1 自己接管（pythonw + cmd 文件重定向，全程无控制台）。
+        Start-Process -FilePath $Pwsh -ArgumentList @(
+          '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass',
+          '-File', (Join-Path $Root 'deploy\local-prod\run-ai-prod-auth.ps1')
+        ) -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
+        Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803) via launcher" -f (Get-Date))
+      }
     }
   } else {
     $aiNote = if ($aiDeferred) { '，二次确认通过（首次探测撞上重启真空期）' } else { '' }
