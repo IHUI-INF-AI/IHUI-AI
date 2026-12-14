@@ -20,6 +20,7 @@ import { apiOrThrow as api } from '@/lib/api'
 import { AdminTable } from '@/components/common'
 import { Card, Empty, downloadText, field, td, th } from '../hr-lifecycle/ui'
 import { UnitReceiptCard } from './unit-receipt-card'
+import { UnitOfficialCard } from './unit-official-card'
 
 interface UnitAmounts {
   pensionEmployer: string
@@ -359,6 +360,7 @@ export function UnitPackageCard({
           <p className="text-label text-muted-foreground">{data.disclaimer}</p>
         </div>
       )}
+      <UnitOfficialCard period={period} />
       <UnitReceiptCard period={period} />
     </Card>
   )

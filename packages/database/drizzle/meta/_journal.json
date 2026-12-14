@@ -3679,6 +3679,13 @@
       "when": 1797220800000,
       "tag": "20261214120000_social_insurance_unit_receipt",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 528,
+      "when": 1797242400000,
+      "tag": "20261214180000_social_insurance_official_job",
+      "breakpoints": true
     }
   ]
 }

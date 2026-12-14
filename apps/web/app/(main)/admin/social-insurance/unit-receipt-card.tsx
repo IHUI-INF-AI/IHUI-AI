@@ -309,7 +309,7 @@ export function UnitReceiptCard({ period }: { period: string }) {
       )}
 
       <p className="text-label text-muted-foreground">
-        这里只记录官方办理结果，不代替电子税务局申报，也不生成完税凭证。
+        在这里登记人工办理的结果；由系统代办的申报、缴款和证明，会自动登记到本台账。
       </p>
     </section>
   )

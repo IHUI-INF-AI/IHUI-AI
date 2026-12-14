@@ -43,7 +43,23 @@ import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { collectInsuranceAdvisories, validateInsuranceConfig } from '../services/hr-payroll.js'
 import { loadUnitPackage } from '../services/social-insurance-unit-package.js'
-import { RECEIPT_TYPES, summarizeReceipts } from '../services/social-insurance-receipts.js'
+import {
+  RECEIPT_TYPES,
+  buildReceiptProgress,
+  summarizeReceipts,
+} from '../services/social-insurance-receipts.js'
+import { socialInsuranceUnitReceipt } from '../services/social-insurance-tables.js'
+import {
+  OFFICIAL_JOB_TYPES,
+  ensureOfficialJob,
+  isOfficialJobType,
+  listOfficialJobs,
+  loadOfficialScript,
+  probeOfficialSession,
+  readOfficialEvidence,
+  runOfficialJob,
+  saveOfficialScript,
+} from '../services/social-insurance-official-job.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -100,29 +116,8 @@ const socialInsurancePayment = pgTable(
   }),
 )
 
-// 与 packages/database/src/schema/social-insurance-unit-receipt.ts 同构。
-// 当前 apps/api 的 @ihui/database 连接指向生产部署目录,新表先从本路由本地定义,
-// 避免“代码已写、类型解析不到”导致整包 typecheck 失败;迁移仍走仓库正式迁移。
-const socialInsuranceUnitReceipt = pgTable(
-  'social_insurance_unit_receipt',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    periodMonth: varchar('period_month', { length: 7 }).notNull(),
-    receiptType: varchar('receipt_type', { length: 20 }).notNull(),
-    platformRef: varchar('platform_ref', { length: 100 }),
-    amount: numeric('amount', { precision: 12, scale: 2 }).default('0').notNull(),
-    paidAt: date('paid_at'),
-    voucherNo: varchar('voucher_no', { length: 100 }),
-    note: varchar('note', { length: 500 }),
-    createdBy: uuid('created_by'),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    periodIdx: index('ix_social_ins_unit_receipt_period').on(t.periodMonth),
-    typeIdx: index('ix_social_ins_unit_receipt_type').on(t.receiptType),
-  }),
-)
+// 回执表定义见 services/social-insurance-tables.ts(与 packages/database schema 同构)。
+// 迁移仍走仓库正式 SQL:20261214120000_social_insurance_unit_receipt.sql。
 
 const MANAGE = 'hr:payroll:manage'
 const TAX_BUREAU_URL = 'https://etax.chinatax.gov.cn/'
@@ -316,6 +311,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
               createdAt: row.createdAt,
             })),
             summary,
+            progress: buildReceiptProgress(summary),
           }),
         )
       } catch (err) {
@@ -416,6 +412,201 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         }
         reply.send(success({ deleted: deleted[0]?.id ?? parsed.data.id }))
       } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  // 0.3 官方渠道代办:在本机已登录的电子税务局页面上真申报、真缴款、取真证明
+  server.get(
+    '/unit/official/session',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '检查官方税务页面是否已登录' }),
+    },
+    async (_request, reply) => {
+      try {
+        reply.send(success(await probeOfficialSession()))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/official/jobs',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '单位社保代办任务列表' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: monthSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      const now = new Date(Date.now() + 8 * 60 * 60 * 1000)
+      const period =
+        parsed.data.period ??
+        `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
+      try {
+        reply.send(success({ period, jobs: await listOfficialJobs(period) }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  const officialJobBodySchema = z.object({
+    periodMonth: monthSchema,
+    jobType: z.enum(OFFICIAL_JOB_TYPES),
+  })
+
+  server.post(
+    '/unit/official/jobs',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '建立单位社保代办任务' }),
+    },
+    async (request, reply) => {
+      const parsed = officialJobBodySchema.safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? '代办任务参数不完整', 'INVALID_JOB'))
+        return
+      }
+      try {
+        const job = await ensureOfficialJob(
+          parsed.data.periodMonth,
+          parsed.data.jobType,
+          userIdOf(request),
+        )
+        reply.status(201).send(success({ job }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/jobs/:id/run',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '执行单位社保代办任务' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '代办任务编号不正确', 'INVALID_JOB_ID'))
+        return
+      }
+      try {
+        const result = await runOfficialJob(parsed.data.id, userIdOf(request))
+        if (result.status === 'succeeded') {
+          reply.send(success(result))
+          return
+        }
+        // 业务受阻(未校准/未登录/执行失败)按 409 返回,页面据此给出可操作提示
+        reply.status(409).send(error(409, result.message ?? '代办未完成', result.status.toUpperCase()))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/official/scripts/:jobType',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '读取代办步骤脚本' }),
+    },
+    async (request, reply) => {
+      const raw = (request.params as { jobType?: string }).jobType
+      if (!isOfficialJobType(raw)) {
+        reply.status(400).send(error(400, '代办类型不正确', 'INVALID_JOB_TYPE'))
+        return
+      }
+      try {
+        reply.send(success({ jobType: raw, script: await loadOfficialScript(raw) }))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.put(
+    '/unit/official/scripts/:jobType',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '校准并保存代办步骤脚本' }),
+    },
+    async (request, reply) => {
+      const raw = (request.params as { jobType?: string }).jobType
+      if (!isOfficialJobType(raw)) {
+        reply.status(400).send(error(400, '代办类型不正确', 'INVALID_JOB_TYPE'))
+        return
+      }
+      const parsed = z
+        .object({
+          steps: z.array(z.record(z.string(), z.unknown())).min(1).max(80),
+          note: z.string().trim().max(500).optional().nullable(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? '步骤脚本不完整', 'INVALID_STEPS'))
+        return
+      }
+      try {
+        reply.send(
+          success(
+            await saveOfficialScript({
+              jobType: raw,
+              steps: parsed.data.steps,
+              operatorId: userIdOf(request),
+              note: parsed.data.note ?? null,
+            }),
+          ),
+        )
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith('步骤脚本')) {
+          reply.status(400).send(error(400, err.message, 'INVALID_STEPS'))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/official/jobs/:id/evidence',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '下载官方完税/缴费证明原件' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '代办任务编号不正确', 'INVALID_JOB_ID'))
+        return
+      }
+      try {
+        const file = await readOfficialEvidence(parsed.data.id)
+        reply
+          .header('Content-Type', 'application/pdf')
+          .header(
+            'Content-Disposition',
+            `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+          )
+          .header('X-Evidence-Sha256', file.sha256)
+          .send(file.bytes)
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('还没有官方证据')) {
+          reply.status(404).send(error(404, err.message, 'EVIDENCE_NOT_FOUND'))
+          return
+        }
         sendErr(err, reply)
       }
     },
