@@ -4,13 +4,13 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Settings2 } from 'lucide-react'
 
-import { masterStatusStyle, stripInternalIds } from './master-utils'
+import { masterStatusStyle } from './master-utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import type { MasterRunStep as RunStep, MasterRunView as AgentRunView } from './master-types'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
-import { humanizeError } from './master-failure-brief'
+import { MasterRunErrorNotice } from './master-run-error'
 import {
   RUN_DETAIL_OVERLAY_ID,
   agentLabel,
@@ -123,9 +123,7 @@ export function RunDetailDialog({
         </div>
 
         {run.errorMessage && (
-          <div className="mt-3 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-label leading-5 text-master-red">
-            {stripInternalIds(humanizeError(run.errorMessage))}
-          </div>
+          <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />
         )}
 
         {/* 报错就在眼前，动作也放在眼前：不用把报错抄进对话框再问一遍。 */}

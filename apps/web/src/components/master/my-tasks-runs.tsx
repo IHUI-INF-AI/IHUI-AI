@@ -3,9 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { Activity, Loader2, Settings2 } from 'lucide-react'
 
-import { masterStatusStyle, stripInternalIds } from './master-utils'
+import { masterStatusStyle } from './master-utils'
 import { MasterButton } from './master-button'
-import { humanizeError } from './master-failure-brief'
+import { MasterRunErrorNotice } from './master-run-error'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   buildRunFollowupText,
@@ -127,11 +127,12 @@ export function AgentRunRow({
               run.mode && <span>· {modeLabel(run.mode)}</span>
             )}
             {run.artifactCount > 0 && <span>· {run.artifactCount} 个产物</span>}
-            {run.errorMessage && (
-              <span className="text-master-red">
-                · {stripInternalIds(humanizeError(run.errorMessage))}
-              </span>
-            )}
+            {run.errorMessage ? (
+              <>
+                <span>·</span>
+                <MasterRunErrorNotice message={run.errorMessage} variant="line" lines={1} />
+              </>
+            ) : null}
             <TooltipProvider>
               <Tooltip content={run.id}>
                 <span className="truncate text-master-ink-faint">· 编号 {run.id.slice(0, 8)}</span>

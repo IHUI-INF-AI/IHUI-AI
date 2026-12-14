@@ -18,7 +18,7 @@ import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
-import { humanizeError } from './master-failure-brief'
+import { MasterRunErrorNotice } from './master-run-error'
 import { agentLabel } from './my-tasks-labels'
 import { Button } from '@ihui/ui-react'
 
@@ -103,9 +103,7 @@ export function RunDetailDialog({
         </div>
 
         {run.errorMessage && (
-          <div className="mt-3 rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-label leading-5 text-master-red">
-            {stripInternalIds(humanizeError(run.errorMessage))}
-          </div>
+          <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />
         )}
 
         {/* 与 Web 站内那一份同一出口：报错旁边就地给「让总管查原因」。 */}

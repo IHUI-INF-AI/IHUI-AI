@@ -26,10 +26,10 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 import {
   durationText,
   failureBriefPrompt,
-  humanizeError,
   isFailureRun,
   whenText,
 } from './master-failure-brief'
+import { MasterRunErrorNotice } from './master-run-error'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import type { UnifiedAgentItem } from './master-types'
@@ -252,11 +252,7 @@ export function MasterAgentBriefDrawer({
                     <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-muted">
                       {run.goal || '（没说目标）'}
                     </p>
-                    {run.errorMessage ? (
-                      <p className="mt-1 line-clamp-2 rounded-md bg-master-red-soft px-2 py-1 text-size-caption leading-5 text-master-red">
-                        {humanizeError(run.errorMessage)}
-                      </p>
-                    ) : null}
+                    <MasterRunErrorNotice message={run.errorMessage} lines={2} className="mt-1" />
                     {isFailureRun(run.status) ? (
                       <TapTarget
                         type="button"
