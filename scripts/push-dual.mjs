@@ -120,9 +120,40 @@ function readLocal(run) {
   return r.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? sha : null
 }
 
-function readRemote(run, remote) {
-  const r = run(['ls-remote', remote, 'refs/heads/main'], { timeoutMs: 60_000 })
-  return r.status === 0 ? parseLsRemote(r.stdout) : null
+/**
+ * 读远端 tip。
+ *
+ * 2026-12-14 加重试：原来一次 `git ls-remote` 超时就判 "读不到"，而 GitHub 出口
+ * 的抖动是秒级的 —— 实测同一分钟内 `ls-remote origin` 先成功(返回 82a1794)、
+ * 紧接着 push-dual 里再读就是 null。一次抖动就被当成"远端不可达"，会把整轮
+ * 记成失败。现在 3 次、间隔 2s/5s；仍读不到才返回 null（真不可达）。
+ * 判据不变：拿不到 sha 就是拿不到，不猜、不拿上次的值冒充。
+ */
+function readRemote(run, remote, { attempts = 3, waits = [2000, 5000] } = {}) {
+  for (let i = 0; i < attempts; i++) {
+    const r = run(['ls-remote', remote, 'refs/heads/main'], { timeoutMs: 60_000 })
+    if (r.status === 0) return parseLsRemote(r.stdout)
+    if (i < attempts - 1) {
+      const ms = Number(waits[i] ?? waits[waits.length - 1]) || 0
+      if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+    }
+  }
+  return null
+}
+
+/**
+ * 本地提交是否已全部进远端历史。
+ *
+ * 2026-12-14 立（实测）：`push-merge-main` 在远端造的合并提交会让 origin 的 sha
+ * 永远不等于本地 HEAD —— 12-14 22:33 实跑就是 `local=797f0fd / origin=18daf391`。
+ * 只比 sha 相等，合并落地后每一轮都会被判"origin 落后"，而降级判定又要求
+ * `originOk` ⇒ 死循环。判"代码有没有进去"才是对的：local 是 origin 的祖先，
+ * 说明本地每一条提交都已在远端历史里，远端只是多了合并/别人的提交。
+ */
+function isAncestor(run, ancestor, descendant) {
+  if (!ancestor || !descendant || ancestor === descendant) return false
+  const r = run(['merge-base', '--is-ancestor', ancestor, descendant], { timeoutMs: 30_000 })
+  return r.status === 0
 }
 
 function writeReceipt(sha, payload, dir = RECEIPT_DIR) {
@@ -174,7 +205,10 @@ export function applyDual({
     const r = run(['push', 'gitee', 'main'], { env: { PUSH_WINDOW: '1' }, timeoutMs: 180_000 })
     pushed.push({ remote: 'gitee', status: r.status, tail: `${r.stderr || r.stdout}`.slice(-400) })
   }
-  if (first.code === 'origin-behind') {
+  // 合并提交形态：远端 sha 领先，但本地每条提交都已在远端历史里 ⇒ 不是"落后"，继续走正常回读。
+  const originContainsLocal =
+    first.code === 'origin-behind' && isAncestor(run, local, before.origin)
+  if (first.code === 'origin-behind' && !originContainsLocal) {
     const giteeNow = readRemote(run, 'gitee')
     writeBlocked({ ts: now(), ...before, code: first.code, detail: first.detail }, blockedFile)
     return {
@@ -221,7 +255,18 @@ export function applyDual({
   }
 
   const giteeOk = after.gitee === local
-  const originOk = after.origin === local
+  let originOk = after.origin === local
+  // 合并提交形态：远端 sha 领先于本地，但本地每条提交都已在远端历史里 ⇒ 交付已达成。
+  if (!verdict.ok && !originOk && after.origin && isAncestor(run, local, after.origin)) {
+    originOk = true
+    verdict = {
+      ok: false,
+      code: 'origin-ahead',
+      detail: `${String(after.origin).slice(0, 12)} 已含 ${local.slice(0, 12)}`,
+      delivered: true,
+      pending: giteeOk ? [] : ['gitee'],
+    }
+  }
   const receipt = {
     ts: now(),
     kind: 'dual-remote-receipt/v1',
@@ -301,6 +346,9 @@ function selfTest() {
   const fake2 = (args) => {
     if (args[0] === 'rev-parse') return { status: 0, stdout: `${a}\n`, stderr: '' }
     if (args[0] === 'ls-remote') return { status: 0, stdout: `${b}\trefs/heads/main\n`, stderr: '' }
+    // 关键：新加的祖先判定必须拿到"不是祖先"的答案。旧写的兜底 `status: 0`
+    // 会让 merge-base 一律返回 0，把"远端落后"误读成"远端已包含"。
+    if (args[0] === 'merge-base') return { status: 1, stdout: '', stderr: '' }
     return { status: 0, stdout: '', stderr: '' }
   }
   const r2 = applyDual({
@@ -310,6 +358,25 @@ function selfTest() {
     blockedFile,
   })
   assert('origin 落后 ⇒ 不越推、判 blocked', r2.ok === false && r2.code === 'origin-behind')
+
+  // 合并提交形态（2026-12-14 实跑 797f0fd vs 18daf391）：远端 sha 领先，但本地已是其祖先
+  // ⇒ 交付已达成，判 origin-ahead + delivered，不再每轮被"sha 不相等"卡死。
+  const fake3 = (args) => {
+    if (args[0] === 'rev-parse') return { status: 0, stdout: `${a}\n`, stderr: '' }
+    if (args[0] === 'ls-remote') return { status: 0, stdout: `${b}\trefs/heads/main\n`, stderr: '' }
+    if (args[0] === 'merge-base') return { status: 0, stdout: '', stderr: '' }
+    return { status: 0, stdout: '', stderr: '' }
+  }
+  const r3 = applyDual({
+    run: fake3,
+    now: () => '2026-12-05T00:00:00.000Z',
+    receiptDir,
+    blockedFile,
+  })
+  assert(
+    '合并提交 ⇒ origin-ahead 且 delivered',
+    r3.code === 'origin-ahead' && r3.delivered === true && r3.originOk === true,
+  )
 
   const bad = cases.filter((c) => !c.ok)
   rmSync(tmp, { recursive: true, force: true })
