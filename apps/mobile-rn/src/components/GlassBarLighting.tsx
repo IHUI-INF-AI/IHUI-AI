@@ -4,7 +4,7 @@
 
 import { useId, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { ClipPath, Defs, G, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { GLASS_LIGHTING, type GlassLightStop } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 
@@ -80,6 +80,7 @@ export function GlassBarLighting({
   const edgeLeftId = `glass-edge-left-${uid}`
   const edgeRbId = `glass-edge-rb-${uid}`
   const glowId = `glass-glow-${uid}`
+  const clipId = `glass-clip-${uid}`
 
   if (pressOnly) {
     if (!pressGlow) return null
@@ -205,81 +206,51 @@ export function GlassBarLighting({
                   {stopsOf(GLASS_LIGHTING.press.stops, '#FFFFFF')}
                 </RadialGradient>
               ) : null}
+              {/* 血统裁剪:光层自己按宿主圆角裁(SVG 内裁,不依赖 RN 的 overflow)。
+                  2026-12-14 真机「光线圆角还是不对」:光斑是整块 Rect,宿主圆角只裁了
+                  底部卡片,白光在四角多出一块方角,读成「圆角外面贴了块亮片」。 */}
+              <ClipPath id={clipId}>
+                <Rect x={0} y={0} width="100%" height="100%" rx={radius ?? 0} ry={radius ?? 0} />
+              </ClipPath>
             </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
-            <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
-            <Rect width="100%" height="100%" fill={`url(#${bloomId})`} />
-            <Rect width="100%" height="100%" fill={`url(#${exitId})`} />
-            <Rect width="100%" height="100%" fill={`url(#${shadeTrId})`} />
-            <Rect width="100%" height="100%" fill={`url(#${shadeBlId})`} />
-            <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
-            {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
+            <G clipPath={`url(#${clipId})`}>
+              <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
+              <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
+              <Rect width="100%" height="100%" fill={`url(#${bloomId})`} />
+              <Rect width="100%" height="100%" fill={`url(#${exitId})`} />
+              <Rect width="100%" height="100%" fill={`url(#${shadeTrId})`} />
+              <Rect width="100%" height="100%" fill={`url(#${shadeBlId})`} />
+              <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />
+              {pressGlow ? <Rect width="100%" height="100%" fill={`url(#${glowId})`} /> : null}
+              {/* 贴边高光与整面光同一个裁剪组:顶边左段 / 左边上段 / 右下边上段,
+                  端起端落都顺着宿主圆角走,不会再在圆角外露出直角边。 */}
+              <Rect
+                x={0}
+                y={0}
+                width={`${GLASS_LIGHTING.edgeSpanTop * 100}%`}
+                height={GLASS_LIGHTING.edgeWidth}
+                fill={`url(#${edgeTopId})`}
+              />
+              <Rect
+                x={0}
+                y={0}
+                width={GLASS_LIGHTING.edgeWidth}
+                height={`${GLASS_LIGHTING.edgeSpanLeft * 100}%`}
+                fill={`url(#${edgeLeftId})`}
+              />
+              <Rect
+                x={size.w - GLASS_LIGHTING.edgeWidth}
+                y={size.h * (1 - GLASS_LIGHTING.edgeSpanRightBottom)}
+                width={GLASS_LIGHTING.edgeWidth}
+                height={size.h * GLASS_LIGHTING.edgeSpanRightBottom}
+                fill={`url(#${edgeRbId})`}
+              />
+            </G>
           </Svg>
-
-          {/* 顶边高光:只占 token 指定的左段宽度,向右渐隐 */}
-          <View
-            style={[
-              styles.topEdge,
-              {
-                width: `${GLASS_LIGHTING.edgeSpanTop * 100}%`,
-                height: GLASS_LIGHTING.edgeWidth,
-              },
-            ]}
-          >
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id={`${edgeTopId}-w`} x1="0" y1="0" x2="1" y2="0">
-                  {stopsOf(spec.edgeTop, '#FFFFFF')}
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#${edgeTopId}-w)`} />
-            </Svg>
-          </View>
-          <View
-            style={[
-              styles.leftEdge,
-              {
-                width: GLASS_LIGHTING.edgeWidth,
-                height: `${GLASS_LIGHTING.edgeSpanLeft * 100}%`,
-              },
-            ]}
-          >
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id={`${edgeLeftId}-w`} x1="0" y1="0" x2="0" y2="1">
-                  {stopsOf(spec.edgeLeft, '#FFFFFF')}
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#${edgeLeftId}-w)`} />
-            </Svg>
-          </View>
-          <View
-            style={[
-              styles.rightBottomEdge,
-              {
-                width: GLASS_LIGHTING.edgeWidth,
-                height: `${GLASS_LIGHTING.edgeSpanRightBottom * 100}%`,
-              },
-            ]}
-          >
-            <Svg width="100%" height="100%">
-              <Defs>
-                <LinearGradient id={`${edgeRbId}-w`} x1="0" y1="1" x2="0" y2="0">
-                  {stopsOf(spec.edgeRightBottom, '#FFFFFF')}
-                </LinearGradient>
-              </Defs>
-              <Rect width="100%" height="100%" fill={`url(#${edgeRbId}-w)`} />
-            </Svg>
-          </View>
         </>
       ) : null}
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  topEdge: { position: 'absolute', left: 0, top: 0 },
-  leftEdge: { position: 'absolute', left: 0, top: 0 },
-  rightBottomEdge: { position: 'absolute', right: 0, bottom: 0 },
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
