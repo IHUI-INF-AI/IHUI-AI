@@ -279,11 +279,10 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
   })
 
   it('本锁有牙:RN 壳删掉 AppModal ⇒ 平台专属判据必须红', () => {
-    // 实际 JSX 是 `<AppModal visible={visible} variant="fade" ...`(2026-12-13 收口到共享弹层件)
-    const dirty = RN_SRC.replace(
-      '<AppModal visible={visible} variant="fade"',
-      '<View visible={visible} variant="fade"',
-    )
+    // 实际 JSX 是 `<AppModal sameWindow visible={visible} variant="fade" ...`
+    // (2026-12-13 收口到共享弹层件;`)⇒ 锚点只认 `<AppModal`,不写整串属性 ——
+    // 属性顺序/新增属性会让整串失配,自检用例静默失效(2026-12-14 实证)。
+    const dirty = RN_SRC.replace('<AppModal', '<View')
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })

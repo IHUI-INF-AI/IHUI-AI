@@ -19,13 +19,15 @@ function allEntries(): WebPortalEntry[] {
 }
 
 describe('WebView 门户:OPC 公司入口', () => {
-  it('门户首位是 OPC 公司，落到 Web /company', () => {
+  it('门户首位是 OPC 公司,条目已清退(存量清零后只许保持 0)', () => {
     const company = WEB_PORTAL_SECTIONS[0]
     expect(company?.titleKey).toBe('webViewPortal.sections.company')
     expect(company?.fallbackLabel).toBe('OPC 公司')
-    expect(company?.entries).toHaveLength(1)
-    expect(company?.entries[0]?.path).toBe('/company')
-    expect(company?.entries[0]?.fallbackLabel).toBe('我的公司')
+    // 2026-12-14 改锁:AGENTS §0c 定案后 WebView 门户存量已清零、之后只许保持 0。
+    // 原「1 条 /company」的断言对象已不存在 ⇒ 改成反向锁,任何一条重回门户都会红,
+    // 要恢复必须先改本节与 §0c 的口径,不允许悄悄加回来。
+    expect(company?.entries).toHaveLength(0)
+    expect(allEntries()).toHaveLength(0)
   })
 
   it('门户 key 全局唯一，不复制第二份入口', () => {
@@ -35,31 +37,35 @@ describe('WebView 门户:OPC 公司入口', () => {
 })
 
 describe('WebView 门户:URL 拼接不再因缺少前导斜杠拼坏', () => {
-  const company = allEntries()[0]!
+  // 条目清单已清零,但纯函数仍要对「将来恢复的条目」成立 ⇒ 用构造条目测,不依赖清单现状。
+  const sampleEntry: WebPortalEntry = {
+    key: 'company-home',
+    titleKey: 'webViewPortal.sections.company',
+    path: '/company',
+    domain: 'company',
+    fallbackLabel: '我的公司',
+  }
 
   it('绝对 path 原样拼在底座后', () => {
-    expect(buildWebPortalUrl('https://aizhs.top', company)).toBe('https://aizhs.top/company')
+    expect(buildWebPortalUrl('https://aizhs.top', sampleEntry)).toBe('https://aizhs.top/company')
   })
 
   it('相对 path 自动补前导斜杠，底座尾斜杠不产生双斜杠', () => {
-    expect(buildWebPortalUrl('https://aizhs.top/', { ...company, path: 'plugins' })).toBe(
+    expect(buildWebPortalUrl('https://aizhs.top/', { ...sampleEntry, path: 'plugins' })).toBe(
       'https://aizhs.top/plugins',
+    )
+    // 2026-12-09 立因的历史坏地址(https://aizhs.topplugins)同形复验
+    expect(buildWebPortalUrl('https://aizhs.top', { ...sampleEntry, path: 'skills/market' })).toBe(
+      'https://aizhs.top/skills/market',
     )
   })
 
-  it('所有门户条目都是同源合法 URL（含历史相对写法）', () => {
-    for (const entry of allEntries()) {
-      const url = buildWebPortalUrl('https://aizhs.top', entry)
-      expect(url.startsWith('https://aizhs.top/'), `${entry.key} -> ${url}`).toBe(true)
-      expect(url, `${entry.key} 出现双斜杠`).not.toContain('aizhs.top//')
-    }
-  })
-
-  it('技能市场只登记一个入口，落到规范页 /skills/market，不再走旧根页', () => {
-    const matches = allEntries().filter((item) => item.path.replace(/^\/+/, '') === 'skills/market')
-    expect(matches).toHaveLength(1)
-    expect(matches[0]?.key).toBe('skillsMarketHome')
-    expect(buildWebPortalUrl('https://aizhs.top', matches[0]!)).toBe('https://aizhs.top/skills/market')
+  it('技能市场不再登记门户入口(已走原生屏),历史 /skills 根页不得回潮', () => {
+    const stale = allEntries().filter((item) => {
+      const normalized = item.path.replace(/^\/+/, '')
+      return normalized === 'skills' || normalized === 'skills/market'
+    })
+    expect(stale).toHaveLength(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

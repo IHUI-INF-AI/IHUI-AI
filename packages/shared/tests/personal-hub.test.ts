@@ -63,9 +63,9 @@ describe('PERSONAL_MENU_SECTIONS', () => {
     expect(first.items.map((entry) => entry.key)).toEqual(['points', 'vip'])
   })
 
-  it('移动端 23 条:不含资产卡、不含 webOnly(5 条 web 历史项)', () => {
+  it('移动端 22 条:不含资产卡、不含 webOnly(4 条 web 历史项)', () => {
     const total = PERSONAL_MENU_SECTIONS.reduce((sum, section) => sum + section.items.length, 0)
-    expect(total).toBe(23)
+    expect(total).toBe(22)
     for (const section of PERSONAL_MENU_SECTIONS) {
       expect(section.id).not.toBe('assets')
       for (const entry of section.items) expect(entry.webOnly).toBeFalsy()
@@ -74,8 +74,8 @@ describe('PERSONAL_MENU_SECTIONS', () => {
 })
 
 describe('PERSONAL_HUB_ALL_ENTRIES', () => {
-  it('汇总 32 条(4 卡 + 28 行;web 域页全集)', () => {
-    expect(PERSONAL_HUB_ALL_ENTRIES).toHaveLength(32)
+  it('汇总 30 条(4 卡 + 26 行;web 域页全集)', () => {
+    expect(PERSONAL_HUB_ALL_ENTRIES).toHaveLength(30)
   })
 
   it('key 唯一', () => {
@@ -140,13 +140,13 @@ describe('PERSONAL_WEB_SIDEBAR_GROUPS', () => {
     '/notifications',
     '/user/realname',
     '/user/subscription',
-    '/user/learn-record',
+    '/student/my-lessons',
     '/comments',
     '/following?tab=followers',
-    '/user/ask',
-    '/user/circle',
-    '/user/resource',
-    '/user/exam',
+    '/student/my-asks',
+    '/student/my-circles',
+    '/student/my-resources',
+    '/member/exam/record',
     '/user/sign-up',
     '/student',
     '/feedback',

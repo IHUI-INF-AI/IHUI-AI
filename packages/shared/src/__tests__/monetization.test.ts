@@ -92,8 +92,10 @@ describe('盈利模式商品目录的硬约束', () => {
     const contentPack = MONETIZATION_PRODUCTS.find((product) => product.id === 'content_pack')
     const operator = MONETIZATION_PRODUCTS.find((product) => product.id === 'operator_annual')
     const enterprise = MONETIZATION_PRODUCTS.find((product) => product.id === 'enterprise_annual')
-    // 内容代做包仍是人工交付:付款即进交付队列,不适合纯自助 VIP 通道
-    expect(contentPack?.purchaseMode).toBe('manual')
+    // 2026-12-14 李总裁决:内容代做包改走询价(contact),不开放自助付款 ——
+    // 代做靠人工排期,先收钱后排队会埋退款纠纷;入口在 /vip/enterprise,
+    // 客户留需求 → 确认档期与交付清单 → 再付款,每月限 5 席,卖的是结果不是工具。
+    expect(contentPack?.purchaseMode).toBe('contact')
     // 2026-12-08 商业决策:操盘手改为自助下单(页面上本就可自助付款),付款后 7 天内首次诊断,
     // 目录 promise 已写明交付 SLA;此前 manual 与可自助付款并存,收款后无履约口径。
     expect(operator?.purchaseMode).toBe('self_serve')
@@ -106,13 +108,13 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
-  it('专业版年付上架且毛利达标；月付下架仍守毛利与折扣对账', () => {
+  it('专业版年付与月付双档上架且毛利达标', () => {
     const publicIds = ACTIVE_MONETIZATION_PRODUCTS.map((product) => product.id)
     expect(publicIds).toContain('pro_annual')
-    // 2026-12-12 商业决策(d6e829bbf):专业版月付下架,页面只推主力年付,
-    // 避免 199 元/月 与 1699 元/年(折合 141.6 元/月)双轨同时挂卖造成价格踩踏。
-    // 月付条目仍留在目录里做毛利与折扣对账 —— 若有人悄悄把它恢复上架,这条会红,须先重裁决。
-    expect(publicIds).not.toContain('pro_monthly')
+    // 2026-12-14 恢复上架:69 到 699 跨 10 倍无台阶,专业月付正是中间主力档
+    // (对标 Kimi Pro ¥199 / 豆包加强档 ¥200);此前因"生产库无对应档位"下架,现已补齐。
+    // 月付 199 元/月 高于年付折月 141.6 元,属正常"月付贵、年付省"档位差,不构成价格踩踏。
+    expect(publicIds).toContain('pro_monthly')
     const monthly = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_monthly')
     const annual = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_annual')
     expect(monthly && annual).toBeTruthy()
@@ -321,20 +323,24 @@ describe('佣金结算口径', () => {
 })
 
 describe('续费提醒口径', () => {
-  const shifted = (daysAhead: number) => new Date(Date.now() + daysAhead * 86400000)
+  // 基准必须与 now 同源:此前 shifted 内部另取 Date.now(),与外部 now 差几毫秒,
+  // 3 整天被向上取整成 4 天(实现按"不足一天也计一天"取整是对的,错的是测试基准不同源)。
+  const shifted = (daysAhead: number, base: Date) =>
+    new Date(base.getTime() + daysAhead * 86400000)
 
   it('七天之内判到期临近并给出剩余天数,八天之外不提醒', () => {
     const now = new Date()
-    const soon = resolveRenewalReminder({ expiresAt: shifted(3), now })
+    const soon = resolveRenewalReminder({ expiresAt: shifted(3, now), now })
     expect(soon.state).toBe('due_soon')
     expect(soon.daysLeft).toBe(3)
-    expect(resolveRenewalReminder({ expiresAt: shifted(8), now }).state).toBe('not_due')
+    expect(resolveRenewalReminder({ expiresAt: shifted(8, now), now }).state).toBe('not_due')
   })
 
   it('已过期判 expired 且天数为零,并保留该档登记的续费折扣', () => {
+    const now = new Date()
     const expired = resolveRenewalReminder({
-      expiresAt: shifted(-1),
-      now: new Date(),
+      expiresAt: shifted(-1, now),
+      now,
       renewalDiscountBps: 1500,
     })
     expect(expired.state).toBe('expired')
@@ -343,7 +349,8 @@ describe('续费提醒口径', () => {
   })
 
   it('没登记续费折扣的档不凭空造优惠', () => {
-    expect(resolveRenewalReminder({ expiresAt: shifted(2), now: new Date() }).discountBps).toBe(0)
+    const now = new Date()
+    expect(resolveRenewalReminder({ expiresAt: shifted(2, now), now }).discountBps).toBe(0)
   })
 })
 
