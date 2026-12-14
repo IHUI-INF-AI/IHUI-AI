@@ -57,8 +57,15 @@ describe('首页首屏词库裁剪', () => {
     }
   })
 
-  it('首页首屏不得整本下发：只在 web 侧的大命名空间不能进切片', () => {
+  it('首页首屏不得整本下发：web 侧的大命名空间不许顶掉 shared 的壳级版本', () => {
     const home = pickHomeMessages(full, shared)
-    expect(home['admin']).toBeUndefined()
+    // shared 里也有 admin（壳级小份），web 的 admin 是整页后台词库；首页切片必须仍是
+    // 共享那一份 —— 一旦被 web 版本顶掉，等于整本下发。
+    const sharedAdmin = shared['admin'] as Record<string, unknown> | undefined
+    const homeAdmin = home['admin'] as Record<string, unknown> | undefined
+    if (sharedAdmin) {
+      expect(homeAdmin).toBeTruthy()
+      expect(Object.keys(homeAdmin ?? {}).sort()).toEqual(Object.keys(sharedAdmin).sort())
+    }
   })
 })
