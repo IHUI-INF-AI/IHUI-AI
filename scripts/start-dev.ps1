@@ -136,22 +136,33 @@ function Remove-PidEntry([string]$name) {
 # ============================================================
 # 2026-12-06:部分机器没有 NetTCPIP 模块,Get-NetTCPConnection 不可用。
 # 端口检测改为“优先 cmdlet,缺失时回退 netstat”,不改变原有启动/停止语义。
-function Get-ListeningOwner([int]$port) {
+# 2026-12-15:同一端口可能有**多个**进程同时监听(Windows 允许 SO_REUSEADDR 重复绑定),
+# 旧实现只取第一个 owner 就把这件事抹掉了 —— 实测 8801 上同时挂着两个 next dev,
+# 其中一个在系统会话(Session 0)里跑旧代码,请求打过去页面就一直是旧文案,
+# 排查时被误判成"turbopack 缓存没刷新"。这里保留全量 owner,供 -Status 报出来。
+function Get-ListeningOwners([int]$port) {
+  $owners = @()
   if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
     $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-    if ($null -eq $conn) { return $null }
-    $owner = ($conn | Select-Object -First 1).OwningProcess
-    if ($owner -le 0) { return $null }
-    return $owner
+    if ($conn) {
+      $owners = @($conn | ForEach-Object { [int]$_.OwningProcess } | Where-Object { $_ -gt 0 })
+    }
+  } else {
+    $lines = netstat -ano | Select-String -Pattern ":$port\s+.*LISTENING"
+    foreach ($line in $lines) {
+      $parts = ($line.Line -split '\s+') | Where-Object { $_ }
+      if ($parts.Count -lt 5) { continue }
+      $owner = 0
+      if ([int]::TryParse([string]$parts[-1], [ref]$owner) -and $owner -gt 0) { $owners += $owner }
+    }
   }
-  $line = netstat -ano | Select-String -Pattern ":$port\s+.*LISTENING" | Select-Object -First 1
-  if (-not $line) { return $null }
-  $parts = ($line.Line -split '\s+') | Where-Object { $_ }
-  if ($parts.Count -lt 5) { return $null }
-  $owner = 0
-  if (-not [int]::TryParse([string]$parts[-1], [ref]$owner)) { return $null }
-  if ($owner -le 0) { return $null }
-  return $owner
+  return @($owners | Sort-Object -Unique)
+}
+
+function Get-ListeningOwner([int]$port) {
+  $owners = @(Get-ListeningOwners $port)
+  if ($owners.Count -eq 0) { return $null }
+  return [int]$owners[0]
 }
 
 function Test-PortInUse([int]$port) {
@@ -320,13 +331,24 @@ function Start-ServiceProcess {
   if ($ReusePortOf -and $reusePort -gt 0 -and $reusePort -eq $Port -and (Test-PortInUse $reusePort)) {
     Write-Ok "端口 $Port 已由 $ReusePortOf 占用 ⇒ $Name 复用之(不再重复拉起该端口上的服务)"
   } elseif (Test-PortInUse $port) {
-    $owner = Get-PortOwner $port
+    # 端口上可能有多个监听者（Windows 允许重复绑定）。旧实现只 kill 第一个，
+    # 剩下的那个继续吃请求，于是"重启了但页面还是旧的"。这里逐个清，清不掉就中止启动。
+    $owners = @(Get-ListeningOwners $port)
+    $ownerLabel = if ($owners.Count -gt 0) { $owners -join ',' } else { [string](Get-PortOwner $port) }
     if ($Force) {
-      Write-Warn "端口 $port 被 PID=$owner 占用,-Force 模式直接 kill"
-      if ($owner -gt 0) { Stop-ProcessTree $owner "$Name 旧进程" | Out-Null }
-      Start-Sleep -Seconds 1
+      Write-Warn "端口 $port 被 $($owners.Count) 个进程占用(PID=$ownerLabel),-Force 模式逐个 kill"
+      foreach ($one in $owners) {
+        if ($one -gt 0) { Stop-ProcessTree $one "$Name 旧进程" | Out-Null }
+      }
+      Start-Sleep -Seconds 2
+      if (Test-PortInUse $port) {
+        $still = (@(Get-ListeningOwners $port)) -join ','
+        Write-Err "端口 $port 仍被占用(PID=$still),启动已中止 —— 再起一个只会让两个实例抢同一端口。"
+        Write-Host "       系统会话(SessionId=0)里的进程需要管理员权限:以管理员身份执行 Stop-Process -Id <pid> -Force" -ForegroundColor DarkGray
+        return $false
+      }
     } else {
-      Write-Err "端口 $port 已被占用(PID=$owner)。"
+      Write-Err "端口 $port 已被占用(PID=$ownerLabel)。"
       Write-Host "       选项:" -ForegroundColor DarkGray
       Write-Host "       1) 重新运行带 -Force 自动 kill 占用进程" -ForegroundColor DarkGray
       Write-Host "       2) 手动跑:pwsh -File scripts/start-dev.ps1 -Clean" -ForegroundColor DarkGray
@@ -479,6 +501,7 @@ function Show-Status {
   Write-Hdr "IHUI-AI dev 服务状态"
 
   $map = Get-PidMap
+  $multi = @()
   foreach ($name in $registry.all) {
     $svc = $registry.services.$name
     $port = [int]$svc.port
@@ -504,7 +527,26 @@ function Show-Status {
     }
     if ($reuseOf) { $httpText += " (port 共享自 $reuseOf)" }
     $pidText = if ($pidInfo) { "  [$pidInfo]" } else { '' }
-    Write-Host ("  {0,-15} port {1,-5} {2}{3}{4}" -f $name, $port, $statusText, $httpText, $pidText) -ForegroundColor $statusColor
+    # 端口被多个进程同时监听时，UP/HTTP 200 是假绿：请求可能落在任意一个上，
+    # 改完代码"页面不变"就是这么来的（2026-12-15 实测）。
+    $shareText = ''
+    if (-not $procName -and $portInUse) {
+      $owners = @(Get-ListeningOwners $port)
+      if ($owners.Count -gt 1) {
+        $shareText = "  [端口被 $($owners.Count) 个进程分食: $($owners -join ',')]"
+        $statusColor = 'Yellow'
+        $multi += [pscustomobject]@{ Name = $name; Port = $port; Owners = $owners }
+      }
+    }
+    Write-Host ("  {0,-15} port {1,-5} {2}{3}{4}{5}" -f $name, $port, $statusText, $httpText, $pidText, $shareText) -ForegroundColor $statusColor
+  }
+
+  if ($multi.Count -gt 0) {
+    Write-Host ''
+    Write-Host '  ⚠ 上面标黄的服务，端口上有多个进程同时监听，请求会随机落到其中一个。' -ForegroundColor Yellow
+    Write-Host '    表现：代码改了、进程也重启了，打开页面还是旧内容（很容易误判成编译缓存没刷新）。' -ForegroundColor Yellow
+    Write-Host '    处置：先看这些 pid 各是谁（Get-Process -Id <pid>），把不该在的那个停掉后再重启本服务。' -ForegroundColor Yellow
+    Write-Host '    系统会话（SessionId=0）里的进程需要管理员权限才能停：以管理员身份执行 Stop-Process -Id <pid> -Force。' -ForegroundColor Yellow
   }
 
   Write-Host ''
