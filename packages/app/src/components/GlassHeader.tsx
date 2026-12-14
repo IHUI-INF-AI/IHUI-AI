@@ -102,6 +102,11 @@ export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> 
   /** 页面级取样源名;由 GlassScreen 自动注入,页面不手写。 */
   backdropSource?: string
   /**
+   * expo-blur 取样源 ref(2026-12-14);由 GlassScreen 自动注入,页面不手写。
+   * AGSL 折射被拒时,页头玻璃靠它做真模糊取样。
+   */
+  blurTarget?: RefObject<unknown>
+  /**
    * 页面明暗。不传时从第一个带 `colorScheme` 的子节点(通常是 BackChevron)推断,
    * 再退回系统值 —— App 内手动切主题时,系统值和页面主题可能相反。
    */
@@ -393,6 +398,7 @@ export function GlassHeader({
   footer,
   borderRadius,
   backdropSource,
+  blurTarget,
   colorScheme,
   inset = GLASS_HEADER_INSET_PX,
   ...rest
@@ -412,6 +418,7 @@ export function GlassHeader({
       colorScheme={scheme}
       borderRadius={borderRadius}
       backdropSource={backdropSource ?? inheritedSource}
+      blurTarget={blurTarget}
       inset={inset}
       style={footer ? styles.hostStack : styles.host}
     >

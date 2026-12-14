@@ -10,9 +10,11 @@ import {
   useCallback,
   useContext,
   useId,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import {
   FlatList,
@@ -61,6 +63,14 @@ export interface GlassScreenProps {
 export type GlassScreenBackdropRenderer = (props: {
   sourceId: string
   children: ReactNode
+  /**
+   * expo-blur 取样源 ref(2026-12-14,李总要「原生液态玻璃」)。
+   *
+   * AGSL 折射在 Android 13~16 被系统 hidden API 拒掉后,原生取样源拿不到像素;
+   * 唯一还能落地的原生玻璃是 expo-blur 的 BlurTargetView → BlurView 真模糊。
+   * 宿主把正文包进 BlurTargetView 并把这个 ref 回填,页头玻璃就能对真实内容取样。
+   */
+  blurTargetRef?: RefObject<View | null>
 }) => ReactNode
 
 const GlassScreenBackdropContext = createContext<GlassScreenBackdropRenderer | null>(null)
@@ -123,6 +133,8 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
   const effectiveHeaderHeight = hasHeader ? headerHeight : 0
   const renderBackdropSource = useContext(GlassScreenBackdropContext)
   const sourceId = `ihui-screen-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  // 正文取样源 ref:宿主(手机端)把正文包进 BlurTargetView 时回填,页头玻璃用它真模糊取样。
+  const blurTargetRef = useRef<View | null>(null)
 
   const onHeaderLayout = useCallback((event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.height)
@@ -168,12 +180,18 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
   ) : (
     <View style={[styles.content, { paddingTop: effectiveHeaderHeight }]}>{content}</View>
   )
-  const sourced = renderBackdropSource ? renderBackdropSource({ sourceId, children: body }) : body
+  const sourced = renderBackdropSource
+    ? renderBackdropSource({ sourceId, children: body, blurTargetRef })
+    : body
   const headerNode =
     hasHeader && isValidElement(header)
-      ? cloneElement(header as ReactElement<{ backdropSource?: string }>, {
-          backdropSource: sourceId,
-        })
+      ? cloneElement(
+          header as ReactElement<{ backdropSource?: string; blurTarget?: RefObject<View | null> }>,
+          {
+            backdropSource: sourceId,
+            blurTarget: blurTargetRef,
+          },
+        )
       : null
 
   return (

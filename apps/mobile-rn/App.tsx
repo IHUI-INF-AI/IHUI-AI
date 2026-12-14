@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import './global.css'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   Animated,
   AppRegistry,
@@ -564,21 +564,35 @@ function PushClickBridge(): null {
 function renderGlassHeaderBackdrop({
   borderRadius,
   backdropSource,
+  blurTarget,
 }: {
   borderRadius?: number
   backdropSource?: string
+  blurTarget?: RefObject<unknown>
 }) {
-  return <GlassHeaderBackdrop borderRadius={borderRadius} backdropSource={backdropSource} />
+  return (
+    <GlassHeaderBackdrop
+      borderRadius={borderRadius}
+      backdropSource={backdropSource}
+      blurTarget={blurTarget}
+    />
+  )
 }
 
 function renderGlassScreenBackdrop({
   sourceId,
   children,
+  blurTargetRef,
 }: {
   sourceId: string
   children: ReactNode
+  blurTargetRef?: RefObject<View | null>
 }) {
-  return <GlassScreenBackdrop sourceId={sourceId}>{children}</GlassScreenBackdrop>
+  return (
+    <GlassScreenBackdrop sourceId={sourceId} blurTargetRef={blurTargetRef}>
+      {children}
+    </GlassScreenBackdrop>
+  )
 }
 
 function AppInner({
