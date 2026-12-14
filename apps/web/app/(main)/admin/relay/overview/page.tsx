@@ -25,7 +25,8 @@ import {
 } from '@ihui/design-tokens'
 import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
 
@@ -204,6 +205,41 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
   const dist = distQ.data ?? []
   const trend = trendQ.data ?? []
   const topUsers = topQ.data ?? []
+
+  const topUserColumns: Column<TopUser>[] = [
+    {
+      key: 'user',
+      title: '用户',
+      render: (u, i) => (
+        <>
+          <span className="mr-2 text-label text-muted-foreground">#{i + 1}</span>
+          <span className="text-label">{u.username ?? u.userId.slice(0, 8)}</span>
+        </>
+      ),
+    },
+    {
+      key: 'callCount',
+      title: '调用次数',
+      align: 'right',
+      render: (u) => <span className="tabular-nums">{numFmt.format(u.callCount)}</span>,
+    },
+    {
+      key: 'cost',
+      title: '消费(¥)',
+      align: 'right',
+      render: (u) => <span className="tabular-nums">{(u.totalCostCents / 100).toFixed(2)}</span>,
+    },
+    {
+      key: 'share',
+      title: '占比',
+      align: 'right',
+      render: (u) => (
+        <span className="tabular-nums text-muted-foreground">
+          {totalTopCost > 0 ? `${((u.totalCostCents / totalTopCost) * 100).toFixed(1)}%` : '—'}
+        </span>
+      ),
+    },
+  ]
   const maxCall = Math.max(1, ...trend.map((d) => d.callCount))
   const totalTopCost = topUsers.reduce((s, x) => s + x.totalCostCents, 0)
   const rangeLabel = range === 'today' ? '今日' : range === '7d' ? '近 7 天' : '近 30 天'
@@ -376,41 +412,11 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
           ) : topUsers.length === 0 ? (
             <p className="py-8 text-center text-body text-muted-foreground">暂无数据</p>
           ) : (
-            <div className="overflow-hidden rounded-md border border-border">
-              <div className="overflow-x-auto">
-                <AdminTable className="w-full text-body">
-                  <thead className="bg-muted/50 text-label uppercase text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 text-left">用户</th>
-                      <th className="px-3 py-2 text-right">调用次数</th>
-                      <th className="px-3 py-2 text-right">消费(¥)</th>
-                      <th className="px-3 py-2 text-right">占比</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {topUsers.map((u, i) => (
-                      <tr key={u.userId}>
-                        <td className="px-3 py-2">
-                          <span className="mr-2 text-label text-muted-foreground">#{i + 1}</span>
-                          <span className="text-label">{u.username ?? u.userId.slice(0, 8)}</span>
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {numFmt.format(u.callCount)}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
-                          {(u.totalCostCents / 100).toFixed(2)}
-                        </td>
-                        <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                          {totalTopCost > 0
-                            ? `${((u.totalCostCents / totalTopCost) * 100).toFixed(1)}%`
-                            : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </AdminTable>
-              </div>
-            </div>
+            <DataTable
+              columns={topUserColumns}
+              data={topUsers}
+              rowKey={(u) => u.userId}
+            />
           )}
         </CardContent>
       </Card>
