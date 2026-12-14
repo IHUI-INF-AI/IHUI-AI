@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: aac9283fe287190c76b88867be1c46e1b9a6d33b
-// inputsSha256: f8dd15b4599dd5509e763bcfbf4c4c962d8770395e870cf428c1765ae44999b5
+// sourceCommit: b0382542511ce4a88703216b32d4abbc03bd3348
+// inputsSha256: aa2fda032fb38a20fd22ab62d28e96a5188befc6aef4a1b397d3856ab02854e3
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -563,7 +563,6 @@
 // input: apps/web/app/(main)/edu/edu-management/schedule/page.tsx 3d5f4c686bdc73fc5c6fda17cb02251beda64d8ee28734ae6cb90c0c6eb1d110
 // input: apps/web/app/(main)/edu/edu-management/scheduling/page.tsx 5ee1d0f6e76fb0e6bd806814d02a02d914c30a18f754e2def172d3c39a856864
 // input: apps/web/app/(main)/edu/edu-management/study-plan/page.tsx a694a3bcf917afe21dab9bf015fcc45374464695a31d9812080d144a00503899
-// input: apps/web/app/(main)/edu/notes/page.tsx ffe277d7267e8230da767554ef6abebd4fd786fc811dd5c15cd52299b434d467
 // input: apps/web/app/(main)/edu/parent/bind/page.tsx 854548152cff10e8f792e20b08e54ddff37e88a352e7a7c2026982144a2bb0c5
 // input: apps/web/app/(main)/edu/parent/children/[childId]/attendance/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
 // input: apps/web/app/(main)/edu/parent/children/[childId]/courses/page.tsx 1dfff0a7ded915c98ab6af725586589c87f271ce319059cf48989e7179097589
@@ -894,7 +893,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 45cc0df439e8b18ccc4d7ae55a33c65eabaabd2d2145ddc50d797b6699ba17b2
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-14T16:17:42.708Z
+// generatedAt: 2026-12-14T16:37:38.037Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1448,7 +1447,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/edu/edu-management/schedule', param: false, group: 'edu' },
   { path: '/edu/edu-management/scheduling', param: false, group: 'edu' },
   { path: '/edu/edu-management/study-plan', param: false, group: 'edu' },
-  { path: '/edu/notes', param: false, group: 'edu' },
   { path: '/edu/parent', param: false, group: 'edu' },
   { path: '/edu/parent/bind', param: false, group: 'edu' },
   { path: '/edu/parent/children/:childId/attendance', param: true, group: 'edu' },
