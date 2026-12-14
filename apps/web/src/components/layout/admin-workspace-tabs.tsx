@@ -23,7 +23,6 @@ export const PRICING_TABS: AdminWorkspaceTab[] = [
 
 /** 分析中心:经营总览、访问统计、访问趋势、统计快照统一入口。 */
 export const ANALYTICS_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/bi-dashboard', label: '经营总览' },
   { href: '/admin/visit-tracking', label: '访问统计' },
   { href: '/admin/visit-trend', label: '访问趋势' },
   { href: '/admin/statistics', label: '统计快照' },
@@ -69,10 +68,11 @@ export const STUDENT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/student/levels', label: '学员等级' },
 ]
 
-/** 考试管理:考试列表与场次安排统一入口。 */
+/** 考试管理:场次安排、成绩、排名统一入口(考试主页面已于 2026-12-15 下线)。 */
 export const EXAM_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/edu/exam', label: '考试管理' },
   { href: '/admin/edu/exam/arrangements', label: '考试安排' },
+  { href: '/admin/edu/exam/grades', label: '考试成绩' },
+  { href: '/admin/edu/exam/ranking', label: '成绩排名' },
 ]
 
 /** 教育财务:支付日志、发票管理、财务统计统一入口。 */
@@ -88,6 +88,41 @@ export const COURSE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/trash', label: '回收站' },
 ]
 
+/** 证书管理:证书、模板、已发放统一入口(模板与已发放此前零入口)。 */
+export const CERTIFICATE_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/certificate', label: '证书管理' },
+  { href: '/admin/edu/certificate/templates', label: '证书模板' },
+  { href: '/admin/edu/certificate/issued', label: '已发证书' },
+]
+
+/** 班级管理:班级、成员、课表统一入口(成员与课表此前零入口)。 */
+export const CLASS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/class', label: '班级管理' },
+  { href: '/admin/edu/class/members', label: '班级成员' },
+  { href: '/admin/edu/class/schedule', label: '班级课表' },
+]
+
+/** 教师管理:教师名单与资格审核统一入口(审核此前零入口)。 */
+export const TEACHER_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/teacher', label: '教师管理' },
+  { href: '/admin/edu/teacher/review', label: '教师审核' },
+]
+
+/** 答题卡:在线作答、答题卡、编程题统一入口。 */
+export const ANSWER_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/answer/online', label: '在线作答' },
+  { href: '/admin/edu/answer/card', label: '答题卡' },
+  { href: '/admin/edu/answer/programming', label: '编程题' },
+]
+
+/** 学习报表:报名、课程、会员、企业学习四张报表统一入口。 */
+export const REPORTS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/reports/signup', label: '报名报表' },
+  { href: '/admin/edu/reports/lessonstudy', label: '课程报表' },
+  { href: '/admin/edu/reports/memberstudy', label: '会员报表' },
+  { href: '/admin/edu/reports/companystudy', label: '企业报表' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -100,6 +135,11 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   EXAM_TABS,
   EDU_FINANCE_TABS,
   COURSE_TABS,
+  CERTIFICATE_TABS,
+  CLASS_TABS,
+  TEACHER_TABS,
+  ANSWER_TABS,
+  REPORTS_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
