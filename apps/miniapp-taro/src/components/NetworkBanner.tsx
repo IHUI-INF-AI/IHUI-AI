@@ -10,7 +10,7 @@
  * **不占文档流**:出现/消失都不推动页面内容(旧实现是微信原生 toast,2 秒消失且无慢网档)。
  *
  * 材质(2026-12-06 用户二次定档):**与顶部标签栏同一套液态玻璃** —— 玻璃底/描边/圆角/模糊/投影
- * 全部取自 `constants/glass-bar-surface.ts` 的 `glassChipSurface`(它从 `glassBarSurface` 派生,
+ * 全部取自 `constants/bar-surface.ts` 的 `chipSurface`(它从 `dockSurface` 派生,
  * 顶栏底栏共用同一枚面)。浮层不再吃 toast 实底,端内不出现第二套玻璃字面量。
  * 三档差异改落在**图标语义色**上:断网红、慢网琥珀、未判定中性;文字统一主文字色(玻璃上半透明底
  * 上,白字不可读)。暗档自动跟随 `getRnTokens(resolved)`。
@@ -27,7 +27,7 @@ import {
   FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
 } from '@ihui/shared/ui/float-box-spec'
 
-import { glassChipSurface, type GlassBarTheme } from '@/constants/glass-bar-surface'
+import { chipSurface, type BarTheme } from '@/constants/bar-surface'
 import LineIcon from '@/components/LineIcon'
 import { useI18n } from '@/i18n'
 import { useAppTheme } from '@/lib/theme'
@@ -39,7 +39,7 @@ const SLIDE_MS = 250
 const unit = (px: number) => rpx(px * TARO_RPX_PER_PX)
 
 /** 三档语义前景(图标色):玻璃底是统一一档,差异只在图标与文案。 */
-export function networkBannerTone(resolved: GlassBarTheme, banner: ConnectivityBannerKind): string {
+export function networkBannerTone(resolved: BarTheme, banner: ConnectivityBannerKind): string {
   const tk = getRnTokens(resolved)
   if (banner === 'offline') return tk.danger.DEFAULT
   if (banner === 'slow') return tk.warning.amberText
@@ -66,11 +66,11 @@ export const NETWORK_BANNER_HOST_STYLE: CSSProperties = {
   pointerEvents: 'none',
 }
 
-export function networkBannerPillStyle(resolved: GlassBarTheme, entered: boolean): CSSProperties {
+export function networkBannerPillStyle(resolved: BarTheme, entered: boolean): CSSProperties {
   const tk = getRnTokens(resolved)
   return {
     // 玻璃面(顶栏/底栏同一枚):底 + 描边 + 圆角 + 模糊 + 投影,此处只叠几何与进场
-    ...glassChipSurface(resolved),
+    ...chipSurface(resolved),
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',

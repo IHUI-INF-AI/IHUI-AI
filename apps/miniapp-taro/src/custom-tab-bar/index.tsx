@@ -21,7 +21,7 @@ import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 import { FONT_WEIGHTS, rnRadius, withAlpha } from '@ihui/design-tokens'
-import { glassBarSurface } from '@/constants/glass-bar-surface'
+import { dockSurface } from '@/constants/bar-surface'
 import { useAppTheme } from '@/lib/theme'
 import LineIcon, { type IconName } from '@/components/LineIcon'
 import { COLORS } from '@/constants/style'
@@ -60,7 +60,7 @@ const TABS: TabItem[] = [
   { pagePath: `/${MINI_TAB_PAGE_ROUTES.me}`, labelKey: 'tabBar.me', icon: 'user' },
 ]
 
-/** 毛玻璃模糊半径(px)与圆角/描边/玻璃底统一收进 constants/glass-bar-surface.ts,
+/** 圆角/描边/卡面底色统一收进 constants/bar-surface.ts,
  *  顶栏与底栏共用;本文件不再单独写一份。 */
 
 /** 选中态光晕:半径取单一源 TAB_BAR_GLOW_RADIUS_PX,颜色取 ink 同源的 rgba(0.85) ——
@@ -70,7 +70,7 @@ const TABS: TabItem[] = [
  *  取证状态(2026-10-20 渲染级实测,微信开发者工具自动化 + 像素判读):
  *  本端自定义 tabBar 内联 style 里的 var(--color-*) **全部不解析** —— 实测截图里选中图标
  *  回落成默认黑、指示条透明不可见、光晕因 filter 值里含 var() 而整条失效。
- *  ⇒ 取色必须走 JS 派生态 COLORS(源头仍是 tokens.css),与本文件既有的 glassBg/borderMedium 同理。
+ *  ⇒ 取色必须走 JS 派生态 COLORS(源头仍是 tokens.css),与本文件既有的 borderMedium 同理。
  *  〔亮/暗两档渲染级判读〕CSS `filter: drop-shadow()` 在 weapp **真渲染**:亮档选中图标外圈蓝度
  *  3.31、暗档 1.89,同图四个未选中图标外圈恒 0.00(阳性对照)⇒ 晕环是选中态独有,不是抗锯齿;
  *  指示条与选中文案取到纯强调色(亮 rgb(73,122,150) / 暗 rgb(161,193,211))。 */
@@ -83,7 +83,7 @@ function buildGlowStyle(ink: string) {
 export default function CustomTabBar() {
   const { resolved } = useAppTheme()
   const loginPopupVisible = useLoginPopupVisible()
-  const barSurface = glassBarSurface(resolved)
+  const barSurface = dockSurface(resolved)
   const [current, setCurrent] = useState<string>(() => {
     try {
       const pages = Taro.getCurrentPages()

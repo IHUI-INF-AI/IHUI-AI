@@ -9,7 +9,7 @@ import LineIcon from '@/components/LineIcon'
 import Taro from '@tarojs/taro'
 import type { AppIcon } from '@ihui/types'
 import { FONT_WEIGHTS, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import { glassBarSurface } from '@/constants/glass-bar-surface'
+import { dockSurface } from '@/constants/bar-surface'
 import { useAppTheme } from '@/lib/theme'
 import {
   NAVBAR_ACTION_GLYPH_PX,
@@ -33,7 +33,7 @@ import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics'
 
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 const toUnit = (logicalPx: number) => rpx(logicalPx * TARO_RPX_PER_PX)
-/// 2026-11-24 整条顶栏改为玻璃面(constants/glass-bar-surface.ts,与底部 tabBar 同一枚):
+/// 2026-12-14 整条顶栏改为纯色停靠面(constants/bar-surface.ts,与底部 tabBar 同一枚):
 /// 标题/返回键/侧钮不再各自套白色底片,只有「加入社区群」保留独立 CTA 描边。
 /// LineIcon 的 size 收 rpx 数值(与 BackChevron 同一口径)
 const ACTION_GLYPH_RPX_NUM = NAVBAR_ACTION_GLYPH_PX * TARO_RPX_PER_PX
@@ -156,7 +156,7 @@ export interface NavBarAction {
  * - 默认(兼容旧调用):fixed 顶部 + 左返回按钮 + 居中标题 + 右可选文字
  * - variant="ai-home"(首页专用):sticky 顶部 + 左菜单按钮 + 标题居中(对齐原项目 navigation-bars/index.vue:背景 #E9F0FD + 标题色 #171717 + 字号 30rpx)+ 右"加入社区群"按钮
  *
- * 其他页面走左右留边的悬浮玻璃条(与底部按钮栏同一套 token,见 constants/glass-bar-surface.ts):
+ * 其他页面走左右留边的悬浮停靠条(与底部按钮栏同一套 token,见 constants/bar-surface.ts):
  * 玻璃只铺在导航行,左右留边与底栏同线;状态栏占位区为不透明页面底。标题/返回键/侧按钮直接坐
  * 在玻璃上;仅当调用方显式传 bgColor 时才覆盖承载容器底色(特殊沉浸页用,常规页面不要再传)。
  */
@@ -248,12 +248,12 @@ export default function NavBar({
 }: NavBarProps) {
   const tt = useTt()
   const { resolved } = useAppTheme()
-  const barSurface = glassBarSurface(resolved)
+  const barSurface = dockSurface(resolved)
   /// 2026-11-24 顶栏与 RN `NavChrome` 全量同形:外框只做定位,不铺色;玻璃面只铺导航行,
   /// 左右留边取底栏同一枚(TAB_BAR_MARGIN_H = RN marginHorizontal),顶部留 6px 呼吸
   /// (TAB_BAR_GAP_TOP_PX = RN marginTop),行高取共享 spec 的 44 档(与 RN NAVBAR_ROW_HEIGHT_PX 同值)。
   /// 状态栏占位区单独铺页面底色,滚动时挡住从 y=0 起渲染的内容。
-  const glassRowStyle = {
+  const dockRowStyle = {
     ...barSurface,
     marginLeft: px(TAB_BAR_MARGIN_H),
     marginRight: px(TAB_BAR_MARGIN_H),
@@ -319,7 +319,7 @@ export default function NavBar({
         rowClassName="relative flex items-center"
         rowStyle={{
           height: px(rowHeight),
-          ...glassRowStyle,
+          ...dockRowStyle,
         }}
         leftClassName="flex items-center gap-[8rpx]"
         leftStyle={{
@@ -559,7 +559,7 @@ export default function NavBar({
       }}
       leading={<View style={{ height: px(statusBarHeight) }} />}
       rowClassName="relative flex items-center justify-center"
-      rowStyle={{ height: px(rowHeight), ...glassRowStyle }}
+      rowStyle={{ height: px(rowHeight), ...dockRowStyle }}
       leftClassName="absolute left-sm flex items-center gap-[8rpx]"
       leftStyle={{
         ...rowBoxStyle,

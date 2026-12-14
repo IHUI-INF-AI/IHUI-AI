@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { TAB_BAR_MARGIN_H } from '../src/constants/tab-bar-metrics'
 
 /** 仓库根按本文件位置现推,不写盘符(AGENTS §0:盘符每次实测/推导)。 */
@@ -47,10 +48,10 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
   })
 
   it('小程序:玻璃只铺导航行,左右留边取档;承载容器不透明、不铺玻璃', () => {
-    const glassRow = blockOf(MINI_SRC, 'const glassRowStyle = {')
-    expect(glassRow).toContain('marginLeft:px(TAB_BAR_MARGIN_H)')
-    expect(glassRow).toContain('marginRight:px(TAB_BAR_MARGIN_H)')
-    expect(glassRow).toContain('...barSurface')
+    const dockRow = blockOf(MINI_SRC, 'const dockRowStyle = {')
+    expect(dockRow).toContain('marginLeft:px(TAB_BAR_MARGIN_H)')
+    expect(dockRow).toContain('marginRight:px(TAB_BAR_MARGIN_H)')
+    expect(dockRow).toContain('...barSurface')
     const chromeAt = MINI_SRC.indexOf('const chromeStyle =')
     expect(chromeAt).toBeGreaterThanOrEqual(0)
     const chrome = squash(MINI_SRC.slice(chromeAt, chromeAt + 260))
@@ -67,20 +68,21 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
   })
 
   it('RN:NavChrome 左右留边取统一页头档,且与底栏同值(单一源头)', () => {
-    // 2026-12-06:RN 顶栏改由 GlassHeaderSurface 的留边档承载(统一页头第四刀),
+    // 2026-12-14:页头留边档改由 design-tokens 的 rnSpacingFor.pagePadX 单点给值,
     // 判据对准新真相源;等值断言守住"顶栏与底栏左右边线对齐"这条原始语义,
     // 两档任一漂移都要红,而不是换个常量就悄悄放过。
-    expect(squash(RN_CHROME)).toContain('marginHorizontal:GLASS_HEADER_INSET_PX')
-    const header = readFileSync(join(ROOT, 'packages/app/src/components/GlassHeader.tsx'), 'utf8')
-    const literal = /export const GLASS_HEADER_INSET_PX = (\d+)/.exec(header)
-    expect(literal, '取不到 GLASS_HEADER_INSET_PX 字面值 ⇒ 判据取材前提失效').not.toBeNull()
-    expect(Number(literal![1])).toBe(TAB_BAR_MARGIN_H)
+    expect(squash(RN_CHROME)).toContain('marginHorizontal:HEADER_INSET_PX')
+    const header = readFileSync(join(ROOT, 'packages/app/src/components/PageHeader.tsx'), 'utf8')
+    expect(header, '页头留边档没接 design-tokens 的 pagePadX').toContain(
+      'export const HEADER_INSET_PX = rnSpacingFor.pagePadX',
+    )
+    expect(rnSpacingFor.pagePadX).toBe(TAB_BAR_MARGIN_H)
   })
 
   it('反向:留边改裸数字 / 容器退回横排,判据必须红', () => {
     const dirtyMargin = MINI_SRC.replace('marginLeft: px(TAB_BAR_MARGIN_H),', 'marginLeft: px(24),')
     expect(dirtyMargin, '变异没落到 marginLeft ⇒ 反向自证是空转').not.toBe(MINI_SRC)
-    expect(blockOf(dirtyMargin, 'const glassRowStyle = {')).not.toContain(
+    expect(blockOf(dirtyMargin, 'const dockRowStyle = {')).not.toContain(
       'marginLeft:px(TAB_BAR_MARGIN_H)',
     )
 

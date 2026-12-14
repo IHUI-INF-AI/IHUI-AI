@@ -20,7 +20,7 @@ export function glassBarSurface(resolved: GlassBarTheme): CSSProperties {
   const tk = getRnTokens(resolved)
   return {
     backgroundColor: tk.glass.bg,
-    border: `1rpx solid ${tk.stroke.default}`,
+    border: `1rpx solid ${tk.border.light}`,
     borderRadius: `${rnRadius.xl * TARO_RPX_PER_PX}rpx`,
     backdropFilter: `blur(${TAB_BAR_GLASS_BLUR_PX}px)`,
     WebkitBackdropFilter: `blur(${TAB_BAR_GLASS_BLUR_PX}px)`,

@@ -81,12 +81,17 @@ const styles = StyleSheet.create({
     position: 'relative',
     zIndex: 2,
   },
-  /** 悬浮顶栏:内容铺到 y=0,顶栏作为绝对兄弟层压在内容之上。 */
+  /**
+   * 悬浮顶栏:内容铺到 y=0,顶栏作为绝对兄弟层压在内容之上。
+   * 左右直接钉在页面留白上。绝对定位再写 left/right 为 0 并叠外边距时,
+   * Android 上外边距落不全,顶栏会比正文左边缘少大约 5dp。
+   */
   overlay: {
     position: 'absolute',
     top: 0,
-    left: 0,
-    right: 0,
+    left: HEADER_INSET_PX,
+    right: HEADER_INSET_PX,
+    marginHorizontal: 0,
     zIndex: 20,
   },
 })

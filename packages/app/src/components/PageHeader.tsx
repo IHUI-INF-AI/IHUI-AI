@@ -46,7 +46,7 @@ export interface PageHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
    * 再退回系统值 —— App 内手动切主题时,系统值和页面主题可能相反。
    */
   colorScheme?: 'light' | 'dark'
-  /** 页头距屏幕左右的留边(px),默认 10。 */
+  /** 页头距屏幕左右的留边(px),默认与页面留白同一档。 */
   inset?: number
   /**
    * 第二行插槽:页签条、筛选条等(2026-12-14,李总「所有页面都得统一」)。
@@ -74,7 +74,7 @@ export interface HeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'
   borderRadius?: number
   style?: StyleProp<ViewStyle>
   colorScheme?: 'light' | 'dark'
-  /** 容器距父容器左右的留边(px);默认 0,共享页由 PageHeader 传 10。 */
+  /** 容器距父容器左右的留边(px);默认 0,共享页由 PageHeader 传页面留白。 */
   inset?: number
 }
 
