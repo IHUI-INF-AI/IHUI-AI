@@ -125,14 +125,35 @@ describe('步骤脚本结构与执行', () => {
   })
 })
 
-describe('三类代办脚本初稿', () => {
-  it('申报/缴款/证明都有脚本且结构合法，默认未校准', () => {
-    expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual(['declaration', 'payment', 'proof'])
-    for (const jobType of ['declaration', 'payment', 'proof'] as const) {
+describe('全部官方事项的脚本初稿', () => {
+  const ALL = [
+    'salary',
+    'personnel',
+    'declaration',
+    'payment',
+    'proof',
+    'records',
+    'agreement',
+    'statistics',
+    'project',
+    'transfer',
+    'personal',
+  ]
+
+  it('11 类事项都有脚本且结构合法，说明不为空', () => {
+    expect(Object.keys(JOB_TYPE_LABELS).sort()).toEqual([...ALL].sort())
+    for (const jobType of ALL) {
       const script = defaultScriptFor(jobType)
       expect(script.steps.length).toBeGreaterThan(0)
       expect(validateSteps(script.steps).ok).toBe(true)
       expect(script.note.length).toBeGreaterThan(0)
     }
+  })
+
+  it('缴款脚本先确认登录再进费款缴纳，避免在别的页面瞎点', () => {
+    const steps = defaultScriptFor('payment').steps
+    const types = steps.map((step) => step.type)
+    expect(types.indexOf('assertText')).toBeLessThan(types.indexOf('clickText'))
+    expect(steps.some((step) => step.type === 'clickText' && step.text === '费款缴纳')).toBe(true)
   })
 })
