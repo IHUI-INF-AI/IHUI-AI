@@ -14,7 +14,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { apiOrThrow } from '@/lib/api'
 import { BASE, PHONE_RE, codeLabel, fmtTime, maskPhone, normalizePhoneInput } from './helpers'
 import type { SmsUnsubscribesResponse } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const PAGE_SIZE = 20
 
@@ -42,6 +42,57 @@ export function UnsubscribePanel() {
     queryFn: () => apiOrThrow<SmsUnsubscribesResponse>(`${BASE}/unsubscribes?${params}`),
   })
   const items = data?.items ?? []
+  type UnsubRow = SmsUnsubscribesResponse['items'][number]
+  const columns: Column<UnsubRow>[] = [
+    {
+      key: 'phone',
+      title: t('field.number'),
+      render: (row) => <span className="font-mono">{maskPhone(row.phone)}</span>,
+    },
+    {
+      key: 'source',
+      title: t('field.source'),
+      render: (row) => codeLabel(SOURCE_LABEL_KEYS, row.source, t),
+    },
+    {
+      key: 'reason',
+      title: t('field.reason'),
+      render: (row) => (
+        <span className="block max-w-64 truncate" title={row.reason ?? ''}>
+          {row.reason ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'rawContent',
+      title: t('field.rawReply'),
+      render: (row) => (
+        <span className="block max-w-32 truncate" title={row.raw_content ?? ''}>
+          {row.raw_content ?? '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: t('field.updateTime'),
+      render: (row) => <span className="whitespace-nowrap">{fmtTime(row.updated_at)}</span>,
+    },
+    {
+      key: 'actions',
+      title: tc('actions'),
+      render: (row) => (
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 text-primary hover:underline"
+          disabled={delMut.isPending}
+          onClick={() => void handleRemove(row.phone)}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+          {t('unsub.restoreAction')}
+        </button>
+      ),
+    },
+  ]
   const total = data?.total ?? 0
   const page = Math.floor(offset / PAGE_SIZE) + 1
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -141,62 +192,18 @@ export function UnsubscribePanel() {
             </Button>
           </div>
 
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 font-medium">{t('field.number')}</th>
-                  <th className="px-3 py-2 font-medium">{t('field.source')}</th>
-                  <th className="px-3 py-2 font-medium">{t('field.reason')}</th>
-                  <th className="px-3 py-2 font-medium">{t('field.rawReply')}</th>
-                  <th className="px-3 py-2 font-medium">{t('field.updateTime')}</th>
-                  <th className="px-3 py-2 font-medium">{tc('actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading ? (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
-                      <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                      {t('pager.loading')}
-                    </td>
-                  </tr>
-                ) : items.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">
-                      <Ban className="empty-state-icon" />
-                      {t('unsub.empty')}
-                    </td>
-                  </tr>
-                ) : (
-                  items.map((row) => (
-                    <tr key={row.phone} className="hover:bg-muted/30 even:bg-muted/20">
-                      <td className="px-3 py-2 font-mono">{maskPhone(row.phone)}</td>
-                      <td className="px-3 py-2">{codeLabel(SOURCE_LABEL_KEYS, row.source, t)}</td>
-                      <td className="max-w-64 truncate px-3 py-2" title={row.reason ?? ''}>
-                        {row.reason ?? '-'}
-                      </td>
-                      <td className="max-w-32 truncate px-3 py-2" title={row.raw_content ?? ''}>
-                        {row.raw_content ?? '-'}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2">{fmtTime(row.updated_at)}</td>
-                      <td className="px-3 py-2">
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1 text-primary hover:underline"
-                          disabled={delMut.isPending}
-                          onClick={() => void handleRemove(row.phone)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {t('unsub.restoreAction')}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={columns}
+            data={items}
+            rowKey={(row) => row.phone}
+            loading={isLoading}
+            emptyState={
+              <span className="inline-flex flex-col items-center gap-2">
+                <Ban className="h-6 w-6 opacity-40" />
+                {t('unsub.empty')}
+              </span>
+            }
+          />
 
           <div className="flex justify-end gap-1">
             <Button
