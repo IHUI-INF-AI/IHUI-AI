@@ -64,7 +64,8 @@ export const GLASS_LIGHTING = {
   /** 受光方向角:从水平向右起算,向下 33° */
   angleDeg: 33,
   /** 圆角弧高光的线宽(dp) */
-  edgeWidth: 1.5,
+  /** 圆角弧高光线宽(dp)。2026-12-14:1.5→2.0,1.5dp 在 3 倍屏上只有 4.5px 且被面光冲淡,读不出弧 */
+  edgeWidth: 2,
   /**
    * 透镜边(2026-12-14 第三轮:李总「没折射、没厚度」)。
    * 玻璃的厚度与折射在真机 Android 33-36 上拿不到真 backdrop(AGSL 被 hidden API 拒),
@@ -97,76 +98,81 @@ export const GLASS_LIGHTING = {
     ] as const,
   },
   light: {
+    // 2026-12-14 李总「自己看看 是真实液态玻璃的样吗」——不像。原因是整面光太多、
+    // 边缘光太弱:bloom 半径 0.85×短边在 56dp 顶栏上近 48dp,几乎铺满整块;
+    // sheen 起点 0.3 又是一条盖全宽的白。两层整面白光把 lens/rim 那圈边彻底淹没,
+    // 读出来就是「一块均匀浅灰白薄膜」。
+    // 真玻璃的结构恰恰相反:中间几乎全空,亮只留在边缘一圈和两个圆角弧上。
+    // 本轮据此重配:面光降到近乎零,光斑收成小团,边缘与内壁拉到接近纯白。
     tint: [
-      { offset: 0, opacity: 0.035 },
-      { offset: 0.55, opacity: 0.018 },
+      { offset: 0, opacity: 0 },
       { offset: 1, opacity: 0 },
     ],
     sheen: [
-      { offset: 0, opacity: 0.3 },
-      { offset: 0.45, opacity: 0.08 },
+      { offset: 0, opacity: 0.06 },
+      { offset: 0.4, opacity: 0.015 },
       { offset: 1, opacity: 0 },
     ],
     bottomShade: [
       { offset: 0, opacity: 0 },
-      { offset: 0.68, opacity: 0.025 },
-      { offset: 1, opacity: 0.1 },
+      { offset: 0.7, opacity: 0.04 },
+      { offset: 1, opacity: 0.14 },
     ],
     bloom: {
-      radiusRatio: 0.85,
+      radiusRatio: 0.22,
       stops: [
-        { offset: 0, opacity: 0.5 },
-        { offset: 0.32, opacity: 0.22 },
-        { offset: 0.7, opacity: 0.05 },
+        { offset: 0, opacity: 0.42 },
+        { offset: 0.35, opacity: 0.16 },
+        { offset: 0.7, opacity: 0.03 },
         { offset: 1, opacity: 0 },
       ],
     },
     exit: {
-      radiusRatio: 0.5,
+      radiusRatio: 0.16,
       stops: [
-        { offset: 0, opacity: 0.32 },
-        { offset: 0.5, opacity: 0.11 },
+        { offset: 0, opacity: 0.3 },
+        { offset: 0.5, opacity: 0.08 },
         { offset: 1, opacity: 0 },
       ],
     },
     shadeTopRight: {
-      radiusRatio: 0.42,
+      radiusRatio: 0.28,
       stops: [
-        { offset: 0, opacity: 0.08 },
+        { offset: 0, opacity: 0.09 },
         { offset: 0.55, opacity: 0.025 },
         { offset: 1, opacity: 0 },
       ],
     },
     shadeBottomLeft: {
-      radiusRatio: 0.42,
+      radiusRatio: 0.28,
       stops: [
-        { offset: 0, opacity: 0.07 },
+        { offset: 0, opacity: 0.08 },
         { offset: 0.55, opacity: 0.02 },
         { offset: 1, opacity: 0 },
       ],
     },
     rimTopLeft: [
       { offset: 0, opacity: 0 },
-      { offset: 0.18, opacity: 0.5 },
-      { offset: 0.5, opacity: 0.72 },
-      { offset: 0.82, opacity: 0.22 },
+      { offset: 0.12, opacity: 0.55 },
+      { offset: 0.42, opacity: 0.95 },
+      { offset: 0.78, opacity: 0.25 },
       { offset: 1, opacity: 0 },
     ],
     rimBottomRight: [
       { offset: 0, opacity: 0 },
-      { offset: 0.28, opacity: 0.3 },
-      { offset: 0.62, opacity: 0.12 },
+      { offset: 0.22, opacity: 0.45 },
+      { offset: 0.6, opacity: 0.1 },
       { offset: 1, opacity: 0 },
     ],
     lensOuter: [
-      { offset: 0, opacity: 0.16 },
+      { offset: 0, opacity: 0.22 },
       { offset: 0.45, opacity: 0.1 },
-      { offset: 1, opacity: 0.14 },
+      { offset: 1, opacity: 0.26 },
     ],
     lensInner: [
-      { offset: 0, opacity: 0.5 },
-      { offset: 0.4, opacity: 0.22 },
-      { offset: 0.75, opacity: 0.06 },
+      { offset: 0, opacity: 0.85 },
+      { offset: 0.4, opacity: 0.35 },
+      { offset: 0.75, opacity: 0.08 },
       { offset: 1, opacity: 0 },
     ],
   } satisfies GlassLightTheme,
@@ -187,19 +193,19 @@ export const GLASS_LIGHTING = {
       { offset: 1, opacity: 0.2 },
     ],
     bloom: {
-      radiusRatio: 0.85,
+      radiusRatio: 0.22,
       stops: [
-        { offset: 0, opacity: 0.26 },
-        { offset: 0.32, opacity: 0.1 },
+        { offset: 0, opacity: 0.3 },
+        { offset: 0.35, opacity: 0.1 },
         { offset: 0.7, opacity: 0.02 },
         { offset: 1, opacity: 0 },
       ],
     },
     exit: {
-      radiusRatio: 0.5,
+      radiusRatio: 0.16,
       stops: [
-        { offset: 0, opacity: 0.18 },
-        { offset: 0.5, opacity: 0.06 },
+        { offset: 0, opacity: 0.2 },
+        { offset: 0.5, opacity: 0.05 },
         { offset: 1, opacity: 0 },
       ],
     },
@@ -221,15 +227,15 @@ export const GLASS_LIGHTING = {
     },
     rimTopLeft: [
       { offset: 0, opacity: 0 },
-      { offset: 0.18, opacity: 0.3 },
-      { offset: 0.5, opacity: 0.42 },
-      { offset: 0.82, opacity: 0.12 },
+      { offset: 0.12, opacity: 0.45 },
+      { offset: 0.42, opacity: 0.82 },
+      { offset: 0.78, opacity: 0.2 },
       { offset: 1, opacity: 0 },
     ],
     rimBottomRight: [
       { offset: 0, opacity: 0 },
-      { offset: 0.28, opacity: 0.2 },
-      { offset: 0.62, opacity: 0.08 },
+      { offset: 0.22, opacity: 0.34 },
+      { offset: 0.62, opacity: 0.09 },
       { offset: 1, opacity: 0 },
     ],
     lensOuter: [
@@ -238,9 +244,9 @@ export const GLASS_LIGHTING = {
       { offset: 1, opacity: 0.34 },
     ],
     lensInner: [
-      { offset: 0, opacity: 0.34 },
-      { offset: 0.4, opacity: 0.16 },
-      { offset: 0.75, opacity: 0.05 },
+      { offset: 0, opacity: 0.6 },
+      { offset: 0.4, opacity: 0.26 },
+      { offset: 0.75, opacity: 0.06 },
       { offset: 1, opacity: 0 },
     ],
   } satisfies GlassLightTheme,

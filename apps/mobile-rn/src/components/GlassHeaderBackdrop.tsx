@@ -82,7 +82,7 @@ export function GlassHeaderBackdrop({
             让 BlurView 的糊层成为主角,玻璃才真的"透"。 */}
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.18) }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.12 : 0.08) }]}
         />
         <BlurView
           intensity={scheme === 'dark' ? 85 : 92}
@@ -96,12 +96,13 @@ export function GlassHeaderBackdrop({
           style={StyleSheet.absoluteFill}
         />
         {/* 与底栏同一枚冷调 tint：模糊层只负责糊，颜色由这层定，顶底才同色。
-            2026-12-14 与去白雾同批:0.24→0.18,让页底的真实色再透上来一点。 */}
+            2026-12-14 第三轮:0.18→0.06。0.18 的整面灰会把 lens/rim 那圈边压平,
+            玻璃又回到"均匀薄膜";真玻璃中间几乎是空的。 */}
         <View
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.3 : 0.18) },
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.16 : 0.06) },
           ]}
         />
         <GlassBarLighting radius={borderRadius} />
