@@ -110,7 +110,13 @@ const nextConfig: NextConfig = {
   // 生产服务端模式不设 output,保留 rewrites/headers/middleware 全部能力)
   ...(isStaticExport ? { output: 'export' as const } : {}),
   distDir: buildDistDir,
-  deploymentId: process.env.IHUI_DEPLOY_ID || ('v' + new Date().toISOString().slice(0,10).replace(/-/g,'')),
+  // 2026-12-14 性能(实测):不设 deploymentId。
+  // 立因:Turbopack + deploymentId 会给同一批 chunk 生成两种 URL —— 流式第一遍发
+  // `/chunk.js`,第二遍发 `/chunk.js?dpl=<id>`,浏览器按两个 URL 各下载一次。
+  // 线上首页实测 125 次脚本请求只对应 71 个文件,54 个 chunk 各下两遍:
+  // 首页 JS 解码 6037KB(唯一 3328KB)、/chat 7712KB(唯一 4245KB),近一半字节是重复流量。
+  // 蓝绿部署是整包换位,不需要 URL 级版本隔离;真有版本偏移时 Next 默认走整页重载,
+  // 与 deploymentId 只省一次刷新的收益相比,少下一半体积更值。
   basePath,
   assetPrefix: basePath === '' ? '' : `${basePath}/`,
   trailingSlash: isGitHubPages, // GitHub Pages 需要 trailingSlash 确保路由可访问
