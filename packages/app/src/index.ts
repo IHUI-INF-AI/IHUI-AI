@@ -104,6 +104,10 @@ export type {
 export { MyAgentsScreen } from './features/my-agents/MyAgentsScreen'
 export type { MyAgentRow, MyAgentsScreenProps } from './features/my-agents/MyAgentsScreen'
 export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
+// 教育域笔记列表(2026-12-15):web `/edu/notes` 与 RN EduNotes 屏同渲染本屏 —— 端壳
+// apps/mobile-rn/src/screens/EduNotesScreen.tsx 与 web 承载器都只做取数/防抖/日期格式化。
+export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
+export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
 export type {
   EduDashboardData,
   EduDashboardScreenProps,
