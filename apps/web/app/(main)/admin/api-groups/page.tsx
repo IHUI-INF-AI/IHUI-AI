@@ -9,7 +9,8 @@ import { useTranslations } from 'next-intl'
 import { FolderTree, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ApiGroup {
   id: string
@@ -19,11 +20,36 @@ interface ApiGroup {
   createdAt: string
 }
 
-const th = 'px-4 py-2.5 font-medium'
-
 export default function ApiGroupsPage() {
   const t = useTranslations('adminTools')
   const tc = useTranslations('common')
+
+  const columns: Column<ApiGroup>[] = [
+    { key: 'name', title: t('apiGroups.colName'), render: (g) => <span className="font-medium">{g.name}</span> },
+    {
+      key: 'description',
+      title: t('apiGroups.colDescription'),
+      render: (g) => (
+        <span className="text-muted-foreground">
+          <TruncatedText value={g.description} className="max-w-[280px]" />
+        </span>
+      ),
+    },
+    {
+      key: 'apiCount',
+      title: t('apiGroups.colApiCount'),
+      render: (g) => (
+        <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+          {g.apiCount}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('apiGroups.colCreatedAt'),
+      render: (g) => <span className="text-muted-foreground">{g.createdAt}</span>,
+    },
+  ]
 
   const { data: list, isLoading } = useQuery({
     queryKey: ['admin', 'api-groups'],
@@ -58,34 +84,7 @@ export default function ApiGroupsPage() {
           {t('apiGroups.noData')}
         </div>
       ) : (
-        <div className="table-shell">
-          <AdminTable className="w-full text-body">
-            <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-              <tr>
-                <th className={th}>{t('apiGroups.colName')}</th>
-                <th className={th}>{t('apiGroups.colDescription')}</th>
-                <th className={th}>{t('apiGroups.colApiCount')}</th>
-                <th className={th}>{t('apiGroups.colCreatedAt')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((g) => (
-                <tr key={g.id} className="transition-colors hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-medium">{g.name}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    <TruncatedText value={g.description} className="max-w-[280px]" />
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span className="inline-flex rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
-                      {g.apiCount}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{g.createdAt}</td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable columns={columns} data={list} rowKey={(g) => g.id} />
       )}
     </AdminPageContainer>
   )
