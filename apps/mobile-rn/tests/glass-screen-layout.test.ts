@@ -67,11 +67,9 @@ describe('统一页头布局', () => {
     // 旧品牌色会把它染成与玻璃同色(Publish 实测只有返回键、没有标题)。
     expect(src).not.toMatch(/title\.props\.style/)
     expect(src).not.toMatch(/subtitle\.props\.style/)
-    // 没有原生注入的宿主(小程序/Web/旧二进制)必须还有 token 玻璃底,不能把页头
-    // 改成一条无底透明文字;页面明暗要能从 BackChevron 推断,不能只看系统值。
-    expect(src).toContain('const fallbackGlass = !renderBackdrop')
-    expect(src).toContain('schemeFromChildren')
-    expect(src).toContain('useGlassScreenSource')
+    // 2026-12-14 纯色化:页头改成不透明纯色面,取样源/模糊注入已连根摘除,不得回潮。
+    expect(src).not.toMatch(/renderBackdropSource|useGlassScreenSource|GlassScreenSourceContext|backdropSource/)
+    expect(src).toMatch(/surface\.card|surface\.bg/)
   })
 
   it('GlassScreen 页头绝对悬浮并按实测高度给滚动内容补内边距', () => {
@@ -93,11 +91,8 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/before\.length > 0/)
     expect(src).toContain('styles.fixedTop')
     expect(src).toMatch(/styles\.scroll/)
-    expect(src).toMatch(/renderBackdropSource/)
-    expect(src).toMatch(/backdropSource: sourceId/)
-    // 页头常被页面自己的 <Header> 包一层,克隆注入进不去;取样源必须走 context 继承。
-    expect(src).toMatch(/GlassScreenSourceContext.Provider value=\{sourceId\}/)
-    expect(src).toMatch(/export function useGlassScreenSource/)
+    // 纯色化后不得回潮:取样源 context / 模糊 target 注入一律不存在。
+    expect(src).not.toMatch(/renderBackdropSource|GlassScreenSourceContext|export function useGlassScreenSource/)
   })
 
   it('所有有页头的页面只走 GlassPage,页面不再直接 import GlassScreen/GlassHeader', () => {
