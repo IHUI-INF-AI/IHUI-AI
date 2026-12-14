@@ -24,6 +24,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 const updateDesktopPrefsMock = vi.fn()
 const toastMock = { success: vi.fn(), error: vi.fn() }
+/** 宿主回读结果:boolean = 切换后真实状态,null = 本次没改成 */
+let autostartOutcome: boolean | null = true
 
 vi.mock('next-intl', () => ({
   useTranslations: (ns: string) => (key: string) => `${ns}.${key}`,
@@ -73,12 +75,13 @@ function hookState() {
     appInfo: { name: 'IHUI AI', version: '1.2.3', platform: 'windows' },
     isMaximized: false,
     autostartEnabled: false,
+    autostartBusy: false,
     trayAlwaysVisible: true,
     loading: false,
     desktopPrefsLoading: false,
     desktopPrefsSupported: prefsSupported,
     desktopPrefs: currentPrefs,
-    toggleAutostart: vi.fn(async () => {}),
+    toggleAutostart: vi.fn(async () => autostartOutcome),
     toggleTrayAlwaysVisible: vi.fn(async () => true),
     updateDesktopPrefs: (patch: Record<string, unknown>) => updateDesktopPrefsMock(patch),
     resetWindow: vi.fn(async () => {}),
@@ -102,6 +105,7 @@ beforeEach(() => {
   toastMock.error.mockReset()
   currentPrefs = hostPrefs()
   prefsSupported = true
+  autostartOutcome = true
   cleanup()
 })
 
@@ -152,6 +156,38 @@ describe('DesktopSettingsCard — 托盘图标与关闭行为', () => {
   it('整卡文案一律走 settings 取词(不留一处硬编码中文)', () => {
     render(<DesktopSettingsCard />)
     expect(document.body.textContent ?? '').not.toMatch(/[一-龥]/)
+  })
+})
+
+/**
+ * 开机自启的提示语只认宿主回读(2026-12-14 立)。
+ *
+ * 钉的是"点了就报成功"这一型:enable 抛错(旧客户端无此命令 / 注册表被组策略拦)时,
+ * 此前 SwitchRow 立即弹「已启用开机自启」,用户以为开好了,开机却没起来。
+ */
+describe('DesktopSettingsCard — 开机自启提示只认回读', () => {
+  it('回读=开启 ⇒ 提示 desktopAutostartOn', async () => {
+    autostartOutcome = true
+    render(<DesktopSettingsCard />)
+    fireEvent.click(screen.getByRole('switch', { name: 'settings.desktopAutostartTitle' }))
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('settings.desktopAutostartOn'))
+    expect(toastMock.error).not.toHaveBeenCalled()
+  })
+
+  it('回读=关闭(开了却被系统回滚)⇒ 按真实状态提示 desktopAutostartOff', async () => {
+    autostartOutcome = false
+    render(<DesktopSettingsCard />)
+    fireEvent.click(screen.getByRole('switch', { name: 'settings.desktopAutostartTitle' }))
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('settings.desktopAutostartOff'))
+    expect(toastMock.error).not.toHaveBeenCalled()
+  })
+
+  it('切换失败 ⇒ 点名 desktopAutostartFailed,不谎报已启用', async () => {
+    autostartOutcome = null
+    render(<DesktopSettingsCard />)
+    fireEvent.click(screen.getByRole('switch', { name: 'settings.desktopAutostartTitle' }))
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('settings.desktopAutostartFailed'))
+    expect(toastMock.success).not.toHaveBeenCalled()
   })
 })
 

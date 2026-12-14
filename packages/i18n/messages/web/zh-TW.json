@@ -23415,6 +23415,7 @@
     "desktopAutostartDesc": "登入系統時自動啟動本程式",
     "desktopAutostartOn": "已啟用開機自啟",
     "desktopAutostartOff": "已關閉開機自啟",
+    "desktopAutostartFailed": "開機自啟設定未生效，請檢查系統權限後重試",
     "desktopTrayPromoteTitle": "托盤常駐顯示",
     "desktopTrayPromoteDesc": "將托盤圖示釘選在工作列，不收入右下角的隱藏區（Windows 11）；關閉後如需恢復，請到系統的「工作列·小圖示」處重新拖出",
     "desktopTrayPromoteOn": "托盤圖示已常駐工作列",

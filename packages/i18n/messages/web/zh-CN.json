@@ -23425,6 +23425,7 @@
     "desktopAutostartDesc": "登录系统时自动启动本程序",
     "desktopAutostartOn": "已启用开机自启",
     "desktopAutostartOff": "已关闭开机自启",
+    "desktopAutostartFailed": "开机自启设置未生效，请检查系统权限后重试",
     "desktopTrayPromoteTitle": "托盘常驻显示",
     "desktopTrayPromoteDesc": "将托盘图标固定在任务栏，不收入右下角隐藏区（Windows 11）；关闭后如需恢复，请到系统“任务栏·小图标”处重新拖出",
     "desktopTrayPromoteOn": "托盘图标已常驻任务栏",
