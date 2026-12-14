@@ -36,8 +36,8 @@ interface DataTableProps<T> {
   emptyState?: React.ReactNode
   /** 整行点击（如进入详情）；操作列按钮需自行 stopPropagation */
   onRowClick?: (row: T) => void
-  /** 行附加样式，如 cursor-pointer */
-  rowClassName?: string
+  /** 行附加样式，可传字符串或按行计算（如命中缺失数据时整行淡黄底） */
+  rowClassName?: string | ((row: T, index: number) => string | undefined)
   className?: string
   /**
    * 受控排序（服务端排序）。传入即视为受控：组件不再本地排序，
@@ -238,7 +238,12 @@ function DataTableImpl<T>({
                   <React.Fragment key={key}>
                     <tr
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      className={cn('transition-colors hover:bg-muted/30', rowClassName)}
+                      className={cn(
+                        'transition-colors hover:bg-muted/30',
+                        typeof rowClassName === 'function'
+                          ? rowClassName(row, index)
+                          : rowClassName,
+                      )}
                     >
                       {selectable && (
                         <td className="w-10 px-3 py-2.5" onClick={(e) => e.stopPropagation()}>

@@ -10,11 +10,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, GitCompare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminTable } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface CompareEntry {
   key: string
@@ -51,6 +50,42 @@ export default function I18nComparePage() {
   })
 
   const entries = data?.entries ?? []
+
+  const leftLabel = LOCALES.find((l) => l.value === left)?.label ?? left
+  const rightLabel = LOCALES.find((l) => l.value === right)?.label ?? right
+
+  const columns: Column<CompareEntry>[] = [
+    {
+      key: 'key',
+      title: 'Key',
+      render: (e) => (
+        <div>
+          <div className="font-mono text-label text-muted-foreground">{e.namespace}</div>
+          <div className="font-mono text-body">{e.key}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'left',
+      title: leftLabel,
+      render: (e) =>
+        e.left ? (
+          <span>{e.left}</span>
+        ) : (
+          <span className="text-label text-amber-600">缺失</span>
+        ),
+    },
+    {
+      key: 'right',
+      title: rightLabel,
+      render: (e) =>
+        e.right ? (
+          <span>{e.right}</span>
+        ) : (
+          <span className="text-label text-amber-600">缺失</span>
+        ),
+    },
+  ]
 
   const selectClass =
     'h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
@@ -120,64 +155,13 @@ export default function I18nComparePage() {
               <CardTitle className="text-base">对比结果({entries.length} 条)</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <AdminTable className="w-full text-body">
-                  <thead className="bg-muted/30">
-                    <tr>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">Key</th>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">
-                        {LOCALES.find((l) => l.value === left)?.label ?? left}
-                      </th>
-                      <th className="px-4 py-2 text-left font-medium text-muted-foreground">
-                        {LOCALES.find((l) => l.value === right)?.label ?? right}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entries.length === 0 ? (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-8 text-center text-muted-foreground">
-                          该语言对暂无对比数据
-                        </td>
-                      </tr>
-                    ) : (
-                      entries.map((e) => {
-                        const missing = !e.left || !e.right
-                        return (
-                          <tr
-                            key={`${e.namespace}-${e.key}`}
-                            className={cn(
-                              'transition-colors hover:bg-muted/30',
-                              missing && 'bg-amber-500/5',
-                            )}
-                          >
-                            <td className="px-4 py-2">
-                              <div className="font-mono text-label text-muted-foreground">
-                                {e.namespace}
-                              </div>
-                              <div className="font-mono text-body">{e.key}</div>
-                            </td>
-                            <td className="px-4 py-2">
-                              {e.left ? (
-                                <span>{e.left}</span>
-                              ) : (
-                                <span className="text-label text-amber-600">缺失</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-2">
-                              {e.right ? (
-                                <span>{e.right}</span>
-                              ) : (
-                                <span className="text-label text-amber-600">缺失</span>
-                              )}
-                            </td>
-                          </tr>
-                        )
-                      })
-                    )}
-                  </tbody>
-                </AdminTable>
-              </div>
+              <DataTable
+                columns={columns}
+                data={entries}
+                rowKey={(e) => `${e.namespace}-${e.key}`}
+                rowClassName={(e) => (!e.left || !e.right ? 'bg-amber-500/5' : undefined)}
+                emptyState={<span className="text-muted-foreground">该语言对暂无对比数据</span>}
+              />
             </CardContent>
           </Card>
         )}

@@ -12,7 +12,8 @@ import { fetchApi, apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/date-utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface AuditStats {
   totalAuth: number
@@ -59,6 +60,39 @@ export default function OauthAuditDashboardPage() {
   })
 
   const logsList = logs ?? []
+
+  const columns: Column<AuditLog>[] = [
+    {
+      key: 'time',
+      title: t('oauthAudit.colTime'),
+      render: (l) => <span className="whitespace-nowrap text-label text-muted-foreground">{l.time}</span>,
+    },
+    { key: 'app', title: t('oauthAudit.colApp'), render: (l) => <span className="font-medium">{l.app}</span> },
+    {
+      key: 'event',
+      title: t('oauthAudit.colEvent'),
+      render: (l) => <code className="font-mono text-label text-muted-foreground">{l.event}</code>,
+    },
+    {
+      key: 'status',
+      title: t('oauthAudit.colStatus'),
+      render: (l) => {
+        const st = STATUS_STYLE[l.status]
+        return (
+          <span
+            className={cn('inline-flex rounded-md px-2 py-0.5 text-label font-medium', st.bg, st.text)}
+          >
+            {st.label}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'ip',
+      title: t('oauthAudit.colIp'),
+      render: (l) => <span className="font-mono text-label text-muted-foreground">{l.ip}</span>,
+    },
+  ]
   const cards = stats
     ? [
         {
@@ -136,51 +170,11 @@ export default function OauthAuditDashboardPage() {
             {t('oauthAudit.noData')}
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">{t('oauthAudit.colTime')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('oauthAudit.colApp')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('oauthAudit.colEvent')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('oauthAudit.colStatus')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('oauthAudit.colIp')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logsList.map((l) => {
-                  const st = STATUS_STYLE[l.status]
-                  return (
-                    <tr key={l.id} className="transition-colors hover:bg-muted/30">
-                      <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                        {l.time}
-                      </td>
-                      <td className="px-4 py-2.5 font-medium">{l.app}</td>
-                      <td className="px-4 py-2.5">
-                        <code className="font-mono text-label text-muted-foreground">
-                          {l.event}
-                        </code>
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <span
-                          className={cn(
-                            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                            st.bg,
-                            st.text,
-                          )}
-                        >
-                          {st.label}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-label text-muted-foreground">
-                        {l.ip}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={columns}
+            data={logsList}
+            rowKey={(l) => l.id}
+          />
         )}
       </section>
     </AdminPageContainer>
