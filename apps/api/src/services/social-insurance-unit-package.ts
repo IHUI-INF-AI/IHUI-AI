@@ -174,7 +174,7 @@ const RATE_LABELS: Record<(typeof SOCIAL_RATE_FIELDS)[number], string> = {
 const DISCLAIMER =
   '本办理包是内部核对底稿,不代替官方申报。真实申报、缴费、完税/缴费证明仍走吉林省电子税务局或单位社保费管理客户端;金额以人社、医保、税务核定为准。'
 
-function monthBounds(period: string): { start: string; end: string } {
+export function monthBounds(period: string): { start: string; end: string } {
   const [year, month] = period.split('-').map(Number)
   if (!year || !month) throw new Error(`账期格式错误: ${period}`)
   const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
@@ -230,7 +230,7 @@ function pickChange(
   )
 }
 
-function computeAmounts(
+export function computeAmounts(
   base: number,
   fundBase: number,
   rate: UnitPackageRateInput | null,
