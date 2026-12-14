@@ -16,7 +16,6 @@ import { AuthUserFilter } from './AuthUserFilter'
 import { AuthUserTable } from './AuthUserTable'
 import { SelectUserDialog } from './SelectUserDialog'
 import { apiOrThrow } from '@/lib/api'
-import { toggleId } from './helpers'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { ListResp } from './types'
 import { ListPager, AdminPageTitle } from '@/components/common'
@@ -31,7 +30,7 @@ export default function AuthUserPage() {
   const [search, setSearch] = React.useState({ username: '', phone: '' })
   const [applied, setApplied] = React.useState({ username: '', phone: '' })
   const [page, setPage] = React.useState(1)
-  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [selectedKeys, setSelectedKeys] = React.useState<string[]>([])
   const [selectOpen, setSelectOpen] = React.useState(false)
   const { confirm, ConfirmDialogRenderer } = useConfirm()
 
@@ -72,7 +71,7 @@ export default function AuthUserPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'role-auth-users'] })
       toast.success('批量取消授权成功')
-      setSelected(new Set())
+      setSelectedKeys([])
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -81,9 +80,6 @@ export default function AuthUserPage() {
     setPage(1)
     setApplied(search)
   }
-  const toggleAll = () =>
-    setSelected(selected.size === list.length ? new Set() : new Set(list.map((l) => l.id)))
-  const toggleOne = (id: string) => setSelected(toggleId(selected, id))
 
   if (!roleId) return <div className="py-8 text-center text-muted-foreground">缺少 roleId 参数</div>
 
@@ -112,10 +108,10 @@ export default function AuthUserPage() {
           <Button
             size="sm"
             variant="outline"
-            disabled={selected.size === 0 || cancelAllMut.isPending}
+            disabled={selectedKeys.length === 0 || cancelAllMut.isPending}
             onClick={() => {
-              void confirm({ title: `确认取消选中 ${selected.size} 个用户的授权？` }).then((ok) => {
-                if (ok) cancelAllMut.mutate([...selected])
+              void confirm({ title: `确认取消选中 ${selectedKeys.length} 个用户的授权？` }).then((ok) => {
+                if (ok) cancelAllMut.mutate(selectedKeys)
               })
             }}
           >
@@ -128,10 +124,9 @@ export default function AuthUserPage() {
       <AuthUserTable
         list={list}
         isLoading={isLoading}
-        selected={selected}
+        selectedKeys={selectedKeys}
         cancelPending={cancelMut.isPending}
-        onToggleAll={toggleAll}
-        onToggleOne={toggleOne}
+        onSelectionChange={setSelectedKeys}
         onCancel={(u) => {
           void confirm({ title: `确认取消 ${u.username} 的授权？` }).then((ok) => {
             if (ok) cancelMut.mutate(u.id)

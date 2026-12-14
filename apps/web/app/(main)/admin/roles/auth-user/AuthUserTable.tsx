@@ -4,116 +4,108 @@
 
 'use client'
 
-import { Loader2, UserMinus } from 'lucide-react'
+import { UserMinus } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, Checkbox } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { th } from './helpers'
 import type { AuthUser } from './types'
 import { formatDate } from '@/lib/date-utils'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface AuthUserTableProps {
   list: AuthUser[]
   isLoading: boolean
-  selected: Set<string>
+  selectedKeys: string[]
   cancelPending: boolean
-  onToggleAll: () => void
-  onToggleOne: (id: string) => void
+  onSelectionChange: (keys: string[]) => void
   onCancel: (u: AuthUser) => void
 }
 
 export function AuthUserTable({
   list,
   isLoading,
-  selected,
+  selectedKeys,
   cancelPending,
-  onToggleAll,
-  onToggleOne,
+  onSelectionChange,
   onCancel,
 }: AuthUserTableProps) {
-  return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className="w-10 px-4 py-2.5">
-              <Checkbox
-                checked={list.length > 0 && selected.size === list.length}
-                onCheckedChange={onToggleAll}
-              />
-            </th>
-            <th className={th}>用户名</th>
-            <th className={th}>昵称</th>
-            <th className={th}>邮箱</th>
-            <th className={th}>手机号</th>
-            <th className={th}>状态</th>
-            <th className={th}>创建时间</th>
-            <th className={th}>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                暂无数据
-              </td>
-            </tr>
-          ) : (
-            list.map((u) => (
-              <tr key={u.id} className="transition-colors hover:bg-muted/30">
-                <td className="px-4 py-2.5">
-                  <Checkbox
-                    checked={selected.has(u.id)}
-                    onCheckedChange={() => onToggleOne(u.id)}
-                  />
-                </td>
-                <td className="px-4 py-2.5 font-medium">{u.username}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{u.nickname}</td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">{u.email || '-'}</td>
-                <td className="px-4 py-2.5 text-label text-muted-foreground">{u.phone || '-'}</td>
-                <td className="px-4 py-2.5">
-                  <span
-                    className={cn(
-                      'inline-flex rounded-md px-2 py-0.5 text-label',
-                      u.status === 1
-                        ? 'bg-emerald-500/10 text-emerald-600'
-                        : 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    {u.status === 1 ? '正常' : u.status === 3 ? '已注销' : '停用'}
-                  </span>
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                  {u.createdAt ? formatDate(u.createdAt) : '-'}
-                </td>
-                <td className="px-4 py-2.5">
-                  <HasPermi code="system:role:edit">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-destructive"
-                      disabled={cancelPending}
-                      onClick={() => onCancel(u)}
-                    >
-                      <UserMinus className="h-3.5 w-3.5" />
-                      取消授权
-                    </Button>
-                  </HasPermi>
-                </td>
-              </tr>
-            ))
+  const columns: Column<AuthUser>[] = [
+    { key: 'username', title: '用户名', render: (u) => <span className="font-medium">{u.username}</span> },
+    {
+      key: 'nickname',
+      title: '昵称',
+      render: (u) => <span className="text-muted-foreground">{u.nickname}</span>,
+    },
+    {
+      key: 'email',
+      title: '邮箱',
+      render: (u) => <span className="text-label text-muted-foreground">{u.email || '-'}</span>,
+    },
+    {
+      key: 'phone',
+      title: '手机号',
+      render: (u) => <span className="text-label text-muted-foreground">{u.phone || '-'}</span>,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (u) => (
+        <span
+          className={cn(
+            'inline-flex rounded-md px-2 py-0.5 text-label',
+            u.status === 1
+              ? 'bg-emerald-500/10 text-emerald-600'
+              : 'bg-muted text-muted-foreground',
           )}
-        </tbody>
-      </AdminTable>
-    </div>
+        >
+          {u.status === 1 ? '正常' : u.status === 3 ? '已注销' : '停用'}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '创建时间',
+      render: (u) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">
+          {u.createdAt ? formatDate(u.createdAt) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      render: (u) => (
+        <HasPermi code="system:role:edit">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-destructive"
+            disabled={cancelPending}
+            onClick={(e) => {
+              e.stopPropagation()
+              onCancel(u)
+            }}
+          >
+            <UserMinus className="h-3.5 w-3.5" />
+            取消授权
+          </Button>
+        </HasPermi>
+      ),
+    },
+  ]
+  return (
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(u) => u.id}
+      loading={isLoading}
+      selectable
+      selectedKeys={selectedKeys}
+      onSelectionChange={(keys) => onSelectionChange(keys.map(String))}
+      emptyState="暂无数据"
+    />
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

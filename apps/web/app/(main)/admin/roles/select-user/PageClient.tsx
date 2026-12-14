@@ -28,7 +28,7 @@ export default function SelectUserPage() {
   const [search, setSearch] = React.useState<SearchState>({ userName: '', phonenumber: '' })
   const [applied, setApplied] = React.useState<SearchState>({ userName: '', phonenumber: '' })
   const [page, setPage] = React.useState(1)
-  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [selectedKeys, setSelectedKeys] = React.useState<string[]>([])
 
   const params = React.useMemo(() => {
     const qs = new URLSearchParams()
@@ -59,7 +59,7 @@ export default function SelectUserPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'role-select-users'] })
       qc.invalidateQueries({ queryKey: ['admin', 'role-auth-users'] })
       toast.success('授权成功')
-      setSelected(new Set())
+      setSelectedKeys([])
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -67,17 +67,6 @@ export default function SelectUserPage() {
   const handleSearch = () => {
     setPage(1)
     setApplied(search)
-  }
-  const toggleAll = () =>
-    setSelected(selected.size === list.length ? new Set() : new Set(list.map((l) => l.id)))
-  const toggleOne = (id: string) => {
-    const next = new Set(selected)
-    if (next.has(id)) {
-      next.delete(id)
-    } else {
-      next.add(id)
-    }
-    setSelected(next)
   }
 
   if (!roleId) return <div className="py-8 text-center text-muted-foreground">缺少 roleId 参数</div>
@@ -105,11 +94,11 @@ export default function SelectUserPage() {
         <HasPermi code="system:role:edit">
           <Button
             size="sm"
-            disabled={selected.size === 0 || authMut.isPending}
-            onClick={() => authMut.mutate([...selected])}
+            disabled={selectedKeys.length === 0 || authMut.isPending}
+            onClick={() => authMut.mutate(selectedKeys)}
           >
             {authMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}授权选中(
-            {selected.size})
+            {selectedKeys.length})
           </Button>
         </HasPermi>
       </div>
@@ -117,9 +106,8 @@ export default function SelectUserPage() {
       <SelectUserTable
         list={list}
         isLoading={isLoading}
-        selected={selected}
-        onToggleAll={toggleAll}
-        onToggleOne={toggleOne}
+        selectedKeys={selectedKeys}
+        onSelectionChange={setSelectedKeys}
       />
 
       {total > 0 && (

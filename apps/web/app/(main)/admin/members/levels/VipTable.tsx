@@ -6,13 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Download, Loader2, Plus, Search } from 'lucide-react'
+import { Download, Plus, Search } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Label, SearchInput } from '@ihui/ui-react'
-import { th } from './helpers'
 import type { Item, FormState } from './types'
-import { ListPager, AdminTable } from '@/components/common'
+import { ListPager } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface VipTableProps {
   perm: string
@@ -58,16 +58,45 @@ export function VipTable({
   emptyIcon,
 }: VipTableProps) {
   const t = useTranslations('admin.membersLevels')
+  const columns: Column<Item>[] = [
+    { key: 'id', title: 'ID', render: (item) => String(item.id) },
+    ...allKeys.map((k) => ({
+      key: k,
+      title: labels[k],
+      render: (item: Item) => String(item[k] ?? '-'),
+    })),
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (item) => (
+        <div className="flex items-center gap-3">
+          <HasPermi code={perm + ':edit'}>
+            <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+              {t('edit')}
+            </button>
+          </HasPermi>
+          <HasPermi code={perm + ':remove'}>
+            <button
+              className="text-destructive hover:underline"
+              onClick={() => onDelete(String(item.id))}
+            >
+              {t('delete')}
+            </button>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
   return (
     <>
       <div className="flex gap-2">
-        <HasPermi code={`${perm}:export`}>
+        <HasPermi code={perm + ':export'}>
           <Button variant="outline" size="sm" onClick={onExport}>
             <Download className="h-4 w-4" />
             {t('export')}
           </Button>
         </HasPermi>
-        <HasPermi code={`${perm}:add`}>
+        <HasPermi code={perm + ':add'}>
           <Button size="sm" onClick={onCreate} className="ml-auto">
             <Plus className="h-4 w-4" />
             {t('create')}
@@ -97,64 +126,18 @@ export function VipTable({
         </Button>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className={th}>ID</th>
-              {allKeys.map((k) => (
-                <th key={k} className={th}>
-                  {labels[k]}
-                </th>
-              ))}
-              <th className={th}>{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <tr>
-                <td colSpan={2 + allKeys.length} className="empty-state">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </td>
-              </tr>
-            ) : list.length === 0 ? (
-              <tr>
-                <td colSpan={2 + allKeys.length} className="empty-state">
-                  {emptyIcon}
-                  {t('empty')}
-                </td>
-              </tr>
-            ) : (
-              list.map((item) => (
-                <tr key={String(item.id)} className="hover:bg-muted/30">
-                  <td className="px-4 py-2.5">{String(item.id)}</td>
-                  {allKeys.map((k) => (
-                    <td key={k} className="px-4 py-2.5">
-                      {String(item[k] ?? '-')}
-                    </td>
-                  ))}
-                  <td className="px-4 py-2.5 space-x-2">
-                    <HasPermi code={`${perm}:edit`}>
-                      <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
-                        {t('edit')}
-                      </button>
-                    </HasPermi>
-                    <HasPermi code={`${perm}:remove`}>
-                      <button
-                        className="text-destructive hover:underline"
-                        onClick={() => onDelete(String(item.id))}
-                      >
-                        {t('delete')}
-                      </button>
-                    </HasPermi>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(item) => String(item.id)}
+        loading={isLoading}
+        emptyState={
+          <span className="inline-flex flex-col items-center gap-2">
+            {emptyIcon}
+            {t('empty')}
+          </span>
+        }
+      />
 
       {total > 0 && (
         <ListPager
@@ -170,4 +153,5 @@ export function VipTable({
     </>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

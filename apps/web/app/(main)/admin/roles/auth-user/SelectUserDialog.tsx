@@ -9,11 +9,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Loader2, Search } from 'lucide-react'
 
-import { Button, Input, Label, Checkbox, DialogFooter } from '@ihui/ui-react'
+import { Button, Input, Label, DialogFooter } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
-import { inputCls, toggleId } from './helpers'
-import type { ListResp } from './types'
-import { ListPager, AdminTable } from '@/components/common'
+import { inputCls } from './helpers'
+import type { AuthUser, ListResp } from './types'
+import { ListPager } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const PAGE_SIZE = 10
 
@@ -22,7 +23,7 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
   const [search, setSearch] = React.useState({ username: '', phone: '' })
   const [applied, setApplied] = React.useState({ username: '', phone: '' })
   const [page, setPage] = React.useState(1)
-  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [selectedKeys, setSelectedKeys] = React.useState<string[]>([])
 
   const params = React.useMemo(() => {
     const qs = new URLSearchParams()
@@ -56,9 +57,11 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const toggleAll = () =>
-    setSelected(selected.size === list.length ? new Set() : new Set(list.map((l) => l.id)))
-  const toggleOne = (id: string) => setSelected(toggleId(selected, id))
+  const columns: Column<AuthUser>[] = [
+    { key: 'username', title: '用户名', render: (u) => <span className="font-medium">{u.username}</span> },
+    { key: 'nickname', title: '昵称', render: (u) => <span className="text-muted-foreground">{u.nickname}</span> },
+    { key: 'phone', title: '手机号', render: (u) => <span className="text-label text-muted-foreground">{u.phone || '-'}</span> },
+  ]
 
   return (
     <div className="space-y-3">
@@ -93,64 +96,24 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
         </Button>
       </div>
 
-      <div className="max-h-64 overflow-auto rounded-md border">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead className="sticky top-0 z-10 bg-muted/50">
-              <tr>
-                <th className="w-10 px-3 py-2">
-                  <Checkbox
-                    checked={list.length > 0 && selected.size === list.length}
-                    onCheckedChange={toggleAll}
-                  />
-                </th>
-                <th className="px-3 py-2 text-left text-label font-medium text-muted-foreground">
-                  用户名
-                </th>
-                <th className="px-3 py-2 text-left text-label font-medium text-muted-foreground">
-                  昵称
-                </th>
-                <th className="px-3 py-2 text-left text-label font-medium text-muted-foreground">
-                  手机号
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <tr>
-                  <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
-                    <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  </td>
-                </tr>
-              ) : list.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-3 py-8 text-center text-muted-foreground">
-                    暂无可授权用户
-                  </td>
-                </tr>
-              ) : (
-                list.map((u) => (
-                  <tr
-                    key={u.id}
-                    className="cursor-pointer transition-colors hover:bg-muted/30"
-                    onClick={() => toggleOne(u.id)}
-                  >
-                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selected.has(u.id)}
-                        onCheckedChange={() => toggleOne(u.id)}
-                      />
-                    </td>
-                    <td className="px-3 py-2 font-medium">{u.username}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{u.nickname}</td>
-                    <td className="px-3 py-2 text-label text-muted-foreground">{u.phone || '-'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(u) => u.id}
+        loading={isLoading}
+        selectable
+        maxHeight={256}
+        selectedKeys={selectedKeys}
+        onSelectionChange={(keys) => setSelectedKeys(keys.map(String))}
+        onRowClick={(u) =>
+          setSelectedKeys(
+            selectedKeys.includes(u.id)
+              ? selectedKeys.filter((k) => k !== u.id)
+              : [...selectedKeys, u.id],
+          )
+        }
+        emptyState="暂无可授权用户"
+      />
 
       <ListPager
         summary={`共 ${total} 条 · ${page}/${totalPages}`}
@@ -166,11 +129,11 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
         </Button>
         <Button
           type="button"
-          disabled={selected.size === 0 || authMut.isPending}
-          onClick={() => authMut.mutate([...selected])}
+          disabled={selectedKeys.length === 0 || authMut.isPending}
+          onClick={() => authMut.mutate(selectedKeys)}
         >
           {authMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}授权(
-          {selected.size})
+          {selectedKeys.length})
         </Button>
       </DialogFooter>
     </div>
