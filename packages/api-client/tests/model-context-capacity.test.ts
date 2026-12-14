@@ -40,8 +40,8 @@ describe('getModelContextCapacity 精确命中', () => {
     expect(getModelContextCapacity('glm-5.1')).toBe(200_000)
   })
 
-  it('StepFun: stepfun/step-3.7-flash → 8000', () => {
-    expect(getModelContextCapacity('stepfun/step-3.7-flash')).toBe(8_000)
+  it('StepFun: stepfun/step-3.7-flash → 256000', () => {
+    expect(getModelContextCapacity('stepfun/step-3.7-flash')).toBe(256_000)
   })
 })
 

@@ -468,11 +468,11 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   const items: Array<{ key: string; label: string }> = []
   if (verified?.stream === true) items.push({ key: 'stream', label: t('capStream') })
   if (verified?.tools === true) items.push({ key: 'tools', label: t('capTools') })
-  // 上下文:官方精确登记优先;没有登记时只展示上游/DB 的真实上报值。
+  // 上下文:上游/全库明确上报的最高值优先;接口没给时才用官方精确表兜底。
   // 32000 是历史抓取占位值,normalizeContextLength 会把它收敛成 undefined;
   // 未知就不显示,宁可少一行也不给假数字。
   const contextLength =
-    getExactModelContextCapacity(opt.value) ?? normalizeContextLength(opt.contextLength)
+    normalizeContextLength(opt.contextLength) ?? getExactModelContextCapacity(opt.value)
   if (contextLength && contextLength > 0) {
     items.push({
       key: 'context',

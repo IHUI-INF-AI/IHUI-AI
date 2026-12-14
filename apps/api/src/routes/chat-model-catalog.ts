@@ -32,6 +32,7 @@ import {
   getExactModelContextCapacity,
   normalizeContextLength,
 } from '@ihui/api-client/model-context-capacity'
+import { loadModelContextIndex } from '../services/model-context-index.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
@@ -114,6 +115,19 @@ function asNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
+/**
+ * 单条通道的上下文 = max(它自己明确上报的值, 官方精确表兜底)。
+ *
+ * 不能反过来「精确表优先」:精确表只覆盖了一部分模型,而且部分条目是保守下限;
+ * 上游明确上报了更大的窗口时,应当以上游为准。32000 占位值由
+ * `normalizeContextLength` 收敛成未知,不会进 max。
+ */
+function resolveRouteContextLength(id: string, reported: unknown): number {
+  const fromReport = normalizeContextLength(asNumber(reported)) ?? 0
+  const fromOfficial = getExactModelContextCapacity(id) ?? 0
+  return Math.max(fromReport, fromOfficial)
+}
+
 function mapPlatformModel(
   raw: Record<string, unknown>,
   knownVendorCodes?: ReadonlySet<string>,
@@ -128,8 +142,7 @@ function mapPlatformModel(
     name: asString(raw.name) ?? id,
     provider,
     channel: 'platform',
-    context_length:
-      getExactModelContextCapacity(id) ?? normalizeContextLength(asNumber(raw.context_length)) ?? 0,
+    context_length: resolveRouteContextLength(id, raw.context_length),
     input_price: asNumber(raw.input_price) ?? 0,
     model_key: identity.key,
     bare_model: identity.bareModel,
@@ -152,9 +165,8 @@ function mapPoolModel(
     bare_model: identity.bareModel,
     ...(publicName ? { public_name: publicName } : {}),
     // 2026-12-15:数据库里 32000 是抓取占位值,精确官方容量(如 GLM-5.4 的 1M)
-    // 必须优先于占位值;未登记模型只保留真实上报值,32000 一律收敛为 0(未知)。
-    context_length:
-      getExactModelContextCapacity(item.id) ?? normalizeContextLength(item.contextLength) ?? 0,
+    // 与上游明确上报值取较高者;32000 由 resolveRouteContextLength 收敛为未知。
+    context_length: resolveRouteContextLength(item.id, item.contextLength),
     input_price: 0,
     ...(item.inputPricePerMillion !== undefined
       ? { inputPricePerMillion: item.inputPricePerMillion }
@@ -214,7 +226,10 @@ function routeRank(route: ChatModelRoute): number {
  * 顶层 id 仍取一条真实句柄(优先平台,其次本人号池,再运营池),旧客户端零破坏。
  * 平台通道已在判死清单里时,由 preferLiveAccountPool 把顶层改到有账号的号池通道。
  */
-function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[] {
+function aggregateCatalog(
+  routes: ChatModelCatalogItem[],
+  maxContextByKey: ReadonlyMap<string, number> = new Map(),
+): ChatModelCatalogItem[] {
   const groups = new Map<string, ChatModelCatalogItem[]>()
   for (const route of routes) {
     const key = route.model_key ?? `${route.channel}|${route.id.toLowerCase()}`
@@ -231,9 +246,11 @@ function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[
     const poolRoutes = sorted.filter((row) => row.channel === 'pool')
     const scopes = new Set(poolRoutes.map((row) => row.pool_scope).filter(Boolean))
     const accountCount = poolRoutes.reduce((sum, row) => sum + (row.account_count ?? 0), 0)
-    // 2026-12-15:顶层上下文取任一通道的真实值。平台行先被选中时可能没有窗口
-    // (DB 已清掉 32000 占位),不能让 0 盖掉号池通道的 1M 等真实值。
-    const contextLength = sorted.find((row) => (row.context_length ?? 0) > 0)?.context_length
+    // 2026-12-15:顶层上下文取「所有通道 + 全库明确上报值」的最大值。
+    // 旧行为取第一条正值,平台行 200K 会盖住 OpenRouter/官方直连行的 1M;
+    // 32000 占位值已在各通道映射和索引里收敛为未知,不参与 max。
+    const routeContext = sorted.reduce((max, row) => Math.max(max, row.context_length ?? 0), 0)
+    const contextLength = Math.max(routeContext, maxContextByKey.get(key) ?? 0)
     out.push({
       ...preferred,
       id: preferred.id,
@@ -436,6 +453,11 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       const provider = asString(asRecord(row)?.provider)
       if (provider) knownVendorCodes.add(provider.toLowerCase())
     }
+    // 2026-12-15:全库最大明确窗口索引与号池清单并行跑;索引只贡献上下文数字,
+    // 失败/超时都不能把目录拖垮。先挂 catch,避免池腿等待期间出现未处理拒绝。
+    const contextIndexTask = loadModelContextIndex(knownVendorCodes)
+      .then((map) => ({ ok: true as const, map }))
+      .catch((error: unknown) => ({ ok: false as const, error }))
 
     const rawRoutes: ChatModelCatalogItem[] = []
     const routeSeen = new Set<string>()
@@ -484,7 +506,22 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 拉取号池模型失败,本次只返回平台模型')
     }
 
-    const models = aggregateCatalog(rawRoutes)
+    let maxContextByKey = new Map<string, number>()
+    try {
+      const contextIndex = await withDeadline(contextIndexTask, 1_000, '模型上下文索引')
+      if (contextIndex.ok) {
+        maxContextByKey = contextIndex.map
+      } else {
+        request.log.warn(
+          contextIndex.error,
+          '[chat-model-catalog] 上下文窗口索引失败,本次只用通道上报值',
+        )
+      }
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 上下文窗口索引超时,本次只用通道上报值')
+    }
+
+    const models = aggregateCatalog(rawRoutes, maxContextByKey)
     // 2026-12-14:普通用户看到的模型名原样返回,不再改写、也不再删档;
     // 只把供应商字段白标为 zhihui 并隐藏上游图标。模型叫什么就是什么,
     // 用户才能一眼认出 GLM-5.4、Claude Sonnet 5、GPT-Image 2.5。

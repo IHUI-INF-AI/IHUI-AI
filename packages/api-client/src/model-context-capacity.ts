@@ -69,7 +69,12 @@ const EXACT_CAPACITY: Record<string, number> = {
   // apps/cli 的内置画像(BUILTIN_MODEL_PROFILES)一直按 128K 声明这一枚;登记进精确表是为了
   // 让 getModelContextCapacity 给出与改前逐字相同的值 —— 否则 /deepseek/i 泛化会把它折成 64K,
   // 等于用「清分母」的名义偷改运行容量(门 112 要的是分母走出口,不是让出口改容量)。
-  'deepseek-v4.1-flash': 128_000,
+  // 2026-12-15:火山方舟 Coding Plan 与 DeepSeek 官方均标 1024K,旧 128K 是保守下限。
+  'deepseek-v4.1-flash': 1_048_576,
+  'deepseek-v4.1-flash-economy': 1_048_576,
+  'deepseek-v4-flash': 1_048_576,
+  'deepseek-v4-pro': 1_048_576,
+  'deepseek-v4-pro-official': 1_048_576,
   // === Meta Llama ===
   'llama-3.3-70b-versatile': 128_000,
   'llama-3.1-405b-instruct': 128_000,
@@ -88,6 +93,9 @@ const EXACT_CAPACITY: Record<string, number> = {
   'qwen-max': 32_768,
   'qwen-turbo': 1_000_000,
   'qwen2.5-72b-instruct': 131_072,
+  // 2026-12-15:阿里云百炼 Qwen3.8-Max 上下文 1,000,000。
+  'qwen3.8-max': 1_000_000,
+  'qwen4-max': 1_000_000,
   // === Zhipu 智谱 ===
   'glm-4-plus': 128_000,
   'glm-4.5': 128_000,
@@ -101,41 +109,81 @@ const EXACT_CAPACITY: Record<string, number> = {
   'glm-5.3-flashx-legal': 1_048_576,
   'glm-5.2': 1_048_576,
   'glm-5.1': 200_000,
+  'glm-5.0': 200_000,
   'glm-5': 200_000,
   'glm-5-turbo': 200_000,
   'glm-5v-turbo': 200_000,
   // === Moonshot 月之暗面 ===
   'moonshot-v1-8k': 8_000,
-  'moonshot-v1-32k': 32_000,
-  'kimi-k2': 200_000,
+  'moonshot-v1-32k': 32_768,
+  'kimi-k2': 262_144,
+  // 2026-12-15:Kimi 官方模型表。K2 0905/Thinking/Turbo 256K,K2 0711 为 128K。
+  'kimi-k2-0905-preview': 262_144,
+  'kimi-k2-0711-preview': 131_072,
+  'kimi-k2-thinking': 262_144,
+  'kimi-k2-thinking-turbo': 262_144,
+  'kimi-k2-turbo-preview': 262_144,
+  // 2026-12-15:Kimi Code 模型表。K3.1 Pro 系列/K3/K2.8 为 1M,K2.7 Code 为 256K。
+  'kimi-k2.8': 1_048_576,
+  'kimi-k2.8-preview': 1_048_576,
+  'kimi-k3-1': 1_048_576,
+  'kimi-k3.1-pro-highspeed': 1_048_576,
+  'kimi-k2.7-code': 262_144,
+  'kimi-k2.7-code-highspeed': 262_144,
+  // Qoder 里的 Kimi-K2.7-Code 句柄只叫 kmodel,官方窗口同为 256K。
+  kmodel: 262_144,
   // === Doubao 豆包 ===
-  'doubao-1-6-pro': 32_000,
-  'doubao-pro-32k': 32_000,
+  'doubao-pro-32k': 32_768,
+  // 2026-12-15:火山方舟 Seed 2.1 模型页。Pro/Evolving 为 1024K,Turbo/Code 为 256K。
+  'doubao-seed-2.1-pro': 1_048_576,
+  'doubao-seed-2.1-turbo': 262_144,
+  'doubao-seed-code': 262_144,
+  'doubao-seed-evolving': 1_048_576,
   // === StepFun 阶跃星辰 ===
-  'stepfun/step-3.7-flash': 8_000,
-  'stepfun/step-3.5-flash': 8_000,
-  'stepfun/step-router-v1': 8_000,
+  'stepfun/step-3.7-flash': 256_000,
+  // 2026-12-15:StepFun 模型列表与阿里云百炼均标 Step 5 / Step 5 Preview 为 1M。
+  'step-5': 1_048_576,
+  'step-5-preview': 1_048_576,
   // === Tencent Hunyuan 腾讯混元 ===
-  'hunyuan-pro': 32_000,
-  'hunyuan-turbo': 32_000,
+  // 2026-12-15:TokenHub 模型表。HY 2.0 Think 192K;Hy3 256K;Hy4 系列 1M。
+  'hunyuan-2.0-thinking': 192_000,
+  hy3: 262_144,
+  hy4: 1_048_576,
+  'hy4-preview': 1_048_576,
+  'hy4-preview-x': 1_048_576,
+  hy4flash: 1_048_576,
+  'hy4flash-free': 1_048_576,
+  hy4std: 1_048_576,
   // === Baidu Wenxin 百度文心 ===
   'ernie-4.0-turbo-8k': 8_000,
   'ernie-speed-128k': 128_000,
   // === MiniMax ===
   'abab6.5s-chat': 245_760,
   'minimax-text-01': 1_000_000,
+  // 2026-12-15:MiniMax 官方 M4 1M。
+  'minimax-m4': 1_048_576,
+  // === Xiaomi MiMo 小米 ===
+  // 2026-12-15:小米 MiMo 官方与阿里云百炼均标 V2.5 / V2.5 Pro 为 1M。
+  'mimo-v2.5': 1_048_576,
+  'mimo-v2.5-pro': 1_048_576,
+  // === Cloudflare Workers AI ===
+  // 2026-12-15:Cloudflare 官方模型页的 context window。
+  'llama-4-scout-17b-16e-instruct': 131_000,
+  'qwen2.5-coder-32b-instruct': 32_768,
+  'granite-4.0-h-micro': 131_000,
+  'gemma-sea-lion-v4-27b-it': 128_000,
   // === Baichuan 百川 ===
-  'baichuan-4-turbo': 32_000,
+  'baichuan-4-turbo': 32_768,
   // === iFlyTek Spark 讯飞星火 ===
   'spark-v4': 8_000,
   // === 零一万物 ===
-  'yi-large': 32_000,
+  'yi-large': 32_768,
   // === 商汤 SenseNova ===
-  'sensenova-5': 32_000,
+  'sensenova-5': 32_768,
   // === 天工 Skywork ===
-  'skywork-4': 32_000,
+  'skywork-4': 32_768,
   // === InternLM 书生 ===
-  'internlm2.5-20b': 32_000,
+  'internlm2.5-20b': 32_768,
 }
 
 /**
