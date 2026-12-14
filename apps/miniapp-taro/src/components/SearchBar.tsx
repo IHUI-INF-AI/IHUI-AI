@@ -107,7 +107,7 @@ export default function SearchBar({
       </View>
       {historyOpen && !value.trim() && history.length > 0 ? (
         <View
-          className="bg-card border border-border rounded-md p-md"
+          className="bg-card border border-border ui-panel rounded-xl p-md"
           style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 4, zIndex: 20 }}
         >
           <View className="flex items-center justify-between mb-sm">

@@ -404,7 +404,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
           <Button
             onPress={() => void runPipeline()}
             disabled={pipelineBusy}
-            className={`mt-2 h-auto flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
+            className={`mt-2 h-auto flex-row items-center justify-center rounded-md px-4 py-2.5 ${
               pipelineBusy
                 ? 'bg-neutral-300 dark:bg-neutral-700'
                 : pipelineConfirm
@@ -438,7 +438,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               <Button
                 onPress={() => void rollback()}
                 disabled={rollbackBusy}
-                className={`mt-2 h-auto flex-row items-center justify-center rounded-lg border px-4 py-2 ${
+                className={`mt-2 h-auto flex-row items-center justify-center rounded-md border px-4 py-2 ${
                   rollbackConfirm
                     ? 'border-amber-600 bg-amber-50 dark:border-amber-500 dark:bg-amber-950'
                     : 'border-neutral-300 bg-white dark:border-neutral-700 dark:bg-neutral-900'
@@ -498,7 +498,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
               <Button
                 onPress={() => void queryStatus()}
                 disabled={statusBusy}
-                className="h-auto rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+                className="h-auto rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
               >
                 {statusBusy ? (
                   <Loading size={20} color={tokens.brand.DEFAULT} />
@@ -524,7 +524,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             <Button
               onPress={() => void loadWatch()}
               disabled={watchBusy}
-              className="mb-2 mr-2 h-auto rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
+              className="mb-2 mr-2 h-auto rounded-md bg-neutral-100 px-3 py-2 dark:bg-neutral-800"
             >
               {watchBusy ? (
                 <Loading size={20} color={tokens.brand.DEFAULT} />

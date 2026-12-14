@@ -2,17 +2,37 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+'use client'
+
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Crown } from 'lucide-react'
+
+import { Button } from '@ihui/ui-react'
+
 /**
- * 允许的取数协议 —— **纯常量文件,零 import**(2026-10-31 从 `ssrf-guard.ts` 分出来)。
- *
- * 为什么单独成文件:`ssrf-guard.ts` 里有 `import { lookup } from 'node:dns/promises'`,
- * 而浏览器宿主(extension 的 wxt/rollup 把 node 内建 polyfill 成空对象)一旦被拉到这条链上,
- * 构建就报 `"lookup" is not exported by "__vite-browser-external"` ⇒ 整个 `@ihui/extension`
- * build 红 ⇒ 堵死部署环(2026-10-31 实测)。
- * 而链上真正需要的只有这个常量 —— `navigable-url.ts` 从 ssrf-guard 只 import 了它。
- * 把它落在零依赖文件里,浏览器侧引用它就不再拖进 node:dns(§0.6:能力归属按宿主切分)。
- *
- * `ssrf-guard.ts` 仍 re-export 本常量,既有调用方零改动。
+ * 2026-12-10 三主档收敛：操盘手年付已并入企业版（团队/矩阵账号走席位询价），
+ * 本页不再保留任何 API 依赖与支付入口 —— 旧版 useQuery 在客户端长期 pending
+ * 会让用户卡在「加载中…」的死胡同（线上实测），改为纯静态引导页。
  */
-export const ALLOWED_FETCH_PROTOCOLS = ['http:', 'https:'] as const
+export default function VipTraderPage() {
+  const t = useTranslations('vip')
+  const tc = useTranslations('common')
+
+  return (
+    <div className="mx-auto w-full max-w-md space-y-4 px-4 py-10 text-center">
+      <Crown className="mx-auto h-10 w-10 text-amber-500" />
+      <h1 className="text-heading font-bold tracking-tight">{t('traderPlan')}</h1>
+      <p className="text-body text-muted-foreground">{t('traderBody')}</p>
+      <div className="flex flex-col items-center gap-2">
+        <Button asChild>
+          <Link href="/vip/enterprise">{t('viewEnterprise')}</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/vip">{tc('back')}</Link>
+        </Button>
+      </div>
+    </div>
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

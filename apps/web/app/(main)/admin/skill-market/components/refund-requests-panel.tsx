@@ -96,7 +96,7 @@ export function RefundRequestsPanel({
         <>
           <span
             className={
-              'whitespace-nowrap rounded px-2 py-0.5 text-label ' +
+              'whitespace-nowrap ui-chip rounded-md px-2 py-0.5 text-label ' +
               (item.status === 'pending'
                 ? 'bg-amber-50 text-amber-700'
                 : item.status === 'approved'

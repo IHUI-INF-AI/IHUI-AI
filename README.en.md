@@ -99,6 +99,20 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- 🐞 Fix:ChatScreen 的 cardSurface 被当成类型导入,调用点 TS1361 (eecd7e882)
+- 🚀 Feature/Improvement:创建智能体页补「模型」行,选中的模型真的写进 agent_model (8f48d9eb8)
+- 🐞 Fix:清偿门 77b 五处「文件×角色」超额——按钮与徽章按角色档对齐 (1321e814f)
+- 🔧 Chore/Other:徽标几何统一后清掉四处专用内距常量 (a8f6d0613)
+- 🔧 Chore/Other:清理交易者方案旧页遗留文案键 (f9be1516e)
+- 🐞 Fix:删除并发回潮的旧积分根页 (d439acbb4)
+- 🐞 Fix:删除交易者方案旧页并收敛能力/积分旧入口 (ceddeda75)
+- 🚀 Feature/Improvement:徽标几何出口补齐索引导出(被并行写回,重提) (415363bcd)
+- 🚀 Feature/Improvement:徽标几何出口 badgeBox/badgeTextStyle 落地并在索引导出 (b49e4daa4)
+- 📚 Docs:壳层注释去掉过时「玻璃」措辞，改为实底/顶栏壳说法 (a12ef354a)
+- 🚀 Feature/Improvement:/points 收编为共享屏承载器 + 5 语言词包补 7 键 (9c5300b5b)
+- 🔧 Chore/Other:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (15855b27f)
+- 🔧 Chore/Other:液态玻璃残留彻底清零——删模糊替身/真模糊/孤儿样式，清 17 处死 import (a18bc9ff0)
+- 🔧 Chore/Other:液态玻璃残留彻底清零——删模糊替身/真模糊/孤儿样式，清 17 处死 import (f8abb8d48)
 - 🐞 Fix:9 处状态色对比度提到 AA——success/warning 文字改用深色档 (fa3330828)
 - 🚀 Feature/Improvement:新增 withReleaseR8 插件,让 R8 配置在 prebuild 后不丢失 (f7a2cd74e)
 - 📚 Docs:追加第 25 批——卡面收编后 mock 追赶两笔与最终复验读数 (2ec707bd4)

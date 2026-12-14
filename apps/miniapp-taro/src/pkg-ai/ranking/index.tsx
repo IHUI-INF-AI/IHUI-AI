@@ -169,7 +169,7 @@ export default function RankingIndex() {
             {tt('ranking.listTitle', 'AI榜单')}
           </Text>
           <View
-            className="inline-flex items-center justify-center py-[10rpx] px-[20rpx] rounded-xl bg-card"
+            className="inline-flex items-center justify-center py-[10rpx] px-[20rpx] ui-chip rounded-md bg-card"
             onClick={() => {
               const title = tt('aiWorld.title', 'AI 世界')
               Taro.navigateTo({
@@ -202,7 +202,7 @@ export default function RankingIndex() {
           {FILE_TABS(tt).map((tab) => (
             <View
               key={tab.key}
-              className={`inline-flex items-center justify-center py-[12rpx] px-[24rpx] mr-[12rpx] rounded-xl ${
+              className={`inline-flex items-center justify-center py-[12rpx] px-[24rpx] mr-[12rpx] ui-chip rounded-md ${
                 fileType === tab.key ? 'bg-primary' : 'bg-card'
               }`}
               onClick={() => onTabChange(tab.key)}
@@ -235,7 +235,7 @@ export default function RankingIndex() {
             return (
               <ThemeRoot key={item.id}>
                 <View
-                  className="flex items-center bg-background border border-solid border-border rounded-xl p-[28rpx] mb-[16rpx]"
+                  className="flex items-center bg-background border border-solid border-border rounded-lg p-[28rpx] mb-[16rpx]"
                   onClick={() => goDetail(item.id)}
                   hoverClass="opacity-60"
                 >

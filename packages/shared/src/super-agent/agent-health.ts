@@ -24,6 +24,12 @@ export interface AgentHealthFinding {
   label: string
   /** 悬停/点击说明:写给用户看的下一步 */
   hint: string
+  /** watch 档:近 7 天成功率百分比(四舍五入到整数) */
+  successPct?: number
+  /** watch 档:近 7 天样本数 */
+  runs7d?: number
+  /** dormant 档:距最近一次派单的天数 */
+  dormantDays?: number
 }
 
 /** 低成功率门槛:近 7 天至少这么多次样本才判 */
@@ -60,6 +66,8 @@ export function judgeAgentHealth(input: JudgeAgentHealthInput): AgentHealthFindi
       level: 'watch',
       label: `需关注 · 成功率 ${pct}%`,
       hint: `近 7 天派单 ${runs7d} 次,成功率不足一半。建议点开看失败原因,或给它补一条约束再派。`,
+      successPct: pct,
+      runs7d,
     }
   }
 
@@ -71,6 +79,7 @@ export function judgeAgentHealth(input: JudgeAgentHealthInput): AgentHealthFindi
         level: 'dormant',
         label: `沉睡 ${days} 天`,
         hint: '这个智能体已经两周以上没接到派单。需要它时直接跟总管说,或考虑停用。',
+        dormantDays: days,
       }
     }
   }

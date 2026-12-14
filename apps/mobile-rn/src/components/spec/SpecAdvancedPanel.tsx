@@ -517,7 +517,7 @@ export function SpecAdvancedPanel({
   )
 
   return (
-    <View className="mt-4 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
+    <View className="mt-4 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
       <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
         {t('spec.advancedTitle')}
       </Text>
@@ -834,7 +834,7 @@ export function SpecAdvancedPanel({
           {branches.map((branch) => (
             <View
               key={branch.specId}
-              className="mt-2 rounded-md border border-neutral-200 bg-card p-2 dark:border-neutral-800"
+              className="mt-2 rounded-lg border border-neutral-200 bg-card p-2 dark:border-neutral-800"
             >
               <View className="flex-row items-center justify-between">
                 <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
@@ -882,7 +882,7 @@ export function SpecAdvancedPanel({
             <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{branchDiffError}</Text>
           ) : null}
           {branchDiff ? (
-            <View className="mt-2 rounded-md border border-neutral-200 bg-card p-2 dark:border-neutral-800">
+            <View className="mt-2 rounded-lg border border-neutral-200 bg-card p-2 dark:border-neutral-800">
               <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('spec.branchDiffTitle')} · {branchDiff.branchName}
               </Text>

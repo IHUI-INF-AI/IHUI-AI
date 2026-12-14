@@ -12,6 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 import { GitBranchPlus } from 'lucide-react-native'
 import { Text, View, type ViewStyle } from 'react-native'
 import {
+  isMasterRunActive,
   masterStatusLabel,
   masterStatusTone,
   readableAgentName,
@@ -20,6 +21,19 @@ import {
 import type { AppThemeTokens } from '../../theme/tokens'
 import { shortTime, taskTitle, toneBg, toneColor } from './master-tasks-meta'
 import type { createTaskStyles } from './master-tasks-styles'
+
+/**
+ * 一条子任务都没拆出来时说什么（2026-12-15）。
+ *
+ * 病灶：父牌早已跑完，底下还挂着「等待拆出任务…」，读起来像卡住了。
+ * 已结束的父牌要如实说"没拆"，成功的那次补一句"自己干完了"。
+ */
+export function emptyChildrenText(status: string, t: (key: string) => string): string {
+  if (isMasterRunActive(status)) return t('masterTasks.hierarchyWaiting')
+  return t(
+    status === 'succeeded' ? 'masterTasks.hierarchySelfDone' : 'masterTasks.hierarchyNoChildren',
+  )
+}
 
 export function MasterTaskHierarchy({
   hierarchy,
@@ -76,7 +90,7 @@ export function MasterTaskHierarchy({
       </View>
 
       {children.length === 0 ? (
-        <Text style={styles.hierarchyWaiting}>{t('masterTasks.hierarchyWaiting')}</Text>
+        <Text style={styles.hierarchyWaiting}>{emptyChildrenText(parent.status, t)}</Text>
       ) : (
         children.map((child, index) => (
           <View key={child.run.id} style={styles.hierarchyChild}>

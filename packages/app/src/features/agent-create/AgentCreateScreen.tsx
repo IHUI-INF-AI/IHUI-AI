@@ -32,6 +32,8 @@ export function AgentCreateScreen({
   onSystemPromptChange,
   onCategoryChange,
   onTogglePublic,
+  modelLabel,
+  onPressModel,
   onSubmit,
   onBack,
   colorScheme = 'light',
@@ -103,10 +105,18 @@ export function AgentCreateScreen({
           multiline
           textAlignVertical="top"
         />
+        {onPressModel ? (
+          <Tappable accessibilityRole="button" style={styles.rowToggle} onPress={onPressModel}>
+            <Text style={styles.rowLabel}>{t('agentCreate.fieldModel')}</Text>
+            <Text style={styles.rowValue} numberOfLines={1}>
+              {modelLabel || t('agentCreate.modelDefault')}
+            </Text>
+          </Tappable>
+        ) : null}
         {variant === 'market' ? (
-          <Tappable accessibilityRole="button" style={styles.publicToggle} onPress={onTogglePublic}>
-            <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
-            <Text style={styles.publicValue}>
+          <Tappable accessibilityRole="button" style={styles.rowToggle} onPress={onTogglePublic}>
+            <Text style={styles.rowLabel}>{t('agentCreate.isPublic')}</Text>
+            <Text style={styles.rowValue}>
               {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
             </Text>
           </Tappable>
@@ -161,7 +171,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 80, maxHeight: 160 },
-    publicToggle: {
+    rowToggle: {
       marginTop: rnSpacing.lg,
       flexDirection: 'row',
       alignItems: 'center',
@@ -172,8 +182,10 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       backgroundColor: tk.surface.card,
     },
-    publicLabel: { fontSize: rnType.title.size, color: tk.text.primary },
-    publicValue: {
+    rowLabel: { fontSize: rnType.title.size, color: tk.text.primary },
+    rowValue: {
+      flexShrink: 1,
+      marginLeft: rnSpacing.md,
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,

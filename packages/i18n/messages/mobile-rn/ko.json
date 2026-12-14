@@ -5055,6 +5055,13 @@
     "progress": "진도",
     "loadFailed": "불러오기 실패"
   },
+  "eduNotesPage": {
+    "title": "학습 노트",
+    "searchPlaceholder": "노트 검색...",
+    "empty": "노트가 없습니다",
+    "generalNote": "일반 노트",
+    "loginHint": "로그인 후 노트를 볼 수 있습니다"
+  },
   "webViewPortal": {
     "remoteConsole": "원격 제어",
     "agentCreate": "에이전트 생성",

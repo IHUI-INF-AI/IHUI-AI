@@ -5,6 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import {
+  EDGE_FADE_HEIGHT_PX,
+  buildEdgeFadeStops,
+  type FadeStop,
+} from '@ihui/shared/ui/bottom-fade-spec'
 
 /**
  * 滚动视口边缘淡出遮罩(通用,多端一致的「边缘渐变覆盖层」方案的 Web 实现)
@@ -29,7 +34,25 @@ import * as React from 'react'
  * **不随内容滚动**(滚动由 scrollRef 指向的元素自身 overflow-y-auto 承担)。
  */
 
-const DEFAULT_FADE_HEIGHT_PX = 24
+/**
+ * 停点 → CSS 渐变片段。透明端用 `color-mix(in srgb, 色 0%, transparent)`,
+ * 不用 `transparent` 关键字(它是 rgba(0,0,0,0),与背景插值会出灰带)。
+ */
+function fadeStopsCss(color: string, stops: readonly FadeStop[]): string {
+  return stops
+    .map((stop) => {
+      const fill =
+        stop.opacity >= 1
+          ? color
+          : `color-mix(in srgb, ${color} ${stop.opacity * 100}%, transparent)`
+      return `${fill} ${stop.offsetPct}%`
+    })
+    .join(', ')
+}
+
+// 档位与停点都取自共享层(与 RN BottomFadeMask 同一份),这里不再写 24 / 0% / 100% 字面量
+const TOP_FADE_STOPS = buildEdgeFadeStops('top')
+const BOTTOM_FADE_STOPS = buildEdgeFadeStops('bottom')
 
 export interface ScrollEdgeFadesProps {
   /** 可滚动元素的 ref(用于监听 scroll / 计算溢出) */
@@ -42,7 +65,7 @@ export interface ScrollEdgeFadesProps {
 
 export function ScrollEdgeFades({
   scrollRef,
-  heightPx = DEFAULT_FADE_HEIGHT_PX,
+  heightPx = EDGE_FADE_HEIGHT_PX,
   color = 'var(--color-background)',
 }: ScrollEdgeFadesProps) {
   const [topVisible, setTopVisible] = React.useState(false)
@@ -98,7 +121,7 @@ export function ScrollEdgeFades({
         style={{
           height: `${heightPx}px`,
           opacity: topVisible ? 1 : 0,
-          backgroundImage: `linear-gradient(to bottom, ${color} 0%, color-mix(in srgb, ${color} 0%, transparent) 100%)`,
+          backgroundImage: `linear-gradient(to bottom, ${fadeStopsCss(color, TOP_FADE_STOPS)})`,
         }}
       />
       {/* 底部淡出:下边缘实底 → 向上透明,内容下滑时先溶进背景 */}
@@ -108,7 +131,7 @@ export function ScrollEdgeFades({
         style={{
           height: `${heightPx}px`,
           opacity: bottomVisible ? 1 : 0,
-          backgroundImage: `linear-gradient(to top, ${color} 0%, color-mix(in srgb, ${color} 0%, transparent) 100%)`,
+          backgroundImage: `linear-gradient(to top, ${fadeStopsCss(color, BOTTOM_FADE_STOPS)})`,
         }}
       />
     </>

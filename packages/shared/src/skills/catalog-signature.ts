@@ -9,7 +9,9 @@
  * 空数组只有带具名件 catalog-empty-stable 才是稳定空态;没有这个标记是未判定。
  */
 
-export const CATALOG_EMPTY_STABLE = 'catalog-empty-stable'
+/** 空态具名件 —— 唯一实现住 `./catalog-cache-schema`(信封结构那边),这里只转出+自用 */
+export { CATALOG_EMPTY_STABLE } from './catalog-cache-schema'
+import { CATALOG_EMPTY_STABLE } from './catalog-cache-schema'
 
 const SHA256_HEX = /^[0-9a-f]{64}$/
 

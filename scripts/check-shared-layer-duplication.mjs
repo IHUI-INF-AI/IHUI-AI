@@ -182,8 +182,16 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
  * 白名单命中判定(纯函数,now 可注入 ⇒ 镜像测试能构造"到期前/到期后/形态坏"三态)。
  * 未登记 / 已过期 / 形态坏(reason 空或 reviewBy 非 ISO)⇒ 一律不豁免(fail-closed)。
  */
-function isWhitelisted(whitelist, appName, exportName, now = new Date()) {
-  const entry = whitelist.find((e) => e && e.app === appName && e.name === exportName)
+function isWhitelisted(whitelist, appName, exportName, now = new Date(), file = null) {
+  // 条目若带 file 就只对该文件生效(同名函数在不同文件里口径可能不同,一处登记不得顺带免掉别处);
+  // 不带 file 的是 hook 维旧条目,仍按「端+名」整端命中。
+  const entry = whitelist.find(
+    (e) =>
+      e &&
+      e.app === appName &&
+      e.name === exportName &&
+      (!e.file || (file != null && e.file === file)),
+  )
   if (!entry) return false
   if (!entry.reason || !ISO_DATE_RE.test(String(entry.reviewBy))) return false
   const today = [
@@ -295,8 +303,18 @@ function judgeAppSource(
         if (dimension === 'util' && HOOK_NAME_RE.test(exportName)) continue
         if (!set.has(exportName)) continue
         // 白名单跳过(已登记且未到期;到期/形态坏 ⇒ 不豁免,照计违规)
-        if (isWhitelisted(whitelist, appName, exportName, now)) continue
-        // 确认不是 re-export(检查 export 语句附近是否有 from)
+        if (isWhitelisted(whitelist, appName, exportName, now, rel)) continue
+        // 确认不是 re-export:单行与多行的 `export { ... } from '...'` 都要放过。
+        // (多行转出曾被逐条读成"端内独立实现",是 2026-12-15 之前最集中的假阳性来源:
+        //  同一份 shared 实现被 3 个文件转出,门却报了 22 处"重复")
+        const span = content.slice(match.index, match.index + 1200)
+        const braceAt = span.indexOf('}')
+        const head = braceAt >= 0 ? span.slice(0, braceAt + 1) : span
+        const afterBrace = braceAt >= 0 ? span.slice(braceAt, braceAt + 80) : ''
+        const isBracedReExport =
+          /^export\s+(type\s+)?\{/.test(span) &&
+          (head.includes('from ') || afterBrace.includes('from '))
+        if (isBracedReExport) continue
         const lineStart = content.lastIndexOf('\n', match.index) + 1
         const lineEnd = content.indexOf('\n', match.index)
         const exportLine = content.slice(lineStart, lineEnd > 0 ? lineEnd : undefined)

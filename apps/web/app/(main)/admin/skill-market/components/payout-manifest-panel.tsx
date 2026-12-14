@@ -128,7 +128,7 @@ export function PayoutManifestPanel({
       title: '状态 / 标记',
       render: (item) => (
         <>
-          <span className={'rounded px-1.5 py-0.5 text-label ' + PAYOUT_STATUS_CLASS[item.status]}>
+          <span className={'ui-chip rounded-md px-1.5 py-0.5 text-label ' + PAYOUT_STATUS_CLASS[item.status]}>
             {PAYOUT_STATUS_LABEL[item.status]}
           </span>
           {item.flags.length > 0 && (

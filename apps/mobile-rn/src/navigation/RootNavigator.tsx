@@ -72,6 +72,7 @@ import { MasterApprovalsScreen } from '../screens/MasterApprovalsScreen'
 import { MasterArtifactsScreen } from '../screens/MasterArtifactsScreen'
 import { PersonalHubScreen } from '../screens/PersonalHubScreen'
 import { EduDashboardScreen } from '../screens/EduDashboardScreen'
+import { EduNotesScreen } from '../screens/EduNotesScreen'
 import SecurityCenterScreen from '../screens/SecurityCenterScreen'
 import ApiKeysScreen from '../screens/ApiKeysScreen'
 // G1 设备管理 + E1 待决策收件箱(2026-10-30 立,用户面两屏)
@@ -641,6 +642,7 @@ export type RootStackParamList = {
   MasterArtifacts: { sessionId: string }
   PersonalHub: undefined
   EduDashboard: undefined
+  EduNotes: undefined
   SecurityCenter: undefined
   ApiKeys: undefined
   /** G1 跨设备互联用户面:设备列表/配对码/委派会话/任务状态 */
@@ -1436,6 +1438,7 @@ function RootNavigatorInner() {
               options={{ headerShown: false }}
             />
             <RootStack.Screen name="EduDashboard" component={EduDashboardScreen} />
+            <RootStack.Screen name="EduNotes" component={EduNotesScreen} />
             <RootStack.Screen name="SecurityCenter" component={SecurityCenterScreen} />
             <RootStack.Screen name="ApiKeys" component={ApiKeysScreen} />
             <RootStack.Screen name="Devices" component={DevicesScreen} />

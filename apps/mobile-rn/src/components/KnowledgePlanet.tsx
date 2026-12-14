@@ -82,12 +82,6 @@ const TITLE_FONT_SIZE = rnType.strong.size
 const SUMMARY_FONT_SIZE = rnType.label.size
 const META_FONT_SIZE = rnType.caption.size
 
-const AUTHOR_BADGE_PADDING_H = rnSpacing.sm
-const AUTHOR_BADGE_PADDING_V = rnSpacing['2xs']
-
-const CATEGORY_BADGE_PADDING_H = rnSpacing.sm
-const CATEGORY_BADGE_PADDING_V = rnSpacing['2xs']
-
 const STAT_ICON_SIZE = 12
 const STAT_GAP = rnSpacing.xs
 const STAT_TEXT_SIZE = 11

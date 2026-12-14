@@ -6188,6 +6188,8 @@
     "hierarchyClear": "Clear records",
     "clearBusy": "Clearing…",
     "hierarchyWaiting": "Master task created, waiting for breakdown…",
+    "hierarchyNoChildren": "No sub-tasks were split out this time",
+    "hierarchySelfDone": "No sub-tasks this time — the master finished it itself",
     "inspect": "Details",
     "noMatch": "No matching tasks",
     "stepCount": "{count} steps reported"

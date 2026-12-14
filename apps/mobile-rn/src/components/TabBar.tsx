@@ -31,6 +31,8 @@ import {
 } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
 
+import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
+
 import { tokens } from '../theme/active-tokens'
 import BottomFadeMask from './BottomFadeMask'
 import {
@@ -231,8 +233,24 @@ export default function TabBar({
         />
       ) : null}
       {/* 底部平滑淡出遮罩:内容接近胶囊前无硬边地溶解进背景(层级在内容之上、胶囊之下)。
-          占位式停靠时内容已止于胶囊上沿,不再需要这层遮罩。 */}
-      {docked ? null : <BottomFadeMask offsetFromBottom={capsuleTopOffset} />}
+          停靠态同样要铺:占位空隙是实底,不铺这 24dp 就会在滚动内容与实底之间出现硬切线
+          (2026-12-15 修复;高度取自共享层,与 Web 侧栏 ScrollEdgeFades 同一份档位)。 */}
+      {docked ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: barHeight + floatGap + TAB_BAR_DOCKED_GAP_PX,
+            height: EDGE_FADE_HEIGHT_PX,
+          }}
+        >
+          <BottomFadeMask edge="bottom" heightPx={EDGE_FADE_HEIGHT_PX} />
+        </View>
+      ) : (
+        <BottomFadeMask offsetFromBottom={capsuleTopOffset} />
+      )}
       {/* 2026-12-09 真玻璃重做：胶囊不再悬浮在一条白垫上。
           玻璃面板向下吃掉 floatGap 一直到屏幕底边，图标行仍停在原来的高度，
           手势区收进玻璃里 —— 李总看到的“白色垫层”随之消失。 */}

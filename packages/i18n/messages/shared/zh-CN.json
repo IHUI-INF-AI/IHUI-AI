@@ -6183,6 +6183,8 @@
     "hierarchyClear": "清除记录",
     "clearBusy": "正在清除…",
     "hierarchyWaiting": "总管任务已建立，等待拆出任务…",
+    "hierarchyNoChildren": "这次没拆出子任务",
+    "hierarchySelfDone": "这次没拆出子任务，总管自己干完了",
     "inspect": "详情",
     "noMatch": "没有匹配的任务",
     "stepCount": "已回报 {count} 步"

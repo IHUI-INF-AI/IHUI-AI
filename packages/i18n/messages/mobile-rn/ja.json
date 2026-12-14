@@ -5055,6 +5055,13 @@
     "progress": "進捗",
     "loadFailed": "読み込み失敗"
   },
+  "eduNotesPage": {
+    "title": "学習ノート",
+    "searchPlaceholder": "ノートを検索...",
+    "empty": "ノートはありません",
+    "generalNote": "一般ノート",
+    "loginHint": "ログインしてからノートを表示してください"
+  },
   "webViewPortal": {
     "remoteConsole": "リモートコントロール",
     "agentCreate": "エージェント作成",
