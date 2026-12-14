@@ -66,7 +66,7 @@ export const FALLBACK_BY_PREFIX: Record<string, string> = {
   download: '/',
   commission: '/distribution',
   messages: '/notifications',
-  'capability-apps': '/capabilities',
+  'capability-apps': '/capability-market',
   skills: '/ai-skills',
 }
 

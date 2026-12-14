@@ -15,7 +15,6 @@ import {
 } from '@/data/ihui-capabilities'
 import { Badge } from '@/components/data'
 import { Button, SearchInput } from '@ihui/ui-react'
-import { PageShell } from '@/components/common'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
@@ -46,7 +45,7 @@ const CATEGORY_LABEL: Record<IhuiCategory, string> = {
   mcp: 'MCP 协议栈',
 }
 
-export default function IhuiCapabilitiesPageClient() {
+export function CapabilitiesOverview() {
   const [q, setQ] = React.useState('')
   const [category, setCategory] = React.useState<IhuiCategory | ''>('')
 
@@ -68,17 +67,14 @@ export default function IhuiCapabilitiesPageClient() {
   }
 
   return (
-    <PageShell className="mx-auto w-full max-w-6xl space-y-5">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2">
-          <BadgeCheck className="h-6 w-6 text-primary" />
-          <h1 className="page-title">IHUI 能力矩阵</h1>
-          <Badge variant="default">{items.length} 项</Badge>
-        </div>
+    <section className="space-y-5" aria-label="IHUI 能力矩阵">
+      <div className="flex flex-wrap items-center gap-2">
+        <BadgeCheck className="h-5 w-5 text-primary" />
+        <Badge variant="default">{items.length} 项</Badge>
         <p className="text-label text-muted-foreground">
           按 IHUI 落位路径整理的能力清单，成熟度按 A/B/C 标注。
         </p>
-      </header>
+      </div>
 
       {/* 过滤栏 */}
       <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
@@ -194,7 +190,7 @@ export default function IhuiCapabilitiesPageClient() {
           对应登记行为准。
         </p>
       </footer>
-    </PageShell>
+    </section>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
