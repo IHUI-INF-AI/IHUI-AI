@@ -121,9 +121,6 @@ import { SubagentDispatchCreateScreen } from '../screens/SubagentDispatchCreateS
 import { PublishAiDraftScreen } from '../screens/PublishAiDraftScreen'
 import { LearnTopicsScreen } from '../screens/LearnTopicsScreen'
 import { EduHomeworkManagementScreen } from '../screens/EduHomeworkManagementScreen'
-import { EduCanteenProcurementScreen } from '../screens/EduCanteenProcurementScreen'
-import { EduHistoryScreen } from '../screens/EduHistoryScreen'
-import { EarningsHubScreen } from '../screens/EarningsHubScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -248,7 +245,6 @@ import HrAttendanceScreen from '../screens/HrAttendanceScreen'
 import { SkillEarningsScreen } from '../screens/SkillEarningsScreen'
 import { ExchangeRatesScreen } from '../screens/ExchangeRatesScreen'
 import { VipCreditsScreen, VipEnterpriseScreen, VipRefundScreen } from '../screens/VipServiceScreen'
-import { VipLicenseScreen } from '../screens/VipLicenseScreen'
 import { DouyinWorkspaceScreen } from '../screens/DouyinWorkspaceScreen'
 import { PluginMarketScreen } from '../screens/PluginMarketScreen'
 import { DramaScreen } from '../screens/DramaScreen'
@@ -520,7 +516,6 @@ export type RootStackParamList = {
   VipCredits: undefined
   VipEnterprise: undefined
   VipRefund: undefined
-  VipLicense: undefined
   ExchangeRates: undefined
   SkillEarnings: undefined
   StockAnalysis: undefined
@@ -647,9 +642,6 @@ export type RootStackParamList = {
   PublishAiDraft: undefined
   LearnTopics: undefined
   EduHomeworkManagement: undefined
-  EduCanteenProcurement: undefined
-  EduHistory: undefined
-  EarningsHub: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1364,9 +1356,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PublishAiDraft" component={PublishAiDraftScreen} />
             <RootStack.Screen name="LearnTopics" component={LearnTopicsScreen} />
             <RootStack.Screen name="EduHomeworkManagement" component={EduHomeworkManagementScreen} />
-            <RootStack.Screen name="EduCanteenProcurement" component={EduCanteenProcurementScreen} />
-            <RootStack.Screen name="EduHistory" component={EduHistoryScreen} />
-            <RootStack.Screen name="EarningsHub" component={EarningsHubScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />
@@ -1763,12 +1752,6 @@ function RootNavigatorInner() {
               component={VipRefundScreen}
               options={{ title: t('vipService.refundTitle') }}
             />
-            <RootStack.Screen
-              name="VipLicense"
-              component={VipLicenseScreen}
-              options={{ title: '授权与使用范围' }}
-            />
-
             <RootStack.Screen
               name="ExchangeRates"
               component={ExchangeRatesScreen}

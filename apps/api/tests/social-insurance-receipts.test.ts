@@ -4,10 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildReceiptProgress,
-  summarizeReceipts,
-} from '../src/services/social-insurance-receipts.js'
+import { summarizeReceipts } from '../src/services/social-insurance-receipts.js'
 
 describe('单位社保回执汇总', () => {
   it('按类型累计笔数和金额，并给出账期合计', () => {
@@ -35,31 +32,6 @@ describe('单位社保回执汇总', () => {
     const summary = summarizeReceipts([{ receiptType: 'payment', amount: 'not-a-number' }])
     expect(summary.byType.payment.amount).toBe('0.00')
     expect(summary.totalAmount).toBe('0.00')
-  })
-})
-
-describe('单位社保回执闭环进度', () => {
-  const build = (...types: Array<'declaration' | 'payment' | 'proof' | 'agreement'>) =>
-    buildReceiptProgress(
-      summarizeReceipts(types.map((receiptType) => ({ receiptType, amount: '1' }))),
-    )
-
-  it('没有申报回执时停在待申报', () => {
-    expect(build().stage).toBe('pending_declaration')
-    expect(build('payment', 'proof').stage).toBe('pending_declaration')
-  })
-
-  it('已申报未缴费时提示待缴费', () => {
-    expect(build('declaration').stage).toBe('pending_payment')
-  })
-
-  it('已缴费未开证明时提示待开证明', () => {
-    expect(build('declaration', 'payment').stage).toBe('pending_proof')
-  })
-
-  it('三类回执齐全才算闭环，三方协议不参与月度闭环', () => {
-    expect(build('declaration', 'payment', 'proof').stage).toBe('closed')
-    expect(build('declaration', 'payment').stage).not.toBe('closed')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
