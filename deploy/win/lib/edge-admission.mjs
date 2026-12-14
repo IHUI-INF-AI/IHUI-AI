@@ -338,6 +338,17 @@ export function buildForwardHeaders({
   trustInboundVerified = false,
 }) {
   const out = { ...(headers ?? {}) }
+  // 2026-12-14 国内加速：边缘回源时 Host=www 但 x-forwarded-proto/cf-visitor 可能仍是 http，
+  // Next 代理层会再 301 一次，和 CDN 的 HTTPS 形成自循环。站点对外只有标准 443，
+  // 回源侧统一标记 https，源站不再做协议跳转（机主要求零 301）。
+  const fwdHost = String(Array.isArray(out.host) ? out.host[0] : out.host || out['x-forwarded-host'] || '')
+    .split(':')[0]
+    .trim()
+    .toLowerCase()
+  if (fwdHost === 'www.aizhs.top' || fwdHost === 'aizhs.top') {
+    out['x-forwarded-proto'] = 'https'
+    delete out['cf-visitor']
+  }
   const socketIp = typeof remoteAddress === 'string' && remoteAddress ? remoteAddress : 'unknown'
   const loopbackPeer = isLoopbackAddress(socketIp)
 

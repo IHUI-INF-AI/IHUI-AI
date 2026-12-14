@@ -236,6 +236,14 @@ const ADD_SECURITY_HEADERS = resolveSecurityHeaderMode(
 // 直接 enforce 会把「控制台还没配」变成全站 403,那是自己把自己打瘫。
 const EDGE_MODE = resolveEdgeGuardMode(process.env.IHUI_EDGE_SECRET_MODE)
 const EDGE_SECRET = String(process.env.IHUI_EDGE_SECRET || '').trim()
+// 明确列出的 CDN 回源出口:新启年香港边缘 45.136.15.27。只豁免这一个 IP,
+// 其它公网直连仍必须带回源密钥;可用 IHUI_EDGE_ALLOW_IPS 逗号分隔覆写。
+const EDGE_ALLOW_IPS = new Set(
+  String(process.env.IHUI_EDGE_ALLOW_IPS || '45.136.15.27')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+)
 const EDGE_GUARD_LOG_INTERVAL_MS = 10_000
 let edgeGuardLogAt = 0
 let edgeGuardDenied = 0
@@ -786,6 +794,8 @@ const server = http.createServer(async (req, res) => {
       secret: EDGE_SECRET,
       loopback: isLoopbackAddress(ip),
       headers: req.headers,
+      allowIps: EDGE_ALLOW_IPS,
+      peerAddress: ip,
     })
     edgeReason = verdict.reason
     if (verdict.action === 'observe') {
