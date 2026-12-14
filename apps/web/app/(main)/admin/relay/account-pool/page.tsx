@@ -13,7 +13,6 @@ import { apiFailureToError } from '@ihui/shared/utils'
 import {
   Button,
   CalendarCheck,
-  Checkbox,
   Copy,
   FileText,
   Loader2,
@@ -44,8 +43,8 @@ import {
   Cpu,
 } from '@ihui/ui-react'
 import { Globe } from 'lucide-react'
-import { Skeleton } from '@/components/ui/skeleton'
-import { ListPager, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { useConfirm } from '@/hooks/use-confirm'
 import { useTauriIpcReady } from '@/hooks/use-desktop'
@@ -201,6 +200,113 @@ export default function AdminRelayAccountPoolPage() {
     },
   })
   const storeList = storeQuery.data?.list ?? []
+
+  const storeColumns: Column<AccountRow>[] = [
+    {
+      key: 'platform',
+      title: '平台',
+      render: (k) => {
+        const { platform } = storePlatformLogin(k)
+        const label = platform?.label ?? k.providerCode
+        const note = platform?.note
+        return (
+          <div>
+            <div className="flex flex-wrap items-center gap-1 font-medium">
+              {label}
+              {note && (
+                <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
+                  {note}
+                </span>
+              )}
+            </div>
+            <div className="font-mono text-label text-muted-foreground">{k.providerCode}</div>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'name',
+      title: '账号',
+      render: (k) => <span className="font-medium">{k.name}</span>,
+    },
+    {
+      key: 'uid',
+      title: 'uid / 开发者 ID',
+      render: (k) => (
+        <span className="font-mono text-label text-muted-foreground">{k.uid ?? '-'}</span>
+      ),
+    },
+    {
+      key: 'session',
+      title: '登录态',
+      render: (k) => {
+        const session = storeSessionBadge(k)
+        const sessionState = storeSessionQuery.data?.[k.id]
+        return (
+          <>
+            <span
+              className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-label ${session.cls}`}
+              title={storeSessionDetail(k)}
+            >
+              {session.text}
+            </span>
+            {sessionState?.url && sessionState.cookie && (
+              <div className="mt-0.5 whitespace-nowrap text-label text-muted-foreground">
+                持久 {sessionState.cookie.persistentCookies} · 会话{' '}
+                {sessionState.cookie.sessionCookies}
+              </div>
+            )}
+          </>
+        )
+      },
+    },
+    {
+      key: 'loginUrl',
+      title: '登录入口',
+      render: (k) => {
+        const { loginUrl } = storePlatformLogin(k)
+        return loginUrl ? (
+          <span className="block max-w-[20rem] truncate text-label text-muted-foreground" title={loginUrl}>
+            {loginUrl}
+          </span>
+        ) : (
+          <span className="text-label text-muted-foreground">未登记</span>
+        )
+      },
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (k) => {
+        const { loginUrl } = storePlatformLogin(k)
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Button size="sm" disabled={!loginUrl} onClick={() => void openStoreLogin(k)}>
+              <LogIn className="h-4 w-4" />
+              打开 / 切换
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void detectStoreSession(k)}>
+              <ShieldCheck className="h-4 w-4" />
+              检测
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void analyzeStoreAccount(k)}>
+              <Cpu className="h-4 w-4" />
+              分析
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="删除账号"
+              onClick={() => removeStoreAccount(k)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    },
+  ]
   const seedStoreMut = useMutation({
     mutationFn: async () => {
       const r = await fetchApi<{ inserted: number; existing: number; total: number }>(
@@ -318,16 +424,6 @@ export default function AdminRelayAccountPoolPage() {
     },
     onError: (e: Error) => toast.error(e.message || t('actionFailed')),
   })
-
-  const toggleSelect = (id: string) =>
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-  const allOnPageSelected = list.length > 0 && list.every((k) => selectedIds.includes(k.id))
-  const toggleSelectAllOnPage = () =>
-    setSelectedIds((prev) =>
-      allOnPageSelected
-        ? prev.filter((id) => !list.some((k) => k.id === id))
-        : [...new Set([...prev, ...list.map((k) => k.id)])],
-    )
 
   const toggleMut = useMutation({
     mutationFn: async (id: string) => {
@@ -899,6 +995,622 @@ export default function AdminRelayAccountPoolPage() {
     )
   }
 
+  const accountRowState = (k: AccountRow) => {
+    const expMs = k.tokenExpiresAt ? new Date(k.tokenExpiresAt).getTime() : null
+    const now = Date.now()
+    const expiringSoon = expMs !== null && expMs - now < 24 * 3600 * 1000
+    const expired = expMs !== null && expMs <= now
+    const soon = k.expiresSoon === true || expiringSoon
+    const claimed = k.claimStatus === 'claimed'
+    const failPct = failRatePct(k.usageSummary?.failRate24h)
+    const ci = checkinItems[k.id]
+    const relCap = relayWebLoginCap(k.providerCode)
+    return { expMs, expiringSoon, expired, soon, claimed, failPct, ci, relCap }
+  }
+
+  const accountColumns: Column<AccountRow>[] = [
+    {
+      key: 'name',
+      title: '名称',
+      render: (k) => (
+        <>
+          <div className="flex flex-wrap items-center gap-1 font-medium">
+            {k.name}
+            {k.ownerUserId && (
+              <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
+                个人池
+              </span>
+            )}
+            {k.sharedToOps && (
+              <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-label font-normal text-emerald-600 dark:text-emerald-400">
+                已共享
+              </span>
+            )}
+            {k.expiresSoon === true && (
+              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
+                即将过期
+              </span>
+            )}
+            {MASKED_PHONE_NAME.test(k.name) && (
+              <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
+                待补全
+              </span>
+            )}
+          </div>
+          {k.lastErrorMessage && (
+            <div className="max-w-[16rem] truncate text-label text-red-500" title={k.lastErrorMessage}>
+              {k.lastErrorMessage}
+            </div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'shared',
+      title: '共享',
+      render: (k) =>
+        k.ownerUserId ? (
+          <div className="flex items-center gap-2">
+            <Tooltip content="开：对所有用户/匿名开放（进入运营选路）；关：仅个人池可用">
+              <span className="inline-flex">
+                <Switch
+                  checked={k.sharedToOps}
+                  disabled={setSharedMut.isPending}
+                  onCheckedChange={() =>
+                    setSharedMut.mutate({ id: k.id, shared: !k.sharedToOps })
+                  }
+                  aria-label={`${k.name} 共享到运营池开关`}
+                />
+              </span>
+            </Tooltip>
+            <span className="whitespace-nowrap text-label text-muted-foreground">
+              {k.sharedToOps ? '共享中' : '仅个人'}
+            </span>
+          </div>
+        ) : (
+          <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
+            运营池(全局)
+          </span>
+        ),
+    },
+    {
+      key: 'provider',
+      title: (
+        <div className="flex flex-wrap items-center gap-1">
+          <span>平台</span>
+          {/* 能力位读数没到手时明确说"未判定",不能让整列空白冒充"全平台都能续期" */}
+          {renewalCapabilityQuery.isError && (
+            <Tooltip content="续期能力位读数未到手,本列的平台标注不可用">
+              <span className="whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
+                续期能力未判定
+              </span>
+            </Tooltip>
+          )}
+        </div>
+      ),
+      render: (k) => (
+        <div className="flex flex-wrap items-center gap-1 text-label">
+          <span className="whitespace-nowrap">{k.providerCode}</span>
+          <RenewalNote cap={renewalByProvider.get(k.providerCode)} />
+        </div>
+      ),
+    },
+    {
+      key: 'uid',
+      title: 'uid',
+      render: (k) =>
+        k.uid ? (
+          <div className="flex items-center gap-1">
+            <span className="font-mono text-label" title={k.uid}>
+              {k.uid.length > 12 ? `${k.uid.slice(0, 8)}…` : k.uid}
+            </span>
+            <Tooltip content="复制 uid">
+              <span className="inline-flex">
+                <Button size="icon-3xs" onClick={() => copyUid(k.uid!)} variant="icon-muted">
+                  <Copy />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        ) : (
+          <span className="text-label text-muted-foreground">-</span>
+        ),
+    },
+    {
+      key: 'health',
+      title: '健康',
+      render: (k) => (
+        <span
+          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
+            HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
+          }`}
+        >
+          {HEALTH_LABEL[k.healthStatus] ?? k.healthStatus}
+        </span>
+      ),
+    },
+    {
+      key: 'verdict',
+      title: '体检',
+      render: (k) =>
+        k.verdict ? (
+          <Tooltip
+            content={
+              VERDICT_HINT[k.verdict]
+                ? `${k.verdict}：${VERDICT_HINT[k.verdict]}`
+                : `剩余 ${k.tokenRemainingDays ?? '?'} 天`
+            }
+          >
+            <span className="inline-flex items-center gap-1">
+              <span
+                className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
+                  VERDICT_CLASS[k.verdict] ?? VERDICT_CLASS.indeterminate
+                }`}
+              >
+                {VERDICT_LABEL[k.verdict] ?? k.verdict}
+              </span>
+              {typeof k.idleDays === 'number' && (
+                <span className="text-label tabular-nums text-muted-foreground">
+                  闲置{Math.round(k.idleDays)}天
+                </span>
+              )}
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-label text-muted-foreground">-</span>
+        ),
+    },
+    {
+      key: 'circuit',
+      title: '熔断',
+      render: (k) =>
+        k.circuitBreakReason ? (
+          <Tooltip content={k.circuitBreakReason}>
+            <span className="inline-flex">
+              <span className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-label text-red-600 dark:text-red-400">
+                <ShieldAlert className="h-3 w-3" />
+                熔断
+              </span>
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-label text-muted-foreground">-</span>
+        ),
+    },
+    {
+      key: 'checkin',
+      title: '签到',
+      render: (k) => {
+        const { ci } = accountRowState(k)
+        if (k.checkinSync?.pending === true) {
+          return (
+            <Tooltip
+              content={`${
+                k.checkinSync.pendingKind === 'state' ? '状态' : '凭证'
+              }同步待重试(第 ${k.checkinSync.attempts ?? 0} 次)${
+                k.checkinSync.lastError ? `:${k.checkinSync.lastError}` : ''
+              }`}
+            >
+              <span className="inline-flex">
+                <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
+                  <RefreshCw className="h-3 w-3" />
+                  待重试
+                </span>
+              </span>
+            </Tooltip>
+          )
+        }
+        if (ci?.noEngine === true) {
+          return <span className="text-label text-muted-foreground">无签到引擎</span>
+        }
+        if (ci) {
+          return (
+            <div className="flex flex-col gap-0.5 text-label">
+              <div className="flex items-center gap-1">
+                <span
+                  className={
+                    ci.lastRecord?.ok
+                      ? 'text-green-600 dark:text-green-400'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {ci.lastRecord?.ok ? '已签' : '未签'}
+                </span>
+                {ci.lastRecord?.credits !== null && ci.lastRecord?.credits !== undefined && (
+                  <span className="tabular-nums text-muted-foreground">
+                    积分 {ci.lastRecord.credits}
+                  </span>
+                )}
+                {ci.cooldownUntil && (
+                  <span className="text-amber-600 dark:text-amber-400">
+                    冷却至 {fmt.format(new Date(ci.cooldownUntil))}
+                  </span>
+                )}
+              </div>
+            </div>
+          )
+        }
+        return <span className="text-label text-muted-foreground">未同步</span>
+      },
+    },
+    {
+      key: 'usage24h',
+      title: '24h 用量',
+      align: 'right',
+      render: (k) => {
+        const { failPct } = accountRowState(k)
+        return k.usageSummary ? (
+          <div className="flex flex-col items-end gap-0.5 text-label tabular-nums">
+            <span>{fmtNum(k.usageSummary.calls24h)} 次</span>
+            <span className="text-muted-foreground">{fmtNum(k.usageSummary.tokens24h)} tok</span>
+            <span
+              className={
+                failPct !== null && failPct > 30
+                  ? 'font-medium text-red-600 dark:text-red-400'
+                  : 'text-muted-foreground'
+              }
+            >
+              {failPct === null ? '-' : `${failPct.toFixed(1)}%`}
+            </span>
+          </div>
+        ) : (
+          <span className="block text-right text-label text-muted-foreground">-</span>
+        )
+      },
+    },
+    {
+      key: 'tokenExpiresAt',
+      title: 'token 到期',
+      render: (k) => {
+        const { expMs, expired, expiringSoon } = accountRowState(k)
+        return expMs !== null ? (
+          <span
+            className={
+              expired
+                ? 'font-medium text-red-600 dark:text-red-400'
+                : expiringSoon
+                  ? 'font-medium text-amber-600 dark:text-amber-400'
+                  : 'text-muted-foreground'
+            }
+          >
+            {fmt.format(new Date(k.tokenExpiresAt!))}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )
+      },
+    },
+    {
+      key: 'priority',
+      title: '优先级',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.priority}</span>,
+    },
+    {
+      key: 'weight',
+      title: '权重',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.weight}</span>,
+    },
+    {
+      key: 'totalCalls',
+      title: '累计调用',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.totalCalls}</span>,
+    },
+    {
+      key: 'consecutiveFailures',
+      title: '连续失败',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.consecutiveFailures}</span>,
+    },
+    {
+      key: 'refreshFailureCount',
+      title: '刷新失败',
+      align: 'right',
+      render: (k) => <span className="tabular-nums">{k.refreshFailureCount}</span>,
+    },
+    {
+      key: 'proxy',
+      title: '代理',
+      render: (k) =>
+        k.hasProxy ? (
+          <Tooltip content={`代理：${k.proxyUrlMasked ?? '已配置（脱敏）'}`}>
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="h-3 w-3" />
+              私有
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-label text-muted-foreground">直连</span>
+        ),
+    },
+    {
+      key: 'lastUsedAt',
+      title: '最近使用',
+      render: (k) => (
+        <span className="text-label text-muted-foreground">
+          {k.lastUsedAt ? fmt.format(new Date(k.lastUsedAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'claim',
+      title: '认领',
+      render: (k) => {
+        const { claimed } = accountRowState(k)
+        return claimed ? (
+          <Tooltip
+            content={`认领人:${k.claimedBy ?? '-'} 时间:${
+              k.claimedAt ? fmt.format(new Date(k.claimedAt)) : '-'
+            } 备注:${k.claimNote ?? '-'}`}
+          >
+            <span className="inline-flex">
+              <span className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
+                已认领{k.claimedBy ? ` · ${k.claimedBy}` : ''}
+              </span>
+            </span>
+          </Tooltip>
+        ) : (
+          <span className="text-label text-muted-foreground">-</span>
+        )
+      },
+    },
+    {
+      key: 'enabled',
+      title: '启用',
+      render: (k) => (
+        <Switch
+          checked={k.isEnabled}
+          disabled={toggleMut.isPending}
+          onCheckedChange={() => toggleMut.mutate(k.id)}
+          aria-label={`${k.name} 启用开关`}
+        />
+      ),
+    },
+    {
+      key: 'tempUnschedulable',
+      title: '摘除',
+      render: (k) =>
+        k.tempUnschedulable ? (
+          <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
+            已摘除
+          </span>
+        ) : (
+          <span className="text-label text-muted-foreground">-</span>
+        ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (k) => {
+        const { claimed, relCap } = accountRowState(k)
+        return (
+          <div className="flex items-center justify-end gap-1">
+            {MASKED_PHONE_NAME.test(k.name) && (
+              <Button
+                size="xs"
+                variant="ghost"
+                className="px-2 text-label"
+                onClick={() => {
+                  setCompleting(k)
+                }}
+              >
+                补全
+              </Button>
+            )}
+            <Tooltip content="健康检查">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={healthMut.isPending}
+                  onClick={() => healthMut.mutate(k.id)}
+                >
+                  {healthMut.isPending && healthMut.variables === k.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" />
+                  )}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="重推签到同步">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="重推签到同步"
+                  disabled={resyncMut.isPending}
+                  onClick={() => resyncMut.mutate(k.id)}
+                >
+                  {resyncMut.isPending && resyncMut.variables === k.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <CalendarCheck className="h-4 w-4" />
+                  )}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="立即签到">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="立即签到"
+                  disabled={checkinRunMut.isPending}
+                  onClick={() => checkinRunMut.mutate(k.id)}
+                >
+                  {checkinRunMut.isPending && checkinRunMut.variables === k.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <PartyPopper className="h-4 w-4" />
+                  )}
+                </Button>
+              </span>
+            </Tooltip>
+            {(() => {
+              const provider = k.providerCode as ProviderCode
+              const unsupported = LOCAL_LOGIN_UNSUPPORTED[provider]
+              const label = LOCAL_LOGIN_LABEL[provider] ?? k.providerCode
+              const willRestart = LOCAL_LOGIN_RESTARTS_CLIENT.has(provider)
+              return (
+                <Tooltip
+                  content={
+                    unsupported
+                      ? `登录本机不可用:${unsupported}`
+                      : `登录本机:把该号写进本机 ${label} 客户端登录态(写前自动备份原文件,可回滚)${
+                          willRestart
+                            ? ';写前自动关闭客户端、写完自动重新打开'
+                            : ';CLI 下次启动即生效'
+                        }`
+                  }
+                >
+                  <span className="inline-flex">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label="登录本机"
+                      disabled={loginLocalMut.isPending || Boolean(unsupported)}
+                      onClick={() => {
+                        void confirm({
+                          title: `把「${k.name}」登录到本机 ${label}?`,
+                          description: willRestart
+                            ? `会替换本机当前 ${label} 登录态(写入前自动备份原文件)。写入前会自动关闭 ${label} 并在写入完成后重新打开 —— 客户端运行中直接写会被它退出时的内存态覆盖,所以必须先关后写。请先保存手头未保存的文件。`
+                            : `会替换本机当前 ${label} 登录态(写入前自动备份原文件)。CLI 每次启动现读登录态,写完即生效,无需重启。`,
+                          confirmText: '写入并替换',
+                        }).then((ok) => {
+                          if (ok) loginLocalMut.mutate(k.id)
+                        })
+                      }}
+                    >
+                      {loginLocalMut.isPending && loginLocalMut.variables === k.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <MonitorDown className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </span>
+                </Tooltip>
+              )
+            })()}
+            <Tooltip
+              content={
+                relCap
+                  ? relCap.kind !== 'none'
+                    ? '一键重登:停靠浏览器打开登录页,换新票自动覆盖凭证(保留原 refreshToken)'
+                    : relCap.reason
+                  : '该平台未登记网页重登链(出路见告警话术:导入账号 JSON)'
+              }
+            >
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label="一键重登"
+                  disabled={relogin !== null || !desktop}
+                  onClick={() => startRelogin(k)}
+                >
+                  {relogin?.id === k.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogIn className="h-4 w-4" />
+                  )}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="查余额">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={quotaMut.isPending}
+                  onClick={() => quotaMut.mutate(k.id)}
+                >
+                  {quotaMut.isPending && quotaMut.variables === k.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Wallet className="h-4 w-4" />
+                  )}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="可用模型">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={modelsMut.isPending}
+                  onClick={() => modelsMut.mutate(k.id)}
+                >
+                  {modelsMut.isPending && modelsMut.variables === k.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Cpu className="h-4 w-4" />
+                  )}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="调用日志">
+              <span className="inline-flex">
+                <Button size="sm" variant="ghost" onClick={() => setUsageAccountId(k.id)}>
+                  <FileText className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="切换启用">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={toggleMut.isPending}
+                  onClick={() => toggleMut.mutate(k.id)}
+                >
+                  <Power className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Button
+              size="xs"
+              variant="ghost"
+              className="px-2 text-label"
+              onClick={() => openClaimDialog([k.id], claimed ? 'release' : 'claim')}
+            >
+              {claimed ? '释放' : '认领'}
+            </Button>
+            <Tooltip content="编辑">
+              <span className="inline-flex">
+                <Button size="sm" variant="ghost" onClick={() => openEdit(k)}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content="删除">
+              <span className="inline-flex">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={deleteMut.isPending}
+                  onClick={() => {
+                    void confirm({
+                      title: `删除账号 "${k.name}"?`,
+                      variant: 'destructive',
+                    }).then((ok) => {
+                      if (ok) deleteMut.mutate(k.id)
+                    })
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
+            </Tooltip>
+          </div>
+        )
+      },
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex items-end justify-between">
@@ -1089,611 +1801,26 @@ export default function AdminRelayAccountPoolPage() {
             </div>
           )}
 
-          <div className="rounded-lg border border-border bg-card">
-            <div className="overflow-x-auto">
-              <AdminTable className="w-full text-body">
-                <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-                  <tr>
-                    <th className="px-3 py-2 text-left">
-                      <Checkbox
-                        checked={allOnPageSelected}
-                        onCheckedChange={toggleSelectAllOnPage}
-                        aria-label="全选本页"
-                      />
-                    </th>
-                    <th className="px-3 py-2 text-left">名称</th>
-                    <th className="px-3 py-2 text-left">共享</th>
-                    <th className="px-3 py-2 text-left">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span>平台</span>
-                        {/* 能力位读数没到手时明确说"未判定",不能让整列空白冒充"全平台都能续期" */}
-                        {renewalCapabilityQuery.isError && (
-                          <Tooltip content="续期能力位读数未到手,本列的平台标注不可用">
-                            <span className="whitespace-nowrap rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
-                              续期能力未判定
-                            </span>
-                          </Tooltip>
-                        )}
-                      </div>
-                    </th>
-                    <th className="px-3 py-2 text-left">uid</th>
-                    <th className="px-3 py-2 text-left">健康</th>
-                    <th className="px-3 py-2 text-left">体检</th>
-                    <th className="px-3 py-2 text-left">熔断</th>
-                    <th className="px-3 py-2 text-left">签到</th>
-                    <th className="px-3 py-2 text-right">24h 用量</th>
-                    <th className="px-3 py-2 text-left">token 到期</th>
-                    <th className="px-3 py-2 text-right">优先级</th>
-                    <th className="px-3 py-2 text-right">权重</th>
-                    <th className="px-3 py-2 text-right">累计调用</th>
-                    <th className="px-3 py-2 text-right">连续失败</th>
-                    <th className="px-3 py-2 text-right">刷新失败</th>
-                    <th className="px-3 py-2 text-left">代理</th>
-                    <th className="px-3 py-2 text-left">最近使用</th>
-                    <th className="px-3 py-2 text-left">认领</th>
-                    <th className="px-3 py-2 text-left">启用</th>
-                    <th className="px-3 py-2 text-left">摘除</th>
-                    <th className="px-3 py-2 text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isLoading ? (
-                    Array.from({ length: 8 }).map((_, i) => (
-                      <tr key={`sk-${i}`}>
-                        <td colSpan={21} className="px-3 py-2">
-                          <Skeleton className="h-6 w-full" />
-                        </td>
-                      </tr>
-                    ))
-                  ) : isError ? (
-                    <tr>
-                      <td colSpan={21} className="px-3 py-8 text-center text-red-500">
-                        加载失败:{error instanceof Error ? error.message : '未知错误'}
-                      </td>
-                    </tr>
-                  ) : list.length === 0 ? (
-                    <tr>
-                      <td colSpan={21} className="px-3 py-8 text-center text-muted-foreground">
-                        暂无数据
-                      </td>
-                    </tr>
-                  ) : (
-                    list.map((k) => {
-                      const expMs = k.tokenExpiresAt ? new Date(k.tokenExpiresAt).getTime() : null
-                      const now = Date.now()
-                      const expiringSoon = expMs !== null && expMs - now < 24 * 3600 * 1000
-                      const expired = expMs !== null && expMs <= now
-                      const soon = k.expiresSoon === true || expiringSoon
-                      const claimed = k.claimStatus === 'claimed'
-                      const failPct = failRatePct(k.usageSummary?.failRate24h)
-                      const ci = checkinItems[k.id]
-                      const relCap = relayWebLoginCap(k.providerCode)
-                      return (
-                        <tr key={k.id} className={soon ? 'bg-amber-500/5' : undefined}>
-                          <td className="px-3 py-2">
-                            <Checkbox
-                              checked={selectedIds.includes(k.id)}
-                              onCheckedChange={() => toggleSelect(k.id)}
-                              aria-label={`选择 ${k.name}`}
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            <div className="flex flex-wrap items-center gap-1 font-medium">
-                              {k.name}
-                              {k.ownerUserId && (
-                                <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
-                                  个人池
-                                </span>
-                              )}
-                              {k.sharedToOps && (
-                                <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-label font-normal text-emerald-600 dark:text-emerald-400">
-                                  已共享
-                                </span>
-                              )}
-                              {k.expiresSoon === true && (
-                                <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
-                                  即将过期
-                                </span>
-                              )}
-                              {MASKED_PHONE_NAME.test(k.name) && (
-                                <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label font-normal text-amber-600 dark:text-amber-400">
-                                  待补全
-                                </span>
-                              )}
-                            </div>
-                            {k.lastErrorMessage && (
-                              <div
-                                className="max-w-[16rem] truncate text-label text-red-500"
-                                title={k.lastErrorMessage}
-                              >
-                                {k.lastErrorMessage}
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.ownerUserId ? (
-                              <div className="flex items-center gap-2">
-                                <Tooltip content="开：对所有用户/匿名开放（进入运营选路）；关：仅个人池可用">
-                                  <span className="inline-flex">
-                                    <Switch
-                                      checked={k.sharedToOps}
-                                      disabled={setSharedMut.isPending}
-                                      onCheckedChange={() =>
-                                        setSharedMut.mutate({ id: k.id, shared: !k.sharedToOps })
-                                      }
-                                      aria-label={`${k.name} 共享到运营池开关`}
-                                    />
-                                  </span>
-                                </Tooltip>
-                                <span className="whitespace-nowrap text-label text-muted-foreground">
-                                  {k.sharedToOps ? '共享中' : '仅个人'}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
-                                运营池(全局)
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-label">
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span className="whitespace-nowrap">{k.providerCode}</span>
-                              <RenewalNote cap={renewalByProvider.get(k.providerCode)} />
-                            </div>
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.uid ? (
-                              <div className="flex items-center gap-1">
-                                <span className="font-mono text-label" title={k.uid}>
-                                  {k.uid.length > 12 ? `${k.uid.slice(0, 8)}…` : k.uid}
-                                </span>
-                                <Tooltip content="复制 uid">
-                                  <span className="inline-flex">
-                                    <Button
-                                      size="icon-3xs"
-
-                                      onClick={() => copyUid(k.uid!)}
-                                      variant="icon-muted"
-                                    >
-                                      <Copy />
-                                    </Button>
-                                  </span>
-                                </Tooltip>
-                              </div>
-                            ) : (
-                              <span className="text-label text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            <span
-                              className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
-                                HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
-                              }`}
-                            >
-                              {HEALTH_LABEL[k.healthStatus] ?? k.healthStatus}
-                            </span>
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.verdict ? (
-                              <Tooltip
-                                content={
-                                  VERDICT_HINT[k.verdict]
-                                    ? `${k.verdict}：${VERDICT_HINT[k.verdict]}`
-                                    : `剩余 ${k.tokenRemainingDays ?? '?'} 天`
-                                }
-                              >
-                                <span className="inline-flex items-center gap-1">
-                                  <span
-                                    className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
-                                      VERDICT_CLASS[k.verdict] ?? VERDICT_CLASS.indeterminate
-                                    }`}
-                                  >
-                                    {VERDICT_LABEL[k.verdict] ?? k.verdict}
-                                  </span>
-                                  {typeof k.idleDays === 'number' && (
-                                    <span className="text-label tabular-nums text-muted-foreground">
-                                      闲置{Math.round(k.idleDays)}天
-                                    </span>
-                                  )}
-                                </span>
-                              </Tooltip>
-                            ) : (
-                              <span className="text-label text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.circuitBreakReason ? (
-                              <Tooltip content={k.circuitBreakReason}>
-                                <span className="inline-flex">
-                                  <span className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-label text-red-600 dark:text-red-400">
-                                    <ShieldAlert className="h-3 w-3" />
-                                    熔断
-                                  </span>
-                                </span>
-                              </Tooltip>
-                            ) : (
-                              <span className="text-label text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.checkinSync?.pending === true ? (
-                              <Tooltip
-                                content={`${
-                                  k.checkinSync.pendingKind === 'state' ? '状态' : '凭证'
-                                }同步待重试(第 ${k.checkinSync.attempts ?? 0} 次)${
-                                  k.checkinSync.lastError ? `:${k.checkinSync.lastError}` : ''
-                                }`}
-                              >
-                                <span className="inline-flex">
-                                  <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
-                                    待同步
-                                  </span>
-                                </span>
-                              </Tooltip>
-                            ) : ci && ci.found ? (
-                              <div className="flex flex-col gap-0.5 text-label">
-                                <span
-                                  className={
-                                    ci.lastRecord?.ok
-                                      ? 'text-green-600 dark:text-green-400'
-                                      : 'text-muted-foreground'
-                                  }
-                                >
-                                  {ci.lastRecord?.ok ? '已签' : '未签'}
-                                </span>
-                                {ci.lastRecord?.credits !== null &&
-                                  ci.lastRecord?.credits !== undefined && (
-                                    <span className="tabular-nums text-muted-foreground">
-                                      积分 {ci.lastRecord.credits}
-                                    </span>
-                                  )}
-                                {ci.cooldownUntil && (
-                                  <span className="text-amber-600 dark:text-amber-400">
-                                    冷却至 {fmt.format(new Date(ci.cooldownUntil))}
-                                  </span>
-                                )}
-                              </div>
-                            ) : ci?.noEngine === true ? (
-                              <span className="text-label text-muted-foreground">无签到引擎</span>
-                            ) : (
-                              <span className="text-label text-muted-foreground">未同步</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.usageSummary ? (
-                              <div className="flex flex-col items-end gap-0.5 text-label tabular-nums">
-                                <span>{fmtNum(k.usageSummary.calls24h)} 次</span>
-                                <span className="text-muted-foreground">
-                                  {fmtNum(k.usageSummary.tokens24h)} tok
-                                </span>
-                                <span
-                                  className={
-                                    failPct !== null && failPct > 30
-                                      ? 'font-medium text-red-600 dark:text-red-400'
-                                      : 'text-muted-foreground'
-                                  }
-                                >
-                                  {failPct === null ? '-' : `${failPct.toFixed(1)}%`}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="block text-right text-label text-muted-foreground">
-                                -
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-label">
-                            {expMs !== null ? (
-                              <span
-                                className={
-                                  expired
-                                    ? 'font-medium text-red-600 dark:text-red-400'
-                                    : expiringSoon
-                                      ? 'font-medium text-amber-600 dark:text-amber-400'
-                                      : 'text-muted-foreground'
-                                }
-                              >
-                                {fmt.format(new Date(k.tokenExpiresAt!))}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums">{k.priority}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{k.weight}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">{k.totalCalls}</td>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {k.consecutiveFailures}
-                          </td>
-                          <td className="px-3 py-2 text-right tabular-nums">
-                            {k.refreshFailureCount}
-                          </td>
-                          <td className="px-3 py-2 text-label">
-                            {k.hasProxy ? (
-                              <Tooltip content={`代理：${k.proxyUrlMasked ?? '已配置（脱敏）'}`}>
-                                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">
-                                  <ShieldCheck className="h-3 w-3" />
-                                  私有
-                                </span>
-                              </Tooltip>
-                            ) : (
-                              <span className="text-muted-foreground">直连</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-label text-muted-foreground">
-                            {k.lastUsedAt ? fmt.format(new Date(k.lastUsedAt)) : '-'}
-                          </td>
-                          <td className="px-3 py-2">
-                            {claimed ? (
-                              <Tooltip
-                                content={`认领人:${k.claimedBy ?? '-'} 时间:${
-                                  k.claimedAt ? fmt.format(new Date(k.claimedAt)) : '-'
-                                } 备注:${k.claimNote ?? '-'}`}
-                              >
-                                <span className="inline-flex">
-                                  <span className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
-                                    已认领{k.claimedBy ? ` · ${k.claimedBy}` : ''}
-                                  </span>
-                                </span>
-                              </Tooltip>
-                            ) : (
-                              <span className="text-label text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            <Switch
-                              checked={k.isEnabled}
-                              disabled={toggleMut.isPending}
-                              onCheckedChange={() => toggleMut.mutate(k.id)}
-                              aria-label={`${k.name} 启用开关`}
-                            />
-                          </td>
-                          <td className="px-3 py-2">
-                            {k.tempUnschedulable ? (
-                              <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
-                                已摘除
-                              </span>
-                            ) : (
-                              <span className="text-label text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            <div className="flex items-center justify-end gap-1">
-                              {MASKED_PHONE_NAME.test(k.name) && (
-                                <Button
-                                  size="xs"
-                                  variant="ghost"
-                                  className="px-2 text-label"
-                                  onClick={() => {
-                                    setCompleting(k)
-                                  }}
-                                >
-                                  补全
-                                </Button>
-                              )}
-                              <Tooltip content="健康检查">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={healthMut.isPending}
-                                    onClick={() => healthMut.mutate(k.id)}
-                                  >
-                                    {healthMut.isPending && healthMut.variables === k.id ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <RefreshCw className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="重推签到同步">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label="重推签到同步"
-                                    disabled={resyncMut.isPending}
-                                    onClick={() => resyncMut.mutate(k.id)}
-                                  >
-                                    {resyncMut.isPending && resyncMut.variables === k.id ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <CalendarCheck className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="立即签到">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label="立即签到"
-                                    disabled={checkinRunMut.isPending}
-                                    onClick={() => checkinRunMut.mutate(k.id)}
-                                  >
-                                    {checkinRunMut.isPending && checkinRunMut.variables === k.id ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <PartyPopper className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              {(() => {
-                                const provider = k.providerCode as ProviderCode
-                                const unsupported = LOCAL_LOGIN_UNSUPPORTED[provider]
-                                const label = LOCAL_LOGIN_LABEL[provider] ?? k.providerCode
-                                const willRestart = LOCAL_LOGIN_RESTARTS_CLIENT.has(provider)
-                                return (
-                                  <Tooltip
-                                    content={
-                                      unsupported
-                                        ? `登录本机不可用:${unsupported}`
-                                        : `登录本机:把该号写进本机 ${label} 客户端登录态(写前自动备份原文件,可回滚)${
-                                            willRestart
-                                              ? ';写前自动关闭客户端、写完自动重新打开'
-                                              : ';CLI 下次启动即生效'
-                                          }`
-                                    }
-                                  >
-                                    <span className="inline-flex">
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        aria-label="登录本机"
-                                        disabled={loginLocalMut.isPending || Boolean(unsupported)}
-                                        onClick={() => {
-                                          void confirm({
-                                            title: `把「${k.name}」登录到本机 ${label}?`,
-                                            description: willRestart
-                                              ? `会替换本机当前 ${label} 登录态(写入前自动备份原文件)。写入前会自动关闭 ${label} 并在写入完成后重新打开 —— 客户端运行中直接写会被它退出时的内存态覆盖,所以必须先关后写。请先保存手头未保存的文件。`
-                                              : `会替换本机当前 ${label} 登录态(写入前自动备份原文件)。CLI 每次启动现读登录态,写完即生效,无需重启。`,
-                                            confirmText: '写入并替换',
-                                          }).then((ok) => {
-                                            if (ok) loginLocalMut.mutate(k.id)
-                                          })
-                                        }}
-                                      >
-                                        {loginLocalMut.isPending &&
-                                        loginLocalMut.variables === k.id ? (
-                                          <Loader2 className="h-4 w-4 animate-spin" />
-                                        ) : (
-                                          <MonitorDown className="h-4 w-4" />
-                                        )}
-                                      </Button>
-                                    </span>
-                                  </Tooltip>
-                                )
-                              })()}
-                              <Tooltip
-                                content={
-                                  relCap
-                                    ? relCap.kind !== 'none'
-                                      ? '一键重登:停靠浏览器打开登录页,换新票自动覆盖凭证(保留原 refreshToken)'
-                                      : relCap.reason
-                                    : '该平台未登记网页重登链(出路见告警话术:导入账号 JSON)'
-                                }
-                              >
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label="一键重登"
-                                    disabled={relogin !== null || !desktop}
-                                    onClick={() => startRelogin(k)}
-                                  >
-                                    {relogin?.id === k.id ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <LogIn className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="查余额">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={quotaMut.isPending}
-                                    onClick={() => quotaMut.mutate(k.id)}
-                                  >
-                                    {quotaMut.isPending && quotaMut.variables === k.id ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <Wallet className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="可用模型">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={modelsMut.isPending}
-                                    onClick={() => modelsMut.mutate(k.id)}
-                                  >
-                                    {modelsMut.isPending && modelsMut.variables === k.id ? (
-                                      <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                      <Cpu className="h-4 w-4" />
-                                    )}
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="调用日志">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => setUsageAccountId(k.id)}
-                                  >
-                                    <FileText className="h-4 w-4" />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="切换启用">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={toggleMut.isPending}
-                                    onClick={() => toggleMut.mutate(k.id)}
-                                  >
-                                    <Power className="h-4 w-4" />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Button
-                                size="xs"
-                                variant="ghost"
-                                className="px-2 text-label"
-                                onClick={() =>
-                                  openClaimDialog([k.id], claimed ? 'release' : 'claim')
-                                }
-                              >
-                                {claimed ? '释放' : '认领'}
-                              </Button>
-                              <Tooltip content="编辑">
-                                <span className="inline-flex">
-                                  <Button size="sm" variant="ghost" onClick={() => openEdit(k)}>
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                              <Tooltip content="删除">
-                                <span className="inline-flex">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={deleteMut.isPending}
-                                    onClick={() => {
-                                      void confirm({
-                                        title: `删除账号 "${k.name}"?`,
-                                        variant: 'destructive',
-                                      }).then((ok) => {
-                                        if (ok) deleteMut.mutate(k.id)
-                                      })
-                                    }}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                </span>
-                              </Tooltip>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })
-                  )}
-                </tbody>
-              </AdminTable>
+          {isError ? (
+            <div className="rounded-md border border-border px-3 py-8 text-center text-red-500">
+              加载失败:{error instanceof Error ? error.message : '未知错误'}
             </div>
-          </div>
-
+          ) : (
+            <DataTable
+              columns={accountColumns}
+              data={list}
+              rowKey={(k) => k.id}
+              selectable
+              selectedKeys={selectedIds}
+              onSelectionChange={(keys) => setSelectedIds(keys.map(String))}
+              loading={isLoading}
+              loadingRows={8}
+              rowClassName={(k) => (accountRowState(k).soon ? 'bg-amber-500/5' : undefined)}
+              emptyState={
+                <div className="py-4 text-center text-muted-foreground">暂无数据</div>
+              }
+            />
+          )}
           <ListPager
             summary={`共 ${total} 条`}
             page={page}
@@ -1738,152 +1865,32 @@ export default function AdminRelayAccountPoolPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-card">
-            <div className="overflow-x-auto">
-              <AdminTable className="w-full text-body">
-                <thead className="bg-muted/50 text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-                  <tr>
-                    <th className="px-3 py-2 text-left">平台</th>
-                    <th className="px-3 py-2 text-left">账号</th>
-                    <th className="px-3 py-2 text-left">uid / 开发者 ID</th>
-                    <th className="px-3 py-2 text-left">登录态</th>
-                    <th className="px-3 py-2 text-left">登录入口</th>
-                    <th className="px-3 py-2 text-right">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {storeQuery.isLoading ? (
-                    Array.from({ length: 7 }).map((_, i) => (
-                      <tr key={`store-sk-${i}`}>
-                        <td colSpan={6} className="px-3 py-2">
-                          <Skeleton className="h-6 w-full" />
-                        </td>
-                      </tr>
-                    ))
-                  ) : storeQuery.isError ? (
-                    <tr>
-                      <td colSpan={6} className="px-3 py-8 text-center text-red-500">
-                        加载失败:
-                        {storeQuery.error instanceof Error ? storeQuery.error.message : '未知错误'}
-                      </td>
-                    </tr>
-                  ) : storeList.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-3 py-10 text-center">
-                        <p className="text-muted-foreground">
-                          应用上架平台账号还没写入号池(内置 7 个平台可一键补齐)
-                        </p>
-                        <Button
-                          className="mt-3"
-                          disabled={seedStoreMut.isPending}
-                          onClick={() => seedStoreMut.mutate()}
-                        >
-                          {seedStoreMut.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Plus className="h-4 w-4" />
-                          )}
-                          写入内置 7 个平台
-                        </Button>
-                      </td>
-                    </tr>
+          <DataTable
+            columns={storeColumns}
+            data={storeList}
+            rowKey={(k) => k.id}
+            loading={storeQuery.isLoading}
+            loadingRows={7}
+            emptyState={
+              <div className="py-4 text-center">
+                <p className="text-muted-foreground">
+                  应用上架平台账号还没写入号池(内置 7 个平台可一键补齐)
+                </p>
+                <Button
+                  className="mt-3"
+                  disabled={seedStoreMut.isPending}
+                  onClick={() => seedStoreMut.mutate()}
+                >
+                  {seedStoreMut.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    storeList.map((k) => {
-                      const { platform, loginUrl } = storePlatformLogin(k)
-                      const label = platform?.label ?? k.providerCode
-                      const note = platform?.note
-                      const session = storeSessionBadge(k)
-                      const sessionState = storeSessionQuery.data?.[k.id]
-                      return (
-                        <tr key={k.id}>
-                          <td className="px-3 py-2">
-                            <div className="flex flex-wrap items-center gap-1 font-medium">
-                              {label}
-                              {note && (
-                                <span className="whitespace-nowrap rounded-md bg-sky-500/10 px-1.5 py-0.5 text-label font-normal text-sky-600 dark:text-sky-400">
-                                  {note}
-                                </span>
-                              )}
-                            </div>
-                            <div className="font-mono text-label text-muted-foreground">
-                              {k.providerCode}
-                            </div>
-                          </td>
-                          <td className="px-3 py-2 font-medium">{k.name}</td>
-                          <td className="px-3 py-2 font-mono text-label text-muted-foreground">
-                            {k.uid ?? '-'}
-                          </td>
-                          <td className="px-3 py-2">
-                            <span
-                              className={`whitespace-nowrap rounded-md px-1.5 py-0.5 text-label ${session.cls}`}
-                              title={storeSessionDetail(k)}
-                            >
-                              {session.text}
-                            </span>
-                            {sessionState?.url && sessionState.cookie && (
-                              <div className="mt-0.5 whitespace-nowrap text-label text-muted-foreground">
-                                持久 {sessionState.cookie.persistentCookies} · 会话{' '}
-                                {sessionState.cookie.sessionCookies}
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-label">
-                            {loginUrl ? (
-                              <span
-                                className="block max-w-[20rem] truncate text-muted-foreground"
-                                title={loginUrl}
-                              >
-                                {loginUrl}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">未登记</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button
-                                size="sm"
-                                disabled={!loginUrl}
-                                onClick={() => void openStoreLogin(k)}
-                              >
-                                <LogIn className="h-4 w-4" />
-                                打开 / 切换
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => void detectStoreSession(k)}
-                              >
-                                <ShieldCheck className="h-4 w-4" />
-                                检测
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => void analyzeStoreAccount(k)}
-                              >
-                                <Cpu className="h-4 w-4" />
-                                分析
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                aria-label="删除账号"
-                                onClick={() => removeStoreAccount(k)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
-                      )
-                    })
+                    <Plus className="h-4 w-4" />
                   )}
-                </tbody>
-              </AdminTable>
-            </div>
-          </div>
-
+                  写入内置 7 个平台
+                </Button>
+              </div>
+            }
+          />
           <StoreAddDialog open={storeAddOpen} onOpenChange={setStoreAddOpen} />
           <StoreProbeDialog
             probe={storeProbe}
