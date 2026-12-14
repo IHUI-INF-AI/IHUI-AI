@@ -192,6 +192,44 @@ async def test_create_daily_translates_to_cron_and_marks_owner(fake_scheduler: F
 
 
 @pytest.mark.asyncio
+async def test_create_ignores_zero_interval_from_strict_surface(
+    fake_scheduler: FakeScheduler,
+) -> None:
+    """strict 面把没用的字段填 0 时，不能被判成「给了两种时间形态」（2026-12-15 实测回归）。
+
+    真实入参长这样：dailyAt="09:00" 同时带 everyMinutes=0、at=""。
+    `0 is not None` 让 provided 变成两项 ⇒ SCHEDULE_TIME_CONFLICT，模型连试三次才成功，
+    用户白白多等一分钟。数字 0、字符串 "0"、空串都当「没给这个形态」。
+    """
+    tool = MasterScheduleTool()
+    envelope = await tool.handle(
+        {
+            "action": "create",
+            "text": "喝水",
+            "title": "喝水提醒",
+            "dailyAt": "09:00",
+            "everyMinutes": 0,
+            "at": "",
+            "dispatchTo": "",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True, envelope
+    assert envelope["data"]["triggerType"] == "cron"
+    assert fake_scheduler.add_calls[0]["trigger_config"] == {"hour": "9", "minute": "0"}
+
+    # 字符串 "0" 是同一种占位，走同一条出口。
+    fake_scheduler.add_calls.clear()
+    again = await tool.handle(
+        {"action": "create", "text": "喝水", "dailyAt": "21:30", "everyMinutes": "0"},
+        user_id="user-1",
+    )
+    assert again["ok"] is True, again
+    assert fake_scheduler.add_calls[0]["trigger_config"] == {"hour": "21", "minute": "30"}
+
+
+@pytest.mark.asyncio
 async def test_create_every_minutes_uses_interval(fake_scheduler: FakeScheduler) -> None:
     tool = MasterScheduleTool()
     envelope = await tool.handle(

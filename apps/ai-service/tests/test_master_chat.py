@@ -17,6 +17,23 @@ from app.api.v1.master_chat import MasterChatRequest, master_chat, master_chat_h
 from app.services.master_model_tier import current_tier
 
 
+def test_master_tool_names_all_registered() -> None:
+    """白名单里的每个工具都必须在注册表里真实存在（2026-12-15 实测补）。
+
+    病灶：白名单补了 `master_schedule`，但 ai-service 是常驻进程，跑的还是旧代码。
+    真实对话里模型直接说「我没有 master_schedule 工具，刚才那个任务 ID 是我编的」——
+    用户只看到"AI 撒谎"，根因是两条线一个在磁盘、一个在内存。
+
+    这一条把两条线对起来钉死：常量里有的名字，`list_tools()` 必须查得到，
+    否则 `_filter_tools` 会静默滤掉，提示词教得再细也没用。
+    """
+    from app.services.mcp_server import mcp_server
+
+    available = {tool.name for tool in mcp_server.list_tools()}
+    missing = [name for name in MASTER_TOOL_NAMES if name not in available]
+    assert missing == [], f"白名单里有、注册表里没有：{missing}"
+
+
 @pytest.fixture(autouse=True)
 def _isolate_master_chat_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """全量跑时别的模块可能已经把 MASTER_CHAT_MODEL 写进进程环境。
@@ -77,6 +94,45 @@ async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatc
     assert captured["system_prompt"] == MASTER_SYSTEM_PROMPT
     assert captured["user_id"] == "user-1"
     assert captured["model"] == "agnes/master-default"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_exposes_schedule_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    """定时工具必须在对话工具面里（2026-12-15 回归）。
+
+    病灶：提示词「定时与提醒」节教模型用 master_schedule，白名单却没有这一项，
+    `_filter_tools` 装配时静默滤掉，用户说「每天九点提醒我」只能落到管理员通道被拒。
+    这一条只钉一件事：工具面里的名字，和提示词里许诺的能力，必须是同一套。
+    """
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已处理", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    await master_chat(MasterChatRequest(message="每天早上九点提醒我喝水"), request)
+
+    assert "master_schedule" in captured["allowed_tools"], "定时工具没进总管对话工具面"
+    assert "master_schedule" in MASTER_SYSTEM_PROMPT, "提示词没告诉模型怎么用定时工具"
+    # 2026-12-15 实测补：调度器一直按 Asia/Shanghai 解释 dailyAt，但模型在回执里
+    # 自己编了「每天早上 9 点（UTC）」，用户以为设错了又要改一遍。提示词必须钉住：
+    # 按北京时间理解、回执不许出现 UTC。
+    assert "北京时间" in MASTER_SYSTEM_PROMPT, "提示词没约定时间按北京时间理解"
+    assert "不要出现 UTC" in MASTER_SYSTEM_PROMPT, "提示词没禁止回执里说 UTC"
 
 
 @pytest.mark.asyncio

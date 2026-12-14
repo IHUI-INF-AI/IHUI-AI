@@ -18,6 +18,10 @@ from ..services.master_persona_prefs import MasterPersona, render_persona_sectio
 MASTER_AGENT_NAME: Final = "master"
 MASTER_DISPLAY_NAME: Final = "总管"
 MASTER_DISPLAY_NAME_MAX: Final = 24
+#: 总管对话工具面。2026-12-15 补入 `master_schedule`：提示词第「定时与提醒」节
+#: 一直教模型用它，但白名单里没有这一项，`_filter_tools` 会在装配时静默滤掉，
+#: 用户说「每天九点提醒我」只能落到管理员通道被拒。工具本体（mcp_server 的
+#: `_tool_master_schedule`）早就注册好，缺的只是这一行。
 MASTER_TOOL_NAMES: Final = (
     "agent_registry",
     "agent_ops",
@@ -25,6 +29,7 @@ MASTER_TOOL_NAMES: Final = (
     "workspace_agents",
     "subagent_roles",
     "master_memory",
+    "master_schedule",
     "create_artifact",
     "tool_pack",
 )

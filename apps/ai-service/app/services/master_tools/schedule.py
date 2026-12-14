@@ -111,6 +111,8 @@ DESCRIPTION = (
     "改派活目标给 dispatchTo/mode，没给的沿用原值。"
     "cancel 撤销（taskId 必填，只能撤自己的）。"
     "run 立刻试跑一次（taskId 必填）：不等下一个触发点，马上验证这条配置对不对。每人最多 20 条。"
+    "回执里只说「什么时间、提醒什么/派给谁」，**不要把 taskId 念给用户**（那是内部标识，"
+    "用户记不住也用不上）；用户要改要撤时说哪一条，你先 list 对上就行。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
@@ -322,6 +324,27 @@ class MasterScheduleTool:
         daily_at = str(arguments.get("dailyAt") or "").strip()
         every_minutes = arguments.get("everyMinutes")
         at = str(arguments.get("at") or "").strip()
+
+        # 工具广告面是 strict：所有字段必填，模型于是给没用的那个填 0（或 "0"）。
+        # 2026-12-15 实测：模型同时给 dailyAt="09:00" 和 everyMinutes=0，
+        # 0 又不是 None，被判成「给了两种时间形态」⇒ SCHEDULE_TIME_CONFLICT，
+        # 连着失败三次才试对，用户白等一分钟。<=0 的间隔在业务上也不可能
+        # （最低 5 分钟），数字 0、字符串 "0"/"" 一律当没给。
+        if isinstance(every_minutes, bool):
+            every_minutes = None
+        elif isinstance(every_minutes, str):
+            text = every_minutes.strip()
+            if not text:
+                every_minutes = None
+            else:
+                try:
+                    if float(text) <= 0:
+                        every_minutes = None
+                except ValueError:
+                    # 不是数字就原样留着，让下面的 int() 报明确错误，这里不替它编话术。
+                    pass
+        elif isinstance(every_minutes, (int, float)) and every_minutes <= 0:
+            every_minutes = None
 
         provided = [bool(daily_at), every_minutes is not None, bool(at)]
         if sum(provided) == 0:
@@ -544,7 +567,14 @@ class MasterScheduleTool:
                     )
                 return envelope(
                     data={
-                        "taskId": result.get("task_id"),
+                        # 内部 id 不外露（2026-12-15 实测）：原先回执带 taskId，模型
+                        # 每次都把 32 位十六进制原样念给用户（「任务 ID d3525b6…」），
+                        # 用户既记不住也用不上。要撤/改时用户只要说「那条喝水提醒」，
+                        # 模型按 list 就能对上，不需要把 id 摆到人眼前。
+                        "scheduled": payload.get("title")
+                        or payload.get("text")
+                        or payload.get("task")
+                        or "这条提醒",
                         "nextRunAt": result.get("next_run_at") or None,
                         "kind": "dispatch" if callback.get("type") == "mcp_tool" else "remind",
                         "mode": dispatch_mode or None,
@@ -605,7 +635,7 @@ class MasterScheduleTool:
                 refreshed = await task_scheduler.get_task(payload["taskId"])
                 return envelope(
                     data={
-                        "taskId": payload["taskId"],
+                        # 同样不回 taskId：入参已经有 id 了，回显只会被原样念给用户。
                         "updated": (
                             self._summarize(refreshed.get("task") or {})
                             if refreshed.get("ok")
@@ -627,7 +657,6 @@ class MasterScheduleTool:
                 refreshed = await task_scheduler.get_task(payload["taskId"])
                 return envelope(
                     data={
-                        "taskId": payload["taskId"],
                         "ranAt": result.get("ranAt"),
                         "ran": (
                             self._summarize(refreshed.get("task") or {})
@@ -650,7 +679,7 @@ class MasterScheduleTool:
                     error_code,
                     "该提醒不属于当前账号，不能撤销" if error_code == "TASK_FORBIDDEN" else message,
                 )
-            return envelope(data={"taskId": payload["taskId"], "canceled": self._summarize(task)})
+            return envelope(data={"canceled": self._summarize(task)})
 
         except MasterToolError as error:
             return envelope(error=error)

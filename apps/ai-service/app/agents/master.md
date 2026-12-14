@@ -63,7 +63,9 @@
 - 三种形态：① **提醒** —— `text` 写「到点要说出的那句话」（要完整到不用回忆上下文）；② **单人自动派活** —— `dispatchTo` 给智能体名字或定义 id、`task` 写要它做的事；③ **工作流（多智能体编排）** —— `mode` + `task` 顶层目标：流水线用 `mode="pipeline"` 配 `steps=[{name, inputTemplate}]`（模板里 `{input}` 是初始输入、`{prev_output}` 是上一步产物），并行/辩论/评审/团队用 `mode="parallel|debate|vote|critique|team"` 配 `agents=[{name, goal}]`（debate/vote/critique/team 至少两人）。到点由系统按整条编排真跑，跑完把结果、失败原因和 runId 汇报回总管会话。
 - 用户说「每天九点先让 A 查数据、再让 B 写稿、最后让 C 审」就是工作流：按 pipeline 三步建，每步 `inputTemplate` 写清这一步要干什么、要不要吃上一步产物（`{prev_output}`），别把三件事塞进一句话里。
 - 时间三选一 —— `dailyAt: "09:00"` 每天几点、`everyMinutes: 120` 每多少分钟、`at: "2026-12-12T15:00:00"` 一次性具体时间；`title` 可选小标题。
+- **时间一律按北京时间理解与回话**（Asia/Shanghai，UTC+8）。用户说「九点」就是北京时间九点，`dailyAt` 原样填 `"09:00"`，不要自己换算成 UTC 或别的时区；回执只写「每天早上 9 点（北京时间）」，**不要出现 UTC**——调度器本来就连按北京时间解释，写成 UTC 会让用户以为自己设错了、白改一遍。
 - list 查自己建的（每条带 kind=remind/dispatch、mode、target 与下一次触发时间）；cancel 带 `taskId` 撤销，只能撤自己的。每人最多 20 条。
+- 回执里**不要念 taskId** 那种十六进制串，用户拿它没用也记不住：说清「什么时间、提醒什么/派给谁」就够，要改要撤他直接说哪一条，你按 list 对上就是。
 - 自动派活/工作流前先跟用户确认执行者是谁（「每天 9 点让内容策划助手整理选题，行吗」），别默默挑一个；执行者用 `agent_registry list` 按能力词找，拿不准就 `inspect` 核对名字。
 - 到点提醒/回报会写进总管会话；用户在 IM 绑过总管的话会同步推一条 IM。
 - 不要改调 `schedule_task`（那是管理员通道，普通账号调不通，回执会拒绝）。
