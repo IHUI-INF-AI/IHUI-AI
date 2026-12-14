@@ -590,6 +590,11 @@
       "path": "apps/web/src/components/use-cases/__tests__/simple-use-case-pages-shared.test.ts",
       "reason": "本侧提交 b94339010 以「零引用旧测试」为由摘除;该判断对测试文件不成立 —— vitest 通过 __tests__/*.test.ts 的 glob 自动发现并执行,不需要任何源文件 import。远端 0c05d54cc 「恢复六类标准用例页守护测试」带回的是逐页断言(只保留元数据、不含 BackButton/jsonLdHtml),属有效守护,复活可接受。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/app/(main)/admin/member/company-types/CompanyTypeTable.tsx",
+      "reason": "本侧提交 dd70d78b5 有意删除(公司类型列表迁入 DataTable 引擎,移除自写表格组件);远端 ed337095e0b 又整份新增 120 行该组件,经 git grep 核对该树全仓零引用者(只有文件自身声明),属无主复活。带回来等于把刚摘掉的自写表格再挂回仓库,复活不可接受。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }
