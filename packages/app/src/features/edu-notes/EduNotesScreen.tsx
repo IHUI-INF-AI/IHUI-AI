@@ -49,7 +49,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
+    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
     searchBox: {
       flexDirection: 'row',
       alignItems: 'center',

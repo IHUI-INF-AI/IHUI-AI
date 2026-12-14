@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     filterChipOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
     filterChipOffText: { fontSize: rnType.caption.size, color: tk.text.medium },
     body: { flex: 1 },
-    bodyContent: { padding: rnSpacing.md },
+    bodyContent: { paddingVertical: rnSpacing.md },
     card: {
       marginBottom: rnSpacing.md,
       paddingVertical: rnSpacing.md,

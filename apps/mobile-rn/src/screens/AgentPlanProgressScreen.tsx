@@ -176,7 +176,7 @@ export function AgentPlanProgressScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1 },
-  bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+  bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
   searchRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
   input: { flex: 1 },
   loadButton: {

@@ -281,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    body: { padding: rnSpacing['sm-loose'] },
+    body: { paddingVertical: rnSpacing['sm-loose'] },
     center: { alignItems: 'center', paddingVertical: rnSpacing['5xl'] },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {

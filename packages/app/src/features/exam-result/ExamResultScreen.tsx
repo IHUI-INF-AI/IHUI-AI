@@ -128,7 +128,7 @@ export function ExamResultScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    content: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    content: { paddingBottom: rnSpacing['3xl'] },
     title: {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,

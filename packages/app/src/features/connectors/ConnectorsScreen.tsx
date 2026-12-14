@@ -294,7 +294,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { flex: 1 },
-    bodyContent: { padding: rnSpacing.md },
+    bodyContent: { paddingVertical: rnSpacing.md },
     quickBox: {
       marginBottom: rnSpacing.md,
       paddingVertical: rnSpacing.md,

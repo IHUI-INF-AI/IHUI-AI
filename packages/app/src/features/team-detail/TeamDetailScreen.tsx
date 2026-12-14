@@ -167,7 +167,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: { flex: 1 },
-    scrollContent: { padding: rnSpacing['md-loose'], gap: rnSpacing.md },
+    scrollContent: { paddingVertical: rnSpacing['md-loose'], gap: rnSpacing.md },
     memberCard: {
       flexDirection: 'row',
       alignItems: 'center',

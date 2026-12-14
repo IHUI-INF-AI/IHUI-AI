@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['4xl'] },
+    body: { paddingVertical: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['4xl'] },
     card: {
       backgroundColor: tk.surface.card,
       borderRadius: rnRadiusFor.card,

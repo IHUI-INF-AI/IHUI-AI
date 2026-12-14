@@ -220,7 +220,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {

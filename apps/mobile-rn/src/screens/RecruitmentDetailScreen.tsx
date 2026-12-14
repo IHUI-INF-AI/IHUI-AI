@@ -164,7 +164,7 @@ export function RecruitmentDetailScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.xs },
-  body: { padding: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
   title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.body.size },
   bodyText: { fontSize: 14, lineHeight: 22 },

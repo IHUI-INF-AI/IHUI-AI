@@ -112,7 +112,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['md-loose'] },
+    listBody: { paddingVertical: rnSpacing['md-loose'] },
     topSlot: { paddingHorizontal: rnSpacing['md-loose'], paddingTop: rnSpacing.sm },
     card: {
       paddingVertical: rnSpacing['md-loose'],

@@ -428,7 +428,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     center: {
       alignItems: 'center',
       paddingVertical: rnSpacing['3xl'],

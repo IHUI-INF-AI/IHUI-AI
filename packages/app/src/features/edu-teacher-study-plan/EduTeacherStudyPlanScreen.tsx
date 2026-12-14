@@ -810,7 +810,7 @@ export function EduTeacherStudyPlanScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    scroll: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
+    scroll: { paddingBottom: rnSpacing['3xl'] },
     /* 顶栏 */
     headerBar: {
       flexDirection: 'row',

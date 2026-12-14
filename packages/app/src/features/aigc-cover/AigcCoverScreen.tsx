@@ -150,7 +150,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     scroll: { flex: 1 },
-    scrollContent: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.lg },
+    scrollContent: { paddingBottom: rnSpacing.lg },
     previewWrap: {
       position: 'relative',
       borderRadius: rnRadius['2xl'],

@@ -102,7 +102,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { flex: 1 },
-    bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+    bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

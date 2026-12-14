@@ -269,7 +269,7 @@ export function EduTboxScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1 },
-  bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+  bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
   hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },

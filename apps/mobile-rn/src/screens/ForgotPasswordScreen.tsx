@@ -171,7 +171,7 @@ export function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1 },
-  bodyContent: { padding: rnSpacing.md, gap: rnSpacing.sm },
+  bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
   hint: { fontSize: rnType.bodySm.size, lineHeight: 22 },
   codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   codeInput: { flex: 1 },

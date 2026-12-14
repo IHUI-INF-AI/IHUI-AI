@@ -149,7 +149,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md },
+    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     card: {
       flexBasis: '48%',

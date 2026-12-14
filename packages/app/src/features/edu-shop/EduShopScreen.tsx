@@ -312,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { ...rnType.heading, color: tk.text.primary },
     // 切换条外观交给唯一分段页签,这里只留外边距
     tabSwitch: { marginHorizontal: rnSpacing.lg, marginBottom: rnSpacing.md },
-    body: { padding: rnSpacing.lg },
+    body: { paddingVertical: rnSpacing.lg },
     list: { gap: rnSpacing.md },
     listGrid: {
       flexDirection: 'row',

@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: 13, lineHeight: 19 },
   role: { fontSize: rnType.label.size },
-  body: { padding: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
   pageNav: { gap: rnSpacing.sm, paddingBottom: rnSpacing['2xs'] },
   pageChip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   pageTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },

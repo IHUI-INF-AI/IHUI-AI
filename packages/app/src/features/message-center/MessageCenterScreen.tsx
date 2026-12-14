@@ -364,7 +364,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: { paddingVertical: rnSpacing['sm-loose'] },
     // ── 会话列表区块(对齐 Uniapp message 页聊天列表) ──
     convSection: { marginBottom: rnSpacing['xs-loose'] },
     convTitle: {

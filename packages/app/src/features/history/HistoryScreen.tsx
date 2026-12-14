@@ -184,7 +184,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: { paddingVertical: rnSpacing['sm-loose'] },
     subtitle: {
       paddingBottom: rnSpacing.xs,
       fontSize: rnType.caption.size,

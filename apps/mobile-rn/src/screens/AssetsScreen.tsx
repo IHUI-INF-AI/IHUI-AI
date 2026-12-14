@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  list: { paddingVertical: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.lg, gap: rnSpacing.xs },
   cardTitle: { fontSize: rnType.bodySm.size },
   value: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },

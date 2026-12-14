@@ -396,7 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     body: { flex: 1 } as ViewStyle,
-    bodyContent: { padding: rnSpacing.md, gap: rnSpacing.md } as ViewStyle,
+    bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.md } as ViewStyle,
     notice: {
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.md,

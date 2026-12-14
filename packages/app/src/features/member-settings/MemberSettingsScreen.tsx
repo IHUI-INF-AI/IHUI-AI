@@ -112,7 +112,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     saving: { fontSize: rnType.caption.size, color: tk.text.medium, marginLeft: 'auto' },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md },
+    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md },
     section: {
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
