@@ -1253,6 +1253,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-web-rn-sync-contract.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇔ 索引 blob,否则 HEAD 面(--worktree 仅供人工逃生舱);R5 的删除判定只在 --staged 面取材,重置到其他面会静默漏判;2026-12-14 建门(guardian 348)时补登记,此前派发层判「未声明判面」exit 2"
+    },
     "scripts/check-web-tokens-sync.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
