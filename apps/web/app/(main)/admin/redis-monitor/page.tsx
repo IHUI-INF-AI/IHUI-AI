@@ -13,7 +13,8 @@ import { fetchApi } from '@/lib/api'
 import { StatCard } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { RedisMonitorResponse } from './types'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 
@@ -79,6 +80,38 @@ export default function RedisMonitorPage() {
   const mp = o.maxMemory > 0 ? (o.usedMemory / o.maxMemory) * 100 : 0
   const tp = p.reduce((a, x) => a + x.count, 0) || 1
   const bc = mp > 80 ? 'bg-red-500/70' : mp > 60 ? 'bg-amber-500/70' : 'bg-emerald-500/70'
+
+  const keyColumns: Column<(typeof k)[number]>[] = [
+    { key: 'key', title: '键', render: (it) => <span className="font-mono text-label">{it.key}</span> },
+    {
+      key: 'type',
+      title: '类型',
+      render: (it) => <span className={`rounded px-2 py-0.5 text-label ${TB[it.type]}`}>{it.type}</span>,
+    },
+    {
+      key: 'size',
+      title: '大小',
+      align: 'right',
+      render: (it) => <span className="tabular-nums">{nf.format(it.size)} B</span>,
+    },
+    {
+      key: 'ttl',
+      title: 'TTL',
+      align: 'right',
+      render: (it) => <span className="tabular-nums text-muted-foreground">{it.ttl}</span>,
+    },
+    { key: 'hits', title: '命中', align: 'right', render: (it) => <span className="tabular-nums">{nf.format(it.hits)}</span> },
+    {
+      key: 'action',
+      title: '操作',
+      align: 'right',
+      render: (it) => (
+        <Button size="sm" variant="ghost" disabled={delMut.isPending} onClick={() => delMut.mutate(it.key)}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      ),
+    },
+  ]
   return (
     <AdminPageContainer>
       {isError && (
@@ -171,47 +204,7 @@ export default function RedisMonitorPage() {
             action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'redis.hotkeys_empty' }} />}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <AdminTable className="mt-3 w-full text-body">
-              <thead>
-                <tr className="text-left text-label text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">键</th>
-                  <th className="px-3 py-2 font-medium">类型</th>
-                  <th className="px-3 py-2 font-medium text-right">大小</th>
-                  <th className="px-3 py-2 font-medium text-right">TTL</th>
-                  <th className="px-3 py-2 font-medium text-right">命中</th>
-                  <th className="px-3 py-2 font-medium text-right">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {k.map((it) => (
-                  <tr key={it.key}>
-                    <td className="px-3 py-2 font-mono text-label">{it.key}</td>
-                    <td className="px-3 py-2">
-                      <span className={`rounded px-2 py-0.5 text-label ${TB[it.type]}`}>
-                        {it.type}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{nf.format(it.size)} B</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
-                      {it.ttl}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{nf.format(it.hits)}</td>
-                    <td className="px-3 py-2 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={delMut.isPending}
-                        onClick={() => delMut.mutate(it.key)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable className="mt-3" columns={keyColumns} data={k} rowKey={(it) => it.key} />
         )}
       </section>
     </AdminPageContainer>
