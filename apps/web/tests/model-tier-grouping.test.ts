@@ -35,10 +35,6 @@ const { capLabels } = vi.hoisted(() => ({
     capStream: '流式',
     capTools: '工具',
     capContext: '上下文',
-    capUnknownHint: '尚未实测',
-    capFailHint: '实测未通过',
-    modelCapDeclared: '目录推断',
-    modelCapVerified: '实测',
     modelCapVision: '视觉',
     modelCapReasoning: '推理',
     modelCapFim: '补全',
@@ -337,10 +333,11 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     const { buildOptionsFromApi } = await import('@/components/chat/model-selector')
     const caps = { stream: true, tools: false, context: { ok: true, tokens: 16000 } }
     const options = buildOptionsFromApi([
-      apiModel({ id: 'with-caps', caps_verified: caps }),
+      apiModel({ id: 'with-caps', caps_verified: caps, context_length: 32000 }),
       apiModel({ id: 'no-caps' }),
     ])
     expect(options[0]?.capsVerified).toEqual(caps)
+    expect(options[0]?.contextLength).toBe(32000)
     expect(options[1]?.capsVerified).toBeUndefined()
   }, 60_000)
 
@@ -348,9 +345,10 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     expect(formatContextTokens(16000)).toBe('16K')
     expect(formatContextTokens(32000)).toBe('32K')
     expect(formatContextTokens(32400)).toBe('32K')
+    expect(formatContextTokens(1048576)).toBe('1M')
   })
 
-  it('详情徽章把实测与目录标称分开,上下文只写已验证下限', async () => {
+  it('详情只展示已验证能力,上下文写最高支持值', async () => {
     const { ModelCapsBadges } = await import('@/components/chat/model-selector')
     const { render } = await import('@testing-library/react')
     const { container } = render(
@@ -359,17 +357,19 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
           value: 'glm-5.4',
           label: 'GLM 5.4',
           capsVerified: { stream: true, tools: true, context: { ok: true, tokens: 16000 } },
+          contextLength: 32000,
           capabilities: { vision: true, reasoning: true, tools: true, fim: false },
         } satisfies ModelOption,
       }),
     )
-    expect(container.textContent).toContain('实测')
     expect(container.textContent).toContain('流式')
     expect(container.textContent).toContain('工具')
-    expect(container.textContent).toContain('上下文 ≥16K')
-    expect(container.textContent).toContain('目录推断')
-    expect(container.textContent).toContain('视觉')
-    expect(container.textContent).toContain('推理')
+    expect(container.textContent).toContain('上下文 32K')
+    expect(container.textContent).not.toContain('实测')
+    expect(container.textContent).not.toContain('目录推断')
+    expect(container.textContent).not.toContain('≥16K')
+    expect(container.textContent).not.toContain('视觉')
+    expect(container.textContent).not.toContain('推理')
     expect(container.textContent).not.toContain('补全')
   }, 60_000)
 })

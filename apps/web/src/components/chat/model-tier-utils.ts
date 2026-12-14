@@ -78,6 +78,9 @@ export interface ModelOption {
    *  由后端模型目录带出;缺省则选择器不显示单价行。 */
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  /** 模型最高支持的上下文 tokens(2026-12-15 立):来自统一目录 `context_length`,
+   *  详情只展示这个上限,不再把 16K 探针规模当成上下文能力。 */
+  contextLength?: number
   /** 是否正式版(显示 "正式版" 灰色徽章) */
   isOfficial?: boolean
   /** 是否有专属补贴(显示 "专属补贴" 橙红徽章) */
@@ -121,8 +124,12 @@ export interface CapsVerified {
   context: { ok: boolean | null; tokens: number }
 }
 
-/** tokens → 测试规模标签(以 1000 取整,如 16000 → "16K") */
+/** tokens → 上下文规模标签(千位取整,百万级用 M,如 16000 → "16K"、1048576 → "1M") */
 export function formatContextTokens(tokens: number): string {
+  if (tokens >= 1_000_000) {
+    const millions = Math.round((tokens / 1_000_000) * 10) / 10
+    return `${millions.toFixed(1).replace(/\.0$/, '')}M`
+  }
   return `${Math.round(tokens / 1000)}K`
 }
 

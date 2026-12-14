@@ -464,67 +464,36 @@ function pricePerMillionText(opt: ModelOption): string | null {
 export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const verified = opt.capsVerified
-  const caps = opt.capabilities
-  // 实测组:来自后端真实探针,能确定"现在确实支持"。
-  const verifiedItems: Array<{ key: string; label: string }> = []
-  // 标称组:来自模型目录按名称/代次推断,不是逐模型实测,不能和实测混在一起。
-  const claimedItems: Array<{ key: string; label: string }> = []
-  if (verified?.stream === true) verifiedItems.push({ key: 'stream', label: t('capStream') })
-  if (verified?.tools === true) verifiedItems.push({ key: 'tools', label: t('capTools') })
-  if (verified?.context?.ok === true) {
-    const tokens = verified.context.tokens ?? 0
-    verifiedItems.push({
+  const items: Array<{ key: string; label: string }> = []
+  if (verified?.stream === true) items.push({ key: 'stream', label: t('capStream') })
+  if (verified?.tools === true) items.push({ key: 'tools', label: t('capTools') })
+  // 上下文只展示目录里的最高支持值;探针通过只作为“可展示”的门槛,
+  // 不再把探针规模(16K)当成模型上限。
+  const maxContext = opt.contextLength ?? 0
+  if (verified?.context?.ok === true && maxContext > 0) {
+    items.push({
       key: 'context',
-      // 探针只证明"至少能装下这么多",不是模型上限;写成 ≥ 避免把 16K 冒充真实上限。
-      label: tokens > 0 ? `${t('capContext')} ≥${formatContextTokens(tokens)}` : t('capContext'),
+      label: `${t('capContext')} ${formatContextTokens(maxContext)}`,
     })
   }
-  if (caps?.vision === true) claimedItems.push({ key: 'vision', label: t('modelCapVision') })
-  if (caps?.reasoning === true)
-    claimedItems.push({ key: 'reasoning', label: t('modelCapReasoning') })
-  if (caps?.fim === true) claimedItems.push({ key: 'fim', label: t('modelCapFim') })
   const priceText = pricePerMillionText(opt)
-  if (verifiedItems.length === 0 && claimedItems.length === 0 && !priceText) {
+  if (items.length === 0 && !priceText) {
     return <span className="text-size-badge text-muted-foreground">{t('modelDetailEmpty')}</span>
   }
   return (
-    <div className="space-y-1">
-      {verifiedItems.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="px-0.5 text-size-badge text-muted-foreground/60">
-            {t('modelCapVerified')}
-          </span>
-          {verifiedItems.map((item) => (
-            <span
-              key={item.key}
-              className="inline-flex shrink-0 items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
-            >
-              {item.label}
-            </span>
-          ))}
-        </div>
-      )}
-      {claimedItems.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1">
-          <span className="px-0.5 text-size-badge text-muted-foreground/60">
-            {t('modelCapDeclared')}
-          </span>
-          {claimedItems.map((item) => (
-            <span
-              key={item.key}
-              className="inline-flex shrink-0 items-center rounded-md bg-muted/50 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground"
-            >
-              {item.label}
-            </span>
-          ))}
-        </div>
-      )}
+    <div className="flex flex-wrap items-center gap-1">
+      {items.map((item) => (
+        <span
+          key={item.key}
+          className="inline-flex shrink-0 items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+        >
+          {item.label}
+        </span>
+      ))}
       {priceText && (
-        <div className="flex">
-          <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground">
-            {priceText}
-          </span>
-        </div>
+        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground">
+          {priceText}
+        </span>
       )}
     </div>
   )
@@ -841,6 +810,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         healthReason: route.health_reason ?? m.health_reason,
         // 2026-11-11 立:实测能力原样透传,缺失即 undefined(=三段未知)
         capsVerified: m.caps_verified,
+        contextLength: m.context_length,
         // 2026-12-02 统一目录:号池行的真实单价/核对时刻随行透传(平台行缺省不显示)
         ...(route.inputPricePerMillion !== undefined && route.outputPricePerMillion !== undefined
           ? {
