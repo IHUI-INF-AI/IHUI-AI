@@ -43,6 +43,7 @@ import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { collectInsuranceAdvisories, validateInsuranceConfig } from '../services/hr-payroll.js'
 import { loadUnitPackage } from '../services/social-insurance-unit-package.js'
+import { RECEIPT_TYPES, summarizeReceipts } from '../services/social-insurance-receipts.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -96,6 +97,30 @@ const socialInsurancePayment = pgTable(
     profileMonthUq: uniqueIndex('uq_social_ins_pay_profile_month').on(t.profileId, t.periodMonth),
     periodIdx: index('ix_social_ins_pay_period').on(t.periodMonth),
     statusIdx: index('ix_social_ins_pay_status').on(t.status),
+  }),
+)
+
+// 与 packages/database/src/schema/social-insurance-unit-receipt.ts 同构。
+// 当前 apps/api 的 @ihui/database 连接指向生产部署目录,新表先从本路由本地定义,
+// 避免“代码已写、类型解析不到”导致整包 typecheck 失败;迁移仍走仓库正式迁移。
+const socialInsuranceUnitReceipt = pgTable(
+  'social_insurance_unit_receipt',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    periodMonth: varchar('period_month', { length: 7 }).notNull(),
+    receiptType: varchar('receipt_type', { length: 20 }).notNull(),
+    platformRef: varchar('platform_ref', { length: 100 }),
+    amount: numeric('amount', { precision: 12, scale: 2 }).default('0').notNull(),
+    paidAt: date('paid_at'),
+    voucherNo: varchar('voucher_no', { length: 100 }),
+    note: varchar('note', { length: 500 }),
+    createdBy: uuid('created_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    periodIdx: index('ix_social_ins_unit_receipt_period').on(t.periodMonth),
+    typeIdx: index('ix_social_ins_unit_receipt_type').on(t.receiptType),
   }),
 )
 
@@ -234,6 +259,162 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
       try {
         reply.send(success(await loadUnitPackage(period, parsed.data.region)))
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  // 0.2 单位回执台账:官方申报/缴费/完税证明/三方协议的回执沉淀
+  const receiptTypeSchema = z.enum(RECEIPT_TYPES)
+  const receiptBodySchema = z.object({
+    periodMonth: monthSchema,
+    receiptType: receiptTypeSchema,
+    platformRef: z.string().trim().max(100).optional().nullable(),
+    amount: z.coerce.number().min(0).max(999999999.99).default(0),
+    paidAt: dateSchema.optional().nullable(),
+    voucherNo: z.string().trim().max(100).optional().nullable(),
+    note: z.string().trim().max(500).optional().nullable(),
+  })
+
+  server.get(
+    '/unit/receipts',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '单位社保回执台账' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ period: monthSchema.optional() }).safeParse(request.query ?? {})
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '账期格式必须是 YYYY-MM', 'INVALID_PERIOD'))
+        return
+      }
+      const now = new Date(Date.now() + 8 * 60 * 60 * 1000)
+      const period =
+        parsed.data.period ??
+        `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
+      try {
+        const rows = await db
+          .select()
+          .from(socialInsuranceUnitReceipt)
+          .where(eq(socialInsuranceUnitReceipt.periodMonth, period))
+          .orderBy(desc(socialInsuranceUnitReceipt.createdAt), desc(socialInsuranceUnitReceipt.id))
+          .limit(200)
+        const summary = summarizeReceipts(rows)
+        reply.send(
+          success({
+            period,
+            receipts: rows.map((row) => ({
+              id: row.id,
+              periodMonth: row.periodMonth,
+              receiptType: row.receiptType,
+              platformRef: row.platformRef,
+              amount: money(row.amount),
+              paidAt: row.paidAt,
+              voucherNo: row.voucherNo,
+              note: row.note,
+              createdAt: row.createdAt,
+            })),
+            summary,
+          }),
+        )
+      } catch (err) {
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/receipts',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '登记单位社保回执' }),
+    },
+    async (request, reply) => {
+      const parsed = receiptBodySchema.safeParse(request.body ?? {})
+      if (!parsed.success) {
+        reply
+          .status(400)
+          .send(error(400, parsed.error.issues[0]?.message ?? '回执参数不完整', 'INVALID_RECEIPT'))
+        return
+      }
+      const body = parsed.data
+      const platformRef = body.platformRef?.trim() || null
+      const voucherNo = body.voucherNo?.trim() || null
+      const note = body.note?.trim() || null
+      try {
+        if (platformRef) {
+          const duplicate = await db
+            .select({ id: socialInsuranceUnitReceipt.id })
+            .from(socialInsuranceUnitReceipt)
+            .where(
+              and(
+                eq(socialInsuranceUnitReceipt.periodMonth, body.periodMonth),
+                eq(socialInsuranceUnitReceipt.receiptType, body.receiptType),
+                eq(socialInsuranceUnitReceipt.platformRef, platformRef),
+              ),
+            )
+            .limit(1)
+          if (duplicate.length > 0) {
+            reply
+              .status(409)
+              .send(error(409, '同一账期、同一类型下该官方流水号已登记', 'DUPLICATE_RECEIPT'))
+            return
+          }
+        }
+        const [row] = await db
+          .insert(socialInsuranceUnitReceipt)
+          .values({
+            periodMonth: body.periodMonth,
+            receiptType: body.receiptType,
+            platformRef,
+            amount: body.amount.toFixed(2),
+            paidAt: body.paidAt ?? null,
+            voucherNo,
+            note,
+            createdBy: userIdOf(request),
+          })
+          .returning()
+        reply.status(201).send(success(row))
+      } catch (err) {
+        if (
+          typeof err === 'object' &&
+          err !== null &&
+          'code' in err &&
+          (err as { code?: string }).code === '23505'
+        ) {
+          reply
+            .status(409)
+            .send(error(409, '同一账期、同一类型下该官方流水号已登记', 'DUPLICATE_RECEIPT'))
+          return
+        }
+        sendErr(err, reply)
+      }
+    },
+  )
+
+  server.delete(
+    '/unit/receipts/:id',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({ tags: ['社保医保'], summary: '删除单位社保回执' }),
+    },
+    async (request, reply) => {
+      const parsed = z.object({ id: z.string().uuid() }).safeParse(request.params)
+      if (!parsed.success) {
+        reply.status(400).send(error(400, '回执编号不正确', 'INVALID_RECEIPT_ID'))
+        return
+      }
+      try {
+        const deleted = await db
+          .delete(socialInsuranceUnitReceipt)
+          .where(eq(socialInsuranceUnitReceipt.id, parsed.data.id))
+          .returning({ id: socialInsuranceUnitReceipt.id })
+        if (deleted.length === 0) {
+          reply.status(404).send(error(404, '回执不存在或已删除', 'RECEIPT_NOT_FOUND'))
+          return
+        }
+        reply.send(success({ deleted: deleted[0]?.id ?? parsed.data.id }))
       } catch (err) {
         sendErr(err, reply)
       }

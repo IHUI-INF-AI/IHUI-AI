@@ -3672,6 +3672,13 @@
       "when": 1797048000000,
       "tag": "20261212120000_social_insurance_ledger",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 527,
+      "when": 1797220800000,
+      "tag": "20261214120000_social_insurance_unit_receipt",
+      "breakpoints": true
     }
   ]
 }
