@@ -81,7 +81,6 @@ const CONTAINER_PADDING = rnSpacing.none
 const PAGE_GUTTER = HOME_PAGE_GUTTER_X_PX
 const GRID_GAP = rnSpacing.sm
 const THUMB_HEIGHT = 100
-const VIP_BADGE_PADDING = rnSpacing.xs
 const DEFAULT_BOOK_ICON = BookOpen
 
 /** 双 Tab(对齐原项目 popular-courses-tab:爆款入门 / 爆款精选) */
