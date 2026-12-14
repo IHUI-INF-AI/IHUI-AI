@@ -16,6 +16,7 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 // 2026-10-21 公网提速：模型列表改客户端组件（见该文件头注释），服务端只下发紧凑数组，
 // 76 张卡片的 JSX 与 lucide iconNode 不再逐条序列化进 RSC payload（原 1.97 MB → ~150 KB）。
 import { ModelsSection } from '@/components/status/models-section'
+import { StatusBadge, type ServiceStatus } from '@/components/status/status-badge'
 
 export const revalidate = 60
 // 2026-12-03:状态页改为按请求渲染,不参与构建期静态生成。
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // ===== 类型定义 =====
-type ServiceStatus = 'operational' | 'degraded' | 'outage'
+
 type IncidentSeverity = 'minor' | 'major' | 'critical'
 
 interface Overview {
@@ -230,23 +231,6 @@ function formatDateTime(iso: string): string {
 // @/components/status/models-section.tsx（客户端组件），本文件不再使用，故移除。
 
 // ===== 组件 =====
-function StatusBadge({ status }: { status: ServiceStatus }) {
-  const styles: Record<ServiceStatus, string> = {
-    operational: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    outage: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  }
-  const labels: Record<ServiceStatus, string> = {
-    operational: '正常运行',
-    degraded: '性能降级',
-    outage: '服务中断',
-  }
-  return (
-    <span className={cn('rounded-md px-2 py-0.5 text-label font-medium', styles[status])}>
-      {labels[status]}
-    </span>
-  )
-}
 
 function SeverityBadge({ severity }: { severity: IncidentSeverity }) {
   const styles: Record<IncidentSeverity, string> = {
