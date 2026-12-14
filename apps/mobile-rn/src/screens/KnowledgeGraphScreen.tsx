@@ -11,15 +11,14 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -51,7 +50,6 @@ interface GraphData {
 export function KnowledgeGraphScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [text, setText] = useState('')
   const [graph, setGraph] = useState<GraphData>({
     entities: [],
@@ -133,18 +131,23 @@ export function KnowledgeGraphScreen() {
   const nameById = new Map(graph.entities.map((item) => [item.id, item.name]))
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label="知识图谱"
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>知识图谱</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          {graph.stats.entity_count} 个实体 · {graph.stats.relation_count} 条关系
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="知识图谱"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>知识图谱</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            {graph.stats.entity_count} 个实体 · {graph.stats.relation_count} 条关系
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -248,35 +251,35 @@ export function KnowledgeGraphScreen() {
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  body: { padding: 16, paddingBottom: 32, gap: 8 },
+  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
   textarea: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    padding: 12,
+    padding: rnSpacing.md,
     minHeight: 100,
     textAlignVertical: 'top',
     fontSize: rnType.body.size,
   },
-  actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
   primary: { flex: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, alignItems: 'center' },
-  secondary: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: 16 },
+  secondary: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: rnSpacing.lg },
   message: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  section: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, marginTop: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 12, gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  section: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, marginTop: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
   hint: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

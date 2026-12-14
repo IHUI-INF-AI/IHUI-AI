@@ -49,6 +49,24 @@ vi.mock('@react-navigation/native', () => ({
 }))
 
 vi.mock('@ihui/ui-native', () => ({
+  // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
+  // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
+  // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。
+  buttonAppearance: () => ({
+    minHeight: 36,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }),
+  buttonForeground: () => '#000',
+  // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 glassModalScrim + Provider/Surface)。
+  // 同属 ui-native 公共出口,整包 mock 后缺一枚就在挂载期抛。
+  GlassModalProvider: ({ children }: { children?: unknown }) => children,
+  GlassModalSurface: ({ children }: { children?: unknown }) => children,
+  glassModalScrim: () => 'rgba(0,0,0,0.3)',
+  // 2026-12-14:同窗弹层宿主是 ui-native 公共出口;Button 本套件已自带替身(见上),不重复登记。
+  SameWindowModalHost: () => null,
   // R18 外链单源:openExternal 是纯函数(真实现可留),setOpenExternalFailureHandler
   // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
   openExternal: async () => true,

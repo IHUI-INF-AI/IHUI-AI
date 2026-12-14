@@ -11,14 +11,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { openExternal, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -52,7 +51,6 @@ export function FeatureCenterListScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const section = route.params?.section ?? 'apis'
   const [items, setItems] = useState<FeatureItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -80,11 +78,16 @@ export function FeatureCenterListScreen() {
   const heading = route.params?.title ?? SECTION_NAME[section] ?? '功能列表'
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label={heading} />
-        <Text style={[styles.title, { color: tk.text.primary }]}>{heading}</Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label={heading} />
+          <Text style={[styles.title, { color: tk.text.primary }]}>{heading}</Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -144,26 +147,26 @@ export function FeatureCenterListScreen() {
           }}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
-  list: { padding: 16, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flexShrink: 1 },
   badge: { fontSize: rnType.caption.size },
   desc: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   tag: { fontSize: rnType.caption.size },
-  linkRow: { flexDirection: 'row', gap: 16 },
+  linkRow: { flexDirection: 'row', gap: rnSpacing.lg },
   link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingHorizontal: 24 },
-  retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 16, paddingVertical: 8 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingHorizontal: rnSpacing['2xl'] },
+  retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

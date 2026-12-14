@@ -45,7 +45,9 @@ describe('停靠玻璃条结构(投影剥离 / 裁剪分层)', () => {
       /GLASS_FLOAT_SHADOW/,
     )
     expect(clip, 'GLASS_BAR_CLIP 丢失圆角裁剪').toMatch(/overflow:\s*'hidden'/)
-    expect(clip, 'GLASS_BAR_CLIP 丢失圆角').toMatch(/borderRadius:\s*rnRadius\.xl/)
+    // 2026-12-14:圆角档从裸 rnRadius.xl 统一到角色档 rnRadiusFor.panel(同为 12px,RADIUS_ROLES 单源)。
+  // 判据意图不变:裁剪层必须取圆角令牌,不许写裸数字;两种取用形态都认。
+  expect(clip, 'GLASS_BAR_CLIP 丢失圆角').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
   })
 
   it('投影只保留给悬浮提示,且仍锚定设计档', () => {

@@ -11,6 +11,7 @@ import { getTokens, GlassPage } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Tappable, openExternal } from '@ihui/ui-native'
 
+import { formatCompactCount } from '@ihui/shared/utils/format'
 import { formatDateTime } from '../lib/format-date'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -35,11 +36,6 @@ interface DouyinPage {
 interface DouyinStatus {
   loggedIn: boolean
   hint: string
-}
-
-function formatCount(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return '0'
-  return n >= 10000 ? `${(n / 10000).toFixed(1)}w` : String(n)
 }
 
 export function DouyinWorkspaceScreen() {
@@ -139,8 +135,8 @@ export function DouyinWorkspaceScreen() {
                 {formatDateTime(
                   item.createTimeMs ? new Date(item.createTimeMs).toISOString() : null,
                 )}{' '}
-                · {t('douyinWorkspace.likes')} {formatCount(item.digg)} ·{' '}
-                {t('douyinWorkspace.comments')} {formatCount(item.comment)}
+                · {t('douyinWorkspace.likes')} {formatCompactCount(item.digg)} ·{' '}
+                {t('douyinWorkspace.comments')} {formatCompactCount(item.comment)}
               </Text>
               {item.shareUrl ? (
                 <Tappable

@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * AssetsScreen — 原生个人资产总览。
@@ -20,11 +20,10 @@ import {
   listKnowledgeBases,
   listMemoryEntries,
 } from '@ihui/api-client'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { GlassPage } from '@ihui/rn-app'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -57,7 +56,6 @@ function accountList(data: AccountsPayload | undefined): Array<{ status?: string
 export function AssetsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [loading, setLoading] = useState(true)
   const [cards, setCards] = useState<AssetCard[]>([])
 
@@ -133,8 +131,8 @@ export function AssetsScreen() {
         next.push({
           key: 'earnings',
           title: '收益余额',
-          value: `¥${formatPrice(balance)}`,
-          hint: `冻结 ¥${formatPrice(frozen)}`,
+          value: formatPriceCny(balance),
+          hint: `冻结 ${formatPriceCny(frozen)}`,
           target: 'Wallet',
         })
       }
@@ -150,14 +148,13 @@ export function AssetsScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的资产" />
-        <Text style={[styles.title, { color: tk.text.primary }]}>我的资产</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          账号、任务、素材、知识、记忆、收益，一次看全
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      title="我的资产"
+      subtitle="账号、任务、素材、知识、记忆、收益，一次看全"
+      onBack={() => navigation.goBack()}
+      colorScheme={resolvedTheme}
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -181,7 +178,7 @@ export function AssetsScreen() {
           </Text>
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
@@ -193,14 +190,15 @@ async function fetchApiJson<T>(path: string): Promise<T> {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 6 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
-  list: { padding: 16, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 16, gap: 4 },
-  cardTitle: { fontSize: 13 },
-  value: { fontSize: 28, fontWeight: '700' },
-  hint: { fontSize: 12 },
-  foot: { fontSize: 12, lineHeight: 18, marginTop: 6 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  subtitle: { fontSize: rnType.bodySm.size },
+  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.lg, gap: rnSpacing.xs },
+  cardTitle: { fontSize: rnType.bodySm.size },
+  value: { fontSize: rnType.displayXl.size, fontWeight: '700' },
+  hint: { fontSize: rnType.label.size },
+  foot: { fontSize: 12, lineHeight: 18, marginTop: rnSpacing['xs-loose'] },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

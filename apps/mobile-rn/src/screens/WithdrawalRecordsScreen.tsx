@@ -10,15 +10,14 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { formatPrice } from '@ihui/shared/utils/format'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { formatPriceCny } from '@ihui/shared/utils/format'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -50,7 +49,7 @@ const STATUS_LABEL: Record<number, string> = {
 }
 
 function yuan(cents: number): string {
-  return `¥${formatPrice(cents)}`
+  return formatPriceCny(cents)
 }
 
 function dateText(value: string): string {
@@ -62,7 +61,6 @@ export function WithdrawalRecordsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [summary, setSummary] = useState<Summary>({ totalWithdrawn: 0, pendingAmount: 0 })
   const [items, setItems] = useState<WithdrawalRow[]>([])
   const [total, setTotal] = useState(0)
@@ -98,15 +96,20 @@ export function WithdrawalRecordsScreen() {
   const title = route.params?.title ?? '提现记录'
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label={title}
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>{title}</Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={title}
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>{title}</Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -194,26 +197,26 @@ export function WithdrawalRecordsScreen() {
           )}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
-  list: { padding: 16, gap: 10 },
-  summaryRow: { flexDirection: 'row', gap: 8, paddingBottom: 6 },
-  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 10, gap: 4 },
+  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
+  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
   value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   amount: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold },
   status: { fontSize: rnType.label.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
-  retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 16, paddingVertical: 8 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: rnSpacing['2xl'] },
+  retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.sm },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

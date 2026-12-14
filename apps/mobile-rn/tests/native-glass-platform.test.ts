@@ -26,11 +26,18 @@ describe('原生玻璃平台能力判据', () => {
     expect(platformBackdropFromInfo(null)).toBe(false)
   })
 
-  it('Android 13+ 才启用 AGSL,12 及以下回落', () => {
-    expect(androidGlassAvailableFromInfo({ sdkIntFull: 3_300_000 })).toBe(true)
-    expect(androidGlassAvailableFromInfo({ sdkIntFull: 3_700_000 })).toBe(true)
+  it('只有平台 supported=true 才启用 AGSL(2026-12-14 真机定谳)', () => {
+    // 旧口径是「API 33+ 就启用」,2026-12-14 真机(Redmi / Android 16 / API 36)推翻:
+    // 模块走的 RenderNode#setBackdropRenderEffect 是平台隐藏接口,logcat 原文
+    // `hiddenapi: ...setBackdropRenderEffect... denied`,GlassLab 恒落 FLAT,
+    // 顶底栏与弹层被灰平面顶掉。现在只认平台自己给的公共 backdrop:
+    // SDK 37.2+ supported=true 才启用,其余(含 API 33~36)一律回落 expo-blur。
+    expect(androidGlassAvailableFromInfo({ supported: true, sdkIntFull: 3_720_000 })).toBe(true)
+    expect(androidGlassAvailableFromInfo({ supported: false, sdkIntFull: 3_720_000 })).toBe(false)
+    expect(androidGlassAvailableFromInfo({ sdkIntFull: 3_300_000 })).toBe(false)
+    expect(androidGlassAvailableFromInfo({ sdkIntFull: 3_700_000 })).toBe(false)
     expect(androidGlassAvailableFromInfo({ sdkIntFull: 3_100_000 })).toBe(false)
-    expect(androidGlassAvailableFromInfo({ sdkIntFull: 33 })).toBe(true)
+    expect(androidGlassAvailableFromInfo({ sdkIntFull: 33 })).toBe(false)
     expect(androidGlassAvailableFromInfo({ sdkIntFull: 0 })).toBe(false)
     expect(androidGlassAvailableFromInfo(null)).toBe(false)
   })

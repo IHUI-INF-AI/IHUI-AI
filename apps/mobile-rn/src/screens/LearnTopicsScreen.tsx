@@ -10,14 +10,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -50,7 +49,6 @@ interface Item {
 export function LearnTopicsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -99,18 +97,23 @@ export function LearnTopicsScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label="学习专题"
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>学习专题</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          课程专题与付费专题，同 Web 取数
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="学习专题"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>学习专题</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            课程专题与付费专题，同 Web 取数
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -152,23 +155,23 @@ export function LearnTopicsScreen() {
       <Tappable onPress={() => void load()} style={styles.refresh}>
         <Text style={{ color: tk.text.secondary, fontSize: rnType.label.size }}>刷新</Text>
       </Tappable>
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  list: { padding: 16, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: rnSpacing.sm },
   name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  refresh: { alignItems: 'center', paddingVertical: 10 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: rnSpacing['2xl'] },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
+  refresh: { alignItems: 'center', paddingVertical: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

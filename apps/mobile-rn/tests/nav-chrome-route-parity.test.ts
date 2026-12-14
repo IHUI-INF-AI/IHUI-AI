@@ -162,7 +162,8 @@ describe('顶栏/底栏共用玻璃面 + 页面底结构锁(AGENTS §4「判据�
     // 2026-12-09 真机定案后不再有 borderColor(1px 灰线会把玻璃读成描边纸卡)与
     // ELEVATION_STEPS.lg(安卓 elevation 沿圆角画灰线),对应断言随之撤销,不得当成"放宽"。
     expect(surfaceSrc, '玻璃面没取 glass.bg').toMatch(/tk\.glass\.bg/)
-    expect(surfaceSrc, '玻璃面没取 rnRadius.xl').toMatch(/borderRadius:\s*rnRadius\.xl/)
+    // 2026-12-14:玻璃面圆角取角色档 rnRadiusFor.panel(与 rnRadius.xl 同值 12px),判据同时认两种取用形态。
+  expect(surfaceSrc, '玻璃面没取圆角令牌').toMatch(/borderRadius:\s*rnRadius(?:For)?\.(?:xl|panel)/)
     expect(surfaceSrc, '玻璃面丢了暗色档(亮 12% 白,才从 #242424 页底浮起)').toMatch(
       /currentRnTheme\(\) === 'dark' \? withAlpha\('#FFFFFF', 0\.12\)/,
     )

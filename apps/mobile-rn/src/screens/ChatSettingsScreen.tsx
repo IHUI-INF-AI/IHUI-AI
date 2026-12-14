@@ -10,14 +10,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Loading, Tappable, Input } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { Button, Loading, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -34,7 +33,6 @@ interface ChatSettings {
 export function ChatSettingsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [form, setForm] = useState({
     model: '',
     temperature: '0.7',
@@ -111,15 +109,20 @@ export function ChatSettingsScreen() {
   ]
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label="聊天参数"
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>聊天参数</Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="聊天参数"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>聊天参数</Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -128,7 +131,8 @@ export function ChatSettingsScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
-          <Input plain
+          <Input
+            plain
             value={form.model}
             onChangeText={(text) => setForm((prev) => ({ ...prev, model: text }))}
             placeholder="例如 gpt-4o-mini"
@@ -137,21 +141,24 @@ export function ChatSettingsScreen() {
             style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>温度（0–2）</Text>
-          <Input plain
+          <Input
+            plain
             value={form.temperature}
             onChangeText={(text) => setForm((prev) => ({ ...prev, temperature: text }))}
             keyboardType="decimal-pad"
             style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–32768）</Text>
-          <Input plain
+          <Input
+            plain
             value={form.maxTokens}
             onChangeText={(text) => setForm((prev) => ({ ...prev, maxTokens: text }))}
             keyboardType="number-pad"
             style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>系统提示词</Text>
-          <Input plain
+          <Input
+            plain
             value={form.systemPrompt}
             onChangeText={(text) => setForm((prev) => ({ ...prev, systemPrompt: text }))}
             multiline
@@ -161,42 +168,31 @@ export function ChatSettingsScreen() {
           />
           {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
           {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
-          <Tappable
-            onPress={() => void save()}
-            disabled={saving}
-            style={[styles.button, { backgroundColor: tk.brand.cta, opacity: saving ? 0.6 : 1 }]}
-          >
-            <Text style={{ color: tk.brand.ctaForeground }}>{saving ? '保存中…' : '保存设置'}</Text>
-          </Tappable>
+          <Button onPress={() => void save()} disabled={saving} style={{ marginTop: rnSpacing.sm }}>
+            {saving ? '保存中…' : '保存设置'}
+          </Button>
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
-  body: { padding: 16, paddingBottom: 32, gap: 8 },
-  label: { fontSize: rnType.label.size, marginTop: 4 },
+  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
+  label: { fontSize: rnType.label.size, marginTop: rnSpacing.xs },
   input: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
   },
   textarea: { minHeight: 110, textAlignVertical: 'top' },
   error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  button: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 8,
-  },
   hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,7 +23,10 @@ describe('ModelsPricingScreen 原生模型价目表', () => {
   it('分/千 token 换成元/百万 token（×10 再除以 100）', () => {
     expect(SCREEN).toContain('row.inputPrice * 10')
     expect(SCREEN).toContain('row.outputPrice * 10')
-    expect(SCREEN).toContain('(cents / 100).toFixed(2)')
+    // 2026-12-14:分转元不再端内手算,统一走共享 formatPrice(cents)(R15 单一出口);
+  // 判据意图不变——金额必须经统一格式化,不许在本屏拼 toFixed。
+  expect(SCREEN).toContain('formatPrice(cents)')
+    expect(SCREEN).not.toContain('toFixed(2)')
   })
 
   it('路由已注册且无需参数', () => {

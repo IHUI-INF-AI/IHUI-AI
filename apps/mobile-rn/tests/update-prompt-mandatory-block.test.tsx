@@ -108,6 +108,32 @@ vi.mock('@ihui/design-tokens', () => ({
 // accessibilityLabel 必须映射到 aria-label:共享 RN mock 的 mk() 做了这件事(替身 API 面纪律),
 // 这里自建的 Tappable 替身同样要补,否则 getByLabelText 检索不到 [重启]/关闭钮。
 vi.mock('@ihui/ui-native', () => ({
+  // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
+  // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
+  // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。
+  buttonAppearance: () => ({
+    minHeight: 36,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }),
+  buttonForeground: () => '#000',
+  // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 glassModalScrim + Provider/Surface)。
+  // 同属 ui-native 公共出口,整包 mock 后缺一枚就在挂载期抛。
+  GlassModalProvider: ({ children }: { children?: unknown }) => children,
+  GlassModalSurface: ({ children }: { children?: unknown }) => children,
+  glassModalScrim: () => 'rgba(0,0,0,0.3)',
+  // 2026-12-14:按钮基座与同窗弹层宿主同属 ui-native 公共出口。
+  // Button 替身保留 children(套件靠文字找按钮)与 onPress(点击要能触发业务),
+  // 渲染成带 onClick 的元素;写成 () => null 会把按钮文字一起吞掉。
+  Button: (props: { children?: unknown; onPress?: () => void; disabled?: boolean }) =>
+    createElement(
+      'div',
+      { onClick: props.disabled ? undefined : props.onPress },
+      props.children as never,
+    ),
+  SameWindowModalHost: () => null,
   // R18 外链单源:openExternal 是纯函数(真实现可留),setOpenExternalFailureHandler
   // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
   openExternal: async () => true,

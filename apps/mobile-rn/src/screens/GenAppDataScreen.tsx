@@ -15,9 +15,8 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -60,7 +59,6 @@ export function GenAppDataScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const params = route.params ?? {}
   const [items, setItems] = useState<GenAppRecord[]>([])
   const [total, setTotal] = useState(0)
@@ -130,20 +128,25 @@ export function GenAppDataScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label={params.collectionName || params.title || '数据管理'}
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
-          {params.collectionName || params.title || '数据管理'}
-        </Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          共 {total} 条记录{canManage ? '，你是数据管理员' : ''}
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={params.collectionName || params.title || '数据管理'}
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
+            {params.collectionName || params.title || '数据管理'}
+          </Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            共 {total} 条记录{canManage ? '，你是数据管理员' : ''}
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loading && items.length === 0 ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -220,27 +223,27 @@ export function GenAppDataScreen() {
           }
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
-  list: { padding: 16, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  recordId: { fontSize: 11, flex: 1 },
-  status: { fontSize: 12 },
-  field: { gap: 2 },
-  fieldKey: { fontSize: 11 },
-  fieldValue: { fontSize: 14 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
-  retry: { fontSize: 14, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  subtitle: { fontSize: rnType.bodySm.size },
+  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
+  recordId: { fontSize: rnType.caption.size, flex: 1 },
+  status: { fontSize: rnType.label.size },
+  field: { gap: rnSpacing['2xs'] },
+  fieldKey: { fontSize: rnType.caption.size },
+  fieldValue: { fontSize: rnType.body.size },
+  actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.xs },
+  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
+  retry: { fontSize: rnType.body.size, fontWeight: '600' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

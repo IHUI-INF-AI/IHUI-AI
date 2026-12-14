@@ -49,7 +49,9 @@ describe('原生玻璃接线', () => {
     const src = read('src/theme/native-glass.ts')
     // sdkIntFull 是 major*100000+minor:必须先解码,不能拿 33 直接比。
     expect(src).toMatch(/androidGlassAvailableFromInfo/)
-    expect(src).toMatch(/androidApiLevel\(info\.sdkIntFull \?\? 0\) >= 33/)
+    // 2026-12-14 起启用条件不再看 API 33 下限(真机 hiddenapi denied),
+    // 改由平台公共 backdrop 的 supported 决定 —— 判据跟着唯一真相源走。
+    expect(src).toMatch(/platformBackdropFromInfo\(info\)/)
     expect(src).toMatch(/Platform\.OS !== 'android'/)
 
     const tabBar = read('src/components/TabBar.tsx')

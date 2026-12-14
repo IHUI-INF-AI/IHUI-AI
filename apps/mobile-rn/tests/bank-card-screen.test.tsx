@@ -14,6 +14,9 @@ import { createElement } from 'react'
 
 vi.mock('lucide-react-native', () => ({
   ChevronLeft: () => createElement('i', null),
+  // 2026-12-14:银行卡表单的「默认卡」勾选图标;图标 mock 是整包替换,缺一枚就在渲染期抛
+  // 「No "Check" export is defined on the "lucide-react-native" mock」。
+  Check: () => createElement('i', { 'data-icon': 'check' }),
 }))
 
 import { BankCardScreen } from '../../../packages/app/src/features/bank-card/BankCardScreen'

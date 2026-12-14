@@ -10,14 +10,13 @@
  */
 
 import { useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable, Input } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { Button, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -63,7 +62,6 @@ function linesToArray(text: string): string[] {
 export function SubagentDispatchCreateScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [goal, setGoal] = useState('')
   const [affectedFiles, setAffectedFiles] = useState('')
   const [constraints, setConstraints] = useState('')
@@ -135,21 +133,27 @@ export function SubagentDispatchCreateScreen() {
   })
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label="新建派单"
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>新建 Subagent 派单</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          配置目标、受影响文件、角色与编排模式
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="新建派单"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>新建 Subagent 派单</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            配置目标、受影响文件、角色与编排模式
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.label, { color: tk.text.secondary }]}>派单目标 *</Text>
-        <Input plain
+        <Input
+          plain
           value={goal}
           onChangeText={setGoal}
           multiline
@@ -159,7 +163,8 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>受影响文件（每行一个）*</Text>
-        <Input plain
+        <Input
+          plain
           value={affectedFiles}
           onChangeText={setAffectedFiles}
           multiline
@@ -169,7 +174,8 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>约束</Text>
-        <Input plain
+        <Input
+          plain
           value={constraints}
           onChangeText={setConstraints}
           multiline
@@ -179,7 +185,8 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>交付物</Text>
-        <Input plain
+        <Input
+          plain
           value={deliverables}
           onChangeText={setDeliverables}
           multiline
@@ -189,7 +196,8 @@ export function SubagentDispatchCreateScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>验证命令（每行一个）</Text>
-        <Input plain
+        <Input
+          plain
           value={verifyCommands}
           onChangeText={setVerifyCommands}
           multiline
@@ -247,39 +255,47 @@ export function SubagentDispatchCreateScreen() {
         </View>
 
         {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
-        <Tappable
+        <Button
           disabled={submitting}
           onPress={() => void submit()}
-          style={[styles.primary, { backgroundColor: tk.brand.cta, opacity: submitting ? 0.6 : 1 }]}
+          style={{ marginTop: rnSpacing.md }}
         >
-          <Text style={{ color: tk.brand.ctaForeground }}>
-            {submitting ? '提交中…' : '创建派单'}
-          </Text>
-        </Tappable>
+          {submitting ? '提交中…' : '创建派单'}
+        </Button>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  body: { padding: 16, paddingBottom: 40, gap: 8 },
-  label: { fontSize: rnType.label.size, marginTop: 6 },
+  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'], gap: rnSpacing.sm },
+  label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
   input: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
   },
   textarea: { minHeight: 96, textAlignVertical: 'top' },
   textareaSmall: { minHeight: 64, textAlignVertical: 'top' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 12, paddingVertical: 7 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
+  chip: {
+    borderWidth: 1,
+    borderRadius: rnRadiusFor.card,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: 7,
+  },
   error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  primary: { borderRadius: rnRadiusFor.card, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
+  primary: {
+    borderRadius: rnRadiusFor.card,
+    paddingVertical: rnSpacing.md,
+    alignItems: 'center',
+    marginTop: rnSpacing.md,
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

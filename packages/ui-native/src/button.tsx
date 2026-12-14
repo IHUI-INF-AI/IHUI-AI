@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ComponentProps, ReactNode } from 'react'
+import { Children, type ComponentProps, type ReactNode } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { Pressable, Text } from './rn'
 import { Loading } from './loading'
@@ -46,10 +46,17 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
 })
 
 export interface ButtonProps
-  extends
-    ComponentProps<typeof Pressable>,
-    ButtonBaseProps,
-    Omit<VariantProps<typeof buttonVariants>, 'variant' | 'size'> {
+  extends ComponentProps<typeof Pressable>, Omit<ButtonBaseProps, 'variant' | 'size'> {
+  /**
+   * 共享档 sm/lg + RN 独占 md(h-10=40,默认档)。
+   *
+   * 2026-12-14 修:此前直接 extends ButtonBaseProps,其 size 只有 'sm'|'lg',
+   * 而 cva 的 sizes 里 md 是 RN 独占档且是默认档 —— 运行时一直能传,
+   * 类型上却报「Type '"md"' is not assignable to type 'ButtonBaseSize'」(实测 11 个文件)。
+   * 现在 size/variant 改从 cva 的 VariantProps 取,类型与运行时同一份档位表。
+   */
+  variant?: VariantProps<typeof buttonVariants>['variant']
+  size?: VariantProps<typeof buttonVariants>['size']
   loading?: boolean
   children?: ReactNode
 }
@@ -60,6 +67,36 @@ function textOfChildren(node: ReactNode): string {
   if (typeof node === 'number') return String(node)
   if (Array.isArray(node)) return node.map((child) => textOfChildren(child)).join('')
   return ''
+}
+
+function isRawText(node: ReactNode): node is string | number {
+  return typeof node === 'string' || typeof node === 'number'
+}
+
+/**
+ * 只传文字(字符串 / 数字 / 纯文字数组)时,整段仍包进同一枚 Text,
+ * class 与修前逐字相同,已有调用的字号字重不变。
+ * 图标、已写好的 Text、或「图标 + 文字」里的元素不再塞进这枚 Text ——
+ * RN 里 View/图标放进 Text 会被当成行内文字,尺寸和基线都会坏。
+ * 混合子节点里的裸字符串仍各自包进同款 Text,避免 Pressable 下出现裸文本。
+ */
+function labelIsRawText(node: ReactNode): boolean {
+  if (node === null || node === undefined || typeof node === 'boolean') return true
+  if (isRawText(node)) return true
+  const list = Children.toArray(node)
+  return list.length > 0 && list.every((child) => isRawText(child))
+}
+
+function renderButtonLabel(children: ReactNode): ReactNode {
+  if (labelIsRawText(children)) {
+    return <Text className="text-sm font-medium leading-none">{children}</Text>
+  }
+  return Children.map(children, (child) => {
+    if (isRawText(child)) {
+      return <Text className="text-sm font-medium leading-none">{child}</Text>
+    }
+    return child
+  })
 }
 
 /**
@@ -123,11 +160,7 @@ export function Button({
       onPress={onPress}
       {...props}
     >
-      {loading ? (
-        <Loading size={20} />
-      ) : (
-        <Text className="text-sm font-medium leading-none">{children}</Text>
-      )}
+      {loading ? <Loading size={20} /> : renderButtonLabel(children)}
     </Pressable>
   )
 }

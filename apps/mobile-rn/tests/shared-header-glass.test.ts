@@ -82,7 +82,9 @@ describe('共享屏页头玻璃插槽', () => {
   it('GlassScreen 包住正文取样,页头作为兄弟层压在上面', () => {
     const screen = read('packages/app/src/components/GlassScreen.tsx')
     expect(screen).toMatch(/export function GlassScreenBackdropProvider/)
-    expect(screen).toMatch(/renderBackdropSource\(\{ sourceId, children: body \}\)/)
+    // 2026-12-14:调用契约新增 blurTargetRef(取样源要按 ref 回指本屏),
+    // 判据只锁"正文 body 交给取样源渲染"这条接线,不锁剩余参数个数。
+    expect(screen).toMatch(/renderBackdropSource\(\{ sourceId, children: body/)
     expect(screen).toMatch(/backdropSource: sourceId/)
     expect(screen).toMatch(/<View style=\{\[styles\.root, style\]\} testID=\{testID\}>/)
 
