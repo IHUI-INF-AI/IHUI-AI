@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: d7f92b499f515a062ded7b0c6c3da469c136e1b7
-// inputsSha256: d01703f3966b5ba57aa813aaed9e7a143469056cfdfb4507e8cbc31c84ec603e
+// sourceCommit: f9597e6f8af3784b36252532d3ef424136267b86
+// inputsSha256: 7c5427f7ad31ddcd4a032801703c540c03c35f3091a655be4200268471a769af
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -230,7 +230,7 @@
 // input: apps/web/app/(main)/admin/point/records/page.tsx 84cce8b93ff4de5d73447d2fdcb1c77bdea2793d9b169d2cf4fb53984af0e103
 // input: apps/web/app/(main)/admin/point/rules/page.tsx e0ac619f861026e8cdeff1d3f84669e7e6562f9817d69b98963f14cab4a4b809
 // input: apps/web/app/(main)/admin/points-mall/page.tsx 570d51fd3f4573f1b76d67c8706aae5465f4b9a8b8e3da2e610265c081043eab
-// input: apps/web/app/(main)/admin/post/page.tsx d53083e8dcd5434c5259597fd8129cd8ba27b01ae88a7b3d799b14ad42966c7f
+// input: apps/web/app/(main)/admin/post/page.tsx 9f7a4542a3fb24f9ce0bf1f1eb870d72320a46ba6899653d4442fb45fdce8b24
 // input: apps/web/app/(main)/admin/private-letters/page.tsx e0bff9860c159a2cc0386277c0cb4343e26eccf4a5b711b7c26b5ef3f714038f
 // input: apps/web/app/(main)/admin/product-identity/page.tsx 09e52bc20ea798a9206fd30486a1a6a89f24847f8f7e6b361520421c32788b98
 // input: apps/web/app/(main)/admin/projects/page.tsx a79e62ffc9b334f5c1343e1ce78b291214d34113128fee197b4c71575b383d4c
@@ -242,7 +242,7 @@
 // input: apps/web/app/(main)/admin/refund/[id]/page.tsx 4f59dac8a3a1c8070195e179f88ee57dc1024c88d59d0fec3e7107d0b4d0dd36
 // input: apps/web/app/(main)/admin/refund/page.tsx 6ef8b1384ca401e540a20eb0607e45386dba653255324d61d7f328cf1c6f1061
 // input: apps/web/app/(main)/admin/relay-param-ops/page.tsx 34828a76c84c910180bfc09ac2e23cffde1e0bea8a60c30722496058b8f9b3f2
-// input: apps/web/app/(main)/admin/relay/account-pool/page.tsx 5f1b8d4a918037be27bf3853ae0ec9fd5766639b9966ff25b5d1e34bd47cb815
+// input: apps/web/app/(main)/admin/relay/account-pool/page.tsx d60850a25ed79817db0d7f52386105fb7009f51878c054884455d34a6c44eefa
 // input: apps/web/app/(main)/admin/relay/alert-rules/page.tsx e9db9b51e6b3e3712fab2338c5f1b052c1b3fb7e1eb9d04063f0b41b609bf531
 // input: apps/web/app/(main)/admin/relay/auth-sessions/page.tsx ded84c1dae7bb0311643aa41e079934a40a9c55f21e0c5c5c24835d2648b989a
 // input: apps/web/app/(main)/admin/relay/capacity/page.tsx aac3648a494f6c4ae4c4492ee3fc66e3b14c77b1338eb7c7bdf1d855817c9881
@@ -256,7 +256,7 @@
 // input: apps/web/app/(main)/admin/relay/key-scheduling/page.tsx 7312ee24fbb580d43d06c5f91b5475108a7daaff5a91e1fea1d8ee37c0e6599f
 // input: apps/web/app/(main)/admin/relay/logs/page.tsx 69b661578ed71354cc009dd2b0371097804212c48aed13d867efa06439994e35
 // input: apps/web/app/(main)/admin/relay/models/page.tsx bb64abf11b12c8a077b93ed18882f19588090d2c1afa7fe20b9d885311455ab5
-// input: apps/web/app/(main)/admin/relay/overview/page.tsx 4e5f045b124ba2804fffa0a71261114e4148b35df60fa04c938e94acec2511dc
+// input: apps/web/app/(main)/admin/relay/overview/page.tsx d1b0aef25a373c85be7e10f591f0951dcf69507a931d124a6310dd4434f17f3e
 // input: apps/web/app/(main)/admin/relay/page.tsx 89871a20bc0885df8aa99adac30435dfa0335d674f70c5f02caea91ba1e4d042
 // input: apps/web/app/(main)/admin/relay/peak-pricing/page.tsx cfc7469792c3d656c13d2dcd986e53444dff1be667b7aea06f174920528b3aff
 // input: apps/web/app/(main)/admin/relay/plugins/page.tsx 1100acdb73e7dd2029e0cfdadcf8aae1e7b790bf1ba3ebb14a80bd989505887b
@@ -282,7 +282,7 @@
 // input: apps/web/app/(main)/admin/search-hot-words/page.tsx 80be6ed95457adcb3e00412b3ad8b6059d17cfb5938c760c83b2416d3ca7a7d3
 // input: apps/web/app/(main)/admin/security/anomalies/page.tsx 6b892c1be9168d6fd5872d089089c4e329c94f4493871f1edffe61ff8aa83adc
 // input: apps/web/app/(main)/admin/security/ip-reputation/page.tsx 90a28f4f466b975fd55b1edfaad25961df11039c172da8e8108ac99c469b31ed
-// input: apps/web/app/(main)/admin/security/threat-dashboard/page.tsx badb38bb04d8d4a57cefc476e34d806a31b23aaadd0838c8a6d5a306202288bc
+// input: apps/web/app/(main)/admin/security/threat-dashboard/page.tsx 5e3c010c93edab5129f5bbdac8b61499d78e6ecf3c688a93f88f8459fca1c890
 // input: apps/web/app/(main)/admin/sensitive-word/page.tsx 8bc0490e6fa7d5607b871e09bf5f57f718108e5a640081011262f47151c7aa24
 // input: apps/web/app/(main)/admin/shop/funds/page.tsx 34b9e89b96a47f6627cdffc75c6036fbd0efaa4568cf576a4f18d226257c74d5
 // input: apps/web/app/(main)/admin/shop/products/page.tsx ad1994c56a204d140d880ec9b8c7749a2edd76040c0bc905b97bfe7ba8beb8c6
@@ -300,10 +300,10 @@
 // input: apps/web/app/(main)/admin/sms/page.tsx 9ea64e07e8b032dc10c0505ef85b9dcd6edcebe67608f336f8c56c10c48e6fbc
 // input: apps/web/app/(main)/admin/social-insurance/page.tsx 898d311ee91f54ffd8e99feeafc960948b8b4baaf59ae5295d6146321842b631
 // input: apps/web/app/(main)/admin/statistics/page.tsx bd7897032bbc9cd86f680e55be861dc46229d9657893e38b521f86543d1ab1d6
-// input: apps/web/app/(main)/admin/system/login-logs/page.tsx a372aa9b349e00bc04b1e951290ebe2b369a5a2ed49c30ffa8e781c924c39f32
+// input: apps/web/app/(main)/admin/system/login-logs/page.tsx 0cf9c0cabbd43e39019efbca5cdc689267c308d69a8d99c1f0000ebef08113f9
 // input: apps/web/app/(main)/admin/system/monitor/page.tsx 5cae393a9a21563be882e80cd3a0073eb944a10a88a9e1122afc4992c6d2ad90
-// input: apps/web/app/(main)/admin/system/operation-logs/page.tsx 70eeb191526dde4281564aae3390cd59aa80c7cb701f003320fd375bb3ccd2bc
-// input: apps/web/app/(main)/admin/system/tasks/log/page.tsx b70d0fe255b8bdee5d1381088efad38a31b095ec59bbc3222f445cccb69b2951
+// input: apps/web/app/(main)/admin/system/operation-logs/page.tsx 3f742f5ea674ffa44c678f7815b0d429ca2cb402a8433488ed719c4adfb2f629
+// input: apps/web/app/(main)/admin/system/tasks/log/page.tsx 80c1aca4be71c6e87d79cdaf719448d2f0e54c51b7f9f2f43f1391b33c344677
 // input: apps/web/app/(main)/admin/system/tasks/page.tsx 83c0e0947c4f577bc20ad78fbe18535770830d05fab0ef88f983a2ae4849dbd4
 // input: apps/web/app/(main)/admin/tags/page.tsx d10b85159d20f07c17c5f57394dcdf2a16c86c9147a55fadf7af6180ab97ce8e
 // input: apps/web/app/(main)/admin/task-developer/page.tsx e0d0cbc6679d08d7e5649e9591066cf5bc181d3cea480b7508a1c81ca94260c5
@@ -599,7 +599,7 @@
 // input: apps/web/app/(main)/exam/[id]/result/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/exam/page.tsx 8e3f0b10fd7e7763ff0f33282ae140cd93d9024b53a27126cf053e7062cbb0f5
 // input: apps/web/app/(main)/exam/wrong-questions/page.tsx dfbbece2c628b01ea5ef35b09851603cdff41f28a9e65357258baaf1c3c9fa74
-// input: apps/web/app/(main)/faq/page.tsx 8f3e4890f6909e1f561e0aad8c79328e13e8a221e826c373f5c81787cab897ba
+// input: apps/web/app/(main)/faq/page.tsx d0194c64b7ced40f5ad7462f7d5fd75cce8cdd309f0f4475ba89a32f334199ac
 // input: apps/web/app/(main)/favorites/page.tsx 565250e2b2eb401703b0ec8e8eb307eccd216fdbede7554cc9fb46bfb7d38fc0
 // input: apps/web/app/(main)/feature-center/agents/page.tsx a4778b194280d8bce00733e48aa5b13c336662facaf3e7e28242955b30c82e80
 // input: apps/web/app/(main)/feature-center/apis/page.tsx 24981d0c39572a31a930fea01a8efa5d256affc290e175c7e8de37b7bb83f207
@@ -868,7 +868,8 @@
 // input: apps/web/app/(main)/user/subscription/page.tsx 740404d99f95da00bd130bb6efc794f47d829316eee4119326f70c05fc21c33a
 // input: apps/web/app/(main)/vip/credits/page.tsx 157fdd080aa31aca772c6af8786986ab16b7f6dcb9ee08dcdbb8a0da00f38958
 // input: apps/web/app/(main)/vip/details/page.tsx 47d356812c1b9b7e655f24a4667a804575da06cf6b5a1c60153cf5f3a037c6e0
-// input: apps/web/app/(main)/vip/enterprise/page.tsx c53caa4df1b224851fd752a15659f34f87d256151116ee23bdd3069e493f9760
+// input: apps/web/app/(main)/vip/enterprise/page.tsx 20eee970db7c8927b08d294c20232aabeb24fc6eb26d8876b3b5c1aea5803cff
+// input: apps/web/app/(main)/vip/license/page.tsx a4d1717598aa432e5b3f7dc9461a3c4563fcaca3763642bb5a22c6aceee83d08
 // input: apps/web/app/(main)/vip/page.tsx 3167bed6936d0ba6f7a9ddc3566b2fbce413651c1fbd8f8d73c3aa7f19a19431
 // input: apps/web/app/(main)/vip/referral/page.tsx 323898cb0c8a71c29031746be1bfdfd57d5fb13a85b497631642cacd889ef42c
 // input: apps/web/app/(main)/vip/refund/page.tsx 38657ec3bec0c17b7408ee7c8d809c9443407e1ab453466ae540d275ed143f88
@@ -918,7 +919,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 45cc0df439e8b18ccc4d7ae55a33c65eabaabd2d2145ddc50d797b6699ba17b2
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-14T03:35:24.443Z
+// generatedAt: 2026-12-14T05:16:04.458Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1793,6 +1794,7 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/vip/credits', param: false, group: 'vip' },
   { path: '/vip/details', param: false, group: 'vip' },
   { path: '/vip/enterprise', param: false, group: 'vip' },
+  { path: '/vip/license', param: false, group: 'vip' },
   { path: '/vip/referral', param: false, group: 'vip' },
   { path: '/vip/refund', param: false, group: 'vip' },
   { path: '/vip/trader', param: false, group: 'vip' },
