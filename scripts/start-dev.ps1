@@ -365,7 +365,16 @@ function Start-ServiceProcess {
     $venvPy = Join-Path $Cwd '.venv\Scripts\python.exe'
     if (Test-Path -LiteralPath $venvPy) {
       $Cmd = $venvPy
-      $ScriptArgs = @('-m', 'uvicorn', 'app.main:app', '--reload', '--host', '0.0.0.0', '--port', [string]$Port)
+      # 2026-12-15：uvicorn 的 reloader 在无控制台的后台会话里重启子进程时会
+      # os.kill(pid, CTRL_C_EVENT) 失败（OSError [WinError 6] 句柄无效），
+      # 表现是 ai-service 起了又立刻退、状态里永远是 DOWN。本脚本一律静默后台拉起，
+      # 所以默认不带 --reload；前台调样式要热重载时设 IHUI_DEV_ALLOW_RELOAD=1。
+      $reloadArgs = @()
+      if ($env:IHUI_DEV_ALLOW_RELOAD -eq '1') {
+        $reloadArgs = @('--reload')
+        Write-Info "$Name 已按 IHUI_DEV_ALLOW_RELOAD=1 打开热重载（仅前台会话可用）"
+      }
+      $ScriptArgs = @('-m', 'uvicorn', 'app.main:app') + $reloadArgs + @('--host', '0.0.0.0', '--port', [string]$Port)
       Write-Info "$Name 运行时:venv python(绕开 PATH 中的 uv 依赖)"
     }
   }
