@@ -103,6 +103,8 @@ import { AssetsScreen } from '../screens/AssetsScreen'
 import { MyAppsScreen } from '../screens/MyAppsScreen'
 import { AppSquareScreen } from '../screens/AppSquareScreen'
 import { GenAppViewScreen } from '../screens/GenAppViewScreen'
+import { GenAppDataScreen } from '../screens/GenAppDataScreen'
+import { GenAppSettingsScreen } from '../screens/GenAppSettingsScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -606,6 +608,8 @@ export type RootStackParamList = {
   MyApps: undefined
   AppSquare: undefined
   GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }
+  GenAppData: { appId: string; collectionKey: string; title?: string; collectionName?: string }
+  GenAppSettings: { appId: string; title?: string }
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1302,6 +1306,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="MyApps" component={MyAppsScreen} />
             <RootStack.Screen name="AppSquare" component={AppSquareScreen} />
             <RootStack.Screen name="GenAppView" component={GenAppViewScreen} />
+            <RootStack.Screen name="GenAppData" component={GenAppDataScreen} />
+            <RootStack.Screen name="GenAppSettings" component={GenAppSettingsScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

@@ -112,11 +112,8 @@ export function MyAppsScreen() {
             if (!loading && items.length < total) void load(page + 1, false)
           }}
           renderItem={({ item }) => (
-            <Pressable
+            <View
               style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
-              onPress={() =>
-                navigation.navigate('GenAppView', { appId: item.id, title: item.name } as never)
-              }
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>
@@ -134,7 +131,25 @@ export function MyAppsScreen() {
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {item.pageCount} 页 · {item.collectionCount} 数据表 · v{item.version}
               </Text>
-            </Pressable>
+              <View style={styles.actions}>
+                <Pressable
+                  style={[styles.action, { backgroundColor: tk.brand.cta }]}
+                  onPress={() =>
+                    navigation.navigate('GenAppView', { appId: item.id, title: item.name } as never)
+                  }
+                >
+                  <Text style={{ color: tk.brand.ctaForeground }}>打开</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
+                  onPress={() =>
+                    navigation.navigate('GenAppSettings', { appId: item.id, title: item.name } as never)
+                  }
+                >
+                  <Text style={{ color: tk.text.primary }}>设置与数据</Text>
+                </Pressable>
+              </View>
+            </View>
           )}
           ListFooterComponent={
             loading && items.length > 0 ? <ActivityIndicator color={tk.text.secondary} /> : null
@@ -159,6 +174,8 @@ const styles = StyleSheet.create({
   badge: { fontSize: 12 },
   desc: { fontSize: 13, lineHeight: 19 },
   meta: { fontSize: 12 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
+  action: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   retry: { fontSize: 14, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },

@@ -84,7 +84,28 @@ describe('GenAppViewScreen 生成式应用原生浏览', () => {
 
   it('路由已注册且参数齐备', () => {
     expect(NAV).toContain('GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }')
+    expect(NAV).toContain('GenAppData: { appId: string; collectionKey: string; title?: string; collectionName?: string }')
+    expect(NAV).toContain('GenAppSettings: { appId: string; title?: string }')
     expect(NAV).toContain('name="GenAppView" component={GenAppViewScreen}')
+    expect(NAV).toContain('name="GenAppData" component={GenAppDataScreen}')
+    expect(NAV).toContain('name="GenAppSettings" component={GenAppSettingsScreen}')
+  })
+})
+
+describe('GenAppDataScreen / GenAppSettingsScreen 数据与设置', () => {
+  const DATA = read('src/screens/GenAppDataScreen.tsx')
+  const SETTINGS = read('src/screens/GenAppSettingsScreen.tsx')
+
+  it('数据页同源取记录并按权限审核', () => {
+    expect(DATA).toContain('/records?')
+    expect(DATA).toContain('collection: params.collectionKey')
+    expect(DATA).toContain("status: 'approved'")
+    expect(DATA).toContain("method: 'PATCH'")
+  })
+
+  it('设置页列出数据表并逐表进原生数据页', () => {
+    expect(SETTINGS).toContain('/collections`')
+    expect(SETTINGS).toContain("navigate(\n                    'GenAppData'")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

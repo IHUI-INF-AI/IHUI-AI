@@ -1,0 +1,189 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * GenAppSettingsScreen — 生成式应用的原生设置/数据入口页。
+ *
+ * 对应 Web `/apps/[appId]/settings`：展示名称、状态、版本与数据表清单，
+ * 点数据表进原生 GenAppDataScreen；复杂编辑仍走 Web 工作台。
+ */
+
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { fetchApi } from '@ihui/api-client'
+import { BackChevron } from '@ihui/rn-app'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+type Route = { key: string; name: string; params?: { appId?: string; title?: string } }
+
+interface AppDetail {
+  id: string
+  name: string
+  slug: string
+  shortCode: string
+  description?: string | null
+  status: string
+  version: number
+  pageCount: number
+  collectionCount: number
+  publishedAt?: string | null
+  updatedAt?: string
+}
+
+interface Collection {
+  key: string
+  name: string
+  description?: string | null
+}
+
+export function GenAppSettingsScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<Route>()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const appId = route.params?.appId ?? ''
+  const [app, setApp] = useState<AppDetail | null>(null)
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!appId) {
+      setError('缺少应用标识')
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const [appRes, colRes] = await Promise.all([
+          fetchApi<AppDetail>(`/api/gen-apps/${encodeURIComponent(appId)}`),
+          fetchApi<Collection[] | { items?: Collection[] }>(
+            `/api/gen-apps/${encodeURIComponent(appId)}/collections`,
+          ),
+        ])
+        if (cancelled) return
+        if (!appRes.success || !appRes.data) throw new Error(appRes.error ?? '应用加载失败')
+        setApp(appRes.data)
+        if (colRes.success) {
+          setCollections(Array.isArray(colRes.data) ? colRes.data : (colRes.data?.items ?? []))
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : '应用加载失败')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [appId])
+
+  const tk = tokens
+
+  return (
+    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+      <View style={styles.head}>
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label={route.params?.title || app?.name || '应用设置'}
+        />
+        <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
+          {app?.name || route.params?.title || '应用设置'}
+        </Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>应用信息与数据表入口</Text>
+      </View>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载设置…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+        </View>
+      ) : !app ? null : (
+        <ScrollView contentContainerStyle={styles.body}>
+          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            {[
+              ['标识', app.slug],
+              ['短码', app.shortCode],
+              ['状态', app.status],
+              ['版本', `v${app.version}`],
+              ['页面', String(app.pageCount)],
+              ['数据表', String(app.collectionCount)],
+            ].map(([label, value]) => (
+              <View key={label} style={styles.row}>
+                <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{label}</Text>
+                <Text style={[styles.rowValue, { color: tk.text.primary }]} numberOfLines={1}>
+                  {value}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <Text style={[styles.section, { color: tk.text.primary }]}>数据表</Text>
+          {collections.length === 0 ? (
+            <Text style={[styles.hintLeft, { color: tk.text.secondary }]}>这个应用还没有数据表</Text>
+          ) : (
+            collections.map((item) => (
+              <Pressable
+                key={item.key}
+                onPress={() =>
+                  navigation.navigate(
+                    'GenAppData',
+                    {
+                      appId,
+                      collectionKey: item.key,
+                      collectionName: item.name,
+                      title: app.name,
+                    } as never,
+                  )
+                }
+                style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+              >
+                <Text style={[styles.rowValue, { color: tk.text.primary }]}>{item.name}</Text>
+                <Text style={[styles.rowKey, { color: tk.text.secondary }]}>
+                  {item.description || item.key}
+                </Text>
+              </Pressable>
+            ))
+          )}
+          <Pressable
+            onPress={() =>
+              navigation.navigate('GenAppView', { appId, title: app.name } as never)
+            }
+            style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
+          >
+            <Text style={[styles.rowValue, { color: tk.text.primary }]}>打开应用</Text>
+            <Text style={[styles.rowKey, { color: tk.text.secondary }]}>回到原生应用浏览页</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  title: { fontSize: 22, fontWeight: '700' },
+  subtitle: { fontSize: 13 },
+  body: { padding: 16, paddingBottom: 32, gap: 10 },
+  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  rowKey: { fontSize: 12 },
+  rowValue: { fontSize: 14, flexShrink: 1 },
+  section: { fontSize: 17, fontWeight: '600', marginTop: 6 },
+  hintLeft: { fontSize: 13 },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+})
