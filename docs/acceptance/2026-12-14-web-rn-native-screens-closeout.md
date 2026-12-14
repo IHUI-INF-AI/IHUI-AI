@@ -321,3 +321,30 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### 保留口径
 
 详细介绍字段在 App 侧是纯文本（web 端是富文本编辑器），保存写同一字段，不做格式伪造；富文本排版仍在桌面端。
+
+## 追加批次（同日第 19 批，审计导出包公开验签页原生化）
+
+### 做了什么
+
+`/gen-ui-audit-verify`（生成式 UI 审计导出包的公开验签页）从 `excluded` 改判 `aligned`。
+
+- **共享屏** `packages/app/src/features/gen-ui-audit/GenUiAuditVerifyScreen.tsx`：选择导出包 → 调验签接口 → 展示「是否通过 / 原因解释 / 复算 sha256 / 签名类型 / 原因码」；底部保留离线复核命令行（同一份公钥跑 CLI）。
+- **契约与 web 逐条对齐**：`POST /api/gen-ui/spec-events/public/verify`，body `JSON.stringify({ package: parsed })`，响应 `{ valid, reason, computedHash, signature }` 原样呈现；JSON 解析失败与根节点非对象两种前置错误分别提示，不把解析错误伪装成验签失败。
+- **16 个原因码解释同源**：`GEN_UI_VERIFY_REASONS` 与 web `client.tsx` 的 `REASON_TEXT` 逐条同值，单测直接读 web 文件做 16 对逐项比对。
+- **平台边界**：端壳 `apps/mobile-rn/src/screens/GenUiAuditVerifyScreen.tsx` 负责选文件（expo-document-picker）与读文本（expo-file-system 的 `File(uri).text()`），共享包不 import 任何平台 API；「查看公开公钥」是站点上的 JSON 文件（不是 App 业务页），交系统浏览器打开。
+- **入口**：关于页官网栏目新增「生成式 UI 审计导出包 · 公开验签」。
+- **词条**：mobile-rn 词包新增 `genUiVerify` 25 键 × 五语言，纯新增 27 行/语言。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 816 / excluded 64 / unmapped 0`
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass`
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **112 passed**（第 18 批 107 + 本批 5）
+- `npx tsc -p packages/app|apps/mobile-rn --noEmit` → 本批文件 0 错
+- `npx eslint`（本批 3 个源文件）→ 0 错 0 警告
+- `node scripts/check-i18n-parity.mjs` / `check-i18n-messages-exist.mjs` → 通过
+- `node scripts/watermark.mjs verify`（共享屏）→ 载荷完好
+
+### AI 增量
+
+拿到一份别人给的审计导出包时，在手机上就能验：选文件 → 一眼看到通过没有、为什么没过、复算出的哈希与签名类型；不信这个 App 的话，页面上直接给了本地命令行复核方式。以前这页只在浏览器里能用。

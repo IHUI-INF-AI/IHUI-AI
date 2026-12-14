@@ -8826,5 +8826,32 @@
     "errProductId": "请填写关联产品 ID",
     "errIntroduction": "请填写详细介绍",
     "errCategory": "请填写分类 ID"
+  },
+  "genUiVerify": {
+    "title": "生成式 UI 审计导出包 · 公开验签",
+    "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
+    "subtitle": "不需要登录，也不需要服务端密钥。选一份管理台导出的 JSON，App 会把它发给本站公开验签接口，用 Ed25519 公钥复算哈希并校验签名。",
+    "step1": "1. 选择导出包",
+    "step1Desc": "从管理台「导出全部」下载的 .json 原样选择，不要手改。",
+    "pickFile": "选择 JSON 导出包",
+    "picking": "正在验签…",
+    "picked": "已选择",
+    "publicKey": "查看公开公钥",
+    "reset": "重新选择",
+    "step2": "2. 校验结果",
+    "empty": "还没有选择文件。结果会显示：是否通过、失败原因、复算 sha256、签名类型与公钥 keyId。",
+    "busy": "正在读取文件并调用公开验签接口…",
+    "error": "验签请求失败",
+    "pass": "校验通过",
+    "fail": "校验失败",
+    "hashLabel": "复算 sha256",
+    "sigLabel": "签名类型",
+    "reasonLabel": "失败原因码",
+    "disclaimer": "公开验签不替代外部权威时间戳或一次写入不可改的存证；它只证明这个导出包与对应私钥签出的内容一致。",
+    "offlineTitle": "离线复核",
+    "offlineDesc": "不信任本站时，用同一份公钥在本地跑命令行；不需要接口、数据库或服务端密钥。",
+    "notJson": "文件不是合法 JSON",
+    "rootNotObject": "导出包根节点必须是对象",
+    "requestFailed": "验签接口调用失败"
   }
 }

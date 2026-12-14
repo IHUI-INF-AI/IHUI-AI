@@ -8826,5 +8826,32 @@
     "errProductId": "請填寫關聯產品 ID",
     "errIntroduction": "請填寫詳細介紹",
     "errCategory": "請填寫分類 ID"
+  },
+  "genUiVerify": {
+    "title": "生成式 UI 稽核匯出包 · 公開驗簽",
+    "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
+    "subtitle": "不需要登入，也不需要伺服器金鑰。選一份管理台匯出的 JSON，App 會把它送到本站公開驗簽介面，用 Ed25519 公鑰重算雜湊並驗證簽章。",
+    "step1": "1. 選擇匯出包",
+    "step1Desc": "從管理台「匯出全部」下載的 .json 原樣選擇，不要手改。",
+    "pickFile": "選擇 JSON 匯出包",
+    "picking": "正在驗簽…",
+    "picked": "已選擇",
+    "publicKey": "查看公開公鑰",
+    "reset": "重新選擇",
+    "step2": "2. 驗證結果",
+    "empty": "還沒有選擇檔案。結果會顯示：是否通過、失敗原因、重算 sha256、簽章類型與公鑰 keyId。",
+    "busy": "正在讀取檔案並呼叫公開驗簽介面…",
+    "error": "驗簽請求失敗",
+    "pass": "驗證通過",
+    "fail": "驗證失敗",
+    "hashLabel": "重算 sha256",
+    "sigLabel": "簽章類型",
+    "reasonLabel": "失敗原因碼",
+    "disclaimer": "公開驗簽不取代外部權威時間戳或一次寫入不可改的存證；它只證明這個匯出包與對應私鑰簽出的內容一致。",
+    "offlineTitle": "離線複核",
+    "offlineDesc": "不信任本站時，用同一份公鑰在本機跑命令列；不需要介面、資料庫或伺服器金鑰。",
+    "notJson": "檔案不是合法 JSON",
+    "rootNotObject": "匯出包根節點必須是物件",
+    "requestFailed": "驗簽介面呼叫失敗"
   }
 }

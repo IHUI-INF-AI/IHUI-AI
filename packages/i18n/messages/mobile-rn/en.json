@@ -8826,5 +8826,32 @@
     "errProductId": "Product ID is required",
     "errIntroduction": "Full description is required",
     "errCategory": "Category ID is required"
+  },
+  "genUiVerify": {
+    "title": "Gen-UI audit export · public verification",
+    "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
+    "subtitle": "No sign-in, no server key. Pick a JSON exported from the admin console; the app sends it to this site’s public verify endpoint, which recomputes the hash and checks the Ed25519 signature.",
+    "step1": "1. Pick the export",
+    "step1Desc": "Choose the .json exactly as downloaded from “Export all” — do not edit it.",
+    "pickFile": "Choose a JSON export",
+    "picking": "Verifying…",
+    "picked": "Selected",
+    "publicKey": "View public key",
+    "reset": "Choose another",
+    "step2": "2. Result",
+    "empty": "No file yet. The result shows pass/fail, the failure reason, the recomputed sha256, the signature type and the key id.",
+    "busy": "Reading the file and calling the public verify endpoint…",
+    "error": "Verification request failed",
+    "pass": "Verified",
+    "fail": "Verification failed",
+    "hashLabel": "Recomputed sha256",
+    "sigLabel": "Signature type",
+    "reasonLabel": "Reason code",
+    "disclaimer": "Public verification is not a trusted timestamp or write-once evidence; it only proves the export matches what the matching private key signed.",
+    "offlineTitle": "Offline check",
+    "offlineDesc": "If you do not trust this site, run the CLI locally with the same public key — no API, database or server key needed.",
+    "notJson": "The file is not valid JSON",
+    "rootNotObject": "The export root must be an object",
+    "requestFailed": "Verify endpoint call failed"
   }
 }

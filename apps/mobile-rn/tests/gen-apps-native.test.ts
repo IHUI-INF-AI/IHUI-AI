@@ -1469,3 +1469,42 @@ describe('资源编辑原生屏（对齐 web /resources/edit）', () => {
     expect(list).not.toContain('不实现 /resources/edit')
   })
 })
+
+describe('生成式 UI 审计公开验签原生屏（对齐 web /gen-ui-audit-verify）', () => {
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/gen-ui-audit/GenUiAuditVerifyScreen.tsx'),
+    'utf8',
+  )
+  const SHELL = read('src/screens/GenUiAuditVerifyScreen.tsx')
+
+  it('走 web 同一端点与同一请求体', () => {
+    expect(SHARED).toContain("'/api/gen-ui/spec-events/public/verify'")
+    expect(SHARED).toContain('JSON.stringify({ package: parsed })')
+  })
+
+  it('16 个原因码解释与 web REASON_TEXT 逐条同值', () => {
+    const web = readFileSync(join(ROOT, '../../apps/web/app/gen-ui-audit-verify/client.tsx'), 'utf8')
+    const pairs = [...web.matchAll(/^\s{2}(\w+): '([^']+)',$/gm)].map((m) => [m[1], m[2]])
+    expect(pairs.length).toBe(16)
+    for (const [code, text] of pairs) expect(SHARED).toContain(`${code}: '${text}'`)
+  })
+
+  it('端壳负责选文件与读文本，共享包不碰平台 API', () => {
+    expect(SHELL).toContain('DocumentPicker.getDocumentAsync')
+    expect(SHELL).toContain('new File(asset.uri).text()')
+    expect(SHARED).not.toMatch(/from 'expo-file-system'/)
+    expect(SHARED).not.toMatch(/from 'expo-document-picker'/)
+  })
+
+  it('路由三处齐备', () => {
+    expect(NAV).toContain('GenUiAuditVerify: undefined')
+    expect(NAV).toContain(
+      "import { GenUiAuditVerifyScreen } from '../screens/GenUiAuditVerifyScreen'",
+    )
+    expect(NAV).toContain('name="GenUiAuditVerify" component={GenUiAuditVerifyScreen}')
+  })
+
+  it('关于页官网栏目有入口', () => {
+    expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('GenUiAuditVerify')")
+  })
+})

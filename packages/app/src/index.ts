@@ -598,24 +598,17 @@ export { useFontMultiplier } from './components'
 
 export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
-export { GlassScreen, GlassScreenBackdropProvider } from './components'
-export type { GlassScreenProps, GlassScreenBackdropRenderer } from './components'
+export { GlassScreen } from './components'
+export type { GlassScreenProps } from './components'
 export { GlassPage } from './components'
 export type { GlassPageProps } from './components'
 export {
   GLASS_HEADER_HEIGHT_PX,
   GLASS_HEADER_INSET_PX,
   GlassHeader,
-  GlassHeaderProvider,
   GlassHeaderSurface,
 } from './components'
-export type {
-  GlassHeaderProps,
-  GlassHeaderProviderProps,
-  GlassHeaderBackdropProps,
-  GlassHeaderBackdropRenderer,
-  GlassHeaderSurfaceProps,
-} from './components'
+export type { GlassHeaderProps, GlassHeaderSurfaceProps } from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'
@@ -1688,4 +1681,15 @@ export type {
   PickedResourceFile,
   ResourceEditScreenProps,
 } from './features/resources/ResourceEditScreen'
+
+// 生成式 UI 审计导出包公开验签(2026-12-14):web /gen-ui-audit-verify 的原生承载。
+export {
+  GenUiAuditVerifyScreen,
+  GEN_UI_VERIFY_REASONS,
+  GEN_UI_OFFLINE_CMD,
+} from './features/gen-ui-audit/GenUiAuditVerifyScreen'
+export type {
+  GenUiAuditVerifyScreenProps,
+  PickedAuditJson,
+} from './features/gen-ui-audit/GenUiAuditVerifyScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

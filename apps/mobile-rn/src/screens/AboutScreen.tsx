@@ -131,6 +131,12 @@ export function AboutScreen() {
       label: t('models.openclaw.title'),
       onPress: () => onNavigate('OpenClaw'),
     },
+    // 2026-12-14 第五批：生成式 UI 审计导出包公开验签（对齐 web /gen-ui-audit-verify）。
+    {
+      id: 'gen-ui-audit-verify',
+      label: t('genUiVerify.title'),
+      onPress: () => onNavigate('GenUiAuditVerify'),
+    },
   ]
 
   return (
