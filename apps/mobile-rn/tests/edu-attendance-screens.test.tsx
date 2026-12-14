@@ -191,6 +191,18 @@ vi.mock('@ihui/ui-native', () => ({
     justifyContent: 'center',
   }),
   buttonForeground: () => '#000',
+  // 2026-12-15:cardSurface/cardSurfaceRaised 是卡片表面收编后的唯一出口
+  // (288 文件卡面改走它)。整包 mock 后缺符号,屏内 StyleSheet 一展开就抛。
+  cardSurface: (tk?: { surface?: { card?: string } }) => ({
+    backgroundColor: tk?.surface?.card ?? '#ffffff',
+    borderRadius: 8,
+  }),
+  cardSurfaceRaised: (tk?: { surface?: { card?: string } }) => ({
+    backgroundColor: tk?.surface?.card ?? '#ffffff',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  }),
   // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 modalScrim + Provider/Surface)。
   // 同属 ui-native 公共出口,整包 mock 后缺一枚就在挂载期抛。
   ModalHost: ({ children }: { children?: unknown }) => children,
