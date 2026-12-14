@@ -526,3 +526,32 @@ App 内「站点承载说明」屏的清单此后与台账同源同数：台账�
 ### AI 增量
 
 App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片、删单条都在手机上完成，不再需要打开浏览器找网页；个人中心「学习」分区一条就点得到。对制度层的价值是：这条缺口是靠**机器比对「磁盘 page.tsx 键集 vs 台账 web 键集」**发现的，不是靠人回忆 —— 以后新页面入库漏登台账、或页面删了台账没跟，都会被同一把尺子点名。
+
+## 第 27 批：并发删页/删行错位收口 + HEAD 坏树修复 + 承载清单同步（2026-12-15）
+
+### 发现了什么
+
+- **两处 tsc/单测存量红**：`packages/ui-native/src/badge-appearance.ts` 新增 `badgeBox/badgeTextStyle/BADGE_PADDING_*/BADGE_RADIUS` 五个公共出口后，13 个整包 mock `@ihui/ui-native` 的测试缺符号，徽标一渲染就抛「No "badgeBox" export is defined on the mock」（`order.test.tsx` 15 个用例、`t64-rn-message-flags.test.ts` 1 个用例）；`apps/web/src/components/data/DataTable.tsx` 的 `rowProps` 返回类型过窄（`React.HTMLAttributes` 弱类型检测），`admin/org-governance` 五个表格只返回 `{ 'data-testid': ... }` 时被拒收（TS2322 × 5）。
+- **并发会话的删页/删行错位**：`fe329f8fa` 把 12 个 web 页从树里删掉，`955dd2f03` 又把对应 12 条台账行清掉；但工作区始终把这批页面以 `A`（staged 新增）状态留着，且 `RootNavigator.tsx` 一直 import 着 `IhuiCapabilitiesScreen` / `VipTraderScreen` 两个从未提交的屏文件 —— **HEAD 树本身是坏的**（引用不存在文件），`git merge` 也因 37 个未提交文件被拒，只能走对象空间合并。
+- **承载清单口径漂移**：采纳 `/traders` 排除决策后台账 excluded 从 63 变 64、aligned 从 808 变 807，但 `SITE_COVERAGE_SUMMARY` 与 `gen-apps-native.test.ts` 两条断言还是旧读数（63/808），双向红。
+
+### 做了什么
+
+- **补 12 处 mock**：`agent-runtime-panel` / `agent-runtime-permission-decision` / `agent-runtime-permission-mode` / `clipboard-copy` / `edu-attendance-screens` / `login-popup-login-methods` / `order` / `payment` / `study-index-screen-shell` / `update-prompt-mandatory-block` / `video-immersive-band` / `wallet` 的 `vi.mock` 工厂统一补 badge 族五枚符号；`master-memory-sheet-search` 用 `importOriginal` 形态天然继承真实现，无需补。
+- **票64 断言排版无关化**：`ChatScreen.tsx` 的 import 段被格式化成单行后 `'  setMessageFlags,\n'` 不再命中，改成 `/\bsetMessageFlags\b[\s\S]{0,2000}?from '@ihui\/api-client'/`，仍只判「setMessageFlags 从 @ihui/api-client 引进来」这一件事。
+- **DataTable 类型补 data-* 通道**：`rowProps` 返回类型加 `& { [dataAttr: \`data-\${string}\`]: string | undefined }`，不动运行时、不放松 title/aria/onClick 约束。
+- **恢复 12 个 web 页 + 2 个 RN 屏**（`cab29c01c`，30 文件）：把工作区 `A` 状态整批入库，HEAD 树从「引用不存在文件」恢复成可编译树；`ui-routes.generated.ts` 重生成补 `IhuiCapabilities` / `VipTrader` 两条（Screen 453 条）。
+- **台账补齐 14 行并采纳排除决策**（`8c784f7d0`）：`api-test` / `bi-dashboard` / `boot-status` / `capabilities` / `cost-dashboard` / `edu/dashboard` / `edu/exam` / `edu/exam/[id]` / `edu/exam/[id]/result` / `patrol` / `play-beta` / `security-audit` / `self-healing` / `vip/trader` 原判定回补；`traders` 采纳 `955dd2f03` 的 excluded（交易者申请与状态表单仅 Web 端处理，移动端不提供申请入口；旧操盘手年付三端停售，统一走企业版咨询）。
+- **承载清单同步**（`fdb748a39`）：`SITE_COVERAGE_EXCLUDED` 末尾补 `traders / desktop-console`，`native 808→807`、`desktop 63→64`（total 871 不变），两处断言同步。
+
+### 验证证据（现读）
+
+- 门 348 三面全绿：`head` / `staged` / `worktree` 各 `state=pass web=871 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`。
+- `gen-apps-native.test.ts`：**126 用例全过**（含 excluded 64 / aligned 807 / total 871 与 summary 一致性）。
+- 全量单测：`cd apps/mobile-rn && npx vitest run` → **Test Files 289 passed (289)**（补 mock + 票64 改断言后重跑确认）。
+- `npx tsc --noEmit`：`packages/app` 0 错、`apps/mobile-rn` 0 错、`apps/web` 仅剩并发会话在飞两文件（`social-insurance/unit-workbench-settle.tsx`、`admin-workspace-tabs.test.ts`）——`org-governance` 五处已随 DataTable 类型修复清零。
+- 双远端同源：`157bb7fe20b5eceb551b1d718ea93da34ae500ff`（origin 与 gitee 同一 sha）。
+
+### AI 增量
+
+并发会话最容易留下的是「页在、行不在」或「行在、页不在」这种半截账，机器门只能在提交面上发现它，修的时候得同时读工作区（`A` 状态）、索引区、HEAD 树三个面才知道谁缺谁。这一批把三面差异全部对齐后，App 侧多了两条真实可用的入口（能力总览并入能力市场、操盘手权益介绍），Web 侧少了 12 个「树里查不到却还在被 RootNavigator 引用」的坏引用 —— 门 348 从「三面各红一种」变成三面同绿，且修复过程没有丢掉任何一条并发会话的在飞内容。
