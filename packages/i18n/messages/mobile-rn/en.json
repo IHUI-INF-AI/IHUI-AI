@@ -2110,6 +2110,18 @@
     "colJoinedAt": "Joined at",
     "colLevel": "Level"
   },
+  "earningsHub": {
+    "title": "Earnings"
+  },
+  "a2aConsole": {
+    "title": "A2A Console"
+  },
+  "aiPersonas": {
+    "title": "AI Personas"
+  },
+  "aiOrchestration": {
+    "title": "Orchestration Monitor"
+  },
   "earnCommission": {
     "pendingSettlement": "Pending Settlement",
     "inviteTitle": "Invite Code",
@@ -7598,6 +7610,12 @@
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
     "subtitleAnon": "Student score trend and weak areas"
+  },
+  "eduCanteenProcurement": {
+    "title": "Canteen Procurement"
+  },
+  "eduHistory": {
+    "title": "Feishu History"
   },
   "eduTeacherStudyPlan": {
     "title": "Study Plans",

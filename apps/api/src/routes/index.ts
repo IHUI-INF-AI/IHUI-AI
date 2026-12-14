@@ -60,6 +60,7 @@ import { pointsTasksRoutes } from './points-tasks.js'
 import { pointsMallUserRoutes } from './points-mall-user.js'
 import { userExtraRoutes } from './user-extras.js'
 import { aiSkillsProxyRoutes } from './ai-skills-proxy.js'
+import { aiToolsProxyRoutes } from './ai-tools-proxy.js'
 import { contentRoutes, adminContentRoutes } from './content.js'
 import { learnRoutes, adminLearnRoutes } from './learn.js'
 import { deployDiagnosisRoutes } from './deploy-diagnosis.js'
@@ -747,6 +748,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(pointsMallUserRoutes, { prefix: '/api' })
   server.register(userExtraRoutes, { prefix: '/api/user' })
   server.register(aiSkillsProxyRoutes, { prefix: '/api/ai-skills' })
+  // A2A / Personas 透传移动端(2026-12-14 立):/api/a2a/*、/api/personas*(编排走既有 orchestrationRoutes)
+  server.register(aiToolsProxyRoutes, { prefix: '/api' })
   // 系统配置 / 集成 / API 日志 / 系统事件：/api/configs + /api/admin/configs /api/admin/integrations /api/admin/logs /api/admin/events
   server.register(systemRoutes, { prefix: '/api' })
   server.register(adminSystemRoutes, { prefix: '/api/admin' })

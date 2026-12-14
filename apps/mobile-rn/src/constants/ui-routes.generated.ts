@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: e5ed4184fb29d4d835b9a264050f248b55992b05
-// inputsSha256: d9ee0439002081122bed2e44fe15020efa0f68963e58a800a6fcd2effe8815e5
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d547d1f10a3ba1f98fc02d7b5819e2f97c112aa0e425d753714d511645a32aa5
+// sourceCommit: 8d51a5ae9f8f1332b1c46ef82242d5ad6ec932d1
+// inputsSha256: 67676eaef658dfa48f1bf77c6cf3b13a7415a4e1c9db63d9ff5c95611ed73b32
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 18ad97a3f131507fd8f1c573a2073059db881f89617bfdc015215eff338809d8
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T03:58:32.250Z
+// generatedAt: 2026-12-14T04:47:17.879Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 403 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 410 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -131,6 +131,12 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'PublishAiDraft', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LearnTopics', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduHomeworkManagement', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduCanteenProcurement', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduHistory', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EarningsHub', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'A2AConsole', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AiPersonas', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'AiOrchestration', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },
@@ -451,6 +457,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'VipCredits', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipEnterprise', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipRefund', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'VipLicense', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExchangeRates', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SkillEarnings', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StockAnalysis', tab: false, requiresParams: false, requiredParams: [] },

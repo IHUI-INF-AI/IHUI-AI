@@ -2110,6 +2110,18 @@
     "colJoinedAt": "加入时间",
     "colLevel": "等级"
   },
+  "earningsHub": {
+    "title": "挣钱中心"
+  },
+  "a2aConsole": {
+    "title": "A2A 协作"
+  },
+  "aiPersonas": {
+    "title": "AI 人设"
+  },
+  "aiOrchestration": {
+    "title": "编排监控"
+  },
   "earnCommission": {
     "pendingSettlement": "待结算",
     "inviteTitle": "邀请码",
@@ -7598,6 +7610,12 @@
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考试",
     "subtitleAnon": "学生成绩趋势与薄弱环节"
+  },
+  "eduCanteenProcurement": {
+    "title": "食堂采购"
+  },
+  "eduHistory": {
+    "title": "飞书历史数据"
   },
   "eduTeacherStudyPlan": {
     "title": "学习计划",

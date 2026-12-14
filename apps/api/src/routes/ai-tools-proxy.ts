@@ -1,0 +1,55 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { authenticate } from '../plugins/auth.js'
+import { error } from '../utils/response.js'
+
+/**
+ * AI 高级工具转发代理(2026-12-14 立)。
+ *
+ * 背景:web 端 A2A / Personas 两个页面直连 ai-service(8803),移动端 fetchText
+ * 只认 api(8802),导致这两页在 App 内此前没有原生承载。编排中心已有
+ * `routes/orchestration.ts` 的正式转发层,不复用本文件。
+ * 本路由在 api 暴露同名入口并原样透传状态码与响应体,鉴权仍走 api 登录态。
+ *
+ * 路径约定:`request.url` 已是 `/api/a2a/...`,与 ai-service 的 `/api` 前缀一致,
+ * 因此直接透传,不做二次拼接。
+ */
+async function forward(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
+    const resp = await aiServiceFetch(request, request.url, {
+      method: request.method,
+      headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+      body: hasBody && request.body !== undefined ? JSON.stringify(request.body) : undefined,
+    })
+    const body = await resp.text()
+    return reply
+      .status(resp.status)
+      .header('content-type', resp.headers.get('content-type') ?? 'application/json; charset=utf-8')
+      .send(body)
+  } catch {
+    return reply.status(502).send(error(502, 'AI 工具服务暂不可用'))
+  }
+}
+
+export const aiToolsProxyRoutes: FastifyPluginAsync = async (server) => {
+  server.addHook('preHandler', async (request, reply) => {
+    try {
+      await authenticate(request)
+    } catch (e) {
+      const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 401
+      return reply.status(statusCode).send(error(statusCode, (e as Error).message || '请先登录'))
+    }
+  })
+
+  // A2A: /api/a2a/agents、/api/a2a/agents/register、/api/a2a/tasks、/api/a2a/tasks/:id/status
+  server.all('/a2a/*', forward)
+  // Personas: /api/personas、/api/personas/:name
+  server.all('/personas', forward)
+  server.all('/personas/*', forward)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

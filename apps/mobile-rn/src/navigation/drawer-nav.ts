@@ -147,6 +147,9 @@ type DrawerNavRouteName =
   | 'Subagents'
   | 'Context'
   | 'Spec'
+  | 'A2AConsole'
+  | 'AiPersonas'
+  | 'AiOrchestration'
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
@@ -844,6 +847,24 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Workflow,
         route: 'TeamMemory',
         target: { type: 'route', name: 'TeamMemory' },
+      },
+      {
+        labelKey: 'a2aConsole.title',
+        Icon: Network,
+        route: 'A2AConsole',
+        target: { type: 'route', name: 'A2AConsole' },
+      },
+      {
+        labelKey: 'aiPersonas.title',
+        Icon: UsersRound,
+        route: 'AiPersonas',
+        target: { type: 'route', name: 'AiPersonas' },
+      },
+      {
+        labelKey: 'aiOrchestration.title',
+        Icon: Activity,
+        route: 'AiOrchestration',
+        target: { type: 'route', name: 'AiOrchestration' },
       },
     ],
   },

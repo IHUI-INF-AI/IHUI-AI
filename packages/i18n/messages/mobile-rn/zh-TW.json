@@ -2110,6 +2110,18 @@
     "colJoinedAt": "加入時間",
     "colLevel": "等級"
   },
+  "earningsHub": {
+    "title": "賺錢中心"
+  },
+  "a2aConsole": {
+    "title": "A2A 協作"
+  },
+  "aiPersonas": {
+    "title": "AI 人設"
+  },
+  "aiOrchestration": {
+    "title": "編排監控"
+  },
   "earnCommission": {
     "pendingSettlement": "待結算",
     "inviteTitle": "邀請碼",
@@ -7598,6 +7610,12 @@
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考試",
     "subtitleAnon": "學生成績趨勢與薄弱環節"
+  },
+  "eduCanteenProcurement": {
+    "title": "食堂採購"
+  },
+  "eduHistory": {
+    "title": "飛書歷史資料"
   },
   "eduTeacherStudyPlan": {
     "title": "學習計劃",

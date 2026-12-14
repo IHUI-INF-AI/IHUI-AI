@@ -1,0 +1,239 @@
+/**
+ * AiPersonasScreen — AI 人设目录(原生)。
+ *
+ * 对应 Web `/personas`:按名称/说明搜索人设,展开查看输入/输出契约。
+ * 数据经 api 的 `/api/personas*` 透传 ai-service,不走 WebView。
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { fetchText } from '@ihui/api-client'
+import { GlassPage, getTokens } from '@ihui/rn-app'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface Persona {
+  name: string
+  description: string
+}
+
+interface SchemaProperty {
+  type?: string
+  description?: string
+  items?: { type?: string }
+}
+
+interface PersonaDetail extends Persona {
+  input_schema?: { properties?: Record<string, SchemaProperty>; required?: string[]; description?: string }
+  output_schema?: { properties?: Record<string, SchemaProperty>; required?: string[]; description?: string }
+}
+
+async function requestJson<T>(path: string): Promise<T> {
+  const text = await fetchText(path)
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch {
+    throw new Error('服务返回的不是 JSON')
+  }
+  if (json && typeof json === 'object') {
+    const record = json as Record<string, unknown>
+    if (record.success === false) {
+      throw new Error(typeof record.error === 'string' ? record.error : '请求失败')
+    }
+    if (record.data !== undefined) return record.data as T
+  }
+  return json as T
+}
+
+export function AiPersonasScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+
+  const [personas, setPersonas] = useState<Persona[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [detail, setDetail] = useState<PersonaDetail | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await requestJson<{ personas?: Persona[] }>('/api/personas')
+      setPersonas(data.personas ?? [])
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const toggle = async (name: string) => {
+    if (selected === name) {
+      setSelected(null)
+      setDetail(null)
+      return
+    }
+    setSelected(name)
+    setDetail(null)
+    setDetailLoading(true)
+    try {
+      const data = await requestJson<PersonaDetail>(`/api/personas/${encodeURIComponent(name)}`)
+      setDetail(data)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
+  const query = search.trim().toLowerCase()
+  const filtered = query
+    ? personas.filter(
+        (p) => p.name.toLowerCase().includes(query) || p.description.toLowerCase().includes(query),
+      )
+    : personas
+
+  return (
+    <GlassPage
+      title="AI 人设"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+    >
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <Text style={[styles.lead, { color: tk.text.secondary }]}>
+          每种人设就是一套固定的输入/输出契约，选对人设，AI 才知道该按什么格式交付。
+        </Text>
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder="搜索名称或说明"
+          placeholderTextColor={tk.text.tertiary}
+          style={[
+            styles.search,
+            { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.default, color: tk.text.primary },
+          ]}
+        />
+
+        {error ? (
+          <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
+            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+          </View>
+        ) : null}
+        {loading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+        {!loading && filtered.length === 0 ? (
+          <Text style={{ color: tk.text.secondary }}>{query ? '没有匹配的人设。' : '还没有登记人设。'}</Text>
+        ) : null}
+
+        {filtered.map((persona) => {
+          const isSelected = selected === persona.name
+          return (
+            <View key={persona.name} style={styles.section}>
+              <Tappable
+                onPress={() => void toggle(persona.name)}
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: tk.surface.card,
+                    borderColor: isSelected ? tk.stroke.selected : tk.stroke.default,
+                  },
+                ]}
+              >
+                <View style={styles.cardHead}>
+                  <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{persona.name}</Text>
+                  <Text style={{ color: tk.text.tertiary }}>{isSelected ? '收起' : '展开'}</Text>
+                </View>
+                <Text style={{ color: tk.text.secondary }}>{persona.description || '—'}</Text>
+              </Tappable>
+              {isSelected ? (
+                <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
+                  {detailLoading ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
+                  {detail ? (
+                    <>
+                      <SchemaView title="输入契约" schema={detail.input_schema} tk={tk} />
+                      <SchemaView title="输出契约" schema={detail.output_schema} tk={tk} />
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          )
+        })}
+
+        <Tappable
+          onPress={() => void load()}
+          style={[styles.action, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.default }]}
+        >
+          <Text style={{ color: tk.text.primary }}>刷新列表</Text>
+        </Tappable>
+      </ScrollView>
+    </GlassPage>
+  )
+}
+
+function SchemaView({
+  title,
+  schema,
+  tk,
+}: {
+  title: string
+  schema?: PersonaDetail['input_schema']
+  tk: ReturnType<typeof getTokens>
+}) {
+  if (!schema || !schema.properties || Object.keys(schema.properties).length === 0) {
+    return (
+      <View style={{ gap: rnSpacing.xs }}>
+        <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
+        <Text style={{ color: tk.text.secondary }}>无字段声明</Text>
+      </View>
+    )
+  }
+  return (
+    <View style={{ gap: rnSpacing.xs }}>
+      <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{title}</Text>
+      {schema.description ? <Text style={{ color: tk.text.secondary }}>{schema.description}</Text> : null}
+      {Object.entries(schema.properties).map(([name, prop]) => {
+        const required = schema.required?.includes(name)
+        const type = prop.type === 'array' && prop.items?.type ? `array<${prop.items.type}>` : prop.type ?? 'unknown'
+        return (
+          <View key={name} style={styles.field}>
+            <Text style={[styles.fieldName, { color: tk.text.primary }]}>
+              {name} · {type} {required ? '（必填）' : '（可选）'}
+            </Text>
+            {prop.description ? (
+              <Text style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size }}>{prop.description}</Text>
+            ) : null}
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
+  lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
+  search: { borderRadius: rnRadius.md, borderWidth: 1, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
+  section: { gap: rnSpacing.xs },
+  card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  cardHead: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  field: { gap: 2, paddingTop: rnSpacing.xs },
+  fieldName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium },
+  banner: { borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+  action: { alignItems: 'center', borderRadius: rnRadius.md, borderWidth: 1, padding: rnSpacing.sm },
+})
