@@ -24,7 +24,8 @@ import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 // RP-35：/api/health 实际返回裸单对象，入口类型保留联合形状，取值前必须归一化。
 import { normalizeHealthPayload } from '@/lib/health-payload'
 
@@ -69,6 +70,38 @@ export default function BackendHealthPage() {
   const servicesList = services ?? []
   const eventsList = events ?? []
   const healthyCount = servicesList.filter((s) => s.status === 'healthy').length
+
+  const eventColumns: Column<HealthEvent>[] = [
+    { key: 'service', title: t('backendHealth.colService'), render: (e) => <span className="font-medium">{e.service}</span> },
+    {
+      key: 'level',
+      title: t('backendHealth.colLevel'),
+      render: (e) => (
+        <span
+          className={cn(
+            'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+            e.level === 'error'
+              ? 'bg-red-500/10 text-red-600'
+              : e.level === 'warning'
+                ? 'bg-amber-500/10 text-amber-600'
+                : 'bg-emerald-500/10 text-emerald-600',
+          )}
+        >
+          {e.level}
+        </span>
+      ),
+    },
+    {
+      key: 'message',
+      title: t('backendHealth.colMessage'),
+      render: (e) => <span className="text-muted-foreground">{e.message}</span>,
+    },
+    {
+      key: 'time',
+      title: t('backendHealth.colTime'),
+      render: (e) => <span className="text-muted-foreground">{e.time}</span>,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -195,41 +228,12 @@ export default function BackendHealthPage() {
             {t('backendHealth.noData')}
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">{t('backendHealth.colService')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('backendHealth.colLevel')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('backendHealth.colMessage')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('backendHealth.colTime')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {eventsList.map((e) => (
-                  <tr key={e.id} className="transition-colors hover:bg-muted/30">
-                    <td className="px-4 py-2.5 font-medium">{e.service}</td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={cn(
-                          'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
-                          e.level === 'error'
-                            ? 'bg-red-500/10 text-red-600'
-                            : e.level === 'warning'
-                              ? 'bg-amber-500/10 text-amber-600'
-                              : 'bg-emerald-500/10 text-emerald-600',
-                        )}
-                      >
-                        {e.level}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{e.message}</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{e.time}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={eventColumns}
+            data={eventsList}
+            rowKey={(e) => e.id}
+            emptyState={<span className="text-muted-foreground">{t('backendHealth.noData')}</span>}
+          />
         )}
       </section>
     </AdminPageContainer>
