@@ -35,7 +35,8 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     //           (2026-12-14 设置属账户能力,移入个人域,11→10)
     //           (2026-12-14 资产收口:钱包/积分/学习积分三点位并入 /assets,14→12)
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
-    expect(EDU_HUB_ITEMS.length).toBe(37)
+    //      (2026-12-15 教育去重:/edu/dashboard、/edu/exam 两个门删除,37→35)
+    expect(EDU_HUB_ITEMS.length).toBe(35)
     expect(CONTENT_HUB_ITEMS.length).toBe(22)
     expect(TRADE_HUB_ITEMS.length).toBe(22)
   })
