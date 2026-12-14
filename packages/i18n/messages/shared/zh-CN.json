@@ -6706,5 +6706,288 @@
     "heroTitle": "推荐 AI 工具",
     "reasonLabel": " 推荐理由",
     "signup": "立即注册"
+  },
+  "freeAi": {
+    "heroBadge": "零成本上手",
+    "heroTitle": "10 分钟免费开始使用 AI",
+    "heroSub": "不需要付费 API Key。三选一:国内云免费档、海外 Groq、或完全离线的本地模型。完成任意一条即可开始对话。",
+    "card1Title": "国内云免费档(推荐)",
+    "card1Desc": "硅基流动 / 智谱等平台提供免费模型额度,注册即送,无需绑卡。",
+    "card1Step1": "打开官网,手机号或邮箱注册",
+    "card1Step2": "在控制台「API 密钥」页新建密钥并复制",
+    "card1Step3": "回到本平台,粘贴到模型设置里",
+    "card1Link": "打开 siliconflow.cn",
+    "card2Title": "海外 Groq(免费高速)",
+    "card2Desc": "Groq 提供免费额度的极速推理,适合有国际网络环境的用户。",
+    "card2Step1": "打开 console.groq.com 注册登录",
+    "card2Step2": "API Keys 页创建密钥并复制",
+    "card2Step3": "粘贴到模型设置里,选 Groq 模型",
+    "card2Link": "打开 console.groq.com",
+    "card3Title": "本地 OLLAMA(完全离线)",
+    "card3Desc": "桌面端用户可运行本地开源模型,数据不出本机,零 API 成本。",
+    "card3Step1": "从 ollama.com 下载安装,拉取 qwen2.5-coder 等模型",
+    "card3Step2": "桌面端设置里启用本地引擎",
+    "card3Link": "打开 ollama.com",
+    "afterFillKey": "拿到 Key 后到",
+    "afterLocal": "安装后到桌面端",
+    "goSettings": "模型设置",
+    "securityNote": "密钥仅保存在你自己的账户配置中,用于直连对应服务商;平台不会把你的密钥用于其他用途。请勿在公开场合分享密钥。",
+    "startChat": "配置完成,开始对话",
+    "radarBadge": "免费额度雷达",
+    "radarTitle": "今天能白拿的 AI 额度",
+    "radarSub": "只收录官方信源的免费额度，每项都留着官方页原话，活动失效自动下架；不接第三方成品数据。",
+    "radarToday": "今日可折算",
+    "radarActive": "在架条目",
+    "radarUnpriced": "折不出金额",
+    "radarMonth": "本月已领",
+    "radarUnitItem": "项",
+    "radarEndedGroup": "已结束",
+    "radarEndedTag": "已结束",
+    "radarUnverified": "未核实",
+    "radarRefreshAt": "下次刷新",
+    "radarFilterAll": "全部",
+    "radarFilterOnce": "一次性",
+    "radarFilterDaily": "每日",
+    "radarFilterWeekly": "每周",
+    "radarFilterMonthly": "每月",
+    "radarEmptyTitle": "雷达正在扫描",
+    "radarEmptyDesc": "官方信源里暂时没有能上架的额度。下一轮扫描跑完会自动冒出来，不用等太久。",
+    "radarRetry": "刷新",
+    "radarLoginHint": "登录后能看到你领过哪些、卡册亮到几级。",
+    "radarHowTo": "怎么领",
+    "radarThreshold": "门槛",
+    "radarDeadline": "截止",
+    "radarVerifiedAt": "核实于",
+    "radarQuote": "官方原话",
+    "radarGoClaim": "去官方页领",
+    "radarMarkClaimed": "标记为已领",
+    "radarRevoke": "撤销",
+    "radarAmountUnpriced": "原文额度",
+    "radarApprox": "约",
+    "radarCadenceOnce": "一次性新人福利",
+    "radarCadenceDaily": "每日可领",
+    "radarCadenceWeekly": "每周可领",
+    "radarCadenceMonthly": "每月可领",
+    "radarClaimFailed": "操作失败，稍后再试",
+    "cardsTitle": "我的额度卡册",
+    "cardsSub": "领一次点亮一张，攒够次数升级；活动结束的那张会盖绝版章，留在册子里当纪念。",
+    "cardsEmpty": "还没点亮任何一张。上面挑一个领，回来就多一张卡。",
+    "cardsStatTotal": "共 {n} 张",
+    "cardsStatRainbow": "闪 {n}",
+    "cardsStatGold": "金 {n}",
+    "cardsStatBlue": "蓝 {n}",
+    "cardsStatEnded": "绝版 {n}",
+    "cardsStreak": "已领 {n} 次",
+    "claimAgentOpen": "让 AI 帮我领",
+    "claimAgentTitle": "让 AI 帮你去领",
+    "claimAgentOpening": "正在打开官方页…",
+    "claimAgentRunning": "正在替你点…",
+    "claimAgentStep": "第 {done}/{total} 步",
+    "claimAgentNeedsLogin": "需要你先登录",
+    "claimAgentNeedsLoginHint": "在弹出的窗口里扫码或验证码登录，登录完它会自己往下走。",
+    "claimAgentNeedsHuman": "需要你亲自做一步",
+    "claimAgentNeedsHumanHint": "验证码、实名、绑卡这类只能你来做，做完点下面的「继续」。",
+    "claimAgentResume": "我已经处理好了，继续",
+    "claimAgentResuming": "已通知它继续，页面正在往下走…",
+    "claimAgentSuccess": "领好了，已记进你的卡册",
+    "claimAgentFailed": "这次没走完",
+    "claimAgentFailedHint": "窗口可能被关掉了，或页面改版后配方失效。点下面「改为手动去领」自己领一次。",
+    "claimAgentGoManual": "改为手动去领",
+    "claimAgentBgNote": "关掉这个面板不影响它继续跑，窗口还在。",
+    "claimAgentCloseNote": "这次已经结束，可以关掉了。",
+    "claimAgentClose": "关掉",
+    "cardsEndedStamp": "绝版",
+    "levelPaper": "未点亮",
+    "levelLit": "已点亮",
+    "levelBlue": "蓝卡",
+    "levelGold": "金卡",
+    "levelRainbow": "闪卡",
+    "radarReportOpen": "提报一条羊毛",
+    "radarReportTitle": "提报一条羊毛",
+    "radarReportDesc": "报一条你看到的免费额度，核实通过后会自动出现在列表里。只收厂商自己的页面，社区帖子和第三方汇总站不收。",
+    "radarReportUrlPlaceholder": "活动页链接（https://…）",
+    "radarReportProviderPlaceholder": "厂商名（可不填）",
+    "radarReportNotePlaceholder": "补充说明（可不填），比如在哪个页面看到的",
+    "radarReportSubmit": "提交",
+    "radarReportFailed": "提交失败，稍后再试",
+    "radarOpenClient": "打开客户端去领",
+    "radarClientMissing": "没反应？去下载客户端",
+    "radarClientMissingNoLink": "没唤起？到官网下载页看看"
+  },
+  "newsletter": {
+    "articles": {
+      "a1": {
+        "title": "AI 工程实战:从 0 到 1 构建企业 AI 助手"
+      },
+      "a2": {
+        "title": "Agent 开发完全指南:LangGraph + MCP 协议"
+      },
+      "a3": {
+        "title": "RAG 实战:多租户知识库隔离设计"
+      }
+    },
+    "benefits": {
+      "items": [
+        "每周 AI 工程实战案例",
+        "新功能提前体验",
+        "独家 prompt 模板",
+        "行业趋势分析",
+        "社区活动通知"
+      ],
+      "title": "订阅福利"
+    },
+    "errors": {
+      "emailExists": "该邮箱已订阅",
+      "generic": "订阅失败,请稍后重试",
+      "invalidEmail": "邮箱格式不正确"
+    },
+    "form": {
+      "email": "邮箱",
+      "interests": "兴趣标签(可多选)",
+      "privacyLink": "隐私政策",
+      "privacyPrefix": "我已阅读并同意",
+      "submit": "立即订阅",
+      "submitting": "订阅中...",
+      "tags": {
+        "agent": "Agent 开发",
+        "aiEng": "AI 工程",
+        "business": "商业化",
+        "devops": "部署运维",
+        "mcp": "MCP",
+        "multiTenant": "多租户",
+        "rag": "RAG"
+      }
+    },
+    "hero": {
+      "badge": "IHUI AI 周报",
+      "subscriberPrefix": "已有",
+      "subscriberSuffix": "位开发者订阅",
+      "subtitle": "每周收到 AI 工程、Agent 开发、RAG、MCP 实战案例,8,392+ 开发者已订阅",
+      "title": "订阅 IHUI AI 周报"
+    },
+    "success": {
+      "desc": "请检查您的邮箱确认订阅。下一期周报将于周五发送。",
+      "recommended": "推荐阅读",
+      "title": "订阅成功!"
+    },
+    "title": "订阅简报"
+  },
+  "playBeta": {
+    "errors": {
+      "invalidEmail": "邮箱格式无效",
+      "generic": "发生错误"
+    },
+    "hero": {
+      "badge": "Beta 版",
+      "title": "抢先体验 Beta",
+      "subtitle": "加入测试，助力产品完善"
+    },
+    "success": {
+      "title": "成功加入",
+      "desc": "欢迎加入 Beta 测试！"
+    },
+    "join": {
+      "title": "如何加入",
+      "desc": "填写邮箱以获取 Beta 测试资格",
+      "button": "前往页面",
+      "hint": "仅限受邀用户"
+    },
+    "why": {
+      "title": "为什么参与",
+      "items": [
+        "完全本地运行，数据不离开本机",
+        "多模型自由切换，无锁定",
+        "开源可自托管，按需扩展"
+      ]
+    },
+    "form": {
+      "email": "邮箱地址",
+      "emailPlaceholder": "请输入您的邮箱",
+      "privacyRequired": "同意隐私政策",
+      "privacyPrefix": "我已阅读并同意",
+      "privacyLink": "隐私政策",
+      "submitting": "提交中…",
+      "submit": "加入测试"
+    },
+    "faq": {
+      "title": "常见问题",
+      "q1": "什么是 Beta 测试？",
+      "a1": "在正式发布前试用新版本，体验最新能力并把问题反馈给我们。",
+      "q2": "加入测试后如何安装？",
+      "a2": "收到邀请邮件后，通过邮件中的 Play 商店测试链接即可安装测试版。",
+      "q3": "测试版的数据会保留吗？",
+      "a3": "测试期间数据正常保存；如需回到正式版，请先导出重要数据。"
+    }
+  },
+  "ecosystem": {
+    "packMembers": "包含 {count} 个市场",
+    "skillsSection": "技能市场",
+    "emptySkills": "暂无可展示的技能条目",
+    "skillInstalls": "{count} 次安装",
+    "connectorsSection": "连接器授权",
+    "connectorsHint": "查看已接入连接器的授权状态与可读取范围;配置与同步仍在连接器页完成",
+    "emptyConnectors": "尚未接入连接器,先到连接器页添加",
+    "connectorAuthDetail": "授权详情",
+    "countPending": "统计中",
+    "countFailed": "统计暂不可用",
+    "expertPackFooterHint": "专家包不新增能力,只把既有市场按工作流串成一条路径",
+    "packNotFound": "未找到该专家包",
+    "packsListLink": "查看全部专家包",
+    "packStepsHint": "按顺序走通本包内的每个市场",
+    "entrySample": "先看一条",
+    "backToEcosystem": "生态统一入口",
+    "connectorNotFound": "未找到该连接器,或配置已被删除",
+    "connectorAuthReadonlyHint": "本页只读;要改密钥、同步或删除,请到连接器页",
+    "connectorAuthStateTitle": "授权状态",
+    "connectorAuthConfigLabel": "凭据",
+    "connectorAuthEnableLabel": "启用状态",
+    "installedAt": "接入时间",
+    "lastErrorLabel": "最近错误",
+    "connectorAuthScopeTitle": "可读取范围",
+    "capDocList": "文档列表",
+    "capFetchDoc": "单篇正文",
+    "capSupported": "支持",
+    "capUnsupported": "不支持",
+    "connectorNoDocs": "尚未同步到文档",
+    "manageConnectors": "到连接器页配置与同步",
+    "title": "生态",
+    "description": "原先并列的多个能力市场入口收敛为一页:技能、MCP、能力、连接器市场与专家包组合,都在这里直达。",
+    "marketsSection": "能力市场",
+    "bundlesSection": "专家包",
+    "bundlesHint": "按专家工作流组合多个市场的能力,点击标签直达对应页面",
+    "cards": {
+      "aiSkills": {
+        "title": "AI 技能",
+        "desc": "为智能体挂载 AI 技能,扩展对话与任务能力"
+      },
+      "mcpStore": {
+        "title": "MCP 商店",
+        "desc": "浏览内置 MCP Server 目录,一键注册接入"
+      },
+      "capabilityMarket": {
+        "title": "能力市场",
+        "desc": "启用平台自研 MCP 能力(工具/资源/提示词)"
+      },
+      "skillsMarket": {
+        "title": "Skill 市场",
+        "desc": "自进化技能市场:安装、评分与订阅"
+      },
+      "connectors": {
+        "title": "连接器",
+        "desc": "接入语雀、飞书、企微、钉钉等中文文档源"
+      }
+    },
+    "bundles": {
+      "contentCreator": {
+        "title": "内容创作专家包",
+        "desc": "写作与发布工作流的组合入口:AI 技能、Skill 市场与连接器"
+      },
+      "developerExtension": {
+        "title": "开发者扩展包",
+        "desc": "工具扩展工作流的组合入口:MCP 商店注册与平台能力启用"
+      }
+    },
+    "contentCreator": "内容创作者",
+    "developerExtension": "开发者扩展"
   }
 }

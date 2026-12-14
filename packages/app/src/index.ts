@@ -1634,4 +1634,33 @@ export { SponsorScreen } from './features/marketing/SponsorScreen'
 export type { SponsorScreenProps } from './features/marketing/SponsorScreen'
 export { AffiliatesScreen } from './features/marketing/AffiliatesScreen'
 export type { AffiliatesScreenProps } from './features/marketing/AffiliatesScreen'
+
+// 官网增长三页(2026-12-14):web /free-ai /newsletter /play-beta 的原生承载。
+// 结构数据在 @ihui/shared/data/free-ai,文案在 shared 词包的 freeAi/newsletter/playBeta 命名空间。
+export { FreeAiScreen } from './features/growth/FreeAiScreen'
+export type { FreeAiScreenProps } from './features/growth/FreeAiScreen'
+export {
+  NewsletterScreen,
+  NEWSLETTER_INTERESTS,
+  NEWSLETTER_RECOMMENDED,
+} from './features/growth/NewsletterScreen'
+export type {
+  NewsletterInterest,
+  NewsletterScreenProps,
+  NewsletterSubscribeInput,
+} from './features/growth/NewsletterScreen'
+export { PlayBetaScreen, PLAY_BETA_TESTING_URL } from './features/growth/PlayBetaScreen'
+export type { PlayBetaScreenProps, PlayBetaSubmitInput } from './features/growth/PlayBetaScreen'
+
+// 生态专家包两屏(2026-12-14):web /ecosystem/expert-packs 与 /[slug] 的原生承载。
+// 结构数据在 @ihui/shared/data/ecosystem,文案在 shared 词包的 ecosystem 命名空间。
+export { ExpertPacksScreen, marketCountText } from './features/ecosystem/ExpertPacksScreen'
+export type {
+  ExpertPacksScreenProps,
+  MarketCount,
+  MarketCountMap,
+  MarketCountState,
+} from './features/ecosystem/ExpertPacksScreen'
+export { ExpertPackDetailScreen } from './features/ecosystem/ExpertPackDetailScreen'
+export type { ExpertPackDetailScreenProps } from './features/ecosystem/ExpertPackDetailScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -246,6 +246,11 @@ import { ProductsScreen } from '../screens/ProductsScreen'
 import { ServicesScreen } from '../screens/ServicesScreen'
 import { SponsorScreen } from '../screens/SponsorScreen'
 import { AffiliatesScreen } from '../screens/AffiliatesScreen'
+import { FreeAiScreen } from '../screens/FreeAiScreen'
+import { NewsletterScreen } from '../screens/NewsletterScreen'
+import { PlayBetaScreen } from '../screens/PlayBetaScreen'
+import { ExpertPacksScreen } from '../screens/ExpertPacksScreen'
+import { ExpertPackDetailScreen } from '../screens/ExpertPackDetailScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -558,7 +563,12 @@ export type RootStackParamList = {
   ScheduleTasks: undefined
   HrSelfService: { tab?: 'payroll' | 'leave' | 'perf' | 'training' | 'expense' } | undefined
   CourseDetail: { id: string }
-  VideoPlayer: { courseId: string; lessonId: string; title?: string; videoUrl?: string }
+  VideoPlayer: {
+    courseId: string
+    lessonId: string
+    title?: string
+    videoUrl?: string
+  }
   LiveDetail: { id: string }
   Order: undefined
   Wallet: undefined
@@ -657,8 +667,18 @@ export type RootStackParamList = {
   Assets: undefined
   MyApps: undefined
   AppSquare: undefined
-  GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }
-  GenAppData: { appId: string; collectionKey: string; title?: string; collectionName?: string }
+  GenAppView: {
+    appId?: string
+    code?: string
+    title?: string
+    pagePath?: string
+  }
+  GenAppData: {
+    appId: string
+    collectionKey: string
+    title?: string
+    collectionName?: string
+  }
   GenAppSettings: { appId: string; title?: string }
   CapabilityMarket: undefined
   RecruitmentDetail: { id: string; title?: string }
@@ -801,9 +821,22 @@ export type RootStackParamList = {
   Sponsor: undefined
   /** 推荐 AI 工具（对齐 web /resources/affiliates）。 */
   Affiliates: undefined
+  /** 免费开始用 AI（对齐 web /free-ai）。 */
+  FreeAi: undefined
+  /** 订阅简报（对齐 web /newsletter；表单在端内真能提交）。 */
+  Newsletter: undefined
+  /** Beta 内测报名（对齐 web /play-beta）。 */
+  PlayBeta: undefined
+  /** 专家包列表（对齐 web /ecosystem/expert-packs）。 */
+  ExpertPacks: undefined
+  /** 专家包详情（对齐 web /ecosystem/expert-packs/[slug]；认不出的 slug 渲染"未找到"态）。 */
+  ExpertPackDetail: { slug: string }
   AgreementByType: { type: string }
   LegalDoc:
-    { doc?: 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms' } | undefined
+    | {
+        doc?: 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms'
+      }
+    | undefined
   Support: undefined
   Tags: undefined
   TagDetail: { slug: string }
@@ -949,7 +982,13 @@ export type RootStackParamList = {
   AiCareer: undefined
   // 2026-09-05:Assistant 重写为对齐 Uniapp pagesA/assistant/index.vue 的 IM 聊天室(列表/聊天两态),roomId 等参数可选兼容旧调用
   Assistant:
-    { roomId?: string; roomName?: string; receiverUuid?: string; avatar?: string } | undefined
+    | {
+        roomId?: string
+        roomName?: string
+        receiverUuid?: string
+        avatar?: string
+      }
+    | undefined
   ChangePwd: undefined
   TopupSuccess: { amount: number; orderId: string }
   TopupFail: { reason?: string }
@@ -993,7 +1032,9 @@ export type RootStackParamList = {
   Memory: undefined
   MemoryDetail: { id: string }
   AiWorld:
-    | { tab?: 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark' }
+    | {
+        tab?: 'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
+      }
     | undefined
   Publish: undefined
   ImageGenHistory: undefined
@@ -1569,6 +1610,11 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Services" component={ServicesScreen} />
             <RootStack.Screen name="Sponsor" component={SponsorScreen} />
             <RootStack.Screen name="Affiliates" component={AffiliatesScreen} />
+            <RootStack.Screen name="FreeAi" component={FreeAiScreen} />
+            <RootStack.Screen name="Newsletter" component={NewsletterScreen} />
+            <RootStack.Screen name="PlayBeta" component={PlayBetaScreen} />
+            <RootStack.Screen name="ExpertPacks" component={ExpertPacksScreen} />
+            <RootStack.Screen name="ExpertPackDetail" component={ExpertPackDetailScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

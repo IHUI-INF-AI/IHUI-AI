@@ -168,3 +168,34 @@ App 底栏「我的公司」→ 部门卡进原生部门详情（或「全公司
 
 App「我的 → 关于」→「官网栏目」→ 数字产品商店 / 专业服务 / 赞助 / 推荐 AI 工具；四屏内点购买/咨询走系统邮件，点服务台或官方入口走系统浏览器。
 
+
+## 追加批次（同日第 14 批，官网增长与生态五页原生化）
+
+### 做了什么
+
+`/free-ai`（免费 AI 入口）、`/newsletter`（订阅简报）、`/play-beta`（安卓 Beta 报名）、`/ecosystem/expert-packs`（生态专家包列表）、`/ecosystem/expert-packs/[slug]`（专家包详情）五条 web 页从 `excluded` 改判 `aligned`。这批不涉及新的界面写法，全部是把「只存在于网页的内容」搬到共享层，让 App 与网页读同一份。
+
+- **词包第二次整体下沉（零翻译成本）**：`freeAi`(105 叶子) / `newsletter`(34) / `playBeta`(29) / `ecosystem`(51) 共 222 个叶子键 × 五语言，从 `packages/i18n/messages/web/*.json` 迁到 `packages/i18n/messages/shared/*.json`。web 顶层命名空间 615→611，shared 178→182，五语言逐键深比对一致。
+- **结构数据下沉三份**：`packages/shared/src/data/free-ai`（三条免费模型入口路径卡）、`packages/shared/src/data/growth`（订阅兴趣标签 7 条、推荐阅读 3 篇、Beta 测试链接、Beta 三步、Beta 常见问题 3 条）、`packages/shared/src/data/ecosystem`（五个生态市场含 `rnRoute` 与 `hasDetail`、两个专家包、详情页 href 生成与 `findExpertPack`）。`packages/shared/package.json` 的 exports 93→96。
+- **RN 五屏 + 五端壳 + 五路由**：`packages/app/src/features/growth/{FreeAiScreen,NewsletterScreen,PlayBetaScreen}.tsx` 与 `features/ecosystem/{ExpertPacksScreen,ExpertPackDetailScreen}.tsx`；`apps/mobile-rn/src/screens/` 五个薄壳注入取词、主题、跳转与外链；`RootNavigator` 注册 `FreeAi` / `Newsletter` / `PlayBeta` / `ExpertPacks` / `ExpertPackDetail: { slug }`。
+- **生态计数走原生接口**：新增 `apps/mobile-rn/src/hooks/useEcosystemCounts.ts`，并行调 `listAiSkills` / `getMcpStore` / `getCapabilities` / `getConnectors` / `fetchMarketSkills` 五个端点，各自独立「加载中 / 拿到数字 / 取数失败」三态——失败不冒充 0，文案分别落 `ecosystem.countPending` 与 `countFailed`。
+- **市场跳转全走原生**：端壳里按 `market.rnRoute` 收窄到 `AiSkill` / `McpStore` / `CapabilityMarket` / `SkillMarketList` / `Connectors` 五条原生路由，只有该市场没有原生路由（空串）才回落系统浏览器——不是「默认开网页，能原生才原生」。
+- **web 四组件改为同源**：`FreeAiContent` / `NewsletterContent` / `PlayBetaContent` / `apps/web/src/components/ecosystem/expert-packs.ts` 不再自持卡片与地址常量，改从共享数据派生，web 侧只保留图标映射与 href 拼接。
+- **入口**：App「我的 → 关于」的官网栏目再追加四条（免费 AI、订阅简报、安卓 Beta、生态专家包）。
+
+### 验证证据（现读）
+
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **90 passed**（新增 5 组：五路由注册、五个端壳都渲染共享屏且不内嵌 WebView、生态计数走五端点三态、web 四组件已改同源且地址常量不回潮、关于页四入口齐备）
+- `npx tsc -p packages/shared|packages/app|apps/mobile-rn --noEmit` → 三包 **0 错**；`apps/web` 本批 4 个文件 **0 错**（web 全量 145 条为其他在飞改动与存量，HEAD 即红）
+- `npx eslint`（本批 20 个源文件）→ **0 错**；`prettier` 24 个文件已格式化
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 751 / 751 去重`、`excluded 129（逐条）+ 段级 0`、`verified 751 · pending 0 · gap 0`、`未映射 web 路由 0`、`重复 web 键 0`、`入口级缺口 0`，`static` 47→48、`direct` 597、`indirect 106`
+- 台账 880 行 = **751 aligned / 129 excluded / 0 gap**（本批 5 行 excluded → aligned）
+
+### AI 增量
+
+免费模型怎么接、订阅简报有哪些兴趣方向、安卓 Beta 怎么报名、生态专家包里到底装了什么——这些原来只有网页上能读到的结构化事实，现在 App 内是同源可读的：智能体回答「Ollama 本地跑要不要钱」「专家包里的内容创作者包包含哪些技能」时，读的是与网页一模一样的 `FREE_AI_PATHS` / `EXPERT_PACKS`，不会出现两端说法分叉；推荐阅读与外链还能直接递到手上。
+
+### 入口
+
+App「我的 → 关于」→ 官网栏目 → 免费 AI / 订阅简报 / 安卓 Beta / 生态专家包；专家包列表点进任一包进详情，详情里的市场入口走原生能力页（AI 技能、MCP 商店、能力市场、技能市场、连接器）。

@@ -9,18 +9,14 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Mail, CheckCircle2, Loader2, ArrowRight } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label, Checkbox } from '@ihui/ui-react'
+import {
+  NEWSLETTER_INTERESTS as INTEREST_TAGS,
+  NEWSLETTER_RECOMMENDED as RECOMMENDED_ARTICLES,
+  type NewsletterInterest as InterestTag,
+} from '@ihui/shared/data/growth'
 import { AnimatedNumber, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-
-const INTEREST_TAGS = ['aiEng', 'agent', 'rag', 'mcp', 'multiTenant', 'devops', 'business'] as const
-type InterestTag = (typeof INTEREST_TAGS)[number]
-
-const RECOMMENDED_ARTICLES = [
-  { slug: 'ai-engineering-practices', key: 'articles.a1' },
-  { slug: 'agent-development-guide', key: 'articles.a2' },
-  { slug: 'rag-implementation', key: 'articles.a3' },
-] as const
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -96,9 +92,7 @@ export function NewsletterContent(): React.JSX.Element {
             <h2 className="text-heading font-bold text-foreground">{t('success.title')}</h2>
             <p className="text-body text-muted-foreground">{t('success.desc')}</p>
             <div className="mt-4 w-full text-left">
-              <h3 className="mb-3 section-title-sm text-foreground">
-                {t('success.recommended')}
-              </h3>
+              <h3 className="mb-3 section-title-sm text-foreground">{t('success.recommended')}</h3>
               <ul className="space-y-2">
                 {RECOMMENDED_ARTICLES.map((a) => (
                   <li key={a.slug}>
@@ -120,9 +114,7 @@ export function NewsletterContent(): React.JSX.Element {
           {/* Benefits */}
           <Card className="border-border min-[768px]:col-span-2">
             <CardContent className="min-[640px]:p-3 p-3">
-              <h2 className="mb-3 section-title-sm text-foreground">
-                {t('benefits.title')}
-              </h2>
+              <h2 className="mb-3 section-title-sm text-foreground">{t('benefits.title')}</h2>
               <ul className="space-y-2.5">
                 {benefits.map((b, idx) => (
                   <li key={idx} className="flex items-start gap-2 text-body text-muted-foreground">

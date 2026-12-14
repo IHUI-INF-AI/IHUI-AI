@@ -472,7 +472,10 @@
       "types": "./src/data/use-cases/*.ts",
       "import": "./src/data/use-cases/*.ts",
       "default": "./src/data/use-cases/*.ts"
-    }
+    },
+    "./data/free-ai": "./src/data/free-ai/index.ts",
+    "./data/ecosystem": "./src/data/ecosystem/index.ts",
+    "./data/growth": "./src/data/growth/index.ts"
   },
   "scripts": {
     "build": "tsc",

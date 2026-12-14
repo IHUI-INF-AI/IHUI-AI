@@ -1175,3 +1175,81 @@ describe('官网营销四页原生承载（web /products /services /sponsor /res
     expect(webPages.products).not.toContain('mailto:lizong@aizhs.top?subject=')
   })
 })
+
+describe('增长/生态五页原生屏（第 14 批）', () => {
+  const HOSTS = {
+    freeAi: read('src/screens/FreeAiScreen.tsx'),
+    newsletter: read('src/screens/NewsletterScreen.tsx'),
+    playBeta: read('src/screens/PlayBetaScreen.tsx'),
+    expertPacks: read('src/screens/ExpertPacksScreen.tsx'),
+    expertPackDetail: read('src/screens/ExpertPackDetailScreen.tsx'),
+  }
+
+  it('五屏路由全部注册', () => {
+    for (const route of ['FreeAi', 'Newsletter', 'PlayBeta', 'ExpertPacks']) {
+      expect(NAV, route).toContain(`${route}: undefined`)
+    }
+    expect(NAV).toContain('ExpertPackDetail: { slug: string }')
+  })
+
+  it('端壳都渲染共享屏且回退原生跳转（非 WebView）', () => {
+    for (const [name, src] of Object.entries(HOSTS)) {
+      expect(src, name).toContain('@ihui/rn-app')
+      expect(src, name).not.toContain('<WebView')
+    }
+    // 市场入口只走原生路由，空串才回落外链
+    expect(HOSTS.expertPacks).toContain("case 'AiSkill'")
+    expect(HOSTS.expertPacks).toContain("case 'McpStore'")
+    expect(HOSTS.expertPacks).toContain('openExternal')
+  })
+
+  it('生态计数走原生接口 hook（五端点三态）', () => {
+    const hook = read('src/hooks/useEcosystemCounts.ts')
+    for (const fn of [
+      'listAiSkills',
+      'getMcpStore',
+      'getCapabilities',
+      'getConnectors',
+      'fetchMarketSkills',
+    ]) {
+      expect(hook, fn).toContain(fn)
+    }
+    expect(hook).toContain("'ready'")
+    expect(hook).toContain("'failed'")
+  })
+
+  it('共享数据下沉后 web 侧不再各写一份', () => {
+    const web = {
+      freeAi: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/free-ai/FreeAiContent.tsx'),
+        'utf8',
+      ),
+      newsletter: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/newsletter/NewsletterContent.tsx'),
+        'utf8',
+      ),
+      playBeta: readFileSync(
+        join(ROOT, '../../apps/web/app/(main)/play-beta/PlayBetaContent.tsx'),
+        'utf8',
+      ),
+      packs: readFileSync(
+        join(ROOT, '../../apps/web/src/components/ecosystem/expert-packs.ts'),
+        'utf8',
+      ),
+    }
+    expect(web.freeAi).toContain("from '@ihui/shared/data/free-ai'")
+    expect(web.newsletter).toContain("from '@ihui/shared/data/growth'")
+    expect(web.playBeta).toContain("from '@ihui/shared/data/growth'")
+    expect(web.packs).toContain("from '@ihui/shared/data/ecosystem'")
+    // 地址常量不许在 web 组件里回潮
+    expect(web.freeAi).not.toContain("'https://ollama.com'")
+    expect(web.packs).not.toContain("'content-creator'")
+  })
+
+  it('关于页把这五屏接进原生入口', () => {
+    const ABOUT = read('src/screens/AboutScreen.tsx')
+    for (const route of ['FreeAi', 'Newsletter', 'PlayBeta', 'ExpertPacks']) {
+      expect(ABOUT, route).toContain(`onNavigate('${route}')`)
+    }
+  })
+})
