@@ -1096,12 +1096,15 @@ export default function RemotePage() {
         const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
           method: 'POST',
         })
-        if (!res.success) {
-          throw new Error(res.error || '换取连接票据失败')
+        // 未登录/票据被拒时后端可能回 `{code:0,data:null}`：必须判空再取，
+        // 否则这里抛 `Cannot read properties of null`，界面只剩一句看不懂的英文报错。
+        const ticket = res.success ? res.data?.wsToken : undefined
+        if (!ticket) {
+          throw new Error(res.success ? '换取连接票据失败，请先登录后再连接' : res.error || '换取连接票据失败')
         }
         const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
         openViewer(
-          `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(res.data.wsToken)}${pick}`,
+          `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(ticket)}${pick}`,
           '连接出错，检查网络或登录态',
         )
       } catch (e) {
@@ -1902,11 +1905,14 @@ export default function RemotePage() {
       const res = await fetchApi<{ wsToken: string; expiresIn: number }>('/ws/ticket', {
         method: 'POST',
       })
-      if (!res.success) throw new Error(res.error || '换取连接票据失败')
+      const ticket = res.success ? res.data?.wsToken : undefined
+      if (!ticket) {
+        throw new Error(res.success ? '换取连接票据失败，请先登录' : res.error || '换取连接票据失败')
+      }
       const me = deviceIdentity()
       const params = new URLSearchParams({
         role: 'host',
-        token: res.data.wsToken,
+        token: ticket,
         deviceId: me.id,
         name: me.name,
         platform: me.platform,
