@@ -2551,6 +2551,10 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
           : `exit=0 但全程只读未写(写类 0 次 / 工具结果 ${w.toolResults} 条)⇒ 结构上产不出落账清单,别把这一档当"成功"`
     }
   }
+  // 非零退出但清单有效被救回、或超时被杀:这些班也可能真写了文件,不能只认 exit 0 那支。
+  if (!writes) writes = classifySessionWrites(stdout)
+  // 非零退出但清单有效被救回、或超时被杀:这些班也可能真写了文件,不能只认 exit 0 那支。
+  if (!writes) writes = classifySessionWrites(stdout)
   // 会话刚退出的第一现场抄一份脏文件:多席共用工作树,落账前被 reset/checkout 抹回时
   // 还能从快照回填;快照失败不影响主流程。零写入也覆盖成空快照,避免回填上一班的旧产物。
   if (writes) snapshotSessionWorktree(key, writes.wrotePaths)
