@@ -123,6 +123,23 @@ export const REPORTS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/reports/companystudy', label: '企业报表' },
 ]
 
+/** 会员管理:企业、类型、部门、日志、待审核统一入口(除企业外此前均零入口)。 */
+export const MEMBER_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/member/companies', label: '企业' },
+  { href: '/admin/member/company-types', label: '企业类型' },
+  { href: '/admin/member/departments', label: '部门' },
+  { href: '/admin/member/logs', label: '会员日志' },
+  { href: '/admin/member/unaudited', label: '待审核' },
+  { href: '/admin/member/blacklist', label: '黑名单' },
+]
+
+/** 安全中心:安全异常、IP 信誉、威胁看板统一入口。 */
+export const SECURITY_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/security/anomalies', label: '安全异常' },
+  { href: '/admin/security/ip-reputation', label: 'IP 信誉' },
+  { href: '/admin/security/threat-dashboard', label: '威胁看板' },
+]
+
 const WORKSPACES: AdminWorkspaceTab[][] = [
   PRICING_TABS,
   ANALYTICS_TABS,
@@ -140,6 +157,8 @@ const WORKSPACES: AdminWorkspaceTab[][] = [
   TEACHER_TABS,
   ANSWER_TABS,
   REPORTS_TABS,
+  MEMBER_TABS,
+  SECURITY_TABS,
 ]
 
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
