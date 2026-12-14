@@ -13,6 +13,7 @@
  * - 浅色优雅风,圆角矩形(非圆形),无霓虹无渐变
  */
 import { tokens as tk } from '../theme/active-tokens'
+import { useState } from 'react'
 import { StyleSheet, View, type ViewStyle } from 'react-native'
 import Carousel, { useAppFrameWidth, type CarouselSlide, type CarouselSlideImg } from './Carousel'
 import type { CarouselItem } from '@ihui/ui-native'
@@ -73,7 +74,17 @@ const DEFAULT_ITEMS: readonly BottomFigureItem[] = [
 ] as const
 
 export function BottomFigure({ items, height, onItemPress }: BottomFigureProps) {
-  const raw = items ?? [...DEFAULT_ITEMS]
+  /**
+   * 远端运营位全部取不到图时,切到内置品牌图。
+   *
+   * 2026-12-15 真机:后端 5 条 `position=home` 的 imageUrl 指向境外随机图服务,
+   * 国内直连取不到 —— RN `<Image>` 既不画像素也不一定报错,于是首屏露出
+   * 一大块 21:9 的灰底 + 5 个白点,是首页最难看的一处。
+   * 兜底只切一次(切完还失败就保持内置图,不再互相回调)。
+   */
+  const [useFallback, setUseFallback] = useState(false)
+  const usingDefaults = useFallback || !items || items.length === 0
+  const raw = usingDefaults ? [...DEFAULT_ITEMS] : items
   // 归一化 imageUrl → img,交给 Carousel 渲染
   const banner: CarouselSlide[] = raw.map((it) => ({ ...it, img: it.imageUrl ?? it.img }))
 
@@ -93,6 +104,7 @@ export function BottomFigure({ items, height, onItemPress }: BottomFigureProps) 
           height={resolvedHeight}
           itemWidth={innerWidth}
           autoplayInterval={3000}
+          onAllSlidesFailed={usingDefaults ? undefined : () => setUseFallback(true)}
           onItemPress={(_, index) => {
             const source = raw[index]
             if (source) onItemPress?.(source, index)

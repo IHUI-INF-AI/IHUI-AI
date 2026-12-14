@@ -66,20 +66,22 @@ export function AgentRecentUsed({
               accessibilityRole="button"
               accessibilityLabel={name}
             >
-              {avatar && !failedKeys[key] ? (
-                <AppImage
-                  source={{ uri: avatar }}
-                  style={styles.avatar}
-                  // 头像加载失败要落到首字母,不能留一块纯色块 ——
-                  // AppImage 的失败占位是 surface.muted,在暗档就是一块看不出来的黑方块
-                  // (2026-12-11 真机实测:「最近使用」三张卡全是黑块,认不出是哪个智能体)。
-                  onError={() => setFailedKeys((prev) => ({ ...prev, [key]: true }))}
-                />
-              ) : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <Text style={styles.avatarText}>{avatarInitial(name)}</Text>
-                </View>
-              )}
+              {/*
+                首字母**恒画在底层**:头像图能出来就整块盖住它,出不来也不会只剩一块空白色块。
+                2026-12-15 真机:「最近使用」三张卡的头像位是纯白方块,首字母完全看不见 ——
+                图既没渲染出来、也没触发 onError(不是加载失败,是画了但没像素),
+                于是原来的「有图就不画字」分支把兜底也一起丢了。分层后两种情况都读得出是谁。
+              */}
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Text style={styles.avatarText}>{avatarInitial(name)}</Text>
+                {avatar && !failedKeys[key] ? (
+                  <AppImage
+                    source={{ uri: avatar }}
+                    style={styles.avatarImg}
+                    onError={() => setFailedKeys((prev) => ({ ...prev, [key]: true }))}
+                  />
+                ) : null}
+              </View>
               <Text
                 style={[
                   styles.name,
@@ -143,6 +145,16 @@ function createStyles(colorScheme: AppThemeMode) {
     avatarFallback: {
       alignItems: 'center',
       justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    /** 盖在首字母上的头像图:铺满容器(不吃盒形,宽高/圆角交给底层容器) */
+    avatarImg: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      borderRadius: rnRadiusFor.card,
     },
     avatarText: {
       fontSize: rnType.body.size,
