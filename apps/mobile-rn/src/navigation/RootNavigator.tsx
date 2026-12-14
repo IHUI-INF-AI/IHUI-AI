@@ -107,6 +107,8 @@ import { GenAppDataScreen } from '../screens/GenAppDataScreen'
 import { GenAppSettingsScreen } from '../screens/GenAppSettingsScreen'
 import { CapabilityMarketScreen } from '../screens/CapabilityMarketScreen'
 import { RecruitmentDetailScreen } from '../screens/RecruitmentDetailScreen'
+import { CapabilityAppViewScreen } from '../screens/CapabilityAppViewScreen'
+import { ForbiddenScreen } from '../screens/ForbiddenScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -614,6 +616,8 @@ export type RootStackParamList = {
   GenAppSettings: { appId: string; title?: string }
   CapabilityMarket: undefined
   RecruitmentDetail: { id: string; title?: string }
+  CapabilityAppView: { appId: string; title?: string }
+  Forbidden: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1314,6 +1318,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="GenAppSettings" component={GenAppSettingsScreen} />
             <RootStack.Screen name="CapabilityMarket" component={CapabilityMarketScreen} />
             <RootStack.Screen name="RecruitmentDetail" component={RecruitmentDetailScreen} />
+            <RootStack.Screen name="CapabilityAppView" component={CapabilityAppViewScreen} />
+            <RootStack.Screen name="Forbidden" component={ForbiddenScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

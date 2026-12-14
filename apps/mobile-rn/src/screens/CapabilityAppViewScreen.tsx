@@ -1,0 +1,293 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * CapabilityAppViewScreen — 原生能力应用详情。
+ *
+ * Web `/capability-apps/[id]` 由 `getCapabilityApp` 取定义并渲染；App 内用同一接口，
+ * 原生渲染常用区块，不再缺屏也不把页面塞进 WebView。
+ */
+
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { getCapabilityApp } from '@ihui/api-client'
+import { BackChevron } from '@ihui/rn-app'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+type Route = { key: string; name: string; params?: { appId?: string; title?: string } }
+
+interface CapabilityBlock {
+  kind: string
+  text?: string
+  title?: string
+  code?: string
+  src?: string
+  alt?: string
+  caption?: string
+  label?: string
+  value?: number
+  max?: number
+  items?: unknown
+  columns?: unknown
+  tabs?: unknown
+  fields?: unknown
+  [key: string]: unknown
+}
+
+interface CapabilityAppRecord {
+  id: string
+  title: string
+  description?: string
+  spec?: { blocks?: CapabilityBlock[] }
+}
+
+function str(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback
+}
+
+function itemsOf(value: unknown): Array<Record<string, unknown>> {
+  return Array.isArray(value) ? (value as Array<Record<string, unknown>>) : []
+}
+
+export function CapabilityAppViewScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<Route>()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const appId = route.params?.appId ?? ''
+  const [app, setApp] = useState<CapabilityAppRecord | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!appId) {
+      setError('缺少应用标识')
+      setLoading(false)
+      return
+    }
+    let cancelled = false
+    void getCapabilityApp(appId)
+      .then((record) => {
+        if (!cancelled) setApp(record as unknown as CapabilityAppRecord)
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : '应用加载失败')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [appId])
+
+  const tk = tokens
+  const blocks = app?.spec?.blocks ?? []
+
+  return (
+    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+      <View style={styles.head}>
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label={app?.title || route.params?.title || '能力应用'}
+        />
+        <Text style={[styles.title, { color: tk.text.primary }]}>{app?.title || route.params?.title || '能力应用'}</Text>
+        {app?.description ? (
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{app.description}</Text>
+        ) : null}
+      </View>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.body}>
+          {blocks.length === 0 ? (
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>这个应用还没有配置区块</Text>
+          ) : (
+            blocks.map((block, index) => renderBlock(block, index))
+          )}
+        </ScrollView>
+      )}
+    </View>
+  )
+}
+
+function renderBlock(block: CapabilityBlock, index: number) {
+  const key = `${block.kind}-${index}`
+  const tk = tokens
+  switch (block.kind) {
+    case 'heading':
+      return (
+        <Text key={key} style={[styles.heading, { color: tk.text.primary }]}>
+          {str(block.text)}
+        </Text>
+      )
+    case 'text':
+      return (
+        <Text key={key} style={[styles.bodyText, { color: tk.text.secondary }]}>
+          {str(block.text)}
+        </Text>
+      )
+    case 'callout':
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+          {block.title ? <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(block.title)}</Text> : null}
+          <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{str(block.text)}</Text>
+        </View>
+      )
+    case 'badge':
+      return (
+        <Text key={key} style={[styles.badge, { color: tk.text.secondary }]}>
+          {str(block.text)}
+        </Text>
+      )
+    case 'divider':
+      return <View key={key} style={[styles.divider, { backgroundColor: tk.stroke.subtle }]} />
+    case 'keyValue':
+    case 'stat':
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          {itemsOf(block.items).map((item, i) => (
+            <View key={`${key}-${i}`} style={styles.row}>
+              <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(item.label)}</Text>
+              <Text style={[styles.rowValue, { color: tk.text.primary }]}>{str(item.value)}</Text>
+            </View>
+          ))}
+        </View>
+      )
+    case 'progress':
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.label)}</Text>
+          <View style={[styles.track, { backgroundColor: tk.surface.muted }]}>
+            <View
+              style={[
+                styles.fill,
+                {
+                  backgroundColor: tk.brand.cta,
+                  width: `${Math.max(0, Math.min(100, ((block.value ?? 0) / (block.max ?? 100)) * 100))}%`,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      )
+    case 'list':
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          {itemsOf(block.items).map((item, i) => (
+            <Text key={`${key}-${i}`} style={[styles.bodyText, { color: tk.text.primary }]}>
+              {`${block.ordered ? `${i + 1}. ` : '• '}${str(item) || str(item.label)}`}
+            </Text>
+          ))}
+        </View>
+      )
+    case 'table':
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          {itemsOf(block.rows).map((row, i) => (
+            <View key={`${key}-${i}`} style={styles.row}>
+              {Object.entries(row).map(([field, value]) => (
+                <Text key={field} style={[styles.rowValue, { color: tk.text.primary }]}>
+                  {str(value)}
+                </Text>
+              ))}
+            </View>
+          ))}
+        </View>
+      )
+    case 'code':
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+          <Text style={[styles.code, { color: tk.text.primary }]}>{str(block.code)}</Text>
+        </View>
+      )
+    case 'image':
+      return str(block.src) ? (
+        <View key={key}>
+          <Image source={{ uri: str(block.src) }} style={styles.image} resizeMode="cover" />
+          {block.caption ? (
+            <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.caption)}</Text>
+          ) : null}
+        </View>
+      ) : null
+    case 'button':
+      return (
+        <Pressable key={key} style={[styles.button, { backgroundColor: tk.brand.cta }]}>
+          <Text style={{ color: tk.brand.ctaForeground }}>{str(block.label, '继续')}</Text>
+        </Pressable>
+      )
+    case 'tabs':
+      return (
+        <View key={key} style={styles.stack}>
+          {itemsOf(block.tabs).map((tab, i) => (
+            <View key={`${key}-${i}`} style={styles.stack}>
+              <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(tab.label)}</Text>
+              {itemsOf(tab.blocks).map((child, j) => renderBlock(child as CapabilityBlock, j))}
+            </View>
+          ))}
+        </View>
+      )
+    case 'columns':
+      return (
+        <View key={key} style={styles.stack}>
+          {itemsOf(block.columns).map((column, i) => (
+            <View key={`${key}-${i}`} style={styles.stack}>
+              {str(column.label) ? (
+                <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(column.label)}</Text>
+              ) : null}
+              {itemsOf(column.blocks).map((child, j) => renderBlock(child as CapabilityBlock, j))}
+            </View>
+          ))}
+        </View>
+      )
+    default:
+      return (
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+          <Text style={[styles.bodyText, { color: tk.text.secondary }]}>
+            暂不支持在 App 内渲染的区块：{block.kind}
+          </Text>
+        </View>
+      )
+  }
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  title: { fontSize: 22, fontWeight: '700' },
+  subtitle: { fontSize: 13 },
+  body: { padding: 16, paddingBottom: 32, gap: 10 },
+  heading: { fontSize: 20, fontWeight: '700' },
+  bodyText: { fontSize: 14, lineHeight: 21 },
+  itemTitle: { fontSize: 15, fontWeight: '600' },
+  badge: { fontSize: 12 },
+  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  rowKey: { fontSize: 12 },
+  rowValue: { fontSize: 14, flexShrink: 1 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6 },
+  code: { fontSize: 12, lineHeight: 18 },
+  image: { width: '100%', height: 170, borderRadius: 8 },
+  button: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start' },
+  stack: { gap: 8 },
+  divider: { height: 1 },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

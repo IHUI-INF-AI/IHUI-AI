@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: d2b2d652d98b838d4e94abd33d35bbab529c752e
-// inputsSha256: 927a70f8973aa9b99c6f88ff17310a59cb6ada488931e10cd2bbd80efe8ff72b
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 1ee4b61ee2db54d1b5fe7341ddb8c5a7c29feb0ca0ea8f0967eb3e62c2b442e2
+// sourceCommit: 7f85cb40e65d89bc8b46ea978ac39e5ca6fc8c57
+// inputsSha256: 9c76b8bed9cb6c9eb5400c483a7df447838ee373d1b312d0436464063c0cdd37
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx cad657ee8d456631ebe312e5866ff34abe1d6f3b0fe0144f9f0a84bc21cc3cc6
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T02:12:48.896Z
+// generatedAt: 2026-12-14T02:16:37.887Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 389 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 391 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -117,6 +117,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'GenAppSettings', tab: false, requiresParams: true, requiredParams: ['appId'] },
   { name: 'CapabilityMarket', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'RecruitmentDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
+  { name: 'CapabilityAppView', tab: false, requiresParams: true, requiredParams: ['appId'] },
+  { name: 'Forbidden', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },

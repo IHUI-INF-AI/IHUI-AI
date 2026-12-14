@@ -138,4 +138,37 @@ describe('GenAppDataScreen / GenAppSettingsScreen 数据与设置', () => {
     expect(SETTINGS).toContain("navigate(\n                    'GenAppData'")
   })
 })
+describe('CapabilityAppViewScreen 原生能力应用详情', () => {
+  const SCREEN = read('src/screens/CapabilityAppViewScreen.tsx')
+
+  it('同源取能力应用并原生渲染区块', () => {
+    expect(SCREEN).toContain('getCapabilityApp(appId)')
+    expect(SCREEN).toContain('block.kind')
+    expect(SCREEN).not.toContain("navigate('WebView'")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+  })
+
+  it('我的应用与路由均已接原生入口', () => {
+    const MYAPPS = read('src/screens/MyAppsScreen.tsx')
+    expect(MYAPPS).toContain('listCapabilityApps()')
+    expect(MYAPPS).toContain("navigate('CapabilityAppView'")
+    expect(NAV).toContain('CapabilityAppView: { appId: string; title?: string }')
+    expect(NAV).toContain('name="CapabilityAppView" component={CapabilityAppViewScreen}')
+  })
+})
+
+describe('ForbiddenScreen 原生 403 状态页', () => {
+  const SCREEN = read('src/screens/ForbiddenScreen.tsx')
+
+  it('原生渲染无权限状态并可回首页', () => {
+    expect(SCREEN).toContain('没有访问权限')
+    expect(SCREEN).toContain("routes: [{ name: 'Main' }]")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+  })
+
+  it('路由已注册', () => {
+    expect(NAV).toContain('Forbidden: undefined')
+    expect(NAV).toContain('name="Forbidden" component={ForbiddenScreen}')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

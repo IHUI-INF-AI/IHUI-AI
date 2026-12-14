@@ -10,10 +10,10 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { fetchApi } from '@ihui/api-client'
+import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -33,6 +33,12 @@ interface GenAppItem {
   updatedAt?: string
 }
 
+interface CapabilityAppItem {
+  id: string
+  title: string
+  description?: string
+}
+
 const PAGE_SIZE = 20
 
 export function MyAppsScreen() {
@@ -40,10 +46,25 @@ export function MyAppsScreen() {
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
   const [items, setItems] = useState<GenAppItem[]>([])
+  const [capItems, setCapItems] = useState<CapabilityAppItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    void listCapabilityApps()
+      .then((data) => {
+        if (!cancelled) setCapItems((data.apps ?? []) as CapabilityAppItem[])
+      })
+      .catch(() => {
+        if (!cancelled) setCapItems([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const load = useCallback(async (targetPage: number, replace: boolean) => {
     setLoading(true)
@@ -96,7 +117,7 @@ export function MyAppsScreen() {
             重试
           </Text>
         </View>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && capItems.length === 0 ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>
             还没有应用。在对话里让 AI 生成一个声明式应用，会自动出现在这里。
@@ -107,6 +128,35 @@ export function MyAppsScreen() {
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            capItems.length > 0 ? (
+              <View style={styles.capSection}>
+                <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
+                  能力应用 · {capItems.length}
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.capRow}>
+                  {capItems.map((cap) => (
+                    <Pressable
+                      key={cap.id}
+                      onPress={() =>
+                        navigation.navigate('CapabilityAppView', { appId: cap.id, title: cap.title } as never)
+                      }
+                      style={[styles.capCard, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+                    >
+                      <Text style={[styles.capTitle, { color: tk.text.primary }]} numberOfLines={1}>
+                        {cap.title}
+                      </Text>
+                      {cap.description ? (
+                        <Text style={[styles.capDesc, { color: tk.text.secondary }]} numberOfLines={2}>
+                          {cap.description}
+                        </Text>
+                      ) : null}
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null
+          }
           onEndReachedThreshold={0.4}
           onEndReached={() => {
             if (!loading && items.length < total) void load(page + 1, false)
@@ -168,6 +218,12 @@ const styles = StyleSheet.create({
   link: { fontSize: 14, fontWeight: '600' },
   subtitle: { fontSize: 13 },
   list: { padding: 16, gap: 10 },
+  capSection: { gap: 8, paddingBottom: 4 },
+  sectionTitle: { fontSize: 16, fontWeight: '600' },
+  capRow: { gap: 8 },
+  capCard: { borderRadius: 8, borderWidth: 1, padding: 12, width: 190, gap: 4 },
+  capTitle: { fontSize: 14, fontWeight: '600' },
+  capDesc: { fontSize: 12, lineHeight: 17 },
   card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   name: { fontSize: 16, fontWeight: '600', flex: 1 },
