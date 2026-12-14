@@ -19,8 +19,8 @@ import { AlertTriangle, Download, Play, RefreshCw, ShieldCheck } from 'lucide-re
 
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
-import { AdminTable } from '@/components/common'
-import { Empty, td, th } from '../hr-lifecycle/ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { Empty } from '../hr-lifecycle/ui'
 
 type JobType =
   | 'salary'
@@ -276,10 +276,11 @@ export function UnitOfficialCard({ period }: { period: string }) {
       )
       const target = jobRes.jobs.find((row) => row.jobType === jobType)
       if (!target) throw new Error('代办任务没有建立成功')
-      const result = await api<{ status: string; officialRef: string | null; hasEvidence: boolean }>(
-        `/api/social-insurance/unit/official/jobs/${target.id}/run`,
-        { method: 'POST' },
-      )
+      const result = await api<{
+        status: string
+        officialRef: string | null
+        hasEvidence: boolean
+      }>(`/api/social-insurance/unit/official/jobs/${target.id}/run`, { method: 'POST' })
       toast.success(
         result.hasEvidence
           ? `「${JOB_COPY[jobType].label}」已完成，官方证明已存证`
@@ -333,6 +334,87 @@ export function UnitOfficialCard({ period }: { period: string }) {
 
   const jobOf = (jobType: JobType) => jobs.find((row) => row.jobType === jobType) ?? null
 
+  const otherJobRows: Array<{ jobType: JobType }> = OTHER_JOB_ORDER.map((jobType) => ({ jobType }))
+
+  const otherJobColumns: Column<{ jobType: JobType }>[] = [
+    {
+      key: 'label',
+      title: '事项',
+      render: ({ jobType }) => (
+        <>
+          <span className="font-medium">{JOB_COPY[jobType].label}</span>
+          <span className="ml-1 text-muted-foreground">· {JOB_COPY[jobType].hint}</span>
+        </>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: ({ jobType }) => {
+        const row = jobOf(jobType)
+        const status = STATUS_COPY[row?.status ?? 'pending'] ?? FALLBACK_STATUS
+        return <span className={status.tone}>{status.label}</span>
+      },
+    },
+    {
+      key: 'officialRef',
+      title: '官方结果',
+      render: ({ jobType }) => {
+        const row = jobOf(jobType)
+        return row?.officialRef ?? (row?.message ? row.message : '—')
+      },
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      render: ({ jobType }) => (
+        <div className="flex flex-wrap gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void runJob(jobType)}
+            disabled={busyType === jobType || !period}
+          >
+            {busyType === jobType ? '执行中…' : JOB_COPY[jobType].action}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void loadScript(jobType)}
+            disabled={scriptLoading && openScript === jobType}
+          >
+            查看步骤
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
+  const jobColumns: Column<JobRow>[] = [
+    {
+      key: 'jobType',
+      title: '环节',
+      render: (row) => JOB_COPY[row.jobType]?.label ?? row.jobLabel,
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (row) => (STATUS_COPY[row.status] ?? FALLBACK_STATUS).label,
+    },
+    { key: 'officialRef', title: '官方编号', render: (row) => row.officialRef ?? '—' },
+    {
+      key: 'amount',
+      title: '金额',
+      render: (row) => (row.amount ? `¥ ${Number(row.amount).toFixed(2)}` : '—'),
+    },
+    {
+      key: 'finishedAt',
+      title: '完成时间',
+      render: (row) => (row.finishedAt ? new Date(row.finishedAt).toLocaleString('zh-CN') : '—'),
+    },
+    { key: 'message', title: '说明', render: (row) => row.message ?? '—' },
+  ]
+
   return (
     <section className="mt-5 space-y-3 border-t border-stroke-subtle pt-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -372,7 +454,7 @@ export function UnitOfficialCard({ period }: { period: string }) {
         <span className="text-muted-foreground">
           {session?.available
             ? session.url
-            : session?.message ?? '先在右侧工作区打开电子税务局并登录，再回来执行代办。'}
+            : (session?.message ?? '先在右侧工作区打开电子税务局并登录，再回来执行代办。')}
         </span>
       </div>
 
@@ -385,7 +467,9 @@ export function UnitOfficialCard({ period }: { period: string }) {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-title font-medium">{JOB_COPY[jobType].label}</p>
-                  <p className="mt-0.5 text-label text-muted-foreground">{JOB_COPY[jobType].hint}</p>
+                  <p className="mt-0.5 text-label text-muted-foreground">
+                    {JOB_COPY[jobType].hint}
+                  </p>
                 </div>
                 <span className={`shrink-0 text-label font-medium ${status.tone}`}>
                   {status.label}
@@ -446,56 +530,11 @@ export function UnitOfficialCard({ period }: { period: string }) {
             工资申报、人员增减与变更、查询统计、协议、工程项目、导入导出、退费与个人业务，同样走官方页面执行；查询类只读不办。
           </p>
         </div>
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr>
-                <th className={th}>事项</th>
-                <th className={th}>状态</th>
-                <th className={th}>官方结果</th>
-                <th className={th}>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {OTHER_JOB_ORDER.map((jobType) => {
-                const row = jobOf(jobType)
-                const status = STATUS_COPY[row?.status ?? 'pending'] ?? FALLBACK_STATUS
-                return (
-                  <tr key={jobType} className="border-t border-stroke-subtle">
-                    <td className={td}>
-                      <span className="font-medium">{JOB_COPY[jobType].label}</span>
-                      <span className="ml-1 text-muted-foreground">· {JOB_COPY[jobType].hint}</span>
-                    </td>
-                    <td className={td}>
-                      <span className={status.tone}>{status.label}</span>
-                    </td>
-                    <td className={td}>{row?.officialRef ?? (row?.message ? row.message : '—')}</td>
-                    <td className={td}>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => void runJob(jobType)}
-                          disabled={busyType === jobType || !period}
-                        >
-                          {busyType === jobType ? '执行中…' : JOB_COPY[jobType].action}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => void loadScript(jobType)}
-                          disabled={scriptLoading && openScript === jobType}
-                        >
-                          查看步骤
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable<{ jobType: JobType }>
+          columns={otherJobColumns}
+          data={otherJobRows}
+          rowKey={(row) => row.jobType}
+        />
       </div>
 
       {openScript && (
@@ -550,36 +589,7 @@ export function UnitOfficialCard({ period }: { period: string }) {
       )}
 
       {jobs.length > 0 && (
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr>
-                <th className={th}>环节</th>
-                <th className={th}>状态</th>
-                <th className={th}>官方编号</th>
-                <th className={th}>金额</th>
-                <th className={th}>完成时间</th>
-                <th className={th}>说明</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.map((row) => (
-                <tr key={row.id} className="border-t border-stroke-subtle">
-                  <td className={td}>{JOB_COPY[row.jobType]?.label ?? row.jobLabel}</td>
-                  <td className={td}>
-                    {(STATUS_COPY[row.status] ?? FALLBACK_STATUS).label}
-                  </td>
-                  <td className={td}>{row.officialRef ?? '—'}</td>
-                  <td className={td}>{row.amount ? `¥ ${Number(row.amount).toFixed(2)}` : '—'}</td>
-                  <td className={td}>
-                    {row.finishedAt ? new Date(row.finishedAt).toLocaleString('zh-CN') : '—'}
-                  </td>
-                  <td className={td}>{row.message ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable<JobRow> columns={jobColumns} data={jobs} rowKey={(row) => row.id} />
       )}
 
       <p className="text-label text-muted-foreground">

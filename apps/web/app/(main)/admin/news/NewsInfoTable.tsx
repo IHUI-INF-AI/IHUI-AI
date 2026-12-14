@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Download, Plus, Edit, Trash2, Info, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Download, Plus, Edit, Trash2, Info } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -261,34 +261,13 @@ export function NewsInfoTable(props: Props) {
             </>
           }
           rowClassName="hover:bg-muted/30"
+          pagination={{
+            page: infoPage,
+            pageSize: Math.max(1, Math.ceil(infoTotal / Math.max(1, infoTotalPages))),
+            total: infoTotal,
+          }}
+          onPageChange={(page) => setInfoPage(page)}
         />
-      </div>
-
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {infoTotal} 条</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={infoPage <= 1}
-            onClick={() => setInfoPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            第 {infoPage} / {infoTotalPages} 页
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={infoPage >= infoTotalPages}
-            onClick={() => setInfoPage((p) => p + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
       </div>
     </>
   )

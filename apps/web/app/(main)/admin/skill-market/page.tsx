@@ -12,8 +12,6 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
   Download,
   FileText,
   Inbox,
@@ -39,7 +37,7 @@ import {
   type SkillSellerAccountsResponse,
 } from '@ihui/shared/skills/market'
 import { apiOrThrow, fetchRaw } from '@/lib/api'
-import { AdminPageTitle } from '@/components/common'
+import { AdminPageTitle, LogPager } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { PAGE_SIZE, STATUS_LABEL, shortId } from './skill-market-shared'
@@ -489,31 +487,15 @@ export default function AdminSkillMarketPage() {
             }}
           />
 
-          <div className="flex items-center justify-between">
-            <span className="text-body text-muted-foreground">
-              第 {requestPage} / {requestTotalPages} 页
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={requestPage <= 1}
-                onClick={() => setRequestPage(Math.max(1, requestPage - 1))}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                上一页
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={requestPage >= requestTotalPages}
-                onClick={() => setRequestPage(requestPage + 1)}
-              >
-                下一页
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <LogPager
+            summary={`共 ${requestTotal} 条 · 第 ${requestPage} / ${requestTotalPages} 页`}
+            page={requestPage}
+            totalPages={requestTotalPages}
+            onPrev={() => setRequestPage(Math.max(1, requestPage - 1))}
+            onNext={() => setRequestPage(Math.min(requestTotalPages, requestPage + 1))}
+            prevLabel="上一页"
+            nextLabel="下一页"
+          />
         </>
       ) : (
         <>

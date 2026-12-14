@@ -17,8 +17,8 @@ import { AlertTriangle, CheckCircle2, Download, RefreshCw, UserPlus } from 'luci
 
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { AdminTable } from '@/components/common'
-import { Card, Empty, downloadText, field, td, th } from '../hr-lifecycle/ui'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { Card, Empty, downloadText, field } from '../hr-lifecycle/ui'
 import { UnitReceiptCard } from './unit-receipt-card'
 import { UnitOfficialCard } from './unit-official-card'
 
@@ -190,6 +190,40 @@ export function UnitPackageCard({
   const warnings = data?.checks.filter((check) => check.level === 'warn') ?? []
   const visibleEmployees = data?.employees.slice(0, 200) ?? []
 
+  const employeeColumns: Column<UnitEmployee>[] = [
+    { key: 'employeeNo', title: '工号', render: (row) => row.employeeNo },
+    { key: 'name', title: '姓名', render: (row) => row.name },
+    { key: 'idNumberMasked', title: '证件尾号', render: (row) => row.idNumberMasked ?? '未录' },
+    {
+      key: 'regionName',
+      title: '参保地',
+      render: (row) => row.regionName ?? data?.region ?? '—',
+    },
+    { key: 'insuranceBase', title: '社保基数', render: (row) => row.insuranceBase ?? '—' },
+    { key: 'fundBase', title: '公积金基数', render: (row) => row.fundBase ?? '—' },
+    {
+      key: 'employerTotal',
+      title: '单位应缴',
+      render: (row) => (row.amounts ? `¥ ${row.amounts.employerTotal}` : '—'),
+    },
+    {
+      key: 'employeeTotal',
+      title: '个人应缴',
+      render: (row) => (row.amounts ? `¥ ${row.amounts.employeeTotal}` : '—'),
+    },
+    {
+      key: 'total',
+      title: '合计',
+      render: (row) => (row.amounts ? `¥ ${row.amounts.total}` : '—'),
+    },
+    { key: 'status', title: '状态', render: (row) => statusText(row) },
+    {
+      key: 'issues',
+      title: '问题',
+      render: (row) => (row.issues.length ? row.issues.join('；') : '—'),
+    },
+  ]
+
   return (
     <Card
       title="单位办理包"
@@ -282,44 +316,12 @@ export function UnitPackageCard({
             </div>
           )}
 
-          <div className="overflow-x-auto">
-            {visibleEmployees.length ? (
-              <AdminTable className="w-full text-body">
-                <thead>
-                  <tr>
-                    <th className={th}>工号</th>
-                    <th className={th}>姓名</th>
-                    <th className={th}>证件尾号</th>
-                    <th className={th}>参保地</th>
-                    <th className={th}>社保基数</th>
-                    <th className={th}>公积金基数</th>
-                    <th className={th}>单位应缴</th>
-                    <th className={th}>个人应缴</th>
-                    <th className={th}>合计</th>
-                    <th className={th}>状态</th>
-                    <th className={th}>问题</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleEmployees.map((row) => (
-                    <tr key={row.id} className="border-t border-stroke-subtle">
-                      <td className={td}>{row.employeeNo}</td>
-                      <td className={td}>{row.name}</td>
-                      <td className={td}>{row.idNumberMasked ?? '未录'}</td>
-                      <td className={td}>{row.regionName ?? data.region ?? '—'}</td>
-                      <td className={td}>{row.insuranceBase ?? '—'}</td>
-                      <td className={td}>{row.fundBase ?? '—'}</td>
-                      <td className={td}>{row.amounts ? `¥ ${row.amounts.employerTotal}` : '—'}</td>
-                      <td className={td}>{row.amounts ? `¥ ${row.amounts.employeeTotal}` : '—'}</td>
-                      <td className={td}>{row.amounts ? `¥ ${row.amounts.total}` : '—'}</td>
-                      <td className={td}>{statusText(row)}</td>
-                      <td className={td}>{row.issues.length ? row.issues.join('；') : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
-            ) : (
-              <div className="py-2 text-center">
+          <DataTable<UnitEmployee>
+            columns={employeeColumns}
+            data={visibleEmployees}
+            rowKey={(row) => row.id}
+            emptyState={
+              <div className="py-2">
                 <Empty text="账期内没有在职员工或增减员记录。" />
                 <p className="mb-2 text-label text-muted-foreground">
                   办理包从人事员工主档和薪资配置取数，先在人事档案建员工并补社保基数。
@@ -335,8 +337,8 @@ export function UnitPackageCard({
                   去人事档案建员工
                 </Button>
               </div>
-            )}
-          </div>
+            }
+          />
           {data.employees.length > visibleEmployees.length && (
             <p className="text-label text-muted-foreground">
               页面只展示前 200 人，导出底稿包含全部 {data.employees.length} 人。
