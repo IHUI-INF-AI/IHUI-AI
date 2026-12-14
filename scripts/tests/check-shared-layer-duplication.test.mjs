@@ -357,8 +357,10 @@ test('S10 白名单到期三态(now 注入):未到期豁免 / 到期照计违规
     ).length,
     0,
   )
-  // ④ 台账形态锁:7 条全部 {app,name,reason 非空,reviewBy ISO} 且现档未到期(门不会因到期白名单恒红)
-  assert.equal(gate.WHITELIST.length, 7, '白名单条数变了要同步本锁与票面口径')
+  // ④ 台账形态锁:62 条全部 {app,name,reason 非空,reviewBy ISO} 且现档未到期(门不会因到期白名单恒红)
+  //    8 条 hook 维(端内深度集成/平台 adapter) + 54 条 util 维(2026-12-15 逐条人工核过:
+  //    A 同名不同义 / B 端内投影 / C 小程序冻结),utilStock 登记后归 0。
+  assert.equal(gate.WHITELIST.length, 62, '白名单条数变了要同步本锁与票面口径')
   const today = new Date()
   const todayIso = [
     today.getFullYear(),

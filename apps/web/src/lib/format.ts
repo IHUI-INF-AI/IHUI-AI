@@ -185,4 +185,23 @@ export function formatRelativeTime(
   }
   return formatter.format(0, 'second')
 }
+
+/**
+ * 毫秒时长（紧凑、无空格）：`850ms` / `1.2s` / `3m5s`。
+ *
+ * 立因（2026-12-15）：`ai/progress-sections/foldable-section` 导出过一份、`ai/agent-progress-panel`
+ * 与 `ai/AgentTraceViewer` 各自又抄过一份私有实现（门只扫 export，私有副本扫不到）。
+ * 三处只有「undefined 回空串」「<1s 取整」这些细节不同，展示口径本是同一个。
+ *
+ * 与 `@ihui/shared/utils` 的 `formatDuration(sec)` 区分：**那个收「秒」、输出 `HH:MM:SS`**
+ * （直播计时口径），本函数收「毫秒」、输出紧凑人读串。传错单位会差 1000 倍。
+ */
+export function formatMs(ms?: number | null): string {
+  if (ms === undefined || ms === null || !Number.isFinite(ms) || ms < 0) return ''
+  if (ms < 1000) return `${Math.round(ms)}ms`
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
+  const min = Math.floor(ms / 60_000)
+  const sec = Math.floor((ms % 60_000) / 1000)
+  return `${min}m${sec}s`
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

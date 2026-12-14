@@ -52,14 +52,13 @@ export function FoldableSectionProvider({
   return <FoldableSectionContext.Provider value={value}>{children}</FoldableSectionContext.Provider>
 }
 
-/** 格式化毫秒为紧凑耗时字符串 */
-export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
-  const min = Math.floor(ms / 60_000)
-  const sec = Math.floor((ms % 60_000) / 1000)
-  return `${min}m${sec}s`
-}
+/**
+ * 格式化毫秒为紧凑耗时字符串。
+ *
+ * 唯一实现已上收到 `@/lib/format` 的 `formatMs`（2026-12-15）：本处只保留旧名做转出，
+ * 13 个消费方的 import 不用改；新代码请直接用 `formatMs`。
+ */
+export { formatMs as formatDuration } from '@/lib/format'
 
 /** 格式化秒数为短时长(v15 实时计时器)— 紧凑 "12s" / "1m23s" / "1h05m" */
 export function formatElapsed(totalSec: number): string {

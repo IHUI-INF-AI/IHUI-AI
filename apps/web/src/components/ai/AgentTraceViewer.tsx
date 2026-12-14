@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { AlertCircle, CheckCircle2, ChevronDown, Clock, XCircle } from 'lucide-react'
 
 import { toolDisplayKey } from '@ihui/shared/chat'
+import { formatMs } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 interface TraceToolCall {
@@ -43,10 +44,7 @@ interface AgentTraceViewerProps {
   trace: TraceData
 }
 
-function formatDuration(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  return `${(ms / 1000).toFixed(1)}s`
-}
+/* 时长格式化统一走 @/lib/format 的 formatMs(2026-12-15 收口,本文件不再自带副本)。 */
 
 /** 终止原因 → 本地化措辞;映射不到保留原值(不猜语义,不误译) */
 function stopReasonLabel(reason: string, t: (key: string) => string): string {
@@ -110,7 +108,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
         <div className="mt-2 flex flex-wrap gap-3 text-label text-muted-foreground">
           <span className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" />
-            {t('traceTotalDuration')}: {formatDuration(trace.total_duration_ms)}
+            {t('traceTotalDuration')}: {formatMs(trace.total_duration_ms)}
           </span>
           <span>
             {t('traceTotalIterations')}: {trace.iterations.length}
@@ -159,7 +157,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                       ? t('traceToolsCount', { n: it.tool_calls.length })
                       : t('traceNoToolCalls')}
                     {' · '}
-                    {formatDuration(it.duration_ms)}
+                    {formatMs(it.duration_ms)}
                   </span>
                   <ChevronDown
                     className={cn(
@@ -251,7 +249,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                   {/* 耗时 */}
                   <div className="flex items-center gap-1 text-label text-muted-foreground">
                     <Clock className="h-3 w-3" />
-                    {t('traceRoundDuration')}: {formatDuration(it.duration_ms)}
+                    {t('traceRoundDuration')}: {formatMs(it.duration_ms)}
                   </div>
                 </div>
               )}

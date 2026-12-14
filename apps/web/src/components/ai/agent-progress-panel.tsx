@@ -8,6 +8,7 @@ import * as React from 'react'
 import { Circle, ChevronDown } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
+import { formatMs } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 interface ProgressStep {
@@ -45,11 +46,7 @@ const STEP_META: Record<
   },
 }
 
-function formatDuration(ms?: number): string {
-  if (ms === undefined) return ''
-  if (ms < 1000) return `${ms}ms`
-  return `${(ms / 1000).toFixed(1)}s`
-}
+/* 时长格式化统一走 @/lib/format 的 formatMs(2026-12-15 收口,本文件不再自带副本)。 */
 
 export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set())
@@ -124,7 +121,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
                   </button>
                   {step.duration !== undefined && (
                     <span className="shrink-0 text-label text-muted-foreground">
-                      {formatDuration(step.duration)}
+                      {formatMs(step.duration)}
                     </span>
                   )}
                 </div>
