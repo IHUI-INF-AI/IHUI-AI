@@ -10,6 +10,7 @@ import {
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { cardSurface, cardSurfaceRaised, Button } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
@@ -213,7 +214,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({
   icon,
-  glyph = '◍',
+  glyph,
   title,
   desc,
   actionLabel,
@@ -277,7 +278,14 @@ export function EmptyState({
       testID={testID}
     >
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
-        {icon ?? <Text style={styles.stateGlyph}>{glyph}</Text>}
+        {icon ??
+          (glyph ? (
+            <Text style={styles.stateGlyph}>{glyph}</Text>
+          ) : (
+            /* 默认图标走真图标库(AGENTS §4:图标一律图标库,不许用字符当图标)。
+               2026-12-15 真机:智汇值空态是一个 `◍` 字符缩在 64 圆底里,像一颗脏点。 */
+            <Inbox size={dense ? 22 : 28} color={tk.text.medium} strokeWidth={1.75} />
+          ))}
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
       {desc ? <Text style={styles.stateDesc}>{desc}</Text> : null}
@@ -357,7 +365,7 @@ export function ErrorState({
       testID={testID}
     >
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
-        <Text style={styles.stateGlyph}>!</Text>
+        <TriangleAlert size={dense ? 22 : 28} color={tk.brandAccent.deep} strokeWidth={1.75} />
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{message}</Text>
       {onRetry ? (
