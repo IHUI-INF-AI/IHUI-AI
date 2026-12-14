@@ -98,10 +98,10 @@ function parseGrep(stdout, hasRevisionPrefix) {
  * @param {'head'|'staged'|'worktree'} mode
  */
 function loadCandidates(mode) {
-  const args = ['grep', '-n', '-E']
+  const args = ['grep', '-n', '-E', '-e', 'leading-']
   if (mode === 'staged') args.push('--cached')
   if (mode === 'head') args.push('HEAD')
-  args.push('leading-', '--', ...TARGET_PATHS)
+  args.push('--', ...TARGET_PATHS)
   const result = spawnSync('git', args, {
     cwd: ROOT,
     encoding: 'utf8',
