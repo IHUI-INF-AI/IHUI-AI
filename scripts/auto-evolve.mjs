@@ -3150,6 +3150,17 @@ export function landTicketArtifacts({
         why: `等 commit-core 锁超预算,本轮顺延、清单保留:${String(r.stderr ?? '').slice(-200) || '(无输出)'}`,
       }
     }
+    // 提交返回失败但工作树已经无差异:典型是会话写完又被并发事件抹回,或别席已把同一改动
+    // 提交掉。这不是"代提交失败",不该记连败/发告警;按清单过期处理,下一轮重取票面。
+    const nowDirty = selectDirtyPaths(dirty, statusFn)
+    if (nowDirty.dirty.length === 0) {
+      return {
+        action: 'artifact-manifest-stale',
+        files: [],
+        dropped,
+        why: `提交时清单文件已全部无差异(改动被并发抹回或已由别席提交),本轮不提交、不记提交失败`,
+      }
+    }
     return {
       action: 'artifact-commit-failed',
       files: finalFiles,
@@ -5985,6 +5996,26 @@ function selfTest() {
         r.action === 'artifact-commit-failed' &&
         r.files.length === 1 &&
         r.why.includes('index.lock')
+      )
+    })(),
+  )
+  ok(
+    'S10i2 提交失败但工作树已无差异 ⇒ 按清单过期处理,不记提交失败',
+    (() => {
+      let statusCalls = 0
+      const r = landTicketArtifacts({
+        ticketKey: 'k10',
+        ticketText: '某票',
+        manifestText: manifestOf(['scripts/a.mjs']),
+        // 第一次判脏(提交前)有改动;提交失败后复判已无差异(并发抹回/别席已提交)
+        statusFn: () => (statusCalls++ === 0 ? ' M scripts/a.mjs' : ''),
+        commitFn: () => ({ ok: false, status: 1, stderr: '部分文件无差异' }),
+      })
+      return (
+        r.action === 'artifact-manifest-stale' &&
+        r.files.length === 0 &&
+        r.why.includes('不记提交失败') &&
+        statusCalls >= 2
       )
     })(),
   )
