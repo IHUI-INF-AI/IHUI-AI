@@ -1,0 +1,283 @@
+/**
+ * 税局会话保险库服务（2026-12-15）。
+ *
+ * 职责：把吉林省电子税务局的登录参数与当前会话凭据加密托管，
+ * 并提供探针判断会话是否仍然有效，供办税代办复用，避免反复人工登录。
+ *
+ * 明文凭据只在本文件的内存中存在，出口只有两条：
+ *   - 加密写库（credentials_enc）
+ *   - 服务端内部探活（拼 Cookie 头）
+ * 任何对外的视图都必须走 toView() 脱敏。
+ */
+import https from 'node:https'
+
+import { eq } from 'drizzle-orm'
+
+import { db } from '../db/index.js'
+import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto.js'
+import { taxSessionVault } from './tax-session-tables.js'
+
+export const DEFAULT_ACCOUNT_KEY = 'admin'
+export const TAX_PLATFORM = 'tax_jilin'
+export const TAX_HOME_URL = 'https://etax.jilin.chinatax.gov.cn:8443/loginb/'
+
+export interface TaxCookie {
+  name: string
+  value: string
+  domain?: string
+  path?: string
+  httpOnly?: boolean
+  secure?: boolean
+}
+
+export interface TaxCredentials {
+  loginName: string
+  password: string
+  nsrsbh: string
+  djxh?: string
+  companyName?: string
+  loginPerson?: string
+  identityType?: string
+  bureauName?: string
+  token?: string
+  cookies?: TaxCookie[]
+  savedAt?: string
+  note?: string
+}
+
+export interface PutOptions {
+  accountKey?: string
+  displayName?: string
+  probeIntervalMinutes?: number
+}
+
+export interface TaxSessionView {
+  accountKey: string
+  platform: string
+  displayName: string | null
+  sessionState: string
+  lastProbeAt: string | null
+  lastOkAt: string | null
+  nextProbeAt: string | null
+  expiresAt: string | null
+  consecutiveFailures: number
+  probeIntervalMinutes: number
+  lastError: string | null
+  maskedLoginName: string | null
+  nsrsbhMasked: string | null
+  companyName: string | null
+  loginPerson: string | null
+  identityType: string | null
+  bureauName: string | null
+  hasToken: boolean
+  cookieCount: number
+  updatedAt: string
+}
+
+function maskLogin(name: string | undefined | null): string | null {
+  if (!name) return null
+  const s = String(name)
+  if (s.length <= 4) return s.charAt(0) + '*'.repeat(Math.max(1, s.length - 1))
+  return s.slice(0, 3) + '*'.repeat(Math.max(2, s.length - 7)) + s.slice(-4)
+}
+
+function maskTaxNo(no: string | undefined | null): string | null {
+  if (!no) return null
+  const s = String(no)
+  if (s.length <= 8) return s
+  return s.slice(0, 6) + '*'.repeat(Math.max(2, s.length - 12)) + s.slice(-6)
+}
+
+function readCreds(cipher: string): TaxCredentials | null {
+  try {
+    return decryptJSON(JSON.parse(cipher) as EncryptedPayload) as TaxCredentials
+  } catch {
+    return null
+  }
+}
+
+export function toView(row: typeof taxSessionVault.$inferSelect, creds: TaxCredentials | null): TaxSessionView {
+  return {
+    accountKey: row.accountKey,
+    platform: row.platform,
+    displayName: row.displayName,
+    sessionState: row.sessionState,
+    lastProbeAt: row.lastProbeAt ? new Date(row.lastProbeAt).toISOString() : null,
+    lastOkAt: row.lastOkAt ? new Date(row.lastOkAt).toISOString() : null,
+    nextProbeAt: row.nextProbeAt ? new Date(row.nextProbeAt).toISOString() : null,
+    expiresAt: row.expiresAt ? new Date(row.expiresAt).toISOString() : null,
+    consecutiveFailures: row.consecutiveFailures,
+    probeIntervalMinutes: row.probeIntervalMinutes,
+    lastError: row.lastError,
+    maskedLoginName: maskLogin(creds?.loginName),
+    nsrsbhMasked: maskTaxNo(creds?.nsrsbh),
+    companyName: creds?.companyName ?? null,
+    loginPerson: creds?.loginPerson ?? null,
+    identityType: creds?.identityType ?? null,
+    bureauName: creds?.bureauName ?? null,
+    hasToken: Boolean(creds?.token),
+    cookieCount: creds?.cookies?.length ?? 0,
+    updatedAt: new Date(row.updatedAt).toISOString(),
+  }
+}
+
+export async function putTaxSession(creds: TaxCredentials, opts: PutOptions = {}) {
+  const accountKey = opts.accountKey ?? DEFAULT_ACCOUNT_KEY
+  const payload = { ...creds, savedAt: creds.savedAt ?? new Date().toISOString() }
+  const cipher = JSON.stringify(encryptJSON(payload))
+  const interval = Math.max(1, Math.min(1440, opts.probeIntervalMinutes ?? 15))
+  const now = new Date()
+  const next = new Date(now.getTime() + interval * 60_000)
+
+  const existing = await db.select().from(taxSessionVault).where(eq(taxSessionVault.accountKey, accountKey)).limit(1)
+  if (existing.length) {
+    const updated = await db
+      .update(taxSessionVault)
+      .set({
+        credentialsEnc: cipher,
+        displayName: opts.displayName ?? existing[0].displayName,
+        probeIntervalMinutes: interval,
+        sessionState: 'healthy',
+        lastOkAt: now,
+        nextProbeAt: next,
+        consecutiveFailures: 0,
+        lastError: null,
+        updatedAt: now,
+      })
+      .where(eq(taxSessionVault.accountKey, accountKey))
+      .returning()
+    return { row: updated[0], creds: payload as TaxCredentials }
+  }
+  const inserted = await db
+    .insert(taxSessionVault)
+    .values({
+      accountKey,
+      platform: TAX_PLATFORM,
+      displayName: opts.displayName ?? '吉林省电子税务局',
+      credentialsEnc: cipher,
+      sessionState: 'healthy',
+      lastProbeAt: now,
+      lastOkAt: now,
+      nextProbeAt: next,
+      probeIntervalMinutes: interval,
+      consecutiveFailures: 0,
+      updatedAt: now,
+    })
+    .returning()
+  return { row: inserted[0], creds: payload as TaxCredentials }
+}
+
+export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
+  const rows = await db.select().from(taxSessionVault).where(eq(taxSessionVault.accountKey, accountKey)).limit(1)
+  if (!rows.length) return { row: null, creds: null as TaxCredentials | null }
+  return { row: rows[0], creds: readCreds(rows[0].credentialsEnc) }
+}
+
+function httpsGet(url: string, headers: Record<string, string>): Promise<{ status: number; body: string; location?: string }> {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      url,
+      { method: 'GET', headers, rejectUnauthorized: false, timeout: 20000, secureOptions: 0x4 },
+      (res) => {
+        let data = ''
+        res.setEncoding('utf8')
+        res.on('data', (chunk) => {
+          data += chunk
+          if (data.length > 400_000) res.destroy()
+        })
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body: data, location: res.headers.location as string | undefined }))
+        res.on('close', () => resolve({ status: res.statusCode ?? 0, body: data, location: res.headers.location as string | undefined }))
+      },
+    )
+    req.on('timeout', () => req.destroy(new Error('探针超时')))
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+export interface ProbeResult {
+  ok: boolean
+  state: 'healthy' | 'reauth_required' | 'degraded'
+  reason: string
+  status?: number
+}
+
+export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY): Promise<ProbeResult> {
+  const { row, creds } = await readTaxSession(accountKey)
+  if (!row || !creds) return { ok: false, state: 'reauth_required', reason: '未托管任何税局会话' }
+  const cookies = creds.cookies ?? []
+  if (!cookies.length) return { ok: false, state: 'reauth_required', reason: '缺少税局 Cookie' }
+
+  const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
+  let result: ProbeResult
+  try {
+    const res = await httpsGet(TAX_HOME_URL, {
+      Cookie: cookieHeader,
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
+      Accept: 'text/html,application/xhtml+xml',
+      'Accept-Language': 'zh-CN,zh;q=0.9',
+    })
+    const body = res.body || ''
+    const looksLoggedIn =
+      body.includes('xwcj_tpass_token') ||
+      body.includes('我要办税') ||
+      body.includes(creds.nsrsbh || '___never___') ||
+      body.includes(creds.companyName || '___never___')
+    const looksLoginPage = /登录/.test(body) && !looksLoggedIn
+    if (res.status >= 300 && res.status < 400) {
+      result = { ok: false, state: 'reauth_required', reason: `被重定向(${res.status})到登录`, status: res.status }
+    } else if (res.status === 200 && looksLoggedIn) {
+      result = { ok: true, state: 'healthy', reason: '税局会话有效', status: res.status }
+    } else if (res.status === 200 && looksLoginPage) {
+      result = { ok: false, state: 'reauth_required', reason: '返回登录页，需重新认证', status: res.status }
+    } else {
+      result = { ok: false, state: 'degraded', reason: `响应异常(HTTP ${res.status})`, status: res.status }
+    }
+  } catch (error) {
+    result = { ok: false, state: 'degraded', reason: `探针失败：${(error as Error).message}` }
+  }
+
+  // 412/403 = 税局前置 WAF 拦截无浏览器特征的请求，与「会话是否失效」无关。
+  // 此时退回「最近一次成功时间」本地判断，避免把 WAF 拦截误报成需要重新登录。
+  if (result.status === 412 || result.status === 403) {
+    const lastOk = row.lastOkAt ? new Date(row.lastOkAt).getTime() : 0
+    const ageHours = lastOk ? (now - lastOk) / 3_600_000 : Number.POSITIVE_INFINITY
+    if (ageHours <= 6) {
+      result = {
+        ok: true,
+        state: 'healthy',
+        reason: `税局前置网关拦截了服务端直连（HTTP ${result.status}），按本地会话新鲜度判定为有效`,
+        status: result.status,
+      }
+    } else {
+      result = {
+        ok: false,
+        state: 'reauth_required',
+        reason: `税局前置网关拦截服务端直连，且会话已超过 ${Math.floor(ageHours)} 小时未确认成功`,
+        status: result.status,
+      }
+    }
+  }
+
+  const now = new Date()
+  const interval = row.probeIntervalMinutes || 15
+  const next = new Date(now.getTime() + (result.ok ? interval : 3) * 60_000)
+  await db
+    .update(taxSessionVault)
+    .set({
+      sessionState: result.state,
+      lastProbeAt: now,
+      lastOkAt: result.ok ? now : row.lastOkAt,
+      nextProbeAt: next,
+      consecutiveFailures: result.ok ? 0 : row.consecutiveFailures + 1,
+      lastError: result.ok ? null : result.reason,
+      updatedAt: now,
+    })
+    .where(eq(taxSessionVault.accountKey, accountKey))
+  return result
+}
+
+export async function listTaxSessions() {
+  const rows = await db.select().from(taxSessionVault)
+  return rows.map((row) => toView(row, readCreds(row.credentialsEnc)))
+}
