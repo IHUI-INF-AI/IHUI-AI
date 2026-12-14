@@ -279,7 +279,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   VipTrader: '/pkg-shop/vip-trader/index/index',
   VipUpgrade: '/pkg-mirror3/vip-level/index',
   Wallet: '/pkg-shop/wallet/index',
-  WebView: '/pages/webview/index',
   Withdraw: '/pages/distribution/withdraw',
   WorkflowDetail: '/pkg-mirror3/workflow-detail/index',
   WorkflowInstanceDetail: '/pkg-mirror3/workflow-instance-detail/index',

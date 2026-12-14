@@ -134,9 +134,9 @@ describe('buildPageAssistPrompt', () => {
   })
 
   it('无标题无提示时不留空壳句子', () => {
-    const ctx = collectPageContext('/wallet', docFrom('<main></main>'), '')
+    const ctx = collectPageContext('/assets', docFrom('<main></main>'), '')
     const prompt = buildPageAssistPrompt(ctx)
-    expect(prompt).toContain('「钱包」')
+    expect(prompt).toContain('「资产」')
     expect(prompt).not.toContain('页面标题:')
     expect(prompt).not.toContain('正在显示的提示或错误:')
   })

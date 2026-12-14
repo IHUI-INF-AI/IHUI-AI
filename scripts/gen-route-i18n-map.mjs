@@ -8,10 +8,12 @@
 // 安全网：任何页面只要在映射里命中，就按映射下发；未命中的路由由调用方回退全量。
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const APP_DIR = 'C:/IHUI-AI/apps/web/app'
-const SRC_DIR = 'C:/IHUI-AI/apps/web/src'
-const OUT = process.argv[2] || 'C:/IHUI-AI/apps/web/src/i18n/route-ns-map.json'
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const APP_DIR = path.join(ROOT, 'apps/web/app')
+const SRC_DIR = path.join(ROOT, 'apps/web/src')
+const OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
 const SKIP_DIR = new Set(['node_modules', '__tests__', 'tests', '.next', 'dist'])
 const CODE_EXT = /\.(tsx|ts)$/
 const NS_RE = /\b(?:useTranslations|getTranslations|createTranslator|useMessages)\s*\(\s*['"]([A-Za-z0-9_-]+)['"]/g
