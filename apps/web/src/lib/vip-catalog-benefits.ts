@@ -26,8 +26,10 @@ export function buildCatalogBenefitLines(
   const cp = MONETIZATION_PRODUCTS.find(
     (p) =>
       p.kind === 'subscription' &&
-      p.priceCents === level.price &&
-      p.durationDays === level.durationDays,
+      // 数据库的 price / duration_days 经驱动层可能以字符串返回，这里一律按数值比较：
+      // 严格比较一旦不成立就 return []（回落 DB 旧文案），线上实测就是栽在这一步。
+      p.priceCents === Number(level.price) &&
+      p.durationDays === Number(level.durationDays),
   )
   if (!cp) return []
   const lim = (cp.limits ?? {}) as Record<string, string | number | boolean | undefined>
@@ -39,7 +41,9 @@ export function buildCatalogBenefitLines(
   // 2026-12-14：结果承诺置顶。用户真正买的是「能交付什么」，不是「多少点」——
   // 权益第一条必须是货架单源里那句可验收的承诺（如「每月稳定产出 30 条口播稿、100 张封面」），
   // 点数、并发等算力口径排在它后面。promise 只有中文文案，英文站不硬塞中文。
-  if (cp.promise && locale?.startsWith('zh')) lines.push(cp.promise)
+  // locale 缺省（SSR 未注入语言上下文）按中文站处理：中文是默认站，不能因为拿不到
+  // locale 就把「结果承诺」这一行漏掉——线上实测出现过 SSR 拿不到 locale 的情况。
+  if (cp.promise && (locale || 'zh').startsWith('zh')) lines.push(cp.promise)
   if (points) {
     lines.push(
       `${level.durationDays >= 365 ? tPrice('benefitPointsYear') : tPrice('benefitPointsMonth')} ${tPrice(
