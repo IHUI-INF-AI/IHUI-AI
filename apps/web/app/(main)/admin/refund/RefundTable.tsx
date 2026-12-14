@@ -5,14 +5,14 @@
 'use client'
 
 import Link from 'next/link'
-import { Loader2, RotateCcw, Check, X } from 'lucide-react'
+import { RotateCcw, Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 import { REFUND_STATUS_CFG, REFUND_TYPE_KEY, STATUS_KEY } from './helpers'
 import type { EduRefund } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface RefundTableProps {
   refunds: EduRefund[]
@@ -34,103 +34,106 @@ export function RefundTable({
   onReject,
 }: RefundTableProps) {
   const t = useTranslations('admin.refund')
-
-  return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2.5 font-medium">{t('orderNo')}</th>
-            <th className="px-4 py-2.5 font-medium">{t('refundAmount')}</th>
-            <th className="px-4 py-2.5 font-medium">{t('refundType')}</th>
-            <th className="px-4 py-2.5 font-medium">{t('reason')}</th>
-            <th className="px-4 py-2.5 font-medium">{t('status')}</th>
-            <th className="px-4 py-2.5 font-medium">{t('applyTime')}</th>
-            <th className="px-4 py-2.5 text-right font-medium">{t('actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={7} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </td>
-            </tr>
-          ) : error ? (
-            <tr>
-              <td colSpan={7} className="px-4 py-10 text-center text-destructive">
-                {error.message}
-              </td>
-            </tr>
-          ) : refunds.length === 0 ? (
-            <tr>
-              <td colSpan={7} className="empty-state">
-                <RotateCcw className="empty-state-icon" />
-                {t('noData')}
-              </td>
-            </tr>
-          ) : (
-            refunds.map((r) => {
-              const sc = REFUND_STATUS_CFG[r.status]
-              return (
-                <tr key={r.id} className="transition-colors hover:bg-muted/30">
-                  <td className="px-4 py-2.5 font-mono text-label">
-                    <Link href={`/admin/refund/${r.id}`} className="hover:underline">
-                      {r.orderNo}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2.5 font-medium">
-                    {currencyFmt.format(Number(r.refundAmount))}
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {t(REFUND_TYPE_KEY[r.refundType] ?? 'refundType_unknown')}
-                  </td>
-                  <td className="max-w-xs break-words px-4 py-2.5 text-muted-foreground">
-                    {r.reason ?? '-'}
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                        sc.cls,
-                      )}
-                    >
-                      <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
-                      {t(STATUS_KEY[r.status] ?? 'status_unknown')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
-                    {r.applyTime ? dateFmt.format(new Date(r.applyTime)) : '-'}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      {r.status === 'pending' && (
-                        <>
-                          <Button size="sm" variant="outline" onClick={() => onAudit(r)}>
-                            <Check className="mr-1 h-3.5 w-3.5" />
-                            {t('approve')}
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => onReject(r)}>
-                            <X className="mr-1 h-3.5 w-3.5" />
-                            {t('reject')}
-                          </Button>
-                        </>
-                      )}
-                      <Link href={`/admin/refund/${r.id}`}>
-                        <Button size="sm" variant="ghost">
-                          {t('view')}
-                        </Button>
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })
+  const columns: Column<EduRefund>[] = [
+    {
+      key: 'orderNo',
+      title: t('orderNo'),
+      render: (r) => (
+        <Link href={'/admin/refund/' + r.id} className="font-mono text-label hover:underline">
+          {r.orderNo}
+        </Link>
+      ),
+    },
+    {
+      key: 'refundAmount',
+      title: t('refundAmount'),
+      render: (r) => (
+        <span className="font-medium">{currencyFmt.format(Number(r.refundAmount))}</span>
+      ),
+    },
+    {
+      key: 'refundType',
+      title: t('refundType'),
+      render: (r) => (
+        <span className="text-muted-foreground">
+          {t(REFUND_TYPE_KEY[r.refundType] ?? 'refundType_unknown')}
+        </span>
+      ),
+    },
+    {
+      key: 'reason',
+      title: t('reason'),
+      render: (r) => <span className="break-words text-muted-foreground">{r.reason ?? '-'}</span>,
+    },
+    {
+      key: 'status',
+      title: t('status'),
+      render: (r) => {
+        const sc = REFUND_STATUS_CFG[r.status]
+        return (
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              sc.cls,
+            )}
+          >
+            <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
+            {t(STATUS_KEY[r.status] ?? 'status_unknown')}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'applyTime',
+      title: t('applyTime'),
+      render: (r) => (
+        <span className="text-muted-foreground">
+          {r.applyTime ? dateFmt.format(new Date(r.applyTime)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      align: 'right',
+      render: (r) => (
+        <div className="flex items-center justify-end gap-1">
+          {r.status === 'pending' && (
+            <>
+              <Button size="sm" variant="outline" onClick={() => onAudit(r)}>
+                <Check className="mr-1 h-3.5 w-3.5" />
+                {t('approve')}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => onReject(r)}>
+                <X className="mr-1 h-3.5 w-3.5" />
+                {t('reject')}
+              </Button>
+            </>
           )}
-        </tbody>
-      </AdminTable>
-    </div>
+          <Link href={'/admin/refund/' + r.id}>
+            <Button size="sm" variant="ghost">
+              {t('view')}
+            </Button>
+          </Link>
+        </div>
+      ),
+    },
+  ]
+  return (
+    <DataTable
+      columns={columns}
+      data={refunds}
+      rowKey={(r) => r.id}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <span className="inline-flex flex-col items-center gap-2">
+          <RotateCcw className="h-6 w-6 opacity-40" />
+          {t('noData')}
+        </span>
+      }
+    />
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

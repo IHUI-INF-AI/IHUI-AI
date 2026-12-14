@@ -11,7 +11,7 @@ import { Button } from '@ihui/ui-react'
 import { api } from './helpers'
 import type { Snapshot } from './types'
 import { formatDate } from '@/lib/date-utils'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Props {
   list: Snapshot[]
@@ -27,47 +27,40 @@ export function StatisticsTable({ list }: Props) {
       </div>
     )
   }
-  return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className="px-4 py-2 text-left font-medium">{t('snapshotType')}</th>
-            <th className="px-4 py-2 text-left font-medium">{t('createdAt')}</th>
-            <th className="px-4 py-2 text-left font-medium">{t('data')}</th>
-            <th className="px-4 py-2 text-left font-medium">{t('actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((s) => (
-            <tr key={s.id}>
-              <td className="px-4 py-2">
-                <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
-                  {s.type}
-                </span>
-              </td>
-              <td className="px-4 py-2 text-muted-foreground">{formatDate(s.createdAt)}</td>
-              <td className="px-4 py-2">
-                <pre className="max-w-xs overflow-x-auto text-label text-muted-foreground">
-                  {JSON.stringify(s.data).slice(0, 120)}
-                </pre>
-              </td>
-              <td className="px-4 py-2">
-                <DeleteSnapshotButton id={s.id} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
-    </div>
-  )
+  const columns: Column<Snapshot>[] = [
+    {
+      key: 'type',
+      title: t('snapshotType'),
+      render: (s) => (
+        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+          {s.type}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('createdAt'),
+      render: (s) => <span className="text-muted-foreground">{formatDate(s.createdAt)}</span>,
+    },
+    {
+      key: 'data',
+      title: t('data'),
+      render: (s) => (
+        <pre className="max-w-xs overflow-x-auto text-label text-muted-foreground">
+          {JSON.stringify(s.data).slice(0, 120)}
+        </pre>
+      ),
+    },
+    { key: 'actions', title: t('actions'), render: (s) => <DeleteSnapshotButton id={s.id} /> },
+  ]
+  return <DataTable columns={columns} data={list} rowKey={(s) => s.id} />
 }
 
 function DeleteSnapshotButton({ id }: { id: string }) {
   const t = useTranslations('statistics')
   const queryClient = useQueryClient()
   const del = useMutation({
-    mutationFn: () => api(`/api/admin/statistics/snapshots/${id}`, { method: 'DELETE' }),
+    mutationFn: () => api('/api/admin/statistics/snapshots/' + id, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['statistics', 'snapshots'] }),
   })
   return (
@@ -82,4 +75,5 @@ function DeleteSnapshotButton({ id }: { id: string }) {
     </Button>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

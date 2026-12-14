@@ -4,15 +4,14 @@
 
 'use client'
 
-import { Loader2, Edit, Trash2, Store } from 'lucide-react'
+import { Edit, Trash2, Store } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
 
 import type { Skill } from './types'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface Props {
   skills: Skill[]
@@ -27,8 +26,6 @@ interface Props {
   onDelete: (name: string) => void
   onOpenMarket: () => void
 }
-
-const th = 'px-4 py-2.5 font-medium'
 
 /** 技能项图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
 const SkillIcon = semanticIconComponent('skill')
@@ -51,109 +48,108 @@ export function SkillTable({
     day: '2-digit',
   })
 
-  if (isLoading) {
-    return (
-      <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
-      </div>
-    )
-  }
-  if (error) {
-    return <div className="py-8 text-center text-destructive">{error.message}</div>
-  }
-  if (skills.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-        <SkillIcon className="h-8 w-8 opacity-40" />
-        <p className="text-body">{t('noData')}</p>
-        <Button variant="outline" size="sm" onClick={onOpenMarket}>
-          <Store className="mr-1.5 h-3.5 w-3.5" />
-          {t('browseMarket')}
-        </Button>
-      </div>
-    )
-  }
+  const columns: Column<Skill>[] = [
+    {
+      key: 'name',
+      title: t('name'),
+      render: (skill) => (
+        <div className="flex items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <SkillIcon className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-medium">{skill.name}</p>
+            {skill.description ? (
+              <p className="truncate text-label text-muted-foreground">{skill.description}</p>
+            ) : null}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'version',
+      title: t('version'),
+      render: (skill) => (
+        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
+          {skill.version ?? '-'}
+        </code>
+      ),
+    },
+    {
+      key: 'tags',
+      title: t('tags'),
+      render: (skill) => (
+        <div className="flex flex-wrap gap-1">
+          {Array.isArray(skill.tags) && skill.tags.length > 0 ? (
+            skill.tags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+              >
+                {tag}
+              </span>
+            ))
+          ) : (
+            <span className="text-label text-muted-foreground">-</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('createdAt'),
+      render: (skill) => (
+        <span className="text-muted-foreground">
+          {skill.createdAt ? dateFmt.format(new Date(skill.createdAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      align: 'right',
+      render: (skill) => (
+        <div className="inline-flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onEdit(skill)}>
+            <Edit className="mr-1 h-3.5 w-3.5" />
+            {tc('edit')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            onClick={() => onDelete(skill.name)}
+          >
+            <Trash2 className="mr-1 h-3.5 w-3.5" />
+            {tc('delete')}
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className={th}>{t('name')}</th>
-            <th className={th}>{t('version')}</th>
-            <th className={th}>{t('tags')}</th>
-            <th className={th}>{t('createdAt')}</th>
-            <th className={cn(th, 'text-right')}>{t('actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {skills.map((skill) => (
-            <tr key={skill.name} className="transition-colors hover:bg-muted/30">
-              <td className="px-4 py-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <SkillIcon className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{skill.name}</p>
-                    {skill.description ? (
-                      <p className="truncate text-label text-muted-foreground">
-                        {skill.description}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              </td>
-              <td className="px-4 py-2.5">
-                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
-                  {skill.version ?? '-'}
-                </code>
-              </td>
-              <td className="px-4 py-2.5">
-                <div className="flex flex-wrap gap-1">
-                  {Array.isArray(skill.tags) && skill.tags.length > 0 ? (
-                    skill.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
-                      >
-                        {tag}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-label text-muted-foreground">-</span>
-                  )}
-                </div>
-              </td>
-              <td className="px-4 py-2.5 text-muted-foreground">
-                {skill.createdAt ? dateFmt.format(new Date(skill.createdAt)) : '-'}
-              </td>
-              <td className="px-4 py-2.5 text-right">
-                <div className="inline-flex items-center gap-1">
-                  <Button variant="ghost" size="sm" onClick={() => onEdit(skill)}>
-                    <Edit className="mr-1 h-3.5 w-3.5" />
-                    {tc('edit')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => onDelete(skill.name)}
-                  >
-                    <Trash2 className="mr-1 h-3.5 w-3.5" />
-                    {tc('delete')}
-                  </Button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
-      <div className="flex items-center justify-between px-4 py-2.5 text-body text-muted-foreground">
-        <span>{t('total', { total })}</span>
-      </div>
+    <div className="space-y-2">
+      <DataTable
+        columns={columns}
+        data={skills}
+        rowKey={(skill) => skill.name}
+        loading={isLoading}
+        errorState={error ? error.message : undefined}
+        emptyState={
+          <span className="inline-flex flex-col items-center gap-2">
+            <SkillIcon className="h-6 w-6 opacity-40" />
+            <span>{t('noData')}</span>
+            <Button variant="outline" size="sm" onClick={onOpenMarket}>
+              <Store className="mr-1.5 h-3.5 w-3.5" />
+              {t('browseMarket')}
+            </Button>
+          </span>
+        }
+      />
+      <div className="px-1 text-body text-muted-foreground">{t('total', { total })}</div>
     </div>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
