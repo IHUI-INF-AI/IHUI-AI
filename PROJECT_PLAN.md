@@ -10,6 +10,7 @@
 - [ ] Q36 质量: 清理 apps/web/src/config/downloads.config.ts 的 5 处 TODO/FIXME(证据:静态扫描:该文件现读 5 处 TODO/FIXME/HACK/XXX;验收:该文件 TODO/FIXME 清零,或逐条转成带负责人/日期的说明;不改变业务行为,相关自测全绿)
 - [ ] Q47 质量: 把 scripts\sync-prometheus-live-config.mjs 的裸 cmd.exe/curl.exe 调用改为绝对路径(证据:该文件 1 处,全仓共 2 个文件仍有同类调用;最小 PATH 下会 ENOENT;验收:只改这一个文件,相关自测全绿,不改业务行为)
 - [ ] Q48 文档: 生成 2026-12-15 自治环全链路读数日报 docs/engineering/autonomy/2026-12-15.md:**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;验收:文件存在、读数可回查、不碰业务代码。
+- [ ] Q49 质量: 调度任务“IHUI-Build-DebugPort2”告警治理(证据:调度哨兵最新一轮把它列为 warn:Status=Disabled 且未标记为有意停用;验收:要么修到判绿,要么在 scheduler-roster 登记 ignoreFailure/disabledIntent 并说明理由;调度哨兵复跑 0 失效)
 ## 号段租约登记区(取号器专用,千段租约制)
 - [x] Q56 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=Q47~Q56(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] G-76 〔千段租约〕 本机=lichunchuan-a47da79b 段=G-67~G-76(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
