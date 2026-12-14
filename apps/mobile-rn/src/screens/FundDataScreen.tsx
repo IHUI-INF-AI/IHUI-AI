@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens, GlassPage } from '@ihui/rn-app'
+import { getTokens, GlassPage, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
@@ -27,6 +27,19 @@ interface FundListData {
   total: number
 }
 
+interface FundNetValue {
+  id: string
+  fundId: string
+  date: string
+  value: string | null
+  createdAt: string
+}
+
+interface FundHistoryData {
+  list: FundNetValue[]
+  total: number
+}
+
 export function FundDataScreen() {
   const navigation = useNavigation()
   const { t } = useI18n()
@@ -35,12 +48,18 @@ export function FundDataScreen() {
   const [rows, setRows] = useState<Fund[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<Fund | null>(null)
+  const [history, setHistory] = useState<FundNetValue[]>([])
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (keyword: string) => {
     setLoading(true)
     setError(false)
     try {
-      const res = await fetchApi<FundListData>('/api/fund?page=1&pageSize=50')
+      const query = keyword.trim() ? `&search=${encodeURIComponent(keyword.trim())}` : ''
+      const res = await fetchApi<FundListData>(`/api/fund?page=1&pageSize=50${query}`)
       if (!res.success) throw new Error(res.error || 'load failed')
       setRows(res.data?.list ?? [])
     } catch {
@@ -52,8 +71,31 @@ export function FundDataScreen() {
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    const timer = setTimeout(() => void load(search), 300)
+    return () => clearTimeout(timer)
+  }, [load, search])
+
+  const openDetail = useCallback(async (fund: Fund) => {
+    setSelected(fund)
+    setDetailLoading(true)
+    setDetailError(false)
+    setHistory([])
+    try {
+      const [d, h] = await Promise.all([
+        fetchApi<{ fund: Fund }>(`/api/fund/${encodeURIComponent(fund.code)}`),
+        fetchApi<FundHistoryData>(
+          `/api/fund/${encodeURIComponent(fund.code)}/history?page=1&pageSize=30`,
+        ),
+      ])
+      if (!d.success || !h.success) throw new Error(d.error || h.error || 'load failed')
+      setSelected(d.data?.fund ?? fund)
+      setHistory(h.data?.list ?? [])
+    } catch {
+      setDetailError(true)
+    } finally {
+      setDetailLoading(false)
+    }
+  }, [])
 
   return (
     <GlassPage
@@ -64,18 +106,74 @@ export function FundDataScreen() {
       colorScheme={resolvedTheme}
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        <TextField
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t('fundScreen.searchPlaceholder')}
+          autoCapitalize="none"
+          colorScheme={resolvedTheme}
+          style={styles.input}
+        />
+
+        {selected ? (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: tk.surface.card, borderColor: tk.border.light },
+            ]}
+          >
+            <View style={styles.cardHead}>
+              <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
+                {selected.name}
+              </Text>
+              <Text style={[styles.code, { color: tk.text.secondary }]}>{selected.code}</Text>
+            </View>
+            <Text style={[styles.meta, { color: tk.text.tertiary }]}>
+              {t('fundScreen.type')}: {selected.type ?? '-'} · {t('fundScreen.status')}:{' '}
+              {selected.status}
+            </Text>
+            <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
+              {t('fundScreen.netHistory')}
+            </Text>
+            {detailLoading ? (
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+            ) : detailError ? (
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>{t('common.retry')}</Text>
+            ) : history.length === 0 ? (
+              <Text style={[styles.meta, { color: tk.text.secondary }]}>
+                {t('fundScreen.noNetHistory')}
+              </Text>
+            ) : (
+              history.map((nv) => (
+                <View key={nv.id} style={styles.netRow}>
+                  <Text style={[styles.meta, { color: tk.text.secondary }]}>{nv.date}</Text>
+                  <Text style={[styles.netValue, { color: tk.text.primary }]}>
+                    {nv.value ?? '-'}
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
+        ) : null}
+
         {loading ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
         ) : error ? (
-          <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
+          <Tappable
+            accessibilityRole="button"
+            onPress={() => void load(search)}
+            style={styles.retry}
+          >
             <Text style={[styles.retryText, { color: tk.text.primary }]}>{t('common.retry')}</Text>
           </Tappable>
         ) : rows.length === 0 ? (
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.empty')}</Text>
         ) : (
           rows.map((row) => (
-            <View
+            <Tappable
               key={row.id}
+              accessibilityRole="button"
+              onPress={() => void openDetail(row)}
               style={[
                 styles.card,
                 { backgroundColor: tk.surface.card, borderColor: tk.border.light },
@@ -90,7 +188,7 @@ export function FundDataScreen() {
               <Text style={[styles.meta, { color: tk.text.tertiary }]}>
                 {t('fundScreen.type')}: {row.type ?? '-'} · {t('fundScreen.status')}: {row.status}
               </Text>
-            </View>
+            </Tappable>
           ))
         )}
       </ScrollView>
@@ -105,6 +203,14 @@ const styles = StyleSheet.create({
   hint: { fontSize: rnType.bodySm.size, textAlign: 'center', paddingVertical: rnSpacing.xl },
   retry: { alignSelf: 'center', padding: rnSpacing.md },
   retryText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
+  input: { marginBottom: rnSpacing.sm },
+  sectionTitle: {
+    fontSize: rnType.bodySm.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    marginTop: rnSpacing.xs,
+  },
+  netRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
+  netValue: { fontSize: rnType.caption.size, fontVariant: ['tabular-nums'] },
   card: { borderRadius: rnRadius.lg, borderWidth: 1, padding: rnSpacing.md, gap: rnSpacing.xs },
   cardHead: {
     flexDirection: 'row',

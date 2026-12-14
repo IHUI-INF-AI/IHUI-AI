@@ -21,7 +21,7 @@ import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, buttonForeground, AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, AppImage, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -362,7 +362,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnText: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: buttonForeground(tk, 'primary'),
+      color: tk.brand.ctaForeground,
     },
     modalOverlay: {
       flex: 1,
