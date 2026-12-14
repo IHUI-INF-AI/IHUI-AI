@@ -34,9 +34,9 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-const aieduCase = RICH_USE_CASES['ai-edu']
+const aieduCase = RICH_USE_CASES['ai-edu']!
 
-const { capabilities, toolchain, metrics } = aieduCase
+const { capabilities = [], toolchain = [], metrics } = aieduCase
 
 export default async function AiEduPage() {
   // 2026-07-26 GEO 强化:Course schema(适配 AI 引擎对"AI 教育"页面的结构化抓取)

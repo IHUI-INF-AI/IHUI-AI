@@ -9,13 +9,13 @@ import { MasterPersonaSettings } from '../MasterPersonaSettings'
 
 afterEach(cleanup)
 
-const EMPTY = { style: null, proactivity: null, preferredName: null }
+const EMPTY = { style: null, proactivity: null, preferredName: null, modelTier: null }
 
 describe('MasterPersonaSettings', () => {
   it('收起时一行摘要说清当前偏好', () => {
     render(
       <MasterPersonaSettings
-        value={{ style: 'brief', proactivity: 'proactive', preferredName: '李总' }}
+        value={{ style: 'brief', proactivity: 'proactive', preferredName: '李总', modelTier: null }}
         onSave={vi.fn()}
       />,
     )
@@ -30,6 +30,7 @@ describe('MasterPersonaSettings', () => {
       style: 'brief',
       proactivity: null,
       preferredName: '李总',
+      modelTier: null,
     })
     render(<MasterPersonaSettings value={EMPTY} onSave={onSave} />)
 
@@ -45,6 +46,7 @@ describe('MasterPersonaSettings', () => {
         style: 'brief',
         proactivity: null,
         preferredName: '李总',
+        modelTier: null,
       }),
     )
   })
@@ -53,7 +55,7 @@ describe('MasterPersonaSettings', () => {
     const onSave = vi.fn().mockResolvedValue(EMPTY)
     render(
       <MasterPersonaSettings
-        value={{ style: 'detailed', proactivity: 'passive', preferredName: '李总' }}
+        value={{ style: 'detailed', proactivity: 'passive', preferredName: '李总', modelTier: null }}
         onSave={onSave}
       />,
     )

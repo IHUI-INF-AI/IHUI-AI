@@ -44,6 +44,12 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+/** 取第一次预填的提示词：索引访问在 noUncheckedIndexedAccess 下要判空，这里收口成一处。 */
+function firstPrompt(): string {
+  const call = spies.setPendingAiPrompt.mock.calls[0]
+  return String(call?.[0] ?? '')
+}
+
 describe('MasterReviewFailureButton', () => {
   it('跑砸的任务给入口，点一下预填并打开总管对话，不发送', () => {
     const onDone = vi.fn()
@@ -53,7 +59,7 @@ describe('MasterReviewFailureButton', () => {
 
     expect(onDone).toHaveBeenCalledTimes(1)
     expect(spies.openMaster).toHaveBeenCalledTimes(1)
-    const prompt = spies.setPendingAiPrompt.mock.calls[0][0] as string
+    const prompt = firstPrompt()
     expect(prompt).toContain('DevOps 工程师')
     expect(prompt).toContain('数一下 dependencies 有多少条依赖')
     expect(prompt).toContain('别重跑')
@@ -70,7 +76,7 @@ describe('MasterReviewFailureButton', () => {
   it('没有 leadAgent 时退回定义名，不出现「undefined」', () => {
     render(<MasterReviewFailureButton run={{ ...baseRun, metadata: null }} />)
     fireEvent.click(screen.getByRole('button', { name: /让总管查/ }))
-    const prompt = spies.setPendingAiPrompt.mock.calls[0][0] as string
+    const prompt = firstPrompt()
     expect(prompt).toContain('DevOps 工程师')
     expect(prompt).not.toContain('undefined')
   })
@@ -82,7 +88,7 @@ describe('MasterReviewFailureButton', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: /让总管查/ }))
-    const prompt = spies.setPendingAiPrompt.mock.calls[0][0] as string
+    const prompt = firstPrompt()
     expect(prompt).toContain('调研员')
     expect(prompt).not.toContain('researcher')
   })

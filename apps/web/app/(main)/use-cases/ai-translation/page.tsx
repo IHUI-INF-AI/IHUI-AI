@@ -117,9 +117,9 @@ export const metadata: Metadata = {
   },
 }
 
-const aitranslationCase = RICH_USE_CASES['ai-translation']
+const aitranslationCase = RICH_USE_CASES['ai-translation']!
 
-const { problems, capabilities, cases, toolchain, metrics } = aitranslationCase
+const { problems = [], capabilities = [], cases = [], toolchain = [], metrics } = aitranslationCase
 
 export default function AiTranslationPage() {
   return (

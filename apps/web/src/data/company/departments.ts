@@ -66,6 +66,9 @@ export interface CompanyDepartment extends Omit<CompanyPlanDepartment, 'iconName
   icon: CompanyIcon
 }
 
+/** 兜底图标必须是非空常量：`Record` 索引在 noUncheckedIndexedAccess 下全是 undefined，直接取会造出「可能没有图标」的部门。 */
+const FALLBACK_DEPARTMENT_ICON: CompanyIcon = Building2
+
 /** 现有导航全量索引：用于按 href 取图标，不复制第二份图标清单。 */
 const NAV_INDEX: Map<string, NavItem> = (() => {
   const map = new Map<string, NavItem>()
@@ -83,7 +86,7 @@ export function companyIcon(href: string, fallback: CompanyIcon): CompanyIcon {
 
 export const COMPANY_DEPARTMENTS: CompanyDepartment[] = COMPANY_PLAN_DEPARTMENTS.map((dept) => ({
   ...dept,
-  icon: ICON_BY_NAME[dept.iconName] ?? ICON_BY_NAME.Building2,
+  icon: ICON_BY_NAME[dept.iconName] ?? FALLBACK_DEPARTMENT_ICON,
 }))
 
 export function companyDepartment(id: string): CompanyDepartment | undefined {
