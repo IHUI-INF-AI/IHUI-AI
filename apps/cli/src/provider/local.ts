@@ -62,7 +62,15 @@ function trimSlash(url: string): string {
  * 3. 其他 → kind undefined(沿用远端后端 streamChat 路径,零回归)
  */
 export function resolveProvider(settings: Settings): ResolvedProvider {
-  const explicit = settings.provider;
+  // 2026-12-14 立(实证):无头自治会话以 SYSTEM 起,它的 ~ 是 systemprofile,
+  // 读不到机主的 `~/.ihui/settings.json` —— 那边写着 provider=openai-compatible 也白写,
+  // 会话照样回落平台通道(实测 `OpenAI 流式网络异常: All connection attempts failed`、0 token)。
+  // 故补一条环境变量入口:`settings` 没显式指定时,认 IHUI_PROVIDER / IHUI_PROVIDER_BASE_URL。
+  // 优先级仍在 settings 之下(显式配置赢了环境变量才符合"配置单源")。
+  const envKind = String(process.env.IHUI_PROVIDER ?? '').trim();
+  const explicit =
+    settings.provider ??
+    (envKind === 'ollama' || envKind === 'openai-compatible' ? (envKind as LocalProviderKind) : undefined);
   const offlineForcesLocal =
     settings.offline === true && !settings.apiUrl && !explicit;
 
@@ -77,6 +85,7 @@ export function resolveProvider(settings: Settings): ResolvedProvider {
 
   const base =
     settings.providerBaseUrl?.trim() ||
+    (process.env.IHUI_PROVIDER_BASE_URL ?? '').trim() ||
     (kind === 'ollama' ? OLLAMA_DEFAULT_BASE_URL : '');
   // openai-compatible 缺 baseUrl 无法直连,降级走远端
   if (!base) return {};

@@ -139,6 +139,17 @@ export function PricingContent(): React.JSX.Element {
       sortOrder: i,
     }))
   }, [])
+  // 2026-12-14 布局稳定（实测修 CLS）：SSR/首帧用 catalog 兜底渲染，接口一到换成 DB 档位。
+  // 若沿用「按 levelValue 排序」，DB 档位号与兜底不同，卡片会在数据到达那一刻互换位置 ——
+  // 线上实测 2976ms 两张卡分别上移 703px / 下移 679px，单条 layout-shift 占全页 CLS 0.384。
+  // 改成按 catalog 货架顺序（价格单源）定位：兜底与 DB 数据都落回同一序，卡片不再换位。
+  const catalogRank = React.useMemo(() => {
+    const rank = new Map<number, number>()
+    MONETIZATION_PRODUCTS.forEach((p, i) => {
+      if (p.kind === 'subscription' && !rank.has(p.priceCents)) rank.set(p.priceCents, i)
+    })
+    return rank
+  }, [])
   const levels = React.useMemo(() => {
     const source = data ?? fallbackLevels
     // 只展示合法档位（tier 0-3）。线上存在内部测试 SKU（level_value=99、0.01 元），
@@ -147,8 +158,13 @@ export function PricingContent(): React.JSX.Element {
     return [...source]
       .filter((l) => l.status === 1 && inferVipTier(l) >= 0)
       .filter((l) => !isRetiredCatalogOffer({ price: l.price, durationDays: l.durationDays }))
-      .sort((a, b) => a.levelValue - b.levelValue)
-  }, [data, fallbackLevels])
+      .sort((a, b) => {
+        const ra = catalogRank.get(a.price) ?? Number.MAX_SAFE_INTEGER
+        const rb = catalogRank.get(b.price) ?? Number.MAX_SAFE_INTEGER
+        if (ra !== rb) return ra - rb
+        return a.levelValue - b.levelValue || a.price - b.price
+      })
+  }, [data, fallbackLevels, catalogRank])
 
   // 推荐档:非免费档中的第一档(通常是创作者档)。档位号走 inferVipTier ——
   // 线上 level_value 历史数据全为 1,不能直接用。

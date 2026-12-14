@@ -1,0 +1,55 @@
+/* © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top */
+
+/*
+ * AI 空态布局（2026-12-14 改纯 CSS 容器查询）
+ *
+ * 立因（实测）：原实现用 ResizeObserver 量容器高度，再在 React 里把 justify-center
+ * 切到 justify-start + paddingTop=10%。但测量只可能发生在水合之后 —— 线上实测在
+ * 3322ms 那一刻整块空态上跳 125px，单条 layout-shift 占到全站 CLS 的 0.29（首页
+ * 0.334、定价页 0.422 里最大的一项）。改成容器查询后，浏览器在首帧就算对位置，
+ * 不需要 JS 参与，也就没有“先居中后归位”这一跳。
+ *
+ * 三档与原来完全一致：<323 短容器隐去装饰件；≥620 高容器贴上方 10%；中间居中。
+ */
+
+.ihui-empty-box {
+  container-type: size;
+  container-name: ihui-empty;
+}
+
+.ihui-empty-inner {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+/* 高容器：欢迎块贴上方 10% 起步，把下半屏让给输入区 */
+@container ihui-empty (min-height: 620px) {
+  .ihui-empty-inner {
+    justify-content: flex-start;
+    padding-top: 10cqh;
+  }
+}
+
+/* 短容器：隐去吉祥物/口号/模板 chips，只留标题与提示（400×360 最小浮窗不裁切） */
+@container ihui-empty (max-height: 322px) {
+  .ihui-empty-inner {
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .ihui-empty-deco,
+  .ihui-empty-slogan,
+  .ihui-empty-chips {
+    display: none;
+  }
+
+  .ihui-empty-title {
+    font-size: var(--text-body);
+  }
+}

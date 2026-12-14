@@ -23,6 +23,8 @@ import { seedServerCurrency } from '@/lib/server-currency'
 
 import './globals.css'
 import './brand-slogan.css'
+// 空态布局走容器查询(2026-12-14):容器高度档位由浏览器首帧算好,不再等水合后测量再归位。
+import './empty-state.css'
 // 2026-09-06:KaTeX 样式改由 JS import(globals.css 的 CSS @import 在 Tailwind v4 + pnpm 软链下
 // 生产构建无法解析)。
 // 2026-12-14 首屏提速:从根布局下移到 markdown-stream —— 数学公式只在消息 markdown 里出现,

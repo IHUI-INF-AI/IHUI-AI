@@ -18,9 +18,37 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+// 2026-12-14 立:Windows 计划任务是以 SYSTEM 起的,它的环境块在 Task Scheduler 服务启动时
+// 就固化了 —— 之后写的 Machine 级变量在服务重启前拿不到(实测:管理员会话里明明有
+// IHUI_PROVIDER,任务里的会话仍回落平台通道 ⇒ OpenAI 流式网络异常 / 0 token)。
+// 所以再补一条固定机器路径的兜底:只补缺,不覆盖调用方显式给的值。
+const MACHINE_ENV_FILE =
+  process.platform === 'win32'
+    ? join(process.env.ProgramData ?? 'C:\\ProgramData', 'IHUI', 'autonomy.env')
+    : '/etc/ihui/autonomy.env'
+if (!process.env.IHUI_PROVIDER && existsSync(MACHINE_ENV_FILE)) {
+  try {
+    for (const line of readFileSync(MACHINE_ENV_FILE, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
+      if (!m) continue
+      const key = m[1]
+      let val = m[2].trim()
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1)
+      }
+      if (!process.env[key]) process.env[key] = val
+    }
+    console.error(
+      `[cli-fast] 已从机器兜底配置补通道:${MACHINE_ENV_FILE}(provider=${process.env.IHUI_PROVIDER ?? '-'}, base=${process.env.IHUI_PROVIDER_BASE_URL ?? '-'})`,
+    )
+  } catch {
+    /* 读不到就按原环境走,不阻断 CLI */
+  }
+}
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundlePath = join(repoRoot, 'apps', 'cli', 'npm-dist', 'dist', 'index.js')

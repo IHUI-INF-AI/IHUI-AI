@@ -341,7 +341,7 @@ function spawnCmdChain({ name, exe, outPath, errPath, rest }) {
   const invocation = buildCmdInvocation(exe, rest, outPath, errPath);
   let child;
   try {
-    child = spawn('cmd.exe', ['/d', '/s', '/c', invocation], {
+    child = spawn(`C:\\Windows\\System32\\cmd.exe`, ['/d', '/s', '/c', invocation], {
       detached: false,
       stdio: 'ignore',
       windowsHide: true,

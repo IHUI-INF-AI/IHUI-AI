@@ -152,7 +152,8 @@ function captureVsEnv(vcvars) {
   const errors = []
   for (const attempt of attempts) {
     try {
-      return execFileSync('cmd.exe', [...base, attempt.command], {
+      // 2026-12-14(Q77):走绝对路径,SystemRoot 缺失才回落 C:\Windows —— 非 C: 装机的 Windows 也成立。
+      return execFileSync(`${process.env.SystemRoot ?? 'C:\\Windows'}\\System32\\cmd.exe`, [...base, attempt.command], {
         cwd: attempt.cwd,
         encoding: 'utf8',
         windowsHide: true,
