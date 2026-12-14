@@ -43,6 +43,8 @@ interface DefinitionRun {
   endedAt: string | null
   errorMessage: string | null
   createdAt: string
+  /** 这一次落下了几件产物（文件/链接）。0 件时不显示 —— 有些任务本来就是只回话。 */
+  artifactCount?: number
 }
 
 /** 结论 → 人话 + 颜色。没登记的结论原样显示，不吞掉信息。 */
@@ -247,6 +249,11 @@ export function MasterAgentBriefDrawer({
                       </span>
                       {durationText(run) ? (
                         <span className="shrink-0 text-master-ink-faint">{durationText(run)}</span>
+                      ) : null}
+                      {(run.artifactCount ?? 0) > 0 ? (
+                        <span className="shrink-0 text-master-ink-faint">
+                          {`· ${run.artifactCount} 个产物`}
+                        </span>
                       ) : null}
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-muted">
