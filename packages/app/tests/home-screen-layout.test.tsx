@@ -18,14 +18,11 @@ import { render } from '@testing-library/react'
 
 import { HomeScreen } from '../src/features/home/HomeScreen'
 
-vi.mock('lucide-react-native', () => {
-  const icon = (name: string) => () => createElement('i', { 'data-icon': name })
-  return {
-    Bell: icon('Bell'),
-    BookOpen: icon('BookOpen'),
-    Video: icon('Video'),
-    ChevronRight: icon('ChevronRight'),
-  }
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
 })
 
 // 2026-12-13 备齐共享替身的全部出口:本文件只覆盖 DOM 形态(div/span/button + data-style),

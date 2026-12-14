@@ -15,9 +15,11 @@ import { render, fireEvent } from '@testing-library/react'
 
 import { ChangePwdScreen } from '../src/features/change-pwd/ChangePwdScreen'
 
-vi.mock('lucide-react-native', () => {
-  const Glyph = (p: Record<string, unknown>) => createElement('i', p)
-  return { ChevronLeft: Glyph, Eye: Glyph, EyeOff: Glyph }
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
 })
 
 vi.mock('react-native', () => {

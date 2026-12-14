@@ -11,22 +11,11 @@ import {
   type AccountPoolRow,
 } from '../src/features/account-pool/AccountPoolScreen'
 
-vi.mock('lucide-react-native', () => {
-  const icon = (name: string) => () => createElement('i', { 'data-icon': name })
-  // 白名单要跟实现同步:EmptyState 未传 icon 时渲染默认中性图标 Circle(见
-  // src/components/ScreenStates.tsx 的 `icon ?? <Circle/>`)—— 少了它,空态那两格里
-  // 整屏在 render 阶段就抛「No "Circle" export is defined on the mock」,
-  // 而失败信息会落在本例的断言之外(报错栈在 ScreenStates,与"入口渲染条件"无关)。
-  return {
-    Plus: icon('Plus'),
-    Wallet: icon('Wallet'),
-    CalendarCheck: icon('CalendarCheck'),
-    Trash2: icon('Trash2'),
-    Circle: icon('Circle'),
-    // 2026-11-23 起行内动作只留图标:启停那枚按 isEnabled 在 Check/X 之间切换,白名单必须同步
-    Check: icon('Check'),
-    X: icon('X'),
-  }
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
 })
 
 vi.mock('../src/components/BackChevron', () => ({

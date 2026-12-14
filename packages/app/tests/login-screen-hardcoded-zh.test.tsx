@@ -61,10 +61,11 @@ const REUSE: { literal: string; key: string }[] = [
   { literal: '显示密码', key: 'a11y.showPassword' },
 ]
 
-vi.mock('lucide-react-native', () => {
-  const Glyph = () => createElement('i')
-  const names = ['AlertTriangle', 'Check', 'ChevronDown', 'Eye', 'EyeOff', 'QrCode', 'X']
-  return Object.fromEntries(names.map((n) => [n, Glyph]))
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
 })
 
 vi.mock('react-native', () => {

@@ -12,16 +12,12 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
-vi.mock('lucide-react-native', () => ({
-  Calendar: () => null,
-  CheckCircle2: () => null,
-  FileText: () => null,
-  Sparkles: () => null,
-  Trash2: () => null,
-  Upload: () => null,
-  Users: () => null,
-  X: () => null,
-}))
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
+})
 
 vi.mock('react-native', () => {
   const flatten = (style: unknown): Record<string, unknown> => {

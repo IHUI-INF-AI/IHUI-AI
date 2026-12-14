@@ -33,11 +33,11 @@ const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
 /** 取键标记:让「哪个键被取用」在 DOM 里可读,而不是被译文掩盖 */
 const MARKED = (key: string) => `«${key}»`
 
-vi.mock('lucide-react-native', () => {
-  // 图标只保「有个节点」这件事:本用例判的是文案取源,不是字形
-  const Glyph = () => createElement('i')
-  const names = ['AlertTriangle', 'Check', 'ChevronDown', 'Eye', 'EyeOff', 'QrCode', 'X']
-  return Object.fromEntries(names.map((n) => [n, Glyph]))
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
 })
 
 vi.mock('react-native', () => {

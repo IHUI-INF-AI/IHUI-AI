@@ -10,21 +10,11 @@ import { VipLevelsSection } from '../src/features/vip/VipLevelsSection'
 import { VipScreen } from '../src/features/vip/VipScreen'
 import type { VipLevelItem2, VipScreenProps } from '../src/types'
 
-vi.mock('lucide-react-native', () => {
-  const icon = () => () => createElement('i', { 'data-icon': 'mock' })
-  // 白名单与 VipScreen/BackChevron 的 import 同步(多于实际用到的名字无害)
-  return {
-    BarChart3: icon,
-    Check: icon,
-    Film: icon,
-    MessageCircle: icon,
-    Palette: icon,
-    Radio: icon,
-    Sparkles: icon,
-    ArrowLeft: icon,
-    ChevronLeft: icon,
-    Circle: icon,
-  }
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
 })
 
 vi.mock('react-native', async (importOriginal) => {

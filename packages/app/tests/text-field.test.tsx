@@ -27,9 +27,12 @@ import { render, fireEvent } from '@testing-library/react'
 import { TextField } from '../src/components/TextField'
 import { AgentChatScreen } from '../src/features/agent-chat/AgentChatScreen'
 
-vi.mock('lucide-react-native', () => ({
-  ChevronLeft: (p: Record<string, unknown>) => createElement('i', p),
-}))
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('./helpers/lucide-mock')
+  return lucideMock()
+})
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>

@@ -38,6 +38,13 @@ vi.mock('react-native', () => {
 vi.mock('@ihui/ui-native', () => ({
   Tappable: ({ onPress, children }: { onPress?: () => void; children?: ReactNode }) =>
     createElement('button', { onClick: onPress }, children as never),
+  // ScreenStates 自 2026-12-15 起走卡片表面唯一出口 cardSurface/cardSurfaceRaised，
+  // 问 AI 入口与重试都改用 Button；本用例只验挂载与回调，外观不参与断言 ⇒ 给零值替身。
+  // 不用 importOriginal：本文件的 react-native 是极简 mock，加载真 ui-native 会缺依赖。
+  cardSurface: () => ({}),
+  cardSurfaceRaised: () => ({}),
+  Button: ({ onPress, children }: { onPress?: () => void; children?: ReactNode }) =>
+    createElement('button', { onClick: onPress }, children as never),
 }))
 
 import { AiAskScope, EmptyState, ErrorState } from '../src/components/ScreenStates'
