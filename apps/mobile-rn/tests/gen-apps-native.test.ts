@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from '../src/screens/admin-pages.generated'
 
 const ROOT = join(__dirname, '..')
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8')
@@ -85,7 +86,12 @@ describe('GenAppViewScreen 生成式应用原生浏览', () => {
 
   it('路由已注册且参数齐备', () => {
     // 参数类型可能被 prettier 折成多行，按字段断言而不钉整行字面量
-    for (const field of ['appId?: string', 'code?: string', 'title?: string', 'pagePath?: string']) {
+    for (const field of [
+      'appId?: string',
+      'code?: string',
+      'title?: string',
+      'pagePath?: string',
+    ]) {
       expect(NAV).toContain(field)
     }
     expect(NAV).toContain('GenAppView:')
@@ -1331,7 +1337,9 @@ describe('OpenClaw 网关原生屏（第 16 批）', () => {
   })
 
   it('结构与 web 页逐项同源（6 能力 / 4 步 / 3 条命令）', () => {
-    const webFeatures = [...WEB_PAGE.matchAll(/'openclaw\.features\.([a-zA-Z]+)'/g)].map((m) => m[1])
+    const webFeatures = [...WEB_PAGE.matchAll(/'openclaw\.features\.([a-zA-Z]+)'/g)].map(
+      (m) => m[1],
+    )
     const sharedFeatures = [...STRUCT.matchAll(/^ {2}'([a-zA-Z]+)',$/gm)].map((m) => m[1])
     expect(new Set(sharedFeatures)).toEqual(new Set(webFeatures))
     expect(sharedFeatures.length).toBe(6)
@@ -1371,5 +1379,44 @@ describe('OpenClaw 网关原生屏（第 16 批）', () => {
 
   it('关于页有 OpenClaw 入口', () => {
     expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('OpenClaw')")
+  })
+})
+
+describe('后台深页配置与台账防漂移', () => {
+  const LEDGER = readFileSync(join(ROOT, '../../scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l: string) => JSON.parse(l))
+    .filter((r: { web: string }) => r.web === 'admin' || r.web.startsWith('admin/'))
+
+  const ledgerKey = (web: string) => (web === 'admin' ? '' : web.slice('admin/'.length))
+
+  it('按路由承载的页与台账 aligned 键集逐条一致', () => {
+    const aligned = LEDGER.filter((r: { status: string }) => r.status === 'aligned').map(
+      (r: { web: string }) => ledgerKey(r.web),
+    )
+    expect(new Set(Object.keys(ADMIN_PAGES))).toEqual(new Set(aligned))
+  })
+
+  it('桌面专属清单与台账 excluded 键集逐条一致且与承载清单无交集', () => {
+    const excluded = LEDGER.filter((r: { status: string }) => r.status === 'excluded').map(
+      (r: { web: string }) => ledgerKey(r.web),
+    )
+    expect(new Set(ADMIN_DESKTOP_ONLY)).toEqual(new Set(excluded))
+    for (const key of ADMIN_DESKTOP_ONLY) expect(ADMIN_PAGES[key]).toBeUndefined()
+  })
+
+  it('每条承载页要么有只读端点，要么显式标成导航壳', () => {
+    for (const [key, def] of Object.entries(ADMIN_PAGES) as [
+      string,
+      { label: string; endpoint: string; static?: true },
+    ][]) {
+      expect(def.label.length, key).toBeGreaterThan(0)
+      if (def.static) expect(def.endpoint, key).toBe('')
+      else expect(def.endpoint.startsWith('/api/'), key).toBe(true)
+    }
+    const screen = read('src/screens/AdminConsoleScreen.tsx')
+    expect(screen).toContain('ADMIN_DESKTOP_ONLY.map')
+    expect(screen).toContain('if (def.static) return')
   })
 })

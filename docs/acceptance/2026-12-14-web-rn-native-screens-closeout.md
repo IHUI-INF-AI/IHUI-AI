@@ -260,3 +260,33 @@ App「我的 → 关于」→ 官网栏目 → 下载客户端；也可从侧栏
 ### 入口
 
 App「我的 → 关于」→ 官网栏目 → OpenClaw。
+
+## 追加批次（同日第 17 批，后台 315 个深页全部在 App 有承载）
+
+### 做了什么
+
+李总要求「一个 Web 页面 = 一张 RN 原生屏」不留死角，本轮把管理后台剩下的 97 条 `excluded` 全部收敛：315 条 admin 路由现在**一条不缺**地在 App 里有承载。
+
+- **承载面校准确认**：admin 315 行里 218 条早已指向配置驱动的通用后台屏 `AdminConsoleScreen`，但它读的是 `admin-pages.generated.ts` 的 141 条配置 ⇒ 77 条是「台账写着对齐、屏里打开是未登记」。本轮换成源码探针重新生成配置。
+- **探针口径**：从每条 `page.tsx` 出发沿本地 import 图走 3 层（相对路径 + `@/` 别名 + default import），收集该页真正会调的 `/api/…` 端点；`@ihui/api-client` 具名导入再回查函数体内的字面量；`fetchApi<T>('/xxx')` 裸路径按 web `@/lib/api` 的拼接口径补 `/api`。只取读端点：写动词段、探测端点（health/status/version/ping/ready）、会话鉴权基础设施（refresh/logout/login-preferences）、动态尾段全部剔除。结果 315 条中 277 条有直接读端点，2 条人工核实补充（`hr-data → /api/workflow-todos`、`edu` 是教务导航壳按 `static` 承载），36 条无读端点。
+- **配置表**：`admin-pages.generated.ts` 从 141 条扩到 **279 条 `ADMIN_PAGES` + 36 条 `ADMIN_DESKTOP_ONLY`**，正好覆盖 315。端点与页面的关联用「单复数归一后互相包含 + 跳过动词段」校验，避免 `security/ip-reputation → /api/security/block-ip` 这类按前缀误配。
+- **屏里补两件事**：① `static` 页不再发请求，直接展开该前缀下的子模块清单（教务中心打开就是一串教务子页）；② 目录底部列出 36 条桌面专属的逐条名单 + 一句为什么（详情页 / 画布编辑器 / 图表工作台 / 批量写操作读侧没有 GET 端点，App 在父级列表看数，处置仍在桌面端）。
+- **台账**：279 条 admin 页改判 `aligned`（`kind` 现读 `direct 657 / indirect 107 / static 50 / missing 0`，改判带来的增量正好 direct +60、static +1，`evidence` 写该页源码的只读端点），36 条 `excluded` 重写理由（≥12 字、带 `reviewBy: 2027-06-30`）。
+- **防漂移单测**：新增 3 组——`ADMIN_PAGES` 键集 ≡ 台账 aligned 键集、`ADMIN_DESKTOP_ONLY` ≡ 台账 excluded 键集且与承载清单零交集、每条承载页要么 `endpoint.startsWith('/api/')` 要么显式 `static`。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 814 / excluded 66 / gap 0 / 未映射 0 / 重复键 0`，`residualGaps` 仍只有 1 条 `edu/edu-management/attendance`（导出 CSV 与二维码密钥轮换是平台动作）
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0(基线0) 缺口=0 死链=0 未登记=0 陈旧台账=0 直连WebView=0`
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **102 passed**（第 16 批 99 + 本批 3）
+- `npx tsc -p apps/mobile-rn --noEmit` → 本批文件 0 错
+- `npx eslint`（本批 3 个源文件）→ 0 错 0 警告
+- `node scripts/watermark.mjs verify`（两个源文件）→ 载荷完好
+
+### AI 增量
+
+管理员在手机上打开「后台」目录，315 个后台页一条不缺：279 个能直接读到该页自己的数据（列表 + 本地搜索），教务中心这类导航壳展开成子模块，36 个纯桌面工作台逐条写明「为什么手机上没有、数据去哪儿看」。以前是「台账说对齐、点开是未登记」，现在是配置与台账互相钉死，任一边加页另一边不跟就红。
+
+### 剩余口径
+
+台账还留 66 条 `excluded`：36 条后台桌面工作台（上文已逐条列出）+ 30 条非后台（12 条第三方登录回调与 SSO 跳板、18 条桌面内部工具：共享屏演示、设计器、WebRTC 远控、远程终端等）。这 66 条没有一条是「Web 有业务页、App 打不开」——回调页在 App 走原生 SDK，内部工具按定位不进 App。

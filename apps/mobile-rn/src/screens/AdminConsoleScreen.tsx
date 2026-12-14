@@ -161,6 +161,8 @@ export function AdminConsoleScreen({
       if (key === 'page') {
         const def = pageDef
         if (!def) return '/api/admin/stats/detailed'
+        // 导航壳页没有自己的读端点（static）：不发请求，由目录承载
+        if (def.static) return ''
         // 通用承载段不猜后端 query 契约：一律原样取，搜索在本地对这页已取回的列表做过滤
         return def.endpoint
       }
@@ -184,6 +186,10 @@ export function AdminConsoleScreen({
         const res = await fetchApi<DetailedStats>('/api/admin/stats/detailed')
         if (!res.success) throw new Error(res.error || '统计接口返回失败')
         setStats(res.data ?? null)
+        setRows([])
+        setTotal(null)
+      } else if (active === 'page' && pageDef?.static) {
+        // 导航壳页（如教务中心）：本身没有读端点，直接把目录当内容
         setRows([])
         setTotal(null)
       } else if (active === 'mobile') {
@@ -253,7 +259,7 @@ export function AdminConsoleScreen({
     } finally {
       setLoading(false)
     }
-  }, [active, pathOf])
+  }, [active, pathOf, pageDef?.static])
 
   useEffect(() => {
     void load()
@@ -387,8 +393,25 @@ export function AdminConsoleScreen({
               ))}
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               另有 {ADMIN_DESKTOP_ONLY.length}{' '}
-              个桌面专属工作台（表单、图表、批量写操作）不在手机端承载。
+              个桌面专属工作台（详情页、画布编辑器、图表工作台、批量写操作）读侧没有 GET 端点，App
+              在父级列表里看数据，处置仍在桌面端。
             </Text>
+            {ADMIN_DESKTOP_ONLY.map((key) => (
+              <View key={key} style={styles.dirRow}>
+                <Text
+                  numberOfLines={1}
+                  style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size, flex: 1 }}
+                >
+                  {key}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                >
+                  桌面专属
+                </Text>
+              </View>
+            ))}
           </View>
         ) : null}
 
@@ -398,8 +421,42 @@ export function AdminConsoleScreen({
               {pageDef ? pageDef.label : '未登记的页面'}
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-              {pageDef ? `数据源 ${pageDef.endpoint}` : '该路由没有 App 读端点，请回桌面端'}
+              {!pageDef
+                ? '该路由没有 App 读端点，请回桌面端'
+                : pageDef.static
+                  ? '该页是导航壳，没有自己的数据；请在下面目录里选具体模块看数。'
+                  : `数据源 ${pageDef.endpoint}`}
             </Text>
+            {pageDef?.static ? (
+              <View>
+                {Object.entries(ADMIN_PAGES)
+                  .filter(([k]) => !pageDef || k.startsWith(`${pageKey}/`))
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([k, d]) => (
+                    <Tappable
+                      key={k}
+                      onPress={() => {
+                        setPageKey(k)
+                        setActive('page')
+                      }}
+                      style={styles.dirRow}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
+                      >
+                        {d.label}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                      >
+                        {k}
+                      </Text>
+                    </Tappable>
+                  ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
 
