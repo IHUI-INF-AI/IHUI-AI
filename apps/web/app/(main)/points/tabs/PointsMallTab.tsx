@@ -1,0 +1,126 @@
+'use client'
+
+import * as React from 'react'
+import Image from 'next/image'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { Gift, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { apiOrThrow } from '@/lib/api'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+
+interface RedeemItem {
+  id: string
+  name: string
+  points: number
+  image: string | null
+  pointsCost: number
+  cover: string | null
+}
+
+interface MallData {
+  list: RedeemItem[]
+  total: number
+  balance?: number
+}
+
+/** 积分中心「兑换」标签：余额 + 商品网格 + 兑换。 */
+export function PointsMallTab({ active }: { active: boolean }) {
+  const t = useTranslations('points')
+  const qc = useQueryClient()
+
+  const mallQ = useQuery({
+    queryKey: ['points', 'redeem'],
+    queryFn: () => apiOrThrow<MallData>('/points/redeem'),
+    enabled: active,
+  })
+
+  const redeemQ = useMutation({
+    mutationFn: (id: string) =>
+      apiOrThrow<{ redeemed: number }>(`/points/redeem/${id}`, { method: 'POST' }),
+    onSuccess: () => {
+      toast.success(t('redeemSuccess'))
+      void qc.invalidateQueries({ queryKey: ['points', 'redeem'] })
+      void qc.invalidateQueries({ queryKey: ['points'] })
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || t('redeemFailed'))
+    },
+  })
+
+  const balance = mallQ.data?.balance ?? 0
+  const items = mallQ.data?.list ?? []
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-center">
+        <p className="text-label text-emerald-700 dark:text-emerald-300">{t('mallTitle')}</p>
+        <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+          {balance}
+        </p>
+      </div>
+
+      {mallQ.isLoading ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <span>{t('loading')}</span>
+        </div>
+      ) : mallQ.error ? (
+        <div className="rounded-lg border border-border bg-card p-3 text-center">
+          <p className="mb-3 text-body text-muted-foreground">{(mallQ.error as Error).message}</p>
+          <Button variant="outline" size="sm" onClick={() => void mallQ.refetch()}>
+            {t('retry')}
+          </Button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-8 text-center">
+          <Gift className="h-8 w-8 shrink-0 text-muted-foreground opacity-40" />
+          <p className="text-body text-muted-foreground">{t('redeemEmpty')}</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
+          {items.map((item) => {
+            const cost = item.pointsCost || item.points
+            const pending = redeemQ.isPending && redeemQ.variables === item.id
+            const disabled = pending || balance < cost
+            return (
+              <Card key={item.id}>
+                <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+                  <div className="flex h-20 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                    {item.cover || item.image ? (
+                      <Image
+                        src={(item.cover || item.image) as string}
+                        alt=""
+                        width={80}
+                        height={80}
+                        className="h-20 w-20 object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <Gift className="h-8 w-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <p className="line-clamp-2 text-body font-medium">{item.name}</p>
+                  <p className="section-title-sm tabular-nums text-primary">
+                    {t('pointsUnit', { n: cost })}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full whitespace-nowrap"
+                    disabled={disabled}
+                    onClick={() => redeemQ.mutate(item.id)}
+                  >
+                    {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    {t('redeemBtn')}
+                  </Button>
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

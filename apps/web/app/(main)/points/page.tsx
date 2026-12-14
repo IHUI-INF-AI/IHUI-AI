@@ -12,30 +12,52 @@ import { useAuthStore } from '@/stores/auth'
 import { PointsSummary } from './PointsSummary'
 import { PointsTransactionList } from './PointsTransactionList'
 import { PointsLeaderboard } from './PointsLeaderboard'
-import { PointsRedeemList } from './PointsRedeemList'
+import { PointsMallTab } from './tabs/PointsMallTab'
+import { PointsTasksTab } from './tabs/PointsTasksTab'
+import { PointsSignInTab } from './tabs/PointsSignInTab'
 import { getCurrentLevel } from '@ihui/api-client'
 import { api } from './helpers'
 import type { Transaction, LeaderboardUser } from './types'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import Link from 'next/link'
-import { ListChecks, ShoppingBag } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+
+type TabKey = 'tx' | 'lb' | 'redeem' | 'tasks' | 'signin'
+
+const TAB_META: { key: TabKey; labelKey: string }[] = [
+  { key: 'tx', labelKey: 'tab.tx' },
+  { key: 'lb', labelKey: 'tab.lb' },
+  { key: 'redeem', labelKey: 'tab.redeem' },
+  { key: 'tasks', labelKey: 'taskCenterLink' },
+  { key: 'signin', labelKey: 'signInLink' },
+]
+
+const TAB_KEYS = new Set<TabKey>(TAB_META.map((x) => x.key))
+
+function isTabKey(v: string | null): v is TabKey {
+  return v !== null && TAB_KEYS.has(v as TabKey)
+}
 
 export default function PointsPage() {
   const t = useTranslations('points')
-  // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
-  const [tab, setTab] = React.useState<'tx' | 'lb' | 'redeem'>('tx')
+  const [tab, setTab] = React.useState<TabKey>('tx')
   const currentUserId = useAuthStore((s) => s.user?.id)
 
-  /** i18n 静态映射表 — 用于消除 tab.{k} 形式的动态拼接 */
-  const TAB_KEY: Record<'tx' | 'lb' | 'redeem', string> = {
-    tx: 'tab.tx',
-    lb: 'tab.lb',
-    redeem: 'tab.redeem',
-  }
+  // 深链 /points?tab=signin：首屏后读取一次，避免 useSearchParams 触发静态化 Suspense 约束。
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    const q = new URLSearchParams(window.location.search).get('tab')
+    if (isTabKey(q)) setTab(q)
+  }, [])
+
+  const changeTab = React.useCallback((next: TabKey) => {
+    setTab(next)
+    if (typeof window === 'undefined') return
+    const url = next === 'tx' ? '/points' : `/points?tab=${next}`
+    window.history.replaceState(null, '', url)
+  }, [])
 
   const pointsQ = useQuery({
     queryKey: ['points'],
@@ -45,8 +67,6 @@ export default function PointsPage() {
         points: { points: number; totalEarned: number; totalSpent: number }
         dailyCredit?: { granted: number; remaining: number; date: string }
       }>('/api/points').then((d) => ({
-        // 当前积分 = 永久余额 + 今日赠送剩余:后者是当天可花额度,只显示 points 会让
-        // “账上 0 但今天能用 100”看起来像坏了。
         current: (d.points.points ?? 0) + (d.dailyCredit?.remaining ?? 0),
         totalEarned: d.points.totalEarned,
         totalSpent: d.points.totalSpent,
@@ -87,43 +107,23 @@ export default function PointsPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-5xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Link
-            href="/points/mall"
-            className="inline-flex items-center gap-1.5 ui-control rounded-md border border-border bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
-          >
-            <ShoppingBag className="h-4 w-4" />
-            {t('mallLink')}
-          </Link>
-          <Link
-            href="/points/tasks"
-            className="inline-flex items-center gap-1.5 ui-control rounded-md border border-border bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
-          >
-            <ListChecks className="h-4 w-4" />
-            {t('taskCenterLink')}
-          </Link>
-        </div>
-      </div>
       <PointsSummary
         points={points}
         level={level}
         pointsLoading={pointsQ.isLoading}
         levelLoading={levelQ.isLoading}
+        onOpenSignIn={() => changeTab('signin')}
       />
 
-      {/* 2026-12-13 收编:三个积分快筛原本是手写 <button> 的下划线 Tab。
-          选中底边取的是品牌深档(border-brand-accent-deep),不是默认的 stroke-selected,
-          所以这里显式覆盖那一档,保住原来的品牌色语义。 */}
-      <Tabs value={tab} onValueChange={(v) => setTab(v as 'tx' | 'lb' | 'redeem')}>
+      <Tabs value={tab} onValueChange={(v) => changeTab(v as TabKey)}>
         <TabsList variant="underline" className="flex-nowrap overflow-x-auto border-b-0">
-          {(['tx', 'lb', 'redeem'] as const).map((k) => (
+          {TAB_META.map((item) => (
             <TabsTrigger
-              key={k}
-              value={k}
+              key={item.key}
+              value={item.key}
               className="shrink-0 px-4 data-[state=active]:border-brand-accent-deep data-[state=active]:text-primary"
             >
-              {t(TAB_KEY[k] ?? 'tab.unknown')}
+              {t(item.labelKey)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -136,11 +136,14 @@ export default function PointsPage() {
           <PointsTransactionList isLoading={txQ.isLoading} error={txQ.error} data={txQ.data} />
         ) : tab === 'lb' ? (
           <PointsLeaderboard isLoading={lbQ.isLoading} error={lbQ.error} data={lbQ.data} />
+        ) : tab === 'redeem' ? (
+          <PointsMallTab active />
+        ) : tab === 'tasks' ? (
+          <PointsTasksTab active />
         ) : (
-          <PointsRedeemList />
+          <PointsSignInTab active />
         )}
       </div>
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
