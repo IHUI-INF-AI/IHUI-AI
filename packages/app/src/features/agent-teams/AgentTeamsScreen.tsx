@@ -30,7 +30,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Button, buttonForeground, Input, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, cardSurface, cardSurfaceRaised, Input, Loading, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -569,10 +569,10 @@ function createStyles(tk: AppThemeTokens) {
     emptyBox: { alignItems: 'center', paddingVertical: rnSpacing.xl, gap: rnSpacing.sm },
     center: { alignItems: 'center', paddingVertical: rnSpacing.xl },
     createCard: {
+      // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角,静息无描边)
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.card,
     },
     createInput: {
       minHeight: rnControlHeight.touch,
@@ -594,12 +594,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: 0.5 },
     teamCard: {
+      // 2026-12-14 收编:原 stroke.subtle 描边保留观感,走 raised 的 subtle 档
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
     },
     teamHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     teamName: {
@@ -612,10 +610,10 @@ function createStyles(tk: AppThemeTokens) {
     statusActive: { color: tk.brandAccent.deep },
     statusMuted: { color: tk.text.secondary },
     dispatchCard: {
+      // 2026-12-14 收编:卡面取 cardSurface,只留内边距/间距/上外边距
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      borderRadius: rnRadius.lg,
-      backgroundColor: tk.surface.card,
       marginTop: rnSpacing.sm,
     },
     dispatchInput: {

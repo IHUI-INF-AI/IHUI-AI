@@ -24,7 +24,7 @@ import { rnRadiusFor } from '@ihui/design-tokens'
 /** 只取本档真正用到的色槽(结构性最小集) */
 export interface CardSurfaceTokens {
   surface: { card: string }
-  stroke?: { default: string }
+  stroke?: { default?: string; subtle?: string }
 }
 
 /** 卡片内边距唯一档(px):与 card-spec 的 CARD_PADDING_PX 同值,屏内不再写 12/14/16 */
@@ -38,12 +38,21 @@ export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
   }
 }
 
-/** 需要与同底色浮层区分时才加中性描边;禁止传 border.light 之外的强调色 */
-export function cardSurfaceRaised(tk: CardSurfaceTokens): ViewStyle {
+/**
+ * 需要与同底色浮层区分时才加中性描边。
+ *
+ * tone 只允许两档:default(10% 黑/12% 白,常用)、subtle(6% 黑/8% 白,极轻分隔)。
+ * stress 原因:部分存量卡原本用 stroke.subtle(更淡),直接换成 default 会整体变重,
+ * 给一档显式选择,收编时保持原观感,而不是"统一成更重的那一档"。
+ */
+export function cardSurfaceRaised(
+  tk: CardSurfaceTokens,
+  tone: 'default' | 'subtle' = 'default',
+): ViewStyle {
   return {
     ...cardSurface(tk),
     borderWidth: 1,
-    borderColor: tk.stroke?.default ?? 'transparent',
+    borderColor: (tone === 'subtle' ? tk.stroke?.subtle : tk.stroke?.default) ?? 'transparent',
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
