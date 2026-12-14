@@ -38,11 +38,13 @@ tauri-plugin-fs = "2.5"
 tauri-plugin-http = { version = "2.5", features = ["unsafe-headers"] }
 tauri-plugin-notification = "2.3"
 # 2026-09-17 薄壳化配套:auto_refresh 模块(线上前端构建指纹轮询 + 断网健康检查)
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "rustls-tls-native-roots"] }
 tokio = { version = "1", features = ["time", "net", "io-util", "sync"] }
-# 2026-12-01 原生桌面桥支持生产 wss://:用 tungstenite 统一 WS 握手/帧/心跳,
-# TLS 根证书走 webpki-roots,不额外引入系统证书依赖。
-tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+# 2026-12-01 原生桌面桥支持生产 wss://:用 tungstenite 统一 WS 握手/帧/心跳。
+# 2026-12-14 根证书改走**系统证书库**(native-roots):线上边缘用的是本机自签根
+# 「IHUI Local Edge Root」,只信任 webpki 内置 Mozilla 根 ⇒ 桌面端所有请求在 TLS
+# 阶段就失败(日志 `error sending request`,桥接从未连上)。reqwest 同步改 native-roots。
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
 futures-util = "0.3"
 tauri-plugin-os = "2.3"
 tauri-plugin-shell = "2.3"
