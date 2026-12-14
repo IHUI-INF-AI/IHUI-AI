@@ -165,7 +165,7 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
           .send(
             error(
               400,
-              `图像模型「${requestedModel}」当前没有接通的生成通道;可用: 生图 2.5 / 2.0 / 2.5 Pro / 2.6 Pro`,
+              `图像模型「${requestedModel}」当前没有接通的生成通道;可用: GPT-Image 2.5 / 2.0 / 2.5 Flare / 2.6 Flare`,
             ),
           )
       }
