@@ -9,7 +9,8 @@
  * 新行为:只向本接口要"目标路由的切片"(几十 KB),合并进已就位的词库;
  * 真缺键(MISSING_MESSAGE)才回落到整本兜底 —— 兜底逻辑在 provider 里没动。
  *
- * 切片口径与服务端首帧完全同源(@/i18n/route-messages 的 sliceRouteMessages),
+ * 切片口径与服务端首帧同源(@/i18n/route-messages):首帧用 sliceRouteMessages(含壳级 CORE),
+ * 切页用 sliceNavMessages(只发本页新增的命名空间 —— 壳级词库客户端首帧已持有,重发纯浪费)。
  * 因此首帧能渲染的键,切页也一定拿得到。
  * 映射不到的路由返回 messages=null,由客户端沿用旧的整本加载(行为不退化)。
  *
@@ -19,7 +20,7 @@
  */
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { sliceRouteMessages } from '@/i18n/route-messages'
+import { sliceNavMessages } from '@/i18n/route-messages'
 import { loadLocaleMessages } from '@/i18n/locale-messages.server'
 import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from '@/lib/locale-cookie'
 
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
   if (!bundle) {
     return NextResponse.json({ messages: null }, { status: 404 })
   }
-  const sliced = sliceRouteMessages(path, bundle.full)
+  const sliced = sliceNavMessages(path, bundle.full)
   if (!sliced) {
     return NextResponse.json({ messages: null, complete: false })
   }

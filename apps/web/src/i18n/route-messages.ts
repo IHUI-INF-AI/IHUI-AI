@@ -201,6 +201,28 @@ export function sliceRouteMessages(
 }
 
 /**
+ * 切页补词用切片(2026-12-14 立):只给**本页新增**的命名空间。
+ *
+ * 与服务端首帧切片(上面的 sliceRouteMessages)的唯一差别:不再重复下发 CORE_KEYS。
+ * 立因(线上实测):/pricing 的首帧切片 478KB,里面 admin(118KB)/ai(51KB)/chat(39KB)
+ * 这些壳级词库客户端**首帧就已经持有**,再下一遍纯属重复流量 —— 切页只要本页那几本。
+ * 调用方(i18n-provider)按 mergeMessages 合并,缺键仍由 MISSING_MESSAGE 兜底整本。
+ */
+export function sliceNavMessages(
+  pathname: string,
+  allMessages: AbstractIntlMessages,
+): { messages: AbstractIntlMessages; complete: boolean } | null {
+  const path = normalizeRoutePath(pathname)
+  for (const pattern of ROUTE_PATTERNS) {
+    if (!pattern.re.test(path)) continue
+    const core = new Set(CORE_KEYS)
+    const extra = pattern.ns.filter((key) => !core.has(key))
+    if (extra.length === 0) return { messages: {}, complete: false }
+    return { messages: pickMessages(allMessages, extra), complete: false }
+  }
+  return null
+}
+/**
  * 所有路由的首屏词库裁剪（2026-12-13）。
  *
  * 全局壳固定下发；页面自身命名空间按路径前缀匹配（如 /company → company*、
