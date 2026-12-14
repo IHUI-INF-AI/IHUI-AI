@@ -45,7 +45,12 @@ from ...services.agent_longterm_memory import (
     extract_candidates_from_session,
 )
 from ...services.conversation import SessionOwnershipError, conversation_service
-from ...services.master_model_tier import resolve_master_model
+from ...services.master_model_tier import (
+    _fast_model,
+    _strong_model,
+    normalize_tier,
+    resolve_master_model,
+)
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
@@ -134,6 +139,16 @@ async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
     # 档位错选是「用户改了没效果」的头号嫌疑人，一行日志就能把当时的档位和落到的模型对上。
     logger.info("master model resolved: %s (tier=%s)", model, persona.model_tier or "auto")
     return model
+
+
+async def _master_tier_for(user_id: str | None) -> str:
+    """这一轮实际生效的档位，供响应回显。
+
+    与 `_master_model_for` 读同一份 persona（10 秒缓存，第二次读几乎零成本），
+    让前端能展示「这次对话按哪一档跑」——否则用户改了档位，界面上一点证据都没有。
+    """
+    persona = await get_master_persona(user_id)
+    return normalize_tier(persona.model_tier)
 
 
 class MasterChatRequest(BaseModel):
@@ -425,7 +440,10 @@ def _sanitize_master_reply(text: str) -> str:
 
 
 def _finalize_master_data(
-    data: dict[str, Any], display_name: str, max_iterations: int | None = None
+    data: dict[str, Any],
+    display_name: str,
+    max_iterations: int | None = None,
+    model_tier: str | None = None,
 ) -> dict[str, Any]:
     """两个端点共用的出口后处理:回退校正 → 错误人话化 → 风控 → AI 标注 → 固定字段。
 
@@ -435,6 +453,9 @@ def _finalize_master_data(
     max_iterations 给了就顺手判一次「这轮是不是跑到轮次上限」:跑满不等于没办完
     (最后一轮已强制总结),但用户需要知道「继续」能把同一件事接下去 ——
     否则他只会以为总管就这点本事。只在有正文时补这句出路,错误/空回复不贴。
+
+    model_tier 是这一轮实际生效的档位(auto/fast/strong):用户改了档位要能在
+    对话结果里看到证据,否则「改了没效果」永远只能靠猜。
     """
     data = _enforce_browser_fallback_notice(data)
     data = _humanize_llm_failure(data)
@@ -461,6 +482,7 @@ def _finalize_master_data(
     data["display_name"] = display_name
     data["default_display_name"] = MASTER_DISPLAY_NAME
     data["tools"] = list(MASTER_TOOL_NAMES)
+    data["model_tier"] = normalize_tier(model_tier)
     if max_iterations is not None:
         data["max_iterations"] = max_iterations
         used = int(data.get("iterations") or 0)
@@ -556,7 +578,10 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             skip_intent=True,
         )
         data = _finalize_master_data(
-            conversation_service.result_to_dict(result), display_name, req.max_iterations
+            conversation_service.result_to_dict(result),
+            display_name,
+            req.max_iterations,
+            model_tier=await _master_tier_for(user_id),
         )
         remember_master_turn(
             user_id=user_id,
@@ -619,6 +644,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     conversation_service.result_to_dict(result),
                     display_name,
                     req.max_iterations,
+                    model_tier=await _master_tier_for(user_id),
                 )
                 remember_master_turn(
                     user_id=user_id,
@@ -853,6 +879,56 @@ async def master_chat_history(
         "code": 0,
         "message": "ok",
         "data": {"session_id": session_id, "messages": messages},
+    }
+
+
+@router.get("/persona")
+async def master_persona_snapshot(request: Request) -> dict[str, Any]:
+    """只读回显总管当前生效的沟通偏好（含模型档位）。
+
+    为什么要有：档位改完用户看不到任何证据；驾驶舱要显示「这轮按哪一档跑」，
+    也需要一个与对话结果同源的读取口。这里只读不写，字段与 persona 一一对应。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    persona = await get_master_persona(user_id)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "style": persona.style,
+            "proactivity": persona.proactivity,
+            "preferredName": persona.preferred_name,
+            "modelTier": normalize_tier(persona.model_tier),
+        },
+    }
+
+
+@router.get("/model-route")
+async def master_model_route(request: Request) -> dict[str, Any]:
+    """档位 → 模型解析的只读快照（排查「改了档位没效果」用）。
+
+    回包里的 `model` 字段是上游回包名，可能被渠道改写；这里直接看服务进程内
+    档位、解析结果与三个候选来源，一眼分清「设置没写进去」还是「候选读不到」。
+    候选模型名属于部署配置，不含任何密钥。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    persona = await get_master_persona(user_id)
+    tier = normalize_tier(persona.model_tier)
+    env_model = os.getenv("MASTER_CHAT_MODEL")
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {
+            "tier": tier,
+            "resolved": resolve_master_model(tier, explicit=None, env_model=env_model),
+            "candidates": {
+                "strong": _strong_model(),
+                "fast": _fast_model(),
+                "env": env_model,
+            },
+        },
     }
 
 

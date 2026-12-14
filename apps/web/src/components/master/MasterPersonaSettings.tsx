@@ -72,7 +72,8 @@ function summaryOf(value: MasterPersonaValue): string {
   const tier = MODEL_TIER_OPTIONS.find((item) => item.value === value.modelTier)
   if (style) bits.push(style.label)
   if (proactivity) bits.push(proactivity.label)
-  if (tier && tier.value !== 'auto') bits.push(`${tier.label}模型`)
+  // 自动也要说出来：用户看不到「自动」，就会以为档位设置没生效。
+  if (tier) bits.push(tier.value === 'auto' ? '自动档' : tier.label)
   if (value.preferredName) bits.push(`称呼「${value.preferredName}」`)
   return bits.length > 0 ? bits.join(' · ') : '默认'
 }
@@ -212,7 +213,10 @@ export function MasterPersonaSettings({
           </div>
 
           <div>
-            <p className="mb-1.5 text-size-caption text-master-ink-faint">模型档位</p>
+            <p className="mb-1 text-size-caption text-master-ink-faint">模型档位</p>
+            <p className="mb-1.5 text-size-badge text-master-ink-faint">
+              只换这一轮调用用的模型，不改说话风格
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {MODEL_TIER_OPTIONS.map((option) => {
                 const active = (draft.modelTier ?? 'auto') === option.value

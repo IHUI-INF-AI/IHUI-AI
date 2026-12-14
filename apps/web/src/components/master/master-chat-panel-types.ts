@@ -22,6 +22,8 @@ export interface MasterReply {
   session_id?: string
   display_name?: string
   model?: string
+  /** 这一轮实际生效的档位（auto/fast/strong，服务端 2026-12-14 起回显）。 */
+  model_tier?: string
   tool_calls?: MasterToolCallRecord[]
   trace?: unknown[]
 }

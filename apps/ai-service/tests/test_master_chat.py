@@ -32,6 +32,12 @@ def _isolate_master_chat_model(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(module, "_master_model_for", fake_model_for)
 
+    async def fake_tier_for(_uid: str | None) -> str:
+        # 档位回显同理：测试不碰真库，统一返回 auto，档位解析细节归 test_master_model_tier。
+        return "auto"
+
+    monkeypatch.setattr(module, "_master_tier_for", fake_tier_for)
+
 
 @pytest.mark.asyncio
 async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -65,6 +71,7 @@ async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatc
 
     assert body["data"]["persona"] == "master"
     assert body["data"]["tools"] == list(MASTER_TOOL_NAMES)
+    assert body["data"]["model_tier"] == "auto"
     assert captured["allowed_tools"] == list(MASTER_TOOL_NAMES)
     assert captured["system_prompt"] == MASTER_SYSTEM_PROMPT
     assert captured["user_id"] == "user-1"
@@ -506,6 +513,18 @@ def test_finalize_flags_iteration_limit_and_offers_continue() -> None:
     assert out["hit_iteration_limit"] is True
     assert out["final_response"].startswith("注册表看过了")
     assert "继续" in out["final_response"]
+
+
+def test_finalize_reports_effective_model_tier() -> None:
+    """档位必须回显在结果里：用户改过设置，总得能在这一轮的结果中看到按哪一档跑。
+
+    auto/fast/strong 之外一律回落 auto —— 前端永远不该读到空值或未知档。
+    """
+    data = {"iterations": 1, "final_response": "好。"}
+    out = module._finalize_master_data(data, "阿总", 8, model_tier="fast")
+    assert out["model_tier"] == "fast"
+    assert module._finalize_master_data(data, "阿总", 8)["model_tier"] == "auto"
+    assert module._finalize_master_data(data, "阿总", 8, model_tier="turbo")["model_tier"] == "auto"
 
 
 def test_finalize_strips_internal_agent_refs_from_reply() -> None:
