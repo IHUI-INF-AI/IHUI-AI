@@ -20,7 +20,7 @@ export interface CatalogBenefitLevel {
 export function buildCatalogBenefitLines(
   level: CatalogBenefitLevel | null | undefined,
   tPrice: (key: string, values?: Record<string, string>) => string,
-  locale?: string,
+  _locale?: string,
 ): string[] {
   if (!level) return []
   const cp = MONETIZATION_PRODUCTS.find(

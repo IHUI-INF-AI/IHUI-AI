@@ -5,87 +5,26 @@
 'use client'
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Sparkles } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
+import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { RevealOnView } from '@/components/common/RevealOnView'
 import { formatCny } from '@/lib/display-currency'
 
-interface PricingPlan {
-  id: 'basic' | 'professional' | 'enterprise' | 'flagship'
-  nameKey: string
-  descKey: string
-  price: number
-  featureKeys: string[]
-  recommended: boolean
-  href: string
-}
-
-const PRICING_PLANS: PricingPlan[] = [
-  {
-    id: 'basic',
-    nameKey: 'basic.name',
-    descKey: 'basic.description',
-    price: 588,
-    recommended: false,
-    href: '/enterprise',
-    featureKeys: [
-      'basic.feature1',
-      'basic.feature2',
-      'basic.feature3',
-      'basic.feature4',
-      'basic.feature5',
-    ],
-  },
-  {
-    id: 'professional',
-    nameKey: 'professional.name',
-    descKey: 'professional.description',
-    price: 1990,
-    recommended: true,
-    href: '/enterprise',
-    featureKeys: [
-      'professional.feature1',
-      'professional.feature2',
-      'professional.feature3',
-      'professional.feature4',
-      'professional.feature5',
-    ],
-  },
-  {
-    id: 'enterprise',
-    nameKey: 'enterprise.name',
-    descKey: 'enterprise.description',
-    price: 3888,
-    recommended: false,
-    href: '/enterprise',
-    featureKeys: [
-      'enterprise.feature1',
-      'enterprise.feature2',
-      'enterprise.feature3',
-      'enterprise.feature4',
-      'enterprise.feature5',
-    ],
-  },
-  {
-    id: 'flagship',
-    nameKey: 'flagship.name',
-    descKey: 'flagship.description',
-    price: 4990,
-    recommended: false,
-    href: '/enterprise',
-    featureKeys: [
-      'flagship.feature1',
-      'flagship.feature2',
-      'flagship.feature3',
-      'flagship.feature4',
-      'flagship.feature5',
-    ],
-  },
-]
+/**
+ * 2026-12-14：首页价格卡改为直接读货架单源（MONETIZATION_PRODUCTS）。
+ * 此前这里硬编码 588 / 1990 / 3888 / 4990 四档旧价，与线上在售五档
+ * （19.9 / 69 / 199 / 699 / 1699）完全对不上 —— 用户从首页看到的价格
+ * 进定价页就变脸，属于售卖链路的价格打架。现在只认 catalog，改价只改一处。
+ */
+const HOME_PLANS = MONETIZATION_PRODUCTS.filter(
+  (p) => p.kind === 'subscription' && p.status === 'active' && p.purchaseMode === 'self_serve' && p.priceCents > 0,
+).sort((a, b) => a.priceCents - b.priceCents)
 
 export function HomePage4Pricing() {
   const t = useTranslations('marketing.pricing')
+  const locale = useLocale()
 
   return (
     // 2026-07-20 改:去掉 max-w-7xl mx-auto,容器改 w-full 撑满营销区域
@@ -102,9 +41,9 @@ export function HomePage4Pricing() {
         </p>
       </RevealOnView>
 
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 tablet-lg:grid-cols-4 min-[1024px]:gap-3">
-        {PRICING_PLANS.map((plan, i) => {
-          const isRecommended = plan.recommended
+      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 tablet-lg:grid-cols-3 min-[1200px]:grid-cols-5 min-[1024px]:gap-3">
+        {HOME_PLANS.map((plan, i) => {
+          const isRecommended = plan.id === 'creator_monthly'
           return (
             <RevealOnView key={plan.id} delay={0.05 * (i + 1)} className="group h-full">
               <Card
@@ -128,11 +67,9 @@ export function HomePage4Pricing() {
 
                 <div className="mb-2">
                   <h3 className="text-base font-bold leading-tight tracking-tight">
-                    {t(plan.nameKey)}
+                    {plan.name}
                   </h3>
-                  <p className="mt-0.5 text-size-caption text-muted-foreground">
-                    {t(plan.descKey)}
-                  </p>
+                  <p className="mt-0.5 text-size-caption text-muted-foreground">{plan.promise}</p>
                 </div>
 
                 <div className="mb-3 flex items-baseline gap-1">
@@ -143,28 +80,45 @@ export function HomePage4Pricing() {
                         : 'text-display font-bold leading-none tracking-tight'
                     }
                   >
-                    {formatCny(plan.price, { digits: 0 })}
+                    {formatCny(plan.priceCents / 100, {
+                      digits: plan.priceCents % 100 === 0 ? 0 : plan.priceCents % 10 === 0 ? 1 : 2,
+                    })}
                   </span>
-                  <span className="text-label text-muted-foreground">{t('period')}</span>
+                  <span className="text-label text-muted-foreground">
+                    {plan.billingPeriod === 'year' ? '/年' : '/月'}
+                  </span>
                 </div>
 
                 <ul className="mb-3 flex-1 min-w-0 space-y-1.5">
-                  {plan.featureKeys.map((featureKey) => (
-                    <li key={featureKey} className="flex items-start gap-1.5 text-label">
+                  {plan.deliverables.slice(0, 3).map((line) => (
+                    <li key={line} className="flex items-start gap-1.5 text-label">
                       <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
-                      <span className="text-muted-foreground">{t(featureKey)}</span>
+                      <span className="text-muted-foreground">{line}</span>
                     </li>
                   ))}
                 </ul>
 
                 <Button asChild className="w-full rounded-md" size="sm">
-                  <Link href={plan.href}>{t('cta')}</Link>
+                  <Link href="/pricing">{t('cta')}</Link>
                 </Button>
               </Card>
             </RevealOnView>
           )
         })}
       </div>
+      {locale.startsWith('zh') && (
+        <p className="mt-3 text-center text-label text-muted-foreground">
+          价格与权益以{' '}
+          <Link href="/pricing" className="underline underline-offset-2">
+            定价页
+          </Link>{' '}
+          为准；要结果可直接看{' '}
+          <Link href="/vip/enterprise?intent=content" className="underline underline-offset-2">
+            内容代做包
+          </Link>
+          （先看结果，再付款，每月限 5 席）。
+        </p>
+      )}
     </section>
   )
 }
