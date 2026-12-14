@@ -113,6 +113,7 @@ import { FeatureCenterScreen } from '../screens/FeatureCenterScreen'
 import { FeatureCenterListScreen } from '../screens/FeatureCenterListScreen'
 import { WithdrawalRecordsScreen } from '../screens/WithdrawalRecordsScreen'
 import { ChatSettingsScreen } from '../screens/ChatSettingsScreen'
+import { EduAiVoiceScreen } from '../screens/EduAiVoiceScreen'
 import { ExamSignUpScreen } from '../screens/ExamSignUpScreen'
 import { VideoTasksScreen } from '../screens/VideoTasksScreen'
 import { KnowledgeGraphScreen } from '../screens/KnowledgeGraphScreen'
@@ -633,6 +634,7 @@ export type RootStackParamList = {
   FeatureCenterList: { section: string; title?: string }
   WithdrawalRecords: { title?: string }
   ChatSettings: undefined
+  EduAiVoice: undefined
   ExamSignUp: undefined
   VideoTasks: undefined
   KnowledgeGraph: undefined
@@ -1346,6 +1348,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="FeatureCenterList" component={FeatureCenterListScreen} />
             <RootStack.Screen name="WithdrawalRecords" component={WithdrawalRecordsScreen} />
             <RootStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
+            <RootStack.Screen name="EduAiVoice" component={EduAiVoiceScreen} />
             <RootStack.Screen name="ExamSignUp" component={ExamSignUpScreen} />
             <RootStack.Screen name="VideoTasks" component={VideoTasksScreen} />
             <RootStack.Screen name="KnowledgeGraph" component={KnowledgeGraphScreen} />

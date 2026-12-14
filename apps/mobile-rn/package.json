@@ -68,6 +68,7 @@
     "react-native-screens": "4.30.1",
     "react-native-svg": "^15.15.5",
     "react-native-video": "^6.19.2",
+    "react-native-webrtc": "155.0.2",
     "react-native-view-shot": "^5.0.0",
     "react-native-webview": "^14.0.1",
     "react-native-wechat-lib": "^3.0.7",

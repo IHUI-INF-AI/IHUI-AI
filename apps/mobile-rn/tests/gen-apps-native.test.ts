@@ -301,3 +301,17 @@ describe('教务作业管理原生屏', () => {
     expect(NAV).toContain('EduHomeworkManagement: undefined')
   })
 })
+describe('实时语音通话原生屏', () => {
+  const SCREEN = read('src/screens/EduAiVoiceScreen.tsx')
+
+  it('走原生 WebRTC，与 Web 共用同一套信令端点', () => {
+    expect(SCREEN).toContain("from 'react-native-webrtc'")
+    expect(SCREEN).toContain('/api/webrtc-voice/session')
+    expect(SCREEN).toContain('/api/webrtc-voice/offer')
+    expect(SCREEN).toContain('/api/webrtc-voice/ice-candidate')
+    expect(SCREEN).toContain('/api/webrtc-voice/end')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('EduAiVoice: undefined')
+    expect(NAV).toContain('name="EduAiVoice" component={EduAiVoiceScreen}')
+  })
+})

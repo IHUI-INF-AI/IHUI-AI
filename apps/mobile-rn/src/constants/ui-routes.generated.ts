@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 01d135580d5ebf9225c2da780550f4accf3ea824
-// inputsSha256: de6cd772585879921b4b582399725f73b66b5a7a46f89cf7e67b31461b3e1cbf
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 801850f677518a046bc1c55920de1a38738a79a87432e5301c8c43f77a09caa3
+// sourceCommit: e5ed4184fb29d4d835b9a264050f248b55992b05
+// inputsSha256: d9ee0439002081122bed2e44fe15020efa0f68963e58a800a6fcd2effe8815e5
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d547d1f10a3ba1f98fc02d7b5819e2f97c112aa0e425d753714d511645a32aa5
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T02:56:01.717Z
+// generatedAt: 2026-12-14T03:58:32.250Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 402 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 403 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -123,6 +123,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'FeatureCenterList', tab: false, requiresParams: true, requiredParams: ['section'] },
   { name: 'WithdrawalRecords', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChatSettings', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduAiVoice', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ExamSignUp', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VideoTasks', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'KnowledgeGraph', tab: false, requiresParams: false, requiredParams: [] },

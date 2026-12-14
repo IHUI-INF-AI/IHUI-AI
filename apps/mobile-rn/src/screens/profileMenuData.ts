@@ -73,6 +73,7 @@ import {
   Compass,
   MessagesSquare,
   Mic,
+  Phone,
   Hash,
   FileUp,
   Gem,
@@ -239,6 +240,7 @@ export const MENU_SECTIONS: MenuSection[] = [
       },
       { key: 'MemoryNew', labelKey: 'memoryNew.title', icon: Brain, viaParent: true },
       { key: 'VoiceStt', labelKey: 'voiceStt.title', icon: Mic, viaParent: true },
+      { key: 'EduAiVoice', labelKey: 'eduAi.voice.title', labelText: '实时语音通话', icon: Phone },
       { key: 'MyPapers', labelKey: 'myPapers.title', icon: FileText, viaParent: true },
       {
         key: 'AiSkill',

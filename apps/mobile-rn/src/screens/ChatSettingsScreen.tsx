@@ -79,8 +79,8 @@ export function ChatSettingsScreen() {
       setError('温度必须在 0 到 2 之间')
       return
     }
-    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 32768) {
-      setError('最大 token 必须是 1 到 32768 的整数')
+    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 2_000_000) {
+      setError('最大 token 必须是 1 到 2000000 的整数')
       return
     }
     setSaving(true)
@@ -91,7 +91,7 @@ export function ChatSettingsScreen() {
           model: form.model,
           temperature: temp,
           maxTokens,
-          systemPrompt: form.systemPrompt.trim() || undefined,
+          systemPrompt: form.systemPrompt,
         }),
       })
       if (!res.success) throw new Error(res.error || '保存失败')
@@ -143,7 +143,7 @@ export function ChatSettingsScreen() {
             keyboardType="decimal-pad"
             style={fieldStyle}
           />
-          <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–32768）</Text>
+          <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–2000000）</Text>
           <Input plain
             value={form.maxTokens}
             onChangeText={(text) => setForm((prev) => ({ ...prev, maxTokens: text }))}
@@ -155,7 +155,7 @@ export function ChatSettingsScreen() {
             value={form.systemPrompt}
             onChangeText={(text) => setForm((prev) => ({ ...prev, systemPrompt: text }))}
             multiline
-            placeholder="留空则不追加系统提示"
+            placeholder="清空后保存 = 不再追加系统提示"
             placeholderTextColor={tk.text.medium}
             style={[fieldStyle, styles.textarea]}
           />

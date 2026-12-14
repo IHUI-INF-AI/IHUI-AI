@@ -76,7 +76,7 @@ export function WithdrawalRecordsScreen() {
       const [s, l] = await Promise.all([
         fetchApi<Summary>('/api/finance/withdrawal/summary'),
         fetchApi<{ items?: WithdrawalRow[]; total?: number }>(
-          '/api/finance/withdrawal/list?page=1&pageSize=20',
+          '/api/finance/withdrawal/list?page=1&limit=20',
         ),
       ])
       if (s.success && s.data) setSummary(s.data)
