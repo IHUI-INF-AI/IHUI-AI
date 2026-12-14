@@ -95,11 +95,13 @@ function createStyles(colorScheme: AppThemeMode) {
       marginBottom: rnSpacing.none,
     },
     header: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      // 水平留白由宿主 sectionWrap 统一承担,避免 16+16 叠成 32
+      paddingHorizontal: 0,
     },
     scroll: {
       flexDirection: 'row',
-      paddingHorizontal: rnSpacing.xs,
+      // 同上:首项边线由宿主给,这里只留项间距(见 item.marginRight)
+      paddingHorizontal: 0,
       paddingTop: rnSpacing['xs-loose'],
       paddingBottom: rnSpacing['2xs'],
     },
@@ -112,7 +114,8 @@ function createStyles(colorScheme: AppThemeMode) {
     item: {
       alignItems: 'center',
       minWidth: 60,
-      marginHorizontal: rnSpacing.xs,
+      // 左侧由 scroll 的页面留白承担,这里只留项间距
+      marginRight: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,

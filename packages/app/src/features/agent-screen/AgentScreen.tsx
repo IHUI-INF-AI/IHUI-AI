@@ -7,7 +7,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -284,12 +284,18 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     // nestedInScrollView 模式:对齐 FlatList 模式的 contentContainerStyle
     // (padding:rnSpacing.lg/paddingBottom:rnSpacing['3xl'])+ ItemSeparator 高度 12(用 gap 实现)
-    nestedList: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
+    // 水平留白由宿主页面(viewport/sectionWrap)统一承担,本层归零避免 16+16 叠成 32
+    nestedList: {
+      gap: rnSpacing.md,
+      paddingVertical: rnSpacing.lg,
+      paddingHorizontal: 0,
+      paddingBottom: rnSpacing['3xl'],
+    },
     /** 分类 chip 条:左右留白由组件 contentPaddingHorizontal 注入(与卡片同一档),这里只管纵向 */
     categoryBar: { paddingTop: rnSpacing.sm, paddingBottom: rnSpacing.xs },
-    backBtn: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
+    backBtn: { paddingHorizontal: rnSpacingFor.pagePadX, paddingTop: rnSpacing.md },
     title: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.sm,
       fontSize: rnType.heading.size,

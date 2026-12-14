@@ -85,6 +85,7 @@ import {
   rnType,
   taroSpacing,
   rnRadiusFor,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
@@ -918,11 +919,11 @@ const styles = StyleSheet.create({
   contentScroll: { flex: 1 },
   carouselWrap: {
     marginTop: rpx(18),
-    marginHorizontal: rpx(taroSpacing['sm-loose']),
+    marginHorizontal: rnSpacingFor.pagePadX,
     borderRadius: rnRadius['2xl'],
     overflow: 'hidden',
   },
-  sectionWrap: { marginHorizontal: rpx(taroSpacing.md), marginTop: rpx(16) },
+  sectionWrap: { marginHorizontal: rnSpacingFor.pagePadX, marginTop: rpx(16) },
   // 总管入口卡(2026-12-06):AI 首屏顶部常驻,点一下进 Master 屏
   // 2026-12-10 抖化:升级为屏级主视觉锚点 —— 品牌反转图标块(黑底白字/白底黑字)、
   // 标题升一档字号、垂直留白放大;在暗色智能体流里读得出"这是总入口"。
@@ -931,7 +932,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rpx(14),
     marginTop: rpx(20),
-    marginHorizontal: rpx(taroSpacing.md),
+    marginHorizontal: rnSpacingFor.pagePadX,
     paddingHorizontal: rpx(taroSpacing.md),
     paddingVertical: rpx(16),
     borderRadius: rnRadiusFor.panel,
@@ -962,11 +963,11 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   viewSwitch: {
-    marginHorizontal: rpx(taroSpacing.md),
+    marginHorizontal: rnSpacingFor.pagePadX,
     marginTop: rpx(20),
     marginBottom: rpx(16),
   },
-  viewport: { minHeight: 400, paddingHorizontal: rpx(taroSpacing['sm-loose']) },
+  viewport: { minHeight: 400, paddingHorizontal: rnSpacingFor.pagePadX },
   // 已选模型操作条(模型选择视图下方,消费 selectedModelIds)
   modelSelectionBar: {
     flexDirection: 'row',

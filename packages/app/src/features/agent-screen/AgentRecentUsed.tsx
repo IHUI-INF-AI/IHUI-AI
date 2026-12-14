@@ -11,7 +11,7 @@
 
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { avatarInitial } from '@ihui/shared'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
@@ -102,7 +102,8 @@ function createStyles(colorScheme: AppThemeMode) {
   const tokens = getTokens(colorScheme)
   return StyleSheet.create({
     container: {
-      paddingHorizontal: rnSpacing.md,
+      // 与页头/主列表同一条横向边线
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.sm,
     },
     title: {

@@ -791,8 +791,8 @@ describe('IntelligentAssistant 跨端档位一致性(O02 票④)', () => {
   it('④ 本锁有牙:一端把共用档放大(TIER * 2)⇒ 取值一致性判据必须红', () => {
     const tier = 'IA_MARGIN_PX'
     const dirtyRn = LEG_SRC['mobile-rn'].replace(
-      /marginHorizontal:\s*IA_MARGIN_PX,/,
-      'marginHorizontal: IA_MARGIN_PX * 2,',
+      /marginTop:\s*IA_MARGIN_PX,/,
+      'marginTop: IA_MARGIN_PX * 2,',
     )
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const { problems } = tierParityProblems(tier, LEG_SRC['miniapp-taro'], dirtyRn, RPX_PER_PX)

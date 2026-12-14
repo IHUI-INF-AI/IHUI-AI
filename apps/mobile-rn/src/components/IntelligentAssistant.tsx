@@ -123,7 +123,8 @@ export default function IntelligentAssistant({
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
-    marginHorizontal: IA_MARGIN_PX,
+    // 水平留白由宿主页面统一承担(页面留白单一角色),本卡片不再自带外边距,
+    // 否则 16(宿主)+8(IA_MARGIN_PX) 叠成 24,比同屏其它卡片靠内 8dp(真机实拍错位)。
     marginTop: IA_MARGIN_PX,
     marginBottom: IA_MARGIN_PX,
   },
