@@ -230,7 +230,9 @@ function main() {
         ? run(PUSH_DUAL, ['--apply', '--json'], 300_000)
         : run(PUSH_DUAL, ['--json'], 60_000)
       rec.pushDual = { rc: dual.rc, ms: dual.ms, json: dual.json }
-      if (!(dual.rc === 0 && dual.json?.ok === true)) {
+      // 2026-12-14: gitee 凭据缺失（本机从未配 GITEE_TOKEN）是永久态，同步收敛器解决不了它，
+      // 每轮白跑 2 分钟。只对"可能收敛得动"的 code 才走收敛；gitee-unknown 直接按降级交付收口。
+      if (!(dual.rc === 0 && dual.json?.ok === true) && dual.json?.code !== 'gitee-unknown') {
         const sync = run(SYNC_CONVERGE, ['--branch', 'main', '--rounds', '2'], 1_800_000, { PUSH_WINDOW: '1' })
         rec.syncConverge = { rc: sync.rc, ms: sync.ms, tail: `${sync.out}\n${sync.err}`.slice(-800) }
         console.log(`④+ 同步收敛: rc=${sync.rc} ${Math.round(sync.ms / 1000)}s`)
@@ -271,10 +273,14 @@ function main() {
       // 2026-12-14 扩: origin 不可达但 gitee 已收到同 sha ⇒ 备份腿已落地，属"降级交付"。
       // 这条正是 12-14 一夜 4 轮的形态：git ls-remote origin 超时，本地代码没错，
       // 却把整轮记成失败。降级必须有上限，连续 12 轮补不上 origin 就升级成真故障。
+      // 反向同理：origin 已同 sha、gitee 缺凭据（本机从未配 GITEE_TOKEN），也是"一份已落地"。
+      // 不认这条，origin 恢复后整轮仍会因 gitee-unknown 判失败 —— 那是环境缺凭据，不是环的错。
       const giteeOnly = dual.json?.code === 'origin-unknown' && dual.json?.giteeOk === true
-      if (giteeOnly) rec.pushGiteeOnly = true
+      const originOnly = dual.json?.code === 'gitee-unknown' && dual.json?.originOk === true
+      const degradedDelivery = giteeOnly || originOnly
+      if (degradedDelivery) rec.pushDegraded = giteeOnly ? 'gitee-only' : 'origin-only'
       let degradedOk = false
-      if (behind || giteeOnly) {
+      if (behind || degradedDelivery) {
         const d = bumpDegraded(rec.pushBehind ?? 'origin-pending')
         rec.degraded = { streak: d.streak, code: rec.pushBehind ?? 'origin-pending', limit: DEGRADED_LIMIT }
         degradedOk = d.streak < DEGRADED_LIMIT
