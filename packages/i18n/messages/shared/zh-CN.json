@@ -3428,7 +3428,8 @@
         "colTencentTemplateId": "腾讯模板 ID",
         "colBackfilled": "已回填",
         "colReviewStatus": "审核状态",
-        "colReviewReply": "审核回复"
+        "colReviewReply": "审核回复",
+        "noTemplates": "暂无模板"
       },
       "provider": {
         "tencent": "腾讯云",

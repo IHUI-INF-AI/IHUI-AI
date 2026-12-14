@@ -3314,7 +3314,8 @@
         "colTencentTemplateId": "Tencent 템플릿 ID",
         "colBackfilled": "백필 완료",
         "colReviewStatus": "심사 상태",
-        "colReviewReply": "심사 답변"
+        "colReviewReply": "심사 답변",
+        "noTemplates": "템플릿이 없습니다"
       },
       "provider": {
         "tencent": "Tencent Cloud",

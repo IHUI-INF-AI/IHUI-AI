@@ -3428,7 +3428,8 @@
         "colTencentTemplateId": "騰訊模板 ID",
         "colBackfilled": "已回填",
         "colReviewStatus": "審核狀態",
-        "colReviewReply": "審核回覆"
+        "colReviewReply": "審核回覆",
+        "noTemplates": "暫無模板"
       },
       "provider": {
         "tencent": "騰訊雲",
