@@ -7,7 +7,7 @@ import { TrendingUp } from 'lucide-react'
 import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
 
-const cfg = SIMPLE_USE_CASES['sales']
+const cfg = SIMPLE_USE_CASES['sales']!
 
 const jsonLd = {
   '@context': 'https://schema.org',

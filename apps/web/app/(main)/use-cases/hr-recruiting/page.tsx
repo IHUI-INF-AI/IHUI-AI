@@ -7,7 +7,7 @@ import { Users } from 'lucide-react'
 import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
 
-const cfg = SIMPLE_USE_CASES['hr-recruiting']
+const cfg = SIMPLE_USE_CASES['hr-recruiting']!
 
 const jsonLd = {
   '@context': 'https://schema.org',

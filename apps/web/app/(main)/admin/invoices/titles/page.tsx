@@ -240,6 +240,7 @@ export default function AdminInvoiceTitlesPage() {
         onPageChange={setPage}
       />
 
+      {/* 新建/编辑弹窗：open/editing/form/submit 都已就位，只差把它渲染出来 */}
       <TitleDialog
         open={open}
         setOpen={setOpen}

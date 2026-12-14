@@ -23,6 +23,9 @@ import { Button } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { USE_CASES, USE_CASE_INDEX, type UseCase } from '@ihui/shared/data/use-cases'
 
+// UseCasePage 等页面从这里取类型，避免再去 shared 深处 import
+export type { UseCase }
+
 /**
  * 图标名 -> lucide 图标（数据已下沉 @ihui/shared，共享层只存 iconName 字符串）。
  * App 端有同构映射（packages/app/src/features/use-cases/use-case-icons.ts）。
