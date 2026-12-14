@@ -43,7 +43,11 @@ import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import { collectInsuranceAdvisories, validateInsuranceConfig } from '../services/hr-payroll.js'
 import { loadUnitPackage } from '../services/social-insurance-unit-package.js'
-import { RECEIPT_TYPES, summarizeReceipts } from '../services/social-insurance-receipts.js'
+import {
+  RECEIPT_TYPES,
+  buildReceiptProgress,
+  summarizeReceipts,
+} from '../services/social-insurance-receipts.js'
 
 /**
  * 表定义与 packages/database/src/schema/social-insurance.ts 保持同构。
@@ -316,6 +320,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
               createdAt: row.createdAt,
             })),
             summary,
+            progress: buildReceiptProgress(summary),
           }),
         )
       } catch (err) {
