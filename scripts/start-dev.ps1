@@ -545,8 +545,8 @@ function Show-Status {
     Write-Host ''
     Write-Host '  ⚠ 上面标黄的服务，端口上有多个进程同时监听，请求会随机落到其中一个。' -ForegroundColor Yellow
     Write-Host '    表现：代码改了、进程也重启了，打开页面还是旧内容（很容易误判成编译缓存没刷新）。' -ForegroundColor Yellow
-    Write-Host '    处置：先看这些 pid 各是谁（Get-Process -Id <pid>），把不该在的那个停掉后再重启本服务。' -ForegroundColor Yellow
-    Write-Host '    系统会话（SessionId=0）里的进程需要管理员权限才能停：以管理员身份执行 Stop-Process -Id <pid> -Force。' -ForegroundColor Yellow
+    Write-Host '    处置：先盘点这些 pid 各是谁：pwsh -File scripts/ops/kill-port-owners.ps1 -Port <端口>' -ForegroundColor Yellow
+    Write-Host '          确认后加 -Apply 逐个结束（系统会话 SessionId=0 的进程需管理员身份运行）。' -ForegroundColor Yellow
   }
 
   Write-Host ''
