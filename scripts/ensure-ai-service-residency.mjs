@@ -124,8 +124,9 @@ function pidAlive(rec) {
 function readFleet() {
   const script = [
     "$ErrorActionPreference='SilentlyContinue'",
-    "$epoch=[datetime]'1970-01-01T00:00:00Z'",
-    `$items=@(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -match '${UVICORN_CMD_PATTERN}' } | ForEach-Object { '{"pid":'+$_.ProcessId+',"parentPid":'+$_.ParentProcessId+',"createdAtMs":'+[int64]($_.CreationDate.ToUniversalTime()-$epoch).TotalMilliseconds+'}' })`,
+    // epoch 必须用 DateTimeOffset 直取毫秒：`[datetime]'1970-01-01T00:00:00Z'` 在 PowerShell
+    // 里会落成本地时间的 1970-01-01 00:00，相减平白少 8 小时，把"刚起的进程"算成 8 小时前。
+    `$items=@(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -match '${UVICORN_CMD_PATTERN}' } | ForEach-Object { '{"pid":'+$_.ProcessId+',"parentPid":'+$_.ParentProcessId+',"createdAtMs":'+[int64]([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds()+'}' })`,
     '$listener=Get-NetTCPConnection -LocalPort 8803 -State Listen | Select-Object -First 1 -ExpandProperty OwningProcess',
     "$lp = if ($listener) { [string]$listener } else { 'null' }",
     `'{"instances":['+($items -join ',')+'],"listenerPid":'+$lp+'}'`,
@@ -288,6 +289,60 @@ async function doEnsure({ quiet }) {
   return 0
 }
 
+/** 进程启动时刻（毫秒）。Windows 走 PowerShell 查，其它平台返回 null 由调用方跳过。 */
+function processStartMs(pid) {
+  if (process.platform !== 'win32' || !Number.isInteger(pid)) return null
+  const res = spawnSync(
+    'powershell',
+    [
+      '-NoProfile',
+      '-Command',
+      `$p=Get-Process -Id ${pid} -ErrorAction SilentlyContinue; ` +
+        // 必须用 DateTimeOffset 直接取 epoch 毫秒：拿 UTC 时间减 [datetime]'1970-01-01'
+        // （那是本地时间）会平白少 8 小时，把"刚重启的进程"误判成"代码比进程新"。
+        `if($p){([DateTimeOffset]$p.StartTime).ToUnixTimeMilliseconds()}`,
+    ],
+    { encoding: 'utf8', timeout: 8000, windowsHide: true },
+  )
+  const value = Number(String(res.stdout || '').trim())
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
+/** 递归找 app 目录下最新的 .py/.md，返回 {ms, rel}；取不到返回 null。 */
+function newestSourceMtime(dir, limit = 4000) {
+  let best = null
+  let seen = 0
+  const walk = (current) => {
+    let entries = []
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (seen >= limit) return
+      const full = path.join(current, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name === '__pycache__') continue
+        walk(full)
+        continue
+      }
+      if (!/\.(py|md)$/.test(entry.name)) continue
+      seen += 1
+      try {
+        const stat = fs.statSync(full)
+        if (!best || stat.mtimeMs > best.ms) {
+          best = { ms: stat.mtimeMs, rel: path.relative(AI_DIR, full) }
+        }
+      } catch {
+        /* 单个文件读不到不影响整体判定 */
+      }
+    }
+  }
+  walk(dir)
+  return best
+}
+
 async function doStatus() {
   const up = await probeHealth(4000)
   const rec = readPidRecord()
@@ -321,6 +376,21 @@ async function doStatus() {
   out(
     `运行时选择 = ${runtime ? `${runtime.command} [${runtime.args.join(' ')}]` : '无可用运行时 ⇒ 未判定'}`,
   )
+  // 代码比进程新（2026-12-15 立）：ai-service 是常驻进程，改完 .py 不重启就还是旧行为。
+  // 实证：总管白名单补了 master_schedule，磁盘代码全对、单测全绿，但模型在对话里说
+  // 「我没有 master_schedule 工具，任务 ID 是我编的」—— 用户只看到"AI 撒谎"。
+  // 这里把口径直接打出来，免得每次改完都靠人回忆"到底重启没重启"。
+  if (up && Number.isFinite(fleet.listenerPid)) {
+    const startedMs = processStartMs(fleet.listenerPid)
+    const newest = newestSourceMtime(path.join(AI_DIR, 'app'))
+    if (Number.isFinite(startedMs) && newest && newest.ms > startedMs + 3_000) {
+      out(
+        `⚠ 代码比进程新：${newest.rel} 改于 ${new Date(newest.ms).toLocaleString('zh-CN')}，` +
+          `监听进程(${fleet.listenerPid})起于 ${new Date(startedMs).toLocaleString('zh-CN')} ` +
+          '—— 这批改动要重启 ai-service 才生效（健康检查 UP 不代表跑的是新代码）',
+      )
+    }
+  }
   out(
     `log = ${LOG_FILE}${fs.existsSync(LOG_FILE) ? ` (${fs.statSync(LOG_FILE).size}B)` : ' 尚未生成'}`,
   )
