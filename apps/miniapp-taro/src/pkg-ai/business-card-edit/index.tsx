@@ -270,7 +270,7 @@ export default function BusinessCardEditPage() {
                   setField('template', TEMPLATE_VALUES[Number(e.detail.value)] ?? 'minimal')
                 }
               >
-                <View className="h-xl rounded-md border border-border px-md flex items-center text-body bg-card">
+                <View className="h-xl ui-control rounded-md border border-border px-md flex items-center text-body bg-card">
                   {templateLabels[templateIndex]}
                 </View>
               </Picker>

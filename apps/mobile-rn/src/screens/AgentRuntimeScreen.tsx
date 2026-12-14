@@ -222,7 +222,7 @@ export function AgentRuntimeScreen() {
         className="flex-1"
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
+        <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-3 dark:border-neutral-800">
           <Text className="mb-2 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('agentRuntime.probeTitle')}
           </Text>
@@ -342,7 +342,7 @@ export function AgentRuntimeScreen() {
             <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
-          <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
+          <View className="mx-4 mb-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
             <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
             <Tappable
               onPress={() => void load()}
@@ -365,7 +365,7 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
+                className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-3 dark:border-neutral-800"
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">

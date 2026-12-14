@@ -209,7 +209,7 @@ export function CliImportPanel() {
         <Text className="mx-4 mb-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
+      <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.sourceTitle')}
         </Text>
@@ -235,7 +235,7 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
+      <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.fileTitle')}
         </Text>
@@ -261,7 +261,7 @@ export function CliImportPanel() {
       </View>
 
       {preview ? (
-        <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
+        <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
@@ -343,7 +343,7 @@ export function CliImportPanel() {
         </View>
       ) : null}
 
-      <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-4 dark:border-neutral-800">
+      <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-4 dark:border-neutral-800">
         <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
           {t('cliImport.historyTitle')}
         </Text>
