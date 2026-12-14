@@ -10,38 +10,41 @@ import { toast } from 'sonner'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
-interface RedeemItem {
+interface MallItem {
   id: string
   name: string
-  points: number
-  image: string | null
+  description: string
   pointsCost: number
+  stock: number
   cover: string | null
 }
 
 interface MallData {
-  list: RedeemItem[]
+  list: MallItem[]
   total: number
   balance?: number
 }
 
-/** 积分中心「兑换」标签：余额 + 商品网格 + 兑换。 */
+/** 积分中心「兑换」标签：余额 + 商品网格 + 兑换（与 RN 同用 /points/mall/redeem 新端点）。 */
 export function PointsMallTab({ active }: { active: boolean }) {
   const t = useTranslations('points')
+  const tm = useTranslations('pointsMall')
   const qc = useQueryClient()
 
   const mallQ = useQuery({
-    queryKey: ['points', 'redeem'],
-    queryFn: () => apiOrThrow<MallData>('/points/redeem'),
+    queryKey: ['points', 'mall', 'redeem'],
+    queryFn: () => apiOrThrow<MallData>('/points/mall/redeem'),
     enabled: active,
   })
 
   const redeemQ = useMutation({
     mutationFn: (id: string) =>
-      apiOrThrow<{ redeemed: number }>(`/points/redeem/${id}`, { method: 'POST' }),
+      apiOrThrow<{ orderId?: string; points?: number }>(`/points/mall/redeem/${id}`, {
+        method: 'POST',
+      }),
     onSuccess: () => {
       toast.success(t('redeemSuccess'))
-      void qc.invalidateQueries({ queryKey: ['points', 'redeem'] })
+      void qc.invalidateQueries({ queryKey: ['points', 'mall', 'redeem'] })
       void qc.invalidateQueries({ queryKey: ['points'] })
     },
     onError: (err: Error) => {
@@ -70,27 +73,26 @@ export function PointsMallTab({ active }: { active: boolean }) {
         <div className="rounded-lg border border-border bg-card p-3 text-center">
           <p className="mb-3 text-body text-muted-foreground">{(mallQ.error as Error).message}</p>
           <Button variant="outline" size="sm" onClick={() => void mallQ.refetch()}>
-            {t('retry')}
+            {tm('retry')}
           </Button>
         </div>
       ) : items.length === 0 ? (
         <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-8 text-center">
           <Gift className="h-8 w-8 shrink-0 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">{t('redeemEmpty')}</p>
+          <p className="text-body text-muted-foreground">{tm('empty')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
           {items.map((item) => {
-            const cost = item.pointsCost || item.points
             const pending = redeemQ.isPending && redeemQ.variables === item.id
-            const disabled = pending || balance < cost
+            const disabled = pending || item.stock <= 0 || balance < item.pointsCost
             return (
               <Card key={item.id}>
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex h-20 items-center justify-center overflow-hidden rounded-lg bg-muted">
-                    {item.cover || item.image ? (
+                    {item.cover ? (
                       <Image
-                        src={(item.cover || item.image) as string}
+                        src={item.cover}
                         alt=""
                         width={80}
                         height={80}
@@ -102,9 +104,15 @@ export function PointsMallTab({ active }: { active: boolean }) {
                     )}
                   </div>
                   <p className="line-clamp-2 text-body font-medium">{item.name}</p>
-                  <p className="section-title-sm tabular-nums text-primary">
-                    {t('pointsUnit', { n: cost })}
-                  </p>
+                  <p className="line-clamp-1 text-label text-muted-foreground">{item.description}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="section-title-sm tabular-nums text-primary">
+                      {t('pointsUnit', { n: item.pointsCost })}
+                    </p>
+                    <p className="shrink-0 text-label text-muted-foreground">
+                      {tm('stock', { count: item.stock })}
+                    </p>
+                  </div>
                   <Button
                     variant="outline"
                     size="sm"
@@ -113,7 +121,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
                     onClick={() => redeemQ.mutate(item.id)}
                   >
                     {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    {t('redeemBtn')}
+                    {tm('redeem')}
                   </Button>
                 </CardContent>
               </Card>
