@@ -4,7 +4,7 @@
 
 import { Check, X } from 'lucide-react'
 
-import type { CellValue } from './types'
+import type { CellValue } from '@ihui/shared/data/compare-content'
 
 export function Cell({
   value,

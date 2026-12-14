@@ -9,10 +9,8 @@ import Link from 'next/link'
 import { Check, Sparkles, Rocket, Layers } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
-import { COMPETITORS } from './compare-content/competitors'
+import { COMPETITORS, countIhuiCovered, type CompetitorConfig } from '@ihui/shared/data/compare-content'
 import { Cell } from './compare-content/CompareCell'
-import { countIhuiCovered } from './compare-content/stats'
-import type { CompetitorConfig } from './compare-content/types'
 
 export function CompareContent({
   competitor,

@@ -50,5 +50,30 @@ App → 后台控制台（`AdminConsoleScreen`）→「移动端」段；以及 
 
 - 远控画面（Web `/remote`）仍在 App 内以 WebView 承载：WebRTC 视频流 + 手势缩放 + 软键盘 + 键鼠回传，原生重写需 WebRTC 数据通道与输入映射，属独立立项；台账已如实改判 `excluded` 并写清理由，不再记成「原生承载」。
 - `company/capabilities` 与 `company/departments/[dept]` 需先把 Web 专有的 `apps/web/src/data/company/departments.ts`（1293 行，含 `NavItem` 图标类型）与 `route-catalog.ts`（991 条路由）下沉 `@ihui/shared`，才能原生承载。
-- 台账 `excluded 191` 条逐条已有具体理由（后台桌面专属工作台 97、公开营销与对比页 51、OAuth/回调 8、其余内部工具与浮窗件），如需继续收敛应先定「App 要不要承载营销页」这一产品口径。
+- 台账剩余 `excluded` 条逐条已有具体理由（后台桌面专属工作台 97、公开营销与对比页 16+8、OAuth/回调 8、其余内部工具与浮窗件），如需继续收敛应先定「App 要不要承载营销页」这一产品口径。
+
+## 追加批次（同日，产品对比 35 条路由原生化）
+
+### 做了什么
+
+- **对比数据下沉单一源**：`apps/web/app/(main)/compare/compare-content/` 的 10 个纯数据文件（`COMPETITORS` / `types` / `stats` / 五个竞品分组数据）移到 `packages/shared/src/data/compare-content/`，web 侧改从 `@ihui/shared/data/compare-content` 引；`COMPARE_GROUPS`（六组分类）从 web 索引页上提，web 与 App 读同一份。
+- **删两处历史重复**：`apps/web/app/(main)/compare/ihui-vs-dify/compare-content/`（11 个文件）与同目录 `CompareContent.tsx` 经全仓检索确认零引用（dify 页早已改用统一 `ComparePage`），整份删除；web 对比根目录里只剩 `CompareCell.tsx` 一个渲染件。
+- **RN 原生对比屏**：新增共享屏 `packages/app/src/features/compare/CompareScreen.tsx`（目录模式：六组竞品可点；详情模式：按 `COMPETITORS` 逐维度并列 IHUI 与竞品取值 + 明细 + 结论 + 免责说明）与 RN 薄壳 `apps/mobile-rn/src/screens/CompareScreen.tsx`，注册 `Compare: { competitor?: string }` 路由并在域 hub 加入口。
+
+### 验证证据（追加批现读）
+
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0 缺口=0/0 死链=0 未登记=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 724/724 去重`、`excluded 156（逐条）+ 段级 0`、`verified 724 · pending 0 · gap 0 · residual 1`、`未映射 0`、`入口可达性 205 条 ⇒ 已承载 205 / 入口级缺口 0`
+- `apps/web` 三支对比测试 → `44 passed`（含新增「对比数据只在 @ihui/shared 一份，web 内不得再留副本」）
+- `apps/mobile-rn/tests/gen-apps-native.test.ts` → 新增 4 条对比承载断言通过（该文件另有 1 条与设置页 prettier 拆行相关的红来自并发会话在飞改写，非本批）
+- `npx tsc --noEmit -p packages/app` 与 `-p apps/mobile-rn` → 本批文件 0 错误
+
+### AI 增量（追加批）
+
+App 里可以直接问「我们和 Cursor / Dify 比强在哪」，答案来自与 Web 完全同源的 `COMPETITORS` 数据（同一份维度表、同一份结论文案），智能体引用时不会出现网页说 12 项覆盖、手机说 9 项这种分叉；对比页从此不再依赖浏览器阅读。
+
+### 入口
+
+App → 内容域 hub →「产品对比」→ 六组竞品列表 → 点任意竞品进详情；也可由路由参数 `competitor` 直达单个竞品。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

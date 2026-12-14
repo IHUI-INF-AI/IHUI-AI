@@ -427,6 +427,21 @@
       "types": "./src/model-vendor/*.ts",
       "import": "./src/model-vendor/*.ts",
       "default": "./src/model-vendor/*.ts"
+    },
+    "./data/compare-content": {
+      "types": "./src/data/compare-content/index.ts",
+      "import": "./src/data/compare-content/index.ts",
+      "default": "./src/data/compare-content/index.ts"
+    },
+    "./data/compare-content/*": {
+      "types": "./src/data/compare-content/*.ts",
+      "import": "./src/data/compare-content/*.ts",
+      "default": "./src/data/compare-content/*.ts"
+    },
+    "./data/capability-docs": {
+      "types": "./src/data/capability-docs.ts",
+      "import": "./src/data/capability-docs.ts",
+      "default": "./src/data/capability-docs.ts"
     }
   },
   "scripts": {

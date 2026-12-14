@@ -2,59 +2,15 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export type CellValue = boolean | string
-
-export interface CompareRow {
-  dimension: string
-  ihui: CellValue
-  competitor: CellValue
-  ihuiDetail?: string
-  competitorDetail?: string
-}
-
-export interface CompetitorConfig {
-  id:
-    | 'dify'
-    | 'fastgpt'
-    | 'openai-agent'
-    | 'langchain'
-    | 'copilot-studio'
-    | 'manus'
-    | 'devin'
-    | 'coze'
-    | 'autogen'
-    | 'crewai'
-    | 'llamaindex'
-    | 'flowise'
-    | 'typebot'
-    // 2026-07-26 阶段 8 新增:国内 AI 平台 8 个(高频搜索长尾)
-    | 'ernie'
-    | 'qwen-platform'
-    | 'kimi-platform'
-    | 'doubao'
-    | 'deepseek-platform'
-    | 'zhipu'
-    | 'spark'
-    | 'minimax'
-    // 2026-07-26 阶段 8 新增:国际 SaaS 6 个(海外 AI 检索长尾)
-    | 'zapier-ai'
-    | 'make'
-    | 'relevance-ai'
-    | 'stack-ai'
-    | 'wordware'
-    | 'voiceflow'
-    // 2026-07-26 阶段 9 新增:AI 编程助手 8 个(2025-2026 现象级,搜索量极高)
-    | 'claude-code'
-    | 'cursor'
-    | 'github-copilot'
-    | 'windsurf'
-    | 'bolt-new'
-    | 'replit-agent'
-    | 'lovable'
-    | 'v0-dev'
-  name: string
-  tagline: string
-  rows: CompareRow[]
-  verdict: string
-}
+/**
+ * 产品对比数据单一源（2026-12-14 从 `apps/web/app/(main)/compare/compare-content/`
+ * 下沉到 shared）：Web 对比页与 RN 原生对比屏读同一份 COMPETITORS，
+ * 避免两端各写一份竞品维度表（§6 单一真相源）。
+ *
+ * 纯数据 + 纯函数，无 React / DOM / next 依赖，三端可直引。
+ */
+export { COMPETITORS } from './competitors'
+export { COMPARE_GROUPS, COMPARE_GROUP_IDS, type CompareGroup } from './groups'
+export { countIhuiCovered, isCovered } from './stats'
+export type { CellValue, CompareRow, CompetitorConfig } from './types'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

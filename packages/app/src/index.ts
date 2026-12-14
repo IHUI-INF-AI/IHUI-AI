@@ -1486,6 +1486,9 @@ export type {
   PdfProcessOutcome,
   PdfToolsHubScreenProps,
 } from './features/tools/pdf/PdfToolsHubScreen'
+// 2026-12-14：产品对比共享屏（对齐 web /compare 与 /compare/ihui-vs-* 35 条路由，数据读 @ihui/shared）
+export { CompareScreen } from './features/compare/CompareScreen'
+export type { CompareScreenProps } from './features/compare/CompareScreen'
 export type { QuickNotesScreenProps, QuickNoteDraft } from './features/notes/QuickNotesScreen'
 export { SectionHeader } from './components'
 export type { SectionHeaderProps } from './components'

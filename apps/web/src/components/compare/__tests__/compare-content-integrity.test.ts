@@ -4,8 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { COMPETITORS } from '../../../../app/(main)/compare/compare-content/competitors'
-import { countIhuiCovered, isCovered } from '../../../../app/(main)/compare/compare-content/stats'
+import { COMPETITORS, countIhuiCovered, isCovered } from '@ihui/shared/data/compare-content'
 
 describe('竞品对比内容完整性', () => {
   it('每个竞品的 IHUI 覆盖数不能为 0', () => {

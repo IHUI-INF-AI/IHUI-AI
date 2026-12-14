@@ -84,7 +84,7 @@ export type BaseDomainKey = 'edu' | 'content' | 'trade' | 'community'
  * 本端用它承载：`DomainHubScreen` 读 `DRAWER_NAV_HUBS[domain]` 出清单，
  * 与 web 枢纽页同构，条目全部指向真原生屏（不放假入口）。
  */
-export type DomainKey = BaseDomainKey | 'ai' | 'personal' | 'admin' | 'developer' | 'hr'
+export type DomainKey = BaseDomainKey | 'ai' | 'personal' | 'admin' | 'developer'
 
 type HubTarget = { type: 'route'; name: string } | { type: 'main'; screen: MainTabKey }
 
@@ -319,6 +319,14 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         Icon: FileText,
         route: 'PdfToolsHub',
         target: { type: 'route', name: 'PdfToolsHub' },
+      },
+      // 产品对比(2026-12-14):对齐 web /compare 与 /compare/ihui-vs-* 35 条路由,
+      // 数据与 web 同源(@ihui/shared/data/compare-content),目录页可进任意竞品详情。
+      {
+        labelKey: 'comparePage.title',
+        Icon: Award,
+        route: 'Compare',
+        target: { type: 'route', name: 'Compare' },
       },
       {
         labelKey: 'groups.title',

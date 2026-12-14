@@ -10,6 +10,7 @@ import { Layers, ArrowRight, Check, X, Sparkles, Code } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
+import { COMPARE_GROUPS } from '@ihui/shared/data/compare-content'
 
 const compareJsonLd = {
   '@context': 'https://schema.org',
@@ -230,39 +231,8 @@ const TABLE_ROWS: [
   ],
 ]
 
-const ALL_COMPARISONS = [
-  { group: 'AI 应用平台', items: ['dify', 'fastgpt', 'flowise', 'typebot', 'stack-ai'] },
-  { group: 'AI 编排框架', items: ['langchain', 'llamaindex', 'crewai', 'autogen', 'openai-agent'] },
-  { group: '自动化工具', items: ['make', 'zapier-ai', 'wordware', 'spark', 'relevance-ai'] },
-  {
-    group: 'AI 编程助手',
-    items: [
-      'cursor',
-      'github-copilot',
-      'claude-code',
-      'bolt-new',
-      'v0-dev',
-      'lovable',
-      'replit-agent',
-      'windsurf',
-      'devin',
-      'manus',
-    ],
-  },
-  {
-    group: '国内大模型平台',
-    items: [
-      'qwen-platform',
-      'deepseek-platform',
-      'doubao',
-      'kimi-platform',
-      'minimax',
-      'zhipu',
-      'ernie',
-    ],
-  },
-  { group: '企业级', items: ['copilot-studio', 'voiceflow'] },
-]
+// 分组单一源在 @ihui/shared/data/compare-content（App 对比目录读同一份）。
+const ALL_COMPARISONS = COMPARE_GROUPS
 
 // 顶部两张精选卡已经直达 Dify / FastGPT，下方索引不再重复列同一地址。
 const FEATURED_SLUGS = new Set(COMPARISONS.map(({ slug }) => slug.replace(/^ihui-vs-/, '')))
