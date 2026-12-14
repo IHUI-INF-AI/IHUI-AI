@@ -20,7 +20,8 @@ import {
   withAlpha,
   rnControlHeight,
   GLYPH_BOX_SIZES,
-  FONT_WEIGHTS, rnRadiusFor
+  FONT_WEIGHTS, rnRadiusFor,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 import type { LoginScreenProps, TFunction } from '../../types'
 // LoginTab / QrLoginConfig / QrLoginStatus / ThirdPartyLoginOption / ThirdPartyPlatform
@@ -1545,7 +1546,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flexGrow: 1,
       // 页底跟全站一个色(此前用 surface=浅色白/暗色卡色,登录页单独一张白脸,与主应用页底不一致)
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['md-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       // 2026-12-10 真机(横屏 1640x720)定位:此处曾有 justifyContent:'center'。
       // 内容高于视口时 flex 容器的居中会把内容推到负坐标(顶部被裁),而 Android ScrollView
       // 的触摸命中仍按「内容从 0 起」换算 ⇒ 视觉与热区整体错位。真机实证:点「登录」实际落在

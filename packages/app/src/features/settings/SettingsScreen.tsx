@@ -10,6 +10,7 @@ import {
   rnType,
   rnControlHeight,
   FONT_WEIGHTS,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
@@ -489,7 +490,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     container: { flex: 1, backgroundColor: pageBg },
     bodyScroll: { flex: 1 },
     body: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing['2xl'],
       gap: rnSpacing.lg,

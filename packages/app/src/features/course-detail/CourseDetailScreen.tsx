@@ -13,11 +13,11 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { assertRequiredPort } from '../../host/ports'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /**
  * 课程详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -117,18 +117,11 @@ export function CourseDetailScreen({
                 <Text style={styles.enrolledText}>{t('learn.signedUp')}</Text>
               </View>
             ) : (
-              <Tappable
-                accessibilityRole="button"
-                style={[styles.btn, enrolling && styles.btnDisabled]}
-                onPress={onEnroll}
-                disabled={enrolling}
-              >
-                <Text style={styles.btnText}>
-                  {item.isFree
-                    ? t('learn.signUp')
-                    : t('courseDetail.pay', { amount: safePrice.toFixed(2) })}
-                </Text>
-              </Tappable>
+              <Button style={{ marginTop: rnSpacing.md }} onPress={onEnroll} disabled={enrolling}>
+                {item.isFree
+                  ? t('learn.signUp')
+                  : t('courseDetail.pay', { amount: safePrice.toFixed(2) })}
+              </Button>
             )}
           </View>
         </View>
@@ -171,15 +164,6 @@ export function CourseDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    btn: {
-      marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-    },
-    btnDisabled: { opacity: 0.5 },
-    btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     header: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.md,
@@ -193,7 +177,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     tagText: { fontSize: rnType.label.size, color: tk.text.medium },
-    body: { paddingHorizontal: rnSpacing['sm-loose'] },
+    body: { paddingHorizontal: rnSpacingFor.pagePadX},
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,

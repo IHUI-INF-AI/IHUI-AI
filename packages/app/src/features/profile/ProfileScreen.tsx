@@ -11,7 +11,7 @@ import { useFontMultiplier } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import {
   groupedListCardStyle,
   groupedListRowStyle,
@@ -19,7 +19,7 @@ import {
 } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { buttonAppearance, AppImage, Tappable } from '@ihui/ui-native'
+import { Button, AppImage, Tappable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
@@ -206,15 +206,16 @@ export function ProfileScreen({
         {children ? <View style={styles.childrenSlot}>{children}</View> : null}
 
         {onLogout ? (
-          <Tappable
+          <Button
+            variant="ghost"
+            size="md"
             style={styles.logoutBtn}
             onPress={onLogout}
-            accessibilityRole="button"
             accessibilityLabel={t('profile.logout')}
           >
             <LogOut size={16} color={tk.danger.deepText} />
             <Text style={styles.logoutText}>{t('profile.logout')}</Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
     </View>
@@ -322,7 +323,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
     body: {
-      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.lg,
       gap: rnSpacing.md,
     },
@@ -362,7 +363,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     identityTag: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     identityTagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     nicknameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -382,7 +383,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     realnameBadge: {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadiusFor.chip,
     },
     realnameBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
     subTextRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
@@ -446,10 +447,12 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     menuLabel: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
     menuValue: { maxWidth: '45%', fontSize: rnType.body.size, color: tk.text.secondary },
     logoutBtn: {
-      ...buttonAppearance(tk, 'secondary', 'touch'),
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
       paddingHorizontal: rnSpacing['md-loose'],
+      backgroundColor: tk.surface.card,
+      borderWidth: 1,
+      borderColor: tk.border.light,
     },
     logoutText: {
       fontSize: rnType.body.size,

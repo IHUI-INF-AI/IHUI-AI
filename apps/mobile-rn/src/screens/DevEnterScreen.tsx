@@ -52,7 +52,8 @@ import {
   rnSpacing,
   rnType,
   taroSpacing,
-  rnControlHeight, rnRadiusFor
+  rnControlHeight, rnRadiusFor,
+  rnSpacingFor,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
     marginBottom: rpx(12),
   } as ViewStyle,
   listContent: {
-    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingBottom: rpx(32),
     flexGrow: 1,
   } as ViewStyle,

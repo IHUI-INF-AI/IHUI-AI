@@ -17,7 +17,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { ChevronRight } from 'lucide-react-native'
 import type { ConversationHistoryRow, ConversationHistoryScreenProps } from '@ihui/types'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
@@ -26,7 +26,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { AppImage, Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Input, Tappable, Refreshable } from '@ihui/ui-native'
 export type {
   ConversationHistoryFilter,
   ConversationHistoryGroup,
@@ -169,9 +169,9 @@ export function ConversationHistoryScreen({
           <Text style={styles.noticeText}>
             {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
           </Text>
-          <Tappable style={styles.retry} onPress={onRetry} accessibilityRole="button">
+          <Button variant="ghost" className="h-auto px-0" style={styles.retry} onPress={onRetry}>
             <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
 
@@ -200,7 +200,11 @@ export function ConversationHistoryScreen({
           colorScheme={colorScheme}
           icon={
             emptyIconSrc ? (
-              <AppImage source={{ uri: emptyIconSrc }} style={styles.emptyIcon} resizeMode="contain" />
+              <AppImage
+                source={{ uri: emptyIconSrc }}
+                style={styles.emptyIcon}
+                resizeMode="contain"
+              />
             ) : undefined
           }
           title={
@@ -303,7 +307,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    listContent: { paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing.md },
+    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.md },
     groupWrap: { marginBottom: rnSpacing.lg },
     groupLabel: {
       fontSize: rnType.label.size,
@@ -335,7 +339,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    pinDot: { width: 6, height: 6, borderRadius: rnRadiusFor.full, backgroundColor: tk.text.secondary },
+    pinDot: {
+      width: 6,
+      height: 6,
+      borderRadius: rnRadiusFor.full,
+      backgroundColor: tk.text.secondary,
+    },
     pinDotButton: { width: 10, height: 10, borderRadius: rnRadiusFor.full },
     pinDotOn: { backgroundColor: tk.brandAccent.deep },
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },

@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, type RnThemeTokens, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, type RnThemeTokens, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import {
   deriveAutomationTerminalReason,
@@ -234,7 +234,7 @@ function createStyles(tk: RnThemeTokens) {
       screen: {
         flex: 1,
         backgroundColor: tk.surface.bg,
-        paddingHorizontal: rnSpacing.lg,
+        paddingHorizontal: rnSpacingFor.pagePadX,
         paddingTop: rnSpacing.lg,
       },
       body: { gap: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
