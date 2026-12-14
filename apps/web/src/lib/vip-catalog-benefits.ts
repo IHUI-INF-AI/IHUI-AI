@@ -20,6 +20,7 @@ export interface CatalogBenefitLevel {
 export function buildCatalogBenefitLines(
   level: CatalogBenefitLevel | null | undefined,
   tPrice: (key: string, values?: Record<string, string>) => string,
+  locale?: string,
 ): string[] {
   if (!level) return []
   const cp = MONETIZATION_PRODUCTS.find(
@@ -35,6 +36,10 @@ export function buildCatalogBenefitLines(
     (typeof lim.monthlyPoints === 'number' ? lim.monthlyPoints : undefined) ??
     (typeof lim.annualPoints === 'number' ? lim.annualPoints : undefined)
   const lines: string[] = []
+  // 2026-12-14：结果承诺置顶。用户真正买的是「能交付什么」，不是「多少点」——
+  // 权益第一条必须是货架单源里那句可验收的承诺（如「每月稳定产出 30 条口播稿、100 张封面」），
+  // 点数、并发等算力口径排在它后面。promise 只有中文文案，英文站不硬塞中文。
+  if (cp.promise && locale?.startsWith('zh')) lines.push(cp.promise)
   if (points) {
     lines.push(
       `${level.durationDays >= 365 ? tPrice('benefitPointsYear') : tPrice('benefitPointsMonth')} ${tPrice(
