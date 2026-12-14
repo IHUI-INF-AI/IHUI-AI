@@ -57,10 +57,10 @@ export const EDU_TABS: AdminWorkspaceTab[] = [
 
 /** 学习管理:课程章节、课程分类、报名记录、专题分类统一入口。 */
 export const LEARN_TABS: AdminWorkspaceTab[] = [
-  { href: '/admin/learn/chapters', label: '课程章节' },
-  { href: '/admin/learn/categories', label: '课程分类' },
-  { href: '/admin/learn/signups', label: '报名记录' },
-  { href: '/admin/learn/topic/category', label: '专题分类' },
+  { href: '/admin/edu/course/chapters', label: '课程章节' },
+  { href: '/admin/edu/course/categories', label: '课程分类' },
+  { href: '/admin/edu/learn/signup-batch', label: '报名批次' },
+  { href: '/admin/edu/learn/topics', label: '专题分类' },
 ]
 
 /** 学员管理:学员列表与等级配置统一入口。 */
