@@ -16,8 +16,6 @@
 const PROTECTED_PATHS = [
   '/admin',
   '/edu/edu-management',
-  // 内部调试工具：未登录不应看到请求构造器与 Agent 运行轨迹入口。
-  '/agent-step-recorder',
 ] as const
 
 /** 逐字沿用 proxy.ts 的命中口径:`/admin` 与 `/admin/...` 都算,`/administrator` 不算。 */
