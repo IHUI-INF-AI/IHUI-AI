@@ -40,6 +40,7 @@ function collectCalledKeys(): Map<string, string[]> {
     const pattern = /\bt\(\s*['"`]masterTasks\.([A-Za-z0-9_]+)['"`]/g
     for (const match of source.matchAll(pattern)) {
       const key = match[1]
+      if (!key) continue
       const at = path.relative(process.cwd(), file)
       found.set(key, [...(found.get(key) ?? []), at])
     }
