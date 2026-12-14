@@ -166,6 +166,8 @@ const legacyExactPaths = [
   '/patrol',
   '/security-audit',
   '/play-beta',
+  '/edu/dashboard',
+  '/edu/exam',
 ] as const
 
 const legacyRedirectShellPaths = [

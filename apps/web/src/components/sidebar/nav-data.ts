@@ -217,9 +217,8 @@ const USER_CHILDREN: NavItem[] = [
 // 不另抄一份 —— 同一件事两个来源必然漂移(§0.6 单一真相源)。
 const EDU_ITEMS: NavItem[] = [
   // 学习模块
-  { href: '/edu/dashboard', labelKey: 'eduDashboard', icon: LayoutDashboard, quick: true },
-  // /learn 课程入口不再单列:eduGroup 主体已有 /learn(React key=href,重复项触发 duplicate key 警告且菜单双条目)
-  { href: '/edu/exam', labelKey: 'eduExam', icon: FileCheck, quick: true },
+  // 2026-12-15：/edu/dashboard、/edu/exam 与 /dashboard、/exam 是同一个东西两个门，已删除；
+  // 教育域只保留一套入口（顶部分组里的 /dashboard、/exam），此处不再重复登记。
   // 2026-12-07 直达修正:/certificate 是 10 行跳转壳(→ /certificate/verify),
   // 入口直接指真页,用户点菜单不再先弹一层再落地。
   { href: '/certificate/verify', labelKey: 'eduCertificates', icon: Award },
