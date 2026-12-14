@@ -38,8 +38,6 @@ export const EXPORT_COLS: ExportColumn[] = [
   ...ALL_KEYS.map((k) => ({ key: k, title: LABELS[k] ?? '' })),
 ]
 
-export const th = 'px-4 py-2.5 font-medium'
-export const colCount = 1 + ALL_KEYS.length + 1
 
 export function itemToForm(item: Department): FormState {
   const next: FormState = { ...EMPTY }

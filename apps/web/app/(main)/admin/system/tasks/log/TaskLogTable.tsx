@@ -1,16 +1,15 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
-import { Loader2, Eye } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Checkbox } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { TruncatedText, AdminTable } from '@/components/common'
+import { TruncatedText } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
-import { th, STATUS_LABEL } from './helpers'
+import { STATUS_LABEL } from './helpers'
 import type { JobLog, SortState } from './types'
 import { formatDate } from '@/lib/date-utils'
 
@@ -19,9 +18,8 @@ interface Props {
   isLoading: boolean
   selected: Set<string>
   sort: SortState
-  onToggleAll: () => void
-  onToggleOne: (id: string) => void
-  onSort: (col: string) => void
+  onSelectionChange: (ids: string[]) => void
+  onSortChange: (next: SortState) => void
   onDetail: (item: JobLog) => void
 }
 
@@ -30,102 +28,106 @@ export function TaskLogTable({
   isLoading,
   selected,
   sort,
-  onToggleAll,
-  onToggleOne,
-  onSort,
+  onSelectionChange,
+  onSortChange,
   onDetail,
 }: Props) {
   const t = useTranslations('admin.system')
-  const sortIcon = (col: string) => (sort.col === col ? (sort.dir === 'desc' ? '↓' : '↑') : '')
+
+  const columns: Column<JobLog>[] = [
+    {
+      key: 'id',
+      title: t('tasksLog.table.id'),
+      render: (l) => <span className="text-label text-muted-foreground">{l.id}</span>,
+    },
+    {
+      key: 'jobName',
+      title: t('tasksLog.table.jobName'),
+      render: (l) => <span className="font-medium">{l.jobName}</span>,
+    },
+    {
+      key: 'jobGroup',
+      title: t('tasksLog.table.jobGroup'),
+      render: (l) => <span className="text-muted-foreground">{l.jobGroup}</span>,
+    },
+    {
+      key: 'invokeTarget',
+      title: t('tasksLog.table.invokeTarget'),
+      render: (l) => (
+        <span className="block text-label text-muted-foreground">
+          <TruncatedText value={l.invokeTarget} className="max-w-[180px]" mono />
+        </span>
+      ),
+    },
+    {
+      key: 'jobMessage',
+      title: t('tasksLog.table.jobMessage'),
+      render: (l) => (
+        <span className="block text-label text-muted-foreground">
+          <TruncatedText value={l.jobMessage || '-'} className="max-w-[180px]" />
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('tasksLog.table.status'),
+      render: (l) => {
+        const st = STATUS_LABEL[l.status]
+        return (
+          <span
+            className={cn(
+              'inline-flex rounded-md px-2 py-0.5 text-label',
+              st?.cls ?? 'bg-muted text-muted-foreground',
+            )}
+          >
+            {st ? t(st.label) : '-'}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'startTime',
+      title: t('tasksLog.table.startTime'),
+      sortable: true,
+      render: (l) => (
+        <span className="whitespace-nowrap text-label text-muted-foreground">
+          {l.startTime ? formatDate(l.startTime) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'costTime',
+      title: t('tasksLog.table.costTime'),
+      render: (l) => <span className="text-label text-muted-foreground">{l.costTime}ms</span>,
+    },
+    {
+      key: 'actions',
+      title: t('common.actions'),
+      render: (l) => (
+        <HasPermi code="monitor:job:query">
+          <Button size="sm" variant="ghost" onClick={() => onDetail(l)}>
+            <Eye className="h-3.5 w-3.5" />
+            {t('common.detail')}
+          </Button>
+        </HasPermi>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className="w-10 px-4 py-2.5">
-              <Checkbox
-                checked={list.length > 0 && selected.size === list.length}
-                onCheckedChange={onToggleAll}
-              />
-            </th>
-            <th className={th}>{t('tasksLog.table.id')}</th>
-            <th className={th}>{t('tasksLog.table.jobName')}</th>
-            <th className={th}>{t('tasksLog.table.jobGroup')}</th>
-            <th className={th}>{t('tasksLog.table.invokeTarget')}</th>
-            <th className={th}>{t('tasksLog.table.jobMessage')}</th>
-            <th className={th}>{t('tasksLog.table.status')}</th>
-            <th
-              className={cn(th, 'cursor-pointer select-none')}
-              onClick={() => onSort('startTime')}
-            >
-              {t('tasksLog.table.startTime')} {sortIcon('startTime')}
-            </th>
-            <th className={th}>{t('tasksLog.table.costTime')}</th>
-            <th className={th}>{t('common.actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={10} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={10} className="empty-state">
-                {t('common.noData')}
-              </td>
-            </tr>
-          ) : (
-            list.map((l) => {
-              const st = STATUS_LABEL[l.status]
-              return (
-                <tr key={l.id} className="transition-colors hover:bg-muted/30">
-                  <td className="px-4 py-2.5">
-                    <Checkbox
-                      checked={selected.has(l.id)}
-                      onCheckedChange={() => onToggleOne(l.id)}
-                    />
-                  </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.id}</td>
-                  <td className="px-4 py-2.5 font-medium">{l.jobName}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{l.jobGroup}</td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    <TruncatedText value={l.invokeTarget} className="max-w-[180px]" mono />
-                  </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">
-                    <TruncatedText value={l.jobMessage || '-'} className="max-w-[180px]" />
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex rounded-md px-2 py-0.5 text-label',
-                        st?.cls ?? 'bg-muted text-muted-foreground',
-                      )}
-                    >
-                      {st ? t(st.label) : '-'}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-label text-muted-foreground">
-                    {l.startTime ? formatDate(l.startTime) : '-'}
-                  </td>
-                  <td className="px-4 py-2.5 text-label text-muted-foreground">{l.costTime}ms</td>
-                  <td className="px-4 py-2.5">
-                    <HasPermi code="monitor:job:query">
-                      <Button size="sm" variant="ghost" onClick={() => onDetail(l)}>
-                        <Eye className="h-3.5 w-3.5" />
-                        {t('common.detail')}
-                      </Button>
-                    </HasPermi>
-                  </td>
-                </tr>
-              )
-            })
-          )}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(l) => l.id}
+      loading={isLoading}
+      selectable
+      selectedKeys={[...selected]}
+      onSelectionChange={(keys) => onSelectionChange(keys.map(String))}
+      sort={sort.col ? { key: sort.col, dir: sort.dir } : null}
+      onSortChange={(next) =>
+        onSortChange(next ? { col: next.key, dir: next.dir } : { col: sort.col, dir: 'asc' })
+      }
+      emptyState={t('common.noData')}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

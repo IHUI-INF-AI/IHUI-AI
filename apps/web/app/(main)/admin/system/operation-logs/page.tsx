@@ -138,10 +138,9 @@ export default function OperationLogsPage() {
         list={log.list}
         isLoading={log.isLoading}
         selected={log.selected}
-        onToggleAll={log.toggleAll}
-        onToggleOne={log.toggleOne}
+        onSelectionChange={log.setSelected}
         sort={log.sort}
-        onSort={log.handleSort}
+        onSortChange={(next) => log.handleSort(next.col)}
         onDetail={setDetail}
       />
 
