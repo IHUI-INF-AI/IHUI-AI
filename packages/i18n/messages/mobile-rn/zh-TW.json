@@ -5055,6 +5055,13 @@
     "progress": "進度",
     "loadFailed": "載入失敗"
   },
+  "eduNotesPage": {
+    "title": "學習筆記",
+    "searchPlaceholder": "搜索筆記...",
+    "empty": "暫無筆記",
+    "generalNote": "通用筆記",
+    "loginHint": "請先登入後查看我的筆記"
+  },
   "webViewPortal": {
     "remoteConsole": "遠端控制",
     "agentCreate": "建立智慧體",

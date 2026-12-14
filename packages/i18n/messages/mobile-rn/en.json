@@ -5055,6 +5055,13 @@
     "progress": "Progress",
     "loadFailed": "Failed to load"
   },
+  "eduNotesPage": {
+    "title": "Study Notes",
+    "searchPlaceholder": "Search notes...",
+    "empty": "No notes yet",
+    "generalNote": "General note",
+    "loginHint": "Please sign in to view your notes"
+  },
   "webViewPortal": {
     "remoteConsole": "Remote Control",
     "agentCreate": "Create Agent",

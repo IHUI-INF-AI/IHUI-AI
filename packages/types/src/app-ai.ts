@@ -802,6 +802,13 @@ export interface AgentCreateScreenProps {
   onSystemPromptChange: (v: string) => void
   onCategoryChange: (v: string) => void
   onTogglePublic: () => void
+  /**
+   * 「模型」行(2026-12-15 立):与 onPressModel 成对出现。
+   * 模型目录的取数与选择器都归宿主(端内已有 ModelPickerList 唯一出口),
+   * 本层只画一行「标签 + 当前值」;`undefined` = 宿主未接入,不渲染该行。
+   */
+  modelLabel?: string
+  onPressModel?: () => void
   onSubmit: () => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'

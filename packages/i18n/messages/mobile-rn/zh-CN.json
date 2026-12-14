@@ -5055,6 +5055,13 @@
     "progress": "进度",
     "loadFailed": "加载失败"
   },
+  "eduNotesPage": {
+    "title": "学习笔记",
+    "searchPlaceholder": "搜索笔记...",
+    "empty": "暂无笔记",
+    "generalNote": "通用笔记",
+    "loginHint": "请先登录后查看我的笔记"
+  },
   "webViewPortal": {
     "remoteConsole": "远程控制",
     "agentCreate": "创建智能体",
