@@ -45,7 +45,26 @@ export function GlassHeaderBackdrop({
     if (blurTarget?.current) setTargetReady(true)
   }, [blurTarget])
 
-  if (!target) return null
+  if (!target) {
+    // 2026-12-14 修(李总「返回按钮那行根本没任何变化」):
+    // 此前这里直接 `return null` —— Android 13~16 的 hidden API 把 AGSL 折射拒掉后,
+    // nativeGlassTarget() 恒为 null,整个玻璃层连同 GlassBarLighting 受光层一起消失,
+    // 顶栏只剩页面底色,看起来就是「什么都没画」。
+    // 没有原生玻璃时也必须退成一块静态介质:半透明 tint + 受光层,
+    // 至少读得出「这里有一块玻璃」,而不是留一片空白。
+    return (
+      <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.5 : 0.42) },
+          ]}
+        />
+        <GlassBarLighting radius={borderRadius} />
+      </View>
+    )
+  }
 
   // iOS 的 GlassView 不依赖取样源,直接铺系统材质(自带折射与受光)。
   if (target === 'ios') {
