@@ -2336,6 +2336,7 @@
     "lifetime": "终身有效"
   },
   "vip": {
+    "viewEnterprise": "查看企业版方案",
     "enterprise": {},
     "benefitList": {
       "unlimitedChat": "无限对话",
