@@ -33,11 +33,9 @@ import {
   thisMonth,
 } from './unit-workbench-shared'
 import type {
-  CertificateRow,
-  DeclarationRow,
+  TabKey,
   EmployeeRow,
   Overview,
-  PaymentRow,
   WageDeclarationRow,
   WageItem,
 } from './unit-workbench-shared'
