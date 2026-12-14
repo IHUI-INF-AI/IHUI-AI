@@ -30,7 +30,7 @@
  *   node scripts/autonomy-supply.mjs --json     # 机器可读
  *   node scripts/autonomy-supply.mjs --self-test
  */
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -94,7 +94,7 @@ function hasOpen(marker) {
 
 /**
  * 已结案判重(2026-12-13 立,Q88→Q89/Q38 实证)。
- * 只判 open 不够:同一条待办结案后,挖掘器仍会看到原缺口(例如契约串 TODO),
+ * 只判 open 不够:同一条待办结案后,挖掘器仍会看到原缺口(例如契约串里的待办标记),
  * 下一轮会把同一件事重新发一张新号。
  *
  * 这里**不能只读 HEAD 的 `[x]` 行**:本仓政策是「完成即删,不留档」
@@ -204,7 +204,6 @@ function nextCandidate() {
  * `execFileSync('curl.exe')` 会 ENOENT,把“发起腿”误判成 provider-error。
  * 这是可静态取证、可零风险替换的真实缺口;扫到就造一张质量票,避免供给器无票可造时空转。
  */
-const SYSTEM_BIN_MARKER = '统一 scripts 内裸 cmd.exe/curl.exe 为绝对路径'
 function scriptFiles(dir, out = []) {
   let entries = []
   try {
@@ -392,11 +391,11 @@ function selfTest() {
   assert('自测票题面含测试类词', selfTestTicketText('mainline-sync.mjs').includes('测试:'))
   assert(
     '票面目标已删除的 backlog 不造空票',
-    backlogTargetsGone({ title: '清理 scripts/ops/mine-work.fix.tmp.mjs 的 18 处 TODO/FIXME' }) === true,
+    backlogTargetsGone({ title: '清理 scripts/ops/mine-work.fix.tmp.mjs 的 18 处遗留待办标记' }) === true,
   )
   assert(
     '票面目标仍在的 backlog 放行',
-    backlogTargetsGone({ title: '清理 scripts/ops/mine-work.mjs 的 1 处 TODO/FIXME' }) === false,
+    backlogTargetsGone({ title: '清理 scripts/ops/mine-work.mjs 的 1 处遗留待办标记' }) === false,
   )
   const cand = nextCandidate()
   assert(

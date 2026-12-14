@@ -21,7 +21,8 @@ import { Loader2, Plus, Tags, Trash2, UserSearch } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface UserAttribute {
@@ -131,6 +132,49 @@ export default function UserAttributesPage() {
   const busy = setMut.isPending || deleteMut.isPending
   const attrs = attrsQ.data ?? []
 
+  const columns: Column<UserAttribute>[] = [
+    { key: 'attrKey', title: '属性键', render: (attr) => <span className="font-mono">{attr.attrKey}</span> },
+    {
+      key: 'attrValue',
+      title: '属性值',
+      render: (attr) => <TruncatedText value={attr.attrValue} />,
+    },
+    {
+      key: 'updatedBy',
+      title: '最后更新人',
+      render: (attr) => <span className="text-muted-foreground">{attr.updatedBy ?? '—'}</span>,
+    },
+    {
+      key: 'updatedAt',
+      title: '更新时间',
+      render: (attr) => (
+        <span className="text-muted-foreground">{new Date(attr.updatedAt).toLocaleString('zh-CN')}</span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (attr) => (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            void confirm({
+              title: '确认删除属性',
+              description: `确认删除「${attr.attrKey}」?依赖该标签的分组/筛选会立即失去依据。`,
+              variant: 'destructive',
+            }).then((ok) => {
+              if (ok) deleteMut.mutate({ uid: queryUserId, key: attr.attrKey })
+            })
+          }}
+        >
+          <Trash2 className="h-3 w-3" aria-hidden />
+        </Button>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div>
@@ -164,60 +208,16 @@ export default function UserAttributesPage() {
 
         {queryUserId !== '' && (
           <>
-            <div className="mt-4 table-shell">
-              <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-                <thead className="bg-muted/50 text-left text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 font-medium">属性键</th>
-                    <th className="px-3 py-2 font-medium">属性值</th>
-                    <th className="px-3 py-2 font-medium">最后更新人</th>
-                    <th className="px-3 py-2 font-medium">更新时间</th>
-                    <th className="px-3 py-2 font-medium">操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attrs.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
-                        {attrsQ.isLoading ? '加载中...' : '该用户暂无自定义属性'}
-                      </td>
-                    </tr>
-                  ) : (
-                    attrs.map((attr) => (
-                      <tr key={attr.id}>
-                        <td className="px-3 py-2 font-mono">{attr.attrKey}</td>
-                        <td className="px-3 py-2">
-                          <TruncatedText value={attr.attrValue} />
-                        </td>
-                        <td className="px-3 py-2 text-muted-foreground">{attr.updatedBy ?? '—'}</td>
-                        <td className="px-3 py-2 text-muted-foreground">
-                          {new Date(attr.updatedAt).toLocaleString('zh-CN')}
-                        </td>
-                        <td className="px-3 py-2">
-                          <Button
-                            size="xs"
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => {
-                              void confirm({
-                                title: '确认删除属性',
-                                description: `确认删除「${attr.attrKey}」?依赖该标签的分组/筛选会立即失去依据。`,
-                                variant: 'destructive',
-                              }).then((ok) => {
-                                if (ok) deleteMut.mutate({ uid: queryUserId, key: attr.attrKey })
-                              })
-                            }}
-                          >
-                            <Trash2 className="h-3 w-3" aria-hidden />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </AdminTable>
+            <div className="mt-4">
+              <DataTable
+                columns={columns}
+                data={attrs}
+                rowKey={(attr) => attr.id}
+                loading={attrsQ.isLoading}
+                loadingRows={4}
+                emptyState={<span className="text-muted-foreground">该用户暂无自定义属性</span>}
+              />
             </div>
-
             <div className="mt-3 flex flex-wrap items-end gap-2">
               <div className="min-w-[160px] flex-1 space-y-1.5">
                 <Label htmlFor="ua-new-key">属性键</Label>
