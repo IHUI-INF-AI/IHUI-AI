@@ -1,0 +1,50 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 切页补词接口(2026-12-14 立,替代"切页拉整本词库")。
+ *
+ * 旧行为:i18n-provider 在 pathname 变化时 `import('@ihui/i18n/messages/web/zh-CN.json')`,
+ * 把 1.01MB 整本词库当客户端 chunk 下载(生产实测该 chunk 约 999KB,一次切页就付)。
+ * 新行为:只向本接口要"目标路由的切片"(几十 KB),合并进已就位的词库;
+ * 真缺键(MISSING_MESSAGE)才回落到整本兜底 —— 兜底逻辑在 provider 里没动。
+ *
+ * 切片口径与服务端首帧同源(@/i18n/route-messages):首帧用 sliceRouteMessages(含壳级 CORE),
+ * 切页用 sliceNavMessages(只发本页新增的命名空间 —— 壳级词库客户端首帧已持有,重发纯浪费)。
+ * 因此首帧能渲染的键,切页也一定拿得到。
+ * 映射不到的路由返回 messages=null,由客户端沿用旧的整本加载(行为不退化)。
+ *
+ * 为什么挂在 `/i18n-messages` 而不是 `/api/i18n/slice`:
+ * 生产的 `/api/*` 由边缘/nginx 直连 8802(api 进程),Next 的 route handler 根本收不到;
+ * 换到不带 `/api` 前缀的独立路径才真正落到 web 进程。
+ */
+
+import { NextResponse, type NextRequest } from 'next/server'
+import { sliceNavMessages } from '@/i18n/route-messages'
+import { loadLocaleMessages } from '@/i18n/locale-messages.server'
+import { DEFAULT_LOCALE, isSupportedLocale, type LocaleCode } from '@/lib/locale-cookie'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET(req: NextRequest) {
+  const params = req.nextUrl.searchParams
+  const rawLocale = params.get('locale') ?? DEFAULT_LOCALE
+  const locale: LocaleCode = isSupportedLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE
+  const path = params.get('path') ?? '/'
+
+  const bundle = await loadLocaleMessages(locale)
+  if (!bundle) {
+    return NextResponse.json({ messages: null }, { status: 404 })
+  }
+  const sliced = sliceNavMessages(path, bundle.full)
+  if (!sliced) {
+    return NextResponse.json({ messages: null, complete: false })
+  }
+  return NextResponse.json(
+    { messages: sliced.messages, complete: sliced.complete },
+    {
+      // 同一路由同一语言切片内容稳定;S-maxage 留给边缘,私缓 5 分钟足够覆盖往返切页
+      headers: { 'cache-control': 'private, max-age=300' },
+    },
+  )
+}

@@ -138,7 +138,12 @@ export default function ChatPage() {
   }, [mounted, ready, isAuthenticated, open])
 
   // hydration/校验-safe:未挂载或未就绪显示极简占位,避免 SSR/CSR 不一致与"假未登录"闪念
-  if (!mounted || !ready) {
+  // 2026-12-14 首屏修复:已登录用户的 auth 态由 zustand persist 同步恢复,不必等
+  // /auth/refresh 网络往返(匿名态实测 LCP 4.4s)。只有"未就绪且未登录"才走占位。
+  if (!mounted) {
+    return <div className="px-4 flex h-[calc(100vh-58px)] items-center justify-center" />
+  }
+  if (!ready && !isAuthenticated) {
     return <div className="px-4 flex h-[calc(100vh-58px)] items-center justify-center" />
   }
 

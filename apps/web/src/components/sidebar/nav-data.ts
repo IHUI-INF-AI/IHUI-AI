@@ -402,7 +402,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
  * 原条目移到这里由域入口页消费。
  */
 
-/** /member 12 项整合到交易组下 */
+/** /member 10 项整合到交易组下 */
 const MEMBER_ITEMS: NavItem[] = [
   { href: '/member/dashboard', labelKey: 'memberDashboard', icon: LayoutDashboard, quick: true },
   { href: '/member/benefits', labelKey: 'memberBenefits', icon: Award },
@@ -414,7 +414,6 @@ const MEMBER_ITEMS: NavItem[] = [
   { href: '/invitations', labelKey: 'memberInvitations', icon: Users },
   { href: '/feedback', labelKey: 'feedback', icon: MessageSquare },
   { href: '/help', labelKey: 'help', icon: HelpCircle },
-  { href: '/settings', labelKey: 'settings', icon: Settings },
 ]
 
 /**
@@ -723,8 +722,9 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
     quick: true,
   },
   { href: '/student', labelKey: 'student', icon: GraduationCap, quick: true },
-  // 2026-10-19 P1 归位:/settings 与 /settings/data-rights 两项移出主侧边栏,归设置页统一管理
-  // (逐条核实过不丢入口,见该批提交信息)。
+  // 2026-12-14 归位:/settings 属账户能力,从交易域 MEMBER_ITEMS 移入个人域;
+  // 交易域只保留消费/资产/会员相关项,避免「改密码要进财务入口」的语义错位。
+  { href: '/settings', labelKey: 'settings', icon: Settings, quick: true },
   { href: '/feedback', labelKey: 'feedback', icon: MessageSquare, quick: true },
   { href: '/help', labelKey: 'help', icon: HelpCircle, quick: true },
 ]

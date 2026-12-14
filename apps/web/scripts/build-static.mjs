@@ -36,7 +36,9 @@ const nextBin = path.join(webRoot, 'node_modules', 'next', 'dist', 'bin', 'next'
 // 静态导出必须排除的运行时路由目录(相对 app/):
 // - cdn:小程序图标 CDN,直读 deploy/server-root,依赖 Node fs
 // - uploads:用户上传文件,直读 apps/api/uploads/public,依赖 Node fs
-const RUNTIME_ONLY_ROUTE_DIRS = ['cdn', 'uploads']
+// - i18n-messages:切页补词切片(2026-12-14),force-dynamic + 读请求参数,
+//   静态产物无请求期;Tauri WebView 里该请求本就失败并回落整本词库
+const RUNTIME_ONLY_ROUTE_DIRS = ['cdn', 'uploads', 'i18n-messages']
 
 /**
  * 静态导出必须整体移出的**顶层文件**(2026-10-30 立)。

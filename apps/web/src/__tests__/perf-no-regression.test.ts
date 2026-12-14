@@ -1,0 +1,79 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 性能修复的"不得回潮"守门测试(2026-12-14 立)。
+ *
+ * 起因(实证):当天并发腿一次 `Merge origin/main (worktree-preserving sync)` 用陈旧树
+ * 覆盖工作树,把已入库的三处性能改动静默回滚 —— 提交还在 DAG 里,内容却已经不在树上,
+ * 单测全绿、部署照跑,只是首屏又慢回去了。这类"内容回潮"没有任何现有门能发现。
+ *
+ * 口径:只钉"省钱且可机器判定"的形态(读源码断言),不钉实现细节。
+ * 若某条修复将来被有意撤销,删对应断言并在提交说明写清理由。
+ */
+
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const root = path.resolve(__dirname, '../..')
+const read = (rel: string) => readFileSync(path.join(root, rel), 'utf8')
+
+describe('首屏性能修复不得回潮', () => {
+  it('挂起提问校验不再引入 zod(228KB,曾全站唯一静态引用点)', () => {
+    const src = read('src/lib/pending-question.ts')
+    expect(src).not.toMatch(/from ['"]zod['"]/)
+    expect(src).not.toMatch(/safeParse/)
+    expect(src).toMatch(/export function parsePendingQuestion/)
+  })
+
+  it('/chat 已登录不等 /auth/refresh 才渲染', () => {
+    const src = read('app/(main)/chat/page.tsx')
+    // 旧写法:if (!mounted || !ready) —— 已登录用户也被挡在空白 div 后
+    expect(src).not.toMatch(/!\s*mounted\s*\|\|\s*!ready\s*\)\s*\{/)
+    expect(src).toMatch(/!\s*ready\s*&&\s*!isAuthenticated/)
+  })
+
+  it('切页补词走切片接口,不整本下载词库 chunk', () => {
+    const src = read('src/providers/i18n-provider.tsx')
+    expect(src).toMatch(/\/i18n-messages\?locale=/)
+  })
+
+  it('营销跑马灯/页脚二维码不再引用未优化的原图', () => {
+    const footerSrc = read('src/components/marketing/footer-data.ts')
+      .split('\n')
+      .filter((line) => /src\s*:/.test(line))
+      .join('\n')
+    const contactSrc = read('src/components/marketing/ContactDialog.tsx')
+      .split('\n')
+      .filter((line) => /src=/.test(line))
+      .join('\n')
+    const marquee = [
+      'ali',
+      'dbsfdx',
+      'jldx',
+      'ybx',
+      'yushu',
+      'openai',
+      'zhipu',
+      'brand8',
+      'gork',
+      'tencent',
+    ]
+    for (const name of marquee) {
+      expect(footerSrc, `${name}.png 应指向 -160.webp 派生图`).not.toContain(`/brands/${name}.png`)
+    }
+    for (const file of ['wechat-vx.png', 'footer-icon-2.png', 'community-group.jpg']) {
+      expect(footerSrc, `页脚仍引用原图 ${file}`).not.toContain(file)
+      expect(contactSrc, `联系弹窗仍引用原图 ${file}`).not.toContain(file)
+    }
+  })
+
+  it('语音引擎状态不再用 requestAnimationFrame 轮询', () => {
+    const src = read('src/components/chat/voice-companion.tsx')
+      .split('\n')
+      .filter((line) => !line.trim().startsWith('//') && !line.trim().startsWith('*'))
+      .join('\n')
+    expect(src).not.toMatch(/requestAnimationFrame\s*\(/)
+  })
+})

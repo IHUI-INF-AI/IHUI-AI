@@ -18,14 +18,22 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-
-import { RealtimeVoiceDialog } from './realtime-voice-dialog'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { ICON_BUTTON_ACTION_BASE_CLASS } from '@ihui/design-tokens'
+
+// 2026-12-14 首屏瘦身：此前静态 import 传播到全局壳，把实时语音那套（对话框 +
+// 语音状态机 + WS 客户端）打成 311KB 的 chunk，首屏无条件下载——用户不点这个按钮
+// 就白付 311KB 与对应解析/编译时间。改成按需加载：按钮在，代码等到点开才来。
+// ssr:false 因为对话框只在交互后出现，服务端渲染它毫无意义还会拖 HTML。
+const RealtimeVoiceDialog = dynamic(
+  () => import('./realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
+  { ssr: false },
+)
 
 interface RealtimeVoiceButtonProps {
   disabled?: boolean
