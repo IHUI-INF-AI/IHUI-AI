@@ -8422,18 +8422,14 @@
     "daily": "每日",
     "remaining": "可用",
     "history": "最近分析",
-    "noHistory": "暂无分析记录",
-    "analyseTitle": "发起股票分析",
-    "symbolPlaceholder": "股票代码，如 AAPL",
-    "questionPlaceholder": "想了解什么？",
-    "analyse": "开始分析",
-    "analysing": "分析中…",
-    "balanceNotEnough": "可用积分不足",
-    "analysisFailed": "分析失败，请重试"
+    "noHistory": "暂无分析记录"
   },
   "fundScreen": {
     "type": "类型",
-    "status": "状态"
+    "status": "状态",
+    "searchPlaceholder": "搜索基金名称或代码",
+    "netHistory": "历史净值",
+    "noNetHistory": "暂无净值记录"
   },
   "dramaScreen": {
     "scriptId": "剧本 ID",

@@ -8422,18 +8422,14 @@
     "daily": "毎日",
     "remaining": "利用可能",
     "history": "最近の分析",
-    "noHistory": "分析記録なし",
-    "analyseTitle": "株式分析を開始",
-    "symbolPlaceholder": "銘柄コード（例：AAPL）",
-    "questionPlaceholder": "知りたいことを入力",
-    "analyse": "分析する",
-    "analysing": "分析中…",
-    "balanceNotEnough": "クレジット不足",
-    "analysisFailed": "分析に失敗しました"
+    "noHistory": "分析記録なし"
   },
   "fundScreen": {
     "type": "種類",
-    "status": "状態"
+    "status": "状態",
+    "searchPlaceholder": "ファンド名またはコードで検索",
+    "netHistory": "純資産価値の履歴",
+    "noNetHistory": "純資産価値の記録なし"
   },
   "dramaScreen": {
     "scriptId": "台本ID",

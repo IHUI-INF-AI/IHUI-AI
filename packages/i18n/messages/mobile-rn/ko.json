@@ -8422,18 +8422,14 @@
     "daily": "일일",
     "remaining": "사용 가능",
     "history": "최근 분석",
-    "noHistory": "분석 기록 없음",
-    "analyseTitle": "주식 분석 시작",
-    "symbolPlaceholder": "종목 코드(예: AAPL)",
-    "questionPlaceholder": "궁금한 점을 입력",
-    "analyse": "분석하기",
-    "analysing": "분석 중…",
-    "balanceNotEnough": "크레딧 부족",
-    "analysisFailed": "분석 실패, 다시 시도"
+    "noHistory": "분석 기록 없음"
   },
   "fundScreen": {
     "type": "유형",
-    "status": "상태"
+    "status": "상태",
+    "searchPlaceholder": "펀드 이름 또는 코드 검색",
+    "netHistory": "과거 순자산가치",
+    "noNetHistory": "순자산가치 기록 없음"
   },
   "dramaScreen": {
     "scriptId": "대본 ID",

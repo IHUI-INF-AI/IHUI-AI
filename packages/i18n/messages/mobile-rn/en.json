@@ -8422,18 +8422,14 @@
     "daily": "Daily",
     "remaining": "Available",
     "history": "Recent analyses",
-    "noHistory": "No analyses yet",
-    "analyseTitle": "Run stock analysis",
-    "symbolPlaceholder": "Symbol, e.g. AAPL",
-    "questionPlaceholder": "What do you want to know?",
-    "analyse": "Analyse",
-    "analysing": "Analysing…",
-    "balanceNotEnough": "Not enough credits",
-    "analysisFailed": "Analysis failed, please retry"
+    "noHistory": "No analyses yet"
   },
   "fundScreen": {
     "type": "Type",
-    "status": "Status"
+    "status": "Status",
+    "searchPlaceholder": "Search fund name or code",
+    "netHistory": "Net value history",
+    "noNetHistory": "No net value records"
   },
   "dramaScreen": {
     "scriptId": "Script ID",
