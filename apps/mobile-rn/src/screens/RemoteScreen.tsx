@@ -9,7 +9,8 @@
 // 登录态走既有 SSO 通道（WebView 屏内自动换一次性 code），手机上不用再登一次。
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Modal, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
+import { AppModal } from '../components/common/AppModal'
 import { Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -326,10 +327,9 @@ export function RemoteScreen() {
       </ScrollView>
 
       {/* 授权前把「应用范围」讲清楚：系统弹窗默认是「共享一个应用」，选错电脑只能看到这一个 App */}
-      <Modal
+      <AppModal
         visible={guideOpen}
-        transparent
-        animationType="fade"
+        variant="fade"
         onRequestClose={() => setGuideOpen(false)}
       >
         <View className="flex-1 items-center justify-center bg-black/40 px-6">
@@ -356,7 +356,7 @@ export function RemoteScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </GlassPage>
   )
 }
