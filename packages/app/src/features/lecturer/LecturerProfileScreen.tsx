@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import {
+  cardSurface, useMemo } from 'react'
 import {
   ScrollView,
   StyleSheet,
@@ -223,14 +224,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 讲师卡 */
     profileCard: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: rnSpacing.md,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     /* 圆形头像取「边长的一半」作半径 —— 档位表最大档只有 16,取档位会把 80px 头像压成圆角方块 */
     profileAvatar: {
@@ -278,11 +276,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 频道卡 */
     channelCard: {
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
     coverWrap: {

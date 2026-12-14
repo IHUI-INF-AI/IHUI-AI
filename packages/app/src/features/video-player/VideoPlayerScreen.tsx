@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, type ReactNode } from 'react'
+import {
+  cardSurface, useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -418,11 +419,9 @@ function createStyles(tk: AppThemeTokens) {
     playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.gray[500] },
     body: { flex: 1, backgroundColor: tk.surface.bg, padding: rnSpacing['md-loose'] },
     infoCard: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
     },
     infoTitleRow: { flexDirection: 'row', alignItems: 'flex-start' },
     infoTitle: {
@@ -471,12 +470,10 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     tabsCard: {
+      ...cardSurface(tk),
       marginTop: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-      backgroundColor: tk.surface.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
     },
     tabRow: {
       flexDirection: 'row',

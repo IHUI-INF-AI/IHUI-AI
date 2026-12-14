@@ -15,7 +15,8 @@
  * 默认条目列表(类型筛选 / 新建 / 发布与归档二次确认)。
  * 内部零平台判断(无 Platform.OS / window / navigator / Clipboard / 原生弹窗)。
  */
-import { useState, type ReactNode } from 'react'
+import {
+  cardSurface, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Archive, Plus, Search, Send } from 'lucide-react-native'
 import {
@@ -24,7 +25,6 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
@@ -668,11 +668,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     cardActive: { borderColor: tk.brandAccent.deep },
@@ -725,11 +722,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     formCard: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     formTitle: {

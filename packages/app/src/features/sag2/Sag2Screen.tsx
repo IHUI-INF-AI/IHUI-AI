@@ -16,14 +16,15 @@
  * 平台边界:web 的「本地文件夹登记/扫描/监听」依赖宿主磁盘 walk,移动端无此能力,
  * 故不在本屏(web 独占分支);本屏覆盖三端同构的检索工作台面。
  */
-import { useMemo } from 'react'
+import {
+  cardSurface, useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
@@ -477,12 +478,9 @@ function createStyles(tk: AppThemeTokens) {
 
     resultList: { gap: rnSpacing.sm } as ViewStyle,
     resultCard: {
-      borderWidth: 1,
-      borderColor: 'transparent',
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.sm,
       gap: rnSpacing.xs,
-      backgroundColor: tk.surface.card,
     } as ViewStyle,
     resultPath: {
       fontSize: rnType.caption.size,

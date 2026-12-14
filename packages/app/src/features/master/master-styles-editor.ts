@@ -25,13 +25,10 @@ export function createMasterEditorStyles(tk: AppThemeTokens) {
       backgroundColor: tk.overlay.modal,
     },
     editorCard: {
+      ...cardSurfaceRaised(tk),
       width: '100%',
       maxWidth: 520,
       overflow: 'hidden',
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
     editorLoading: {
       flexDirection: 'row',

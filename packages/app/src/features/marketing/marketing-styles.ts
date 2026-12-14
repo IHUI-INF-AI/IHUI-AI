@@ -55,8 +55,7 @@ export function createMarketingStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
@@ -145,9 +144,8 @@ export function createMarketingStyles(tk: AppThemeTokens) {
 
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },
     statCard: {
+      ...cardSurface(tk),
       flex: 1,
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
       paddingVertical: rnSpacing.md,
       alignItems: 'center',
       gap: rnSpacing['2xs'],
@@ -160,8 +158,7 @@ export function createMarketingStyles(tk: AppThemeTokens) {
     statLabel: { fontSize: rnType.caption.size, color: tk.text.medium, textAlign: 'center' },
 
     faqCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['2xs'],
     },

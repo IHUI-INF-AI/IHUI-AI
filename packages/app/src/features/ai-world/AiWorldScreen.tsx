@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, type ReactNode } from 'react'
+import {
+  cardSurface, useMemo, type ReactNode } from 'react'
 import {
   FlatList,
   ScrollView,
@@ -627,11 +628,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 条目卡片 */
     entryCard: {
+      ...cardSurface(tk),
       marginBottom: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
     },
     entryRow: {
@@ -683,13 +681,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 榜单行 */
     rankCard: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       marginBottom: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },
@@ -751,10 +746,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     benchmarkCard: {
+      ...cardSurface(tk),
       margin: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     benchmarkTitle: {
       fontSize: rnType.title.size,

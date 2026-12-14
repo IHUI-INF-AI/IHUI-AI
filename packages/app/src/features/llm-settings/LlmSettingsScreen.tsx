@@ -19,7 +19,8 @@
  *
  * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  cardSurfaceRaised, useMemo, useState, type ReactNode } from 'react'
 import type { ProviderHealthStatus } from '@ihui/types'
 import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
@@ -922,11 +923,8 @@ function createStyles(tk: AppThemeTokens) {
     countLine: { fontSize: rnType.label.size, color: tk.text.secondary },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
+      ...cardSurfaceRaised(tk),
       width: '100%',
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing.xs,
     },

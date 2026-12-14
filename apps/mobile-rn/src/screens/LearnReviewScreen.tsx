@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -358,12 +359,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   statsCard: {
+    ...cardSurface(tokens),
     flexDirection: 'row',
     padding: rnSpacing.md,
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
   },
   statCell: { flex: 1, alignItems: 'center', gap: rnSpacing['2xs'] },
   statLabel: { fontSize: rnType.badge.size, color: tokens.text.medium, textAlign: 'center' },
@@ -373,13 +371,10 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   finishedCard: {
+    ...cardSurface(tokens),
     alignItems: 'center',
     gap: rnSpacing.sm,
     padding: rnSpacing['2xl'],
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
   },
   finishedIcon: {
     width: 54,
@@ -395,12 +390,9 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   card: {
+    ...cardSurface(tokens),
     gap: rnSpacing.md,
     padding: rnSpacing['md-loose'],
-    borderRadius: rnRadiusFor.card,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.card,
   },
   questionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   questionProgress: { fontSize: rnType.label.size, color: tokens.text.medium },

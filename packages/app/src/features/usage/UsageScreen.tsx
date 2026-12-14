@@ -270,11 +270,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     card: {
+      ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

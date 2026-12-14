@@ -31,8 +31,7 @@ export function createAccountPoolStyles(tk: AppThemeTokens) {
        但暗档 surface.light 与页面底 surface.bg 的 RGB 只差 2 级 ⇒ 卡片轮廓看不见;
        surface.card 暗档比底深约 10 级,卡面才立得起来。 */
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

@@ -13,7 +13,8 @@
  * 能力并集:创建带描述、编辑、按 ownerId 过滤 mine、成员面板内联展开、
  * 类型徽章 + 成员数 + 创建时间同时保留 —— 不允许为了复用让任何一端丢能力。
  */
-import { useMemo, useState } from 'react'
+import {
+  cardSurface, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import {
   ChevronDown,
@@ -463,9 +464,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     cardTitle: {

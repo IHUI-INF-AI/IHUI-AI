@@ -10,7 +10,8 @@
  * 不碰平台 API、不做取数、不认识导航 —— 宿主注入 onPress 才渲染。
  */
 
-import { useMemo } from 'react'
+import {
+  cardSurfaceRaised, useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { ArrowRight, Building2 } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
@@ -51,13 +52,10 @@ export function VipEnterpriseEntry({ t, onPress, colorScheme = 'light' }: VipEnt
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
+      ...cardSurfaceRaised(tk),
       marginHorizontal: rnSpacing.lg,
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
     },
     head: { flexDirection: 'row', alignItems: 'flex-start' },
     iconWrap: {

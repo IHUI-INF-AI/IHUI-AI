@@ -16,9 +16,10 @@
  * 桌面优先:宽屏(numColumns>1 或宽度≥900)用多列 / 全列;窄屏自动折成单列。
  */
 
-import { useMemo, useState, type ReactNode } from 'react'
+import {
+  cardSurfaceRaised, useMemo, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from './ScreenStates'
 import { SearchInput } from './SearchInput'
@@ -427,11 +428,8 @@ function createStyles(tk: AppThemeTokens) {
     columnWrapper: { gap: rnSpacing.md },
     gridCell: { flex: 1, minWidth: 0 },
     card: {
+      ...cardSurfaceRaised(tk, 'subtle'),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     cardTitle: {
@@ -454,10 +452,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headActions: { width: 120 },
     tableRowWrap: {
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
+      ...cardSurfaceRaised(tk, 'subtle'),
       overflow: 'hidden',
     },
     tableRow: {

@@ -15,7 +15,8 @@
  * 分类详情 + 分类下智能体收进一个详情弹层(web 是独立路由,移动端不复制路由层级)。
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import {
+  cardSurface, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -285,11 +286,8 @@ function makeStyles() {
     body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     card: {
+      ...cardSurface(tokens),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tokens.surface.card,
       gap: rnSpacing.sm,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },

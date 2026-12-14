@@ -4,7 +4,8 @@
 
 // P
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../common/AppModal'
 import { appAlert } from '../BottomPops'
@@ -761,10 +762,8 @@ const styles = StyleSheet.create({
   },
   // 常驻在面板外的那张记录卡:card 角色 ⇒ rnRadiusFor.card(守门 150 的档名即角色)
   trayCard: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
+    ...cardSurface(tokens),
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     padding: rpx(24),
     gap: rpx(6),
   },

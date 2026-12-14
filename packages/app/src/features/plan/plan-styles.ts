@@ -96,10 +96,8 @@ export function createPlanStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
@@ -256,12 +254,10 @@ export function createPlanStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.popover,
     },
     stepCard: {
+      ...cardSurface(tk),
       gap: rnSpacing.sm,
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     stepHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     stepIndex: {

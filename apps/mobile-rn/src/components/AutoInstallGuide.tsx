@@ -19,7 +19,8 @@
  * 显示时机由 UpdatePrompt 决定:只在没有别的更新卡占浮层时出现(不叠卡)。
  */
 
-import { t as tStatic } from '../i18n'
+import {
+  cardSurface, t as tStatic } from '../i18n'
 import * as React from 'react'
 import { AppState, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
@@ -311,6 +312,7 @@ export function AutoInstallGuide(): React.JSX.Element | null {
 
 const styles = StyleSheet.create({
   card: {
+    ...cardSurface(tokens),
     position: 'absolute',
     left: rnSpacing.lg,
     // 右侧让开全局浮栏(FLOAT_BAR_CLEARANCE),否则关闭键被浮栏压住点不到
@@ -318,10 +320,7 @@ const styles = StyleSheet.create({
     bottom: '18%',
     gap: rnSpacing.md,
     padding: rnSpacing.lg,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     // 投影:引导浮层卡 → 档位 lg(原手写 4/.16/12 + elevation 8,收口到 ELEVATION_STEPS)
     ...ELEVATION_STEPS.lg,
   },
@@ -391,13 +390,11 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
   },
   modalCard: {
+    ...cardSurface(tokens),
     gap: rnSpacing.xs,
     padding: rnSpacing.lg,
-    borderRadius: rnRadiusFor.card,
     // 2026-12-12 玻璃回退:回改造前实底卡
-    backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
     ...ELEVATION_STEPS.lg,
   },
   modalTitle: {

@@ -4,7 +4,8 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
@@ -975,11 +976,10 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   entryCard: {
+    ...cardSurface(tokens),
     paddingHorizontal: rnSpacing.lg,
     paddingTop: rpx(24),
     paddingBottom: rpx(20),
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
   } as ViewStyle,
   entryTitle: {
     fontSize: ENTRY_TITLE_FONT_SIZE,
@@ -1015,10 +1015,9 @@ const styles = StyleSheet.create({
   } as TextStyle,
   // ── 价格卡片 Tab ──
   planCard: {
+    ...cardSurface(tokens),
     marginTop: rpx(20),
     marginHorizontal: rnSpacing.lg,
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
     padding: rpx(28),
   } as ViewStyle,
   // ── 价格卡片列表 ──
@@ -1142,14 +1141,13 @@ const styles = StyleSheet.create({
     marginTop: rpx(20),
   } as ViewStyle,
   levelBannerFace: {
+    ...cardSurface(tokens),
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: rpx(20),
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rpx(20),
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
   } as ViewStyle,
   diamondIcon: {
     fontSize: DIAMOND_FONT_SIZE,
@@ -1223,11 +1221,10 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
   } as TextStyle,
   qrCodeBox: {
+    ...cardSurface(tokens),
     marginTop: rpx(32),
     width: 220,
     height: 220,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',

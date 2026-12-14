@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import {
+  cardSurface, useMemo } from 'react'
 import { Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
@@ -13,7 +14,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
@@ -244,11 +244,10 @@ function createStyles(tk: AppThemeTokens) {
     title: { ...rnType.heading, color: tk.text.primary },
     body: { padding: rnSpacing.lg },
     balanceCard: {
+      ...cardSurface(tk),
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
       marginBottom: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     balanceLabel: { ...rnType.body, color: tk.text.secondary },
     balanceValue: {
@@ -264,11 +263,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     statCard: {
+      ...cardSurface(tk),
       flexGrow: 1,
       flexBasis: '30%',
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     statLabel: { ...rnType.label, color: tk.text.secondary },
     statValue: {
@@ -277,11 +275,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     label: { ...rnType.body, color: tk.text.secondary, marginTop: rnSpacing.sm },
     labelRow: {

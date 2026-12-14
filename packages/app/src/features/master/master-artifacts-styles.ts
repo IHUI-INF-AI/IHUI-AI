@@ -5,7 +5,8 @@
 /**
  * 产物屏的样式表（2026-12-10 O76 第二十五刀），从屏内原样抽出。
  */
-import { StyleSheet } from 'react-native'
+import {
+  cardSurfaceRaised, StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { buttonAppearance } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -39,10 +40,7 @@ export function createArtifactStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk),
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,
     },

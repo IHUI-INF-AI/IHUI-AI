@@ -13,7 +13,8 @@
  *
  * `GEN_UI_VERIFY_REASONS` 与 web 的 `REASON_TEXT` 十六个原因码逐条同值，单测直接读 web 文件比对。
  */
-import { useCallback, useMemo, useState } from 'react'
+import {
+  cardSurfaceRaised, useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -256,10 +257,7 @@ const createStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.bodySm.size * 1.6,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.default,
-      borderWidth: 1,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

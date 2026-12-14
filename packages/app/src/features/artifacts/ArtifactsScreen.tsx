@@ -11,7 +11,8 @@
  * (web 同源 cookie、RN/小程序走 @ihui/api-client getArtifacts/getArtifactDownload)。
  * 导出格式矩阵唯一源 @ihui/api-client ARTIFACT_SUPPORTED_FMTS(video_ref 无导出形态)。
  */
-import { useMemo } from 'react'
+import {
+  cardSurface, useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -107,10 +108,8 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       paddingVertical: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },

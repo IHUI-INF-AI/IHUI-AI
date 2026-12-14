@@ -84,10 +84,8 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
     },

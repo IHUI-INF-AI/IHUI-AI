@@ -20,12 +20,9 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
     backBtn: { paddingVertical: rnSpacing.xs, paddingRight: rnSpacing.xs },
     headerTitle: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.secondary },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk),
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing['sm-loose'],
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     paperTitle: {
       fontSize: rnType.title.size,
@@ -57,12 +54,9 @@ export function createExamIntroStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sectionCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurfaceRaised(tk),
       padding: rnSpacing.md,
       marginBottom: rnSpacing['sm-loose'],
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
     },
     sectionTitle: {
       fontSize: rnType.strong.size,

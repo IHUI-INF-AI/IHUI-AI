@@ -9,7 +9,7 @@
  * 本屏零描边,不涉及守门 83 R8。
  */
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createTopicDetailStyles(tk: AppThemeTokens) {
@@ -63,10 +63,9 @@ export function createTopicDetailStyles(tk: AppThemeTokens) {
     publishBtn: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
     listContent: { padding: rnSpacing.md, paddingBottom: rnSpacing.xl, gap: rnSpacing.sm },
     post: {
+      ...cardSurface(tk),
       gap: rnSpacing['xs-loose'],
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     cardPressed: { opacity: 0.6 },
     postUser: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

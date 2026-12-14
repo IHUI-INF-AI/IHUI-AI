@@ -4,7 +4,8 @@
 
 // 通知可达性自检：把"能不能收到"拆成可验证的四项，而不是让用户猜。
 
-import { useCallback, useEffect, useState } from 'react'
+import {
+  cardSurface, useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Button, Loading } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -259,8 +260,7 @@ const styles = StyleSheet.create({
   body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
   centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
   card: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
+    ...cardSurface(tokens),
     padding: rnSpacing.lg,
     gap: rnSpacing.sm,
   },

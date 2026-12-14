@@ -57,13 +57,11 @@ export function createToolsStyles(tk: AppThemeTokens) {
     cardInRow: { flex: 1 },
     cardPlaceholder: { flex: 1 },
     card: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
     },
     iconChip: {
@@ -82,13 +80,11 @@ export function createToolsStyles(tk: AppThemeTokens) {
     },
     cardDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
     errorBox: {
+      ...cardSurface(tk),
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['2xl'],
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
     },
     errorText: {
       fontSize: rnType.body.size,

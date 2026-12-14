@@ -20,8 +20,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['4xl'], gap: rnSpacing.md },
 
     hero: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
       gap: rnSpacing['xs-loose'],
     },
@@ -69,8 +68,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
     },
 
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

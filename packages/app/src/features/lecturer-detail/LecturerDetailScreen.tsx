@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
+import {
+  cardSurface, useMemo, useState } from 'react'
 import {
   Pressable,
   ScrollView,
@@ -407,10 +408,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 统计行 */
     statRow: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       paddingVertical: rnSpacing.md, // rpx(24)
       borderRadius: rnRadiusFor.card, // rpx(16)
-      backgroundColor: tk.surface.card,
     },
     statItem: {
       flex: 1,
@@ -446,11 +447,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 主讲课程 */
     courseCard: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       gap: rnSpacing['sm-loose'], // rpx(20)
       padding: rnSpacing['sm-loose'], // rpx(20)
       borderRadius: rnRadiusFor.card, // rpx(16)
-      backgroundColor: tk.surface.card,
     },
     courseCover: {
       width: 96, // rpx(192)
@@ -489,10 +490,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 学员评价 */
     reviewCard: {
+      ...cardSurface(tk),
       gap: rnSpacing['xs-loose'], // rpx(12)
       padding: rnSpacing['sm-loose'], // rpx(20)
       borderRadius: rnRadiusFor.card, // rpx(16)
-      backgroundColor: tk.surface.card,
     },
     reviewHeader: {
       flexDirection: 'row',

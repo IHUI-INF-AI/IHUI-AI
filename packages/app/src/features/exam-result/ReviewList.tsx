@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ExamReviewListProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -103,12 +103,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     emptyText: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {
+      ...cardSurface(tk),
       gap: rnSpacing.sm,
       padding: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     index: { fontSize: rnType.label.size, color: tk.text.medium },

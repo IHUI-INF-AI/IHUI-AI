@@ -20,8 +20,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
     scroll: { flex: 1, backgroundColor: tk.surface.bg },
     scrollContent: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'] },
     headerCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       alignItems: 'center',
       marginBottom: rnSpacing['sm-loose'],
@@ -47,8 +46,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     infoCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       marginBottom: rnSpacing['sm-loose'],
     },
@@ -93,8 +91,7 @@ export function createDeveloperStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
     },
     problemCard: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
     },
     problemTitle: {

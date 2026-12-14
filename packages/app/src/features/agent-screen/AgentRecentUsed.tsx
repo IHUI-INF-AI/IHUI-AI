@@ -9,7 +9,8 @@
  * 两端各写一遍的标题 + 头像卡 + 横向滚动在此收口;导航/登录/付费拦截仍由各端 onItemClick 负责。
  */
 
-import { useMemo, useState } from 'react'
+import {
+  cardSurface, useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { avatarInitial } from '@ihui/shared'
@@ -135,10 +136,9 @@ function createStyles(colorScheme: AppThemeMode) {
       width: 176,
     },
     avatar: {
+      ...cardSurface(tokens),
       width: 40,
       height: 40,
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tokens.surface.card,
     },
     avatarFallback: {
       alignItems: 'center',

@@ -197,12 +197,9 @@ function createPanelStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     group: { gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     cardTitle: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },

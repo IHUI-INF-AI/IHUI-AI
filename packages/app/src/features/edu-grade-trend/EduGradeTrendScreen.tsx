@@ -357,13 +357,10 @@ function createStyles(tk: AppThemeTokens) {
     /* 科目筛选胶囊 */
     /* 卡片 */
     card: {
+      ...cardSurface(tk),
       marginTop: rnSpacing.md,
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     cardHead: {
       flexDirection: 'row',

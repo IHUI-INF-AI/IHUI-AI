@@ -147,12 +147,9 @@ function createStyles(tk: AppThemeTokens) {
       alignSelf: 'flex-start',
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.md,
-      borderWidth: 1,
-      borderColor: 'transparent',
     },
     pressed: { opacity: 0.6 },
     headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

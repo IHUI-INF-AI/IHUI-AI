@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useI18n, t as tStatic } from '../../i18n'
+import {
+  cardSurface, useI18n, t as tStatic } from '../../i18n'
 
 // D124 截图/图片标注编辑器:全屏 Modal + 底图之上自由画笔 / 文字标记。
 // 位图合成走 react-native-view-shot 离屏舞台:保存时对隐藏舞台 captureRef 出 png 临时文件,
@@ -28,7 +29,6 @@ import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import {
   FONT_WEIGHTS,
   rnCssLight,
-  rnRadius,
   rnType,
   rnRadiusFor,
   rnSpacing,
@@ -141,11 +141,10 @@ const styles = StyleSheet.create({
   },
   // ── 画布:底图 + 标注层 + 手势层三层同盒叠放 ──
   canvasWrap: {
+    ...cardSurface(tokens),
     flex: 1,
     marginHorizontal: rnSpacing.md,
-    borderRadius: rnRadiusFor.card,
     overflow: 'hidden',
-    backgroundColor: tokens.surface.card,
   },
   // RN 类型面无 absoluteFillObject(仅 absoluteFill 且为注册样式不可展开) → 手写四向
   // (与 SearchOverlay.tsx 同一口径)

@@ -63,10 +63,8 @@ export function createStudentStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['sm-loose'],
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
+      ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
     },
@@ -79,12 +77,10 @@ export function createStudentStyles(tk: AppThemeTokens) {
     // —— 统计卡网格(报告页)——
     statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     statCard: {
+      ...cardSurface(tk),
       flexGrow: 1,
       flexBasis: '46%',
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],
     },
@@ -108,15 +104,13 @@ export function createStudentStyles(tk: AppThemeTokens) {
     // —— 快捷入口(报告页)——
     quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     quickItem: {
+      ...cardSurface(tk),
       flexGrow: 1,
       flexBasis: '46%',
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['sm-loose'],
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.card,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       padding: rnSpacing.md,
     },
     quickIconBox: {

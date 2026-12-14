@@ -12,7 +12,8 @@
  * 能力并集:编辑、prompt、会话深链、结构化 rrule(频率/时间/周天)+ 原始 rrule 输入
  * 同时保留 —— 不允许为了复用让任何一端丢能力。
  */
-import { TYPE_OPTIONS } from './patrol-types'
+import {
+  cardSurface, TYPE_OPTIONS } from './patrol-types'
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -34,7 +35,6 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -863,11 +863,8 @@ function createStyles(tk: AppThemeTokens) {
     outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline') },
     disabled: { opacity: 0.5 },
     card: {
+      ...cardSurface(tk),
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     cardTitle: {

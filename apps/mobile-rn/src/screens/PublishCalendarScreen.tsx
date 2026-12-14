@@ -13,7 +13,8 @@
  * 移动端不做拖拽改期:按日期分组展示,详情弹层里用「本地时间文本 + 快捷档」改期。
  * taskId 必须是字符串 pub-xxx(列表里的 taskId),数字 id 传给改期接口会 404。
  */
-import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
+import {
+  cardSurface, DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -380,11 +381,8 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     card: {
+      ...cardSurface(tokens),
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tokens.surface.card,
       gap: rnSpacing['xs-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

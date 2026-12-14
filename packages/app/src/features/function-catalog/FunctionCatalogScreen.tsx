@@ -9,7 +9,8 @@
  * 逐条比对，新出现的死屏或目录里写错的路由名都会让单测红。
  * 点条目由端壳 `onOpen(route)` 导航，本屏不自己依赖导航容器。
  */
-import { useMemo, useState } from 'react'
+import {
+  cardSurfaceRaised, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Search } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -65,10 +66,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing['2xs'],
     },
     card: {
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.default,
-      backgroundColor: tk.surface.card,
+      ...cardSurfaceRaised(tk),
       overflow: 'hidden',
     },
     row: {
