@@ -1,3 +1,8 @@
+// 【装车状态 2026-12-14 — 读之前先看这三行】
+// 本宿主**尚未被生产采用**：生产服务 IHUI-API 的 ImagePath 指向 nssm.exe，由 NSSM 包装
+// run-api*.ps1 执行（服务清单见 deploy/win/autonomy-manifest.json 的 IHUI-API-BLUE / IHUI-API-GREEN）。
+// 若要改用它，必须先解决三处硬编码：ServiceName 只能服务一个实例、_entry 写死 8805 启动器、
+// _workDir/_log 写死开发机路径 —— 蓝绿两套需要参数化。在此之前，请勿据此判断"项目已有自研服务宿主可用"。
 using System;
 using System.Diagnostics;
 using System.IO;

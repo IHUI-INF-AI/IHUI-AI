@@ -5,10 +5,15 @@
 # 把"本机自治底座"导出成仓库内声明清单(services + tasks + 外置件清单)。
 # 目的:换一台 Windows 机器时,bootstrap-autonomy.ps1 能照着这份清单把同一套自愈骨架装回去。
 # 只导出"怎么装",不导出任何密钥内容 —— token/.env/数据库数据只登记路径,内容必须人带。
+# 输出位置从脚本自身位置推导仓库根(AGENTS §18:禁止写死盘符),可用 -Out 覆盖。
 param(
-  [string]$Out = 'D:\IHUI-AI\deploy\win\autonomy-manifest.json'
+  [string]$Out = ''
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Out) {
+  $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+  $Out = Join-Path (Join-Path (Join-Path $repoRoot 'deploy') 'win') 'autonomy-manifest.json'
+}
 $nssm = 'C:\Windows\System32\nssm.exe'
 
 function NssmGet([string]$svc, [string]$key) {
@@ -54,8 +59,8 @@ $external = @(
 $manifest = [ordered]@{
   version  = 1
   exportedAt = (Get-Date).ToString('o')
-  root     = 'D:\IHUI-AI'
-  env      = 'D:\DevEnv'
+  root     = $repoRoot   # 自推(脚本所在仓库根),不写死盘符
+  env      = 'D:\DevEnv' # 生产运行时约定目录(node/pgsql/venv 所在),不属于仓库根,无法自推
   services = $services
   tasks    = $tasks
   external = $external
