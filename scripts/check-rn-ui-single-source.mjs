@@ -402,6 +402,15 @@ const RULES = [
     count: countHandRolledSearchField,
     fix: '搜索框一律用 @ihui/rn-app 的 SearchInput(value / onChangeText / placeholder / onSubmit / colorScheme);需要额外尾随入口时给 SearchInput 加能力 prop,不要在屏内自建第二套搜索井',
   },
+  // R28:SearchInput 漏传 colorScheme(2026-12-15 立)。该组件默认 colorScheme='light',
+  // 暗档屏上不传就渲染成一块白底搜索井 —— 收编 45 个调用点时实测 1 处漏传(GenericListScreen)。
+  // 新档从 0 起判,基线无存量。
+  {
+    id: 'R28',
+    label: 'SearchInput 未传 colorScheme(暗档会糊一块亮档白底搜索井)',
+    count: countSearchInputWithoutScheme,
+    fix: '所有 <SearchInput> 一律传 colorScheme={...}(共享屏取 props.colorScheme,端内屏取 resolvedTheme);组件按注入的明暗档取 token,不传即默认 light',
+  },
 ]
 
 /**
@@ -537,6 +546,29 @@ const R27_PLACEHOLDER = /\bplaceholder\s*=\s*(\{[^}]*\}|"[^"]*"|'[^']*'|`[^`]*`)
 const R27_SEARCH_WORD = /搜索|[Ss]earch/
 const R27_EXEMPT = /search-exempt:\s*\S/
 const R27_EXEMPT_RADIUS = 10
+
+/**
+ * R28 专用计数:`<SearchInput>` 没传 colorScheme。
+ *
+ * 该组件签名是 `colorScheme = 'light'`,漏传不会报错、编译也过,但暗档屏上它按亮档取 token
+ * ⇒ 一块白底搜索井糊在深色页面上(亮档 #F5F5F5 页底 + 白卡 + 白搜索井,暗档 #242424 页底
+ * 突然出现纯白 40 高圆角块)。收编 45 个调用点时实测命中 1 处(GenericListScreen,壳组件
+ * 自己的 colorScheme prop 没往下传)。基线无存量,新增即红。
+ */
+const R28_TAG = /<SearchInput\b([\s\S]*?)\/>/g
+
+function countSearchInputWithoutScheme(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  if (/\/SearchInput\.(tsx|ts)$/i.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  let n = 0
+  let m
+  R28_TAG.lastIndex = 0
+  while ((m = R28_TAG.exec(mask))) {
+    if (!/colorScheme/.test(m[1])) n += 1
+  }
+  return n
+}
 
 function countHandRolledSearchField(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
@@ -2290,6 +2322,25 @@ function selfTest() {
         '// button-exempt: 原生截图浮层\n    zoomBtn: {\n      height: 44,\n      borderRadius: 6,\n      backgroundColor: c,\n    },',
       id: 'R26',
       want: 0,
+    },
+    // R28:SearchInput 漏传 colorScheme —— 单行/多行属性块/已传/注释/组件本体五例
+    { text: '<SearchInput value={v} onSubmit={f} />', id: 'R28', want: 1 },
+    {
+      text: '<SearchInput\n  value={v}\n  onChangeText={f}\n/>',
+      id: 'R28',
+      want: 1,
+    },
+    {
+      text: '<SearchInput\n  value={v}\n  colorScheme={scheme}\n  onSubmit={f}\n/>',
+      id: 'R28',
+      want: 0,
+    },
+    { text: '// <SearchInput value={v} />', id: 'R28', want: 0 },
+    {
+      text: '<SearchInput value={v} />',
+      id: 'R28',
+      want: 0,
+      rel: 'packages/app/src/components/SearchInput.tsx',
     },
   ]
   let bad = 0

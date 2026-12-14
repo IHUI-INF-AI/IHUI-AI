@@ -337,6 +337,7 @@ export function GenericListScreen<T>({
       {search ? (
         <View style={styles.searchRow}>
           <SearchInput
+            colorScheme={colorScheme}
             value={search.value}
             onChangeText={search.onChange}
             placeholder={search.placeholder ?? t('common.search')}
