@@ -145,7 +145,7 @@ export function AgentKanbanScreen() {
               { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT },
             ]}
           >
-            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
         {loading ? <Loading size={20} color={tk.brand.DEFAULT} /> : null}

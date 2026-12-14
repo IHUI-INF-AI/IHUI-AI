@@ -160,7 +160,7 @@ export function FigmaImportScreen() {
 
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
-            <Text style={{ ...body, color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
 

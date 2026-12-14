@@ -198,7 +198,7 @@ export function ComputerUseScreen() {
 
         {error ? (
           <View style={[styles.banner, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]}>
-            <Text style={{ color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
 

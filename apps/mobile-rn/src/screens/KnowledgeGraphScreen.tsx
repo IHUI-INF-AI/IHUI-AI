@@ -187,7 +187,7 @@ export function KnowledgeGraphScreen() {
               onPress={clearAll}
               style={[styles.secondary, { borderColor: tk.stroke.subtle }]}
             >
-              <Text style={{ color: tk.danger.DEFAULT }}>清空</Text>
+              <Text style={{ color: tk.danger.deepText }}>清空</Text>
             </Tappable>
           </View>
           {message ? (

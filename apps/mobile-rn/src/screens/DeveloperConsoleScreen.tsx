@@ -320,7 +320,7 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
 
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
-            <Text style={{ ...body, color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
           </View>
         ) : null}
         {notice ? (
@@ -524,7 +524,7 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
                       onPress={() => void removeHook(hook.id)}
                       style={[styles.tinyBtn, { borderColor: tk.danger.DEFAULT }]}
                     >
-                      <Text style={{ color: tk.danger.DEFAULT, fontSize: rnType.caption.size }}>
+                      <Text style={{ color: tk.danger.deepText, fontSize: rnType.caption.size }}>
                         删除
                       </Text>
                     </Tappable>

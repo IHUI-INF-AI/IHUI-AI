@@ -324,7 +324,7 @@ progress {
   --color-brand-accent-tint: rgba(0, 0, 0, 0.18);
   --color-brand-accent-tint-strong: rgba(0, 0, 0, 0.4);
   --color-warm-bg: #fff4e6;
-  --color-text-tertiary: #6f6f6f;
+  --color-text-tertiary: #686868;
   --color-text-medium: #404040;
   --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-brand-accent-light: #ebebeb;
@@ -858,7 +858,7 @@ iframe#webpack-dev-server-client-overlay {
   --color-brand-accent-tint: rgba(0, 0, 0, 0.18);
   --color-brand-accent-tint-strong: rgba(0, 0, 0, 0.4);
   --color-warm-bg: #fff4e6;
-  --color-text-tertiary: #6f6f6f;
+  --color-text-tertiary: #686868;
   --color-text-medium: #404040;
   --color-border-medium: rgba(0, 0, 0, 0.16);
   --color-brand-accent-light: #ebebeb;

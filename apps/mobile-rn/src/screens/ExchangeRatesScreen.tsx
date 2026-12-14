@@ -148,7 +148,7 @@ export function ExchangeRatesScreen() {
             {t('fxScreen.convert')}
           </Text>
         </Tappable>
-        {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
         {quote ? (
           <View
             style={[

@@ -431,7 +431,7 @@ export function AdminConsoleScreen({
 
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
-            <Text style={{ color: tk.danger.DEFAULT, fontSize: rnType.bodySm.size }}>{error}</Text>
+            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               管理接口需要管理员账号；权限不足会被后端拒绝。
             </Text>

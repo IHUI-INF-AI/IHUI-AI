@@ -180,7 +180,7 @@ export function DramaScreen() {
             {t('dramaScreen.enhanceLine')}
           </Text>
         </Tappable>
-        {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
         {result ? (
           <View style={styles.result}>
             <Text style={[styles.label, { color: tk.text.secondary }]}>

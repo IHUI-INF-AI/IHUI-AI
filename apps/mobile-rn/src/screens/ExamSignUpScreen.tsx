@@ -219,7 +219,7 @@ export function ExamSignUpScreen() {
           }
         />
       )}
-      {error && !loading ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+      {error && !loading ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
     </GlassPage>
   )
 }

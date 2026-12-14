@@ -254,7 +254,7 @@ export function SubagentDispatchCreateScreen() {
           })}
         </View>
 
-        {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
         <Button
           disabled={submitting}
           onPress={() => void submit()}

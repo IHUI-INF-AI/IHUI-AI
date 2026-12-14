@@ -242,7 +242,7 @@ export function PublishAiDraftScreen() {
             </View>
           )}
 
-          {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+          {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
           <Tappable
             disabled={generating}
             onPress={() => void generate()}
@@ -284,7 +284,7 @@ export function PublishAiDraftScreen() {
                 {result.contentCheck?.blocking ? ` · 阻断 ${result.contentCheck.blocking} 项` : ''}
               </Text>
               {blocking.map((check, index) => (
-                <Text key={`${check.code ?? index}`} style={[styles.detail, { color: tk.danger.DEFAULT }]}>
+                <Text key={`${check.code ?? index}`} style={[styles.detail, { color: tk.danger.deepText }]}>
                   {check.message ?? check.code ?? '未通过检查'}
                   {check.detail ? `：${check.detail}` : ''}
                 </Text>

@@ -166,7 +166,7 @@ export function ChatSettingsScreen() {
             placeholderTextColor={tk.text.medium}
             style={[fieldStyle, styles.textarea]}
           />
-          {error ? <Text style={[styles.error, { color: tk.danger.DEFAULT }]}>{error}</Text> : null}
+          {error ? <Text style={[styles.error, { color: tk.danger.deepText }]}>{error}</Text> : null}
           {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
           <Button onPress={() => void save()} disabled={saving} style={{ marginTop: rnSpacing.sm }}>
             {saving ? '保存中…' : '保存设置'}

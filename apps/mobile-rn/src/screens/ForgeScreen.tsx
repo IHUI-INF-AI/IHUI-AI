@@ -125,7 +125,7 @@ export function ForgeScreen() {
       >
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
-            <Text style={{ ...body, color: tk.danger.DEFAULT }}>{error}</Text>
+            <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
             <Text style={caption}>锻造台依赖 ai-service（8803）在线；离线时本页取不到数据。</Text>
           </View>
         ) : null}

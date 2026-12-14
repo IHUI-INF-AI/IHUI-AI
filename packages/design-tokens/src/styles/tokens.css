@@ -385,7 +385,7 @@
    * - --color-success-deep-text:RN success.deepText(成功徽章深绿文字)
    * - --color-warning-amber-light/-text:RN warning.amberLight/amberText(待支付徽章)
    * dark 覆盖见 .dark 块,值与 rnDarkTokens 一致 */
-  --color-text-tertiary: #6f6f6f;
+  --color-text-tertiary: #686868;
   --color-text-medium: #404040;
   /* 2026-11-15:中档描边改为 16% 黑 alpha,作为 stroke.strong 的底层值;
      亮色在纯白卡上 ≈ #D6D6D6,与旧 #d4d4d4 观感一致。 */

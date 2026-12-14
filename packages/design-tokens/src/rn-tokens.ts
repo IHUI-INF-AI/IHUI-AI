@@ -158,7 +158,7 @@ export const rnTokens = {
   text: {
     primary: '#0A0A0A',
     secondary: '#666666',
-    tertiary: '#6F6F6F',
+    tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',
   },
@@ -394,7 +394,7 @@ export const rnLightTokens: RnThemeTokens = {
   text: {
     primary: '#0A0A0A',
     secondary: '#666666',
-    tertiary: '#6F6F6F',
+    tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',
   },
@@ -750,7 +750,7 @@ export const rnCssLight = {
   brandAccentTint: 'rgba(0, 0, 0, 0.18)',
   brandAccentTintStrong: 'rgba(0, 0, 0, 0.4)',
   warmBg: '#fff4e6',
-  textTertiary: '#6f6f6f',
+  textTertiary: '#686868',
   textMedium: '#404040',
   borderMedium: 'rgba(0, 0, 0, 0.16)',
   brandAccentLight: '#ebebeb',
