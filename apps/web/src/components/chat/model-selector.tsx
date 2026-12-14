@@ -398,8 +398,6 @@ function ModelOptionRow({
             />
           )}
           {showCategory && <ModelCategoryBadge category={opt.category} />}
-          {/* 2026-09-19 D23 立:能力徽章(vision/fim,紫色系与用途分类天蓝区分;缺失时整体不显示=未知不标注) */}
-          <ModelCapBadges capabilities={opt.capabilities} />
         </div>
         {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
         <ModelTierTags opt={opt} />
@@ -658,36 +656,6 @@ function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
     >
       {t(MODEL_CATEGORY_META[cat].labelKey)}
     </span>
-  )
-}
-
-/** 能力徽章(2026-09-19 D23 立,紫色系与用途分类天蓝徽章区分)
- *  只展示区分度高的 vision/fim —— reasoning/tools 在 latest 对话模型上几乎恒真,
- *  行内常显等于刷屏,它们只参与历史区能力过滤。 */
-const MODEL_CAP_BADGES: Array<{ key: ModelCapabilityKey; labelKey: string }> = [
-  { key: 'vision', labelKey: 'modelCapVision' },
-  { key: 'fim', labelKey: 'modelCapFim' },
-]
-
-function ModelCapBadges({ capabilities }: { capabilities?: ModelOption['capabilities'] }) {
-  const t = useTranslations('chat')
-  if (!capabilities) return null
-  return (
-    <>
-      {MODEL_CAP_BADGES.map(({ key, labelKey }) =>
-        capabilities[key] === true ? (
-          <span
-            key={key}
-            className={cn(
-              'inline-flex shrink-0 items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
-              'bg-violet-500/15 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-            )}
-          >
-            {t(labelKey)}
-          </span>
-        ) : null,
-      )}
-    </>
   )
 }
 
