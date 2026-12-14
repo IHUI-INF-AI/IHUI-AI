@@ -7,24 +7,29 @@
 import { useEffect } from 'react'
 
 import { listBrowserSessions } from '@ihui/api-client'
+import type { PipSessionRef } from '@ihui/types'
 
-import { isTauri, openAiPipWindow } from '@/lib/tauri-bridge'
+import { isTauri } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
+import { useWorkPanelStore } from '@/stores/work-panel'
 
 /** 自动监看开关:默认开;用户可在 AI 侧栏菜单里关掉。 */
 export const AI_PIP_AUTO_KEY = 'ihui-ai-pip-auto'
 const POLL_MS = 4000
+/** 与服务端单主体会话上限一致:超过 5 路既看不过来,也白烧解码。 */
+const MAX_MONITORED = 5
 
 /**
- * 桌面端 Browser Hub 新会话自动监看(2026-11-25 补,2026-11-26 多窗化)。
+ * 桌面端 Browser Hub 新会话自动监看(2026-11-25 补,2026-11-26 多窗化,
+ * 2026-12-15 收进右侧工作区)。
  *
- * TRAE 的画中画是 AI 一开浏览器就自动出现;此前 IHUI 只能等用户切到 CDP tab
- * 再点工具栏按钮。这里轮询 `GET /api/browser/sessions`:
- * - 首次拉到的是**基线**,不弹旧会话(避免每次启动桌面端都弹一个失效窗);
- * - 之后每个新 sessionId 各自开一窗(按会话 label 去重),不再“有一个窗就跳过”;
- * - 已有某会话的窗时不重复开,也不把别的会话窗顶掉;
- * - 最多 5 窗(与服务端单主体会话上限一致),超出留给用户手动选;
- * - 只在 Tauri 且已登录时工作,web 端不偷偷开系统窗口。
+ * 轮询 `GET /api/browser/sessions`:
+ * - 首次拉到的是**基线**,不接管旧会话(避免每次启动都把陈年会话铺出来);
+ * - 基线之后新出现的 sessionId 追加进工作面的「监看墙」(`pip-wall`),最多 5 路;
+ * - 同会话不重复加格,也不顶掉别的会话 —— 墙内按 sessionId 去重后整体刷新;
+ * - 全程**不开独立系统窗**:监看墙是右侧工作面里的一个 tab,观感仍是 AI 一开
+ *   浏览器就自动监看,但不会再有置顶窗盖住用户的桌面;
+ * - 只在 Tauri 且已登录时工作,web 端连轮询都不启动。
  */
 export function useAutoAiPip(): void {
   const token = useAuthStore((s) => s.token)
@@ -52,24 +57,16 @@ export function useAutoAiPip(): void {
         if (fresh.length === 0) return
         if (window.localStorage.getItem(AI_PIP_AUTO_KEY) === '0') return
 
-        const { getAllWindows } = await import('@tauri-apps/api/window')
-        const windows = await getAllWindows()
-        const openLabels = new Set(windows.map((win) => win.label))
-        const openCount = [...openLabels].filter(
-          (label) => label === 'ai-browser-pip' || label.startsWith('ai-browser-pip-'),
-        ).length
-        let slots = Math.max(0, 5 - openCount)
+        const store = useWorkPanelStore.getState()
+        const wallTab = store.tabs.find((tab) => tab.state.mode === 'pip-wall')
+        const existing: PipSessionRef[] = wallTab?.state.pipSessions ?? []
+        const known = new Set(existing.map((session) => session.sessionId))
+        const additions: PipSessionRef[] = fresh
+          .filter((id) => !known.has(id))
+          .map((id) => ({ sessionId: id, url: 'about:blank', title: `#${id.slice(0, 6)}` }))
+        if (additions.length === 0) return
 
-        const accessToken = useAuthStore.getState().token
-        if (!accessToken) return
-        for (const nextId of fresh) {
-          if (slots <= 0) break
-          const label = `ai-browser-pip-${nextId}`
-          if (openLabels.has(label)) continue
-          await openAiPipWindow(nextId, accessToken)
-          openLabels.add(label)
-          slots -= 1
-        }
+        store.openPipWall([...existing, ...additions].slice(-MAX_MONITORED))
       } catch {
         // 轮询失败不改变任何状态,下一轮重试;不弹 toast 干扰用户。
       } finally {

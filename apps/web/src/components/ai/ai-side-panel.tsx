@@ -60,7 +60,8 @@ import {
   openPictureInPictureWindow,
 } from '@/components/chat/picture-in-picture-section'
 import { openBrowserPipMonitor } from '@/lib/browser-pip'
-import { isTauri, openAiPipWindow } from '@/lib/tauri-bridge'
+import { isTauri } from '@/lib/tauri-bridge'
+import { openSessionInWorkPanel } from '@/lib/work-panel-pip'
 import { useBrowserPipLabels } from '@/hooks/use-browser-pip-labels'
 import { AI_PIP_AUTO_KEY } from '@/hooks/use-auto-ai-pip'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -483,11 +484,6 @@ export function AISidePanel() {
   // 「接管」把右侧工作面切回该 tab 并展开面板(浮窗此时已关掉,输入回到主窗口)。
   const openPipFromPanel = React.useCallback(async () => {
     if (isTauri()) {
-      const accessToken = useAuthStore.getState().token
-      if (!accessToken) {
-        toast.error(tc('pictureInPicture.openWindow'))
-        return
-      }
       const target = await resolvePipSessionTarget()
       if (!target) {
         toast.error(tc('pictureInPicture.openWindow'), {
@@ -495,13 +491,12 @@ export function AISidePanel() {
         })
         return
       }
-      try {
-        await openAiPipWindow(target.sessionId, accessToken)
-      } catch (error) {
-        toast.error(tc('pictureInPicture.openWindow'), {
-          description: error instanceof Error ? error.message : String(error),
-        })
-      }
+      // 2026-12-15 五入口收编:不再开置顶系统窗,一律收进右侧工作区。
+      openSessionInWorkPanel({
+        sessionId: target.sessionId,
+        url: target.url,
+        title: target.title,
+      })
       return
     }
     const target = await resolvePipSessionTarget()
@@ -638,17 +633,18 @@ export function AISidePanel() {
         latest.openPanel()
       }
       if (isTauri()) {
-        // 桌面端:绑定模板后直接开原生监看窗;任务条由 WS 从服务端取,不在前端复制。
-        const accessToken = useAuthStore.getState().token
-        if (!accessToken) {
-          toast.error(tc('pictureInPicture.templateMenuLabel'))
-          return
-        }
-        void openAiPipWindow(sessionId, accessToken).catch((error) => {
-          toast.error(tc('pictureInPicture.templateMenuLabel'), {
-            description: error instanceof Error ? error.message : String(error),
-          })
+        // 2026-12-15 五入口收编:绑定模板后落到工作区的只读监看 tab,
+        // 任务条由 WS 从服务端取,不在前端复制,也不再开独立窗。
+        openSessionInWorkPanel({
+          sessionId,
+          url: url || getDefaultPipUrl(),
+          title: title || target?.title || '',
         })
+        if (autoCreated) {
+          toast.success(tc('pictureInPicture.templateMenuLabel'), {
+            description: tc('pictureInPicture.templateAutoCreated'),
+          })
+        }
         return
       }
       await openBrowserPipMonitor({

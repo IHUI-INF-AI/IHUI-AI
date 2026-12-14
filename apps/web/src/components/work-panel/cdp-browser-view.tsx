@@ -50,7 +50,9 @@ import {
   openBrowserPipMonitor,
 } from '@/lib/browser-pip'
 import { useBrowserPipLabels } from '@/hooks/use-browser-pip-labels'
-import { isTauri, openAiPipWindow, closeAiPipWindow } from '@/lib/tauri-bridge'
+import { isTauri } from '@/lib/tauri-bridge'
+import { closeSessionPipTab, openSessionInWorkPanel } from '@/lib/work-panel-pip'
+import { useWorkPanelStore } from '@/stores/work-panel'
 
 /** 层栈 id(见 @/lib/overlay-stack):画布右键菜单浮层 */
 const CDP_CTX_MENU_OVERLAY_ID = 'cdp-browser-view-ctx-menu'
@@ -304,9 +306,11 @@ export function CdpBrowserView({
   const [pipSupported, setPipSupported] = React.useState(false)
   const [pipOn, setPipOn] = React.useState(false)
   const pipSessionRef = React.useRef<string | null>(null)
-  const nativePipSessionsRef = React.useRef<Set<string>>(new Set())
-  const currentSessionRef = React.useRef(sessionId)
-  currentSessionRef.current = sessionId
+  // 2026-12-15 五入口收编:桌面端监看态不再由系统窗反推,直接读工作区的 pip tab。
+  const pipInPanel = useWorkPanelStore((state) =>
+    state.tabs.some((tab) => tab.state.mode === 'pip' && tab.state.sessionId === sessionId),
+  )
+  const pipActive = isTauri() ? pipInPanel : pipOn
   const pipLabels = useBrowserPipLabels()
   React.useEffect(() => {
     pipSessionRef.current = null
@@ -314,38 +318,7 @@ export function CdpBrowserView({
     // 按钮不再因为浏览器 API 缺失而消失。
     setPipSupported(isTauri() || isDocumentPictureInPictureSupported())
   }, [])
-  React.useEffect(() => {
-    if (!isTauri()) return
-    let disposed = false
-    const unlisteners: Array<() => void> = []
-    void Promise.all([
-      import('@tauri-apps/api/event').then(({ listen }) =>
-        listen<{ sessionId?: string }>('browser-pip://closed', (event) => {
-          const closed = event.payload?.sessionId
-          if (closed) nativePipSessionsRef.current.delete(closed)
-          setPipOn(nativePipSessionsRef.current.has(currentSessionRef.current))
-        }),
-      ),
-      import('@tauri-apps/api/event').then(({ listen }) =>
-        listen<{ sessionId?: string }>('browser-pip://handover', (event) => {
-          const closed = event.payload?.sessionId
-          if (closed) nativePipSessionsRef.current.delete(closed)
-          setPipOn(nativePipSessionsRef.current.has(currentSessionRef.current))
-          canvasRef.current?.focus()
-        }),
-      ),
-    ]).then((listeners) => {
-      if (disposed) {
-        listeners.forEach((unlisten) => unlisten())
-      } else {
-        unlisteners.push(...listeners)
-      }
-    })
-    return () => {
-      disposed = true
-      unlisteners.forEach((unlisten) => unlisten())
-    }
-  }, [])
+
   // 切 tab(sessionId 变更)只复位当前会话的按钮态;不再关掉其他会话的监看窗。
   // 多窗后 A 会话的浮窗要能在用户切到 B 时继续看,这是 TRAE 单例浮窗没有的。
   React.useEffect(() => {
@@ -353,7 +326,7 @@ export function CdpBrowserView({
       closeBrowserPip()
       pipSessionRef.current = null
     }
-    setPipOn(nativePipSessionsRef.current.has(sessionId))
+    setPipOn(false)
   }, [sessionId])
   const [jsCode, setJsCode] = React.useState('')
   const [jsResult, setJsResult] = React.useState('')
@@ -767,28 +740,10 @@ export function CdpBrowserView({
 
   const handleTogglePip = React.useCallback(() => {
     if (isTauri()) {
-      // 桌面端:Document PiP 在 WebView2 内不可用,改开独立 AI 画中画窗。
-      // 该窗口加载 /browser-pip?session=<id>,自己连 Browser Hub,任务条/检查点/
-      // 「已处理,继续」都在;主窗按钮只负责开/关。
-      if (nativePipSessionsRef.current.has(sessionId)) {
-        void closeAiPipWindow(sessionId)
-          .then(() => {
-            nativePipSessionsRef.current.delete(sessionId)
-            setPipOn(nativePipSessionsRef.current.has(currentSessionRef.current))
-          })
-          .catch(() => {
-            /* 窗口已不在时保持按钮原态,由 closed 事件兜底 */
-          })
-      } else {
-        void openAiPipWindow(sessionId, useAuthStore.getState().token ?? '')
-          .then(() => {
-            nativePipSessionsRef.current.add(sessionId)
-            setPipOn(nativePipSessionsRef.current.has(currentSessionRef.current))
-          })
-          .catch(() => {
-            /* 打开失败不置 active;主面板继续可用 */
-          })
-      }
+      // 2026-12-15 五入口收编:Document PiP 在 WebView2 内不可用,原本开置顶
+      // 独立窗;现在改成在工作区里开/关只读监看 tab,画面与「接管」语义不变。
+      if (pipInPanel) closeSessionPipTab(sessionId)
+      else openSessionInWorkPanel({ sessionId, url: currentUrl, prefer: 'pip' })
       return
     }
     if (isBrowserPipOpen()) {
@@ -815,7 +770,7 @@ export function CdpBrowserView({
         setPipOn(true)
       }
     })
-  }, [pipLabels, sessionId])
+  }, [currentUrl, pipInPanel, pipLabels, sessionId])
 
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden bg-background">
@@ -890,8 +845,8 @@ export function CdpBrowserView({
         <Button
           type="button"
           onClick={handleTogglePip}
-          aria-pressed={pipOn}
-          aria-label={pipOn ? t('pipMonitorActive') : t('pipMonitor')}
+          aria-pressed={pipActive}
+          aria-label={pipActive ? t('pipMonitorActive') : t('pipMonitor')}
           data-testid="cdp-pip-toggle"
           className={`absolute right-2 top-[68px] z-20 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-size-badge shadow-elevation-sm transition-colors ${
             pipOn
@@ -900,7 +855,7 @@ export function CdpBrowserView({
           }`}
         >
           <PictureInPicture2 className="h-3 w-3 shrink-0" />
-          {pipOn ? t('pipMonitorActive') : t('pipMonitor')}
+          {pipActive ? t('pipMonitorActive') : t('pipMonitor')}
         </Button>
       )}
       {picked && (
