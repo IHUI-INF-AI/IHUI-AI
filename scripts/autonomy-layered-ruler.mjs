@@ -145,6 +145,7 @@ export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
       const cmds = []
       // 不用 npx:最小 PATH 下 npx 可能不在,ESLint 又变成 ENOENT 假红。直接用仓内入口。
       const eslintBin = join(cwd, 'node_modules', 'eslint', 'bin', 'eslint.js')
+      const lintFiles = files.filter((x) => /\.(mjs|cjs|js|jsx|ts|tsx)$/.test(x))
       for (const f of files.filter((x) => /\.(mjs|cjs|js)$/.test(x))) {
         cmds.push({ cmd: process.execPath, args: ['--check', join(cwd, f)], label: `node --check ${f}` })
         try {
@@ -155,11 +156,16 @@ export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
         } catch {
           /* 读不到就只做语法检查，由该层结果如实报错 */
         }
-        // 提交钩子会跑 eslint;候选如果过不了 lint,提交时必被拦。把这一层前移到落账前,
-        // 失败证据才能回灌给会话修,而不是每次都在 commit 阶段白等一轮(2026-12-14 Q72 实证)。
-        if (existsSync(eslintBin)) {
-          cmds.push({ cmd: process.execPath, args: [eslintBin, f], label: `eslint ${f}` })
-        }
+      }
+      // 提交钩子会跑 eslint;候选如果过不了 lint,提交时必被拦。把这一层前移到落账前,
+      // 失败证据才能回灌给会话修,而不是每次都在 commit 阶段白等一轮(2026-12-14 Q72 实证)。
+      // 一次 ESLint 进程跑完本批,避免逐文件各起一次解析器(单文件实测约 30s)。
+      if (existsSync(eslintBin) && lintFiles.length > 0) {
+        cmds.push({
+          cmd: process.execPath,
+          args: [eslintBin, ...lintFiles],
+          label: `eslint ${lintFiles.length} 个文件`,
+        })
       }
       plans.push({ layer, label: 'T0 语法/自检', cmds })
     } else if (layer === 'T1') {
