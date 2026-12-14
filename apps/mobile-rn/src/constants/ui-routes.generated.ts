@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 7a45511bd633880d32afe83ff0daf27051f38886
-// inputsSha256: 56f04a15d1f093a44b9e1ee34a29800f0d7e42e0f0ec2a320debb2206bf5ab25
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx eda71028d7649e8b058b3ad3201eeadd8df235ba0fe1127916915eea832ecacc
+// sourceCommit: d46c460ca116b9551bcbcb3b6891744a1a4b1930
+// inputsSha256: 4d75a84d9176fcb2998976e6420e73dffeb0791f82ce63dcb8949656287e17b3
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e5c0098f85fb6de675caf6d78d59b37fad7da2de95f4fd417c760e82996ff662
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T01:31:09.409Z
+// generatedAt: 2026-12-14T01:39:26.402Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 377 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 378 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -103,6 +103,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'ForgotPassword', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DeveloperConversations', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelsPrompts', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'ModelsPricing', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduMyAttendance', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduAttendanceQr', tab: false, requiresParams: false, requiredParams: [] },
