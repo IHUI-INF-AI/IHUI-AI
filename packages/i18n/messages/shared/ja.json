@@ -6166,7 +6166,7 @@
     "loadingSteps": "ステップを読み込み中…",
     "agentFallback": "未署名",
     "artifacts": "成果物 {count}",
-    "open": "詳細を見る",
+    "open": "タップで操作",
     "expand": "ステップを展開",
     "collapse": "ステップを閉じる",
     "loadFailed": "タスク一覧を取得できませんでした。通信を確認して再試行してください。",

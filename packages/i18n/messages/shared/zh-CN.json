@@ -6161,7 +6161,7 @@
     "loadingSteps": "正在读步骤…",
     "agentFallback": "未署名",
     "artifacts": "产物 {count}",
-    "open": "查看详情",
+    "open": "点卡片处理",
     "expand": "展开步骤",
     "collapse": "收起步骤",
     "loadFailed": "任务列表没取回来，检查网络后重试",

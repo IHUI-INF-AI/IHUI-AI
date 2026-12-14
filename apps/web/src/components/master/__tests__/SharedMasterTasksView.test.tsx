@@ -47,7 +47,7 @@ describe('SharedMasterTasksView（Web 宿主）', () => {
 
   it('空账本渲染共享屏的空态文案，不是白屏', async () => {
     render(<SharedMasterTasksView />)
-    await waitFor(() => expect(screen.getByText('还没有任务')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('还没有派出去的任务')).toBeTruthy())
   })
 
   it('取数失败时把可读原因带到屏幕上', async () => {

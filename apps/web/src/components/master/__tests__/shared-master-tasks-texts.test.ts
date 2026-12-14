@@ -24,6 +24,7 @@ import { TEXTS, t } from '../shared-master-tasks-texts'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const WEB_MASTER_DIR = path.resolve(HERE, '..')
 const RN_MASTER_DIR = path.resolve(HERE, '../../../../../../packages/app/src/features/master')
+const ZH_CN = path.resolve(HERE, '../../../../../../packages/i18n/messages/shared/zh-CN.json')
 
 function listTsx(dir: string): string[] {
   if (!fs.existsSync(dir)) return []
@@ -73,6 +74,23 @@ describe('Web 任务文案表', () => {
 
   it('取不到键时返回键本身（让上面那条测试能抓住，而不是静默空串）', () => {
     expect(t('masterTasks.notARealKey')).toBe('masterTasks.notARealKey')
+  })
+
+  /**
+   * 2026-12-15 补：这张表是"手抄的中文"，抄完就会和词包分叉。
+   * 实测尾部漂了 8 条（空态说明、执行步骤、兜底署名、产物个数、详情按钮…），
+   * 同一张卡手机上说「未署名」、桌面说「智能体」，读起来像两个人写的。
+   * 判据：表里每条都得和 zh-CN 词包同键逐字相同（`locale` 是给共享屏的伪键，豁免）。
+   */
+  it('表里每条都和 zh-CN 词包逐字相同', () => {
+    const zh = JSON.parse(fs.readFileSync(ZH_CN, 'utf8')).masterTasks as Record<string, string>
+    const drifted: string[] = []
+    for (const [fullKey, value] of Object.entries(TEXTS)) {
+      if (fullKey === 'masterTasks.locale') continue
+      const key = fullKey.replace(/^masterTasks\./, '')
+      if (zh[key] !== value) drifted.push(`${key}: 表=「${value}」 词包=「${zh[key] ?? '(缺键)'}」`)
+    }
+    expect(drifted).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
