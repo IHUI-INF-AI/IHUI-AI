@@ -494,3 +494,35 @@ App 内「站点承载说明」屏的清单此后与台账同源同数：台账�
 - `npx tsc --noEmit` 三包（shared / mobile-rn / app）→ 0 错。
 - parity HEAD 面：`web=854 aligned=793 excluded=61 unmapped=0 gap=0 rot=6`。rot 6 = 他席工作区 6 个未跟踪新页面（`edu/notes`、`points` 族 4、`capabilities`），**RN 原生屏全部已存在**（`NoteListScreen` / `PointsScreen` / `PointsMallScreen` / `CheckInScreen` / `TaskCenterScreen` / `IhuiCapabilitiesScreen`），他们把 web 页提交入库后 rot 自动归零，RN 侧无需任何补建。
 - 三值同源：`95052710e`。
+
+---
+
+## 第 26 批：台账最后一条陈旧清掉、`/edu/notes` 真缺口补屏、两处死链收口（2026-12-15 01:2x~02:0x）
+
+### 发现了什么
+
+并行会话在本轮期间连续推进（HEAD 从 `b49e4daa4` 一路到 `42dee44dd`），我按「先现读再动手」重核了三件事：
+
+1. **`/points` 根页已被删除，且是正确决策**：`d439acbb4 fix(web): 删除并发回潮的旧积分根页`，理由是 `/assets` 一页已取代 `wallet`/`points`/`token-value`/`vip/credits` 四个旧路由。我上一轮把它重写成共享屏承载器（264 行）属于**回潮**，本批撤回并删除工作区文件，同时把台账里那条 `points` 陈旧行删掉（工作区台账含他席 5 行未提交登记，一并核过口径后保留）。
+2. **`/points/mall` 的返回键是死链**：`onBack={() => router.push('/points')}` 打向已删路由，改 `/assets`（`/points` 的子页统一由资产总览承接下来）。
+3. **`/edu/notes` 是真缺口**：web 页（共享屏 `EduNotesScreen` 的承载器，6KB）在工作区存在，而 RN 端**没有任何屏渲染这个共享屏** —— `grep EduNotesScreen` 只命中共享屏自身与 web 承载器两处。这正是李总要求的「web 有页、App 没屏」的活样本。
+
+### 做了什么（`6470655a4`，12 文件 / +1004）
+
+- **`/edu/notes` 原生化**：新增端壳 `apps/mobile-rn/src/screens/EduNotesScreen.tsx`（只做取数 `GET /api/edu/notes?search=`、删除 `DELETE /api/edu/notes/:id`、搜索端侧防抖 300ms、Intl 日期格式化；版面全部由共享屏输出，与 web 承载器同源同渲染）；`packages/app/src/index.ts` 补主 barrel 导出（此前只有 `pilot.ts` 轻入口导出，RN 端拿不到）；`RootNavigator` 注册 `EduNotes` + `RootStackParamList` 加键；个人中心「学习」分区加可见入口（死屏判据要求「有屏必有点得着的入口」）；台账登记 `aligned`（rn 指端壳、evidence 第 1 行、kind=indirect 经 props 注入）。
+- **`ui-routes.generated.ts` 重生成**：`EduNotes` 入白名单（Screen 453 条），同时补上他席 4 条未重生成而缺失的路由（`Assets`/`MyApps` 等）—— 这 4 条正是 `gen-apps-native.test.ts` 里「目录里每条路由都真实注册」那条用例红的根因（`expected ['Assets','MyApps',…] to equal []`）。
+- **6 个在飞 web 页入库**：`points/mall`、`points/sign-in`、`points/tasks`、`vip/trader`、`capabilities`、`edu/notes`。台账里已有这 6 条登记，页面不入库就会变成「台账指空」；入库前用探测脚本逐页核过 44 处相对/`@/` import 全部可解析。
+- **撤回回潮件**：删除工作区 `points/page.tsx`（我上一轮 264 行重写版），尊重 `d439acbb4` 的删除决策；台账 `points` 行同批删除。
+
+### 验证证据（现读）
+
+- 门 348 三面全绿：`head` / `staged` / `worktree` 各 `state=pass web=871 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`。
+- parity：`aligned 808 / gap 0 / 未映射 0 / 重复 web 键 0 组 / verified 808 · pending 0 · residual 0`；侧栏 201 条入口「入口级缺口 0 / 台账无记录 0」。
+- `gen-apps-native.test.ts`：**126 用例全过**（含台账读数 808/871/63 与 summary 一致性、死屏集合 ⊆ 三张清单）。
+- `npx tsc --noEmit`：`packages/shared` 0 错、`apps/mobile-rn` 0 错；`packages/app` 仅剩他席在飞 `AgentCreateScreen.tsx` 两处（`modelLabel`/`onPressModel` 未在 props 类型上），与本批无关。
+- i18n 两道门：`check-i18n-parity`（五语言键集一致）、`check-i18n-messages-exist`（35 份 JSON + 5 端 loader = 40 项）全过。
+- 双远端同源：`6470655a4`（origin 与 gitee 均 `42dee44dd..6470655a4`）。
+
+### AI 增量
+
+App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片、删单条都在手机上完成，不再需要打开浏览器找网页；个人中心「学习」分区一条就点得到。对制度层的价值是：这条缺口是靠**机器比对「磁盘 page.tsx 键集 vs 台账 web 键集」**发现的，不是靠人回忆 —— 以后新页面入库漏登台账、或页面删了台账没跟，都会被同一把尺子点名。
