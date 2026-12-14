@@ -218,7 +218,7 @@ const RULES = [
     // 唯一出口 @ihui/ui-native 的 log(变参签名与 console 完全一致,迁移只换接收者):
     // 开发全开(debug)、生产只留 warn / error,需要临时开细调 setLogLevel('debug')。
     // 不算的三种:测试文件里的断言字符串、日志基础设施本体(见 CONSOLE_WHITELIST)、
-    // 行内留痕 `log-exempt: 原因`(必须写成块注释 —— 行注释会先被剥掉,认不出来)。
+    // 行内留痕 `log-exempt: 原因`(块注释/行注释都认 —— 豁免判定读原始文本)。
     count: countBareConsole,
     fix: '日志走 @ihui/ui-native 的 log.warn / log.error / log.info(签名与 console 一致,生产只留 warn/error)',
   },
@@ -422,15 +422,15 @@ const RULES = [
  * 只判"直取调用":先赋给局部变量再调(`const A = Alert; A.alert(x)`)不是本档指纹 ——
  * 那种写法要绕过 lint 与 code review 两道,不在射程内。排除测试文件与出口文件自身。
  *
- * 行内留痕必须写成**块注释**(形如 `〈alert-exempt: 原因〉` 但用块注释定界符包裹):上游
- * countInText 会先跑一次 stripComments 把行注释整行抹空,行注释里的留痕到本函数时已不存在。
+ * 行内留痕写在该调用上方 8 行内即可,块注释与行注释都认 —— 第三参 raw 是未剥注释的原文,
+ * 豁免判定走原文,不走上游 stripComments 之后的 clean 文本。
  */
-function countDirectAlert(text, rel) {
+function countDirectAlert(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [/\/mobile-rn\/src\/components\/BottomPops\.tsx$/]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -652,7 +652,7 @@ function countDirectOpenSettings(text, rel) {
  * 与"打开外链"不是同一件事,不在此档射程。
  * 只用 openURL 的 rejection 作失败判据,不认 canOpenURL 前置(iOS 白名单事实见 open-external 头注)。
  */
-function countDirectOpenUrl(text, rel) {
+function countDirectOpenUrl(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/ui-native\/src\/open-external\.ts$/, // 出口本体
@@ -660,7 +660,7 @@ function countDirectOpenUrl(text, rel) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -702,14 +702,14 @@ function countDirectOpenUrl(text, rel) {
  * 只认 `Share.share(`:`Share.sharedAction` / `dismissedAction` 是结果常量,
  * 出口本体内部就该用,不在射程。
  */
-function countDirectShare(text, rel) {
+function countDirectShare(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/ui-native\/src\/share\.ts$/, // 出口本体
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -751,10 +751,10 @@ function countDirectShare(text, rel) {
  * 连 import 一起判:`import { TouchableOpacity } from 'react-native'` 本身就是
  * "这个文件打算自己搓一套按压反馈"的证据(注释里提到名字不算,剥注释后不计)。
  */
-function countTouchableOpacity(text, rel) {
+function countTouchableOpacity(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -795,12 +795,12 @@ function countTouchableOpacity(text, rel) {
  * 唯一出口 = apps/mobile-rn/src/lib/clipboard-copy.ts 的 copyText(text)。
  * 只判"写":`Clipboard.getString` / `hasString` 是读,没有第二条实现,不在射程。
  */
-function countDirectClipboard(text, rel) {
+function countDirectClipboard(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [/\/mobile-rn\/src\/lib\/clipboard-copy\.ts$/]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -843,7 +843,7 @@ function countDirectClipboard(text, rel) {
  * `ImagePicker.requestCameraPermissionsAsync` 是相机权限,语义不同不在射程;
  * `saveToLibraryAsync` / `createAssetAsync` 是保存动作本身,也不是本档。
  */
-function countDirectAlbumPermission(text, rel) {
+function countDirectAlbumPermission(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/mobile-rn\/src\/lib\/album-permission\.ts$/,
@@ -851,7 +851,7 @@ function countDirectAlbumPermission(text, rel) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -894,7 +894,7 @@ function countDirectAlbumPermission(text, rel) {
  * `useAppColorScheme()`(端经 AppColorSchemeProvider 注入 resolvedTheme)。
  * `useAppColorScheme(` 不含子串 `useColorScheme`(前面是 `App`),天然不会误判。
  */
-function countDirectColorScheme(text, rel) {
+function countDirectColorScheme(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const ALLOW_FILES = [
     /\/context\/ThemeContext\.tsx$/, // 权威解析本体
@@ -902,7 +902,7 @@ function countDirectColorScheme(text, rel) {
   ]
   if (rel && ALLOW_FILES.some((re) => re.test(rel))) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
   const lineOf = (idx) => {
@@ -940,10 +940,10 @@ function countDirectColorScheme(text, rel) {
 /**
  * R15 专用计数:手写分转元。留痕 `money-exempt: 原因`(块注释)。
  */
-function countLocalCents(text, rel) {
+function countLocalCents(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const used = new Set()
   let n = 0
   const re = /\/\s*100\s*\)\s*\.(?:toFixed\(\s*2\s*\)|toLocaleString\(\s*\))/g
@@ -974,10 +974,10 @@ function countLocalCents(text, rel) {
  * 认三种写法:`{ Switch }` / 多行花括号 / `{ Switch as RNSwitch }`(换个名字也是原生件);
  * `{ SwitchProps }` 之类只是类型位,不算。留痕 `switch-exempt: 原因`(块注释)。
  */
-function countNativeSwitch(text, rel) {
+function countNativeSwitch(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const isSwitchItem = (s) =>
     s
       .replace(/^type\s+/, '')
@@ -1010,10 +1010,10 @@ function countNativeSwitch(text, rel) {
  * R14 专用计数:`/ 1024` 与 'KB' / 'MB' 字面量同时出现的展示换算。
  * 阈值常量(50 * 1024 * 1024)不带单位字面量,不会被误判。留痕 `filesize-exempt: 原因`。
  */
-function countLocalFileSize(text, rel) {
+function countLocalFileSize(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const maskedLines = mask.split('\n')
   const claimed = new Set()
   let n = 0
@@ -1054,11 +1054,11 @@ const DIMENSION_WHITELIST = new Set([
  * R12 专用计数:`Dimensions.get(` 静态取尺寸。
  * 调用上方 8 行内写 `dimension-exempt: 原因` 留痕放行;注释里的说明文字不算。
  */
-function countBareDimensions(text, rel) {
+function countBareDimensions(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (DIMENSION_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const used = new Set()
   const re = /\bDimensions\.get\s*\(/g
   let n = 0
@@ -1095,11 +1095,11 @@ const DATETIME_WHITELIST = new Set([
  * 判据只看"同一函数体窗口内同时出现 getFullYear() 与 padStart(",时长族(mm:ss)与时钟族(HH:mm)
  * 天然不含年份,不会被误判。调用上方 8 行内写 `datetime-exempt: 原因` 留痕放行。
  */
-function countLocalDateBuild(text, rel) {
+function countLocalDateBuild(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (DATETIME_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const maskedLines = mask.split('\n')
   const claimed = new Set()
   let n = 0
@@ -1146,11 +1146,11 @@ const CONSOLE_WHITELIST = new Set([
  * 测试文件里的字符串断言不算;`.bind(console)` 是在取原函数不是打日志,不算;
  * 调用上方 8 行内写 `log-exempt: 原因` 留痕放行;块注释里的示例写法不算(等长剥注释后定位)。
  */
-function countBareConsole(text, rel) {
+function countBareConsole(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   if (CONSOLE_WHITELIST.has(rel)) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const used = new Set()
   const re = /\bconsole\.(?:log|info|warn|error|debug)\s*\(/g
   let n = 0
@@ -1389,10 +1389,10 @@ function tagEndOfIn(src, idx) {
  * 测试文件里的字符串断言不算(测试要求"这个组件出现过",那是另一件事);
  * 标签上方 8 行内写 `keyboard-exempt: 原因` 留痕放行。
  */
-function countBareKeyboardAvoiding(text, rel) {
+function countBareKeyboardAvoiding(text, rel, raw) {
   if (/\/__tests__\/|\/tests\//.test(rel || '')) return 0
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const used = new Set()
   let n = 0
   let i = 0
@@ -1421,9 +1421,9 @@ function countBareKeyboardAvoiding(text, rel) {
  * 本地 require 不会失败、自带 onError 的调用方要自己画失败态 —— 这两类不算;
  * 标签上方 8 行内写 `image-exempt: 原因` 留痕放行;注释里的示例标签不算(等长剥注释后定位)。
  */
-function countBareRemoteImage(text) {
+function countBareRemoteImage(text, raw) {
   const mask = stripAllCommentsKeepLen(text)
-  const rawLines = text.split('\n')
+  const rawLines = (raw ?? text).split('\n')
   const used = new Set()
   let n = 0
   let i = 0
@@ -2341,6 +2341,17 @@ function selfTest() {
       id: 'R28',
       want: 0,
       rel: 'packages/app/src/components/SearchInput.tsx',
+    },
+    // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
+    // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
+    { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },
+    { text: '// clipboard-exempt: 只读剪贴板判断\nawait Clipboard.setStringAsync(s)', id: 'R21', want: 0 },
+    { text: '// log-exempt: 启动期排查\nconsole.log(x)', id: 'R11', want: 0 },
+    { text: '// money-exempt: 分转元本地手算\nconst y = (x / 100).toFixed(2)', id: 'R15', want: 0 },
+    {
+      text: '// alert-exempt: 太远了\n' + '\n'.repeat(9) + 'Alert.alert(t, m)',
+      id: 'R25',
+      want: 1,
     },
   ]
   let bad = 0
