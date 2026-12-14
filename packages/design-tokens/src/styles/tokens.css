@@ -385,7 +385,7 @@
    * - --color-success-deep-text:RN success.deepText(成功徽章深绿文字)
    * - --color-warning-amber-light/-text:RN warning.amberLight/amberText(待支付徽章)
    * dark 覆盖见 .dark 块,值与 rnDarkTokens 一致 */
-  --color-text-tertiary: #a3a3a3;
+  --color-text-tertiary: #6f6f6f;
   --color-text-medium: #404040;
   /* 2026-11-15:中档描边改为 16% 黑 alpha,作为 stroke.strong 的底层值;
      亮色在纯白卡上 ≈ #D6D6D6,与旧 #d4d4d4 观感一致。 */
@@ -983,7 +983,7 @@ select:-webkit-autofill:focus {
   /* RN 对齐色暗色覆盖(与上方 @theme 亮色值成对,取自 rnDarkTokens):
    * 文字层级 text.tertiary #737373 / text.medium #D4D4D4,描边 border.medium 20% 白 alpha,
    * 表面 surface.dark / vip-card,状态徽章底色与深字 */
-  --color-text-tertiary: #737373;
+  --color-text-tertiary: #8e8e8e;
   --color-text-medium: #d4d4d4;
   --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;

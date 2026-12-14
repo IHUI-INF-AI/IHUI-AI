@@ -54,8 +54,8 @@ const STATUS_TEXT: Record<MonitorChannel['status'], string> = {
 }
 
 const STATUS_COLOR: Record<MonitorChannel['status'], string> = {
-  operational: tokens.success.DEFAULT,
-  degraded: tokens.warning.DEFAULT,
+  operational: tokens.success.deepText,
+  degraded: tokens.warning.amberText,
   down: tokens.danger.DEFAULT,
   maintenance: tokens.gray[500],
 }

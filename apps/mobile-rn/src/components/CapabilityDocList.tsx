@@ -80,7 +80,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
 
       {filtered.map((item) => {
         const tone = MATURITY_TONE[item.maturity] ?? 'secondary'
-        const toneColor = tone === 'success' ? tk.success.DEFAULT : tone === 'warning' ? tk.warning.DEFAULT : tk.text.tertiary
+        const toneColor = tone === 'success' ? tk.success.deepText : tone === 'warning' ? tk.warning.amberText : tk.text.tertiary
         return (
           <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }]}>
             <View style={styles.headRow}>

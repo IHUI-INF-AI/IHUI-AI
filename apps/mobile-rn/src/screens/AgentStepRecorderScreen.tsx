@@ -186,7 +186,7 @@ export function AgentStepRecorderScreen() {
               </Text>
               <Text
                 style={{
-                  color: step.status === 'ok' ? tk.success.DEFAULT : tk.danger.DEFAULT,
+                  color: step.status === 'ok' ? tk.success.deepText : tk.danger.DEFAULT,
                   fontSize: rnType.caption.size,
                 }}
               >
