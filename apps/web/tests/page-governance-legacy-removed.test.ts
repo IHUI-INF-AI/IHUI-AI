@@ -172,7 +172,6 @@ const legacyExactPaths = [
   '/play-beta',
   '/edu/dashboard',
   '/edu/exam',
-  '/edu/notes',
 ] as const
 
 const legacyRedirectShellPaths = [
