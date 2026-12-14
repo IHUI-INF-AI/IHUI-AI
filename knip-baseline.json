@@ -9158,9 +9158,6 @@
       "apps/miniapp-taro/src/rn-compat/drawer.tsx": [
         "Drawer|default"
       ],
-      "apps/miniapp-taro/src/rn-compat/expo-blur.tsx": [
-        "BlurView|default"
-      ],
       "apps/mobile-rn/src/screens/KnowledgeBaseListScreen.tsx": [
         "KnowledgeBaseListScreen|default"
       ],
