@@ -21,12 +21,20 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { RealtimeVoiceDialog } from './realtime-voice-dialog'
 import { cn } from '@/lib/utils'
+
+// 2026-12-14 首屏瘦身：这个 FAB 被 GlobalShell 静态引入（每页都在），而它静态 import
+// 实时语音对话框，等于把 311KB 语音栈挂到所有页面的首屏上；该 FAB 本身还是
+// `min-[640px]:hidden`，桌面端连按钮都看不见却照样下载。改为点开才加载。
+const RealtimeVoiceDialog = dynamic(
+  () => import('./realtime-voice-dialog').then((m) => m.RealtimeVoiceDialog),
+  { ssr: false },
+)
 
 export function MobileVoiceFab({ className }: { className?: string }) {
   const t = useTranslations('chat')

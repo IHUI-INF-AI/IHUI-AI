@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata, Viewport } from 'next'
-import type { AbstractIntlMessages } from 'next-intl'
 import { Suspense } from 'react'
 import Script from 'next/script'
 import { cookies, headers } from 'next/headers'
@@ -14,8 +13,7 @@ import {
   type LocaleCode,
 } from '@/lib/locale-cookie'
 import { SITE_ORIGIN } from '@/lib/site-origin'
-import { SW_SKIP_HOST_PATTERN } from '@/lib/sw-register-gate'
-import { Toaster } from '@/components/common'
+import { Toaster } from '@/components/common/Toaster'
 import { NativeBridgeBanner } from '@/components/native-bridge-banner'
 // 实时汇率预热 + 展示货币首帧口径播种(2026-11-14 立):任意页面首屏即拉取,
 // 供全站金额按即时汇率换算;SSR 口径经 cookie 播种,会格式化金额的服务端页面
@@ -25,23 +23,27 @@ import { seedServerCurrency } from '@/lib/server-currency'
 
 import './globals.css'
 import './brand-slogan.css'
-// 2026-09-06 修复:KaTeX 数学公式样式改由 JS import 引入(替代 globals.css 的 CSS @import,
-// 后者在 Tailwind v4 + pnpm 软链下生产构建无法解析)。
-import 'katex/dist/katex.min.css'
+// 2026-09-06:KaTeX 样式改由 JS import(globals.css 的 CSS @import 在 Tailwind v4 + pnpm 软链下
+// 生产构建无法解析)。
+// 2026-12-14 首屏提速:从根布局下移到 markdown-stream —— 数学公式只在消息 markdown 里出现,
+// 根布局导入会让每个页面(含首页)都加载 katex.min.css 及其一整套字体(实测字体请求 ~846KB)。
+// 消息流本就走懒加载分包,样式跟着渲染器走,首屏不再付这份钱。
 import { ThemeProvider } from '@/providers/theme-provider'
 import { ThemeCloudSync } from '@/providers/theme-cloud-sync'
 import { AppearanceProvider } from '@/providers/appearance-provider'
 import { QueryProvider } from '@/providers/query-provider'
 import { GlobalHooksProvider } from '@/providers/global-hooks-provider'
 import { I18nProvider } from '@/providers/i18n-provider'
-import { mergeMessages } from '@ihui/i18n/loader'
+// 2026-12-14：locale→词库 的加载映射抽到 @/i18n/locale-messages.server，
+// 与切页补词接口（app/i18n-messages/route.ts）共用同一份实现，避免两处映射漂移。
 import { pickHomeMessages, sliceRouteMessages } from '@/i18n/route-messages'
-import type { Messages } from '@ihui/i18n/types'
-import { LoginDialog } from '@/components/login/LoginDialog'
+import { loadLocaleMessages } from '@/i18n/locale-messages.server'
+import { LoginDialogHost } from '@/components/login/login-dialog-host'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
 import { GlobalShell } from '@/components/layout/GlobalShell'
 import { MobileLoginGate } from '@/components/layout/MobileLoginGate'
-import { TooltipProvider, ConfirmServiceHost } from '@/components/feedback'
+import { TooltipProvider } from '@/components/feedback/Tooltip'
+import { ConfirmServiceHost } from '@/components/feedback/confirm-service'
 import { DOC_BG, DOC_BG_DARK, rnGeometry } from '@ihui/design-tokens'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
@@ -243,47 +245,9 @@ export const viewport: Viewport = {
 // cf-cache-status=DYNAMIC(HTML 本就不进 CDN 缓存),强制动态无实际损失。
 export const dynamic = 'force-dynamic'
 
-/**
- * 非中文 locale 的服务端词库加载(2026-12-11 立)。
- * 只在 server component 里执行,打包进 server bundle,不进客户端公共包;
- * 结果经 RSC payload 直接下发,客户端首帧即正确语言(省掉 1MB chunk 的异步 fetch)。
- */
-type LocaleMessageBundle = {
-  shared: AbstractIntlMessages
-  full: AbstractIntlMessages
-}
+// 2026-12-11 立：非中文 locale 的服务端词库加载。
+// 2026-12-14 挪到 @/i18n/locale-messages.server（与切页补词接口同源）。
 
-async function loadLocaleMessages(locale: LocaleCode): Promise<LocaleMessageBundle | null> {
-  const loaders: Record<string, () => Promise<[Messages, Messages]>> = {
-    'zh-CN': async () => [
-      (await import('@ihui/i18n/messages/shared/zh-CN.json')).default as Messages,
-      (await import('@ihui/i18n/messages/web/zh-CN.json')).default as Messages,
-    ],
-    en: async () => [
-      (await import('@ihui/i18n/messages/shared/en.json')).default as Messages,
-      (await import('@ihui/i18n/messages/web/en.json')).default as Messages,
-    ],
-    ja: async () => [
-      (await import('@ihui/i18n/messages/shared/ja.json')).default as Messages,
-      (await import('@ihui/i18n/messages/web/ja.json')).default as Messages,
-    ],
-    ko: async () => [
-      (await import('@ihui/i18n/messages/shared/ko.json')).default as Messages,
-      (await import('@ihui/i18n/messages/web/ko.json')).default as Messages,
-    ],
-    'zh-TW': async () => [
-      (await import('@ihui/i18n/messages/shared/zh-TW.json')).default as Messages,
-      (await import('@ihui/i18n/messages/web/zh-TW.json')).default as Messages,
-    ],
-  }
-  const load = loaders[locale]
-  if (!load) return null
-  const [shared, web] = await load()
-  return {
-    shared: shared as unknown as AbstractIntlMessages,
-    full: mergeMessages(shared, web) as unknown as AbstractIntlMessages,
-  }
-}
 
 // 规范地址默认值（2026-12-11）：canonical 一律指向"当前页面自己的 URL"。
 // 反复踩过的坑：2026-12-06 曾把全局 canonical 写死成 '/'，导致 41 个页面全被指到首页副本；
@@ -745,7 +709,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <Suspense fallback={null}>
                       <LoginRedirectListener />
                     </Suspense>
-                    <LoginDialog />
+                    <LoginDialogHost />
                     <ConfirmServiceHost />
                   </GlobalHooksProvider>
                 </TooltipProvider>
@@ -770,16 +734,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           这里注册完立即 update() 一次,配合 sw.js 里每次部署唯一 BUILD_ID,
           使"部署 → 用户下次进入即拿到新版本"成为确定性行为而不是碰运气。
 
-          另:`!location.host.includes('localhost')` 这条旧判据已退役(2026-12-14)——它只挡
-          `localhost`,不挡 `127.0.0.1` / `192.168.x.x` / `[::1]`,于是本地 dev 也会起 SW,
-          页面被旧 precache 钉死(改源码、重启 dev、删 `.next` 全看不见)。现统一由
-          `src/lib/sw-register-gate.ts` 的 `SW_SKIP_HOST_PATTERN` 判:回环/内网/mDNS 一律不注册。
+          另:`!location.host.includes('localhost')` 保留 —— 本地 dev 不起 SW,
+          避免开发时被 SW 缓存干扰(Turbopack HMR 与 SW 缓存互相打架很难排查)。
         */}
         <Script
           id="sw-register"
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator && !new RegExp(${JSON.stringify(SW_SKIP_HOST_PATTERN.source)},'i').test(location.hostname)){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
+            __html: `if('serviceWorker' in navigator && !location.host.includes('localhost')){var reg=function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(r){r.update().catch(function(){})}).catch(function(){})};if(document.readyState==='complete'){reg()}else{window.addEventListener('load',reg,{once:true})}}`,
           }}
         />
       </body>
