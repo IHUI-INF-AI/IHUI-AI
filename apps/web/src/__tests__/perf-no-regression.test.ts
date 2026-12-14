@@ -111,5 +111,17 @@ describe('首屏性能修复不得回潮', () => {
     expect(before).not.toMatch(/fallback=\{null\}/)
     expect(before).toMatch(/h-9/)
   })
+
+  it('AI 停靠列在水合前就按预设宽度占住,不再等 rehydrate 才把工作区压窄', () => {
+    const shell = read('src/components/layout/GlobalShell.tsx')
+    // 旧写法:SSR 渲染关闭态 width:0,客户端 merge 强制 open:true 后 480px 挤进 flex 行
+    // → /pricing 工作区 1274px→794px、网格 4 列变 2 列(实测 3210ms 处 CLS 0.384)
+    expect(shell).toMatch(/data-ai-panel-slot/)
+    expect(shell).toMatch(/width:\s*'var\(--ai-panel-width, 480px\)'/)
+    const css = read('app/globals.css')
+    // 真实面板进场后必须在同一帧撤掉占位,否则会留下一条 480px 空列
+    expect(css).toMatch(/\[data-ai-panel-slot\]\s*\{\s*display:\s*none/)
+    expect(css).toMatch(/:has\(> \[data-testid='ai-panel-root'\]/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
