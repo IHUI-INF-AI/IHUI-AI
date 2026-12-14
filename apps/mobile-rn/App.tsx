@@ -408,15 +408,19 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
       {/* 弹层玻璃取样:把原生真折射塞进 ui-native 的 GlassModalSurface 插槽,
           让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
       <GlassModalProvider
-        renderBackdrop={({ cornerRadius, colorScheme }) => (
-          <BlurView
-            blurTarget={modalBackdropRef}
-            intensity={colorScheme === 'dark' ? 45 : 65}
-            tint={colorScheme === 'dark' ? 'dark' : 'light'}
-            blurMethod="dimezisBlurViewSdk31Plus"
-            style={{ flex: 1, borderRadius: cornerRadius, overflow: 'hidden' }}
-          />
-        )}
+        renderBackdrop={({ cornerRadius, colorScheme }) => {
+          const dark = colorScheme === 'dark'
+          return (
+            <BlurView
+              blurTarget={modalBackdropRef}
+              intensity={dark ? 34 : 30}
+              blurReductionFactor={1}
+              tint={dark ? 'systemUltraThinMaterialDark' : 'systemUltraThinMaterial'}
+              blurMethod="dimezisBlurViewSdk31Plus"
+              style={{ flex: 1, borderRadius: cornerRadius, overflow: 'hidden' }}
+            />
+          )
+        }}
         renderSheen={({ cornerRadius }) => <GlassBarLighting radius={cornerRadius} />}
       >
         {ready ? (

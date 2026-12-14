@@ -27,16 +27,21 @@ function bag(dark: boolean): GlassTokens {
 }
 
 /**
- * 弹层面底不透明度：0.6 的 `glass.bg` 直接铺在正文上会「字叠字」（12-09 就是这一型），
- * 0.99 又读成塑料片。取 0.86：正文只剩色块、边缘受光仍透得出来。
+ * 弹层面底不透明度（2026-12-14 第二轮定档：李总「不透、没折射、没厚度」）。
+ *
+ * 0.86 是「能读字但不透」的一档，真机上读成一块白塑料；这里拆成亮/暗两档压到
+ * 0.4 上下 —— 背后内容必须能看见轮廓，玻璃才有「透」可言。读性由三件事兜住：
+ * 背后先被 blur 取样糊成色块、遮罩压暗、文字本身对比度高。
  */
-const MODAL_FILL_ALPHA = 0.86
+function modalFillAlpha(dark: boolean): number {
+  return dark ? 0.5 : 0.4
+}
 
 /** 居中弹窗 / 模态卡玻璃面（投影由调用方按 ELEVATION_STEPS 档追加） */
 export function modalGlassSurface(dark: boolean): ViewStyle {
   const tk = bag(dark)
   return {
-    backgroundColor: withAlpha(tk.surface.card, MODAL_FILL_ALPHA),
+    backgroundColor: withAlpha(tk.surface.card, modalFillAlpha(dark)),
     borderRadius: rnRadius.xl,
     borderWidth: 1,
     borderColor: tk.stroke.default,
@@ -47,7 +52,7 @@ export function modalGlassSurface(dark: boolean): ViewStyle {
 export function sheetGlassSurface(dark: boolean): ViewStyle {
   const tk = bag(dark)
   return {
-    backgroundColor: withAlpha(tk.surface.card, MODAL_FILL_ALPHA),
+    backgroundColor: withAlpha(tk.surface.card, modalFillAlpha(dark)),
     borderTopLeftRadius: rnRadius.xl,
     borderTopRightRadius: rnRadius.xl,
     borderWidth: 1,
@@ -55,9 +60,12 @@ export function sheetGlassSurface(dark: boolean): ViewStyle {
   }
 }
 
-/** 模态遮罩：通用档（亮 0.4 / 暗 0.6 随主题） */
+/**
+ * 模态遮罩：玻璃要透，遮罩就不能再压到 0.4/0.6 —— 那会把背后压成纯灰，
+ * 透出来也没内容。降到亮 0.12 / 暗 0.3，只做「层级提醒」不做「遮死」。
+ */
 export function modalScrim(dark: boolean): string {
-  return bag(dark).overlay.modal
+  return withAlpha('#000000', dark ? 0.3 : 0.12)
 }
 
 /**

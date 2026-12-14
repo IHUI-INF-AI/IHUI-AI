@@ -47,6 +47,10 @@ export interface GlassLightTheme {
   rimTopLeft: readonly GlassLightStop[]
   /** 右下圆角弧:光从右下射出,比入口弱一档 */
   rimBottomRight: readonly GlassLightStop[]
+  /** 透镜外缘暗收口(读厚度):整圈,靠上最重、向下渐轻 */
+  lensOuter: readonly GlassLightStop[]
+  /** 透镜内壁亮线(读内表面反光):沿左上起、向右下渐隐 */
+  lensInner: readonly GlassLightStop[]
 }
 
 /**
@@ -61,6 +65,24 @@ export const GLASS_LIGHTING = {
   angleDeg: 33,
   /** 圆角弧高光的线宽(dp) */
   edgeWidth: 1.5,
+  /**
+   * 透镜边(2026-12-14 第三轮:李总「没折射、没厚度」)。
+   * 玻璃的厚度与折射在真机 Android 33-36 上拿不到真 backdrop(AGSL 被 hidden API 拒),
+   * 只能用「沿圆角包一圈的光学边」把它读出来:外缘一道暗收口(厚玻璃全反射的暗边)、
+   * 内侧一道亮内壁、两端各掺一丝色散(青 / 品红),宽度取 3~4dp 才像玻璃而不是描边。
+   */
+  lens: {
+    /** 暗收口线宽(dp) */
+    rimWidth: 1.6,
+    /** 亮内壁线宽与内缩距离(dp) */
+    innerWidth: 1.4,
+    innerInset: 3.2,
+    /** 色散带的线宽与不透明度(极淡,只给边缘一点分色) */
+    dispersionWidth: 2.2,
+    dispersionOpacity: 0.12,
+    dispersionCyan: '#7FE7FF',
+    dispersionMagenta: '#FF9BE7',
+  },
   /** 按压径向光(仅底栏触发,参数同源) */
   press: {
     radius: 180,
@@ -132,6 +154,17 @@ export const GLASS_LIGHTING = {
       { offset: 0.62, opacity: 0.12 },
       { offset: 1, opacity: 0 },
     ],
+    lensOuter: [
+      { offset: 0, opacity: 0.16 },
+      { offset: 0.45, opacity: 0.1 },
+      { offset: 1, opacity: 0.14 },
+    ],
+    lensInner: [
+      { offset: 0, opacity: 0.5 },
+      { offset: 0.4, opacity: 0.22 },
+      { offset: 0.75, opacity: 0.06 },
+      { offset: 1, opacity: 0 },
+    ],
   } satisfies GlassLightTheme,
   dark: {
     tint: [
@@ -193,6 +226,17 @@ export const GLASS_LIGHTING = {
       { offset: 0, opacity: 0 },
       { offset: 0.28, opacity: 0.2 },
       { offset: 0.62, opacity: 0.08 },
+      { offset: 1, opacity: 0 },
+    ],
+    lensOuter: [
+      { offset: 0, opacity: 0.4 },
+      { offset: 0.45, opacity: 0.26 },
+      { offset: 1, opacity: 0.34 },
+    ],
+    lensInner: [
+      { offset: 0, opacity: 0.34 },
+      { offset: 0.4, opacity: 0.16 },
+      { offset: 0.75, opacity: 0.05 },
       { offset: 1, opacity: 0 },
     ],
   } satisfies GlassLightTheme,

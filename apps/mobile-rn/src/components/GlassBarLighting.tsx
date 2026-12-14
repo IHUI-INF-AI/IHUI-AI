@@ -78,6 +78,10 @@ export function GlassBarLighting({
   const shadeBlId = `glass-shade-bl-${uid}`
   const rimTlId = `glass-rim-tl-${uid}`
   const rimBrId = `glass-rim-br-${uid}`
+  const lensOuterId = `glass-lens-outer-${uid}`
+  const lensInnerId = `glass-lens-inner-${uid}`
+  const dispCyanId = `glass-disp-cyan-${uid}`
+  const dispMagentaId = `glass-disp-magenta-${uid}`
   const glowId = `glass-glow-${uid}`
   const clipId = `glass-clip-${uid}`
 
@@ -120,6 +124,11 @@ export function GlassBarLighting({
   const rimBottomRightPath =
     `M ${size.w} ${size.h - rim} A ${rim} ${rim} 0 0 1 ${size.w - rim} ${size.h} ` +
     `L ${size.w - rim} ${size.h - rimW} A ${rim - rimW} ${rim - rimW} 0 0 0 ${size.w - rimW} ${size.h - rim} Z`
+  // 透镜边(2026-12-14 第三轮「没折射、没厚度」):沿圆角包一圈光学边。
+  // 外缘暗收口读「玻璃有多厚」,内壁亮线读「内表面反光」,两端色散读「折射把光分开」。
+  // 真机拿不到真 backdrop 时,这三样是液态玻璃唯一读得出来的特征。
+  const lens = GLASS_LIGHTING.lens
+  const showLens = rim > lens.innerInset + lens.innerWidth + 1
 
   return (
     <View
@@ -202,6 +211,23 @@ export function GlassBarLighting({
               <LinearGradient id={rimBrId} x1="1" y1="0" x2="0" y2="1">
                 {stopsOf(spec.rimBottomRight, '#FFFFFF')}
               </LinearGradient>
+              {/* 透镜外缘暗收口:上重下轻,读厚度 */}
+              <LinearGradient id={lensOuterId} x1="0" y1="0" x2="0" y2="1">
+                {stopsOf(spec.lensOuter, '#000000')}
+              </LinearGradient>
+              {/* 透镜内壁亮线:左上起亮,向右下渐隐 */}
+              <LinearGradient id={lensInnerId} x1="0" y1="0" x2="1" y2="1">
+                {stopsOf(spec.lensInner, '#FFFFFF')}
+              </LinearGradient>
+              {/* 折射色散:左上取青、右下取品红,只给边缘一丝分色 */}
+              <LinearGradient id={dispCyanId} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={lens.dispersionCyan} stopOpacity={lens.dispersionOpacity} />
+                <Stop offset="1" stopColor={lens.dispersionCyan} stopOpacity={0} />
+              </LinearGradient>
+              <LinearGradient id={dispMagentaId} x1="1" y1="1" x2="0" y2="0">
+                <Stop offset="0" stopColor={lens.dispersionMagenta} stopOpacity={lens.dispersionOpacity} />
+                <Stop offset="1" stopColor={lens.dispersionMagenta} stopOpacity={0} />
+              </LinearGradient>
               {pressGlow ? (
                 <RadialGradient
                   id={glowId}
@@ -234,6 +260,56 @@ export function GlassBarLighting({
                 <>
                   <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} />
                   <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} />
+                </>
+              ) : null}
+              {/* 透镜边:三层同心的圆角描边(色散 → 暗收口 → 亮内壁),全部被外圈裁掉半根线宽,
+                  所以看上去是「玻璃内部的一圈光学边」而不是外描边。 */}
+              {showLens ? (
+                <>
+                  <Rect
+                    x={lens.innerInset}
+                    y={lens.innerInset}
+                    width={Math.max(size.w - lens.innerInset * 2, 0)}
+                    height={Math.max(size.h - lens.innerInset * 2, 0)}
+                    rx={Math.max(rim - lens.innerInset, 0)}
+                    ry={Math.max(rim - lens.innerInset, 0)}
+                    fill="none"
+                    stroke={`url(#${dispCyanId})`}
+                    strokeWidth={lens.dispersionWidth}
+                  />
+                  <Rect
+                    x={lens.innerInset}
+                    y={lens.innerInset}
+                    width={Math.max(size.w - lens.innerInset * 2, 0)}
+                    height={Math.max(size.h - lens.innerInset * 2, 0)}
+                    rx={Math.max(rim - lens.innerInset, 0)}
+                    ry={Math.max(rim - lens.innerInset, 0)}
+                    fill="none"
+                    stroke={`url(#${dispMagentaId})`}
+                    strokeWidth={lens.dispersionWidth * 0.7}
+                  />
+                  <Rect
+                    x={lens.rimWidth / 2}
+                    y={lens.rimWidth / 2}
+                    width={Math.max(size.w - lens.rimWidth, 0)}
+                    height={Math.max(size.h - lens.rimWidth, 0)}
+                    rx={Math.max(rim - lens.rimWidth / 2, 0)}
+                    ry={Math.max(rim - lens.rimWidth / 2, 0)}
+                    fill="none"
+                    stroke={`url(#${lensOuterId})`}
+                    strokeWidth={lens.rimWidth}
+                  />
+                  <Rect
+                    x={lens.innerInset}
+                    y={lens.innerInset}
+                    width={Math.max(size.w - lens.innerInset * 2, 0)}
+                    height={Math.max(size.h - lens.innerInset * 2, 0)}
+                    rx={Math.max(rim - lens.innerInset, 0)}
+                    ry={Math.max(rim - lens.innerInset, 0)}
+                    fill="none"
+                    stroke={`url(#${lensInnerId})`}
+                    strokeWidth={lens.innerWidth}
+                  />
                 </>
               ) : null}
             </G>
