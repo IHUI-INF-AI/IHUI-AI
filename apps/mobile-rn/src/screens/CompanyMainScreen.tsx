@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassPage } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import { BlurTargetView } from '@/platform/blur'
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   // 区段标题 2026-12-14 收口到唯一档 16/bold(与 34 个 feature 屏同源):原 15/600 是全端唯一的端壳偏移档。
   sectionTitle: {
     fontSize: rnType.title.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     marginTop: rnSpacing.xl,
     marginBottom: rnSpacing['sm-loose'],
   },

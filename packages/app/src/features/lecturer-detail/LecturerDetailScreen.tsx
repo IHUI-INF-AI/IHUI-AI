@@ -469,8 +469,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm, // rpx(16)
     },
     sectionTitle: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     introText: {
