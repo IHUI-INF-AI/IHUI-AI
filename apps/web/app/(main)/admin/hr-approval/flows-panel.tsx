@@ -20,7 +20,7 @@ import { toast } from 'sonner'
 
 import { apiOrThrow as api } from '@/lib/api'
 import { ApproverChain, appField } from './approvers'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const BASE = '/api/hr-approval'
 
@@ -66,7 +66,7 @@ export function FlowsPanel() {
 
   const listQuery = useQuery({
     queryKey: ['hr', 'approval', 'flows'],
-    queryFn: () => api<{ list: FlowRow[] }>(`${BASE}/flows`),
+    queryFn: () => api<{ list: FlowRow[] }>(BASE + '/flows'),
   })
   const flows = listQuery.data?.list ?? []
 
@@ -86,7 +86,7 @@ export function FlowsPanel() {
         escalationApproverId: form.escalationApproverId.trim() || null,
         status: form.status,
       }
-      return api(`${BASE}/flows`, { method: 'POST', body: JSON.stringify(body) })
+      return api(BASE + '/flows', { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
       toast.success(t('flowSaved'))
@@ -110,6 +110,39 @@ export function FlowsPanel() {
     })
   }
 
+  const columns: Column<FlowRow>[] = [
+    { key: 'leaveType', title: t('leaveType'), render: (f) => f.leaveType },
+    {
+      key: 'dayRange',
+      title: t('dayRange'),
+      render: (f) => (
+        <span>
+          {f.minDays} ~ {f.maxDays === null ? t('noUpper') : f.maxDays}
+        </span>
+      ),
+    },
+    {
+      key: 'approverIds',
+      title: t('approverChain'),
+      render: (f) => t('levelCount', { count: f.approverIds.length }),
+    },
+    { key: 'timeoutHours', title: t('timeoutHours'), render: (f) => f.timeoutHours },
+    {
+      key: 'status',
+      title: t('flowStatus'),
+      render: (f) => (f.status === 'disabled' ? t('flowDisabled') : t('flowActive')),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (f) => (
+        <button className="text-primary hover:underline" onClick={() => edit(f)}>
+          {t('edit')}
+        </button>
+      ),
+    },
+  ]
+
   return (
     <section className="space-y-3">
       <h2 className="section-title">{t('tabFlows')}</h2>
@@ -128,7 +161,7 @@ export function FlowsPanel() {
           <label className="w-20 text-body">
             {t('minDays')}
             <input
-              className={`${appField} w-full`}
+              className={appField + ' w-full'}
               value={form.minDays}
               onChange={(e) => setForm({ ...form, minDays: e.target.value })}
               inputMode="numeric"
@@ -137,7 +170,7 @@ export function FlowsPanel() {
           <label className="w-24 text-body">
             {t('maxDays')}
             <input
-              className={`${appField} w-full`}
+              className={appField + ' w-full'}
               value={form.maxDays}
               onChange={(e) => setForm({ ...form, maxDays: e.target.value })}
               placeholder={t('maxDaysHint')}
@@ -147,7 +180,7 @@ export function FlowsPanel() {
           <label className="w-24 text-body">
             {t('timeoutHours')}
             <input
-              className={`${appField} w-full`}
+              className={appField + ' w-full'}
               value={form.timeoutHours}
               onChange={(e) => setForm({ ...form, timeoutHours: e.target.value })}
               inputMode="numeric"
@@ -158,9 +191,7 @@ export function FlowsPanel() {
             <select
               className={appField}
               value={form.status}
-              onChange={(e) =>
-                setForm({ ...form, status: e.target.value as 'active' | 'disabled' })
-              }
+              onChange={(e) => setForm({ ...form, status: e.target.value as 'active' | 'disabled' })}
             >
               <option value="active">{t('flowActive')}</option>
               <option value="disabled">{t('flowDisabled')}</option>
@@ -194,7 +225,7 @@ export function FlowsPanel() {
             />
           </label>
           <Button
-            className="font-[weight:inherit] rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
+            className="rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
             disabled={saveMut.isPending}
             onClick={() => saveMut.mutate()}
           >
@@ -203,7 +234,7 @@ export function FlowsPanel() {
           {form.id && (
             <Button
               variant="outline"
-              className="font-[weight:inherit] rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
+              className="rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
               {t('cancel')}
@@ -212,45 +243,15 @@ export function FlowsPanel() {
         </div>
       </div>
 
-      {listQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : flows.length === 0 ? (
-        <p className="text-muted-foreground">{t('noFlows')}</p>
-      ) : (
-        <AdminTable className="w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('leaveType')}</th>
-              <th className="px-2 py-1">{t('dayRange')}</th>
-              <th className="px-2 py-1">{t('approverChain')}</th>
-              <th className="px-2 py-1">{t('timeoutHours')}</th>
-              <th className="px-2 py-1">{t('flowStatus')}</th>
-              <th className="px-2 py-1">{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {flows.map((f) => (
-              <tr key={f.id} className="even:bg-muted/30">
-                <td className="px-2 py-1">{f.leaveType}</td>
-                <td className="px-2 py-1">
-                  {f.minDays} ~ {f.maxDays === null ? t('noUpper') : f.maxDays}
-                </td>
-                <td className="px-2 py-1">{t('levelCount', { count: f.approverIds.length })}</td>
-                <td className="px-2 py-1">{f.timeoutHours}</td>
-                <td className="px-2 py-1">
-                  {f.status === 'disabled' ? t('flowDisabled') : t('flowActive')}
-                </td>
-                <td className="px-2 py-1">
-                  <button className="text-primary hover:underline" onClick={() => edit(f)}>
-                    {t('edit')}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      )}
+      <DataTable
+        columns={columns}
+        data={flows}
+        rowKey={(f) => f.id}
+        loading={listQuery.isLoading}
+        emptyState={t('noFlows')}
+      />
     </section>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

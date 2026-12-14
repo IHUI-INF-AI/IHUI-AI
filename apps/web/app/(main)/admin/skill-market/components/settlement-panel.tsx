@@ -9,13 +9,15 @@
 // GET /api/admin/skills-market/settlement、GET .../seller-accounts、
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
 
-import { BarChart3, Loader2 } from 'lucide-react'
+import { BarChart3 } from 'lucide-react'
 
 import { formatPrice } from '@ihui/shared/utils'
 import { type SkillMarketSettlementResponse } from '@ihui/shared/skills/market'
 
 import { shortId } from '../skill-market-shared'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
+
+type SettleItem = SkillMarketSettlementResponse['items'][number]
 
 export function SettlementPanel({
   data,
@@ -26,132 +28,152 @@ export function SettlementPanel({
   isLoading: boolean
   error: Error | null
 }) {
-  if (isLoading) {
-    return (
-      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-        正在汇总结算…
-      </div>
-    )
-  }
-  if (error) {
-    return (
-      <div className="rounded-xl border px-4 py-12 text-center text-destructive">
-        {error.message}
-      </div>
-    )
-  }
-  if (!data || data.items.length === 0) {
-    return (
-      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <BarChart3 className="empty-state-icon" />
-        暂无可结算的交易
-      </div>
-    )
-  }
+  const s = data?.summary
+  const cards = s
+    ? [
+        {
+          label: '净成交额',
+          value: formatPrice(s.netGmvCents),
+          detail:
+            '累计成交 ' +
+            formatPrice(s.grossSalesCents) +
+            ' · 退款 ' +
+            formatPrice(s.refundedGrossCents),
+        },
+        {
+          label: '作者净分成',
+          value: formatPrice(s.authorNetCents),
+          detail:
+            '销售应得 ' +
+            formatPrice(s.authorShareEarnedCents) +
+            ' · 已扣回 ' +
+            formatPrice(s.sellerClawbackCents),
+        },
+        {
+          label: '平台净收益',
+          value: formatPrice(s.platformNetCents),
+          detail:
+            '销售留存 ' +
+            formatPrice(s.platformShareEarnedCents) +
+            ' · 平台承担 ' +
+            formatPrice(s.platformBorneCents),
+        },
+        {
+          label: '交易 / 退款',
+          value: s.paidCount + ' / ' + s.refundedCount,
+          detail:
+            '在购作者分成 ' +
+            formatPrice(s.authorShareActiveCents) +
+            ' · 在购平台留存 ' +
+            formatPrice(s.platformShareActiveCents),
+        },
+      ]
+    : []
 
-  const s = data.summary
-  const cards = [
+  const columns: Column<SettleItem>[] = [
     {
-      label: '净成交额',
-      value: formatPrice(s.netGmvCents),
-      detail: `累计成交 ${formatPrice(s.grossSalesCents)} · 退款 ${formatPrice(s.refundedGrossCents)}`,
+      key: 'skillName',
+      title: '技能 / 卖家',
+      render: (item) => (
+        <>
+          <div className="font-medium">{item.skillName}</div>
+          <div className="text-label text-muted-foreground">
+            {item.sellerNickname ?? (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
+          </div>
+        </>
+      ),
     },
     {
-      label: '作者净分成',
-      value: formatPrice(s.authorNetCents),
-      detail: `销售应得 ${formatPrice(s.authorShareEarnedCents)} · 已扣回 ${formatPrice(s.sellerClawbackCents)}`,
+      key: 'counts',
+      title: '在购 / 退款',
+      render: (item) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          {item.paidCount} / {item.refundedCount}
+        </span>
+      ),
     },
     {
-      label: '平台净收益',
-      value: formatPrice(s.platformNetCents),
-      detail: `销售留存 ${formatPrice(s.platformShareEarnedCents)} · 平台承担 ${formatPrice(s.platformBorneCents)}`,
+      key: 'netGmvCents',
+      title: '净成交',
+      render: (item) => (
+        <span className="whitespace-nowrap font-medium">{formatPrice(item.netGmvCents)}</span>
+      ),
     },
     {
-      label: '交易 / 退款',
-      value: `${s.paidCount} / ${s.refundedCount}`,
-      detail: `在购作者分成 ${formatPrice(s.authorShareActiveCents)} · 在购平台留存 ${formatPrice(s.platformShareActiveCents)}`,
+      key: 'authorNetCents',
+      title: '作者净分成',
+      render: (item) => (
+        <span className="whitespace-nowrap">
+          {formatPrice(item.authorNetCents)}
+          <span className="block text-label text-muted-foreground">
+            应得 {formatPrice(item.authorShareEarnedCents)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'clawback',
+      title: '退款冲正',
+      render: (item) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          应冲 {formatPrice(item.authorShareOnRefundedCents)}
+          <span className="block text-label">
+            实扣 {formatPrice(item.sellerClawbackCents)} · 平台担{' '}
+            {formatPrice(item.platformBorneCents)}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: 'platformNetCents',
+      title: '平台净收益',
+      render: (item) => (
+        <span className="whitespace-nowrap font-medium">{formatPrice(item.platformNetCents)}</span>
+      ),
     },
   ]
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-title font-semibold">账期：{data.period.month ?? '全部账期'}</div>
+        <div className="text-title font-semibold">账期：{data?.period.month ?? '全部账期'}</div>
         <div className="text-label text-muted-foreground">
-          {data.period.month ? '按下单时间归期（Asia/Shanghai 自然月）' : '累计全部账期'}
+          {data?.period.month ? '按下单时间归期（Asia/Shanghai 自然月）' : '累计全部账期'}
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
-          <div key={card.label} className="rounded-lg border bg-card p-4">
-            <div className="text-label uppercase text-muted-foreground">{card.label}</div>
-            <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
-            <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
-          </div>
-        ))}
-      </div>
+      {s && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map((card) => (
+            <div key={card.label} className="rounded-lg border bg-card p-4">
+              <div className="text-label uppercase text-muted-foreground">{card.label}</div>
+              <div className="mt-1 text-title font-semibold tabular-nums">{card.value}</div>
+              <div className="mt-1 text-label text-muted-foreground">{card.detail}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
-      {s.clawbackMissingCount > 0 && (
+      {s && s.clawbackMissingCount > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-body text-amber-800">
           有 {s.clawbackMissingCount}{' '}
           笔历史退款未记录卖家扣回金额，平台承担额需按原始余额流水人工复核。
         </div>
       )}
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2.5 font-medium">技能 / 卖家</th>
-              <th className="px-4 py-2.5 font-medium">在购 / 退款</th>
-              <th className="px-4 py-2.5 font-medium">净成交</th>
-              <th className="px-4 py-2.5 font-medium">作者净分成</th>
-              <th className="px-4 py-2.5 font-medium">退款冲正</th>
-              <th className="px-4 py-2.5 font-medium">平台净收益</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((item) => (
-              <tr
-                key={`${item.skillName}:${item.sellerUserId ?? 'platform'}`}
-                className="transition-colors hover:bg-muted/30"
-              >
-                <td className="px-4 py-2.5">
-                  <div className="font-medium">{item.skillName}</div>
-                  <div className="text-label text-muted-foreground">
-                    {item.sellerNickname ??
-                      (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                  {item.paidCount} / {item.refundedCount}
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 font-medium">
-                  {formatPrice(item.netGmvCents)}
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5">
-                  {formatPrice(item.authorNetCents)}
-                  <div className="text-label text-muted-foreground">
-                    应得 {formatPrice(item.authorShareEarnedCents)}
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                  应冲 {formatPrice(item.authorShareOnRefundedCents)}
-                  <div className="text-label">
-                    实扣 {formatPrice(item.sellerClawbackCents)} · 平台担{' '}
-                    {formatPrice(item.platformBorneCents)}
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 font-medium">
-                  {formatPrice(item.platformNetCents)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable
+        columns={columns}
+        data={data?.items ?? []}
+        rowKey={(item) => item.skillName + ':' + (item.sellerUserId ?? 'platform')}
+        loading={isLoading}
+        errorState={error ? error.message : undefined}
+        emptyState={
+          <span className="inline-flex flex-col items-center gap-2">
+            <BarChart3 className="h-6 w-6 opacity-40" />
+            暂无可结算的交易
+          </span>
+        }
+      />
     </div>
   )
 }

@@ -9,7 +9,7 @@
 // GET /api/admin/skills-market/settlement、GET .../seller-accounts、
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
 
-import { Inbox, Loader2 } from 'lucide-react'
+import { Inbox } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
@@ -19,7 +19,7 @@ import {
 } from '@ihui/shared/skills/market'
 
 import { REFUND_REQUEST_STATUS_LABEL, shortId } from '../skill-market-shared'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 export function RefundRequestsPanel({
   data,
@@ -40,106 +40,111 @@ export function RefundRequestsPanel({
     minute: '2-digit',
   })
 
-  if (isLoading) {
-    return (
-      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-        正在加载退款申请…
-      </div>
-    )
-  }
-  if (error) {
-    return (
-      <div className="rounded-xl border px-4 py-12 text-center text-destructive">
-        {error.message}
-      </div>
-    )
-  }
-  if (!data || data.items.length === 0) {
-    return (
-      <div className="rounded-xl border px-4 py-12 text-center text-muted-foreground">
-        <Inbox className="empty-state-icon" />
-        当前筛选下没有退款申请
-      </div>
-    )
-  }
+  const columns: Column<AdminSkillRefundRequestItem>[] = [
+    {
+      key: 'createdAt',
+      title: '申请时间',
+      render: (item) => (
+        <span className="whitespace-nowrap text-muted-foreground">
+          {dateFmt.format(new Date(item.createdAt))}
+        </span>
+      ),
+    },
+    {
+      key: 'skillName',
+      title: '技能 / 购买',
+      render: (item) => (
+        <>
+          <div className="font-medium">{item.skillName}</div>
+          <div className="font-mono text-label text-muted-foreground" title={item.purchaseId}>
+            {shortId(item.purchaseId)}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'buyer',
+      title: '买家 / 卖家',
+      render: (item) => (
+        <>
+          <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
+          <div className="text-label text-muted-foreground">
+            卖家：
+            {item.sellerNickname ?? (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: 'priceCents',
+      title: '金额',
+      render: (item) => (
+        <span className="whitespace-nowrap font-medium">{formatPrice(item.priceCents)}</span>
+      ),
+    },
+    {
+      key: 'reason',
+      title: '申请原因',
+      render: (item) => (
+        <div className="max-w-64 text-label text-muted-foreground">{item.reason}</div>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (item) => (
+        <>
+          <span
+            className={
+              'whitespace-nowrap rounded px-2 py-0.5 text-label ' +
+              (item.status === 'pending'
+                ? 'bg-amber-50 text-amber-700'
+                : item.status === 'approved'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-muted text-muted-foreground')
+            }
+          >
+            {REFUND_REQUEST_STATUS_LABEL[item.status] ?? item.status}
+          </span>
+          {item.reviewNote && (
+            <div className="mt-1 text-label text-muted-foreground">审核：{item.reviewNote}</div>
+          )}
+        </>
+      ),
+    },
+    {
+      key: 'actions',
+      title: '操作',
+      align: 'right',
+      render: (item) =>
+        item.status === 'pending' ? (
+          <div className="flex justify-end gap-1">
+            <Button size="sm" onClick={() => onReview(item, 'approve')}>
+              通过退款
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => onReview(item, 'reject')}>
+              拒绝
+            </Button>
+          </div>
+        ) : (
+          <span className="text-label text-muted-foreground">已处理</span>
+        ),
+    },
+  ]
 
   return (
-    <div className="overflow-x-auto rounded-xl border">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className="px-4 py-2.5 font-medium">申请时间</th>
-            <th className="px-4 py-2.5 font-medium">技能 / 购买</th>
-            <th className="px-4 py-2.5 font-medium">买家 / 卖家</th>
-            <th className="px-4 py-2.5 font-medium">金额</th>
-            <th className="px-4 py-2.5 font-medium">申请原因</th>
-            <th className="px-4 py-2.5 font-medium">状态</th>
-            <th className="px-4 py-2.5 text-right font-medium">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((item) => (
-            <tr key={item.id} className="transition-colors hover:bg-muted/30 even:bg-muted/20">
-              <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                {dateFmt.format(new Date(item.createdAt))}
-              </td>
-              <td className="px-4 py-3">
-                <div className="font-medium">{item.skillName}</div>
-                <div className="font-mono text-label text-muted-foreground" title={item.purchaseId}>
-                  {shortId(item.purchaseId)}
-                </div>
-              </td>
-              <td className="px-4 py-3">
-                <div>{item.buyerNickname ?? shortId(item.buyerUserId)}</div>
-                <div className="text-label text-muted-foreground">
-                  卖家：
-                  {item.sellerNickname ??
-                    (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
-                </div>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3 font-medium">
-                {formatPrice(item.priceCents)}
-              </td>
-              <td className="max-w-64 px-4 py-3">
-                <div className="text-label text-muted-foreground">{item.reason}</div>
-              </td>
-              <td className="whitespace-nowrap px-4 py-3">
-                <span
-                  className={
-                    item.status === 'pending'
-                      ? 'rounded bg-amber-50 px-2 py-0.5 text-label text-amber-700'
-                      : item.status === 'approved'
-                        ? 'rounded bg-emerald-50 px-2 py-0.5 text-label text-emerald-700'
-                        : 'rounded bg-muted px-2 py-0.5 text-label text-muted-foreground'
-                  }
-                >
-                  {REFUND_REQUEST_STATUS_LABEL[item.status] ?? item.status}
-                </span>
-                {item.reviewNote && (
-                  <div className="mt-1 text-label text-muted-foreground">
-                    审核：{item.reviewNote}
-                  </div>
-                )}
-              </td>
-              <td className="px-4 py-3 text-right">
-                {item.status === 'pending' ? (
-                  <div className="flex justify-end gap-1">
-                    <Button size="sm" onClick={() => onReview(item, 'approve')}>
-                      通过退款
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => onReview(item, 'reject')}>
-                      拒绝
-                    </Button>
-                  </div>
-                ) : (
-                  <span className="text-label text-muted-foreground">已处理</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={data?.items ?? []}
+      rowKey={(item) => item.id}
+      loading={isLoading}
+      errorState={error ? error.message : undefined}
+      emptyState={
+        <span className="inline-flex flex-col items-center gap-2">
+          <Inbox className="h-6 w-6 opacity-40" />
+          当前筛选下没有退款申请
+        </span>
+      }
+    />
   )
 }

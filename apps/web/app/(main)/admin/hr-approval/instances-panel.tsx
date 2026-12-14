@@ -22,7 +22,7 @@ import { ArrowUpRight } from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
 import { ApproverSingle, appField } from './approvers'
-import { AdminTable } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 const BASE = '/api/hr-approval'
 
@@ -55,7 +55,7 @@ export function InstancesPanel() {
     queryKey: ['hr', 'approval', 'instances', approverId],
     queryFn: () =>
       api<{ list: InstanceRow[]; total: number }>(
-        `${BASE}/instances?approverId=${approverId}&limit=50`,
+        BASE + '/instances?approverId=' + approverId + '&limit=50',
       ),
     enabled: approverId !== '',
   })
@@ -64,7 +64,7 @@ export function InstancesPanel() {
   const submitMut = useMutation({
     mutationFn: () => {
       if (!leaveId.trim()) throw new Error(t('leaveIdRequired'))
-      return api(`${BASE}/leave/${leaveId.trim()}/submit`, { method: 'POST' })
+      return api(BASE + '/leave/' + leaveId.trim() + '/submit', { method: 'POST' })
     },
     onSuccess: () => {
       toast.success(t('leaveSubmitted'))
@@ -76,7 +76,7 @@ export function InstancesPanel() {
 
   const decideMut = useMutation({
     mutationFn: (p: { id: string; action: 'approved' | 'rejected'; remark?: string }) =>
-      api(`${BASE}/leave/${p.id}/decide`, {
+      api(BASE + '/leave/' + p.id + '/decide', {
         method: 'PUT',
         body: JSON.stringify({
           instanceId: p.id,
@@ -95,13 +95,88 @@ export function InstancesPanel() {
   })
 
   const escalateMut = useMutation({
-    mutationFn: () => api<{ escalated: number }>(`${BASE}/instances/escalate`, { method: 'POST' }),
+    mutationFn: () => api<{ escalated: number }>(BASE + '/instances/escalate', { method: 'POST' }),
     onSuccess: (v) => {
       toast.success(t('escalatedDone', { count: v.escalated }))
       void qc.invalidateQueries({ queryKey: ['hr', 'approval', 'instances'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
+
+  const columns: Column<InstanceRow>[] = [
+    {
+      key: 'leaveRequestId',
+      title: t('leaveRequestId'),
+      render: (r) => (
+        <span className="font-mono text-size-caption">{r.leaveRequestId.slice(0, 8)}</span>
+      ),
+    },
+    {
+      key: 'currentStep',
+      title: t('currentLevel'),
+      render: (r) => (
+        <span>
+          {r.currentStep + 1} / {r.chainSnapshot.length}
+        </span>
+      ),
+    },
+    { key: 'status', title: t('colStatus'), render: (r) => r.status },
+    { key: 'dueAt', title: t('dueAt'), render: (r) => stamp(r.dueAt) },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (r) =>
+        decidingId === r.id ? (
+          <span className="inline-flex flex-wrap items-center gap-1">
+            <input
+              className={appField}
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+              placeholder={t('decideRemark')}
+            />
+            <button
+              className="text-primary hover:underline"
+              disabled={decideMut.isPending}
+              onClick={() => decideMut.mutate({ id: r.id, action: 'approved' })}
+            >
+              {t('approved')}
+            </button>
+            <button
+              className="text-destructive hover:underline"
+              disabled={decideMut.isPending}
+              onClick={() => {
+                if (!remark.trim()) {
+                  toast.error(t('rejectRemarkRequired'))
+                  return
+                }
+                decideMut.mutate({ id: r.id, action: 'rejected', remark: remark.trim() })
+              }}
+            >
+              {t('rejected')}
+            </button>
+            <button
+              className="text-muted-foreground hover:underline"
+              onClick={() => {
+                setDecidingId(null)
+                setRemark('')
+              }}
+            >
+              {t('cancel')}
+            </button>
+          </span>
+        ) : (
+          <button
+            className="text-primary hover:underline"
+            onClick={() => {
+              setDecidingId(r.id)
+              setRemark('')
+            }}
+          >
+            {t('decide')}
+          </button>
+        ),
+    },
+  ]
 
   return (
     <section className="space-y-3">
@@ -116,7 +191,7 @@ export function InstancesPanel() {
         />
         <Button
           variant="outline"
-          className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-md border border-stroke-default px-3 py-1.5 text-body hover:bg-muted disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
         >
@@ -129,14 +204,14 @@ export function InstancesPanel() {
         <label className="min-w-64 text-body">
           {t('leaveRequestId')}
           <input
-            className={`${appField} w-full`}
+            className={appField + ' w-full'}
             value={leaveId}
             onChange={(e) => setLeaveId(e.target.value)}
             placeholder={t('leaveIdPlaceholder')}
           />
         </label>
         <Button
-          className="font-[weight:inherit] rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
+          className="rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground disabled:opacity-50"
           disabled={submitMut.isPending}
           onClick={() => submitMut.mutate()}
         >
@@ -146,93 +221,17 @@ export function InstancesPanel() {
 
       {approverId === '' ? (
         <p className="text-muted-foreground">{t('pickApproverHint')}</p>
-      ) : listQuery.isLoading ? (
-        <p className="text-muted-foreground">{t('loading')}</p>
-      ) : list.length === 0 ? (
-        <p className="text-muted-foreground">{t('noInstances')}</p>
       ) : (
-        <AdminTable className="w-full text-body">
-          <thead>
-            <tr className="text-left text-muted-foreground">
-              <th className="px-2 py-1">{t('leaveRequestId')}</th>
-              <th className="px-2 py-1">{t('currentLevel')}</th>
-              <th className="px-2 py-1">{t('colStatus')}</th>
-              <th className="px-2 py-1">{t('dueAt')}</th>
-              <th className="px-2 py-1">{t('colActions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.id} className="even:bg-muted/30">
-                <td className="px-2 py-1 font-mono text-size-caption">
-                  {r.leaveRequestId.slice(0, 8)}
-                </td>
-                <td className="px-2 py-1">
-                  {r.currentStep + 1} / {r.chainSnapshot.length}
-                </td>
-                <td className="px-2 py-1">{r.status}</td>
-                <td className="px-2 py-1">{stamp(r.dueAt)}</td>
-                <td className="space-x-2 px-2 py-1">
-                  {decidingId === r.id ? (
-                    <span className="inline-flex flex-wrap items-center gap-1">
-                      <input
-                        className={appField}
-                        value={remark}
-                        onChange={(e) => setRemark(e.target.value)}
-                        placeholder={t('decideRemark')}
-                      />
-                      <button
-                        className="text-primary hover:underline"
-                        disabled={decideMut.isPending}
-                        onClick={() => decideMut.mutate({ id: r.id, action: 'approved' })}
-                      >
-                        {t('approved')}
-                      </button>
-                      <button
-                        className="text-destructive hover:underline"
-                        disabled={decideMut.isPending}
-                        onClick={() => {
-                          if (!remark.trim()) {
-                            toast.error(t('rejectRemarkRequired'))
-                            return
-                          }
-                          decideMut.mutate({
-                            id: r.id,
-                            action: 'rejected',
-                            remark: remark.trim(),
-                          })
-                        }}
-                      >
-                        {t('rejected')}
-                      </button>
-                      <button
-                        className="text-muted-foreground hover:underline"
-                        onClick={() => {
-                          setDecidingId(null)
-                          setRemark('')
-                        }}
-                      >
-                        {t('cancel')}
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      className="text-primary hover:underline"
-                      onClick={() => {
-                        setDecidingId(r.id)
-                        setRemark('')
-                      }}
-                    >
-                      {t('decide')}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
+        <DataTable
+          columns={columns}
+          data={list}
+          rowKey={(r) => r.id}
+          loading={listQuery.isLoading}
+          emptyState={t('noInstances')}
+        />
       )}
     </section>
   )
 }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
