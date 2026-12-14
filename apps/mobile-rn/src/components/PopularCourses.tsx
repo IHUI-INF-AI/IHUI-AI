@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: rnRadiusFor.panel,
-    backgroundColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
   },

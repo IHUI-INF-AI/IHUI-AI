@@ -15,12 +15,20 @@ import {
 } from '@ihui/shared'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { loadRunSteps } from './shared-master-tasks-store'
 import { MasterButton } from './master-button'
 import { MasterReviewFailureButton } from './master-review-failure-button'
 import { MasterRunErrorNotice } from './master-run-error'
 import { agentLabel } from './my-tasks-labels'
 import { Button } from '@ihui/ui-react'
+
+/**
+ * 这一层的栈身份（2026-12-14）。
+ * 和「我的任务」那份 `RUN_DETAIL_OVERLAY_ID` 分开：两份弹层可能同时存在，
+ * 共用一个 id 会让「关掉上面那份」把栈顶判给下一个同名项，Esc 就落到别人身上。
+ */
+export const SHARED_RUN_DETAIL_OVERLAY_ID = 'shared-run-detail'
 
 export function RunDetailDialog({
   run,
@@ -51,6 +59,22 @@ export function RunDetailDialog({
     }
   }, [run.id])
 
+  // Esc 关闭（2026-12-14）：与「我的任务」那份同一口径 —— 此前只有那份能按 Esc 退，
+  // 从共享任务视图打开的这一份按了没反应。接入层栈，上面压着别的层时让给上面。
+  useEffect(() => {
+    pushOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (!isTopOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)) return
+      onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      popOverlay(SHARED_RUN_DETAIL_OVERLAY_ID)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [onClose])
+
   return (
     <div
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/60 p-4"
@@ -76,11 +100,13 @@ export function RunDetailDialog({
               <span>· {run.mode}</span>
             </div>
           </div>
-          <Button size="icon-3xs"
+          <Button
+            size="icon-3xs"
             onClick={onClose}
             className="border border-master-line bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
             aria-label="关闭"
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -102,9 +128,7 @@ export function RunDetailDialog({
           </TooltipProvider>
         </div>
 
-        {run.errorMessage && (
-          <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />
-        )}
+        {run.errorMessage && <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />}
 
         {/* 与 Web 站内那一份同一出口：报错旁边就地给「让总管查原因」。 */}
         <MasterReviewFailureButton run={run} onDone={onClose} className="mt-1.5" />

@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
     width: PRODUCT_THUMB_SIZE,
     height: PRODUCT_THUMB_SIZE,
     borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.muted,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

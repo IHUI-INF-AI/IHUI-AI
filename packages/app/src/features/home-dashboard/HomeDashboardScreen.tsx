@@ -110,7 +110,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       height: PROGRESS_BAR_HEIGHT,
       borderRadius: rnRadiusFor.tiny,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
     barFill: {

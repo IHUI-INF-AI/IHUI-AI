@@ -676,7 +676,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
-    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.stroke.default },
+    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     formBlock: { gap: rnSpacing['xs-loose'] },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     fieldLabel: {

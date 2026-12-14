@@ -126,7 +126,7 @@ export function AgentPlanProgressScreen() {
                   <Text style={[styles.meta, { color: tk.text.secondary }]}>
                     {t('planProgress.progress')}: {done}/{total} ({pct}%)
                   </Text>
-                  <View style={[styles.track, { backgroundColor: tk.stroke.default }]}>
+                  <View style={[styles.track, { backgroundColor: tk.surface.muted }]}>
                     <View
                       style={[styles.fill, { width: `${pct}%`, backgroundColor: tk.brand.cta }]}
                     />

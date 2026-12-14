@@ -161,7 +161,8 @@ function renderBlock(block: CapabilityBlock, index: number) {
         </Text>
       )
     case 'divider':
-      return <View key={key} style={[styles.divider, { backgroundColor: tk.stroke.subtle }]} />
+      // DSL 里的 divider 块渲染成留白:项目禁分割线(2026-12-14),用间距分组而不是画一条线
+      return <View key={key} style={styles.divider} />
     case 'keyValue':
     case 'stat':
       return (
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
   button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },
   stack: { gap: rnSpacing.sm },
-  divider: { height: 1 },
+  divider: { height: rnSpacing.md },
   hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })

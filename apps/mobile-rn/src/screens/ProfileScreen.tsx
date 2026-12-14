@@ -2630,7 +2630,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: rnRadius.md,
-    backgroundColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.muted,
     justifyContent: 'center',
     overflow: 'hidden',
   },

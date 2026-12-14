@@ -277,7 +277,7 @@ function createStyles(tk: AppThemeTokens) {
       height: rnSpacing['xs-loose'],
       borderRadius: rnRadiusFor.tiny,
       overflow: 'hidden',
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
       marginBottom: rnSpacing['xs-loose'],
     },
     row: {

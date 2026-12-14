@@ -375,7 +375,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 4,
       marginTop: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
     progressFill: {
@@ -391,7 +391,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 76,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     },
     fileImage: { width: '100%', height: '100%' },
     fileRemove: {

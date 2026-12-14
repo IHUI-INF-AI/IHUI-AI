@@ -93,7 +93,8 @@ export function GenAppBlocks({
             ) : null
           }
           case 'divider':
-            return <View key={key} style={[styles.divider, { backgroundColor: tk.stroke.subtle }]} />
+            // DSL 里的 divider 块渲染成留白:项目禁分割线(2026-12-14),用间距分组而不是画一条线
+            return <View key={key} style={styles.divider} />
           case 'card_grid':
             return (
               <View key={key} style={styles.grid}>
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: rnType.bodySm.size },
   body: { fontSize: rnType.body.size, lineHeight: 21 },
   image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
-  divider: { height: 1, marginVertical: rnSpacing.xs },
+  divider: { height: rnSpacing.md },
   grid: { gap: rnSpacing.sm },
   chip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
   button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },

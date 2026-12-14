@@ -311,7 +311,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 22,
       height: 22,
       borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1.5,

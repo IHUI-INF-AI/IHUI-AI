@@ -171,9 +171,9 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       height: 20,
       width: 160,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     },
-    skeletonRow: { height: 72, borderRadius: rnRadiusFor.card, backgroundColor: tk.stroke.default },
+    skeletonRow: { height: 72, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     detailTitle: {
       fontSize: rnType.subtitle.size,

@@ -652,7 +652,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing['md-loose'],
     },
-    withdrawBtnDisabled: { backgroundColor: tk.stroke.default },
+    withdrawBtnDisabled: { backgroundColor: tk.surface.muted },
     withdrawBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

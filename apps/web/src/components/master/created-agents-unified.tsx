@@ -72,8 +72,9 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
     : matchedByStatus
   const filterCounts = {
     all: (unified?.items ?? []).length,
-    dispatchable: (unified?.items ?? []).filter((item) => matchesUnifiedFilter(item, 'dispatchable'))
-      .length,
+    dispatchable: (unified?.items ?? []).filter((item) =>
+      matchesUnifiedFilter(item, 'dispatchable'),
+    ).length,
     stopped: (unified?.items ?? []).filter((item) => matchesUnifiedFilter(item, 'stopped')).length,
     failed: (unified?.items ?? []).filter((item) => matchesUnifiedFilter(item, 'failed')).length,
   }
@@ -131,34 +132,37 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               ))}
             </div>
           </div>
-          {/* 状态档：一份清单三种看法（2026-12-14）。计数按全量给，不随关键字变。 */}
-          <div className="mb-3 flex flex-wrap items-center gap-1">
-            {(
-              [
-                { key: 'all', label: '全部' },
-                { key: 'dispatchable', label: '能派活' },
-                { key: 'stopped', label: '已停用' },
-                { key: 'failed', label: '最新一次跑挂' },
-              ] as const
-            ).map((option) => (
-              <TapTarget
-                key={option.key}
-                type="button"
-                onClick={() => setStatusFilter(option.key)}
-                aria-pressed={statusFilter === option.key}
-                className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
-                  statusFilter === option.key
-                    ? 'border-master-line-2 bg-master-soft-3 text-master-ink'
-                    : 'border-master-line bg-master-surface/60 text-master-ink-muted hover:text-master-ink'
-                }`}
-              >
-                {option.label}
-                <span className="ml-1 text-master-ink-faint tabular-nums">
-                  {filterCounts[option.key]}
-                </span>
-              </TapTarget>
-            ))}
-          </div>
+          {/* 状态档：一份清单三种看法（2026-12-14）。计数按全量给，不随关键字变。
+              只在「清单」布局出现：组织视图看编制、不按状态筛，摆着点了没反应就是骗点击。 */}
+          {ctx.layout === 'list' && (
+            <div className="mb-3 flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { key: 'all', label: '全部' },
+                  { key: 'dispatchable', label: '能派活' },
+                  { key: 'stopped', label: '已停用' },
+                  { key: 'failed', label: '最新一次跑挂' },
+                ] as const
+              ).map((option) => (
+                <TapTarget
+                  key={option.key}
+                  type="button"
+                  onClick={() => setStatusFilter(option.key)}
+                  aria-pressed={statusFilter === option.key}
+                  className={`rounded-md border px-2 py-0.5 text-size-caption transition ${
+                    statusFilter === option.key
+                      ? 'border-master-line-2 bg-master-soft-3 text-master-ink'
+                      : 'border-master-line bg-master-surface/60 text-master-ink-muted hover:text-master-ink'
+                  }`}
+                >
+                  {option.label}
+                  <span className="ml-1 text-master-ink-faint tabular-nums">
+                    {filterCounts[option.key]}
+                  </span>
+                </TapTarget>
+              ))}
+            </div>
+          )}
           {picked.size > 0 ? (
             <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-master-line bg-master-soft px-3 py-2">
               <span className="text-size-label font-semibold text-master-ink">
@@ -286,29 +290,31 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     <span className="text-size-caption text-master-ink-faint">
                       {UNIFIED_SOURCE_HINT[source]}
                     </span>
-                    {source === 'registry' ? (
-                      // 全选只覆盖「这一组能停用的」：总管本人与读不到详情的行不在其中。
-                      (() => {
-                        const pickableIds = group
-                          .filter((item) => pickableOf(item.id))
-                          .map((item) => item.id)
-                        const allPicked =
-                          pickableIds.length > 0 && pickableIds.every((id) => picked.has(id))
-                        if (pickableIds.length === 0) return null
-                        return (
-                          <Button
-                            variant="ghost"
-                            size="2xs"
-                            onClick={() =>
-                              setPicked(() => (allPicked ? new Set<string>() : new Set(pickableIds)))
-                            }
-                            className="px-1.5 text-size-caption text-master-ink-subtle"
-                          >
-                            {allPicked ? '清空本组' : '全选本组'}
-                          </Button>
-                        )
-                      })()
-                    ) : null}
+                    {source === 'registry'
+                      ? // 全选只覆盖「这一组能停用的」：总管本人与读不到详情的行不在其中。
+                        (() => {
+                          const pickableIds = group
+                            .filter((item) => pickableOf(item.id))
+                            .map((item) => item.id)
+                          const allPicked =
+                            pickableIds.length > 0 && pickableIds.every((id) => picked.has(id))
+                          if (pickableIds.length === 0) return null
+                          return (
+                            <Button
+                              variant="ghost"
+                              size="2xs"
+                              onClick={() =>
+                                setPicked(() =>
+                                  allPicked ? new Set<string>() : new Set(pickableIds),
+                                )
+                              }
+                              className="px-1.5 text-size-caption text-master-ink-subtle"
+                            >
+                              {allPicked ? '清空本组' : '全选本组'}
+                            </Button>
+                          )
+                        })()
+                      : null}
                     {source === 'workspace' && (
                       <Link
                         href="/agents/create"
@@ -329,7 +335,10 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                         ctx={ctx}
                         pick={
                           item.source === 'registry' && pickableOf(item.id)
-                            ? { checked: picked.has(item.id), onToggle: () => togglePicked(item.id) }
+                            ? {
+                                checked: picked.has(item.id),
+                                onToggle: () => togglePicked(item.id),
+                              }
                             : undefined
                         }
                       />
