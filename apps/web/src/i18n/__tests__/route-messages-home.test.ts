@@ -5,7 +5,7 @@
  * 首页首屏词库裁剪守门（2026-12-15 立）。
  *
  * 事故：首页以 shared 为底、web 只覆盖壳级命名空间，而 `businessLicense` 在
- * shared（footer/label\*/scope\*）与 web（creditCode/address/legalRep…）两本里
+ * shared（footer / label0-6 / scope 系列）与 web（creditCode/address/legalRep…）两本里
  * 各占一半子键。裁剪后的首屏缺 web 侧字段 → 页脚的营业执照公示弹层一挂载就抛
  * MISSING_MESSAGE → 客户端自愈拉回整本词库（生产实测首屏多背 970KB 解码）。
  *
