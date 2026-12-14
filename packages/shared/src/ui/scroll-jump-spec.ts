@@ -92,6 +92,22 @@ export function scrollJumpInsetRpx(): number {
   return pxToTaroRpx(scrollJumpInsetPx())
 }
 
+/**
+ * 水平居中锚点(浮动箭头族唯一定位出口)。
+ *
+ * 2026-11-15 web 定档、2026-12-14 机主对 RN 端重申:上/下翻箭头对齐对话列正中,
+ * **不贴屏幕右缘**(web 是 `left-1/2 -translate-x-1/2`)。绝对定位盒不能靠 `alignSelf:center`
+ * 居中 —— 各屏载体的 alignItems 不归本组件管(列表视口/玻璃停靠区各不相同);
+ * `left:'50%'` + 负半宽与父容器无关,三端同一套写法。
+ *
+ * 半宽必须从 `scrollJumpBoxPx()` 取:端内再写 `-16` / `-32rpx` 就是第二份真相。
+ */
+export function scrollJumpCenteredAnchor<D extends string | number>(
+  toUnit: ScrollJumpUnit<D>,
+): { left: '50%'; marginLeft: D } {
+  return { left: '50%', marginLeft: toUnit(-scrollJumpBoxPx() / 2) }
+}
+
 // 同列两枚按钮的间距 8(web `gap-2`)——本表曾立此档但两端无消费点,
 // 2026-10-27 撤零消费出口 SCROLL_JUMP_COLUMN_GAP_PX(值留档备查)。
 

@@ -25,8 +25,10 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 字号 18 与 20 并存、6 份里 1 份根本没写字重,其中 2 份还拿 `↑` 字符当图标。
  * 端内再写一份 `width: 34` 就是守门 128 立项量出的那种差异档。
  *
- * 定位由调用方经 `style` 给(组件本身不带 position):同一枚按钮要落在滚动容器里,
+ * 定位由调用方经 `style` 给(**挂在外层 Pressable 上**):同一枚按钮要落在滚动容器里,
  * 而各屏的底部停靠区高度是实测出来的 —— 那是载体差异,不是外观分叉。
+ * 2026-12-14 立:`style` 必须落在 Pressable 而不是内层盒 —— 内层是绝对定位盒,外框高度恒 0,
+ * 把 `top`/`bottom` 交给内层会被 0 高外框扣住(聊天屏两枚箭头因此挤到输入区右侧,不贴视口上下沿)。
  */
 
 /// RN 单位是 dp,与逻辑 px 1:1,故换算取恒等;结构与数字在 @ihui/shared/ui。
@@ -54,7 +56,7 @@ export interface ScrollJumpButtonProps {
    * 浅色档案且 typecheck 不红。必填让 `tsc` 直接接管这件事。
    */
   colorScheme: AppThemeMode
-  /** 仅用于定位(贴右下偏移、给 TabBar 让位),不得用来改盒档、圆角或颜色。 */
+  /** 仅用于定位(外框绝对定位:水平居中锚点、贴边偏移、给 TabBar 让位),不得用来改盒档、圆角或颜色。 */
   style?: StyleProp<ViewStyle>
   testID?: string
 }
@@ -87,9 +89,12 @@ export function ScrollJumpButton({
       accessibilityLabel={label}
       testID={testID}
       hitSlop={4}
+      // 定位挂外层:内层盒 position 恒为 absolute、不参与外框尺寸 ⇒ 外框高度恒 0。
+      // 若把 top/bottom 写进内层,偏移会相对「0 高外框」计算,按钮被拽到外框所在的流位置上。
+      style={style}
     >
       {({ pressed }) => (
-        <View style={[GEOMETRY.box, themed, pressed ? styles.pressed : null, style]}>
+        <View style={[GEOMETRY.box, themed, pressed ? styles.pressed : null]}>
           {iconName === 'chevron-up' ? (
             <ChevronUp size={GLYPH} color={tk.text.primary} />
           ) : (
