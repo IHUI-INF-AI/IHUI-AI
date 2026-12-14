@@ -662,28 +662,26 @@ describe('实时语音通话原生屏', () => {
   })
 })
 
-describe('PDF 工具台四入口与 Web 四路由对齐', () => {
+describe('PDF 工具台三入口与 Web 三路由对齐（convert 待实现,不给假 Tab）', () => {
   const SHARED = readFileSync(
     join(ROOT, '../../packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx'),
     'utf8',
   )
   const HOST = read('src/screens/PdfToolsHubScreen.tsx')
 
-  it('共享屏 TAB_ORDER 与 web /tools/pdf/{merge,split,watermark,convert} 逐一对齐', () => {
-    expect(SHARED).toContain("export type PdfToolTab = 'merge' | 'split' | 'watermark' | 'convert'")
+  it('共享屏 TAB_ORDER 与 web /tools/pdf/{merge,split,watermark} 逐一对齐', () => {
+    expect(SHARED).toContain("export type PdfToolTab = 'merge' | 'split' | 'watermark'")
     expect(SHARED).toContain(
-      "const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark', 'convert']",
+      "const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark']",
     )
-    expect(SHARED).toContain("convert: { labelKey: 'pdfToolsPage.tabConvert', Icon: FileType2 }")
-    expect(SHARED).toContain("{tab === 'convert' ? convertContent : null}")
   })
 
-  it('convert 段是如实说明位：不提交、不冒充成功', () => {
-    // 后端只有 GET /api/tools/pdf/convert 元数据，转换实现未落地 ⇒ 宿主必须显式回 ok=false
-    expect(HOST).toContain("if (tab === 'convert') return { ok: false }")
-    expect(SHARED).toContain('pdfToolsPage.convertPending')
-    // 不能把 convert 误落进水印分支（历史上的三目 else 会把未知 tab 当 watermark）
-    expect(HOST).not.toMatch(/tab === 'convert'\s*\?\s*await processPdfWatermark/)
+  it('convert 转换未落地 ⇒ App 侧不放假 Tab、不冒充成功', () => {
+    // 后端只有 GET /api/tools/pdf/convert 元数据、转换实现未落地;web 侧由
+    // /tools/pdf/convert 说明页如实承载「开发中」,App 侧不给点进去必然空态的入口
+    // (2026-12-14 20:22 已下线占位页入口引用)。真实现落地时,本测试与台账 evidence 同批改。
+    expect(SHARED).not.toContain("'convert'")
+    expect(HOST).not.toContain("'convert'")
   })
 })
 

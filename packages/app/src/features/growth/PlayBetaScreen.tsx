@@ -17,6 +17,7 @@ import { Input, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { readList } from './read-list'
 
 export { PLAY_BETA_TESTING_URL } from '@ihui/shared/data/growth'
 
@@ -216,16 +217,6 @@ export function PlayBetaScreen({
       </ScrollView>
     </PageShell>
   )
-}
-
-function readList(t: TFunction, prefix: string): string[] {
-  const out: string[] = []
-  for (let i = 0; i < 20; i += 1) {
-    const v = t(`${prefix}.${i}`)
-    if (v === `${prefix}.${i}` || !v) break
-    out.push(v)
-  }
-  return out
 }
 
 function createStyles(tk: AppThemeTokens) {
