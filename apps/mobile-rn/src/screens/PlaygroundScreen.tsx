@@ -12,11 +12,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -123,7 +123,7 @@ export function PlaygroundScreen() {
         </Text>
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>API Key</Text>
-        <TextInput
+        <Input plain
           value={apiKey}
           onChangeText={setApiKey}
           secureTextEntry
@@ -135,7 +135,7 @@ export function PlaygroundScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>模型</Text>
-        <TextInput
+        <Input plain
           value={model}
           onChangeText={setModel}
           autoCapitalize="none"
@@ -146,7 +146,7 @@ export function PlaygroundScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>系统提示（可留空）</Text>
-        <TextInput
+        <Input plain
           value={systemPrompt}
           onChangeText={setSystemPrompt}
           multiline
@@ -154,7 +154,7 @@ export function PlaygroundScreen() {
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>提问内容</Text>
-        <TextInput
+        <Input plain
           value={userMessage}
           onChangeText={setUserMessage}
           multiline
@@ -166,7 +166,7 @@ export function PlaygroundScreen() {
         <View style={styles.row}>
           <View style={styles.flex1}>
             <Text style={[styles.label, { color: tk.text.secondary }]}>温度</Text>
-            <TextInput
+            <Input plain
               value={temperature}
               onChangeText={setTemperature}
               keyboardType="decimal-pad"
@@ -175,7 +175,7 @@ export function PlaygroundScreen() {
           </View>
           <View style={styles.flex1}>
             <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token</Text>
-            <TextInput
+            <Input plain
               value={maxTokens}
               onChangeText={setMaxTokens}
               keyboardType="number-pad"

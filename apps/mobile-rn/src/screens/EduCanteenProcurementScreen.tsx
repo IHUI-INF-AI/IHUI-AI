@@ -15,11 +15,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as ImagePicker from 'expo-image-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { GlassPage, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { AppImage, Input, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -250,7 +250,7 @@ function AiTab({ tk, error, setError }: { tk: Tokens; error: string | null; setE
           <Action label="从相册选" onPress={() => void pick('album')} tk={tk} />
         </View>
         {image ? (
-          <Image source={{ uri: image.uri }} style={[styles.receipt, { borderColor: tk.stroke.default }]} />
+          <AppImage source={{ uri: image.uri }} style={[styles.receipt, { borderColor: tk.stroke.default }]} />
         ) : (
           <Text style={[styles.meta, { color: tk.text.secondary }]}>还没有选择小票图片</Text>
         )}
@@ -643,7 +643,7 @@ function Field({
   return (
     <View style={styles.field}>
       <Text style={[styles.meta, { color: tk.text.secondary }]}>{label}</Text>
-      <TextInput
+      <Input plain
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
