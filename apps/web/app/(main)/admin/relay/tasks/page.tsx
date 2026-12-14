@@ -40,7 +40,8 @@ import {
   type WorkbuddyTaskKind,
   type WorkbuddyTaskRunView,
 } from '@/lib/relay-task-center'
-import { PageShell, AdminTable } from '@/components/common'
+import { PageShell } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 interface RelayTask {
@@ -106,6 +107,84 @@ export default function RelayTasksPage() {
 
   const tasks = query.data ?? []
 
+  const columns: Column<RelayTask>[] = [
+    {
+      key: 'name',
+      title: '任务',
+      render: (t) => (
+        <div>
+          <div className="font-medium">{t.name}</div>
+          {t.indeterminateReason && (
+            <div className="mt-1 text-label text-amber-600">⚠ 未判定:{t.indeterminateReason}</div>
+          )}
+          {t.disabledReason && !t.indeterminateReason && (
+            <div className="mt-1 text-label text-red-600">已停用:{t.disabledReason}</div>
+          )}
+          {!t.indeterminateReason && !t.disabledReason && t.lastRunDetail && (
+            <div className="mt-1 text-label text-muted-foreground">{t.lastRunDetail}</div>
+          )}
+          {t.note && <div className="mt-1 text-label text-muted-foreground">出路:{t.note}</div>}
+        </div>
+      ),
+    },
+    {
+      key: 'carrier',
+      title: '载体',
+      render: (t) => (
+        <span className="rounded bg-muted px-1.5 py-0.5 text-label">{CARRIER_LABEL[t.carrier]}</span>
+      ),
+    },
+    { key: 'schedule', title: '频率', render: (t) => <span className="text-label text-muted-foreground">{t.schedule}</span> },
+    {
+      key: 'lastRunAt',
+      title: '上次执行',
+      render: (t) => (
+        <div>
+          <div>{fmtTime(t.lastRunAt)}</div>
+          {t.lastRunOk === false && <div className="text-label text-red-600">失败:{t.lastRunDetail}</div>}
+          {t.lastRunOk === true && !t.indeterminateReason && (
+            <div className="text-label text-emerald-600">正常</div>
+          )}
+          {t.lastRunOk === null &&
+            t.sourceOk &&
+            (t.carrier === 'guardian' || t.carrier === 'schtasks') && (
+              <div className="text-label text-amber-600">执行结果未判定(心跳在位≠跑成功)</div>
+            )}
+          {t.lastRunStale && (
+            <div className="text-label text-amber-600">心跳疑似停摆(超 3 个节律周期无新心跳)</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'nextRunAt',
+      title: '下次执行',
+      render: (t) => <span className="text-label text-muted-foreground">{fmtTime(t.nextRunAt)}</span>,
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (t) =>
+        t.triggerable ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={runMut.isPending}
+            onClick={() => runMut.mutate(t.id)}
+          >
+            {runMut.isPending && runMut.variables === t.id ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Play className="size-4" />
+            )}
+            触发
+          </Button>
+        ) : (
+          <span className="text-label text-muted-foreground">—</span>
+        ),
+    },
+  ]
+
   return (
     <PageShell adminSurface className="space-y-4 p-6">
       <div className="flex items-center justify-between">
@@ -137,95 +216,7 @@ export default function RelayTasksPage() {
           <Loader2 className="size-4 animate-spin" /> 加载中…
         </div>
       ) : (
-        <div className="rounded-lg border">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr className="text-muted-foreground text-left even:bg-muted/30">
-                <th className="px-3 py-2 font-medium">任务</th>
-                <th className="px-3 py-2 font-medium">载体</th>
-                <th className="px-3 py-2 font-medium">频率</th>
-                <th className="px-3 py-2 font-medium">上次执行</th>
-                <th className="px-3 py-2 font-medium">下次执行</th>
-                <th className="px-3 py-2 font-medium">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((t) => (
-                <tr key={t.id} className="even:bg-muted/30">
-                  <td className="px-3 py-2">
-                    <div className="font-medium">{t.name}</div>
-                    {t.indeterminateReason && (
-                      <div className="mt-1 text-label text-amber-600">
-                        ⚠ 未判定:{t.indeterminateReason}
-                      </div>
-                    )}
-                    {/* 门关 ≠ 未判定:判过了就点名是哪道闸、该怎么开(可整改,§5e-1) */}
-                    {t.disabledReason && !t.indeterminateReason && (
-                      <div className="mt-1 text-label text-red-600">已停用:{t.disabledReason}</div>
-                    )}
-                    {!t.indeterminateReason && !t.disabledReason && t.lastRunDetail && (
-                      <div className="text-muted-foreground mt-1 text-label">{t.lastRunDetail}</div>
-                    )}
-                    {t.note && (
-                      <div className="text-muted-foreground mt-1 text-label">出路:{t.note}</div>
-                    )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <span className="bg-muted rounded px-1.5 py-0.5 text-label">
-                      {CARRIER_LABEL[t.carrier]}
-                    </span>
-                  </td>
-                  <td className="text-muted-foreground px-3 py-2 text-label">{t.schedule}</td>
-                  <td className="px-3 py-2">
-                    <div>{fmtTime(t.lastRunAt)}</div>
-                    {t.lastRunOk === false && (
-                      <div className="text-label text-red-600">失败:{t.lastRunDetail}</div>
-                    )}
-                    {t.lastRunOk === true && !t.indeterminateReason && (
-                      <div className="text-label text-emerald-600">正常</div>
-                    )}
-                    {/* 分栏诚实(2026-11-01):tick 载体的"心跳在位"绝不冒"执行成功"——
-                        器物没自述结果 = 未判定(琥珀),不是绿也不是红(§0.3) */}
-                    {t.lastRunOk === null &&
-                      t.sourceOk &&
-                      (t.carrier === 'guardian' || t.carrier === 'schtasks') && (
-                        <div className="text-label text-amber-600">
-                          执行结果未判定(心跳在位≠跑成功)
-                        </div>
-                      )}
-                    {t.lastRunStale && (
-                      <div className="text-label text-amber-600">
-                        心跳疑似停摆(超 3 个节律周期无新心跳)
-                      </div>
-                    )}
-                  </td>
-                  <td className="text-muted-foreground px-3 py-2 text-label">
-                    {fmtTime(t.nextRunAt)}
-                  </td>
-                  <td className="px-3 py-2">
-                    {t.triggerable ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={runMut.isPending}
-                        onClick={() => runMut.mutate(t.id)}
-                      >
-                        {runMut.isPending && runMut.variables === t.id ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Play className="size-4" />
-                        )}
-                        触发
-                      </Button>
-                    ) : (
-                      <span className="text-muted-foreground text-label">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </AdminTable>
-        </div>
+        <DataTable columns={columns} data={tasks} rowKey={(t) => t.id} />
       )}
 
       <WorkbuddyAutomation />
@@ -288,6 +279,60 @@ function WorkbuddyAutomation() {
   const view = tasks.data
   const taskRows = view?.tasks ?? []
 
+  const wbColumns: Column<(typeof taskRows)[number]>[] = [
+    {
+      key: 'title',
+      title: t('wbColTask'),
+      render: (tk) => (
+        <span>
+          <span className="font-medium">{tk.title}</span>
+          <span className="ml-2 text-label text-muted-foreground">{tk.taskCode}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'progress',
+      title: t('wbColProgress'),
+      render: (tk) => (
+        <span className="tabular-nums">
+          {tk.progress !== null && tk.target !== null
+            ? `${tk.progress}/${tk.target}`
+            : t('wbUnjudged')}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: t('wbColStatus'),
+      render: (tk) => (
+        <span className="text-label text-muted-foreground">
+          {[tk.status, tk.acceptStatus].filter(Boolean).join(' · ') || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'reward',
+      title: t('wbColReward'),
+      render: (tk) => (
+        <span className="text-label tabular-nums">
+          <span
+            className={
+              tk.rewardCredit !== null && tk.rewardCredit > 0 ? 'text-emerald-600' : undefined
+            }
+          >
+            {tk.rewardCredit !== null ? `+${tk.rewardCredit}` : t('wbUnjudged')}
+          </span>
+          {tk.rewardEnergy !== null && (
+            <span className="ml-2 inline-flex items-center gap-0.5 text-muted-foreground">
+              <Zap className="size-3" />
+              {tk.rewardEnergy}
+            </span>
+          )}
+        </span>
+      ),
+    },
+  ]
+
   return (
     <Card>
       <CardHeader>
@@ -349,53 +394,7 @@ function WorkbuddyAutomation() {
         ) : taskRows.length === 0 ? (
           <p className="text-muted-foreground text-body">{t('wbNoTasks')}</p>
         ) : (
-          <div className="rounded-lg border">
-            <AdminTable className="w-full text-body">
-              <thead>
-                <tr className="text-muted-foreground text-left even:bg-muted/30">
-                  <th className="px-3 py-2 font-medium">{t('wbColTask')}</th>
-                  <th className="px-3 py-2 font-medium">{t('wbColProgress')}</th>
-                  <th className="px-3 py-2 font-medium">{t('wbColStatus')}</th>
-                  <th className="px-3 py-2 font-medium">{t('wbColReward')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {taskRows.map((tk) => (
-                  <tr key={tk.taskCode} className="even:bg-muted/30">
-                    <td className="px-3 py-2">
-                      <span className="font-medium">{tk.title}</span>
-                      <span className="text-muted-foreground ml-2 text-label">{tk.taskCode}</span>
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {tk.progress !== null && tk.target !== null
-                        ? `${tk.progress}/${tk.target}`
-                        : t('wbUnjudged')}
-                    </td>
-                    <td className="text-muted-foreground px-3 py-2 text-label">
-                      {[tk.status, tk.acceptStatus].filter(Boolean).join(' · ') || '—'}
-                    </td>
-                    <td className="px-3 py-2 text-label tabular-nums">
-                      <span
-                        className={
-                          tk.rewardCredit !== null && tk.rewardCredit > 0
-                            ? 'text-emerald-600'
-                            : undefined
-                        }
-                      >
-                        {tk.rewardCredit !== null ? `+${tk.rewardCredit}` : t('wbUnjudged')}
-                      </span>
-                      {tk.rewardEnergy !== null && (
-                        <span className="text-muted-foreground ml-2 inline-flex items-center gap-0.5">
-                          <Zap className="size-3" />
-                          {tk.rewardEnergy}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable columns={wbColumns} data={taskRows} rowKey={(tk) => tk.taskCode} />
         )}
 
         {/* 按 kind 手动触发 + 最近一次结果 */}
