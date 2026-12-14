@@ -188,6 +188,42 @@ describe('MasterNudge', () => {
   )
 
   it(
+    '兜底提醒里的历史脏报错也要说人话',
+    async () => {
+      window.localStorage.setItem(REPORT_KEY, new Date(Date.now() - 1 * MINUTE).toISOString())
+      vi.stubGlobal(
+        'fetch',
+        vi.fn((url: string) => {
+          if (url.includes('/approvals')) return Promise.resolve(jsonResponse({ total: 0 }))
+          return Promise.resolve(
+            jsonResponse({
+              items: [
+                run({
+                  status: 'failed',
+                  errorMessage: '子智能体没有产出结果：True 0f3c2a9e-1111-2222-3333-444455556666',
+                  endedAt: new Date(Date.now() - 30 * MINUTE).toISOString(),
+                  artifactCount: 0,
+                }),
+              ],
+            }),
+          )
+        }),
+      )
+      const Nudge = await importNudge()
+      const { container } = render(<Nudge sessionId="s1" />)
+
+      await waitFor(() => expect(screen.getByText(/刚才那件没跑成/)).toBeTruthy(), {
+        timeout: 10_000,
+      })
+      const text = container.textContent ?? ''
+      expect(text).toContain('上游只回了失败标记')
+      expect(text).not.toContain('True')
+      expect(text).not.toContain('0f3c2a9e')
+    },
+    CASE_TIMEOUT,
+  )
+
+  it(
     '失败超过 24 小时就不再翻旧账',
     async () => {
       window.localStorage.setItem(REPORT_KEY, new Date().toISOString())

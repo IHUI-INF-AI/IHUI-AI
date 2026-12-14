@@ -181,6 +181,17 @@ export function humanizeRunError(value?: string | null): string {
   return one.replace(BOOL_TAIL, `：${BOOL_REASON}`)
 }
 
+/**
+ * 一段报错该怎么说（三端唯一入口）。
+ *
+ * 顺序是先剥内部 id、再人话化：库里常见「子智能体没有产出结果：True 0f3c2a9e-…」，
+ * 反过来的顺序只在布尔恰好在整串末尾时才认得出，那一串编号反而会被当成原因留下。
+ * 弹层、抽屉、任务行、体检面板、右下角提醒都从这里取，谁另写一份就会出现两种说法。
+ */
+export function cleanRunErrorText(value?: string | null): string {
+  return humanizeRunError(stripInternalIds(String(value ?? '').trim()))
+}
+
 /** 智能体展示名：优先中文展示名，其次中文原名的回退，不显示英文 slug。 */
 export function readableAgentName(
   displayName?: string | null,

@@ -14,8 +14,7 @@
  * 去内部 id 仍走 stripInternalIds —— 一条失败记录在任何位置长相与说法都一致。
  */
 import { cn } from '@/lib/utils'
-import { stripInternalIds } from './master-utils'
-import { humanizeError } from './master-failure-brief'
+import { cleanRunErrorText } from '@ihui/shared'
 
 export interface MasterRunErrorNoticeProps {
   message?: string | null
@@ -26,19 +25,29 @@ export interface MasterRunErrorNoticeProps {
   className?: string
 }
 
+/**
+ * 一条报错该怎么说（清洗的唯一入口）。
+ *
+ * 展示之外还有一处必须走它：把失败原文交给总管去诊断时，
+ * 若原样递过去，模型读到的是 `…：True 0f3c2a9e-…`，会拿这串东西当线索。
+ */
+export function cleanRunError(message?: string | null): string {
+  const raw = String(message ?? '').trim()
+  if (!raw) return ''
+  // 清洗口径的唯一实现在 @ihui/shared：Web、RN、共享屏三处若各写一份，
+  // 同一条失败记录会在不同屏幕上是不同说法。
+  return cleanRunErrorText(raw)
+}
+
 export function MasterRunErrorNotice({
   message,
   variant = 'block',
   lines = 0,
   className,
 }: MasterRunErrorNoticeProps) {
-  const raw = String(message ?? '').trim()
-  if (!raw) return null
+  const text = cleanRunError(message)
+  if (!text) return null
 
-  // 顺序不能反：先剥内部 id（UUID/测试前缀），再做人话化。
-  // 反过来的「先人话化再剥 id」只在布尔位于整串末尾时才认得出，库里常见的
-  // 「子智能体没有产出结果：True 0f3c2a9e-…」会把布尔留在文案里、id 却没了。
-  const text = humanizeError(stripInternalIds(raw))
   const clamp = lines > 0 ? (lines === 1 ? 'line-clamp-1' : 'line-clamp-2') : undefined
 
   if (variant === 'line') {

@@ -12,7 +12,7 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { Activity, ChevronDown, ChevronRight, GitBranchPlus } from 'lucide-react-native'
 import { Text, View, type ViewStyle } from 'react-native'
 import {
-  humanizeRunError,
+  cleanRunErrorText,
   isMasterRunActive,
   masterStatusLabel,
   masterStatusTone,
@@ -102,7 +102,9 @@ export function MasterTaskCard({
 
       {run.errorMessage ? (
         <Text style={styles.errorLine} numberOfLines={2}>
-          {stripInternalIds(humanizeRunError(run.errorMessage))}
+          {/* 说法与 Web 同源（@ihui/shared 的 cleanRunErrorText）：先剥内部 id 再人话化，
+              库里常见的「…：True <内部编号>」不会把布尔或编号摆到用户面前。 */}
+          {cleanRunErrorText(run.errorMessage)}
         </Text>
       ) : null}
       {controlError?.runId === run.id ? (

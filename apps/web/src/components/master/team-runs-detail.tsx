@@ -17,6 +17,7 @@ import {
   formatTime,
 } from './team-runs-meta'
 import { Button } from '@ihui/ui-react'
+import { MasterRunErrorNotice } from './master-run-error'
 
 export function TeamRunDetail({
   selected,
@@ -76,9 +77,7 @@ export function TeamRunDetail({
             </p>
           )}
           {selected.errorMessage && (
-            <p className="mt-3 whitespace-pre-wrap break-words rounded-md bg-master-soft-2 p-3 text-size-label leading-6 text-master-red">
-              {selected.errorMessage}
-            </p>
+            <MasterRunErrorNotice message={selected.errorMessage} className="mt-3" />
           )}
         </div>
         {selected.metrics && (

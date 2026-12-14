@@ -36,6 +36,7 @@ import { cn } from '@/lib/utils'
 import { TapTarget, Button } from '@ihui/ui-react'
 
 import { MasterScheduleComposer } from './MasterScheduleComposer'
+import { MasterRunErrorNotice } from './master-run-error'
 
 interface ScheduleItem {
   taskId: string
@@ -504,9 +505,12 @@ export function MasterScheduleDialog({
                     )}
                   </div>
                   {item.lastStatus === 'error' && item.lastError ? (
-                    <p className="mt-0.5 line-clamp-2 text-size-badge leading-4 text-master-red/90">
-                      {item.lastError}
-                    </p>
+                    <MasterRunErrorNotice
+                      message={item.lastError}
+                      variant="line"
+                      lines={2}
+                      className="mt-0.5 text-size-badge leading-4"
+                    />
                   ) : null}
                   {item.lastResult ? (
                     <div className="mt-0.5">

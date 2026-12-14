@@ -13,6 +13,7 @@ import {
   MASTER_LAST_RUN_LABELS,
   MASTER_ROLE_LABELS,
   MASTER_STATUS_LABELS,
+  cleanRunErrorText,
   isMasterRunActive,
   isTestDefinition,
   masterAgentSlug,
@@ -92,6 +93,26 @@ describe('脱敏与可读性', () => {
     expect(readableAgentName('researcher')).toBe('一个已停用或已删除的智能体')
     expect(readableAgentName('researcher', '未知智能体')).toBe('未知智能体')
     expect(readableAgentName(null)).toBe('一个已停用或已删除的智能体')
+  })
+})
+
+describe('报错说法（三端唯一入口）', () => {
+  it('干净报错原样保留', () => {
+    expect(cleanRunErrorText('模型调用超时（120s）')).toBe('模型调用超时（120s）')
+  })
+
+  it('脏布尔加内部编号时两样都清掉', () => {
+    const text = cleanRunErrorText(
+      '子智能体没有产出结果：True 3f2a1b9c-1d2e-4f5a-8b7c-9d0e1f2a3b4c',
+    )
+    expect(text).toContain('上游只回了失败标记')
+    expect(text).not.toContain('True')
+    expect(text).not.toContain('3f2a1b9c')
+  })
+
+  it('空报错明确说当时没留下，而不是空字符串', () => {
+    expect(cleanRunErrorText('')).toBe('当时没有留下报错信息')
+    expect(cleanRunErrorText(null)).toBe('当时没有留下报错信息')
   })
 })
 

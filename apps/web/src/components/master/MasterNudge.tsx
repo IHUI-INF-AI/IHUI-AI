@@ -24,6 +24,7 @@ import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import type { MasterRunView } from './master-types'
 import { useSmartPoll } from './master-poll'
+import { cleanRunError } from './master-run-error'
 import {
   advanceReportWatermark,
   pickFinishedRunsSince,
@@ -53,9 +54,9 @@ async function api<T>(path: string): Promise<T> {
 }
 
 function reasonOf(run: MasterRunView): string {
-  const raw = (run.errorMessage ?? '').trim()
-  if (!raw) return ''
-  const oneLine = raw.replace(/\s+/g, ' ')
+  // 提醒条上也要说人话：不清洗会把 `…：True` 这种历史脏文案直接弹到右下角。
+  const oneLine = cleanRunError(run.errorMessage)
+  if (!oneLine) return ''
   return oneLine.length > 48 ? `${oneLine.slice(0, 48)}…` : oneLine
 }
 

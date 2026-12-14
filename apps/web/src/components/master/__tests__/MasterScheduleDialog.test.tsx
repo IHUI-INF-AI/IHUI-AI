@@ -136,6 +136,26 @@ describe('MasterScheduleDialog', () => {
     await waitFor(() => expect(screen.queryByText(longResult)).toBeNull())
   })
 
+  it('上次没跑成时，报错原文说人话（不摆英文布尔、不留内部编号）', async () => {
+    stubSchedule([
+      {
+        ...base,
+        taskId: 'e1',
+        text: '上次失败的那条',
+        lastRunAt: '2026-12-11T20:06:00+08:00',
+        lastStatus: 'error',
+        lastError: '子智能体没有产出结果：True 0f3c2a9e-1111-2222-3333-444455556666',
+      },
+    ])
+    const { container } = render(<MasterScheduleDialog open onClose={() => {}} />)
+
+    await waitFor(() => expect(screen.getByText('上次失败的那条')).toBeTruthy())
+    const text = container.textContent ?? ''
+    expect(text).toContain('上游只回了失败标记')
+    expect(text).not.toContain('True')
+    expect(text).not.toContain('0f3c2a9e')
+  })
+
   it('待办合流：有待确认时顶部给入口，读不到时不给（不拿 0 冒充）', async () => {
     stubSchedule([])
     const onOpenApprovals = vi.fn()
