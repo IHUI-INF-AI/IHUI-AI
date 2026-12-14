@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=98ae979d1fd5d38c581c4477e59528572102962324111ca7580e89d1ea2d10ad navigator=de93ca6999ecce027926fc6a938639782ac753bbe2b03512c7324ea14e1bdc9c overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
+// inputSha256: contract=ef34224c7c737d1873c83e93c3596c7c7d1485b39eb62f06848c7664f2088249 navigator=e01d381ede173ec90e762a079a0f72e62fd1717434f863760f9cf491800ebaa8 overrides=e67f826fa4c814af9882e66fa2d03cbcf4248ea729e3965551b28c8dae058ae0
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -48,11 +48,13 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AskDetail: 'asks/:id',
   AskEdit: 'asks/edit/:id',
   AskList: { path: 'asks', alias: ['student/my-asks'] },
+  Assets: 'assets',
   Automations: 'automations',
   BankCard: 'wallet/bank-cards',
   BusinessCard: 'business-card',
   BusinessCardEdit: 'business-card/edit',
   BusinessLicense: 'business-license',
+  CapabilityMarket: 'capability-market',
   Carte: 'carte',
   CertDetail: 'certificate/:id',
   CertList: 'student/certificates',
@@ -60,13 +62,13 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Chat: { path: 'chat', alias: ['chat/history'] },
   ChatTemplates: 'chat/templates',
   ChatWorkbench: 'chat/workbench',
-  CheckIn: 'points/sign-in',
   CheckinAssistant: 'checkin',
   CircleDetail: 'circles/:id',
   CircleIndex: 'circles',
   CircleMember: 'student/my-circles',
   CirclePost: 'circles/post',
   Community: 'community',
+  CompanyCapabilities: 'company/capabilities',
   ConnectedAccounts: 'settings/connected-accounts',
   Connectors: { path: 'connectors', alias: ['ecosystem/connectors/:key'] },
   Context: { path: 'context', alias: ['context/compression', 'context/mentions'] },
@@ -188,8 +190,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   PlanDetail: 'plan/:id',
   PlanNew: 'plan/new',
   PlazaNew: 'plaza/new',
-  Points: 'points',
-  PointsMall: 'points/mall',
   PostDetail: 'plaza/:id',
   Privacy: 'settings/privacy',
   ProfileEdit: 'user/profile',
@@ -224,7 +224,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Support: 'support',
   TagDetail: 'tags/:slug',
   Tags: 'tags',
-  TaskCenter: 'points/tasks',
   Team: 'distribution/team',
   TeamKnowledge: 'team-knowledge',
   TeamMemory: 'team-memory',
