@@ -245,6 +245,7 @@ import HrAttendanceScreen from '../screens/HrAttendanceScreen'
 import { SkillEarningsScreen } from '../screens/SkillEarningsScreen'
 import { ExchangeRatesScreen } from '../screens/ExchangeRatesScreen'
 import { VipCreditsScreen, VipEnterpriseScreen, VipRefundScreen } from '../screens/VipServiceScreen'
+import { VipLicenseScreen } from '../screens/VipLicenseScreen'
 import { DouyinWorkspaceScreen } from '../screens/DouyinWorkspaceScreen'
 import { PluginMarketScreen } from '../screens/PluginMarketScreen'
 import { DramaScreen } from '../screens/DramaScreen'
@@ -516,6 +517,7 @@ export type RootStackParamList = {
   VipCredits: undefined
   VipEnterprise: undefined
   VipRefund: undefined
+  VipLicense: undefined
   ExchangeRates: undefined
   SkillEarnings: undefined
   StockAnalysis: undefined
@@ -1752,6 +1754,12 @@ function RootNavigatorInner() {
               component={VipRefundScreen}
               options={{ title: t('vipService.refundTitle') }}
             />
+            <RootStack.Screen
+              name="VipLicense"
+              component={VipLicenseScreen}
+              options={{ title: '授权与使用范围' }}
+            />
+
             <RootStack.Screen
               name="ExchangeRates"
               component={ExchangeRatesScreen}

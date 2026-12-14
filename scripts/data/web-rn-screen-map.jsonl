@@ -508,3 +508,4 @@
 
 
 
+{"web":"vip/license","status":"aligned","note":"2026-12-14 建原生授权与使用范围说明屏，静态条款与 web /vip/license 同文，不取业务数据","at":"2026-12-14","reviewBy":"2027-06-30","rn":"apps/mobile-rn/src/screens/VipLicenseScreen.tsx","state":"verified","data":{"kind":"static","via":"native","evidence":"apps/mobile-rn/src/screens/VipLicenseScreen.tsx:1"},"verifiedAt":"2026-12-14"}

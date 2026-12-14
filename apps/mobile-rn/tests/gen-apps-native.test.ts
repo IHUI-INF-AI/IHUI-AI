@@ -301,6 +301,20 @@ describe('教务作业管理原生屏', () => {
     expect(NAV).toContain('EduHomeworkManagement: undefined')
   })
 })
+describe('授权与使用范围原生屏', () => {
+  const SCREEN = read('src/screens/VipLicenseScreen.tsx')
+
+  it('静态条款与 Web /vip/license 同文，不内嵌 Web', () => {
+    expect(SCREEN).toContain('免费版：个人学习与非商业使用')
+    expect(SCREEN).toContain('付费订阅：订阅期内可商用')
+    expect(SCREEN).toContain('任何版本都禁止')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(SCREEN).not.toContain("navigate('WebView'")
+    expect(NAV).toContain('VipLicense: undefined')
+    expect(NAV).toContain('name="VipLicense"')
+    expect(NAV).toContain('component={VipLicenseScreen}')
+  })
+})
 describe('实时语音通话原生屏', () => {
   const SCREEN = read('src/screens/EduAiVoiceScreen.tsx')
 
