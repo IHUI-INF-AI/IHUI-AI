@@ -8,7 +8,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import type { AppThemeTokens } from '../theme/tokens'
 
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 /** 消息/通知卡片统一形状(MessageCenterItem 与 NotificationListItem 的公共字段)。 */
 export interface CardItemLike {
   id: string
@@ -53,7 +53,7 @@ export function NotificationCard({
   statusTone,
 }: NotificationCardProps) {
   const inner = (
-    <View style={[styles.card, !item.read && styles.unread]}>
+    <View style={styles.card}>
       <View style={styles.cardHead}>
         {icon ?? (
           <Text style={[styles.type, item.type === 'system' && styles.typeSystem]}>
@@ -92,20 +92,21 @@ export function NotificationCard({
     <View style={styles.rowMain}>{inner}</View>
   )
   return (
-    <View key={item.id} style={styles.rowWrap}>
+    <View key={item.id} style={[styles.rowWrap, !item.read && styles.unread]}>
       {body}
       {actionLabel ? (
-        <Tappable
+        <Button
+          variant="ghost"
+          className="h-auto px-0"
           style={[styles.action, actionPending && styles.actionDisabled]}
           onPress={onAction}
           disabled={actionPending === true}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          accessibilityRole="button"
           accessibilityLabel={actionLabel}
           accessibilityState={{ disabled: actionPending === true }}
         >
           <Text style={styles.actionText}>{actionLabel}</Text>
-        </Tappable>
+        </Button>
       ) : null}
     </View>
   )
@@ -114,12 +115,10 @@ export function NotificationCard({
 export function createCardStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
-      backgroundColor: tk.surface.card,
-      marginBottom: rnSpacing.md,
+      // 内容区不再自带卡片外观(底色/描边/圆角/内边距),统一由外层 rowWrap 承担 ——
+      // 这样行尾操作按钮在视觉上落在卡片内部,而事件上仍是卡片的兄弟节点(不嵌套可点区)。
+      flex: 1,
+      minWidth: 0,
     },
     unread: {
       borderColor: tk.success.DEFAULT,
@@ -166,9 +165,16 @@ export function createCardStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     rowWrap: {
+      // 卡片壳:外观(底色/描边/圆角/内边距/下间距)落在这里,内容与行尾操作都在壳内。
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
+      padding: rnSpacing.lg,
+      borderRadius: rnRadiusFor.card,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+      backgroundColor: tk.surface.card,
+      marginBottom: rnSpacing.md,
     },
     rowMain: {
       flex: 1,
@@ -185,11 +191,12 @@ export function createCardStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     action: {
+      // 已在卡片壳内,不再自带底色(此前铺 surface.card 是为了压过卡片外侧的页底,
+      // 在壳内反而会盖掉未读态的 success.light 底色);只留内边距与圆角。
       alignSelf: 'center',
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.card,
     },
     actionDisabled: {
       opacity: 0.5,
