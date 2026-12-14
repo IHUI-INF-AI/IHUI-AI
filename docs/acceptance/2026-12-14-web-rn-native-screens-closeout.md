@@ -77,3 +77,33 @@ App 里可以直接问「我们和 Cursor / Dify 比强在哪」，答案来自�
 App → 内容域 hub →「产品对比」→ 六组竞品列表 → 点任意竞品进详情；也可由路由参数 `competitor` 直达单个竞品。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 追加批次（同日，AI 用例 16 条路由原生化）
+
+### 做了什么
+
+- **用例数据全部下沉共享层**：新建 `packages/shared/src/data/use-cases/`——`catalog.ts`（4 条富用例，从 web `UseCaseContent.tsx` 原样抽出，`icon` 组件换成 `iconName` 字符串）、`simple-cases.ts`（6 条标准用例）、`rich-cases.ts`（5 条扩展用例：ai-design / ai-marketing / ai-edu / ai-research / ai-translation，除标题与指标外字段可选——ai-edu 本身没有痛点与案例，如实为空，不造数据）、`index-cases.ts`（15 条目录单一源），`index.ts` 汇总导出；`packages/shared/package.json` 加 `./data/use-cases` 与 `./data/use-cases/*` 两个导出。
+- **web 侧只留结构**：`UseCaseContent.tsx` 469 → 177 行（删自带的 `USE_CASES`，改读共享层 + `UC_ICONS` 图标映射）；6 个标准用例页删掉三段内嵌数据改读 `SIMPLE_USE_CASES`；2 个富用例页改读 `RICH_USE_CASES`；3 个自绘长文页（ai-edu / ai-research / ai-translation）只留版式，hero 文案与各段数据全部取共享层。
+- **RN 原生屏一次覆盖 16 条路由**：新增共享屏 `packages/app/src/features/use-cases/{UseCaseScreen.tsx, use-case-icons.ts, use-case-styles.ts}`，内含目录、富用例详情、标准用例详情、扩展用例详情四种形态（扩展详情按字段存在与否条件渲染）；RN 薄壳 `apps/mobile-rn/src/screens/UseCaseScreen.tsx` 注入文案/主题/路由参数，`RootNavigator` 注册 `UseCase: { useCaseId?: string }`，`domain-hub.ts` 加「AI 用例」入口。
+- **五语言词包**：zh-CN / zh-TW / en / ja / ko 的 mobile-rn 词包补 `useCase` 段 10 个键（目录标题、引导、能力、步骤、案例、技术栈等）。
+- **台账**：`use-cases` 16 行（索引页 + 15 个子页）全部由 `excluded` 改判 `aligned`，每行带 `state: verified` + 取数证据 + web 侧对照文件；全表分布 740 aligned / 140 excluded / 0 gap。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `verified 740 · pending 0 · gap 0`、`未映射 0`、`入口可达性 205 条 ⇒ 已承载 205 / 门户 0 / 入口级缺口 0 / 台账无记录 0`、RN 独有屏 230
+- `npx tsc -p apps/mobile-rn/tsconfig.json --noEmit` → 0 错误；`npx tsc -p apps/web/tsconfig.json --noEmit` → 仅余并发会话在飞的 `admin/gen-ui/components/table-import-panel.tsx` 语法错（HEAD 即红，非本批）
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → `74 passed`（新增「15 条用例一处登记」「扩展详情条件渲染」「web 15 页数据出处」三组断言）
+- `npx eslint` 本批全部文件 → 0 problems；新建文件已注入溯源水印并通过 `watermark verify`
+
+### AI 增量
+
+用例数据只有一份：用户在 App 里问「AI 教育我们怎么做」「和 Dify 比哪个适合客服」，智能体取的是与网页同一份 `USE_CASE_INDEX` / `RICH_USE_CASES` 字段，不会出现网页说 4 条能力、手机说 3 条这种分叉；用例从「只能在浏览器读的营销长页」变成 App 内可点、可分享、可被智能体引用的原生内容。
+
+### 入口
+
+App → 内容域 hub →「AI 用例」→ 15 条用例目录 → 点任意用例进详情（富用例 4 条 / 标准用例 6 条 / 扩展用例 5 条），路由参数 `useCaseId` 可直达单条。
+
+### 剩余 excluded 口径
+
+台账 140 条 `excluded` 每行都带具体理由与 `reviewBy` 复核期，构成是：后台运营/审核/统计明细页 97（属桌面运营后台，App 侧已有 `AdminConsoleScreen` 承载后台目录与主页段，明细表不做触屏搬运）、OAuth / 回调 / SSO 8、官网营销与浮窗件约 35（含 `design` 桌面设计器、`remote` 远控 WebRTC 画面）。其中「官网营销页要不要在 App 里做独立屏」属产品口径，未获明确要求前不擅自造空壳屏。
