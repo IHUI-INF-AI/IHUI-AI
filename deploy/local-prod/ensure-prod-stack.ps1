@@ -46,8 +46,13 @@ if ($mutex) {
   if (-not $held) { exit 0 }
 }
 try {
+  # 端口是否有监听者。判据委托 Get-PortOwnerPids（Get-NetTCPConnection 取空时用 netstat 兜底），
+  # 两处判活共用同一份真相 —— 2026-12-14 实测：8803 明明有监听，Test-Port 偶发返回 false，
+  # 自愈于是多拉一个实例，下一段 Stop-DuplicateListeners 又把老实例收掉 ⇒ 每 5 分钟一次
+  # 无谓重启 + 一次请求中断（日志形态：reap 保留 pid=A → start → A 报 shutdown）。
+  # Get-PortOwnerPids 在下方定义；PowerShell 函数在调用时才解析，所有调用点都在定义之后。
   function Test-Port([int]$port) {
-    return [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+    return ((@(Get-PortOwnerPids $port)).Count -gt 0)
   }
 
   # 端口属主 PID，带「CIM 取不到就用 netstat 兜底」的第二条腿。
@@ -111,7 +116,11 @@ try {
         $cl -and $cl -like $contractLike
       })
     if ($matched.Count -ge 1) {
-      $keep = @($matched | Sort-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).StartTime } -Descending)[0]
+      # 同为契约形态时保留**最早**启动的那个（2026-12-14 定）：老实例的连接池已建、
+      # 可能正在处理请求，原实现「保留最新」让每个新拉的实例都取代老实例 —— 实测
+      # 8803 因此每 5 分钟被换一次实例，每次换都打断在建请求。新起的若是多余实例，
+      # 它抢不到端口自然成为非监听野实例，交给 Stop-StrayAiServiceInstances 收。
+      $keep = @($matched | Sort-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).StartTime })[0]
     } else {
       $keep = @($owners | Sort-Object { (Get-Process -Id $_ -ErrorAction SilentlyContinue).StartTime } -Descending)[0]
     }
@@ -231,6 +240,15 @@ try {
     $aiDeferred = $aiUp
   }
   if (-not $aiUp) {
+    # 进程在、端口未监听 = 正在加载（该服务要起 Playwright + 同步模型，冷启动实测可达 100s）。
+    # 这时再拉一个只会多一个抢端口的野实例：它绑不上，卡在 lifespan，下一轮被当「非监听野实例」
+    # 收掉，而监听权的转移又让真实例被打断 —— 现场就是每 5 分钟一轮无谓重启。
+    # 判据只看「有没有含 app.main:app 且 --port 8803 的 python 进程」，不猜它是否活得好。
+    $aiProcs = @(Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue |
+      Where-Object { $_.CommandLine -and $_.CommandLine -like '*app.main:app*' -and $_.CommandLine -like '*--port 8803*' })
+    if ($aiProcs.Count -gt 0) {
+      Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service starting (8803): 进程在(pid={1})但未监听，本轮不重复拉起" -f (Get-Date), $aiProcs[0].ProcessId)
+    } else {
     Rotate-LogPair 'ai'
     # 这里不要再给 launcher 加 -RedirectStandardOutput/-RedirectStandardError：
     # 一旦有重定向，Start-Process 会忽略 -WindowStyle Hidden，弹出一个可见的 pwsh 控制台；
@@ -241,6 +259,7 @@ try {
       '-File', (Join-Path $Root 'deploy\local-prod\run-ai-prod-auth.ps1')
     ) -WorkingDirectory $Root -WindowStyle Hidden | Out-Null
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} start ai-service (8803)" -f (Get-Date))
+    }
   } else {
     $aiNote = if ($aiDeferred) { '，二次确认通过（首次探测撞上重启真空期）' } else { '' }
     Add-Content -Path (Join-Path $LogDir 'prod-stack.log') -Value ("{0:o} ai-service ok (8803){1}" -f (Get-Date), $aiNote)

@@ -361,9 +361,13 @@ function killStale(svc) {
   }
 }
 
-// ensure(首轮)与 tick(重拉)统一经此启动:先清僵尸再拉新
+// ensure(首轮)与 tick(重拉)统一经此启动:先清僵尸再拉新。
+// 例外:声明 noKillStale 的腿不参与"先杀后起"——这类腿同时受另一套自愈(run-ai-prod)管理,
+// dev 侧先杀只会把对方的在跑实例打断,而它杀掉的进程又不归自己记账(实测 8803 每 5 分钟
+// 被换一次实例:dev 侧 killStale 杀旧树 → 生产自愈发现无监听 → 再拉一个 → 两个抢端口,
+// 卡住的那个成了非监听野实例,下一轮又被收)。只探活、按需补位,不主动清场。
 function startSvc(svc) {
-  killStale(svc);
+  if (!svc.noKillStale) killStale(svc);
   return svc.start();
 }
 
@@ -475,6 +479,8 @@ const SERVICES = [
     probeTimeoutMs: 20000,
     healthExpect: 'ihui-ai-service',
     recheckDelayMs: 5000,
+    // 不参与"先杀后起":见 startSvc 的 noKillStale 注释。
+    noKillStale: true,
     describe: 'FastAPI AI 服务(可选)',
     start: () =>
       launchDetached(
