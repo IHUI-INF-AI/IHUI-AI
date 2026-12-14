@@ -17,6 +17,16 @@ describe('MasterRunErrorNotice', () => {
     expect(screen.getByText(/上游只回了失败标记/)).toBeTruthy()
   })
 
+  it('布尔后面还挂着一串内部编号时，两件事都要清干净', () => {
+    const { container } = render(
+      <MasterRunErrorNotice message="子智能体没有产出结果：True 0f3c2a9e-1111-2222-3333-444455556666" />,
+    )
+    const text = container.textContent ?? ''
+    expect(text).toContain('上游只回了失败标记')
+    expect(text).not.toContain('True')
+    expect(text).not.toContain('0f3c2a9e')
+  })
+
   it('行内档只输出一句话、不套红条', () => {
     const { container } = render(
       <MasterRunErrorNotice message="连接超时" variant="line" lines={1} />,

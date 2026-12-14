@@ -35,7 +35,10 @@ export function MasterRunErrorNotice({
   const raw = String(message ?? '').trim()
   if (!raw) return null
 
-  const text = stripInternalIds(humanizeError(raw))
+  // 顺序不能反：先剥内部 id（UUID/测试前缀），再做人话化。
+  // 反过来的「先人话化再剥 id」只在布尔位于整串末尾时才认得出，库里常见的
+  // 「子智能体没有产出结果：True 0f3c2a9e-…」会把布尔留在文案里、id 却没了。
+  const text = humanizeError(stripInternalIds(raw))
   const clamp = lines > 0 ? (lines === 1 ? 'line-clamp-1' : 'line-clamp-2') : undefined
 
   if (variant === 'line') {

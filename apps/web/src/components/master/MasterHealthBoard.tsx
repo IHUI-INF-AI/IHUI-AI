@@ -42,6 +42,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { MasterRunErrorNotice } from './master-run-error'
 
 /**
  * 四档的读法：色、词、图标三样都要对得上，不能只靠颜色区分（色弱用户读不到色差）。
@@ -259,7 +260,6 @@ export function MasterHealthBoard({
               const meta = VERDICT_META[row.verdict]
               const Icon = meta.icon
               const lastError = row.lastErrorMessage?.trim()
-              const showError = row.verdict === 'critical' && Boolean(lastError)
               const avg = durationText(row.avgDurationMs)
               return (
                 <li key={row.definitionId}>
@@ -313,11 +313,13 @@ export function MasterHealthBoard({
                         <span className="line-clamp-1">{row.reason}</span>
                       </div>
                     ) : null}
-                    {showError ? (
-                      <p className="mt-1 line-clamp-2 rounded-md bg-master-red-soft px-1.5 py-1 text-size-badge leading-4 text-master-red">
-                        {lastError}
-                      </p>
-                    ) : null}
+                    {/* 体检行只看结论，失败原文走统一红条：同一段报错在履历、
+                        任务行、详情都是这套清洗（去内部 id + 脏布尔人话化）。 */}
+                    <MasterRunErrorNotice
+                      message={row.verdict === 'critical' ? lastError : null}
+                      lines={2}
+                      className="mt-1"
+                    />
                   </TapTarget>
                 </li>
               )
