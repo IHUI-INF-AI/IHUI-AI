@@ -408,7 +408,7 @@ export function SupportScreen({
                 />
                 <View style={styles.formActions}>
                   <Button variant="default"
-                    style={[styles.primaryBtn, (!reply.trim() || replying) && styles.btnDisabled]}
+                    style={(!reply.trim() || replying) ? styles.btnDisabled : undefined}
                     disabled={replying || !reply.trim()}
                     onPress={() => void handleSendReply()}
                   >
@@ -440,7 +440,7 @@ export function SupportScreen({
                   />
                   <View style={styles.formActions}>
                     <Button variant="default"
-                      style={[styles.primaryBtn, ratingBusy && styles.btnDisabled]}
+                      style={ratingBusy ? styles.btnDisabled : undefined}
                       disabled={ratingBusy}
                       onPress={() => void handleSubmitRating()}
                     >
@@ -546,7 +546,7 @@ export function SupportScreen({
                 <Text style={styles.secondaryBtnText}>{t('supportPage.cancel')}</Text>
               </Button>
               <Button variant="default"
-                style={[styles.primaryBtn, submitting && styles.btnDisabled]}
+                style={submitting ? styles.btnDisabled : undefined}
                 disabled={submitting}
                 onPress={() => void handleSubmit()}
               >

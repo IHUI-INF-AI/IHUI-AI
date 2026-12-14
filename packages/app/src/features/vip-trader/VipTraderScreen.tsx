@@ -38,7 +38,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, buttonForeground, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Button, Refreshable } from '@ihui/ui-native'
 import { formatPriceGrouped } from '@ihui/shared/utils/format'
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {

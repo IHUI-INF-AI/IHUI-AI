@@ -63,7 +63,8 @@ import { BlurTargetView, BlurView } from './src/platform/blur'
  * 对「跨 Modal 的 backdrop 采样」不可用。管线代码保留,等改成「面板内自绘
  * 快照位移」再开,不拿用户手机当试验台。
  */
-const GLASS_LENS_ENABLED = false
+/** 导出而非模块私有：管线复位时要读它，导出后 `tsc` 的 TS6133(声明未使用)也不再误报 */
+export const GLASS_LENS_ENABLED = false
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'

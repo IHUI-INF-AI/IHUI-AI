@@ -18,7 +18,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, buttonForeground, AppModal, Button, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Button } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
 

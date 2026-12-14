@@ -5,6 +5,7 @@
 import { Children, type ComponentProps, type ReactNode } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { Pressable, Text } from './rn'
+import type { StyleProp, ViewStyle } from 'react-native'
 import { Loading } from './loading'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
@@ -59,6 +60,16 @@ export interface ButtonProps
   size?: VariantProps<typeof buttonVariants>['size']
   loading?: boolean
   children?: ReactNode
+  /**
+   * 按下时追加的样式（与 `Tappable` 同名同义）。
+   *
+   * 2026-12-14 加：项目正在把散落各处的 `<Tappable>` 收编成 `<Button>`，而 Tappable 一直
+   * 带 `pressedStyle`（"该元素自己的设计档按压样式"，如 `textBtnPressed` 换底色）。Button
+   * 只有 `active:opacity-60` 这一层，调用方原样搬过来就报
+   * 「Property 'pressedStyle' does not exist on type ButtonProps」（实测 5 处）。
+   * 与其让每一处调用方各写一套按下态，不如把这一档收进基座 —— 按下态的写法只有一份。
+   */
+  pressedStyle?: StyleProp<ViewStyle>
 }
 
 /** 标签取 children 的纯文本(可能是 ['保存', <Icon/>] 这类混合数组) */
@@ -114,6 +125,8 @@ export function Button({
   children,
   accessibilityLabel,
   onPress,
+  style,
+  pressedStyle,
   ...props
 }: ButtonProps) {
   // 注册一次(deps []),故 onPress/label 必须经 ref 读当下,否则会一直点到首次渲染的旧闭包
@@ -157,6 +170,14 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: disabled || loading }}
+      style={
+        pressedStyle
+          ? (state) => [
+              typeof style === 'function' ? style(state) : style,
+              state.pressed ? pressedStyle : null,
+            ]
+          : style
+      }
       onPress={onPress}
       {...props}
     >
