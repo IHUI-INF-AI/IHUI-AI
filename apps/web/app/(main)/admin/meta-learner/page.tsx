@@ -13,7 +13,8 @@ import { apiOrThrow } from '@/lib/api'
 import { formatShortDateTime } from '@/lib/date-utils'
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { AiAlert, AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { type RefreshMemoryResult, refreshMemory } from '@ihui/api-client/endpoints/control-frames'
 
@@ -74,6 +75,15 @@ const LESSON_I18N: Record<LessonType, string> = {
   failure_pattern: 'failurePattern',
   improvement_tip: 'improvementTip',
   best_practice: 'bestPractice',
+}
+
+const FAILURE_TYPE_BADGE: Record<string, string> = {
+  timeout: 'border-transparent bg-amber-500/10 text-amber-600',
+  connection: 'border-transparent bg-red-500/10 text-red-600',
+  http_5xx: 'border-transparent bg-red-500/10 text-red-600',
+  http_4xx: 'border-transparent bg-amber-500/10 text-amber-600',
+  cancelled: 'border-transparent bg-muted/40 text-muted-foreground',
+  unknown: 'border-transparent bg-muted text-muted-foreground',
 }
 
 const RUN_BADGE: Record<RunStatus, string> = {
@@ -175,6 +185,79 @@ export default function MetaLearnerPage() {
 
   const lessons = lessonsQuery.data?.lessons ?? []
   const history = historyQuery.data?.history ?? []
+
+  const recentFailureColumns: Column<AgentFailuresData['recent'][number]>[] = [
+    {
+      key: 'errorType',
+      title: t('errorType'),
+      render: (r) => (
+        <Badge className={FAILURE_TYPE_BADGE[r.errorType] ?? FAILURE_TYPE_BADGE.unknown}>
+          {r.errorType}
+        </Badge>
+      ),
+    },
+    {
+      key: 'error',
+      title: t('title'),
+      render: (r) => <span className="block max-w-md truncate">{r.error || '-'}</span>,
+    },
+    {
+      key: 'time',
+      title: t('runAt'),
+      render: (r) => (
+        <span className="text-muted-foreground">{formatShortDateTime(r.time, locale)}</span>
+      ),
+    },
+  ]
+
+  const lessonColumns: Column<MetaLesson>[] = [
+    {
+      key: 'lessonType',
+      title: t('lessonType'),
+      render: (lesson) => (
+        <Badge className={LESSON_BADGE[lesson.lessonType]}>
+          {t(LESSON_I18N[lesson.lessonType])}
+        </Badge>
+      ),
+    },
+    {
+      key: 'title',
+      title: t('title'),
+      render: (lesson) => (
+        <div className="max-w-xs">
+          <p className="truncate">{lesson.title}</p>
+          {lesson.content && (
+            <p className="line-clamp-1 text-label text-muted-foreground">{lesson.content}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'confidence',
+      title: t('confidence'),
+      align: 'right',
+      render: (lesson) => `${(lesson.confidence * 100).toFixed(0)}%`,
+    },
+    {
+      key: 'occurrenceCount',
+      title: t('occurrenceCount'),
+      align: 'right',
+      render: (lesson) => lesson.occurrenceCount,
+    },
+    {
+      key: 'sourceSkills',
+      title: t('sourceSkills'),
+      render: (lesson) => (
+        <div className="flex flex-wrap gap-1">
+          {lesson.sourceSkills.map((s, i) => (
+            <span key={`${i}-${s}`} className="rounded bg-muted px-1.5 py-0.5 text-label">
+              {s}
+            </span>
+          ))}
+        </div>
+      ),
+    },
+  ]
   const status = statusQuery.data
 
   return (
@@ -380,14 +463,7 @@ export default function MetaLearnerPage() {
           (() => {
             const f = failuresQuery.data
             if (!f) return null
-            const typeBadge: Record<string, string> = {
-              timeout: 'border-transparent bg-amber-500/10 text-amber-600',
-              connection: 'border-transparent bg-red-500/10 text-red-600',
-              http_5xx: 'border-transparent bg-red-500/10 text-red-600',
-              http_4xx: 'border-transparent bg-amber-500/10 text-amber-600',
-              cancelled: 'border-transparent bg-muted/40 text-muted-foreground',
-              unknown: 'border-transparent bg-muted text-muted-foreground',
-            }
+            const typeBadge = FAILURE_TYPE_BADGE
             const byTypeRows = (m: Record<string, number>) =>
               Object.entries(m).map(([k, v]) => (
                 <span
@@ -452,32 +528,11 @@ export default function MetaLearnerPage() {
                       label={t('noFailures')}
                     />
                   ) : (
-                    <div className="table-shell">
-                      <AdminTable className="w-full text-body">
-                        <thead className="bg-muted/50">
-                          <tr>
-                            <th className="px-3 py-2 text-left font-medium">{t('errorType')}</th>
-                            <th className="px-3 py-2 text-left font-medium">{t('title')}</th>
-                            <th className="px-3 py-2 text-left font-medium">{t('runAt')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {f.recent.map((r, i) => (
-                            <tr key={`${i}-${r.time}`}>
-                              <td className="px-3 py-2">
-                                <Badge className={typeBadge[r.errorType] ?? typeBadge.unknown}>
-                                  {r.errorType}
-                                </Badge>
-                              </td>
-                              <td className="max-w-md truncate px-3 py-2">{r.error || '-'}</td>
-                              <td className="px-3 py-2 text-muted-foreground">
-                                {formatShortDateTime(r.time, locale)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </AdminTable>
-                    </div>
+                    <DataTable
+                      columns={recentFailureColumns}
+                      data={f.recent}
+                      rowKey={(r, i) => `${i}-${r.time}`}
+                    />
                   )}
                 </div>
               </>
@@ -560,54 +615,11 @@ export default function MetaLearnerPage() {
             }
           />
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">{t('lessonType')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('title')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{t('confidence')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{t('occurrenceCount')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('sourceSkills')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lessons.map((lesson) => (
-                  <tr key={lesson.lessonId}>
-                    <td className="px-3 py-2">
-                      <Badge className={LESSON_BADGE[lesson.lessonType]}>
-                        {t(LESSON_I18N[lesson.lessonType])}
-                      </Badge>
-                    </td>
-                    <td className="max-w-xs px-3 py-2">
-                      <p className="truncate">{lesson.title}</p>
-                      {lesson.content && (
-                        <p className="line-clamp-1 text-label text-muted-foreground">
-                          {lesson.content}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      {(lesson.confidence * 100).toFixed(0)}%
-                    </td>
-                    <td className="px-3 py-2 text-right">{lesson.occurrenceCount}</td>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-wrap gap-1">
-                        {lesson.sourceSkills.map((s, i) => (
-                          <span
-                            key={`${i}-${s}`}
-                            className="rounded bg-muted px-1.5 py-0.5 text-label"
-                          >
-                            {s}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            columns={lessonColumns}
+            data={lessons}
+            rowKey={(lesson) => lesson.lessonId}
+          />
         )}
       </section>
 
