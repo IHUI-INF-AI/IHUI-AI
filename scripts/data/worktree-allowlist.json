@@ -10,6 +10,12 @@
       "gitdir": "C:/ProgramData/ihui-recover.git/worktrees/si-wb",
       "birthtimeMs": 1797262677989,
       "note": "2026-12-14 23:37:57 建立的社保工作树,当时带 12 项未提交改动(M apps/api/src/routes/social-insurance.ts 等)且在持续写入。它把整仓 gitee 推送冻住(push 门按 §12d 判红),而硬回收会丢在途开发内容 —— 与 2026-12-10 那条立因同型:门的目的是禁止用 worktree 做跨会话隔离,不是让人在推送与丢工作之间二选一。按 legacy 登记只解冻推送,不放宽判据:birthtimeMs 精确到该树创建时刻,树一旦被重建(时间戳变化)自动重新判红。移除条件 = 该树改动落入主树且 worktree 被回收后,把本条删掉。"
+    },
+    {
+      "path": "C:/Users/Administrator/IHUI-WT/sync-20261215",
+      "gitdir": "C:/ProgramData/ihui-recover.git/worktrees/sync-202612151",
+      "birthtimeMs": 1797272325052,
+      "note": "2026-12-15 02:18:45 由守护链 git-sync-converge 自建的临时同步树,用途是收敛本地/远端分叉,属同步机制自身的工作区,不是跨会话隔离。此前它把整仓 push 冻住(§12d 判红),而它由守护链每轮重建、删了立刻再出现,形成死循环。按 legacy 登记只解冻推送,不放宽判据:birthtimeMs 精确到该树创建时刻,树一旦被重建(时间戳变化)自动重新判红。治本方向 = 让 git-sync-converge 改用 .ihui-agent/worktrees 下的 scratch 根。"
     }
   ]
 }
