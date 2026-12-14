@@ -134,15 +134,20 @@ export function TokenValueScreen({
             </ScrollView>
 
             <Text style={styles.sectionTitle}>{t('tokenValue.recordsTitle')}</Text>
-            {filtersSlot}
-            <CategoryMenu
-              items={tabItems}
-              selectedId={activeTab}
-              onSelect={onSelectTab}
-              colorScheme={colorScheme}
+            {/* 两个筛选器(时间范围 + 类型)排同一行:此前顺序直排会各占一行,
+                真机上是两个孤立的小盒子上下错位(2026-12-15 截图 dl7/tab-shequ.png)。
+                用 flexWrap 兜住「自定义日期区间」展开时的换行,而不是把行高锁死。 */}
+            <View style={styles.filterRow}>
+              {filtersSlot}
+              <CategoryMenu
+                items={tabItems}
+                selectedId={activeTab}
+                onSelect={onSelectTab}
+                colorScheme={colorScheme}
 
-              style={styles.tabRow}
-            />
+                style={styles.tabRow}
+              />
+            </View>
             {error ? (
               <View style={{ paddingHorizontal: rnSpacing.xs, paddingBottom: rnSpacing.xs }}>
                 <Text style={styles.errorText}>{error}</Text>
@@ -277,7 +282,15 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    tabRow: { flexDirection: 'row', gap: rnSpacing.sm, marginBottom: rnSpacing.md },
+    tabRow: { flexDirection: 'row', gap: rnSpacing.sm },
+    /** 筛选器同排:换了类型/范围都留在这一行;自定义日期展开时靠 flexWrap 自然换行 */
+    filterRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
+      marginBottom: rnSpacing.md,
+    },
     errorText: { color: tk.brandAccent.deep, fontSize: rnType.body.size },
     footerText: {
       paddingVertical: rnSpacing.md,

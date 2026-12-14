@@ -299,8 +299,8 @@ export default function TokenValueScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  // 页壳正文内的筛选条:上距 0(由页壳让位),只留左右边距。
-  studyBarWrap: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.xs },
+  // 筛选行由共享层 filterRow 统一排版(时间范围与类型同排),本层不再自带上/左内距
+  studyBarWrap: {},  
   customRangeRow: {
     flexDirection: 'row',
     alignItems: 'center',
