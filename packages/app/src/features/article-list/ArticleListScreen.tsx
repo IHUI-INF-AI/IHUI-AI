@@ -365,7 +365,8 @@ function createStyles(tk: AppThemeTokens) {
     cardTitleRead: { color: tk.text.secondary },
     summary: {
       marginTop: rnSpacing.sm,
-      fontSize: rnType.caption.size,
+      // 内容阅读页的摘要走正文档(bodySm 13):caption 11 在 2 倍屏只有 22 物理像素,读起来像脚注
+      fontSize: rnType.bodySm.size,
       color: tk.text.secondary,
     },
     categoryText: {
