@@ -107,6 +107,7 @@ const legacyExactPaths = [
   '/admin/zhs-agent',
   '/admin/zhs-user',
   '/ask',
+  '/capabilities',
   '/certificate',
   '/cloud-agent',
   '/developer/keys',
