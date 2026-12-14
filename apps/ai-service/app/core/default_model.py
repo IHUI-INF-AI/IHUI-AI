@@ -76,11 +76,27 @@ if {f"{code}/" for code in RETIRED_PROVIDERS} != set(RETIRED_MODEL_PREFIXES):
 #   pollinations/openai-fast 200;agnes/* 实测 403 不在白名单,workbuddy/* 实测 502 上游未配置。
 # 历史教训:2026-12-14 22:17~23:12 这条链前三档是 workbuddy 同一家(整体 BadGateway),
 # 兜底链全押一家 = 没有兜底,生产失败率冲到 100% 持续 55 分钟。现只放实测 200 的腿。
-_LAST_RESORT_CHAIN: tuple[str, ...] = (
-    "openrouter/nemotron-3.5-lightning:free",
-    "openrouter/recursive/flint-v1.1:free",
-    "pollinations/openai-fast",
-)
+#
+# 2026-12-15 03:3x 配置单一真源改造:
+#   此前这条链是**硬编码常量**,运维改 .env 的 COMBO_CHAINS / LITELLM_MODEL 完全不影响它,
+#   排障时极难发现"改了不生效"。现在改成可被环境变量 IHUI_LAST_RESORT_CHAIN 覆盖
+#   (逗号分隔,按顺序),不设时才落到下面这份实测默认值。
+#   生产由 deploy/prod-bundle/svc/run-ai.ps1 注入 —— 该脚本是**唯一权威配置源**,
+#   因为它用 $env: 写进程环境,优先级高于 .env(pydantic 不覆盖已存在的 environ 键)。
+def _resolve_last_resort_chain() -> tuple[str, ...]:
+    raw = (os.environ.get("IHUI_LAST_RESORT_CHAIN") or "").strip()
+    if raw:
+        items = tuple(item.strip() for item in raw.split(",") if item.strip())
+        if items:
+            return items
+    return (
+        "openrouter/nemotron-3.5-lightning:free",
+        "openrouter/recursive/flint-v1.1:free",
+        "pollinations/openai-fast",
+    )
+
+
+_LAST_RESORT_CHAIN: tuple[str, ...] = _resolve_last_resort_chain()
 
 
 def is_retired_model(model: str | None) -> bool:
