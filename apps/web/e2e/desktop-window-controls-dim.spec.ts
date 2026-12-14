@@ -825,7 +825,7 @@ test.describe('桌面端窗口控制按钮 — 模态压暗 + 失焦降亮(真�
      * ⚠ 判据级验证,非真实入口。
      * 全站唯一的双层结构是 apps/web/src/components/feedback/Drawer.tsx:117,121,
      * 其可达入口只有 `app/(main)/admin/users/UserDialog.tsx:104` 与
-     * `app/(main)/admin/distribution/rules/page.tsx:196` —— 均为 admin 路由
+     * `app/(main)/admin/distribution/rules/RulesTab.tsx` —— 均为 admin 路由
      * (packages/auth preHandler roleId>=1),游客态 e2e 进不去,故按任务授权的
      * 最后手段在 page.evaluate 里插入**与 Drawer.tsx 逐字相同的 className** 节点驱动判据。
      */
