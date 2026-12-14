@@ -55,9 +55,16 @@ function StatusBadge({
 
 export interface MasterStatusBarProps {
   className?: string
+  /**
+   * 落在墨色玻璃条上时置 true（2026-12-14 /master 页头收口）。
+   * 只换「同步中 / 空闲 / 未同步」这三种弱文本的颜色：它们原本用 ink-faint，
+   * 那是浅底上的灰，压到近黑条上就看不见了。彩色小徽章本身不动 —— soft 底 + 深字在黑上照样读得出。
+   * 暗档页头改用 canvas 深底，弱文本也跟着换回 ink。
+   */
+  onDark?: boolean
 }
 
-export function MasterStatusBar({ className }: MasterStatusBarProps) {
+export function MasterStatusBar({ className, onDark }: MasterStatusBarProps) {
   // 运行/失败与驾驶舱右栏、我的任务共用一份快照；这里不再单独发请求，
   // 否则页头「空闲」、右栏「3 个在跑」会同时出现在同一屏。
   const pulse = useMasterRunPulse()
@@ -77,13 +84,23 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
   const pendingCount = pending ?? 0
   const failedCount = failed ?? 0
 
+  // 落在墨色页头条上的弱文本：亮档用白字配墨底，暗档页头是 canvas 深底、用 ink 浅字。
+  const weakOnDark = onDark
+    ? 'text-master-ink-foreground/60 dark:text-master-ink/60'
+    : 'text-master-ink-faint'
+
   return (
     <div className={cn('flex items-center gap-1', className)}>
       {loading ? (
         <Tooltip content="正在读取任务状态，稍等一下">
-          <span className="inline-flex items-center gap-1 text-badge leading-none text-master-ink-faint">
+          <span className={cn('inline-flex items-center gap-1 text-badge leading-none', weakOnDark)}>
             <span
-              className="h-1.5 w-1.5 animate-pulse rounded-full bg-master-ink-faint"
+              className={cn(
+                'h-1.5 w-1.5 animate-pulse rounded-full',
+                onDark
+                  ? 'bg-master-ink-foreground/40 dark:bg-master-ink/40'
+                  : 'bg-master-ink-faint',
+              )}
               aria-hidden
             />
             同步中
@@ -91,11 +108,11 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
         </Tooltip>
       ) : unknown ? (
         <Tooltip content="状态暂时取不到，稍后自动重试">
-          <span className="text-badge leading-none text-master-ink-faint">未同步</span>
+          <span className={cn('text-badge leading-none', weakOnDark)}>未同步</span>
         </Tooltip>
       ) : quiet ? (
         <Tooltip content="现在没有在跑的任务，也没有待确认">
-          <span className="inline-flex items-center gap-1 text-badge leading-none text-master-ink-faint">
+          <span className={cn('inline-flex items-center gap-1 text-badge leading-none', weakOnDark)}>
             <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
             空闲
           </span>
