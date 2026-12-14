@@ -13,6 +13,11 @@ import type { UnifiedAgentItem } from './master-types'
 export function createLifecycleActions(
   src: CreatedAgentsSource,
   selectableDefinitions: AgentDefinitionView[],
+  /**
+   * 「全部（三套）」视图里的批量操作用它把 id 还原成定义（2026-12-14）：
+   * 那份清单里混着系统/团队定义，不属于 selectableDefinitions，只认 id。
+   */
+  defById?: Map<string, AgentDefinitionView>,
 ) {
   const {
     busyId,
@@ -101,6 +106,48 @@ export function createLifecycleActions(
         : `已恢复 ${ok} 个${failed ? `，${failed} 个失败` : ''}。`,
     )
     await load(true)
+  }
+
+  /**
+   * 按 id 批量启停（2026-12-14）：「全部（三套）」视图里选中的可能不是自己的定义，
+   * 所以目标从 defById 还原，而不是只看 selectableDefinitions。
+   * 逐个调已有单条端点，任何一个失败都不中断整批 —— 半路停下会让用户不知道哪些成了。
+   */
+  async function bulkApplyByIds(ids: string[], action: 'disable' | 'enable') {
+    if (bulkBusy) return
+    const targets = ids
+      .map((id) => defById?.get(id))
+      .filter((item): item is AgentDefinitionView => Boolean(item))
+    if (targets.length === 0) {
+      setError('选中的这几条读不到定义详情，刷新后再试')
+      return
+    }
+    setBulkBusy(true)
+    setBulkDone(0)
+    setError('')
+    setNotice('')
+    let ok = 0
+    let failed = 0
+    for (const item of targets) {
+      try {
+        await api(`/api/agent-registry/definitions/${item.id}/${action}`, {
+          method: 'POST',
+          body: JSON.stringify({ ifVersion: item.version }),
+        })
+        ok += 1
+      } catch {
+        failed += 1
+      }
+      setBulkDone(ok + failed)
+    }
+    setBulkBusy(false)
+    setNotice(
+      `已${action === 'disable' ? '停用' : '启用'} ${ok} 个${
+        failed ? `，${failed} 个没成（多半是版本刚被别处改过，刷新后重试）` : ''
+      }。`,
+    )
+    await load(true)
+    await loadUnified(true)
   }
 
   async function restoreDefinition(item: AgentDefinitionView) {
@@ -205,5 +252,6 @@ export function createLifecycleActions(
     linkWorkspace,
     toggleSelect,
     bulkAction,
+    bulkApplyByIds,
   }
 }

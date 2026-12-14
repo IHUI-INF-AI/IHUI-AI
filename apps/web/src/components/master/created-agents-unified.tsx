@@ -9,12 +9,13 @@
 'use client'
 
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { PauseCircle, PlayCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { EmptyState } from './created-agents-card-meta'
 import { MasterOrgChart } from './MasterOrgChart'
 import { UnifiedAgentRow } from './created-agents-unified-row'
+import { isMasterAgent } from './created-agents-unified-label'
 import {
   DEGRADED_LABELS,
   UNIFIED_SOURCE_HINT,
@@ -32,6 +33,23 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
   const [keyword, setKeyword] = useState('')
   // 工作台动辄上百条，一次全量铺开会把页面拉到两万像素；每组先给 24 条，按需再加。
   const [extraPages, setExtraPages] = useState<Record<string, number>>({})
+  /**
+   * 批量启停的勾选（2026-12-14）：只对注册表定义生效 —— 工作台智能体与子智能体角色
+   * 没有定义可停用，给它们画勾只会点出一个必然失败的按钮。
+   * 这份勾选是「全部」视图自己的，不跟「日常」那套 selectableDefinitions 混用。
+   */
+  const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  const pickableOf = (id: string) => {
+    const reg = ctx.defById.get(id)
+    return Boolean(reg) && !isMasterAgent({ name: reg?.name ?? '' })
+  }
+  const togglePicked = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   const keywordLc = keyword.trim().toLowerCase()
   const shownItems = keywordLc
     ? (unified?.items ?? []).filter((item) =>
@@ -96,6 +114,47 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               ))}
             </div>
           </div>
+          {picked.size > 0 ? (
+            <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md border border-master-line bg-master-soft px-3 py-2">
+              <span className="text-size-label font-semibold text-master-ink">
+                已选 {picked.size} 个
+              </span>
+              <span className="text-size-caption text-master-ink-subtle">
+                逐条改同样合法，批量只是省事；任何一条失败都不影响其余各条。
+              </span>
+              <div className="ml-auto flex items-center gap-1.5">
+                <Button
+                  variant="ghost"
+                  size="2xs"
+                  disabled={ctx.bulkBusy}
+                  onClick={() => void ctx.bulkApplyByIds([...picked], 'enable')}
+                  className="px-1.5 text-size-caption"
+                >
+                  <PlayCircle className="h-3 w-3" aria-hidden />
+                  全部启用
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="2xs"
+                  disabled={ctx.bulkBusy}
+                  onClick={() => void ctx.bulkApplyByIds([...picked], 'disable')}
+                  className="px-1.5 text-size-caption"
+                >
+                  <PauseCircle className="h-3 w-3" aria-hidden />
+                  全部停用
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="2xs"
+                  disabled={ctx.bulkBusy}
+                  onClick={() => setPicked(new Set())}
+                  className="px-1.5 text-size-caption text-master-ink-subtle"
+                >
+                  {ctx.bulkBusy ? `处理中 ${ctx.bulkDone}/${picked.size}` : '取消选择'}
+                </Button>
+              </div>
+            </div>
+          ) : null}
           {ctx.unifiedStale && (
             <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
               这次没刷新成功，下面是上次读到的清单；点右上角「刷新」再试。
@@ -173,6 +232,29 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     <span className="text-size-caption text-master-ink-faint">
                       {UNIFIED_SOURCE_HINT[source]}
                     </span>
+                    {source === 'registry' ? (
+                      // 全选只覆盖「这一组能停用的」：总管本人与读不到详情的行不在其中。
+                      (() => {
+                        const pickableIds = group
+                          .filter((item) => pickableOf(item.id))
+                          .map((item) => item.id)
+                        const allPicked =
+                          pickableIds.length > 0 && pickableIds.every((id) => picked.has(id))
+                        if (pickableIds.length === 0) return null
+                        return (
+                          <Button
+                            variant="ghost"
+                            size="2xs"
+                            onClick={() =>
+                              setPicked(() => (allPicked ? new Set<string>() : new Set(pickableIds)))
+                            }
+                            className="px-1.5 text-size-caption text-master-ink-subtle"
+                          >
+                            {allPicked ? '清空本组' : '全选本组'}
+                          </Button>
+                        )
+                      })()
+                    ) : null}
                     {source === 'workspace' && (
                       <Link
                         href="/agents/create"
@@ -187,7 +269,16 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                       视口够宽但面板只有 280px 时 md: 仍会挤成两列，名字全被截断。 */}
                   <ul className="grid gap-2.5 @md:grid-cols-2">
                     {visibleGroup.map((item) => (
-                      <UnifiedAgentRow key={`${item.source}:${item.id}`} item={item} ctx={ctx} />
+                      <UnifiedAgentRow
+                        key={`${item.source}:${item.id}`}
+                        item={item}
+                        ctx={ctx}
+                        pick={
+                          item.source === 'registry' && pickableOf(item.id)
+                            ? { checked: picked.has(item.id), onToggle: () => togglePicked(item.id) }
+                            : undefined
+                        }
+                      />
                     ))}
                   </ul>
                   {shownCount < group.length && (

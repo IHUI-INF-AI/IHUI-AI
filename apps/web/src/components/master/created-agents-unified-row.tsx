@@ -28,9 +28,19 @@ import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem } from './master-types'
+import { Checkbox } from '@ihui/ui-react'
 import type { CreatedAgentsCtx } from './created-agents-data'
 
-export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
+export function UnifiedAgentRow({
+  item,
+  ctx,
+  pick,
+}: {
+  item: UnifiedAgentItem
+  ctx: CreatedAgentsCtx
+  /** 勾选它去做批量启停（2026-12-14）。不传 = 这一行不参与批量，也不画勾。 */
+  pick?: { checked: boolean; onToggle: () => void }
+}) {
   const reg = ctx.defById.get(item.id)
   // 已接调度的工作台智能体，其定义详情会随统一清单一起补进来；
   // 这里直接用同一份详情开对话，不必让用户再回到上面注册表分组找同一个智能体。
@@ -57,7 +67,16 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
       }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-start gap-2">
+          {pick ? (
+            <Checkbox
+              checked={pick.checked}
+              onCheckedChange={() => pick.onToggle()}
+              aria-label={`选中「${label.title}」，用于批量启停`}
+              className="mt-0.5"
+            />
+          ) : null}
+          <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-size-label font-semibold text-master-ink">
               {label.title}
@@ -90,6 +109,7 @@ export function UnifiedAgentRow({ item, ctx }: { item: UnifiedAgentItem; ctx: Cr
           <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
             {label.description || item.name}
           </p>
+          </div>
         </div>
         <span className="shrink-0 text-size-caption text-master-ink-faint">
           {dateText(item.updatedAt)}

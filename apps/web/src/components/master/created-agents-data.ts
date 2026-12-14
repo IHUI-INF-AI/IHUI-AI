@@ -23,14 +23,17 @@ export function useCreatedAgents(className = '') {
   const selectableDefinitions = visibleDefinitions.filter((item) => !item.isBuiltin)
   const selectedCount = selectableDefinitions.filter((item) => src.selected.has(item.id)).length
 
-  const lifecycle = createLifecycleActions(src, selectableDefinitions)
-  const deletion = createDeleteActions(src)
   // 「全部」视图里，注册表项能直接操作：靠这份明细把 id 还原成带 version 的完整定义。
   // 自己的定义优先（刚编辑/启停过的最新），系统与他人可见定义用 /unified 补的缓存兜底。
+  // 2026-12-14：先建这份表再建动作层 —— 批量启停要按 id 还原系统/团队定义，
+  // 动作层拿不到它就只认得到自己的清单。
   const defById = new Map([
     ...Object.values(src.unifiedDetails).map((item) => [item.id, item] as const),
     ...src.definitions.map((item) => [item.id, item] as const),
   ])
+
+  const lifecycle = createLifecycleActions(src, selectableDefinitions, defById)
+  const deletion = createDeleteActions(src)
 
   return {
     ...src,
