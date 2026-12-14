@@ -15,8 +15,8 @@
  * 保留错误条与重试出口。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Linking, StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { Tappable, openExternal } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -275,7 +275,7 @@ export function CommunityScreen() {
   const openLink = (path: string) => {
     const url = path.startsWith('http') ? path : `${WEB_BASE_URL}${path}`
     // 轮播链接可能指向任意运营页，统一交系统浏览器，不再内嵌 WebView。
-    void Linking.openURL(url).catch(() => undefined)
+    void openExternal(url)
   }
 
   return (

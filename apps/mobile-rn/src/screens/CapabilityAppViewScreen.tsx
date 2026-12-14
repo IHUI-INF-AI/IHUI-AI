@@ -144,7 +144,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'callout':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
           {block.title ? <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{str(block.title)}</Text> : null}
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{str(block.text)}</Text>
         </View>
@@ -212,7 +212,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     case 'code':
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
           <Text style={[styles.code, { color: tk.text.primary }]}>{str(block.code)}</Text>
         </View>
       )
@@ -257,7 +257,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
       )
     default:
       return (
-        <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+        <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
           <Text style={[styles.bodyText, { color: tk.text.secondary }]}>
             暂不支持在 App 内渲染的区块：{block.kind}
           </Text>

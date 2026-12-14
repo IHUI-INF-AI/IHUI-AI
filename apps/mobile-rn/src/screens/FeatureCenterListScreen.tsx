@@ -11,7 +11,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { openExternal } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -126,12 +127,12 @@ export function FeatureCenterListScreen() {
                 {item.downloadUrl || item.docsUrl ? (
                   <View style={styles.linkRow}>
                     {item.docsUrl ? (
-                      <Pressable onPress={() => void Linking.openURL(item.docsUrl!)}>
+                      <Pressable onPress={() => void openExternal(item.docsUrl!)}>
                         <Text style={[styles.link, { color: tk.text.primary }]}>查看文档</Text>
                       </Pressable>
                     ) : null}
                     {item.downloadUrl ? (
-                      <Pressable onPress={() => void Linking.openURL(item.downloadUrl!)}>
+                      <Pressable onPress={() => void openExternal(item.downloadUrl!)}>
                         <Text style={[styles.link, { color: tk.text.primary }]}>下载</Text>
                       </Pressable>
                     ) : null}

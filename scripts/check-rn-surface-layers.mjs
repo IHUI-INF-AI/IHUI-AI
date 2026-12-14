@@ -110,6 +110,13 @@ const CARD_KEY_RE =
   /^(card|cards|panel|box|sheet|item|tile|productCard|pkgCard|reminderCard|statCard|metaCard|infoCard|infoBox|summaryCard|listCard|section|sectionCard|modalContent|modalPanel|entryCard|introCard|inviteCard|statsCard|itemCard|questionCard|sheetContentBox|contributionBox)$/
 const CARD_SUFFIX_RE = /(Card|Sheet|Panel|Box)$/
 
+/** L2 明确允许的小块底(surface.muted):图标底框 / 头像 / 徽标 / 标签 / 媒体占位。
+ *  这些键名以 Box 结尾会被 CARD_KEY_RE 的枚举表或 CARD_SUFFIX_RE 当成"卡片面",
+ *  但它们的语义是小件而不是卡片 ⇒ 在卡片判定前先排除,否则"图标底框铺灰"会与
+ *  "卡片铺灰"混判(2026-12-14 实报 CapabilityAppView / FeatureCenter 的 iconBox 误红)。 */
+const SMALL_CHIP_KEY_RE =
+  /^(iconBox|iconWrap|avatar|avatarBox|avatarWrap|badge|badgeBox|chip|chipBox|tag|tagBox|countBox|thumb|thumbBox|imgBox|imageBox|mediaBox|coverBox)$/
+
 /**
  * 抽取 style 块:两种写法都认
  *   key: { ... }                      (StyleSheet.create)
@@ -223,6 +230,9 @@ export function judgeSource(src, relPath = '') {
       const body = am[1]
       if (!MUTED_BG_RE.test(body) || isButton) continue
       const refs = [...body.matchAll(INLINE_REF_RE)].map((m) => m[1])
+      // 小块标签/图标/头像底(管 L2)铺 muted 是契约内合法用法,先于卡片族判定排除。
+      const isChipRef = refs.some((r) => SMALL_CHIP_KEY_RE.test(r))
+      if (isChipRef) continue
       const isCardRef = refs.some((r) => CARD_KEY_RE.test(r) || CARD_SUFFIX_RE.test(r))
       if (!isCardRef || FLOATING_RE.test(body)) continue
       const ok = REGION_BG_OK_RE.test(body) || REGION_BG_OK_RE.test(prev1)
@@ -271,6 +281,10 @@ function selfTest() {
     // 数组内联:卡片族引用铺 muted 判红,非卡片族(媒体占位)放行
     ['<View style={[styles.statCard, { backgroundColor: tk.surface.muted }]} />', 1, 0],
     ['<View style={[fallbackMediaStyles.video, { backgroundColor: tk.surface.muted }]} />', 0, 0],
+    // 小块标签/图标/头像底(L2 允许 muted)不因 *Box 后缀被误判成卡片面
+    ['<View style={[styles.iconBox, { backgroundColor: tk.surface.muted }]} />', 0, 0],
+    ['<View style={[styles.avatarBox, { backgroundColor: tk.surface.muted }]} />', 0, 0],
+    ['<View style={[styles.rowBox, { backgroundColor: tk.surface.muted }]} />', 1, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {

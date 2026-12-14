@@ -168,7 +168,7 @@ export function GenAppBlocks({
           case 'custom_html':
           case 'custom_react':
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   {block.type === 'form' || block.type === 'record_list'
                     ? '表单与记录区块的数据管理请从应用的数据页进入。'
@@ -178,7 +178,7 @@ export function GenAppBlocks({
             )
           default:
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}>
+              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   未知区块类型：{block.type}
                 </Text>

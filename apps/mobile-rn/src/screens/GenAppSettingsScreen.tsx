@@ -161,7 +161,7 @@ export function GenAppSettingsScreen() {
             onPress={() =>
               navigation.navigate('GenAppView', { appId, title: app.name } as never)
             }
-            style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.stroke.subtle }]}
+            style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
           >
             <Text style={[styles.rowValue, { color: tk.text.primary }]}>打开应用</Text>
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>回到原生应用浏览页</Text>

@@ -15,6 +15,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { formatPriceCny } from '@ihui/shared/utils/format'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -59,7 +60,8 @@ const STATUS_COLOR: Record<MonitorChannel['status'], string> = {
 }
 
 function money(centsPer1k: number): string {
-  return `¥${((centsPer1k ?? 0) * 10 / 100).toFixed(2)}`
+  // 分转元走 shared 单一源(每千 token 分价 × 10 = 展示口径的分值)
+  return formatPriceCny((centsPer1k ?? 0) * 10)
 }
 
 function relativeTime(iso: string | null): string {
