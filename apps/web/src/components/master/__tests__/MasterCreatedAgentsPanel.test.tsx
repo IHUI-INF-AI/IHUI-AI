@@ -495,6 +495,24 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText('组织12')).toBeTruthy()
   })
 
+  /**
+   * 组织视图看的是编制，不按状态筛（2026-12-14）。
+   * 档位条若留在组织视图里，点了画面不变 —— 那是骗点击，所以整条收起。
+   */
+  it('组织视图不摆状态档，切回清单才出现', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 \d+ 个/)
+
+    expect(screen.getByRole('button', { name: /^能派活/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^能派活/ })).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: '清单' }))
+    expect(await screen.findByRole('button', { name: /^能派活/ })).toBeTruthy()
+  })
+
   it('内置定义在“在用的”卡片上也不给编辑死入口', async () => {
     definitionItems = [
       {
