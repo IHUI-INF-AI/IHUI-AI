@@ -12,7 +12,7 @@
  * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects}、/api/ai-world/rankings*)
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import type { AiWorldCategory } from '@ihui/types'
@@ -29,6 +29,7 @@ import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+type AiWorldRoute = RouteProp<RootStackParamList, 'AiWorld'>
 type RegionKey = 'all' | 'cn' | 'global'
 
 /** 分条目端点 GET /api/ai-world/{tools|apps|news|papers|projects} 的分页响应 */
@@ -145,8 +146,9 @@ export function AiWorldScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<AiWorldRoute>()
   const [categories, setCategories] = useState<AiWorldCategory[]>([])
-  const [tab, setTab] = useState<AiWorldTab>('tools')
+  const [tab, setTab] = useState<AiWorldTab>(route.params?.tab ?? 'tools')
   const [region, setRegion] = useState<RegionKey>('all')
   // —— 条目筛选/搜索(tools/apps/news/papers/projects) ——
   const [search, setSearch] = useState('')
@@ -324,12 +326,7 @@ export function AiWorldScreen() {
       onSwitchTab={switchTab}
       onBack={() => navigation.goBack()}
       onPressFavorites={() => navigation.navigate('AiWorldFavorites')}
-      onPressHistory={() =>
-        navigation.navigate('WebView', {
-          url: `${WEB_BASE_URL}/ai-world/history`,
-          title: t('aiWorld.history'),
-        })
-      }
+      onPressHistory={() => navigation.navigate('AiWorldHistory')}
       search={search}
       onSearchChange={setSearch}
       filterActive={filterActive}
@@ -350,12 +347,7 @@ export function AiWorldScreen() {
       hasMore={list.hasMore}
       loadingMore={list.loadingMore}
       onEndReached={list.loadMore}
-      onPressBenchmark={() =>
-        navigation.navigate('WebView', {
-          url: `${WEB_BASE_URL}/ai-world?tab=benchmark`,
-          title: t('aiWorld.benchmark'),
-        })
-      }
+      onPressBenchmark={() => switchTab('benchmark')}
       leaderboards={leaderboardsForUi}
       activeLeaderboard={activeLeaderboard}
       onSelectLeaderboard={(key) => {

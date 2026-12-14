@@ -96,11 +96,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
 
   const openItem = (key: string) => {
     if (key === 'CompanyHub') {
-      navigation.navigate('WebView', { url: 'https://aizhs.top/company', title: 'OPC 公司' })
-      return
-    }
-    if (key === 'WebViewPortal') {
-      navigation.navigate('WebView', { url: 'https://aizhs.top', title: t('menu.webPortal') })
+      navigation.navigate('Main', { screen: 'CompanyMain' })
       return
     }
     // 178+ 路由联合类型在 React Navigation v6 下无法被 navigate 重载收窄,

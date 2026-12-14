@@ -61,7 +61,13 @@ vi.mock('@react-navigation/native', async () => {
   const { RN_UI_ROUTES } = await import('../src/constants/ui-routes.generated')
   const routeNames = [...RN_UI_ROUTES.map((entry) => entry.name), 'Register']
   return {
-    createNavigationContainerRef: () => ({ isReady: () => false, getRootState: () => undefined, navigate: vi.fn(), dispatch: vi.fn(), addListener: vi.fn(() => () => {}) }),
+    createNavigationContainerRef: () => ({
+      isReady: () => false,
+      getRootState: () => undefined,
+      navigate: vi.fn(),
+      dispatch: vi.fn(),
+      addListener: vi.fn(() => () => {}),
+    }),
     useNavigation: () => ({
       navigate: nav.navigate,
       goBack: nav.goBack,
@@ -114,7 +120,6 @@ vi.mock('../src/components/NavChrome', () => ({
 }))
 
 import { AboutScreen } from '../src/screens/AboutScreen'
-import { WEB_BASE_URL } from '../src/lib/webview-portal-config'
 import { I18nProvider } from '../src/i18n'
 
 /** 屏本身不含 Provider(真机由 App.tsx 挂),渲染必须包一层 —— 包的是真的取词实现,不是替身 */
@@ -200,15 +205,12 @@ describe('AboutScreen 渲染与跳转', () => {
     expect(nav.navigate).toHaveBeenCalledTimes(rows.length)
   })
 
-  it('CTA 落点:注册进本端屏,开放平台走 WebView 且 URL 由同源底座拼出', () => {
+  it('CTA 落点:注册进本端屏,开放平台走原生 DeveloperSettings', () => {
     renderScreen()
     fireEvent.click(screen.getByText(val('about.ctaPrimary')))
     expect(nav.navigate).toHaveBeenCalledWith('Register')
     fireEvent.click(screen.getByText(val('about.ctaSecondary')))
-    expect(nav.navigate).toHaveBeenCalledWith('WebView', {
-      url: `${WEB_BASE_URL}/developer`,
-      title: val('about.ctaSecondary'),
-    })
+    expect(nav.navigate).toHaveBeenCalledWith('DeveloperSettings')
   })
 })
 

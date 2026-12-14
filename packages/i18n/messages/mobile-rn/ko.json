@@ -8536,40 +8536,18 @@
     "refunded": "환불됨",
     "empty": "수익 기록 없음"
   },
-  "outboundScreen": {
-    "title": "AI 아웃바운드",
-    "create": "새 캠페인",
-    "name": "캠페인 이름",
-    "script": "통화 스크립트",
-    "phones": "전화번호 목록(쉼표 또는 줄바꿈 구분)",
-    "createAction": "캠페인 만들기",
-    "creating": "만드는 중…",
-    "total": "총 호출",
-    "answered": "응답",
-    "failed": "실패",
-    "start": "시작",
-    "stop": "중지",
-    "stats": "통계",
-    "pending": "대기",
-    "answerRate": "응답률",
-    "empty": "캠페인 없음"
-  },
-  "tboxScreen": {
-    "title": "TBox 장치",
-    "register": "장치 등록",
-    "deviceNo": "장치 번호",
-    "deviceName": "장치 이름",
-    "deviceType": "장치 유형(기본 tbox)",
-    "registerAction": "등록",
-    "registering": "등록 중…",
-    "signal": "신호",
-    "battery": "배터리",
-    "commands": "명령 기록",
-    "noCommands": "명령 없음",
-    "empty": "장치 없음",
-    "cmdReboot": "재부팅",
-    "cmdLock": "잠금",
-    "cmdUnlock": "잠금 해제",
-    "cmdUpgrade": "업그레이드"
+  "forgotPassword": {
+    "description": "등록된 전화번호를 입력하고 인증번호를 받은 뒤 새 비밀번호를 설정하세요.",
+    "phone": "전화번호",
+    "code": "인증번호",
+    "sendCode": "인증번호 받기",
+    "sending": "전송 중…",
+    "codeSent": "인증번호를 보냈습니다",
+    "sendFailed": "인증번호 전송 실패",
+    "newPassword": "새 비밀번호(8자 이상)",
+    "resetAction": "비밀번호 재설정",
+    "resetting": "재설정 중…",
+    "resetSuccess": "비밀번호가 재설정되었습니다. 새 비밀번호로 로그인하세요.",
+    "resetFailed": "비밀번호 재설정 실패"
   }
 }

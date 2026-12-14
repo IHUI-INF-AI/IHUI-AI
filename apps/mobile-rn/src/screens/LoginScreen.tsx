@@ -90,7 +90,6 @@ import {
   loginWithGoogleRedirect,
 } from '../lib/google'
 import { rnAuthStore } from '../stores/auth-store'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -1101,10 +1100,7 @@ export function LoginScreen() {
   // ===== 忘记密码回调 =====
   // XUI-068:未登录用户没有旧密码,不能跳改密屏(那会成环);复用 web 的找回密码页。
   const handleForgotPassword = useCallback(() => {
-    navigation.navigate('WebView', {
-      url: `${WEB_BASE_URL}/forgot-password`,
-      title: t('auth.forgotPassword'),
-    })
+    navigation.navigate('ForgotPassword')
   }, [navigation, t])
 
   // ===== 注册回调 =====

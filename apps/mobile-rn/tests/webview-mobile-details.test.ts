@@ -10,7 +10,7 @@ import { canStepBackInAdminHistory } from '../src/lib/webview-history'
 /**
  * WebView 手机承载细节锁(2026-11-23 立)。
  *
- * 管理后台全部分类页、找回密码等 Web 页都走同一个 WebViewScreen。真机/代码审计
+ * 管理后台分类页、外部站点等 Web 页走同一个 WebViewScreen；App 自有业务页一律原生，不再内嵌。真机/代码审计
  * 发现三处会直接影响"在手机上用"的细节:
  *  ① 失败页"重试"只把 failed/loading 翻回 false,WebView 从未重新取页面 ⇒ 转圈到死;
  *  ② 页头标题没有主题色,暗色模式下深底黑字直接不可见;
@@ -19,7 +19,6 @@ import { canStepBackInAdminHistory } from '../src/lib/webview-history'
  */
 const APP = process.cwd()
 const SRC = join(APP, 'src/screens/WebViewScreen.tsx')
-const CHAT = join(APP, 'src/screens/ChatToolsScreen.tsx')
 const WATCHDOG = join(APP, 'src/hooks/use-webview-load-watchdog.ts')
 
 describe('WebView 手机承载细节', () => {
@@ -67,14 +66,6 @@ describe('WebView 手机承载细节', () => {
     expect(src).toContain('webViewRef.current?.stopLoading()')
   })
 
-  it('Web 对话屏同一套体验:看门狗、暗色标题、单加载指示', () => {
-    const chat = readFileSync(CHAT, 'utf-8')
-    expect(chat).toContain('useWebviewLoadWatchdog(loading, handleLoadTimeout)')
-    expect(chat).toContain('setLoading(true)')
-    expect(chat).toContain('stopLoading: () => void')
-    expect(chat).toContain('startInLoadingState={false}')
-  })
-
   it('SSO 初始链不会被站内后退带回一次性会话页', () => {
     const base = 'https://aizhs.top'
     expect(
@@ -95,7 +86,10 @@ describe('WebView 手机承载细节', () => {
     ).toBe(true)
     expect(canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/admin`], base)).toBe(true)
     expect(
-      canStepBackInAdminHistory([`${base}/domains/admin`, `${base}/admin/monitor/panels?view=wallboard`], base),
+      canStepBackInAdminHistory(
+        [`${base}/domains/admin`, `${base}/admin/monitor/panels?view=wallboard`],
+        base,
+      ),
     ).toBe(true)
     expect(
       canStepBackInAdminHistory(
@@ -131,11 +125,16 @@ describe('WebView 手机承载细节', () => {
   it('加载遮罩不透明,不与 Web 页自身 spinner 叠成双转圈', () => {
     // 2026-12-13 遮罩底色从 tailwind 字面量(bg-white dark:bg-neutral-900)改成主题令牌
     // tokens.surface.bg —— 语义不变:必须是"实底、不透明",否则 Web 页自己的 spinner 会透上来叠成双转圈。
-    const opaque = src.includes('backgroundColor: tokens.surface.bg') || src.includes('bg-white dark:bg-neutral-900')
-    expect(opaque, '加载遮罩没有实底色(既不是 tokens.surface.bg 也不是 bg-white dark:bg-neutral-900)').toBe(true)
-    expect(src, '加载遮罩用了半透明底').not.toMatch(/bg-white\/(\d+)|\btokens\.surface\.bg[^,)]*withAlpha/)
-    const chat = readFileSync(CHAT, 'utf-8')
-    expect(chat).not.toContain('bg-white/70')
+    const opaque =
+      src.includes('backgroundColor: tokens.surface.bg') ||
+      src.includes('bg-white dark:bg-neutral-900')
+    expect(
+      opaque,
+      '加载遮罩没有实底色(既不是 tokens.surface.bg 也不是 bg-white dark:bg-neutral-900)',
+    ).toBe(true)
+    expect(src, '加载遮罩用了半透明底').not.toMatch(
+      /bg-white\/(\d+)|\btokens\.surface\.bg[^,)]*withAlpha/,
+    )
   })
 
   it('分类页站内跳转不重开全屏遮罩(否则已渲染的管理页永远被盖住)', () => {

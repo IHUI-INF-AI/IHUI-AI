@@ -16,7 +16,7 @@
 //  ① 同域绝对 URL 必须被压成站内相对路径(挡"改回传绝对 URL"这一种回潮);
 //  ② 跨域 / 外站 URL 必须原样返回(挡"顺手把外站也压成路径"—— mobile-auth 的外站回跳是设计意图);
 //  ③ 两个调用点都必须走归一化出口(挡"新增第三个 WebView 入口时忘了带")。
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -29,9 +29,7 @@ describe('toSsoRedirectUri —— SSO redirectUri 合规形态(真机实测立�
   it('① 同域绝对 URL 压成站内相对路径(绝对 URL 会撞 SSO_ALLOWED_ORIGINS 白名单 → 400)', () => {
     expect(toSsoRedirectUri('https://aizhs.top/chat')).toBe('/chat')
     expect(toSsoRedirectUri('https://aizhs.top/')).toBe('/')
-    expect(toSsoRedirectUri('https://aizhs.top/sso/mobile-auth?a=1')).toBe(
-      '/sso/mobile-auth?a=1',
-    )
+    expect(toSsoRedirectUri('https://aizhs.top/sso/mobile-auth?a=1')).toBe('/sso/mobile-auth?a=1')
   })
 
   it('② 外站 / 非 http(s) 原样返回(外站回跳是 mobile-auth 的设计意图,不得压成路径)', () => {
@@ -44,18 +42,15 @@ describe('toSsoRedirectUri —— SSO redirectUri 合规形态(真机实测立�
     expect(toSsoRedirectUri('not a url')).toBe('not a url')
   })
 
-  it('③ 两个 WebView 入口都走归一化出口,不得有第二份拼法', () => {
+  it('③ 通用 WebView 入口走归一化出口，旧 ChatTools WebView 入口已删除', () => {
     const webview = readFileSync(resolve(ROOT, 'src/screens/WebViewScreen.tsx'), 'utf8')
-    const chat = readFileSync(resolve(ROOT, 'src/screens/ChatToolsScreen.tsx'), 'utf8')
 
     // WebViewScreen:通用承载页,url 由调用方给 ⇒ 必须套 toSsoRedirectUri(url)
     expect(webview).toContain('toSsoRedirectUri(url)')
     // 反向锁:不得再出现把裸 url 直接喂给 generateSsoCode 的写法
     expect(webview).not.toMatch(/generateSsoCode\(\s*'mobile-rn'\s*,\s*url\s*\)/)
-
-    // ChatToolsScreen:目标是本站固定的 /chat ⇒ 直接传相对路径常量即可
-    expect(chat).toMatch(/generateSsoCode\(\s*'mobile-rn'\s*,\s*CHAT_PATH\s*\)/)
-    expect(chat).not.toMatch(/generateSsoCode\(\s*'mobile-rn'\s*,\s*`\$\{WEB_BASE_URL\}/)
+    // 2026-12-14:App 自有页面不再走 WebView,旧的 ChatTools 全屏 WebView 屏已删除
+    expect(existsSync(resolve(ROOT, 'src/screens/ChatToolsScreen.tsx'))).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -82,10 +82,16 @@ type ProfileRoute = keyof RootStackParamList
 type RootRoute = keyof RootStackParamList
 
 /** 特殊菜单 key:M4 WebView 承载入口(非路由名,onNavigate 内单独处理) */
-export type MenuSpecialKey = 'WebViewPortal' | 'CompanyHub'
+export type MenuSpecialKey = 'CompanyHub'
 
 export type MenuItem =
-  | { key: ProfileRoute; labelKey: string; labelText?: string; icon: AppIcon | string; viaParent?: false }
+  | {
+      key: ProfileRoute
+      labelKey: string
+      labelText?: string
+      icon: AppIcon | string
+      viaParent?: false
+    }
   | {
       key: RootRoute | MenuSpecialKey
       labelKey: string
@@ -378,11 +384,8 @@ export const MENU_SECTIONS: MenuSection[] = [
       // D28 多端同步(2026-09-21):外部会话导入(对应 web 端 /settings/import 会话导入 Tab)
       { key: 'ConversationImport', labelKey: 'menu.conversationImport', icon: FileUp },
       // M4(2026-08-26):复杂后台/营销功能 WebView 承载入口
-      { key: 'WebViewPortal', labelKey: 'menu.webPortal', icon: Earth, viaParent: true },
       // M4.1(2026-08-26):Web 功能门户(edu-ai/教务家长/开发者/自媒体等 37 条细分入口)
-      { key: 'WebPortal', labelKey: 'menu.webPortalCenter', icon: Compass, viaParent: true },
       // P2-4(2026-09-02):AI 对话 / 工具 WebView 承载屏(复用 web /chat,补齐工具能力)
-      { key: 'ChatTools', labelKey: 'menu.chatTools', icon: MessagesSquare, viaParent: true },
     ],
   },
 ]

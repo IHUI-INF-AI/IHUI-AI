@@ -102,7 +102,14 @@ export interface AndroidBackdropInfo {
 export function androidGlassAvailableFromInfo(
   info: AndroidBackdropInfo | null | undefined,
 ): boolean {
-  return !!info && androidApiLevel(info.sdkIntFull ?? 0) >= 33
+  // 2026-12-14 真机定谳(Redmi 2411DRN31C / Android 16 / API 36):模块走的
+  // RenderNode#setBackdropRenderEffect 是平台隐藏接口,logcat 原文
+  // `hiddenapi: ...setBackdropRenderEffect... denied`,GlassLab 因此恒落 mode=FLAT
+  // —— API 33~36 上「模块存在」不等于「取得到背后像素」,之前这里只看 33 下限,
+  // 顶底栏与弹层全部被这层灰平面顶掉。
+  // 只有平台真的给了公共 backdrop(SDK 37.2+ supported=true)才算可用;
+  // 其余一律交调用方的 expo-blur 真模糊分支,宁可磨砂也不要假的平涂。
+  return !!info && platformBackdropFromInfo(info)
 }
 
 /** Android 17 QPR(SDK 37.2)+ 平台自带 backdrop;以 supported 为准,不猜大版本号。 */

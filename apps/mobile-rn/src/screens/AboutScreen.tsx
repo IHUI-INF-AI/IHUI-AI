@@ -9,7 +9,6 @@ import { ABOUT_ENTRY_IDS } from '@ihui/shared/constants'
 import { AboutScreen as SharedAboutScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
 
@@ -46,11 +45,8 @@ export function AboutScreen() {
   const { onNavigate, onToast } = useHostPorts()
 
   const openPortal = useCallback(() => {
-    onNavigate('WebView', {
-      url: `${WEB_BASE_URL}/developer`,
-      title: t('about.ctaSecondary'),
-    })
-  }, [onNavigate, t])
+    onNavigate('DeveloperSettings')
+  }, [onNavigate])
 
   /**
    * 入口 id → 本端跳转。逐条具名调用(而不是 `navigate(ROUTE[id])`):
