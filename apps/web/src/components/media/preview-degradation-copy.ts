@@ -73,14 +73,20 @@ export type PreviewValues = Record<string, string | number>
 /** 与 next-intl 的 `useTranslations()` 返回值兼容的最小取词面。 */
 export type PreviewTranslator = (key: string, values?: PreviewValues) => string
 
+// ── 缺词兜底三件套:本模块是唯一实现 ────────────────────────────────────────────
+// `preview-view-switch.tsx` 曾各存一份逐字相同的副本(2026-12-15 收口)。
+// 这类"取词→判可信→插值→回落"的判定必须只有一份:两份就会一处改了排除规则、
+// 另一处还喷键名。
+
 /** 兜底语言:词表缺键时用运行期语言挑中/英,SSR 无 navigator 时回落项目基准中文。 */
-function pickFallbackLocale(): 'zh' | 'en' {
+export function pickFallbackLocale(): 'zh' | 'en' {
   if (typeof navigator === 'undefined') return 'zh'
   const tag = typeof navigator.language === 'string' ? navigator.language.toLowerCase() : ''
   return tag.startsWith('zh') ? 'zh' : 'en'
 }
 
-function interpolate(text: string, values?: PreviewValues): string {
+/** `{name}` 占位替换;`values` 没有该键时原样保留,不把占位符变成 undefined。 */
+export function interpolatePreviewText(text: string, values?: PreviewValues): string {
   if (!values) return text
   return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
     Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole,
@@ -88,7 +94,7 @@ function interpolate(text: string, values?: PreviewValues): string {
 }
 
 /** 取词结果是否可信(排除喷键名、next-intl 的 MISSING_MESSAGE、空串)。 */
-function isUsableTranslation(out: unknown, key: string): out is string {
+export function isUsablePreviewTranslation(out: unknown, key: string): out is string {
   if (typeof out !== 'string') return false
   const trimmed = out.trim()
   if (trimmed === '' || trimmed === key) return false
@@ -108,13 +114,13 @@ export function previewCopyText(
   if (t) {
     try {
       const out = t(key, values)
-      if (isUsableTranslation(out, key)) return out
+      if (isUsablePreviewTranslation(out, key)) return out
     } catch {
       // next-intl 缺键会抛 MISSING_MESSAGE —— 属预期路径,回落内联文案而非喷键名
     }
   }
   const entry = PREVIEW_DEGRADATION_COPY[key]
-  return interpolate(entry[pickFallbackLocale()], values)
+  return interpolatePreviewText(entry[pickFallbackLocale()], values)
 }
 
 /** 快照读取时刻:AGENTS §4 要求时间一律走 Intl.DateTimeFormat,不手拼字符串。 */

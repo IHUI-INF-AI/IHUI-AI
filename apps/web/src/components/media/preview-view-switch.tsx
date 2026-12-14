@@ -9,6 +9,12 @@ import { useTranslations } from 'next-intl'
 import { Code, Eye } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import {
+  interpolatePreviewText,
+  isUsablePreviewTranslation,
+  pickFallbackLocale,
+  type PreviewValues,
+} from './preview-degradation-copy'
 
 /**
  * PreviewViewSwitch — 产物预览的「渲染视图 ↔ 原始文本/源码视图」切换(D41 最后一格,2026-09-26 立)。
@@ -126,30 +132,9 @@ const PREVIEW_VIEW_COPY: Record<PreviewViewCopyKey, { readonly zh: string; reado
     },
   }
 
-export type PreviewViewValues = Record<string, string | number>
+/** 与 `PreviewValues` 同形,保留本模块自有名以便调用点语义清晰(别名而非第二份声明)。 */
+export type PreviewViewValues = PreviewValues
 export type PreviewViewTranslator = (key: string, values?: PreviewViewValues) => string
-
-function pickFallbackLocale(): 'zh' | 'en' {
-  if (typeof navigator === 'undefined') return 'zh'
-  const tag = typeof navigator.language === 'string' ? navigator.language.toLowerCase() : ''
-  return tag.startsWith('zh') ? 'zh' : 'en'
-}
-
-function interpolate(text: string, values?: PreviewViewValues): string {
-  if (!values) return text
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole,
-  )
-}
-
-/** 取词结果是否可信(排除喷键名、next-intl 的 MISSING_MESSAGE、空串)。 */
-function isUsableTranslation(out: unknown, key: string): out is string {
-  if (typeof out !== 'string') return false
-  const trimmed = out.trim()
-  if (trimmed === '' || trimmed === key) return false
-  if (trimmed.includes('MISSING_MESSAGE') || trimmed.includes(`[${key}]`)) return false
-  return true
-}
 
 export function previewViewCopyText(
   t: PreviewViewTranslator | undefined,
@@ -159,13 +144,13 @@ export function previewViewCopyText(
   if (t) {
     try {
       const out = t(key, values)
-      if (isUsableTranslation(out, key)) return out
+      if (isUsablePreviewTranslation(out, key)) return out
     } catch {
       // next-intl 缺键会抛 MISSING_MESSAGE —— 属预期路径,回落内联文案而非喷键名
     }
   }
   const entry = PREVIEW_VIEW_COPY[key]
-  return interpolate(entry[pickFallbackLocale()], values)
+  return interpolatePreviewText(entry[pickFallbackLocale()], values)
 }
 
 /** 组件侧取词适配器:调用点只需一个 copy(key[, values])。 */
