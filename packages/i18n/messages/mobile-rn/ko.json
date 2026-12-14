@@ -2601,6 +2601,9 @@
     "scope": "강좌, 게시글, 게시물, 노트, 에이전트 검색",
     "startTyping": "검색어를 입력하세요"
   },
+  "tenantApps": {
+    "title": "기업 앱 자격 증명"
+  },
   "apiKeys": {
     "copied": "복사됨",
     "title": "API 키",

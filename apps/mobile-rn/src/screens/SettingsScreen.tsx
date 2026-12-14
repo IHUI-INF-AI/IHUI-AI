@@ -154,6 +154,8 @@ export default function SettingsScreen() {
     // 会员偏好(通知/隐私七开关):后端 /api/settings/notifications|privacy
     { key: 'MemberSettings', label: t('memberSettings.title') },
     { key: 'ApiKeys', label: t('apiKeys.title') },
+    // 企业应用凭据(2026-12-14):对应 web /settings/tenant-apps,企业自建飞书/钉钉/企微/微信应用
+    { key: 'TenantApps', label: t('tenantApps.title') },
     // API 设置(对齐原项目 pagesA/settings/api-settings.vue:Agent PAT/Base URL 配置;
     // 2026-12-12 从被删的第二套抽屉清单搬回本清单,保证入口不丢)
     { key: 'ApiSettings', label: t('menu.apiSettings') },

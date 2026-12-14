@@ -2601,6 +2601,9 @@
     "scope": "Courses, articles, posts, notes and agents",
     "startTyping": "Type a keyword to start searching"
   },
+  "tenantApps": {
+    "title": "Enterprise app credentials"
+  },
   "apiKeys": {
     "copied": "Copied",
     "title": "API Keys",

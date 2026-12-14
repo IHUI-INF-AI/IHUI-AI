@@ -59,10 +59,17 @@ test('P6 查询串与锚点剥掉后按路径形状归一', () => {
   )
 })
 
-test('P7 真 HEAD 面:门户表可读,静态条目仍可枚举', () => {
+test('P7 真 HEAD 面:门户表可读,静态条目逐条可枚举', () => {
   const p = RULER.collectPortalRoutes('HEAD')
   assert.notEqual(p.set, null, '门户表取不到 ⇒ 应给 null(未判定),不该冒充判过')
-  assert.ok(p.rows.filter((r) => !r.derived).length > 10)
+  // 原断言是「静态条目 > 10」,那是 WebView 门户还承载 91 条时的读数。2026-12-14 起自有关业务页
+  // 全部由 RN 原生屏承载、门户条目清零(AGENTS §0c 只许保持 0),门槛改钉「可枚举且不漏条」:
+  // 静态条目数必须等于源文件里 `path:` 字面量的个数 —— 既容许 0 条,又能在正则失配/静默漏读时翻红。
+  const head = spawnSync('git', ['show', `HEAD:${RULER.WEB_PORTAL_REL}`], { cwd: ROOT, encoding: 'utf8' })
+  assert.equal(head.status, 0, `取不到 HEAD:${RULER.WEB_PORTAL_REL}`)
+  const literal = (head.stdout.match(/path:\s*'/g) || []).length
+  assert.equal(p.rows.filter((r) => !r.derived).length, literal)
+  for (const r of p.rows) assert.ok(r.route.length > 0)
 })
 
 test('P8 面 token 不在册 ⇒ 该面读不到(null),不回落另一个面(§0.4;2026-10-30 实测改判)', () => {

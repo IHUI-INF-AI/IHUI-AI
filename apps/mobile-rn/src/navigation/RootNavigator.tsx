@@ -127,6 +127,7 @@ import { EarningsHubScreen } from '../screens/EarningsHubScreen'
 import { A2AConsoleScreen } from '../screens/A2AConsoleScreen'
 import { AiPersonasScreen } from '../screens/AiPersonasScreen'
 import { AiOrchestrationScreen } from '../screens/AiOrchestrationScreen'
+import { TenantAppsScreen } from '../screens/TenantAppsScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -656,6 +657,7 @@ export type RootStackParamList = {
   A2AConsole: undefined
   AiPersonas: undefined
   AiOrchestration: undefined
+  TenantApps: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1376,6 +1378,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="A2AConsole" component={A2AConsoleScreen} />
             <RootStack.Screen name="AiPersonas" component={AiPersonasScreen} />
             <RootStack.Screen name="AiOrchestration" component={AiOrchestrationScreen} />
+            <RootStack.Screen name="TenantApps" component={TenantAppsScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

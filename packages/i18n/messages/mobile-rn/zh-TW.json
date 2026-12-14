@@ -2601,6 +2601,9 @@
     "scope": "搜尋課程、文章、動態、筆記、智慧體",
     "startTyping": "輸入關鍵字開始搜尋"
   },
+  "tenantApps": {
+    "title": "企業應用憑證"
+  },
   "apiKeys": {
     "copied": "已複製",
     "title": "API 金鑰",

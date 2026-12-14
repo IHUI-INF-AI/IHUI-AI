@@ -397,6 +397,20 @@ describe('AI 编排监控原生屏', () => {
   })
 })
 
+describe('企业应用凭据原生屏', () => {
+  const SCREEN = read('src/screens/TenantAppsScreen.tsx')
+
+  it('读写租户应用端点，密钥只回掩码', () => {
+    expect(SCREEN).toContain('/api/tenant-platform-apps/')
+    expect(SCREEN).toContain('/api/tenant-platform-apps/import-env')
+    expect(SCREEN).toContain('X-Tenant-Id')
+    expect(SCREEN).toContain('appSecretMasked')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('TenantApps: undefined')
+    expect(NAV).toContain('component={TenantAppsScreen}')
+  })
+})
+
 describe('实时语音通话原生屏', () => {
   const SCREEN = read('src/screens/EduAiVoiceScreen.tsx')
 

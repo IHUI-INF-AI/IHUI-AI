@@ -785,7 +785,14 @@ function collectNavEntries(face) {
     if (!href.startsWith('/') || href.includes('$') || href.includes('*')) continue
     const win = lines.slice(i, Math.min(lines.length, i + 5)).join('\n')
     out.push({
-      route: href.replace(/^\/+/, '').replace(/\/+$/, '') || '(root)',
+      // query/hash 只是侧栏的筛选态(`/following?tab=followers`),页面承载看的是路由本身;
+      // 不去掉就会与 collectWebRoutes 的 route 形态(无 query)对不上,整条入口被判「台账无记录」。
+      route:
+        href
+          .split('?')[0]
+          .split('#')[0]
+          .replace(/^\/+/, '')
+          .replace(/\/+$/, '') || '(root)',
       href,
       admin: /adminOnly:\s*true|permission:\s*'[^']*admin/i.test(win),
       advanced: /advancedOnly:\s*true/.test(win),
