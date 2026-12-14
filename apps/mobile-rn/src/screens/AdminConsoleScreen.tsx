@@ -38,6 +38,8 @@ export type AdminSection =
   | 'approval'
   | 'ops'
   | 'theme'
+  /** 全部后台页目录：App 内可达入口（点条目切到 page 段） */
+  | 'directory'
   /** 按 Web 路由承载：由 ADMIN_PAGES 表决定取数端点（读侧通用段） */
   | 'page'
 
@@ -52,6 +54,7 @@ const SECTIONS: readonly { key: AdminSection; label: string }[] = [
   { key: 'approval', label: '审批' },
   { key: 'ops', label: '系统' },
   { key: 'theme', label: '主题' },
+  { key: 'directory', label: '全部页面' },
 ]
 
 type Row = Record<string, unknown>
@@ -107,10 +110,13 @@ export function AdminConsoleScreen({
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
-  const pageKey = (route ?? '').replace(/^\/?admin\//, '').replace(/\/+$/, '')
+  const initialKey = (route ?? '').replace(/^\/?admin\//, '').replace(/\/+$/, '')
+  const [pageKey, setPageKey] = useState(initialKey)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
 
-  const [active, setActive] = useState<AdminSection>(pageDef ? 'page' : section)
+  const [active, setActive] = useState<AdminSection>(
+    initialKey && ADMIN_PAGES[initialKey] ? 'page' : section,
+  )
   const [keyword, setKeyword] = useState('')
   const [stats, setStats] = useState<DetailedStats | null>(null)
   const [ops, setOps] = useState<{ key: string; label: string; value: string }[]>([])
@@ -152,6 +158,13 @@ export function AdminConsoleScreen({
     setLoading(true)
     setError(null)
     try {
+      if (active === 'directory') {
+        // 目录段是纯本地表，不发请求
+        setRows([])
+        setTotal(Object.keys(ADMIN_PAGES).length)
+        setLoading(false)
+        return
+      }
       if (active === 'overview') {
         const res = await fetchApi<DetailedStats>('/api/admin/stats/detailed')
         if (!res.success) throw new Error(res.error || '统计接口返回失败')
@@ -312,6 +325,47 @@ export function AdminConsoleScreen({
           })}
         </View>
 
+        {active === 'directory' ? (
+          <View style={[styles.card, card]}>
+            <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>
+              全部后台页（{Object.keys(ADMIN_PAGES).length}）
+            </Text>
+            <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+              点一条即按该页的读端点取数；写操作仍在桌面端完成。
+            </Text>
+            {Object.entries(ADMIN_PAGES)
+              .filter(([key, def]) => {
+                const kw = keyword.trim()
+                return !kw || def.label.includes(kw) || key.includes(kw)
+              })
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([key, def]) => (
+                <Tappable
+                  key={key}
+                  onPress={() => {
+                    setPageKey(key)
+                    setKeyword('')
+                    setActive('page')
+                  }}
+                  style={styles.dirRow}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}
+                  >
+                    {def.label}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}
+                  >
+                    {key}
+                  </Text>
+                </Tappable>
+              ))}
+          </View>
+        ) : null}
+
         {active === 'page' ? (
           <View style={[styles.card, card]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>
@@ -323,7 +377,7 @@ export function AdminConsoleScreen({
           </View>
         ) : null}
 
-        {active === 'page' || active === 'users' ? (
+        {active === 'directory' || active === 'page' || active === 'users' ? (
           <View style={styles.searchRow}>
             <Input
               plain
@@ -492,6 +546,7 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
+  dirRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   row: { borderTopWidth: 1, gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

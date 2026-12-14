@@ -1,7 +1,3 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 // 由 .ihui-agent/tmp/gen-admin-pages.mjs 生成，勿手改。
 // 每条 = 一个 Web 管理后台深页 → App 端「按路由承载」的读端点。端点取自 web 页面源码的 /api 字面量，
 // 中文名取自 packages/i18n/messages/web/zh-CN.json 的 admin 段（取不到时回落路由末段）。
@@ -12,6 +8,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   advertise: { label: '广告管理', endpoint: '/api/admin/advertise' },
   'agent-rules': { label: 'Agent 规则管理', endpoint: '/api/agent-ext/rules' },
   'agent-task': { label: 'Agent任务管理', endpoint: '/api/admin/agent-task' },
+  agents: { label: '智能体管理', endpoint: '/api/admin/examine' },
   'agents/examine': { label: 'examine', endpoint: '/api/admin/examine' },
   'agents/settlement': { label: 'settlement', endpoint: '/api/settlement/summary' },
   agreements: { label: '用户协议管理', endpoint: '/api/admin/agreements' },
@@ -28,6 +25,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'api-platform/billing': { label: 'billing', endpoint: '/api/admin/api-platform/billing/summary' },
   'api-platform/packages': { label: 'packages', endpoint: '/api/admin/api-platform/packages' },
   'api-usage': { label: 'api-usage', endpoint: '/api/admin/api-usage/stats' },
+  articles: { label: 'articles', endpoint: '/api/admin/articles' },
   asks: { label: '问答管理', endpoint: '/api/admin/asks' },
   'auth-accounts': { label: 'auth-accounts', endpoint: '/api/admin/auth-accounts' },
   'auth-dept': { label: 'auth-dept', endpoint: '/api/admin/auth-dept' },
@@ -43,6 +41,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'channel-quota': { label: 'channel-quota', endpoint: '/api/admin/relay/channels' },
   circles: { label: '圈子管理', endpoint: '/api/admin/circles' },
   'comment-logs': { label: '评论日志', endpoint: '/api/admin/comment-logs' },
+  configs: { label: '系统配置', endpoint: '/api/admin/configs' },
   contact: { label: 'contact', endpoint: '/api/admin/contact' },
   'customer-service': {
     label: 'customer-service',
@@ -64,11 +63,13 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   },
   'edu/class': { label: 'class', endpoint: '/api/admin/edu/classes' },
   'edu/class/schedule': { label: '班级排课', endpoint: '/api/admin/edu/classes/schedules' },
+  'edu/course': { label: 'course', endpoint: '/api/admin/category-dictionary' },
   'edu/course/categories': { label: 'categories', endpoint: '/api/admin/category-dictionary' },
   'edu/course/platform-log': {
     label: 'platform-log',
     endpoint: '/api/admin/zhs-legacy/platform-logs',
   },
+  'edu/exam': { label: 'exam', endpoint: '/api/admin/edu/exam/arrangements' },
   'edu/exam/arrangements': { label: 'arrangements', endpoint: '/api/admin/edu/exam/arrangements' },
   'edu/exam/categories': { label: 'categories', endpoint: '/api/admin/exam/categories' },
   'edu/exam/papers-random': {
@@ -105,7 +106,12 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'event-bus-monitor': { label: 'event-bus-monitor', endpoint: '/api/admin/event-bus/stats' },
   events: { label: '系统事件', endpoint: '/api/admin/events' },
   'exchange-rates': { label: '汇率管理', endpoint: '/api/admin/exchange-rates' },
+  feedbacks: { label: '反馈管理', endpoint: '/api/admin/feedbacks' },
   'gen-ui': { label: 'gen-ui', endpoint: '/api/gen-ui/spec-events/ledger/overview' },
+  'gen-ui/audit-ledger': {
+    label: 'audit-ledger',
+    endpoint: '/api/gen-ui/spec-events/ledger/overview',
+  },
   'gen-ui/drift': { label: 'drift', endpoint: '/api/gen-ui/drift/patrol' },
   'gray-release': { label: 'gray-release', endpoint: '/api/admin/gray-release' },
   help: { label: '帮助文章管理', endpoint: '/api/admin/help/articles' },
@@ -114,6 +120,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   'identity-proportion': { label: '身份比例管理', endpoint: '/api/admin/identity-proportion' },
   integrations: { label: '集成管理', endpoint: '/api/admin/integrations' },
   'invoices/titles': { label: 'titles', endpoint: '/api/admin/invoices/titles' },
+  live: { label: '直播管理', endpoint: '/api/admin/live/categories' },
   'live/categories': { label: 'categories', endpoint: '/api/admin/live/categories' },
   'live/lecturers': { label: 'lecturers', endpoint: '/api/admin/live/lecturers' },
   lottery: { label: 'lottery', endpoint: '/api/admin/promotions/lottery' },
@@ -126,11 +133,13 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   menu: { label: '菜单管理', endpoint: '/api/admin/menu' },
   'mobile-adapter': { label: 'mobile-adapter', endpoint: '/api/admin/mobile-adapter' },
   'model-pricing': { label: 'model-pricing', endpoint: '/api/model-pricing' },
+  'model-pricing-console': { label: 'model-pricing-consol', endpoint: '/api/admin/ai-pricing' },
   monetization: { label: 'monetization', endpoint: '/api/admin/monetization/margin' },
   'monitor/alerts': { label: 'alerts', endpoint: '/api/admin/monitor/alert-rules' },
   'monitor/dashboard': { label: 'dashboard', endpoint: '/api/admin/monitor/services' },
   'monitor/funnel': { label: 'funnel', endpoint: '/api/earnings/funnel' },
   'monitor/panels': { label: 'panels', endpoint: '/api/admin/monitor-panels/query' },
+  news: { label: 'news', endpoint: '/api/admin/news/categories' },
   'news/categories': { label: 'categories', endpoint: '/api/admin/news/categories' },
   'notification-channels': {
     label: 'notification-channel',
@@ -143,6 +152,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
   },
   'oauth/apps': { label: 'OAuth 应用', endpoint: '/api/admin/oauth/apps' },
   'oauth/tokens': { label: 'tokens', endpoint: '/api/admin/auth-tokens' },
+  orders: { label: '订单管理', endpoint: '/api/admin/orders' },
   'org-governance': { label: 'org-governance', endpoint: '/api/org/policies' },
   oss: { label: '存储管理', endpoint: '/api/admin/oss/files' },
   'oss-config': { label: 'oss-config', endpoint: '/api/admin/oss/config' },
@@ -152,6 +162,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
     endpoint: '/api/admin/performance-dashboard/stats',
   },
   permissions: { label: '权限管理', endpoint: '/api/permissions' },
+  point: { label: 'point', endpoint: '/api/admin/edu-points/channels' },
   'point/rules': { label: 'rules', endpoint: '/api/admin/edu-points/channels' },
   'points-mall': { label: '积分商城', endpoint: '/api/admin/points/mall' },
   post: { label: '帖子管理', endpoint: '/api/admin/system/posts' },
@@ -165,6 +176,7 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
     endpoint: '/api/admin/recommendation-config',
   },
   'redis-monitor': { label: 'redis-monitor', endpoint: '/api/admin/monitor/redis' },
+  refund: { label: '退款审核管理', endpoint: '/api/admin/refunds/stats' },
   relay: { label: 'relay', endpoint: '/api/admin/relay/account-pool/match-phone' },
   'relay-param-ops': { label: '参数覆盖规则', endpoint: '/api/admin/relay-param-ops' },
   'relay/account-pool': {
@@ -172,6 +184,10 @@ export const ADMIN_PAGES: Record<string, AdminPageDef> = {
     endpoint: '/api/admin/relay/account-pool/match-phone',
   },
   'relay/alert-rules': { label: 'alert-rules', endpoint: '/api/admin/relay/alert-rules' },
+  'relay/auth-sessions': {
+    label: 'auth-sessions',
+    endpoint: '/api/relay/auth-sessions/capabilities',
+  },
   'relay/capacity': { label: 'capacity', endpoint: '/api/admin/relay/capacity/summary' },
   'relay/channels': { label: 'channels', endpoint: '/api/admin/relay/channels/groups' },
   'relay/data-management': {
@@ -332,5 +348,10 @@ export const ADMIN_DESKTOP_ONLY: readonly string[] = [
   'admin/visit-tracking',
   'admin/visit-trend',
   'admin/wechat-hub',
+  'admin/ticket',
+  'admin/wallet',
+  'admin/withdrawal',
+  'admin/i18n-dashboard/compare',
+  'admin/gen-apps/reports',
+  'admin/shop/withdrawals',
 ]
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

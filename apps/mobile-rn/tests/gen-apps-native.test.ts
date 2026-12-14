@@ -503,9 +503,12 @@ describe('运营后台与开发者控制台原生化（侧栏可点豁免清零�
     expect(s).toContain("active === 'page'")
     expect(s).toContain('ADMIN_PAGES[pageKey]')
     expect(s).toContain('pageDef.endpoint')
+    // App 内必须有可达入口：目录段列出全部后台页并点选切段
+    expect(s).toContain("{ key: 'directory', label: '全部页面' }")
+    expect(s).toContain('Object.entries(ADMIN_PAGES)')
     const gen = read('src/screens/admin-pages.generated.ts')
     // 表里必须真有读端点，且都是 GET 形态的后台路径
-    expect(gen).toContain("export const ADMIN_PAGES: Record<string, AdminPageDef> = {")
+    expect(gen).toContain('export const ADMIN_PAGES: Record<string, AdminPageDef> = {')
     expect((gen.match(/endpoint: '\/api\//g) ?? []).length).toBeGreaterThan(150)
     expect(gen).toContain('ADMIN_DESKTOP_ONLY')
     // 不允许把写端点当读端点承载
