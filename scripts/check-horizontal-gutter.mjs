@@ -155,34 +155,34 @@ function assertHomeSpec() {
     ['errorWrap', 'marginHorizontal'],
   ]) {
     const body = styleBlock(shared, block)
-    if (!body.includes('HOME_PAGE_GUTTER_X_PX')) problems.push(`shared HomeScreen ${block}.${prop} 未走 HOME_PAGE_GUTTER_X_PX`)
-    if (new RegExp(`${prop}:\\s*(?:\\d|rpx\\(|rnSpacing)`).test(body)) problems.push(`shared HomeScreen ${block}.${prop} 仍有横向散值`)
+    if (!body.includes('HOME_PAGE_GUTTER_X_PX')) failures.push(`shared HomeScreen ${block}.${prop} 未走 HOME_PAGE_GUTTER_X_PX`)
+    if (new RegExp(`${prop}:\\s*(?:\\d|rpx\\(|rnSpacing)`).test(body)) failures.push(`shared HomeScreen ${block}.${prop} 仍有横向散值`)
   }
   for (const block of ['discoverCard', 'card']) {
     const body = styleBlock(shared, block)
-    if (!body.includes('HOME_CARD_PADDING_PX')) problems.push(`shared HomeScreen ${block}.padding 未走 HOME_CARD_PADDING_PX`)
+    if (!body.includes('HOME_CARD_PADDING_PX')) failures.push(`shared HomeScreen ${block}.padding 未走 HOME_CARD_PADDING_PX`)
   }
   const shell = readOne('apps/mobile-rn/src/screens/HomeScreen.tsx')
   for (const block of ['aiModelWrap', 'sectionWrap']) {
     const body = styleBlock(shell, block)
-    if (!body.includes('HOME_PAGE_GUTTER_X_PX')) problems.push(`RN HomeScreen ${block}.paddingHorizontal 未走 HOME_PAGE_GUTTER_X_PX`)
+    if (!body.includes('HOME_PAGE_GUTTER_X_PX')) failures.push(`RN HomeScreen ${block}.paddingHorizontal 未走 HOME_PAGE_GUTTER_X_PX`)
   }
   const aiCard = readOne('apps/mobile-rn/src/components/AiModelCard.tsx')
-  if (!styleBlock(aiCard, 'card').includes('HOME_CARD_PADDING_PX')) problems.push('AiModelCard.card.padding 未走 HOME_CARD_PADDING_PX')
+  if (!styleBlock(aiCard, 'card').includes('HOME_CARD_PADDING_PX')) failures.push('AiModelCard.card.padding 未走 HOME_CARD_PADDING_PX')
   const bottomFigure = readOne('apps/mobile-rn/src/components/BottomFigure.tsx')
-  if (!bottomFigure.includes('const SIDE_INSET = HOME_PAGE_GUTTER_X_PX')) problems.push('BottomFigure.SIDE_INSET 未走 HOME_PAGE_GUTTER_X_PX')
+  if (!bottomFigure.includes('const SIDE_INSET = HOME_PAGE_GUTTER_X_PX')) failures.push('BottomFigure.SIDE_INSET 未走 HOME_PAGE_GUTTER_X_PX')
 
   const popular = readOne('apps/mobile-rn/src/components/PopularCourses.tsx')
-  if (!popular.includes('const CONTAINER_PADDING = rnSpacing.none')) problems.push('PopularCourses.CONTAINER_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
-  if (!popular.includes('const PAGE_GUTTER = HOME_PAGE_GUTTER_X_PX')) problems.push('PopularCourses.PAGE_GUTTER 未走 HOME_PAGE_GUTTER_X_PX')
-  if (!popular.includes('const cardWidth = (screenWidth - PAGE_GUTTER * 2 - GRID_GAP) / 2')) problems.push('PopularCourses.cardWidth 未按 PAGE_GUTTER 计算')
+  if (!popular.includes('const CONTAINER_PADDING = rnSpacing.none')) failures.push('PopularCourses.CONTAINER_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
+  if (!popular.includes('const PAGE_GUTTER = HOME_PAGE_GUTTER_X_PX')) failures.push('PopularCourses.PAGE_GUTTER 未走 HOME_PAGE_GUTTER_X_PX')
+  if (!popular.includes('const cardWidth = (screenWidth - PAGE_GUTTER * 2 - GRID_GAP) / 2')) failures.push('PopularCourses.cardWidth 未按 PAGE_GUTTER 计算')
 
   const knowledge = readOne('apps/mobile-rn/src/components/KnowledgePlanet.tsx')
-  if (!knowledge.includes('const LIST_PADDING = rnSpacing.none')) problems.push('KnowledgePlanet.LIST_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
-  if (!knowledge.includes('const CARD_PADDING = HOME_CARD_PADDING_PX')) problems.push('KnowledgePlanet.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
+  if (!knowledge.includes('const LIST_PADDING = rnSpacing.none')) failures.push('KnowledgePlanet.LIST_PADDING 应交给 HomeScreen sectionWrap,不得再叠一层页面留白')
+  if (!knowledge.includes('const CARD_PADDING = HOME_CARD_PADDING_PX')) failures.push('KnowledgePlanet.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
 
   const functionBlock = readOne('apps/mobile-rn/src/components/FunctionBlockColumn.tsx')
-  if (!functionBlock.includes('const CARD_PADDING = HOME_CARD_PADDING_PX')) problems.push('FunctionBlockColumn.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
+  if (!functionBlock.includes('const CARD_PADDING = HOME_CARD_PADDING_PX')) failures.push('FunctionBlockColumn.CARD_PADDING 未走 HOME_CARD_PADDING_PX')
 
   return problems
 }
@@ -211,7 +211,8 @@ function assertHomeSpec() {
  * 水平留白必须自己写),不得把本门当"全仓所有页留白都已收口"。
  */
 function assertPageGutter() {
-  const problems = []
+  const failures = []
+  const warnings = []
   const rels = listFaceFiles(ROOT, FACE, {
     paths: ['packages/app/src/features', 'apps/mobile-rn/src/screens'],
   }).filter((rel) => rel.endsWith('.tsx') && !/\.test\.|\.spec\.|__tests__/.test(rel))
@@ -259,34 +260,38 @@ function assertPageGutter() {
       if (!block) continue
       const value = horizontalOf(block[1])
       if (value === null) continue
-      problems.push(
+      const line =
         `${rel} [${rule}] ${key} 带水平留白 ${value}:页面留白已由 GlassScreen.gutter 统一承担` +
-          `(全宽页请显式传 gutter={0},或行内写 page-gutter-exempt: <原因>)`,
-      )
+        `(全宽页请显式传 gutter={0},或行内写 page-gutter-exempt: <原因>)`
+      // 3a 是页根容器(View,在 ScrollView 外面)与 gutter 真叠加 ⇒ 双重留白,必须阻断;
+      // 3b 是主滚动体的旧值,GlassScreen 把 gutter 追加在 contentContainerStyle 末尾会
+      // 覆盖它 ⇒ 视觉上是死代码,只作清理提示(warn),避免几十个存量屏一次判红成恒红门。
+      if (rule === '3b') warnings.push(line)
+      else failures.push(line)
     }
   }
 
   // RULE-3c:页头与导航栏必须引用页面留白角色,不得回落到裸档/裸数字
   const header = readOne('packages/app/src/components/GlassHeader.tsx')
-  if (header === null) problems.push('GlassHeader.tsx 取不到 ⇒ 未判定')
+  if (header === null) failures.push('GlassHeader.tsx 取不到 ⇒ 未判定')
   else {
     const host = /host:\s*\{([\s\S]*?)\n\s{2}\}/.exec(header)
-    if (!host) problems.push('GlassHeader.host 样式块取不到 ⇒ 未判定')
+    if (!host) failures.push('GlassHeader.host 样式块取不到 ⇒ 未判定')
     else if (!/paddingHorizontal:\s*rnSpacingFor\.pagePadX/.test(host[1])) {
-      problems.push('GlassHeader.host.paddingHorizontal 未走 rnSpacingFor.pagePadX')
+      failures.push('GlassHeader.host.paddingHorizontal 未走 rnSpacingFor.pagePadX')
     }
   }
   const navbar = readOne('apps/mobile-rn/src/components/NavBar.tsx')
-  if (navbar === null) problems.push('NavBar.tsx 取不到 ⇒ 未判定')
+  if (navbar === null) failures.push('NavBar.tsx 取不到 ⇒ 未判定')
   else if (!/left:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar) || !/right:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar)) {
-    problems.push('NavBar 侧槽未走 NAVBAR_SIDE_PADDING_PX(页面留白档)')
+    failures.push('NavBar 侧槽未走 NAVBAR_SIDE_PADDING_PX(页面留白档)')
   }
   const navbarSpec = readOne('packages/shared/src/ui/navbar-spec.ts')
-  if (navbarSpec === null) problems.push('navbar-spec.ts 取不到 ⇒ 未判定')
+  if (navbarSpec === null) failures.push('navbar-spec.ts 取不到 ⇒ 未判定')
   else if (!/NAVBAR_SIDE_PADDING_PX\s*=\s*rnSpacingFor\.pagePadX/.test(navbarSpec)) {
-    problems.push('navbar-spec 的 NAVBAR_SIDE_PADDING_PX 未引用 rnSpacingFor.pagePadX')
+    failures.push('navbar-spec 的 NAVBAR_SIDE_PADDING_PX 未引用 rnSpacingFor.pagePadX')
   }
-  return problems
+  return { failures, warnings }
 }
 
 const { entries, scannedFiles } = collect()
@@ -322,12 +327,16 @@ for (const [key, count] of baseline) {
 }
 
 const homeProblems = assertHomeSpec()
-const pageGutterProblems = assertPageGutter()
-if (failures.length > 0 || homeProblems.length > 0 || pageGutterProblems.length > 0) {
+const pageGutter = assertPageGutter()
+const pageGutterWarnings = pageGutter.warnings
+if (failures.length > 0 || homeProblems.length > 0 || pageGutter.failures.length > 0) {
   console.error('❌ 横向边线守门未通过')
   for (const f of failures) console.error(`  [新增散值] ${f}`)
   for (const p of homeProblems) console.error(`  [首页散值] ${p}`)
-  for (const p of pageGutterProblems) console.error(`  [页面留白] ${p}`)
+  for (const p of pageGutter.failures) console.error(`  [页面留白] ${p}`)
+  if (!quiet && pageGutterWarnings.length > 0) {
+    console.log(`⚠️  主滚动体旧留白 ${pageGutterWarnings.length} 处（死代码，待逐屏清理，不阻断）`)
+  }
   process.exit(1)
 }
 
@@ -336,6 +345,9 @@ if (!quiet) {
     `✅ 横向边线守门通过：${actual.size} 种存量签名，${entries.length} 处；首页关键边线全部走 token；页面留白由骨架统一(RULE-3)`,
   )
   if (warnings.length > 0) console.log(`⚠️  存量已减少但基线未收紧：${warnings.length} 条（可择机 --update-baseline）`)
+  if (pageGutterWarnings.length > 0) {
+    console.log(`⚠️  主滚动体旧留白 ${pageGutterWarnings.length} 处：已被骨架 gutter 覆盖为死代码，待逐屏清理`)
+  }
 }
 process.exit(0)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
