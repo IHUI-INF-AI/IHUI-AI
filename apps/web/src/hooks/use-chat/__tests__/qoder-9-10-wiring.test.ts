@@ -38,9 +38,13 @@ describe('B 接线:send-answer 真消费分类处置(源码面形状锁)', () =>
   })
 
   it('按钮按 retryable 给或不给(计划在呈现层,两链共用)', () => {
-    const view = readSource('../../lib/stream-error-view.ts')
-    expect(view).toContain('presented.retryable')
-    expect(view).toContain("presented.action === 'relogin'")
+    // 呈现层唯一实现 = 共享层 `chat/stream-error-view`;web 的 lib 自 2026-12-15 起只是转出。
+    const sharedView = readSource('../../../../../packages/shared/src/chat/stream-error-view.ts')
+    expect(sharedView).toContain('presented.retryable')
+    expect(sharedView).toContain("presented.action === 'relogin'")
+    const webView = readSource('../../lib/stream-error-view.ts')
+    expect(webView).toContain("from '@ihui/shared/chat'")
+    expect(webView).not.toContain('export function planStreamErrorToast')
     expect(src).toContain('planStreamErrorToast(')
     expect(readSource('send-message.ts')).toContain('planStreamErrorToast(')
   })

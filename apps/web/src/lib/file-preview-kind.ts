@@ -18,10 +18,7 @@
  */
 
 import {
-  AI_ANALYZE_EXTS as SHARED_AI_ANALYZE_EXTS,
-  MARKDOWN_CONVERT_EXTS as SHARED_MARKDOWN_CONVERT_EXTS,
   REVISE_EXTS as SHARED_REVISE_EXTS,
-  TEXT_REVISION_EXTS as SHARED_TEXT_REVISION_EXTS,
   fileExtOf,
   UPLOADABLE_EXTS,
   UPLOAD_IMAGE_MIME_BY_EXT,
@@ -71,18 +68,16 @@ const OFFICE_EXTS: ReadonlySet<string> = new Set([
   ...OFFICE_CONVERT_EXTS,
   'epub',
 ])
-/** AI 正文分析支持面(唯一源 `@ihui/shared/utils` 的 document-capabilities)。 */
-export const AI_ANALYZE_EXTS: ReadonlySet<string> = SHARED_AI_ANALYZE_EXTS
-/** 工作区“转 Markdown”支持面(唯一源同上)。 */
-export const MARKDOWN_CONVERT_EXTS: ReadonlySet<string> = SHARED_MARKDOWN_CONVERT_EXTS
-
-/** AI 修订稿可按原扩展名安全回写的文本类格式。 */
-export const TEXT_REVISION_EXTS: ReadonlySet<string> = SHARED_TEXT_REVISION_EXTS
-/** AI 修订入口可接的文档面:doc/docx/pdf/纯文本;xlsx/pptx 走导出兜底,不在正文改写面。 */
-export const REVISE_EXTS: ReadonlySet<string> = SHARED_REVISE_EXTS
+/** AI 正文分析 / 转 Markdown / AI 修订三个文档能力面:实现只在 shared `document-capabilities`,这里同源转出 */
+export {
+  AI_ANALYZE_EXTS,
+  MARKDOWN_CONVERT_EXTS,
+  TEXT_REVISION_EXTS,
+  REVISE_EXTS,
+} from '@ihui/shared/utils'
 export function canReviseDocumentName(name: string): boolean {
   const ext = previewExtOf(name)
-  return ext.length > 0 && REVISE_EXTS.has(ext)
+  return ext.length > 0 && SHARED_REVISE_EXTS.has(ext)
 }
 
 /** 3D 档(与 FilePreview 的 ThreeDViewer 分支同集)。 */

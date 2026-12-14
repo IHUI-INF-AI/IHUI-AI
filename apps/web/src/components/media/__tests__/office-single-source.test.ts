@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
@@ -211,8 +212,8 @@ describe('办公能力单一真相源', () => {
     expect(web).toContain("from '@/lib/file-preview-kind'")
     expect(web).toContain('AI_ANALYZE_EXTS')
     expect(web).not.toMatch(/const AI_ANALYZE_EXTS = new Set/)
-    expect(kind).toContain('export const AI_ANALYZE_EXTS')
-    expect(kind).toContain('SHARED_AI_ANALYZE_EXTS')
+    expect(kind).toMatch(/export\s*\{[\s\S]*?\bAI_ANALYZE_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
+    expect(kind).not.toMatch(/export const AI_ANALYZE_EXTS/)
     expect(api).toContain('AI_ANALYZE_EXTS')
     expect(api).toContain('export const DOCUMENT_TEXT_EXTS = AI_ANALYZE_EXTS')
     expect(api).not.toMatch(/const DOCUMENT_TEXT_EXTS = new Set/)
@@ -235,8 +236,8 @@ describe('办公能力单一真相源', () => {
     )
     expect(web).toContain('MARKDOWN_CONVERT_EXTS')
     expect(web).not.toMatch(/const CONVERTIBLE_EXTS = new Set/)
-    expect(kind).toContain('export const MARKDOWN_CONVERT_EXTS')
-    expect(kind).toContain('SHARED_MARKDOWN_CONVERT_EXTS')
+    expect(kind).toMatch(/export\s*\{[\s\S]*?\bMARKDOWN_CONVERT_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
+    expect(kind).not.toMatch(/export const MARKDOWN_CONVERT_EXTS/)
     expect(api).toContain('MARKDOWN_CONVERT_EXTS')
     expect(api).toContain('export const ANYDOC_EXTS = new Set(')
     expect(api).toContain('...MARKDOWN_CONVERT_EXTS')
@@ -284,8 +285,12 @@ describe('办公能力单一真相源', () => {
       path.join(WEB_ROOT, 'src/components/ai/context-reference-panel.tsx'),
       'utf8',
     )
-    expect(kind).toContain('export const REVISE_EXTS')
-    expect(kind).toContain('export const TEXT_REVISION_EXTS')
+    // 2026-12-15 收敛:四个能力集只住 shared document-capabilities,web 以 re-export 形态出现
+    expect(kind).toMatch(/export\s*\{[\s\S]*?\bREVISE_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/)
+    expect(kind).toMatch(
+      /export\s*\{[\s\S]*?\bTEXT_REVISION_EXTS\b[\s\S]*?\}\s*from\s*'@ihui\/shared\/utils'/,
+    )
+    expect(kind).not.toMatch(/export const (REVISE_EXTS|TEXT_REVISION_EXTS|AI_ANALYZE_EXTS|MARKDOWN_CONVERT_EXTS)/)
     expect(kind).toContain('export function canReviseDocumentName')
     expect(revision).not.toMatch(/const (REVISE_EXTS|TEXT_REVISION_EXTS) = new Set/)
     expect(revision).not.toMatch(/function extOfRevisionName/)
@@ -492,3 +497,4 @@ describe('办公能力单一真相源', () => {
     expect(agents).toContain('只保留打印/PDF 与本地 JSON')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

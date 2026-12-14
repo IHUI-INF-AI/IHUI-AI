@@ -129,18 +129,19 @@ describe('ScrollEdgeFades', () => {
     expect(bottom.className).toContain('bottom-0')
     // 渐变串断言走源码级:happy-dom CSSOM 不识别 color-mix() 会整条丢弃 backgroundImage,
     // DOM 上读不到(真浏览器实测渐变正常,见 2026-11-10 浏览器验证)。
-    // 规格钉:纯渐变 = 0% 实底 → 100% 透明,且透明端必须用 color-mix 同色 0%(防灰带),
-    // 不得出现中间实底停靠点(旧 56px 平台方案回潮即红)。
+    // 规格钉(2026-12-15 收敛后):档位与停点来自共享 `bottom-fade-spec`,本文件不得再写
+    // 24 / 0% / 100% / 中间停靠点;透明端仍必须走 color-mix(防灰带)。
     const src = readFileSync(
       resolve(dirname(fileURLToPath(import.meta.url)), '../ScrollEdgeFades.tsx'),
       'utf8',
     )
-    const gradients = src.match(/linear-gradient\([^)]*\)[^']*?\)/g) ?? []
-    expect(gradients.length).toBeGreaterThanOrEqual(2)
-    for (const g of gradients) {
-      expect(g).toContain('0%, transparent) 100%')
-      expect(g).toContain('color-mix(in srgb')
-    }
+    expect(src).toContain("from '@ihui/shared/ui/bottom-fade-spec'")
+    expect(src).toContain('EDGE_FADE_HEIGHT_PX')
+    expect(src).toContain('buildEdgeFadeStops')
+    expect(src).not.toMatch(/DEFAULT_FADE_HEIGHT_PX\s*=\s*24/)
+    expect(src).not.toContain('50%')
+    expect(src).toContain('color-mix(in srgb')
+    expect(src).toMatch(/linear-gradient\(to (bottom|top), \$\{fadeStopsCss\(/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

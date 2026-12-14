@@ -13,10 +13,11 @@
  * 它不是一个模型档,所以不画 TOP1、不标免费/付费(自动可能落到任一档)。
  */
 import { Sparkles } from 'lucide-react-native'
+import { AUTO_MODEL_ID } from '@ihui/shared/constants'
 import type { ModelListItem } from './ModelList'
 
-/** 与 web `AUTO_OPTION.value`、后端自动路由取值一致,禁止另造。 */
-export const AUTO_MODEL_ID = 'auto'
+/** 与 web `AUTO_OPTION.value`、后端自动路由取值一致 —— 值只住共享常量,这里同源转出。 */
+export { AUTO_MODEL_ID } from '@ihui/shared/constants'
 
 export const AUTO_MODEL_ITEM: ModelListItem = {
   id: AUTO_MODEL_ID,

@@ -32,10 +32,8 @@ export function tryParseJson(raw: string): unknown {
   }
 }
 
-/** 值是否为非 null 的普通对象(排除数组/函数) */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+/** 值是否为非 null 的普通对象(排除数组/函数) —— 实现住 shared `utils/record-guard`,同源转出 */
+export { isRecord } from '@ihui/shared/utils/record-guard'
 
 /** 值是否为数组 */
 export function isJsonArray(value: unknown): value is unknown[] {

@@ -4,7 +4,7 @@
 /** 「我的任务」的接口调用与本地存储（2026-12-10 O76 拆分） */
 'use client'
 
-import { toMasterRunSteps } from '@ihui/shared'
+import { TERMINAL_RUN_STATUSES as TERMINAL_RUN_STATUS_VALUES, toMasterRunSteps } from '@ihui/shared'
 import { fetchApi } from '@ihui/api-client'
 import type { MasterRunLogItem as RunLogItem, MasterRunStep as RunStep } from './master-types'
 import type { ApiBody, HierarchyView } from './my-tasks-types'
@@ -35,7 +35,8 @@ export async function loadRunSteps(runId: string): Promise<{ steps: RunStep[]; e
   }
 }
 
-export const TERMINAL_RUN_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
+/** 终态集合的值只取共享契约(`TERMINAL_RUN_STATUSES`),这里只提供 .has() 视图 */
+export const TERMINAL_RUN_STATUSES = new Set<string>(TERMINAL_RUN_STATUS_VALUES)
 export const HIDDEN_RUNS_KEY = 'ihui.master.hiddenRunIds'
 export const DISMISSED_CLEAR_KEY = 'ihui.master.dismissedClearPrompts'
 
