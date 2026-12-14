@@ -4,6 +4,7 @@
 
 import type { Metadata } from 'next'
 import { Megaphone, MessageSquare, GraduationCap, Palette, Globe } from 'lucide-react'
+import { RICH_USE_CASES } from '@ihui/shared/data/use-cases'
 import { RichUseCasePage } from '../RichUseCasePage'
 
 const jsonLd = {
@@ -103,99 +104,20 @@ export const metadata: Metadata = {
   },
 }
 
-const problems = [
-  '公众号/知乎/小红书/抖音/LinkedIn 多平台运营,每个平台调性不同,人工重复改写产能低下',
-  '营销文案需同时满足 SEO 关键词 + 品牌调性 + 平台算法偏好,人工写效率低且不一致',
-  '选题策划依赖少数资深编辑,新人产出不稳定,品牌调性容易跑偏',
-  'A/B 测试需要大量素材,人工生产跟不上,优化决策延迟',
-  '多语言版本(中/英/日/韩/繁体)需不同语种编辑,翻译外包成本高且周期长',
-  '营销效果数据分散在各平台后台,人工汇总周报/月报耗时,无法及时反哺内容策略',
-]
+const richCase = RICH_USE_CASES['ai-marketing']
 
-const capabilities = [
-  {
-    title: '一键多平台改写',
-    desc: '一篇 3000 字深度文章,AI 自动改写为小红书短文/抖音脚本/知乎回答/LinkedIn 长文/微博推文,各平台调性匹配,人工微调即可发布。',
-  },
-  {
-    title: 'SEO 智能优化',
-    desc: '输入目标关键词,AI 自动生成 SEO 友好的标题/Meta/正文结构,内置 Google/Bing/百度主流 SEO 规则,自然排名提升。',
-  },
-  {
-    title: '品牌语调统一',
-    desc: '上传品牌指南 + 历史爆款,AI 学习调性后所有产出 100% 符合品牌,避免不同编辑产出风格不一。',
-  },
-  {
-    title: 'A/B 测试文案',
-    desc: '同一选题自动生成 3-5 个标题与封面变体,Agent 自动跑 A/B 测试,72 小时内识别高 CTR 版本,转化率提升 35%。',
-  },
-  {
-    title: '用户画像驱动',
-    desc: '导入 CRM 用户画像(年龄/地域/消费力/兴趣),Agent 自动匹配调性/内容角度/CTA 措辞,千人千面内容生成。',
-  },
-  {
-    title: '数据反馈闭环',
-    desc: '接入各平台数据(阅读/点赞/转化),AI 自动复盘高表现内容模式,反哺下一轮创作,持续优化。',
-  },
-]
+const CONTACT_ICONS: Record<string, typeof Globe> = {
+  MessageSquare,
+  GraduationCap,
+  Palette,
+  Globe,
+}
 
-const cases = [
-  {
-    title: 'DTC 新消费品牌:内容产能 ×10',
-    desc: '某新茶饮品牌接入 AI 营销 Agent 后,1 名运营可同时维护 5 个平台账号(小红书/抖音/微博/公众号/B 站),月均产出内容从 80 篇提升到 850 篇,粉丝增长 3.2 倍,获客成本下降 40%。',
-  },
-  {
-    title: 'B2B SaaS:SEO 自然流量 +220%',
-    desc: '某企业级 SaaS 公司用 AI 营销 Agent 自动生成 SEO 博客,6 个月内发布 240 篇高质量英文博客,Google 自然流量增长 220%,MQL(营销合格线索)增长 85%。',
-  },
-  {
-    title: '跨境电商:多语言本地化成本 -80%',
-    desc: '某跨境电商品牌使用 AI 多语言改写功能,5 个语种(日/韩/英/德/法语)版本内容本地化外包成本降低 80%,上新周期从 14 天压缩到 3 天。',
-  },
-]
-
-const toolchain = [
-  { name: 'Next.js 16 + React 19', purpose: 'Web 端营销工作台与品牌指南管理' },
-  { name: 'Fastify 5 + Drizzle ORM', purpose: 'API 端多平台账号授权与发布队列' },
-  { name: 'FastAPI + LangGraph + LiteLLM', purpose: '多平台文案改写 + SEO 优化 + 品牌语调微调' },
-  { name: 'MCP 工具协议', purpose: '对接小红书/抖音/微博/公众号/LinkedIn 平台适配器' },
-  { name: 'Tauri 2 桌面端', purpose: '本地品牌素材库与离线文案工作台' },
-  { name: 'WXT 浏览器插件', purpose: '在任意网页一键采集素材/抓取竞品文案' },
-  { name: 'Taro 4 小程序', purpose: '移动端营销数据看板与即时审稿' },
-  { name: 'CLI 命令行', purpose: '批量内容生成与发布流水线自动化' },
-]
-
-const metrics = [
-  { value: '×10', label: '内容产能' },
-  { value: '80%', label: '多语言成本降低' },
-  { value: '35%', label: '转化率提升' },
-  { value: '30min', label: '上线时间' },
-]
+const contacts = richCase.contacts.map((c) => ({
+  icon: CONTACT_ICONS[c.iconName] ?? Globe,
+  label: c.label,
+}))
 
 export default function AiMarketingPage() {
-  return (
-    <RichUseCasePage
-      jsonLd={jsonLd}
-      icon={Megaphone}
-      heroBadge="营销内容"
-      title="AI 营销内容生成:多平台一键产出,产能提升 10 倍"
-      subtitle="基于 IHUI AI 全栈 AI 操作系统搭建,8 端分发,Apache 2.0 开源,支持私有化部署,品牌语调统一保障。"
-      metrics={metrics}
-      problemTitle="营销团队的产能瓶颈"
-      problems={problems}
-      capabilities={capabilities}
-      cases={cases}
-      toolchainDescription="基于 IHUI AI 全栈 AI 操作系统,8 端同源,核心组件全部开源,无缝对接 5 大主流社媒平台。"
-      toolchain={toolchain}
-      ctaTitle="开始搭建你的 AI 营销内容助手"
-      ctaDescription="注册即得 1000 积分,从营销内容场景模板一键 fork,30 分钟体验多平台一键产出。"
-      contacts={[
-        { icon: MessageSquare, label: "商务咨询 8804" },
-        { icon: GraduationCap, label: "营销学院 8805" },
-        { icon: Palette, label: "品牌定制 8806" },
-        { icon: Globe, label: "平台镜像 8809" },
-      ]}
-    />
-  )
+  return <RichUseCasePage jsonLd={jsonLd} icon={Megaphone} {...richCase} contacts={contacts} />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

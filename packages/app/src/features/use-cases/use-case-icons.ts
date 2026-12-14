@@ -4,13 +4,20 @@
 
 import {
   BarChart3,
+  BookOpen,
   Brain,
   Check,
   Code,
   Database,
   FileText,
+  Globe,
+  GraduationCap,
+  Languages,
+  Megaphone,
   MessageSquare,
   Package,
+  PaintBucket,
+  Palette,
   Server,
   Shield,
   Sparkles,
@@ -40,6 +47,13 @@ const USE_CASE_ICONS: Record<string, IconComponent> = {
   BarChart3,
   Package,
   TrendingUp,
+  PaintBucket,
+  Megaphone,
+  Globe,
+  GraduationCap,
+  Palette,
+  BookOpen,
+  Languages,
 }
 
 export function iconOfUseCase(name: string): IconComponent {

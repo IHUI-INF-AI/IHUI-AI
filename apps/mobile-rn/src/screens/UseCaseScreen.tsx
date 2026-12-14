@@ -6,7 +6,6 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
 import { UseCaseScreen as SharedUseCaseScreen } from '@ihui/rn-app'
-import type { UseCase } from '@ihui/shared/data/use-cases'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -24,7 +23,7 @@ export function UseCaseScreen() {
   const route = useRoute()
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const params = route.params as { useCaseId?: UseCase['id'] } | undefined
+  const params = route.params as { useCaseId?: string } | undefined
 
   return (
     <SharedUseCaseScreen

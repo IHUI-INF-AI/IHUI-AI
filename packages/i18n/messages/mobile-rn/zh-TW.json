@@ -8754,6 +8754,8 @@
     "allUseCases": "查看全部用例",
     "subtitle": "基於 IHUI AI 全棧 AI 作業系統搭建,30 分鐘上線,6 端分發,Apache 2.0 開源,支援私有化。",
     "capabilities": "大核心能力",
-    "steps": "步落地"
+    "steps": "步落地",
+    "cases": "客戶案例",
+    "toolchain": "技術棧"
   }
 }

@@ -8754,6 +8754,8 @@
     "allUseCases": "모든 사례 보기",
     "subtitle": "IHUI AI 풀스택 AI OS 기반: 30분 내 가동, 6개 단말 배포, Apache 2.0, 프라이빗 배포 지원.",
     "capabilities": "개 핵심 기능",
-    "steps": "단계 도입"
+    "steps": "단계 도입",
+    "cases": "고객 사례",
+    "toolchain": "기술 스택"
   }
 }

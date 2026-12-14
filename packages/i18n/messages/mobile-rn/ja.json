@@ -8754,6 +8754,8 @@
     "allUseCases": "すべてのユースケース",
     "subtitle": "IHUI AI フルスタック AI OS 上に構築:30分で稼働、6端末配信、Apache 2.0、プライベート運用対応。",
     "capabilities": "つの主要機能",
-    "steps": "ステップ導入"
+    "steps": "ステップ導入",
+    "cases": "導入事例",
+    "toolchain": "技術スタック"
   }
 }

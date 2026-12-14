@@ -6,7 +6,7 @@
  * 用例目录单一源：web `/use-cases` 索引页与 App「AI 用例」目录屏都读这里，
  * 每条的标题 / 场景徽标 / 图标名只在此定义一份（详情数据见 catalog.ts 与 simple-cases.ts）。
  */
-export type UseCaseKind = 'rich' | 'simple'
+export type UseCaseKind = 'rich' | 'simple' | 'extended'
 
 export interface UseCaseIndexItem {
   id: string
@@ -87,6 +87,41 @@ export const USE_CASE_INDEX: UseCaseIndexItem[] = [
     iconName: 'TrendingUp',
     badge: '销售',
     title: 'AI 销售助手 Agent:线索分级 + 话术教练 + CRM 自动化',
+  },
+  {
+    id: 'ai-design',
+    kind: 'extended',
+    iconName: 'PaintBucket',
+    badge: '设计协作',
+    title: 'AI 设计协作:草图转代码 + 品牌资产统一管理',
+  },
+  {
+    id: 'ai-marketing',
+    kind: 'extended',
+    iconName: 'Megaphone',
+    badge: '营销内容',
+    title: 'AI 营销内容生成:多平台一键产出,产能提升 10 倍',
+  },
+  {
+    id: 'ai-edu',
+    kind: 'extended',
+    iconName: 'GraduationCap',
+    badge: 'AI 教育',
+    title: 'AI 教育 Agent:课程编排/智能答疑/学习推荐',
+  },
+  {
+    id: 'ai-research',
+    kind: 'extended',
+    iconName: 'BookOpen',
+    badge: '学术研究',
+    title: 'AI 学术研究助手:让文献调研效率提升 8 倍',
+  },
+  {
+    id: 'ai-translation',
+    kind: 'extended',
+    iconName: 'Languages',
+    badge: '多语翻译',
+    title: 'AI 多语翻译:50+ 语种本地化,成本降低 70%',
   },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

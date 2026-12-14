@@ -8754,6 +8754,8 @@
     "allUseCases": "查看全部用例",
     "subtitle": "基于 IHUI AI 全栈 AI 操作系统搭建,30 分钟上线,6 端分发,Apache 2.0 开源,支持私有化。",
     "capabilities": "大核心能力",
-    "steps": "步落地"
+    "steps": "步落地",
+    "cases": "客户案例",
+    "toolchain": "技术栈"
   }
 }
