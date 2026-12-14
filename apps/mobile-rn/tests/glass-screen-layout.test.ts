@@ -28,7 +28,7 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/styles\.host/)
     expect(src).toMatch(/GLASS_HEADER_HEIGHT_PX = 56/)
     expect(src).toMatch(/minHeight: GLASS_HEADER_HEIGHT_PX/)
-    expect(src).toMatch(/paddingHorizontal: rnSpacing\.lg/)
+    expect(src).toMatch(/paddingHorizontal: rnSpacingFor\.pagePadX/)
     expect(src).toMatch(/gap: rnSpacing\.md/)
     expect(src).not.toMatch(/mergeHeaderStyle/)
     expect(src).not.toMatch(/headerRadiusOf/)

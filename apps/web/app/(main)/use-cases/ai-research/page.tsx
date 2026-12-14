@@ -119,9 +119,9 @@ export const metadata: Metadata = {
   },
 }
 
-const airesearchCase = RICH_USE_CASES['ai-research']!
+const airesearchCase = RICH_USE_CASES['ai-research']
 
-const { problems = [], capabilities = [], cases = [], toolchain = [], metrics } = airesearchCase
+const { problems, capabilities, cases, toolchain, metrics } = airesearchCase
 
 export default function AiResearchPage() {
   return (

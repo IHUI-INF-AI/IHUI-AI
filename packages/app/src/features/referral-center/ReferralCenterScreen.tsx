@@ -175,7 +175,7 @@ export function ReferralCenterScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
-    body: { padding: rnSpacing.md, gap: rnSpacing.sm },
+    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     card: {
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.card,

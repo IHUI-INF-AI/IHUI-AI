@@ -579,7 +579,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: rnSpacing.lg,
+    // 通知条与页头/内容同一条垂直边线(2026-12-14):走 navbar-spec 的侧边档,不再自成 16
+    paddingHorizontal: NAVBAR_SIDE_PADDING_PX,
     paddingVertical: rnSpacing.sm,
   },
   notificationText: {

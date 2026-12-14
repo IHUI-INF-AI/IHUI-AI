@@ -25,6 +25,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
+import { rnSpacingFor } from '@ihui/design-tokens'
 
 /**
  * GlassScreen —— 共享屏页头悬浮布局(2026-12-06,二级页真折射第一批)。
@@ -51,6 +52,18 @@ export interface GlassScreenProps {
   style?: StyleProp<ViewStyle>
   /** 页头悬浮层附加样式(例如安全区顶部让位)。 */
   headerStyle?: StyleProp<ViewStyle>
+  /**
+   * 页面水平留白(dp),默认取页面留白角色 `rnSpacingFor.pagePadX`(2026-12-14)。
+   *
+   * 立因:此前骨架只管页头高度,水平留白留给每个屏自己写,实测页容器取值分成
+   * 10/12/14/16 四派、页头又是 16 ⇒ 每个页面标题与正文差 6dp 且各屏互相对不齐。
+   * 现在由骨架统一承担这一条横线:页面不再在根容器/主滚动体写 paddingHorizontal,
+   * 改档只改 `packages/design-tokens/src/spacing.ts` 的 pagePadX 一处。
+   *
+   * 显式传 0 = 全宽/贴边页(沉浸播放、横滑图墙、宿主已带内边距的嵌入页)。
+   * 传其他值需在交付说明里写明理由,守门只放行 0 与默认值。
+   */
+  gutter?: number
   testID?: string
 }
 
@@ -125,7 +138,16 @@ function topPaddingOf(style: StyleProp<ViewStyle>): number {
   return 0
 }
 
-export function GlassScreen({ header, children, style, headerStyle, testID }: GlassScreenProps) {
+export function GlassScreen({
+  header,
+  children,
+  style,
+  headerStyle,
+  gutter,
+  testID,
+}: GlassScreenProps) {
+  // 页面水平留白:默认走唯一角色,页面不再各写一份(见 gutter 注释)。
+  const gut = gutter ?? rnSpacingFor.pagePadX
   // 允许显式不显示页头:此时正文不预留 56,沉浸页/宿主自带导航栏的页不会被顶出一条空白。
   const hasHeader = header !== null && header !== undefined && header !== false
   // 初值取统一页头的 minHeight,避免首帧内容先顶到屏幕顶端再跳下 56;实测有变化再覆盖。
@@ -159,7 +181,9 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
       style: [child.props.style, styles.scroll],
       contentContainerStyle: [
         child.props.contentContainerStyle,
-        { paddingTop: baseTop + extraTop },
+        // paddingHorizontal 放在最后:水平留白由骨架统一,页面旧值不再生效(过渡期兜底),
+        // 避免「骨架 16 + 页面 10」叠成 26 这类二次错位。
+        { paddingTop: baseTop + extraTop, paddingHorizontal: gut },
       ],
     })
   })
@@ -178,7 +202,9 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
       {content.slice(scrollIndex + 1)}
     </>
   ) : (
-    <View style={[styles.content, { paddingTop: effectiveHeaderHeight }]}>{content}</View>
+    <View style={[styles.content, { paddingTop: effectiveHeaderHeight, paddingHorizontal: gut }]}>
+      {content}
+    </View>
   )
   const sourced = renderBackdropSource
     ? renderBackdropSource({ sourceId, children: body, blurTargetRef })

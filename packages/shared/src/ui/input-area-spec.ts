@@ -139,7 +139,7 @@
 //     归元素名,全程复用门内既有提取,不需要第二套读数面。）
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-import { rnType, GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, rnSpacingFor, GEOMETRY_PX } from '@ihui/design-tokens'
 
 export type GeometryUnit<U extends string | number> = (px: number) => U
 
@@ -196,11 +196,15 @@ export const INPUT_AREA_DOC_NAME_STRIP_PX = 16
 export const INPUT_AREA_INPUT_FONT_PX = rnType.body.size
 
 /**
- * 【A 两端同值·裁决】容器横向留白 10:RN `container.paddingHorizontal: 12` vs 小程序
- * `.input-area` 的 `padding: '10rpx 20rpx 20rpx'`(左右 20rpx = 10px)。
- * compact 取两端较小档 → 10;纵向不同形见 INPUT_AREA_CONTAINER_PADDING_V_PX。
+ * 容器横向留白:取页面留白角色 `SPACING_ROLES.pagePadX`(2026-12-14 改判)。
+ *
+ * 改判立因:输入区、TabBar 胶囊、页头、页面内容四者必须落在同一条垂直边线上,
+ * 否则一屏里会出现「页头 16 / 内容 10 / 胶囊 10」三条边线。此前本枚被 compact 规则
+ * 压到 10,与页头 16 差 6dp,是「所有页面左右看着不齐」的直接来源之一。
+ * 现在改为引用页面留白角色:改档只改 `packages/design-tokens/src/spacing.ts` 一处,
+ * 输入区 / 胶囊 / 首页 / 页头 / 页容器一起动。纵向不同形见 INPUT_AREA_CONTAINER_PADDING_V_PX。
  */
-export const INPUT_AREA_CONTAINER_PADDING_X_PX = 10
+export const INPUT_AREA_CONTAINER_PADDING_X_PX = rnSpacingFor.pagePadX
 
 /**
  * 【B 单端档·RN】容器纵向留白 8。机制差异,非取值分叉:小程序同一处是

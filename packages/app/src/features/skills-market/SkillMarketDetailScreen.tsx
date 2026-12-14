@@ -229,7 +229,6 @@ function createStyles(tk: AppThemeTokens) {
       width: 32,
     },
     scroll: {
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
     },
     titleRow: {

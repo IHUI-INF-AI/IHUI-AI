@@ -121,7 +121,11 @@ export default function AdminRelayKeyPoolPage() {
         </div>
       ),
     },
-    { key: 'provider', title: 'Provider', render: (k) => <span className="text-label">{k.providerCode}</span> },
+    {
+      key: 'provider',
+      title: 'Provider',
+      render: (k) => <span className="text-label">{k.providerCode}</span>,
+    },
     {
       key: 'keyPrefix',
       title: 'Key 前缀',
@@ -379,94 +383,87 @@ export default function AdminRelayKeyPoolPage() {
         onPageChange={setPage}
       />
 
-      {/* 新增 Key：按钮点了必须真能填能提交，不能只是一个设了 state 却没人渲染的假开关 */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>添加 Key</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="sm:max-w-md">
           <form onSubmit={submitAdd} className="space-y-3">
+            <DialogHeader>
+              <DialogTitle>添加 Key</DialogTitle>
+            </DialogHeader>
             <div className="space-y-1.5">
-              <Label htmlFor="key-provider">provider 编码</Label>
+              <Label htmlFor="kp-provider">providerCode</Label>
               <Input
-                id="key-provider"
+                id="kp-provider"
                 value={form.providerCode}
                 onChange={(e) => setForm((f) => ({ ...f, providerCode: e.target.value }))}
-                placeholder="如 openai / anthropic"
-                autoComplete="off"
+                placeholder="如 openai"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="key-name">名称</Label>
+              <Label htmlFor="kp-name">名称</Label>
               <Input
-                id="key-name"
+                id="kp-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="便于区分的名字"
-                autoComplete="off"
+                placeholder="便于识别的名称"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="key-secret">API Key</Label>
+              <Label htmlFor="kp-key">API Key</Label>
               <PasswordInput
-                id="key-secret"
+                id="kp-key"
                 value={form.apiKey}
                 onChange={(e) => setForm((f) => ({ ...f, apiKey: e.target.value }))}
                 placeholder="sk-..."
-                autoComplete="new-password"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="key-priority">优先级</Label>
+                <Label htmlFor="kp-priority">优先级</Label>
                 <Input
-                  id="key-priority"
-                  type="number"
+                  id="kp-priority"
                   value={form.priority}
                   onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="key-weight">权重</Label>
+                <Label htmlFor="kp-weight">权重</Label>
                 <Input
-                  id="key-weight"
-                  type="number"
-                  min={1}
+                  id="kp-weight"
                   value={form.weight}
                   onChange={(e) => setForm((f) => ({ ...f, weight: e.target.value }))}
                 />
               </div>
             </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="key-enabled">启用</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="kp-remark">备注</Label>
+              <Input
+                id="kp-remark"
+                value={form.remark}
+                onChange={(e) => setForm((f) => ({ ...f, remark: e.target.value }))}
+                placeholder="可选"
+              />
+            </div>
+            <div className="flex items-center justify-between rounded-md border px-3 py-2">
+              <Label htmlFor="kp-enabled">启用</Label>
               <Switch
-                id="key-enabled"
+                id="kp-enabled"
                 checked={form.isEnabled}
                 onCheckedChange={(v) => setForm((f) => ({ ...f, isEnabled: v }))}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="key-remark">备注（可选）</Label>
-              <Input
-                id="key-remark"
-                value={form.remark}
-                onChange={(e) => setForm((f) => ({ ...f, remark: e.target.value }))}
-                placeholder="用途、额度、到期提醒等"
-              />
-            </div>
-            <DialogFooter className="pt-1">
-              <Button type="button" variant="outline" size="sm" onClick={() => setAddOpen(false)}>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setAddOpen(false)}>
                 取消
               </Button>
-              <Button type="submit" size="sm" disabled={addMutation.isPending}>
-                {addMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={addMutation.isPending}>
+                {addMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 保存
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-      {/* useConfirm 的弹层必须挂到页面上，否则删除二次确认永远不出现 */}
+
       <ConfirmDialogRenderer />
     </AdminPageContainer>
   )

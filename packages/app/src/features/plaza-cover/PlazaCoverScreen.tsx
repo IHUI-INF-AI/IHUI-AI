@@ -104,7 +104,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     scrollContent: {
-      paddingHorizontal: rnSpacing.xl,
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.xl,
     } as ViewStyle,

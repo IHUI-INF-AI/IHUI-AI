@@ -482,7 +482,6 @@ function createStyles(tk: AppThemeTokens) {
     bgTransparent: { backgroundColor: 'transparent' },
     scroll: { flex: 1 },
     scrollBody: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.xl,
       gap: rnSpacing.sm,
     },

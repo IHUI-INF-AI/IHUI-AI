@@ -10,8 +10,7 @@ import { LifeBuoy, Send, Reply } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { fetchApi } from '@/lib/api'
-import { Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Input } from '@ihui/ui-react'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { useTicketMachine } from '@/lib/workflows'
 import type {
@@ -19,6 +18,7 @@ import type {
   TicketListData,
   TicketStatus,
   TicketReplyBody,
+  TicketReply,
   TicketReplyListData,
 } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -41,8 +41,6 @@ const STATUS_LABEL: Record<TicketStatus, string> = {
 const replySchema = z.object({
   content: z.string().min(1, 'required').max(2000, 'maxLength'),
 })
-/** 表单值的类型名刻意不叫 ReplyForm：下面还有一个同名组件，重名会让类型被函数声明遮住。 */
-type ReplyFormValues = z.infer<typeof replySchema>
 
 export default function AdminTicketPage() {
   const locale = useLocale()
@@ -70,7 +68,9 @@ export default function AdminTicketPage() {
     {
       key: 'ticketNo',
       title: '工单号',
-      render: (t) => <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>,
+      render: (t) => (
+        <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>
+      ),
     },
     {
       key: 'title',
@@ -209,54 +209,41 @@ export default function AdminTicketPage() {
         emptyState={<span className="text-muted-foreground">暂无工单</span>}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
+        expandedKeys={new Set(reply ? [reply.id] : [])}
+        renderExpanded={(t) =>
+          reply?.id === t.id ? (
+            <div className="space-y-2">
+              {repliesQuery.isLoading ? (
+                <p className="text-label text-muted-foreground">加载回复中…</p>
+              ) : (repliesQuery.data?.list ?? []).length === 0 ? (
+                <p className="text-label text-muted-foreground">暂无回复</p>
+              ) : (
+                (repliesQuery.data?.list ?? []).map((r: TicketReply) => (
+                  <div key={r.id} className="rounded-md bg-muted/40 p-2 text-label">
+                    <div className="mb-1 text-muted-foreground">
+                      {(r.userName ?? r.userId) + ' · ' + dtf.format(new Date(r.createdAt))}
+                      {r.isAdmin ? ' · 管理员' : ''}
+                    </div>
+                    <div className="whitespace-pre-wrap">{r.content}</div>
+                  </div>
+                ))
+              )}
+              <ReplyForm
+                pending={replyMut.isPending}
+                onSubmit={(content) =>
+                  replyMut.mutate({ id: t.id, body: { content, isAdmin: true } })
+                }
+                onCancel={() => setReply(null)}
+              />
+            </div>
+          ) : null
+        }
       />
-
-      {/* 回复弹层：行内「回复」按钮点了必须真能看历史、能发出去，不能只 setReply 却没人渲染 */}
-      <Dialog open={reply !== null} onOpenChange={(v) => !v && setReply(null)}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>回复工单</DialogTitle>
-          </DialogHeader>
-          <div className="max-h-72 space-y-2 overflow-y-auto">
-            {repliesQuery.isLoading && <Skeleton className="h-16 w-full" />}
-            {repliesQuery.data?.list.length === 0 && (
-              <p className="text-label text-muted-foreground">还没有往来记录</p>
-            )}
-            {repliesQuery.data?.list.map((r) => (
-              <div
-                key={r.id}
-                className={`rounded-lg border p-2.5 ${
-                  r.isAdmin ? 'bg-primary/5' : 'bg-muted/40'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-label font-medium">
-                    {r.isAdmin ? '客服' : (r.userName ?? '用户')}
-                  </span>
-                  <span className="text-label text-muted-foreground">
-                    {dtf.format(new Date(r.createdAt))}
-                  </span>
-                </div>
-                <p className="mt-1 whitespace-pre-wrap text-body">{r.content}</p>
-              </div>
-            ))}
-          </div>
-          {reply && (
-            <ReplyComposer
-              pending={replyMut.isPending}
-              onSubmit={(content) =>
-                replyMut.mutate({ id: reply.id, body: { content, isAdmin: true } })
-              }
-              onCancel={() => setReply(null)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </AdminPageContainer>
   )
 }
 
-function ReplyComposer({
+function ReplyForm({
   pending,
   onSubmit,
   onCancel,
@@ -265,7 +252,7 @@ function ReplyComposer({
   onSubmit: (content: string) => void
   onCancel: () => void
 }) {
-  const { form } = useZodForm<ReplyFormValues>({
+  const { form } = useZodForm<{ content: string }>({
     schema: replySchema,
     defaultValues: { content: '' },
   })

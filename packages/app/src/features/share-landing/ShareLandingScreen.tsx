@@ -324,7 +324,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     content: {
       gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing['3xl'],
     },

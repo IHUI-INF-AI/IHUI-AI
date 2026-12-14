@@ -53,11 +53,8 @@ const SELF_NAME = 'master'
  */
 function splitTitleDetail(text: string): { title: string; detail: string } {
   const m = /^([^:：]{1,24})[:：]\s*(.+)$/.exec(text)
-  // 捕获组在 noUncheckedIndexedAccess 下都是可能 undefined，先取出来再判空，语义不变
-  const title = m?.[1]
-  const detail = m?.[2]
-  if (!title || !detail) return { title: text, detail: '' }
-  return { title: title.trim(), detail: detail.replace(/\s+/g, ' ').trim() }
+  if (!m) return { title: text, detail: '' }
+  return { title: m[1].trim(), detail: m[2].replace(/\s+/g, ' ').trim() }
 }
 
 /**

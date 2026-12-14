@@ -104,7 +104,7 @@ export const metadata: Metadata = {
   },
 }
 
-const richCase = RICH_USE_CASES['ai-design']!
+const richCase = RICH_USE_CASES['ai-design']
 
 const CONTACT_ICONS: Record<string, typeof Globe> = {
   MessageSquare,
@@ -113,7 +113,7 @@ const CONTACT_ICONS: Record<string, typeof Globe> = {
   Globe,
 }
 
-const contacts = (richCase.contacts ?? []).map((c) => ({
+const contacts = richCase.contacts.map((c) => ({
   icon: CONTACT_ICONS[c.iconName] ?? Globe,
   label: c.label,
 }))

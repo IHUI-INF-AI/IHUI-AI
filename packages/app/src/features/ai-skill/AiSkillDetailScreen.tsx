@@ -422,7 +422,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     scrollContent: {
-      paddingHorizontal: rnSpacing.lg, // px-4
       paddingTop: rnSpacing.sm, // pt-2
       paddingBottom: rnSpacing['2xl'],
     },

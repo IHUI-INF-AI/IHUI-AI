@@ -197,7 +197,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     body: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.md,
     },

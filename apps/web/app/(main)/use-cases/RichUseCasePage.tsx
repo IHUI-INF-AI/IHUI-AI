@@ -43,22 +43,20 @@ export interface RichUseCasePageProps {
   title: string
   subtitle: string
   metrics: readonly RichUseCaseMetric[]
-  /** 以下文案/列表来自 @ihui/shared 的 RichUseCaseConfig，字段本就可选：
-   *  组件侧统一兜底，「有内容才渲染整段」，避免出现只有标题的空区块 */
-  problemTitle?: string
-  problems?: readonly string[]
+  problemTitle: string
+  problems: readonly string[]
   capabilitiesTitle?: string
-  capabilities?: readonly RichUseCaseCapability[]
+  capabilities: readonly RichUseCaseCapability[]
   casesTitle?: string
-  cases?: readonly RichUseCaseCase[]
+  cases: readonly RichUseCaseCase[]
   toolchainTitle?: string
-  toolchainDescription?: string
-  toolchain?: readonly RichUseCaseTool[]
-  ctaTitle?: string
-  ctaDescription?: string
+  toolchainDescription: string
+  toolchain: readonly RichUseCaseTool[]
+  ctaTitle: string
+  ctaDescription: string
   ctaPrimaryLabel?: string
   ctaSecondaryLabel?: string
-  contacts?: readonly RichUseCaseContact[]
+  contacts: readonly RichUseCaseContact[]
 }
 
 /**
@@ -73,20 +71,20 @@ export function RichUseCasePage({
   title,
   subtitle,
   metrics,
-  problemTitle = '这些环节最耗时',
-  problems = [],
+  problemTitle,
+  problems,
   capabilitiesTitle,
-  capabilities = [],
+  capabilities,
   casesTitle = '客户落地案例',
-  cases = [],
+  cases,
   toolchainTitle = '技术栈与工具链',
-  toolchainDescription = '',
-  toolchain = [],
-  ctaTitle = '用 IHUI AI 把这条路走通',
-  ctaDescription = '',
+  toolchainDescription,
+  toolchain,
+  ctaTitle,
+  ctaDescription,
   ctaPrimaryLabel = '免费注册',
   ctaSecondaryLabel = '查看其他用例',
-  contacts = [],
+  contacts,
 }: RichUseCasePageProps) {
   return (
     <>
@@ -115,80 +113,76 @@ export function RichUseCasePage({
           </div>
         </section>
 
-        {problems.length > 0 && (
-          <section className="mt-16 rounded-lg border bg-card p-3">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-6 w-6 text-destructive" />
-              <h2 className="page-heading">{problemTitle}</h2>
-            </div>
-            <ul className="mt-6 space-y-3">
-              {problems.map((p, i) => (
-                <li
-                  key={i}
-                  className="flex items-start gap-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base"
-                >
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
-                  {p}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {capabilities.length > 0 && (
-          <section className="mt-16">
-            <h2 className="text-center page-heading">
-              {capabilitiesTitle ?? `${capabilities.length} 大核心能力`}
+        <section className="mt-16 rounded-lg border bg-card p-3">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-6 w-6 text-destructive" />
+            <h2 className="page-heading">
+              {problemTitle}
             </h2>
-            <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
-              {capabilities.map((c, i) => (
-                <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
-                    {i + 1}
-                  </div>
-                  <h3 className="mt-4 section-title">{c.title}</h3>
-                  <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+          </div>
+          <ul className="mt-6 space-y-3">
+            {problems.map((p, i) => (
+              <li
+                key={i}
+                className="flex items-start gap-3 text-body leading-relaxed text-muted-foreground min-[768px]:text-base"
+              >
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        {cases.length > 0 && (
-          <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
-            <h2 className="text-center page-heading">{casesTitle}</h2>
-            <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
-              {cases.map((cs, i) => (
-                <div key={i} className="rounded-lg border bg-card p-3">
-                  <h3 className="text-base font-semibold">{cs.title}</h3>
-                  <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
+        <section className="mt-16">
+          <h2 className="text-center page-heading">
+            {capabilitiesTitle ?? `${capabilities.length} 大核心能力`}
+          </h2>
+          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
+            {capabilities.map((c, i) => (
+              <div key={c.title} className="rounded-lg border bg-card p-3 shadow-elevation-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cta/10 section-title-sm text-primary">
+                  {i + 1}
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
+                <h3 className="mt-4 section-title">{c.title}</h3>
+                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{c.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
-        {toolchain.length > 0 && (
-          <section className="mt-16">
-            <div className="flex items-center justify-center gap-3">
-              <Wrench className="h-6 w-6 text-primary" />
-              <h2 className="text-center page-heading">{toolchainTitle}</h2>
-            </div>
-            {toolchainDescription && (
-              <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
-                {toolchainDescription}
-              </p>
-            )}
-            <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
-              {toolchain.map((t, i) => (
-                <div key={i} className="rounded-lg border bg-card p-3">
-                  <h3 className="section-title-sm">{t.name}</h3>
-                  <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+        <section className="mt-16 rounded-2xl border bg-cta/5 p-3">
+          <h2 className="text-center page-heading">
+            {casesTitle}
+          </h2>
+          <div className="mt-8 grid grid-cols-1 gap-6 min-[768px]:grid-cols-3">
+            {cases.map((cs, i) => (
+              <div key={i} className="rounded-lg border bg-card p-3">
+                <h3 className="text-base font-semibold">{cs.title}</h3>
+                <p className="mt-2 text-body leading-relaxed text-muted-foreground">{cs.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-16">
+          <div className="flex items-center justify-center gap-3">
+            <Wrench className="h-6 w-6 text-primary" />
+            <h2 className="text-center page-heading">
+              {toolchainTitle}
+            </h2>
+          </div>
+          <p className="mx-auto mt-3 max-w-3xl text-center text-body text-muted-foreground min-[768px]:text-base">
+            {toolchainDescription}
+          </p>
+          <div className="mt-8 grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">
+            {toolchain.map((t, i) => (
+              <div key={i} className="rounded-lg border bg-card p-3">
+                <h3 className="section-title-sm">{t.name}</h3>
+                <p className="mt-2 text-label leading-relaxed text-muted-foreground">{t.purpose}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <section className="mt-16 rounded-lg border bg-card p-3 text-center">
           <Sparkles className="mx-auto h-10 w-10 text-primary" />

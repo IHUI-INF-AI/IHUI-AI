@@ -229,7 +229,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: rnSpacing.lg,
     paddingTop: rnSpacing.xs,
     gap: rnSpacing.md,
   },

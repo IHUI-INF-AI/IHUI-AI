@@ -17,7 +17,7 @@
  *  2. 否则取触控与可读更稳的一档(字号 ≥12、间距取两端较大者);
  *  3. 平台机制不同的数值对齐、通道各端保留 —— 见文件末「单腿档清单」。
  */
-import { rnType, GEOMETRY_PX } from '@ihui/design-tokens'
+import { rnType, rnSpacingFor, GEOMETRY_PX } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
 export type GeometryUnit<U extends string | number> = (px: number) => U
@@ -32,8 +32,15 @@ export const NAVBAR_ROW_HEIGHT_PX = 44
 /** 带副标题时的行高 56:**两端共用档**。副标题是双行文本,单行档装不下;小程序腿 2026-11-04 补 subtitle 一支(fe50a4123d)后已真引用本档(与 RN 同表同值)。 */
 export const NAVBAR_ROW_HEIGHT_SUBTITLE_PX = 56
 
-/** 左右内边距 10:两端现值已同(小程序 ai-home `20rpx` = 10px,RN `paddingHorizontal: 10`),收进一处防分叉。 */
-export const NAVBAR_SIDE_PADDING_PX = 10
+/**
+ * 左右内边距:取页面留白角色 `SPACING_ROLES.pagePadX`(2026-12-14 改判)。
+ *
+ * 改判立因:此前固定 10,而 RN 页头 `GlassHeader.host` 写 16、页面内容主流写 10,
+ * 同一屏出现两条边线,标题比正文左边缘多出 6dp。导航栏是页面的第一条横线,
+ * 它必须与内容区、输入区、底部胶囊共用同一条垂直边线,故改为引用同一角色。
+ * 两端同时跟随(`NAVBAR_SIDE_PADDING_PX` 是 spec 唯一源,小程序折算 rpx、RN 1:1)。
+ */
+export const NAVBAR_SIDE_PADDING_PX = rnSpacingFor.pagePadX
 
 /**
  * 侧占位宽 32:**RN 腿档**(空侧补一块把标题夹在中间)。取值出处 = 两端较大者(小程序右钮 h-8 = 32),

@@ -83,7 +83,22 @@ export const SPACING_ROLES = {
   stack: 'lg',
   /** 大区块 / 段落间距 */
   section: 'xl',
-  /** 屏幕水平留白 */
+  /** 屏幕水平留白 = 页面横线唯一源(2026-12-14 接线)。
+   *
+   * 这是「改一个数全站跟着动」的那一个数,消费方必须写 `rnSpacingFor.pagePadX` 或
+   * `taroSpacingFor.pagePadX`,不得再引用**档**(`rnSpacing.md` / `rnSpacing.lg`)——
+   * 引档只能改到一个数值,引角色才能改到「页面留白」这个位置。
+   *
+   * 已接线的五条腿(同一角色、同一值):
+   *   ① 页容器        — GlassPage/GlassScreen 内容与各屏 container/root/content
+   *   ② 页头          — GlassHeader.host / NavBar 标题区
+   *   ③ 导航栏侧边    — navbar-spec 的 NAVBAR_SIDE_PADDING_PX
+   *   ④ 底部输入区    — input-area-spec 的 INPUT_AREA_CONTAINER_PADDING_X_PX
+   *   ⑤ 悬浮 TabBar   — tab-bar-spec 的 TAB_BAR_MARGIN_H_PX → home-layout-spec 的 HOME_PAGE_GUTTER_X_PX
+   *
+   * 立因(2026-12-14 现读):接线前全仓 `rnSpacingFor.pagePadX` 消费 0 处,页容器取值分成
+   * 10(31 处)/12(11)/16(6)/14(4) 四派,页头又是 16 ⇒ 每个页面标题与正文都差 6dp。
+   * 改本值即整条横线全动;页面内卡片内距、列表项内距仍走各自角色,不受影响。 */
   pagePadX: 'lg',
   /** 卡片内边距(2026-11-25 收口):与 packages/shared/src/ui/card-spec.ts 的
    *  CARD_PADDING_PX=12(2026-11-23 用户定档 compact 较小档)同值。此前本角色是 lg(16),

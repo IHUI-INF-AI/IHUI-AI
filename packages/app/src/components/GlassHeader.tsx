@@ -21,7 +21,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { useGlassScreenSource } from './GlassScreen'
@@ -452,7 +452,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: GLASS_HEADER_HEIGHT_PX,
-    paddingHorizontal: rnSpacing.lg,
+    // 页头横线与页面内容/输入区/胶囊同一条垂直边线(2026-12-14 改判):
+    // 此前写 rnSpacing.lg(16),而内容区主流写 10 ⇒ 每个页面标题比正文左边缘多 6dp。
+    // 现统一引用页面留白角色,改档只改 spacing.ts 一处。
+    paddingHorizontal: rnSpacingFor.pagePadX,
     paddingVertical: rnSpacing.sm,
     gap: rnSpacing.md,
   },

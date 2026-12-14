@@ -570,7 +570,6 @@ function createStyles(tk: AppThemeTokens) {
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     content: {
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
       gap: rnSpacing.md,
     },

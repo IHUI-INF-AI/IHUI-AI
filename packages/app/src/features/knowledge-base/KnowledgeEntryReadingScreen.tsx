@@ -262,7 +262,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 正文区 */
     scroll: {
-      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
     },
     title: {

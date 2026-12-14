@@ -202,7 +202,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     listContent: {
-      paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
       flexGrow: 1,
     },

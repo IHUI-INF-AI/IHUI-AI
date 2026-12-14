@@ -187,6 +187,108 @@ function assertHomeSpec() {
   return problems
 }
 
+/**
+ * 页面横向边线三段式守门(2026-12-14 立,与 check-horizontal-gutter 同族并入)。
+ *
+ * 为什么必须有这三段:
+ *   2026-12-14 实测,全仓 `rnSpacingFor.pagePadX` 消费 **0 处** —— 页面留白这个角色
+ *   只写在 SPACING_ROLES 里、没有任何一个屏用它。页容器于是各自取档:10(31 处)/
+ *   12(11)/16(6)/14(4),而页头 GlassHeader 写 16 ⇒ **每个页面标题都比正文左边缘多 6dp**。
+ *   只修一次值挡不住下一次:必须让「页面留白只由骨架给」成为结构约束。
+ *
+ * 判据(全部 BLOCK):
+ *   RULE-3a 页根容器:挂到 `<GlassPage|GlassScreen style={styles.X}>` 的样式块
+ *            不得带 paddingHorizontal / padding(水平分量已由骨架的 gutter 给)。
+ *   RULE-3b 主滚动体:同一屏内第一个**非横向** ScrollView/FlatList 的
+ *            contentContainerStyle 样式块同样不得带水平留白。
+ *   RULE-3c 页头:GlassHeader.host 的 paddingHorizontal 必须写 `rnSpacingFor.pagePadX`,
+ *            NavBar 侧槽必须走 `NAVBAR_SIDE_PADDING_PX`。
+ *
+ * 豁免:页面显式 `<GlassPage|GlassScreen gutter={0}>`(全宽/沉浸页,页面自己管留白)。
+ *       行内 `page-gutter-exempt: <原因>` 亦放行,原因必填。
+ *
+ * 边界:本判据只认"挂骨架的页"。不用骨架的独立实现不在射程内(它们没有骨架给的 gutter,
+ * 水平留白必须自己写),不得把本门当"全仓所有页留白都已收口"。
+ */
+function assertPageGutter() {
+  const problems = []
+  const rels = listFaceFiles(ROOT, FACE, {
+    paths: ['packages/app/src/features', 'apps/mobile-rn/src/screens'],
+  }).filter((rel) => rel.endsWith('.tsx') && !/\.test\.|\.spec\.|__tests__/.test(rel))
+  const sourceById = readMany(rels)
+  const horizontalOf = (body) => {
+    const h = /paddingHorizontal:\s*([^,\n]+)/.exec(body)
+    const p = /(?:^|\n)\s*padding:\s*([^,\n]+)/.exec(body)
+    return h ? h[1].trim() : p ? p[1].trim() : null
+  }
+  for (const rel of rels) {
+    const raw = sourceById.get(rel)
+    if (!raw) continue
+    const source = maskCommentsAndStrings(raw)
+    if (!/<Glass(?:Page|Screen)\b/.test(source)) continue
+    // 显式全宽页:页面自己管留白,本判据不接管
+    if (/<Glass(?:Page|Screen)\b[^>]*\bgutter=\{\s*0\s*\}/.test(source)) continue
+    if (/page-gutter-exempt:/.test(raw)) continue
+
+    const keys = new Map()
+    // 只取 GlassPage/GlassScreen 标签**自身**属性区里的 style(不含 `<`/`>`),
+    // 否则 `[\s\S]*?` 会跨过子节点吃到页内元素(筛选行/页头/创建按钮)的 style,
+    // 把"页面留白"误判成"页内元素留白"——与 glass-screen-layout.test 头注记的是同一型。
+    for (const m of source.matchAll(/<(?:GlassPage|GlassScreen)\b[^<>]*?style=\{\[?\s*styles\.([A-Za-z0-9_]+)/g)) {
+      keys.set(m[1], '3a')
+    }
+    // 第一个非横向滚动体(与 GlassScreen.isScrollable 同口径)
+    const tagRe = /<(ScrollView|FlatList)\b([^>]*)>/g
+    let tm
+    let firstVertical = null
+    while ((tm = tagRe.exec(source))) {
+      if (/\bhorizontal\b/.test(tm[2])) continue
+      firstVertical = tm[2]
+      break
+    }
+    if (firstVertical) {
+      const ccs = /contentContainerStyle=\{([\s\S]*?)\}/.exec(firstVertical)
+      if (ccs) {
+        const km = /styles\.([A-Za-z0-9_]+)/.exec(ccs[1])
+        if (km) keys.set(km[1], '3b')
+      }
+    }
+
+    for (const [key, rule] of keys) {
+      const block = new RegExp(`\\b${key}:\\s*\\{([^}]*)\\}`).exec(source)
+      if (!block) continue
+      const value = horizontalOf(block[1])
+      if (value === null) continue
+      problems.push(
+        `${rel} [${rule}] ${key} 带水平留白 ${value}:页面留白已由 GlassScreen.gutter 统一承担` +
+          `(全宽页请显式传 gutter={0},或行内写 page-gutter-exempt: <原因>)`,
+      )
+    }
+  }
+
+  // RULE-3c:页头与导航栏必须引用页面留白角色,不得回落到裸档/裸数字
+  const header = readOne('packages/app/src/components/GlassHeader.tsx')
+  if (header === null) problems.push('GlassHeader.tsx 取不到 ⇒ 未判定')
+  else {
+    const host = /host:\s*\{([\s\S]*?)\n\s{2}\}/.exec(header)
+    if (!host) problems.push('GlassHeader.host 样式块取不到 ⇒ 未判定')
+    else if (!/paddingHorizontal:\s*rnSpacingFor\.pagePadX/.test(host[1])) {
+      problems.push('GlassHeader.host.paddingHorizontal 未走 rnSpacingFor.pagePadX')
+    }
+  }
+  const navbar = readOne('apps/mobile-rn/src/components/NavBar.tsx')
+  if (navbar === null) problems.push('NavBar.tsx 取不到 ⇒ 未判定')
+  else if (!/left:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar) || !/right:\s*NAVBAR_SIDE_PADDING_PX/.test(navbar)) {
+    problems.push('NavBar 侧槽未走 NAVBAR_SIDE_PADDING_PX(页面留白档)')
+  }
+  const navbarSpec = readOne('packages/shared/src/ui/navbar-spec.ts')
+  if (navbarSpec === null) problems.push('navbar-spec.ts 取不到 ⇒ 未判定')
+  else if (!/NAVBAR_SIDE_PADDING_PX\s*=\s*rnSpacingFor\.pagePadX/.test(navbarSpec)) {
+    problems.push('navbar-spec 的 NAVBAR_SIDE_PADDING_PX 未引用 rnSpacingFor.pagePadX')
+  }
+  return problems
+}
+
 const { entries, scannedFiles } = collect()
 if (scannedFiles === 0) {
   console.error('❌ 横向边线守门：扫描面为空 ⇒ 未判定')
@@ -220,15 +322,19 @@ for (const [key, count] of baseline) {
 }
 
 const homeProblems = assertHomeSpec()
-if (failures.length > 0 || homeProblems.length > 0) {
+const pageGutterProblems = assertPageGutter()
+if (failures.length > 0 || homeProblems.length > 0 || pageGutterProblems.length > 0) {
   console.error('❌ 横向边线守门未通过')
   for (const f of failures) console.error(`  [新增散值] ${f}`)
   for (const p of homeProblems) console.error(`  [首页散值] ${p}`)
+  for (const p of pageGutterProblems) console.error(`  [页面留白] ${p}`)
   process.exit(1)
 }
 
 if (!quiet) {
-  console.log(`✅ 横向边线守门通过：${actual.size} 种存量签名，${entries.length} 处；首页关键边线全部走 token`)
+  console.log(
+    `✅ 横向边线守门通过：${actual.size} 种存量签名，${entries.length} 处；首页关键边线全部走 token；页面留白由骨架统一(RULE-3)`,
+  )
   if (warnings.length > 0) console.log(`⚠️  存量已减少但基线未收紧：${warnings.length} 条（可择机 --update-baseline）`)
 }
 process.exit(0)

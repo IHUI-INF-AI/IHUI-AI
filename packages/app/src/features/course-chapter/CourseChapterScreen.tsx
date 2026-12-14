@@ -90,7 +90,6 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     title: {
       marginTop: rnSpacing.sm,

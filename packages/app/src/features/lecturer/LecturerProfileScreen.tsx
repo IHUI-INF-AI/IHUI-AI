@@ -219,7 +219,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: {
-      paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing['3xl'],
     },
     /* 讲师卡 */

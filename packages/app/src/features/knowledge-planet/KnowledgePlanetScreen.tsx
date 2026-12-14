@@ -137,7 +137,6 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     flex: { flex: 1 } as ViewStyle,
     list: {
-      paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['2xl'],
       gap: rnSpacing.md,
     } as ViewStyle,

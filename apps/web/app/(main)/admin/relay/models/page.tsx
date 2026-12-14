@@ -120,11 +120,7 @@ export default function AdminRelayModelsPage() {
             <span className="truncate text-label text-muted-foreground">{m.modelId}</span>
             <Tooltip content="复制模型名">
               <span className="inline-flex">
-                <Button
-                  size="icon-2xs"
-                  variant="ghost"
-                  onClick={() => void copyModelId(m.modelId)}
-                >
+                <Button size="icon-2xs" variant="ghost" onClick={() => void copyModelId(m.modelId)}>
                   <Copy className="h-4 w-4" />
                   <span className="sr-only">复制模型名</span>
                 </Button>
@@ -190,7 +186,9 @@ export default function AdminRelayModelsPage() {
       key: 'updatedAt',
       title: '更新时间',
       render: (m) => (
-        <span className="text-label text-muted-foreground">{fmt.format(new Date(m.updatedAt))}</span>
+        <span className="text-label text-muted-foreground">
+          {fmt.format(new Date(m.updatedAt))}
+        </span>
       ),
     },
     {
@@ -351,17 +349,19 @@ export default function AdminRelayModelsPage() {
         onPageChange={setPage}
       />
 
-      {/* 编辑弹窗：行内「编辑」按钮点了必须真能改，不能只设了 editTarget 却没人渲染 */}
-      <Dialog open={editTarget !== null} onOpenChange={(v) => !v && setEditTarget(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>编辑模型{editTarget ? ` · ${editTarget.modelId}` : ''}</DialogTitle>
-          </DialogHeader>
+      <Dialog
+        open={editTarget !== null}
+        onOpenChange={(o) => (o ? undefined : setEditTarget(null))}
+      >
+        <DialogContent className="sm:max-w-md">
           <form onSubmit={submitEdit} className="space-y-3">
+            <DialogHeader>
+              <DialogTitle>编辑模型{editTarget ? ' · ' + editTarget.modelId : ''}</DialogTitle>
+            </DialogHeader>
             <div className="space-y-1.5">
-              <Label htmlFor="model-display-name">展示名</Label>
+              <Label htmlFor="rm-display">展示名</Label>
               <Input
-                id="model-display-name"
+                id="rm-display"
                 value={form.relayDisplayName}
                 onChange={(e) => setForm((f) => ({ ...f, relayDisplayName: e.target.value }))}
                 placeholder="留空则用默认名称"
@@ -369,48 +369,36 @@ export default function AdminRelayModelsPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="model-points">积分倍率</Label>
+                <Label htmlFor="rm-points">积分倍率</Label>
                 <Input
-                  id="model-points"
-                  type="number"
-                  step="0.01"
-                  min={0}
+                  id="rm-points"
                   value={form.pointsMultiplier}
                   onChange={(e) => setForm((f) => ({ ...f, pointsMultiplier: e.target.value }))}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="model-price">售价倍率</Label>
+                <Label htmlFor="rm-price">价格倍率</Label>
                 <Input
-                  id="model-price"
-                  type="number"
-                  step="0.0001"
-                  min={0}
+                  id="rm-price"
                   value={form.relayPriceMultiplier}
                   onChange={(e) => setForm((f) => ({ ...f, relayPriceMultiplier: e.target.value }))}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="model-sort">排序值（小的在前）</Label>
+              <Label htmlFor="rm-sort">展示排序</Label>
               <Input
-                id="model-sort"
-                type="number"
+                id="rm-sort"
                 value={form.relaySortOrder}
                 onChange={(e) => setForm((f) => ({ ...f, relaySortOrder: e.target.value }))}
               />
             </div>
-            <DialogFooter className="pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setEditTarget(null)}
-              >
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setEditTarget(null)}>
                 取消
               </Button>
-              <Button type="submit" size="sm" disabled={updateMutation.isPending}>
-                {updateMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={updateMutation.isPending}>
+                {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 保存
               </Button>
             </DialogFooter>

@@ -1222,16 +1222,11 @@ export function companyPlanDepartment(id: string): CompanyPlanDepartment | undef
   return COMPANY_PLAN_DEPARTMENTS.find((d) => d.id === id)
 }
 
-/**
- * 计数只依赖能力明细（`sections`），不依赖 `iconName` 之类的展示字段。
- * 参数刻意收窄成 `Pick<…,'sections'>`：各端把部门派生成本地类型（例如 web 侧
- * `CompanyDepartment` 把 iconName 换成了 icon 组件）之后仍可直接调用，不必再包一层转换。
- */
-export function companyPlanCapabilityCount(dept: Pick<CompanyPlanDepartment, 'sections'>): number {
+export function companyPlanCapabilityCount(dept: CompanyPlanDepartment): number {
   return dept.sections.reduce((n, s) => n + s.capabilities.length, 0)
 }
 
-export function companyPlanPageCount(dept: Pick<CompanyPlanDepartment, 'sections'>): number {
+export function companyPlanPageCount(dept: CompanyPlanDepartment): number {
   const set = new Set<string>()
   for (const section of dept.sections) {
     for (const cap of section.capabilities) {

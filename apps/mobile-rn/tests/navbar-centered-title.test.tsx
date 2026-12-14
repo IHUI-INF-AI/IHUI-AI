@@ -22,6 +22,7 @@ vi.mock('../src/i18n', () => ({
 }))
 
 import { NavBar } from '../src/components/NavBar'
+import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
 import { Asterisk, Sparkles, Star } from 'lucide-react-native'
 
 /** 取行盒:container(最外层)→ row(左/中/右三槽) */
@@ -57,9 +58,10 @@ describe('NavBar 标题层独立居中', () => {
     expect(center.style.alignItems).toBe('center')
     expect(center.style.justifyContent).toBe('center')
 
-    // 侧槽各自贴边 10(NAVBAR_SIDE_PADDING_PX),与标题层互不占位
-    expect(px(left.style, 'left')).toBe(10)
-    expect(px(right.style, 'right')).toBe(10)
+    // 侧槽各自贴边 = navbar-spec 的页面留白档(2026-12-14 起与 pagePadX 同源),
+    // 与标题层互不占位。这里断言"等于该 spec 值"而不是硬编码数字,改档不用改测试。
+    expect(px(left.style, 'left')).toBe(NAVBAR_SIDE_PADDING_PX)
+    expect(px(right.style, 'right')).toBe(NAVBAR_SIDE_PADDING_PX)
 
     // 标题真的住在这一层,父层的居中才作用到它
     const title = screen.getByText('设置')

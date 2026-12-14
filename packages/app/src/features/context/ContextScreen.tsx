@@ -257,7 +257,6 @@ function createStyles(tk: AppThemeTokens) {
     /* 内容区 */
     scroll: {
       paddingBottom: rnSpacing.lg,
-      paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.lg,
     },
     /* 统计卡片 */
