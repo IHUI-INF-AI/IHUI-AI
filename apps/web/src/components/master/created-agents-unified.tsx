@@ -138,7 +138,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                 { key: 'all', label: '全部' },
                 { key: 'dispatchable', label: '能派活' },
                 { key: 'stopped', label: '已停用' },
-                { key: 'failed', label: '最近跑挂' },
+                { key: 'failed', label: '最新一次跑挂' },
               ] as const
             ).map((option) => (
               <TapTarget
@@ -276,7 +276,12 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                       {UNIFIED_SOURCE_TITLE[source] ?? group[0]?.sourceLabel}
                     </h3>
                     <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
-                      {group.length}
+                      {/* 2026-12-14 实测口径冲突：这一组标题写着「能直接派活的 11」，
+                          而上面「能派活」档给的是 10 —— 差的正是总管本人（不能派给自己）。
+                          两处数字并排却各算一套，用户不知道信哪个；这里与档位同一个判据。 */}
+                      {source === 'registry'
+                        ? group.filter((item) => matchesUnifiedFilter(item, 'dispatchable')).length
+                        : group.length}
                     </span>
                     <span className="text-size-caption text-master-ink-faint">
                       {UNIFIED_SOURCE_HINT[source]}
