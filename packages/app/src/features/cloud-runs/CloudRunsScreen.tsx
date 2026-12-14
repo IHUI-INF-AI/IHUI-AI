@@ -21,6 +21,7 @@ import { ListPager } from '../student/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
 import { GlassPage } from '../../components/GlassPage'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { Loading, Tappable } from '@ihui/ui-native'
 export interface CloudRunItem {
@@ -187,10 +188,15 @@ export function CloudRunsScreen({
           <Text style={styles.emptyText}>{t('cloudRuns.loading')}</Text>
         </View>
       ) : runs.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <Cloud size={28} color={tk.text.secondary} strokeWidth={1.6} />
-          <Text style={styles.emptyText}>{t('cloudRuns.empty')}</Text>
-        </View>
+        <EmptyState
+          bare
+          bareSize="bodySm"
+          bareTone="medium"
+          barePadding="3xl"
+          icon={<Cloud size={28} color={tk.text.secondary} strokeWidth={1.6} />}
+          title={t('cloudRuns.empty')}
+          colorScheme={colorScheme}
+        />
       ) : (
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scroll}>
           {runs.map((run) => {
