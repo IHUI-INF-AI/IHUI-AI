@@ -105,7 +105,7 @@ import {
   type HomeProgressItem,
   type HomeRecommendItem,
 } from '@ihui/rn-app'
-import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, AppIcon, ChatModelType } from '@ihui/types'
 import {
@@ -1751,7 +1751,7 @@ export function HomeScreen() {
         </ScrollView>
       </BlurTargetView>
       {/* toodown 返回顶部悬浮按钮:外观与几何一律不在此设定,由 ScrollJumpButton 单一源给出;
-       *  bottom 按底部玻璃停靠区实测高度上浮(载体高度是实测值,不是外观档) */}
+       *  水平居中(2026-12-14 机主定案:全部返回顶部按钮居中),bottom 按底部玻璃停靠区实测高度上浮 */}
       {showBackTop ? (
         <ScrollJumpButton
           direction="top"
@@ -1760,7 +1760,7 @@ export function HomeScreen() {
           colorScheme={resolvedTheme}
           style={{
             position: 'absolute',
-            right: scrollJumpInsetPx(),
+            ...SCROLL_JUMP_CENTER_PX,
             bottom: dockHeight + scrollJumpInsetPx(),
           }}
         />

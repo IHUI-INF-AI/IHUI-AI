@@ -108,6 +108,13 @@ export function scrollJumpCenteredAnchor<D extends string | number>(
   return { left: '50%', marginLeft: toUnit(-scrollJumpBoxPx() / 2) }
 }
 
+/**
+ * 逻辑 px 端的居中锚点成品(RN 全部浮动箭头共用)。
+ * RN 的 dp 与逻辑 px 1:1,展开即 `left:'50%', marginLeft:-16`;
+ * 小程序宽度单位是 rpx,不要用它,走 `scrollJumpCenteredAnchor(pxToTaroRpx)`。
+ */
+export const SCROLL_JUMP_CENTER_PX = scrollJumpCenteredAnchor((px: number): number => px)
+
 // 同列两枚按钮的间距 8(web `gap-2`)——本表曾立此档但两端无消费点,
 // 2026-10-27 撤零消费出口 SCROLL_JUMP_COLUMN_GAP_PX(值留档备查)。
 

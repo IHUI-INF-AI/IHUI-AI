@@ -56,7 +56,7 @@ import MyAgents, { type MyAgentItem } from '../components/MyAgents'
 import IntelligentAssistant from '../components/IntelligentAssistant'
 import { SearchOverlay } from '../components/SearchOverlay'
 import { CategoryMenu, ScrollJumpButton, SegmentedTabs, type CategoryItem } from '@ihui/rn-app'
-import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import type { CarouselItem } from '@ihui/ui-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { useAuth } from '../context/AuthContext'
@@ -824,7 +824,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           onPress={handleBackToTop}
           label={t('common.backToTop')}
           colorScheme={resolvedTheme}
-          style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...SCROLL_JUMP_CENTER_PX, bottom: scrollJumpInsetPx() }}
         />
       ) : null}
       <FloatBox

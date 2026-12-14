@@ -15,7 +15,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import {
@@ -312,7 +312,7 @@ export function ArticleListScreen({
           onPress={onBackToTop}
           label={t('common.backToTop') === 'common.backToTop' ? '返回顶部' : t('common.backToTop')}
           colorScheme={colorScheme}
-          style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', ...SCROLL_JUMP_CENTER_PX, bottom: scrollJumpInsetPx() }}
         />
       ) : null}
     </GlassPage>
