@@ -83,7 +83,11 @@
 // input: apps/web/app/(main)/admin/developer-link/page.tsx d36ad8ce204b5e3ea74735da786b500b1d158a1fb0e397a743244cdef8b04ab2
 // input: apps/web/app/(main)/admin/developer/page.tsx 4816fbd9df306dfba921c6163473a413f470039f0207bb4eb2b9e5f59457ce49
 // input: apps/web/app/(main)/admin/dict/page.tsx 9ed4e4f9c2d14e402c1f682d71e03e81f0faa8aa30139c9bb14c4985a0a68408
+// input: apps/web/app/(main)/admin/distribution/orders/page.tsx d0795e27036f7bf0b39e0144ccf1a08af60f25b2998e358ee2bec19104964085
 // input: apps/web/app/(main)/admin/distribution/page.tsx d2e9f29c91e50f90f8e6fcfc375b1f82f084b2d9956050bec392d32a9849ea25
+// input: apps/web/app/(main)/admin/distribution/rules/page.tsx fe717b8bf19acf5045e1f9f972420e60c50142cb5fe1ecaa70c212a28aeb11fe
+// input: apps/web/app/(main)/admin/distribution/settlements/page.tsx bc1bed84e4589fe3740d08b7835bf39b692477b40abf2334af135c8421e24451
+// input: apps/web/app/(main)/admin/distribution/withdrawals/page.tsx ded3dd0079b5ca020ee71492cf4f1c2747ee66f9e7b2439f42d3bd6f6c7e2a76
 // input: apps/web/app/(main)/admin/docs/page.tsx 20246247be29d577ae79a18f8ba39f8b94ccfa645121d605969fc0ed0c355cc3
 // input: apps/web/app/(main)/admin/downloads/page.tsx ef9d64f536b3c566bf7864f945e1de9da7c26ad53468c6da07c4b0169c7af5fa
 // input: apps/web/app/(main)/admin/edu-settings/page.tsx 9c47a96a9d4ef190ad010c66c58b47ee7f4539dea2030474704dffac8c9f4dd9
@@ -960,6 +964,10 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/developer-link', param: false, group: 'admin' },
   { path: '/admin/dict', param: false, group: 'admin' },
   { path: '/admin/distribution', param: false, group: 'admin' },
+  { path: '/admin/distribution/orders', param: false, group: 'admin' },
+  { path: '/admin/distribution/rules', param: false, group: 'admin' },
+  { path: '/admin/distribution/settlements', param: false, group: 'admin' },
+  { path: '/admin/distribution/withdrawals', param: false, group: 'admin' },
   { path: '/admin/docs', param: false, group: 'admin' },
   { path: '/admin/downloads', param: false, group: 'admin' },
   { path: '/admin/edu', param: false, group: 'admin' },

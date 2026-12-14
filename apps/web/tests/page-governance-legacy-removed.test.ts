@@ -81,10 +81,6 @@ const legacyExactPaths = [
   '/admin/clawdbot/tools',
   '/admin/configs-spec',
   '/admin/dashboard-stat',
-  '/admin/distribution/orders',
-  '/admin/distribution/rules',
-  '/admin/distribution/settlements',
-  '/admin/distribution/withdrawals',
   '/admin/edu/answer',
   '/admin/edu/learn/progress',
   '/admin/edu/learn/ranking',
@@ -172,6 +168,7 @@ const legacyExactPaths = [
   '/play-beta',
   '/edu/dashboard',
   '/edu/exam',
+  '/edu/notes',
 ] as const
 
 const legacyRedirectShellPaths = [

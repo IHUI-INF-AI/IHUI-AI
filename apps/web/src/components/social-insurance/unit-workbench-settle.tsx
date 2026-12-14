@@ -7,14 +7,13 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { RefreshCw } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Badge, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 
-import { BASE, money } from './unit-workbench-shared'
+import { BASE, money, thisMonth } from './unit-workbench-shared'
 import type {
   AgreementRow,
   CertificateRow,
@@ -409,25 +408,6 @@ function CertificateList({ period }: { period: string }) {
   )
 }
 
-
-/** 受理编号内联输入：填完回车即登记，避免弹窗打断列表操作。 */
-function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void }) {
-  const [value, setValue] = React.useState('')
-  return (
-    <input
-      className="h-8 w-40 rounded-md border border-border bg-background px-2 text-body"
-      placeholder="填受理编号后回车"
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && value.trim()) {
-          onSubmit(value.trim())
-          setValue('')
-        }
-      }}
-    />
-  )
-}
 function DataTablePlaceholder() {
   return (
     <p className="text-label text-muted-foreground">

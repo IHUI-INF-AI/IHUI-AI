@@ -4,7 +4,7 @@
 
 'use client'
 
-import * as React from 'react'
+import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
   Wallet,
@@ -12,6 +12,7 @@ import {
   Clock,
   CalendarPlus,
   Loader2,
+  ArrowRight,
   ShoppingCart,
   Receipt,
   Settings2,
@@ -19,15 +20,10 @@ import {
 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { formatPrice } from '@ihui/shared/utils/format'
-
-import { OrdersTab } from './orders/OrdersTab'
-import { SettlementsTab } from './settlements/SettlementsTab'
-import { RulesTab } from './rules/RulesTab'
-import { WithdrawalsTab } from './withdrawals/WithdrawalsTab'
 
 interface Overview {
   totalCommission?: number
@@ -89,14 +85,32 @@ export default function AdminDistributionPage() {
     },
   ]
 
-  const tabs = [
-    { key: 'orders', label: '分销订单', icon: ShoppingCart },
-    { key: 'settlements', label: '结算记录', icon: Receipt },
-    { key: 'rules', label: '佣金规则', icon: Settings2 },
-    { key: 'withdrawals', label: '提现申请', icon: Banknote },
-  ] as const
-
-  const [tab, setTab] = React.useState<(typeof tabs)[number]['key']>('orders')
+  const entries = [
+    {
+      href: '/admin/distribution/orders',
+      label: '分销订单',
+      desc: '查看佣金订单明细与状态',
+      icon: ShoppingCart,
+    },
+    {
+      href: '/admin/distribution/settlements',
+      label: '结算记录',
+      desc: '佣金结算单与周期记录',
+      icon: Receipt,
+    },
+    {
+      href: '/admin/distribution/rules',
+      label: '佣金规则',
+      desc: '配置分级佣金比例',
+      icon: Settings2,
+    },
+    {
+      href: '/admin/distribution/withdrawals',
+      label: '提现申请',
+      desc: '审核用户提现请求',
+      icon: Banknote,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -132,36 +146,33 @@ export default function AdminDistributionPage() {
         })}
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as (typeof tabs)[number]['key'])}>
-        <TabsList variant="underline" className="flex-wrap border-b-0">
-          {tabs.map((item) => {
-            const Icon = item.icon
+      <div className="space-y-3">
+        <h2 className="section-title">快捷入口</h2>
+        <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
+          {entries.map((e) => {
+            const Icon = e.icon
             return (
-              <TabsTrigger
-                key={item.key}
-                value={item.key}
-                className="gap-1 data-[state=active]:text-primary"
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </TabsTrigger>
+              <Link key={e.href} href={e.href}>
+                <Card className="transition-colors hover:bg-accent">
+                  <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="font-medium">{e.label}</div>
+                        <div className="mt-0.5 text-label text-muted-foreground">{e.desc}</div>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                  </CardContent>
+                </Card>
+              </Link>
             )
           })}
-        </TabsList>
-
-        <TabsContent value="orders" className="mt-4">
-          <OrdersTab />
-        </TabsContent>
-        <TabsContent value="settlements" className="mt-4">
-          <SettlementsTab />
-        </TabsContent>
-        <TabsContent value="rules" className="mt-4">
-          <RulesTab />
-        </TabsContent>
-        <TabsContent value="withdrawals" className="mt-4">
-          <WithdrawalsTab />
-        </TabsContent>
-      </Tabs>
+        </div>
+      </div>
     </AdminPageContainer>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
