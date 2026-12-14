@@ -58,7 +58,6 @@ type TabKey = 'projects' | 'permissions'
 export function WorkspaceScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === 'dark'
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
 
   const [tab, setTab] = useState<TabKey>('projects')
@@ -297,7 +296,7 @@ export function WorkspaceScreen() {
   )
 
   return (
-    <View className={`flex-1 ${isDark ? 'bg-neutral-950' : 'bg-neutral-50'}`}>
+    <View className="flex-1 bg-background">
       <NavChrome>
         <NavBar title={t('workspace.title')} />
       </NavChrome>
@@ -321,7 +320,7 @@ export function WorkspaceScreen() {
       >
         {tab === 'projects' ? (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
               <Tappable
                 onPress={() => setFormOpen((v) => !v)}
                 className="self-start rounded-md bg-neutral-900 px-4 py-2 dark:bg-neutral-100"
@@ -394,7 +393,7 @@ export function WorkspaceScreen() {
               projects.map((item) => (
                 <View
                   key={item.id}
-                  className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
+                  className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
                 >
                   <View className="flex-row items-center justify-between">
                     <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
@@ -435,7 +434,7 @@ export function WorkspaceScreen() {
           </>
         ) : (
           <>
-            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+            <View className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800">
               <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 {t('workspace.permDefault')}
               </Text>
@@ -473,7 +472,7 @@ export function WorkspaceScreen() {
                 return (
                   <View
                     key={perm.id}
-                    className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900"
+                    className="mx-4 mb-3 rounded-xl border border-neutral-200 bg-card p-3 dark:border-neutral-800"
                   >
                     <View className="flex-row items-center justify-between">
                       <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">

@@ -16,7 +16,7 @@ import type {
 } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * 通知列表共享屏 — props 注入式跨端组件
  *
@@ -126,7 +126,8 @@ export function NotificationListScreen({
               {st.text}
             </Text>
           ) : null}
-          <Tappable
+          <Button
+            className="h-auto px-0"
             accessibilityRole="button"
             accessibilityLabel={t(
               isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
@@ -138,7 +139,7 @@ export function NotificationListScreen({
             <Text style={cardStyles.actionText}>
               {t(isArchivedView ? 'notificationList.restore' : 'notificationList.hide')}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
     )
@@ -272,14 +273,21 @@ function createStyles(tk: AppThemeTokens) {
     // RN Web 的 ScrollView 默认按内容收缩(卡片 + 行尾操作被拉成"两个独立块");
     // 显式占满父宽,列表行才能拿到整行宽度。
     scroll: { width: '100%', flexGrow: 0 },
-    listBody: { padding: rnSpacing['sm-loose'], width: '100%' },
+    // 横向内边距必须保留:卡片自身没有 marginHorizontal,只留 paddingVertical 会让卡片贴到屏幕左右沿
+    listBody: {
+      paddingVertical: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacing['sm-loose'],
+      width: '100%',
+    },
     segment: {
       flexDirection: 'row',
       alignSelf: 'flex-start',
       gap: rnSpacing['2xs'],
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.sm,
-      padding: rnSpacing['2xs'],
+      // 同理:分段器是胶囊,横向内边距掉了胶囊会贴字
+      paddingVertical: rnSpacing['2xs'],
+      paddingHorizontal: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.border.light,

@@ -15,12 +15,12 @@
 import { useEffect, useState } from 'react'
 import { Platform, ScrollView, Text, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 
-import { KeyboardAware, Input, Tappable } from '@ihui/ui-native'
+import { Button, KeyboardAware, Input, Tappable } from '@ihui/ui-native'
 const EMPTY_PERSONA: MasterPersonaValue = { style: null, proactivity: null, preferredName: null }
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
@@ -104,7 +104,12 @@ export function MasterPersonaSheet({
         backgroundColor: active ? tk.brand.cta : tk.surface.card,
       }}
     >
-      <Text style={{ fontSize: rnType.bodySm.size, color: active ? tk.brand.ctaForeground : tk.text.secondary }}>
+      <Text
+        style={{
+          fontSize: rnType.bodySm.size,
+          color: active ? tk.brand.ctaForeground : tk.text.secondary,
+        }}
+      >
         {label}
       </Text>
     </Tappable>
@@ -119,10 +124,7 @@ export function MasterPersonaSheet({
         accessibilityLabel="关闭沟通偏好"
       />
       {/* 输入框在卡片中部：不避让键盘，安卓小屏上保存按钮会被顶出可视区 */}
-      <KeyboardAware
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.sheet}
-      >
+      <KeyboardAware behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheet}>
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>{titleLabel}</Text>
           <Tappable
@@ -188,7 +190,7 @@ export function MasterPersonaSheet({
               height: 36,
               marginTop: 6,
               paddingHorizontal: 10,
-              borderRadius: rnRadius.md,
+              borderRadius: rnRadiusFor.control,
               borderWidth: 1,
               borderColor: focused ? tk.stroke.focus : tk.stroke.field,
               backgroundColor: tk.surface.inputBg,
@@ -226,14 +228,17 @@ export function MasterPersonaSheet({
                 minHeight: 34,
                 paddingHorizontal: 12,
                 justifyContent: 'center',
-                borderRadius: rnRadius.md,
+                borderRadius: rnRadiusFor.control,
                 borderWidth: 1,
                 borderColor: tk.stroke.field,
               }}
             >
-              <Text style={{ fontSize: rnType.bodySm.size, color: tk.text.secondary }}>恢复默认</Text>
+              <Text style={{ fontSize: rnType.bodySm.size, color: tk.text.secondary }}>
+                恢复默认
+              </Text>
             </Tappable>
-            <Tappable
+            <Button
+              variant="default"
               onPress={() => void submit(draft)}
               disabled={saving}
               style={{
@@ -243,7 +248,7 @@ export function MasterPersonaSheet({
                 alignItems: 'center',
                 gap: rnSpacing.xs,
                 justifyContent: 'center',
-                borderRadius: rnRadius.md,
+                borderRadius: rnRadiusFor.control,
                 backgroundColor: tk.brand.cta,
               }}
             >
@@ -251,7 +256,7 @@ export function MasterPersonaSheet({
               <Text style={{ fontSize: rnType.bodySm.size, color: tk.brand.ctaForeground }}>
                 {saving ? '保存中…' : '保存'}
               </Text>
-            </Tappable>
+            </Button>
           </View>
         </ScrollView>
       </KeyboardAware>

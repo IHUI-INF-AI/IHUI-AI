@@ -10,11 +10,12 @@ import {
   rnRadius,
   rnSpacing,
   rnTokens,
-  rnType, rnRadiusFor
+  rnType,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { buttonAppearance, buttonForeground } from '@ihui/ui-native'
+import { buttonForeground } from '@ihui/ui-native'
 
 /**
  * 工单状态语义色板(与 web helpers.ts STATUS_BADGE 同源:
@@ -144,10 +145,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
     formErr: { fontSize: rnType.label.size, color: tk.danger.deepText },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     /* 按钮几何与字:对齐 Web 原版 Button size=sm —— 固定 32 高(h-8)+ px-3 + text-xs + font-medium(2026-12-07 逐像素收尾) */
-    primaryBtn: {
-      ...buttonAppearance(tk, 'primary', 'compact'),
-      paddingHorizontal: rnSpacing.md,
-    },
     /* Button sm 档:ui-react 实测 h-8 px-3 text-xs(12px) + rounded-md,字重 medium */
     primaryBtnText: {
       fontSize: rnType.label.size,
@@ -188,7 +185,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
     metaLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
     metaLabel: { fontSize: rnType.label.size, color: tk.text.secondary },
     descBox: {
-      backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.md,
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing.xs,

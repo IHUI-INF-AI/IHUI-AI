@@ -13,7 +13,7 @@ import { GlassPage } from '../../components/GlassPage'
 
 import { TextField } from '../../components/TextField'
 
-import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
+import { Button, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentCreateScreenProps }
 
@@ -111,14 +111,14 @@ export function AgentCreateScreen({
             </Text>
           </Tappable>
         ) : null}
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
           style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
           onPress={onSubmit}
           disabled={saving}
         >
           <Text style={styles.submitBtnText}>{t('agentCreate.submit')}</Text>
-        </Tappable>
+        </Button>
       </ScrollView>
     </GlassPage>
   )
@@ -158,7 +158,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 80, maxHeight: 160 },
     publicToggle: {
@@ -179,7 +179,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     submitBtn: {
-      ...buttonAppearance(tk, 'primary', 'touch'),
       marginTop: rnSpacing.xl,
     },
     submitBtnDisabled: { opacity: 0.5 },

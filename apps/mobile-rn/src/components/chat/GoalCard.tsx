@@ -30,7 +30,7 @@ import {
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnControlHeight, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
@@ -243,7 +243,8 @@ export function GoalCard(props: GoalCardProps) {
               placeholder={t('goalCard.createPlaceholder')}
               style={s.createInput}
             />
-            <Tappable
+            <Button
+              variant="default"
               style={[s.action, s.primaryAction, !blockerDraft.trim() && s.disabled]}
               disabled={!blockerDraft.trim()}
               onPress={() => {
@@ -255,7 +256,7 @@ export function GoalCard(props: GoalCardProps) {
             >
               <Plus size={14} color={tokens.brand.ctaForeground} />
               <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
-            </Tappable>
+            </Button>
           </View>
         ) : (
           <ScrollView
@@ -405,12 +406,16 @@ export function GoalCard(props: GoalCardProps) {
                 </View>
 
                 <View style={s.actionRow}>
-                  <Tappable style={[s.action, s.primaryAction]} onPress={handleContinue}>
+                  <Button
+                    variant="default"
+                    style={[s.action, s.primaryAction]}
+                    onPress={handleContinue}
+                  >
                     <Zap size={14} color={tokens.brand.ctaForeground} />
                     <Text style={[s.actionText, s.primaryActionText]}>
                       {t('goalCard.continue')}
                     </Text>
-                  </Tappable>
+                  </Button>
                   {goal.status === 'paused' ? (
                     <Tappable
                       style={[s.action, busy === 'resume' && s.disabled]}

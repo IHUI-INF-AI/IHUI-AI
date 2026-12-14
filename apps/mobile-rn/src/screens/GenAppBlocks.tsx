@@ -11,7 +11,7 @@
  */
 
 import { StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { AppImage, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
@@ -195,19 +195,19 @@ export function GenAppBlocks({
 const tk = tokens
 
 const styles = StyleSheet.create({
-  wrap: { gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 16, gap: 6 },
-  heroImage: { width: '100%', height: 150, borderRadius: rnRadiusFor.card, marginBottom: 6 },
+  wrap: { gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.lg, gap: rnSpacing['xs-loose'] },
+  heroImage: { width: '100%', height: 150, borderRadius: rnRadiusFor.card, marginBottom: rnSpacing['xs-loose'] },
   heroTitle: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   sectionTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.semibold },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   subtitle: { fontSize: rnType.bodySm.size },
   body: { fontSize: rnType.body.size, lineHeight: 21 },
   image: { width: '100%', height: 180, borderRadius: rnRadiusFor.card },
-  divider: { height: 1, marginVertical: 4 },
-  grid: { gap: 8 },
-  chip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
-  button: { borderRadius: rnRadiusFor.card, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start' },
+  divider: { height: 1, marginVertical: rnSpacing.xs },
+  grid: { gap: rnSpacing.sm },
+  chip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+  button: { borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.lg, paddingVertical: rnSpacing['sm-loose'], alignSelf: 'flex-start' },
   stat: { fontSize: rnType.displayXl.size, fontWeight: FONT_WEIGHTS.bold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

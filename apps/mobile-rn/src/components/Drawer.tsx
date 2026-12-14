@@ -41,7 +41,6 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
   ELEVATION_STEPS,
   rnGeometry,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnControlHeight,
@@ -118,7 +117,7 @@ import { archiveConversation, unarchiveConversation, updateConversation } from '
 // 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
 import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
 import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
-import { KeyboardAware, AppImage, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
+import { Button, KeyboardAware, AppImage, Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 import { TextField } from '@ihui/rn-app'
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
@@ -1342,7 +1341,7 @@ export function Drawer(props: DrawerProps) {
                           {historyCount > 0 ? (
                             <View
                               style={{
-                                borderRadius: rnRadius.md,
+                                borderRadius: rnRadiusFor.chip,
                                 backgroundColor: tokens.surface.muted,
                                 paddingHorizontal: 8,
                                 paddingVertical: 3,
@@ -1839,12 +1838,11 @@ export function Drawer(props: DrawerProps) {
               ) : (
                 // web SidebarUserRow 未登录 trigger 同形:整宽 h-9 实底按钮、左图标 + 左对齐文字,
                 // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。
-                <Pressable
+                <Button
+                  variant="default"
                   style={[drawerRowStyle, { backgroundColor: tokens.brand.cta }]}
                   onPress={handleLoginPress}
-                  accessibilityRole="button"
                   accessibilityLabel={t('common.login')}
-                  className="flex-row items-center rounded-md active:opacity-60"
                 >
                   <LogIn size={rnGeometry.glyphMd} color={tokens.brand.ctaForeground} />
                   <Text
@@ -1857,7 +1855,7 @@ export function Drawer(props: DrawerProps) {
                   >
                     {t('common.login')}
                   </Text>
-                </Pressable>
+                </Button>
               )}
             </View>
 
