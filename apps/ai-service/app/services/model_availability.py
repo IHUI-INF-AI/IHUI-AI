@@ -120,6 +120,11 @@ _MODEL_PREFIX_TO_PROVIDER: list[tuple[str, str]] = [
     # 中的 ihui/ 模型均已移除,再无 ihui/ 前缀模型需要健康检查覆盖。
     # WorkBuddy 账号池(项目自有中转站):模型 id 以 workbuddy/ 前缀暴露
     ("workbuddy/", "workbuddy_relay"),
+    # SwiftAPI(极速API)两条腿:国模按量走 api.x6m6x、GPT 福利走 fr-api。
+    # 模型 id 由目录构建时加前缀暴露,健康判定按前缀归到各自的 provider,
+    # 缺这两条会判成"未知 provider"而整族从 /llm/models 过滤掉(选中也调不通)。
+    ("swiftapi/", "swiftapi"),
+    ("swiftapi_gpt/", "swiftapi_gpt"),
     # === Cloudflare Workers AI(@cf/ 前缀)===
     ("@cf/", "cloudflare_workers_ai"),
     ("cloudflare/", "cloudflare_workers_ai"),

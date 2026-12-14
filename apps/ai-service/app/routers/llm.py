@@ -4338,6 +4338,16 @@ async def build_model_catalog() -> list[dict[str, Any]]:
             elif provider_code == "workbuddy":
                 # 账号池模型直接以 workbuddy/ 前缀暴露;provider 用 workbuddy_relay 供可用性/能力判定
                 entry_provider = "workbuddy_relay"
+            elif provider_code == "swiftapi":
+                # SwiftAPI 国模按量组:裸名与 glm-/deepseek-/kimi- 等厂商前缀冲突,
+                # 直接以裸名暴露会被 _resolve_provider_code 判成原厂(如 glm→zhipu)、
+                # 实际调错端点。统一加 swiftapi/ 前缀,调用侧按前缀归到本配置行。
+                mid = mid if mid.startswith("swiftapi/") else f"swiftapi/{mid}"
+                entry_provider = "swiftapi"
+            elif provider_code == "swiftapi_gpt":
+                # SwiftAPI GPT 福利组(fr-api):与国模分组互斥,单独 provider 防串路。
+                mid = mid if mid.startswith("swiftapi_gpt/") else f"swiftapi_gpt/{mid}"
+                entry_provider = "swiftapi_gpt"
             # 以规范化后的 mid 作为去重键(seen 在遍历 DB 行时持续累加,保证全局唯一,
             # 修复 DB 内部重复,如 stepfun 18 条=9 个唯一 id)
             # DB 基底条目:倍率原样透传 DB(坏值/缺失不写字段,后段 list_models
@@ -4512,6 +4522,14 @@ async def list_models(request: Request) -> dict[str, Any]:
         for _m in default_models:
             _m.setdefault("category", "chat")
             _m.setdefault("model_tier", "standard")
+
+    # 2026-12-14:SwiftAPI(x5m5x)按量套餐整组买断,李总要求上游实测可用的
+    # 模型全部能在选择器里选到。代次分类仍保留(便于排序/展示),但把该上游的
+    # legacy 档抬到 standard,避免被前端 ``isSelectableChatModel`` 静默藏掉。
+    for _m in default_models:
+        if str(_m.get("provider") or "") in {"swiftapi", "swiftapi_gpt"}:
+            if str(_m.get("model_tier") or "") == "legacy":
+                _m["model_tier"] = "standard"
 
     # 2026-08-05 安全红线:非系统内置管理员过滤受限模型(真实付费 key 模型)。
     # 与 /llm/complete(/stream) 的 _ensure_restricted_model_access、8802 列表过滤三端一致。

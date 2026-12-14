@@ -79,12 +79,20 @@ def is_legacy_model(model_id: str) -> bool:
     return (model_id or "").strip() in LEGACY_MODEL_IDS
 
 
+#: 按 provider 豁免"只留两代"的组(2026-12-14 立)。
+#: SwiftAPI(x5m5x)按量套餐是整组买断:李总要求上游账号里实测可用的模型全部
+#: 可选,不能被全站"前沿两代"策略按 id 判旧后静默摘掉。豁免只覆盖该上游的
+#: 两个 provider,其他厂商的旧代收窄口径不变。
+_FRONTIER_EXEMPT_PROVIDERS = frozenset({"swiftapi", "swiftapi_gpt"})
+
+
 def filter_frontier(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """只留前沿模型:显式清单 + 两代引擎判的 ``older-generation`` 一律摘除。
 
     2026-12-03 机主定档:目录本身也只留"最新 + 前一小代",不再把历史档
     留给模型市场/Agent 创建器"按用途看全量"。中间件(embedding/rerank)的
     legacy 是用途标记,不在此处误伤;时间窗判旧但仍是该族最新代的保留。
+    2026-12-14 补:``swiftapi`` / ``swiftapi_gpt`` 两组按 provider 豁免代次收窄。
     """
     if not _hide_enabled():
         return models
@@ -92,9 +100,10 @@ def filter_frontier(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for m in models:
         mid = str(m.get("id") or "")
         reason = str(m.get("classify_reason") or "")
+        provider = str(m.get("provider") or "")
         if is_legacy_model(mid):
             continue
-        if reason.startswith("older-generation"):
+        if reason.startswith("older-generation") and provider not in _FRONTIER_EXEMPT_PROVIDERS:
             continue
         kept.append(m)
     return kept

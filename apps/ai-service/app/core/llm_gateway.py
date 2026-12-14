@@ -423,6 +423,11 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 'openai' → 用错 key/端点(test_resolve_provider_ihui_relay 直接钉住)。
     # 不会误伤 ihui_relay/*:第 5 个字符是 '_' 不是 '/',startswith('ihui/') 为假。
     "ihui/": "ihui_relay",
+    # 2026-12-14:SwiftAPI(极速API)两条腿。模型在 ai_model_config_models 里存裸名,
+    # 目录构建时加前缀区分分组(国模按量 / GPT 福利互斥,共用一把 key 会 404);
+    # 调用时 _resolve_from_db 按 provider_code 取对应配置行的 key/base。
+    "swiftapi/": "swiftapi",
+    "swiftapi_gpt/": "swiftapi_gpt",
     "qwen": "qwen",
     "qwen-": "qwen",
     # 小米 MiMo 官方 /v1/models 返回裸名(mimo-v2.5 等,无 vendor 前缀)。缺这条则
