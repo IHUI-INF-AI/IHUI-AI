@@ -155,7 +155,6 @@ type DrawerNavRouteName =
   | 'AiOrchestration'
   | 'McpProjects'
   | 'AgentTimeline'
-  | 'AgentStepRecorder'
   | 'ModelsEval'
   | 'AgentKanban'
   | 'AgentCanvas'
@@ -895,12 +894,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: HistoryIcon,
         route: 'AgentTimeline',
         target: { type: 'route', name: 'AgentTimeline' },
-      },
-      {
-        labelKey: 'agentStepRecorder.title',
-        Icon: ListChecks,
-        route: 'AgentStepRecorder',
-        target: { type: 'route', name: 'AgentStepRecorder' },
       },
       {
         labelKey: 'modelsEval.title',

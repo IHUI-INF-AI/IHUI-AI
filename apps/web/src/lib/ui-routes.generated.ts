@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: ba4792175c128aa0e5e5e55c86ec42abe0ebe338
-// inputsSha256: fdd053216cbbae132ecfbaac8178f864cf6280fd2caafa19c8fdae9cada79014
+// sourceCommit: 3f8f65e0a9b334be613794a232e770c346fa745c
+// inputsSha256: 9d17806dc4484d5229955d2bf192dde601bbba3bbdf1bf88f00528310f8b8a99
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -345,7 +345,6 @@
 // input: apps/web/app/(main)/agent-plan/page.tsx b9bfb43736fa7955ec0aef8ff68c5bf1122fd3eedbe520f3e5adac1361974473
 // input: apps/web/app/(main)/agent-plan/progress/page.tsx ef0f72869c5cc930b655d490cc9ede38f6f5648881f802850933a17cd9b593d1
 // input: apps/web/app/(main)/agent-runtime/page.tsx 3167bed6936d0ba6f7a9ddc3566b2fbce413651c1fbd8f8d73c3aa7f19a19431
-// input: apps/web/app/(main)/agent-step-recorder/page.tsx ba1bfa14b13342dd6a456103117783fa18483c93a4fed04fdad4510391200630
 // input: apps/web/app/(main)/agent-teams/page.tsx e046b6863da0b5210edf2e4c8cf253e0c3f6896359f03290273eb1e0176a42b7
 // input: apps/web/app/(main)/agent-timeline/page.tsx 6a049faf18304ae71eb69953188f5cd49acefd74f787a0b95a833edc8c59cef1
 // input: apps/web/app/(main)/agent-workbench/page.tsx 8201e732a9c76869d77abf247b5a7b0a4f309602334a2339e26486d0f25289b5
@@ -1219,7 +1218,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/agent-plan', param: false, group: 'agent-plan' },
   { path: '/agent-plan/progress', param: false, group: 'agent-plan' },
   { path: '/agent-runtime', param: false, group: 'agent-runtime' },
-  { path: '/agent-step-recorder', param: false, group: 'agent-step-recorder' },
   { path: '/agent-teams', param: false, group: 'agent-teams' },
   { path: '/agent-timeline', param: false, group: 'agent-timeline' },
   { path: '/agent-workbench', param: false, group: 'agent-workbench' },

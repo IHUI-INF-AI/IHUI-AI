@@ -8,9 +8,9 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: de025794a326abee66892ffb17b74229fa02becc
-// inputsSha256: ab4729fb12f02104dbb0575dc212dfca1af4de88f6bec806d3b0b6e127d8fe47
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx e01d381ede173ec90e762a079a0f72e62fd1717434f863760f9cf491800ebaa8
+// sourceCommit: ba4792175c128aa0e5e5e55c86ec42abe0ebe338
+// inputsSha256: 6cd4ac84d906040c3ba26d897f6186606dabfce408d67076b95862e685012206
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 154786b14ee0daeee9672727f182e6289da819d86287c4b02db759ab7b797797
 // input: apps/mobile-rn/src/navigation/linking.ts c09bf17c5b70b1e3d580c7f5601d88375e2f00b7ede916fc945faa3b1f474bf9
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
 // generatedAt: 2026-12-14T19:42:49.986Z
@@ -141,7 +141,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'TenantApps', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'McpProjects', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentTimeline', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AgentStepRecorder', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelsEval', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentKanban', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AgentCanvas', tab: false, requiresParams: false, requiredParams: [] },
