@@ -43,8 +43,12 @@ vi.mock('@/hooks/use-master-persona', () => ({
 vi.mock('../MasterPersonaSettings', () => ({
   MasterPersonaSettings: () => <div data-testid="master-persona-form">偏好表单</div>,
 }))
+vi.mock('../MasterHealthBoard', () => ({
+  MasterHealthBoard: () => <div data-testid="health-board">体检面板</div>,
+}))
 
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { __resetOverlayStack, pushOverlay } from '@/lib/overlay-stack'
 import { MasterCockpit } from '../MasterCockpit'
 
 afterEach(cleanup)
@@ -59,6 +63,7 @@ beforeEach(() => {
   useAiPanelStore.setState({ masterMode: false, open: false, floatMode: false })
   // 默认按停靠档（桌面工作面）跑；手机档另有专门用例。
   setViewportWidth(1440)
+  __resetOverlayStack()
 })
 
 describe('MasterCockpit', () => {
@@ -131,6 +136,28 @@ describe('MasterCockpit', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('master-persona-form')).toBeNull()
+  })
+
+  /**
+   * 工作区抽屉与更上层抽屉的 Esc 互斥（2026-12-14）。
+   * 少了这一条，抽屉上面再开「智能体履历」时一次 Esc 会把两层一起关掉 ——
+   * 用户明明只想退最上面那层，回头发现底下的活也跟着没了。
+   */
+  it('Esc 收起工作区抽屉', () => {
+    render(<MasterCockpit initialView="health" />)
+    expect(screen.getByTestId('health-board')).toBeTruthy()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('health-board')).toBeNull()
+  })
+
+  it('上面还压着一层抽屉时，Esc 不关工作区，只让上面那层退', () => {
+    render(<MasterCockpit initialView="health" />)
+    // 模拟「履历抽屉」压在驾驶舱之上（它自己会消费这次 Esc 并卸载）。
+    pushOverlay('agent-brief:test')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByTestId('health-board')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
