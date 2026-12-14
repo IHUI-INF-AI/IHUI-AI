@@ -8,7 +8,8 @@ import { toast } from 'sonner'
 import { ChevronLeft, ChevronRight, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react'
 import { Button, SearchInput } from '@ihui/ui-react'
 import type { SensitiveWord } from './types'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { CrudFormDialog, useCrudResource, type CrudField } from '@/components/admin/crud-resource'
 
 const BADGE: Record<number, string> = {
@@ -28,7 +29,6 @@ const CATEGORY_LABEL: Record<string, string> = {
   ads: '广告',
   harassment: '骚扰',
 }
-const c = 'px-4 py-3'
 
 export default function AdminSensitiveWordPage() {
   const t = useTranslations('admin.sensitiveWord')
@@ -76,13 +76,59 @@ export default function AdminSensitiveWordPage() {
       ],
     },
   ]
-  const head = [
-    t('colWord'),
-    t('colCategory'),
-    t('colLevel'),
-    t('colReplacement'),
-    t('colStatus'),
-    t('colActions'),
+  const columns: Column<SensitiveWord>[] = [
+    { key: 'word', title: t('colWord'), render: (w) => <span className="font-medium">{w.word}</span> },
+    {
+      key: 'category',
+      title: t('colCategory'),
+      render: (w) => (
+        <span className="text-muted-foreground">{CATEGORY_LABEL[w.category] ?? w.category}</span>
+      ),
+    },
+    {
+      key: 'level',
+      title: t('colLevel'),
+      render: (w) => <span className="text-muted-foreground">{t(LEVEL_KEY[w.level] ?? 'level1')}</span>,
+    },
+    {
+      key: 'replacement',
+      title: t('colReplacement'),
+      render: (w) => <span className="text-muted-foreground">{w.replacement || '—'}</span>,
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (w) => (
+        <span className={`rounded px-2 py-0.5 text-label ${BADGE[w.status] ?? BADGE[0]}`}>
+          {w.status === 1 ? t('statusOn') : t('statusOff')}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      align: 'right',
+      render: (w) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button
+            aria-label="编辑"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => crud.openEdit(w)}
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button
+            aria-label="删除"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => void crud.remove(w.id)}
+          >
+            <Trash2 className="h-4 w-4 text-rose-500" />
+          </Button>
+        </div>
+      ),
+    },
   ]
   return (
     <AdminPageContainer>
@@ -105,70 +151,13 @@ export default function AdminSensitiveWordPage() {
           </Button>
         </div>
       </div>
-      <div className="rounded-lg border border-border bg-card">
-        <div className="overflow-x-auto">
-          <AdminTable className="w-full text-body">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                {head.map((h, i) => (
-                  <th key={h} className={`${c} font-medium${i === 5 ? ' text-right' : ''}`}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {!list.length ? (
-                <tr>
-                  <td colSpan={6} className={`${c} py-8 text-center text-muted-foreground`}>
-                    {crud.isLoading ? '…' : t('noData')}
-                  </td>
-                </tr>
-              ) : (
-                list.map((w: SensitiveWord) => (
-                  <tr key={w.id}>
-                    <td className={`${c} font-medium`}>{w.word}</td>
-                    <td className={`${c} text-muted-foreground`}>
-                      {CATEGORY_LABEL[w.category] ?? w.category}
-                    </td>
-                    <td className={`${c} text-muted-foreground`}>
-                      {t(LEVEL_KEY[w.level] ?? 'level1')}
-                    </td>
-                    <td className={`${c} text-muted-foreground`}>{w.replacement || '—'}</td>
-                    <td className={c}>
-                      <span
-                        className={`rounded px-2 py-0.5 text-label ${BADGE[w.status] ?? BADGE[0]}`}
-                      >
-                        {w.status === 1 ? t('statusOn') : t('statusOff')}
-                      </span>
-                    </td>
-                    <td className={c}>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          aria-label="编辑"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => crud.openEdit(w)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          aria-label="删除"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => void crud.remove(w.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-rose-500" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </AdminTable>
-        </div>
-      </div>
+      <DataTable
+        columns={columns}
+        data={list}
+        rowKey={(w) => w.id}
+        loading={crud.isLoading}
+        emptyState={<span className="text-muted-foreground">{t('noData')}</span>}
+      />
       <div className="flex items-center justify-between">
         <span className="text-body text-muted-foreground">{t('total', { total })}</span>
         <div className="flex items-center gap-2">

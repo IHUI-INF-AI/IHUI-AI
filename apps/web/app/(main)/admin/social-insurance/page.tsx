@@ -26,6 +26,7 @@ import {
   RefreshCw,
   Save,
   ShieldCheck,
+  Smartphone,
   Trash2,
 } from 'lucide-react'
 
@@ -94,7 +95,13 @@ interface Summary {
 
 interface EntryInfo {
   taxBureauUrl: string
-  client: { installed: boolean; path: string }
+  personalPaymentGuide: string
+  client: {
+    installed: boolean
+    path: string
+    launchEnabled: boolean
+    blockedReason: string | null
+  }
   notes: string[]
 }
 
@@ -115,6 +122,23 @@ function today(): string {
 
 function moneyText(v: string | null | undefined): string {
   return Number(v ?? 0).toFixed(2)
+}
+
+function entryHint(entry: EntryInfo | null, isUnit: boolean): string {
+  if (!entry) return '正在读取办理入口…'
+  if (!isUnit) {
+    return (
+      entry.personalPaymentGuide ||
+      '个人灵活就业/居民请在微信或支付宝搜索“吉林税务社保缴费”。'
+    )
+  }
+  if (!entry.client.installed) return '本机未安装客户端；单位业务以电子税务局为准。'
+  if (!entry.client.launchEnabled) {
+    return `本机已安装客户端，但启动被安全策略阻止：${
+      entry.client.blockedReason ?? '请改用电子税务局办理。'
+    } 不要强行改开关。`
+  }
+  return '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
 }
 
 const emptyProfile = {
@@ -261,6 +285,10 @@ export default function SocialInsurancePage() {
   }
 
   const launchClient = async () => {
+    if (!entry?.client.launchEnabled) {
+      toast.error(entry?.client.blockedReason ?? '客户端启动已被安全策略阻止')
+      return
+    }
     setLaunching(true)
     try {
       await api(`${BASE}/launch-client`, { method: 'POST' })
@@ -282,10 +310,14 @@ export default function SocialInsurancePage() {
           : '本月待缴'
     : '加载中'
 
+  const insuredType = summary?.profile?.insuredType ?? form.insuredType
+  const isUnitInsured = insuredType === 'unit'
+  const clientLaunchable = Boolean(entry?.client.installed && entry.client.launchEnabled)
+
   return (
     <FeaturePageShell
       title="社保医保"
-      description="参保档案、每月实缴、断缴提醒和单位费率就绪度；申报缴款仍走电子税务局，不代缴。"
+      description="参保档案、每月实缴、断缴提醒和单位费率就绪度；按参保类型分流单位/个人办理入口，真实申报缴款仍走官方渠道。"
     >
       <HasPermi
         code={PERM}
@@ -351,7 +383,7 @@ export default function SocialInsurancePage() {
           </div>
 
           <Card
-            title="申报入口"
+            title="办理入口"
             actions={<ExternalLink className="h-4 w-4 text-muted-foreground" />}
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -365,24 +397,23 @@ export default function SocialInsurancePage() {
                   )
                 }
               >
-                电子税务局（社保业务）
+                {isUnitInsured ? '电子税务局（单位社保业务）' : '电子税务局（个人社保业务）'}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={launching || !entry?.client.installed}
-                onClick={() => void launchClient()}
-              >
-                <Monitor className="mr-1 h-3.5 w-3.5" />
-                {launching ? '启动中…' : '社保费管理客户端'}
-              </Button>
+              {isUnitInsured && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={launching || !clientLaunchable}
+                  onClick={() => void launchClient()}
+                >
+                  <Monitor className="mr-1 h-3.5 w-3.5" />
+                  {launching ? '启动中…' : '社保费管理客户端'}
+                </Button>
+              )}
             </div>
-            <p className="mt-2 text-label text-muted-foreground">
-              {entry
-                ? entry.client.installed
-                  ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
-                  : '本机未安装客户端；申报以电子税务局为准。'
-                : '正在读取本机客户端状态…'}
+            <p className="mt-2 flex items-start gap-1.5 text-label text-muted-foreground">
+              {!isUnitInsured && <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+              <span>{entryHint(entry, isUnitInsured)}</span>
             </p>
           </Card>
 
@@ -640,9 +671,10 @@ export default function SocialInsurancePage() {
           </Card>
 
           <p className="text-label text-muted-foreground">
-            说明：本页只做台账与提醒。真实申报、缴费请走吉林省电子税务局「地方特色 -
-            社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
-            参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。
+            说明：本页只做台账与提醒。单位职工的真实申报、缴费请走吉林省电子税务局「地方特色 -
+            社保费」或单位社保费管理客户端；个人灵活就业/居民请在微信或支付宝搜索“吉林税务社保缴费”。
+            凭证号以官方回执为准。参保类型选择「单位职工」时，单位费率会按参保地 +
+            当年匹配薪资配置里的费率。
           </p>
         </div>
       </HasPermi>

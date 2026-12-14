@@ -100,9 +100,10 @@ const socialInsurancePayment = pgTable(
 
 const MANAGE = 'hr:payroll:manage'
 const TAX_BUREAU_URL = 'https://etax.chinatax.gov.cn/'
+const PERSONAL_PAYMENT_GUIDE =
+  '个人灵活就业、城乡居民缴费：在微信或支付宝搜索“吉林税务社保缴费”，按提示选择险种和属期；单位职工由单位统一申报。'
 // 本机默认安装路径,可用环境变量覆盖,避免换机器后写死失效
-const CLIENT_EXE =
-  process.env.SHEBAO_CLIENT_EXE || 'D:\\电脑软件\\EPPortal_SB1.0\\EPEvenue_SB.exe'
+const CLIENT_EXE = process.env.SHEBAO_CLIENT_EXE || 'D:\\电脑软件\\EPPortal_SB1.0\\EPEvenue_SB.exe'
 // 该客户端自带的反黑引擎驱动与本机内核不兼容,启动会触发系统级重启;
 // 默认禁止拉起,确认兼容的机器上再显式置 1。
 const CLIENT_LAUNCH_ENABLED = process.env.SHEBAO_CLIENT_LAUNCH === '1'
@@ -185,10 +186,19 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       reply.send(
         success({
           taxBureauUrl: TAX_BUREAU_URL,
-          client: { installed: existsSync(CLIENT_EXE), path: CLIENT_EXE },
+          personalPaymentGuide: PERSONAL_PAYMENT_GUIDE,
+          client: {
+            installed: existsSync(CLIENT_EXE),
+            path: CLIENT_EXE,
+            launchEnabled: CLIENT_LAUNCH_ENABLED,
+            blockedReason: CLIENT_LAUNCH_ENABLED
+              ? null
+              : '本机反黑引擎与系统内核不兼容，启动可能导致系统重启，已阻止；不要强行改开关，请改用电子税务局办理。',
+          },
           notes: [
             '电子税务局是主路径,申报、缴费、证明开具都在里面',
             '社保费管理客户端只做年度缴费工资申报和特殊业务兜底',
+            '个人灵活就业/居民不使用单位客户端,请走个人缴费渠道',
             '客户端首次使用必须选“吉林省”,选错不可修改',
           ],
         }),
@@ -204,9 +214,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
     },
     async (_request, reply) => {
       if (!existsSync(CLIENT_EXE)) {
-        reply
-          .status(404)
-          .send(error(404, '本机未安装社保费管理客户端', 'CLIENT_NOT_INSTALLED'))
+        reply.status(404).send(error(404, '本机未安装社保费管理客户端', 'CLIENT_NOT_INSTALLED'))
         return
       }
       if (!CLIENT_LAUNCH_ENABLED) {
@@ -224,11 +232,7 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         // API 以 LocalSystem 服务身份运行时直接 spawn 会落在会话 0,用户桌面看不到窗口。
         // 走交互式计划任务,让客户端出现在当前登录用户的桌面上。
-        const schtasks = join(
-          process.env.SystemRoot || 'C:\\Windows',
-          'System32',
-          'schtasks.exe',
-        )
+        const schtasks = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'schtasks.exe')
         const taskName = 'IHUI-ShebaoClient'
         try {
           execFileSync(schtasks, ['/query', '/tn', taskName], {
