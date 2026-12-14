@@ -152,6 +152,14 @@ function readRemote(run, remote, { attempts = 3, waits = [2000, 5000] } = {}) {
  */
 function isAncestor(run, ancestor, descendant) {
   if (!ancestor || !descendant || ancestor === descendant) return false
+  // 2026-12-14 补：远端 sha 往往还没进本地对象库（并发腿刚推的，实测 15 秒内
+  // origin 从 9f81a0d 跳到 38b3ed9），此时 `merge-base` 直接报 Not a valid commit name
+  // ⇒ 返回非 0 ⇒ 被误判成"不是祖先"。先 cat-file 探一次，缺了就 fetch 一次再判。
+  // fetch 是只读的、幂等的，不改工作树、不改本地分支。
+  const has = run(['cat-file', '-e', descendant], { timeoutMs: 15_000 })
+  if (has.status !== 0) {
+    run(['fetch', 'origin', 'main'], { timeoutMs: 120_000 })
+  }
   const r = run(['merge-base', '--is-ancestor', ancestor, descendant], { timeoutMs: 30_000 })
   return r.status === 0
 }

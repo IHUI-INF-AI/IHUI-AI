@@ -275,10 +275,23 @@ function main() {
       // 却把整轮记成失败。降级必须有上限，连续 12 轮补不上 origin 就升级成真故障。
       // 反向同理：origin 已同 sha、gitee 缺凭据（本机从未配 GITEE_TOKEN），也是"一份已落地"。
       // 不认这条，origin 恢复后整轮仍会因 gitee-unknown 判失败 —— 那是环境缺凭据，不是环的错。
+      // 第三条：合并提交让远端 sha 永远领先本地（origin-ahead），只要本地已是远端祖先，
+      // delivered 就为真。统一判据 = 「另一条腿已落地 且 只差一条腿」，不再逐个 code 硬编码。
       const giteeOnly = dual.json?.code === 'origin-unknown' && dual.json?.giteeOk === true
-      const originOnly = dual.json?.code === 'gitee-unknown' && dual.json?.originOk === true
-      const degradedDelivery = giteeOnly || originOnly
-      if (degradedDelivery) rec.pushDegraded = giteeOnly ? 'gitee-only' : 'origin-only'
+      const originOnly =
+        dual.json?.code === 'gitee-unknown' && dual.json?.originOk === true
+      const oneLegShort =
+        dual.json?.delivered === true &&
+        dual.json?.ok !== true &&
+        Array.isArray(dual.json?.pending) &&
+        dual.json.pending.length === 1
+      const degradedDelivery = giteeOnly || originOnly || oneLegShort
+      if (degradedDelivery)
+        rec.pushDegraded = giteeOnly
+          ? 'gitee-only'
+          : originOnly
+            ? 'origin-only'
+            : `origin-ahead(${(dual.json.pending ?? []).join(',')})`
       let degradedOk = false
       if (behind || degradedDelivery) {
         const d = bumpDegraded(rec.pushBehind ?? 'origin-pending')
