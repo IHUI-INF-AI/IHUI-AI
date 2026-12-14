@@ -98,13 +98,32 @@ function labelIsRawText(node: ReactNode): boolean {
   return list.length > 0 && list.every((child) => isRawText(child))
 }
 
-function renderButtonLabel(children: ReactNode): ReactNode {
+/**
+ * 按钮文字色:必须按变体**显式**落在 Text 上。
+ *
+ * 2026-12-15 真机实证(远程控制屏「开启」):`text-cta-foreground` 写在 Pressable 的
+ * className 上不会传给子 Text —— RN 的 View 没有 CSS 继承,Text 取的是自身默认黑,
+ * 于是 default(黑底)档的按钮在亮档是「黑底黑字」,整块看起来就是一枚无字黑方块。
+ * 首页「充值」当时看得见,是因为它用的是自带 Text 颜色的旧 Pressable,不是本组件。
+ *
+ * 四档与 buttonVariants 的 `text-*` 一一对应,两处必须同改。
+ */
+const BUTTON_LABEL_TONE: Record<string, string> = {
+  default: 'text-cta-foreground',
+  destructive: 'text-destructive-foreground',
+  outline: 'text-foreground',
+  ghost: 'text-foreground',
+}
+
+function renderButtonLabel(children: ReactNode, variant: string): ReactNode {
+  const tone = BUTTON_LABEL_TONE[variant] ?? BUTTON_LABEL_TONE.outline
+  const labelClass = cn('text-sm font-medium leading-none', tone)
   if (labelIsRawText(children)) {
-    return <Text className="text-sm font-medium leading-none">{children}</Text>
+    return <Text className={labelClass}>{children}</Text>
   }
   return Children.map(children, (child) => {
     if (isRawText(child)) {
-      return <Text className="text-sm font-medium leading-none">{child}</Text>
+      return <Text className={labelClass}>{child}</Text>
     }
     return child
   })
@@ -181,7 +200,7 @@ export function Button({
       onPress={onPress}
       {...props}
     >
-      {loading ? <Loading size={20} /> : renderButtonLabel(children)}
+      {loading ? <Loading size={20} /> : renderButtonLabel(children, variant ?? 'default')}
     </Pressable>
   )
 }
