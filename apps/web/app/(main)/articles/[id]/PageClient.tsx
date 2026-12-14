@@ -18,6 +18,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { SafeHtml } from '@/components/common'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { formatLocaleDate } from '@/lib/format'
 
 interface ArticleDetail {
   id: string
@@ -69,11 +70,7 @@ export default function ArticleDetailPage() {
     }).catch(() => {})
   }, [isAuthed, data?.article?.id, data?.article?.title])
 
-  const fmtDate = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : new Intl.DateTimeFormat(locale).format(d)
-  }
+  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
   if (isLoading)
     return (

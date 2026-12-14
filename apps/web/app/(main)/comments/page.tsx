@@ -16,6 +16,7 @@ import { CommentItem } from '@/components/business'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { formatLocaleDate } from '@/lib/format'
 
 interface MyComment {
   id: string
@@ -92,11 +93,7 @@ export default function MyCommentsPage() {
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const fmtDate = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : new Intl.DateTimeFormat(locale).format(d)
-  }
+  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
   const userName = user?.nickname ?? 'U'
 
   return (

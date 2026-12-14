@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { SafeHtml } from '@/components/common/SafeHtml'
+import { formatLocaleDate } from '@/lib/format'
 
 /**
  * AgreementDialog — 用户协议/隐私政策弹窗
@@ -67,11 +68,7 @@ export function AgreementDialog({
   })
 
   const title = type === 'privacy' ? t('privacyPolicy') : t('userAgreement')
-  const fmtDate = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : new Intl.DateTimeFormat(locale).format(d)
-  }
+  const fmtDate = (v?: string | null) => formatLocaleDate(v, { locale })
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
