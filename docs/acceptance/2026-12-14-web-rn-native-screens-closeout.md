@@ -1,0 +1,54 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+<!-- ai-super-app-acceptance:v1 -->
+# 交付报告：Web 880 路由 ↔ RN 承载台账收口，全仓 WebView 内嵌审计归零
+
+- 日期：2026-12-14
+- 任务：现场修复（李总口述：所有 Web 页面在 RN 必须有原生承载屏，同批开发；Web 删除则 RN 同批删除；App 不得再用 WebView 内嵌自有业务页）
+- 变更范围：`apps/mobile-rn`（AdminConsole 移动端段、PDF 工具台 convert 分支、摘除死代码 `buildChatWorkbenchWebUrl`）、`packages/app`（PDF 工具台第四入口）、`packages/i18n/messages/mobile-rn`（五语言各 3 条词）、`apps/web/app/(main)/tools/pdf/convert`（补开发中说明）、`scripts/data/web-rn-screen-map.jsonl`（台账改判与理由写实）
+- 是否新增用户可见页面或功能：是（App 后台控制台新增「移动端」段；App PDF 工具台新增「转换」入口；Web PDF 转换页补「开发中」说明）
+
+## 验证证据
+
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `WEB-RN-SYNC face=worktree state=pass web=880 portal=0(基线0) 重复队列=0/0 缺口=0/0 死链=0 未登记=0 本次删除=0 陈旧台账=0 直连WebView=0`
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 689 / 689 去重`、`excluded 191（逐条）+ 段级 0`、`账本 verified 689 · pending 0 · gap 0 · residual 1`、`未映射 web 路由 0`、`入口可达性 205 条去重入口 ⇒ 已承载 205 / 门户 0 / 入口级缺口 0`
+- `node scripts/check-rn-surface-layers.mjs` → `通过:0 处违规（1259 个文件）`
+- `node scripts/check-rn-ui-single-source.mjs --worktree` → R1–R25 全 0、R26 16（基线 26），`✅ 无新增`
+- `node scripts/check-watermark-coverage.mjs --worktree` → 工作树面补齐后 exit=0
+- `pnpm --filter @ihui/mobile-rn exec vitest run tests/gen-apps-native.test.ts` → `63 passed`
+- `pnpm --filter @ihui/mobile-rn exec vitest run src/lib/__tests__/webview-portal.test.ts` → `3 passed`
+- `npx tsc --noEmit -p apps/mobile-rn/tsconfig.json` → 本次改动文件 0 错误（其余错误来自并发会话在飞改写）
+- 真实链路：`/api/admin/mobile-stats` 字段与 `apps/api/src/routes/admin/mobile-stats.ts` 头注释逐项对齐（dau / newUsers / sessions / crashRate / dauTrend / deviceDistribution / topPages），App 段按同一端点取数
+
+## AI 增量
+
+### 它让 AI 多做了什么
+
+管理员在 App 里就能问「移动端最近活跃多少、崩不崩、大家在看哪几页」，答案直接来自与 Web 完全同源的 `/api/admin/mobile-stats` 聚合端点，不必回到桌面端截图或口述；同一份数据面在两端一致，智能体引用时不会出现「网页和手机说法不同」的分叉。
+
+### 用户从哪个入口交给 AI
+
+App → 后台控制台（`AdminConsoleScreen`）→「移动端」段；以及 App → PDF 工具台（`PdfToolsHubScreen`）→「转换」入口，点进去看到与 Web 逐字一致的开发中说明。
+
+### 空态与错误态能否交给 AI
+
+能：`AdminConsoleScreen` 的移动端段对每个数据块（趋势 / 设备分布 / 热门页）都写了「近 7 日没有活跃记录」「近 24h 没有设备上报」「近 24h 没有页面访问记录」这类具体空态，错误态统一落同一条后端拒绝提示并说明「需要管理员账号」，不出现只有说明没有出路的死胡同。
+
+### 后端能力是否可被智能体调用
+
+是：`GET /api/admin/mobile-stats`（`apps/api/src/routes/admin/mobile-stats.ts`，preHandler=`requireAdmin`）是标准 API 路由，智能体可经既有 API 通道调用；本轮未把它单独登记进智能体工具清单（工具层登记是另一件事，未做就不宣称已登记）。
+
+### 上下文是否贯通
+
+贯通：App 段与 Web 页共用同一端点与同一字段名，切换端不丢查询语义；本轮台账每一行都写了 `web` 路由、`rn` 屏文件、取数证据与 `webEvidence`，跨端排查能顺着台账直接落到两侧文件。
+
+## 后续工作
+
+- 远控画面（Web `/remote`）仍在 App 内以 WebView 承载：WebRTC 视频流 + 手势缩放 + 软键盘 + 键鼠回传，原生重写需 WebRTC 数据通道与输入映射，属独立立项；台账已如实改判 `excluded` 并写清理由，不再记成「原生承载」。
+- `company/capabilities` 与 `company/departments/[dept]` 需先把 Web 专有的 `apps/web/src/data/company/departments.ts`（1293 行，含 `NavItem` 图标类型）与 `route-catalog.ts`（991 条路由）下沉 `@ihui/shared`，才能原生承载。
+- 台账 `excluded 191` 条逐条已有具体理由（后台桌面专属工作台 97、公开营销与对比页 51、OAuth/回调 8、其余内部工具与浮窗件），如需继续收敛应先定「App 要不要承载营销页」这一产品口径。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

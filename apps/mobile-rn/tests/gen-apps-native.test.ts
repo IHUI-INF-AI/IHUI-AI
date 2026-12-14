@@ -650,3 +650,46 @@ describe('实时语音通话原生屏', () => {
     expect(NAV).toContain('name="EduAiVoice" component={EduAiVoiceScreen}')
   })
 })
+
+describe('PDF 工具台四入口与 Web 四路由对齐', () => {
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/tools/pdf/PdfToolsHubScreen.tsx'),
+    'utf8',
+  )
+  const HOST = read('src/screens/PdfToolsHubScreen.tsx')
+
+  it('共享屏 TAB_ORDER 与 web /tools/pdf/{merge,split,watermark,convert} 逐一对齐', () => {
+    expect(SHARED).toContain("export type PdfToolTab = 'merge' | 'split' | 'watermark' | 'convert'")
+    expect(SHARED).toContain("const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark', 'convert']")
+    expect(SHARED).toContain("convert: { labelKey: 'pdfToolsPage.tabConvert', Icon: FileType2 }")
+    expect(SHARED).toContain("{tab === 'convert' ? convertContent : null}")
+  })
+
+  it('convert 段是如实说明位：不提交、不冒充成功', () => {
+    // 后端只有 GET /api/tools/pdf/convert 元数据，转换实现未落地 ⇒ 宿主必须显式回 ok=false
+    expect(HOST).toContain("if (tab === 'convert') return { ok: false }")
+    expect(SHARED).toContain('pdfToolsPage.convertPending')
+    // 不能把 convert 误落进水印分支（历史上的三目 else 会把未知 tab 当 watermark）
+    expect(HOST).not.toMatch(/tab === 'convert'\s*\?\s*await processPdfWatermark/)
+  })
+})
+
+describe('移动端运营看板原生承载', () => {
+  const SCREEN = read('src/screens/AdminConsoleScreen.tsx')
+
+  it('mobile 段吃 /api/admin/mobile-stats 七个字段', () => {
+    expect(SCREEN).toContain("| 'mobile'")
+    expect(SCREEN).toContain("{ key: 'mobile', label: '移动端' }")
+    expect(SCREEN).toContain("if (key === 'mobile') return '/api/admin/mobile-stats'")
+    expect(SCREEN).toContain('mobileStats?.dau')
+    expect(SCREEN).toContain('mobileStats?.crashRate')
+    expect(SCREEN).toContain('mobileStats?.dauTrend')
+    expect(SCREEN).toContain('mobileStats?.deviceDistribution')
+    expect(SCREEN).toContain('mobileStats?.topPages')
+  })
+
+  it('聚合对象不走列表口径，也不显示空列表卡', () => {
+    expect(SCREEN).toContain("fetchApi<MobileStats>('/api/admin/mobile-stats')")
+    expect(SCREEN).toContain(") : active === 'mobile' ? null : (")
+  })
+})

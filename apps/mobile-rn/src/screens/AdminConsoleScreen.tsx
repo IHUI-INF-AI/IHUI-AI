@@ -34,6 +34,8 @@ export type AdminSection =
   | 'hr-data'
   | 'lifecycle'
   | 'statistics'
+  /** 移动端运营看板：Web `/mobile-dashboard` 同一端点 /api/admin/mobile-stats */
+  | 'mobile'
   | 'finance'
   | 'approval'
   | 'ops'
@@ -50,6 +52,7 @@ const SECTIONS: readonly { key: AdminSection; label: string }[] = [
   { key: 'hr-data', label: 'HR 数据' },
   { key: 'lifecycle', label: '人事周期' },
   { key: 'statistics', label: '统计' },
+  { key: 'mobile', label: '移动端' },
   { key: 'finance', label: '财务' },
   { key: 'approval', label: '审批' },
   { key: 'ops', label: '系统' },
@@ -98,6 +101,17 @@ interface DetailedStats {
   }
 }
 
+/** `/api/admin/mobile-stats` 返回形状（README 与 apps/api/src/routes/admin/mobile-stats.ts 一致） */
+interface MobileStats {
+  dau?: number
+  newUsers?: number
+  sessions?: number
+  crashRate?: number | null
+  dauTrend?: { date: string; dau: number }[]
+  deviceDistribution?: { name: string; percent: number }[]
+  topPages?: { path: string; visits: number }[]
+}
+
 export function AdminConsoleScreen({
   section = 'overview',
   route,
@@ -119,6 +133,7 @@ export function AdminConsoleScreen({
   )
   const [keyword, setKeyword] = useState('')
   const [stats, setStats] = useState<DetailedStats | null>(null)
+  const [mobileStats, setMobileStats] = useState<MobileStats | null>(null)
   const [ops, setOps] = useState<{ key: string; label: string; value: string }[]>([])
   const [rows, setRows] = useState<Row[]>([])
   const [total, setTotal] = useState<number | null>(null)
@@ -137,6 +152,7 @@ export function AdminConsoleScreen({
       if (key === 'attendance') return `/api/hr-daily?date=${today}`
       if (key === 'hr-data') return '/api/hr-import'
       if (key === 'statistics') return '/api/admin/statistics'
+      if (key === 'mobile') return '/api/admin/mobile-stats'
       if (key === 'finance') return '/api/fin-accounting'
       if (key === 'approval') return '/api/hr-approval'
       if (key === 'ops')
@@ -168,6 +184,13 @@ export function AdminConsoleScreen({
         const res = await fetchApi<DetailedStats>('/api/admin/stats/detailed')
         if (!res.success) throw new Error(res.error || '统计接口返回失败')
         setStats(res.data ?? null)
+        setRows([])
+        setTotal(null)
+      } else if (active === 'mobile') {
+        // 移动端看板是聚合对象（不是列表）：直接吃 data，不走 asRows 的列表口径
+        const res = await fetchApi<MobileStats>('/api/admin/mobile-stats')
+        if (!res.success) throw new Error(res.error || '移动端统计接口返回失败')
+        setMobileStats(res.data ?? null)
         setRows([])
         setTotal(null)
       } else {
@@ -436,6 +459,113 @@ export function AdminConsoleScreen({
           </View>
         ) : null}
 
+        {active === 'mobile' ? (
+          <>
+            <View style={styles.grid}>
+              {[
+                { label: '近 24h 活跃', value: num(mobileStats?.dau) },
+                { label: '今日新增', value: num(mobileStats?.newUsers) },
+                { label: '今日会话', value: num(mobileStats?.sessions) },
+                {
+                  label: '近 7 日崩溃率',
+                  value:
+                    mobileStats?.crashRate === null || mobileStats?.crashRate === undefined
+                      ? '暂无数据'
+                      : `${num(mobileStats.crashRate).toFixed(2)}%`,
+                },
+              ].map((item) => (
+                <View key={item.label} style={[styles.statCard, card]}>
+                  <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                    {item.label}
+                  </Text>
+                  <Text
+                    style={{
+                      color: tk.text.primary,
+                      fontSize: rnType.title.size,
+                      fontWeight: FONT_WEIGHTS.semibold,
+                    }}
+                  >
+                    {item.value}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={[styles.card, card]}>
+              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                近 7 日活跃趋势
+              </Text>
+              {(mobileStats?.dauTrend ?? []).length === 0 ? (
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  近 7 日没有活跃记录。
+                </Text>
+              ) : (
+                (mobileStats?.dauTrend ?? []).map((point) => (
+                  <View key={point.date} style={styles.row}>
+                    <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
+                      {point.date}
+                    </Text>
+                    <Text
+                      style={{
+                        color: tk.text.primary,
+                        fontSize: rnType.bodySm.size,
+                        fontWeight: FONT_WEIGHTS.semibold,
+                      }}
+                    >
+                      {num(point.dau)}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+
+            <View style={[styles.card, card]}>
+              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>设备分布</Text>
+              {(mobileStats?.deviceDistribution ?? []).length === 0 ? (
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  近 24h 没有设备上报。
+                </Text>
+              ) : (
+                (mobileStats?.deviceDistribution ?? []).map((item) => (
+                  <View key={item.name} style={styles.row}>
+                    <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
+                      {item.name}
+                    </Text>
+                    <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                      {num(item.percent).toFixed(1)}%
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+
+            <View style={[styles.card, card]}>
+              <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                热门页面 Top 5
+              </Text>
+              {(mobileStats?.topPages ?? []).length === 0 ? (
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  近 24h 没有页面访问记录。
+                </Text>
+              ) : (
+                (mobileStats?.topPages ?? []).map((item) => (
+                  <View key={item.path} style={styles.row}>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}
+                    >
+                      {item.path}
+                    </Text>
+                    <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                      {num(item.visits)} 次
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          </>
+        ) : null}
+
         {active === 'overview' ? (
           <View style={styles.grid}>
             {[
@@ -462,7 +592,7 @@ export function AdminConsoleScreen({
               </View>
             ))}
           </View>
-        ) : (
+        ) : active === 'mobile' ? null : (
           <View style={[styles.card, card]}>
             <View style={styles.cardHead}>
               <Text
@@ -557,7 +687,12 @@ const styles = StyleSheet.create({
     minWidth: 104,
     padding: rnSpacing.md,
   },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    gap: rnSpacing.xs,
+    padding: rnSpacing.md,
+  },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between' },
   dirRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   row: { borderTopWidth: 1, gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },

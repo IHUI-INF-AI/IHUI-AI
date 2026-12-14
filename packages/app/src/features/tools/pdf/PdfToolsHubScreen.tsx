@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Download,
   FileText,
+  FileType2,
   Layers,
   Scissors,
   Stamp,
@@ -23,9 +24,9 @@ import { createPdfToolsStyles } from './pdf-tools-styles'
 import { GlassPage } from '../../../components/GlassPage'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
-import { Tappable } from '@ihui/ui-native'
-/** 三入口(对齐 web /tools/pdf/{merge,split,watermark} 三路由)。 */
-export type PdfToolTab = 'merge' | 'split' | 'watermark'
+import { Button, Tappable } from '@ihui/ui-native'
+/** 四入口(对齐 web /tools/pdf/{merge,split,watermark,convert} 四路由)。 */
+export type PdfToolTab = 'merge' | 'split' | 'watermark' | 'convert'
 
 /** 已选取并上传到服务端的文件(id = /files/upload/base64 返回的 fileId)。 */
 export interface PdfPickedFile {
@@ -65,12 +66,13 @@ export interface PdfToolsHubScreenProps {
   onDownload: (taskId: string) => void
 }
 
-const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark']
+const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark', 'convert']
 
 const TAB_META: Record<PdfToolTab, { labelKey: string; Icon: typeof Layers }> = {
   merge: { labelKey: 'pdfToolsPage.tabMerge', Icon: Layers },
   split: { labelKey: 'pdfToolsPage.tabSplit', Icon: Scissors },
   watermark: { labelKey: 'pdfToolsPage.tabWatermark', Icon: Stamp },
+  convert: { labelKey: 'pdfToolsPage.tabConvert', Icon: FileType2 },
 }
 
 /** 拆分三模式(对齐 web MODE_KEYS:range/every/bookmarks;后端仅实现 range)。 */
@@ -205,6 +207,8 @@ export function PdfToolsHubScreen({
     merge: IDLE,
     split: IDLE,
     watermark: IDLE,
+    // convert 段是说明位、永不提交，保留一条空闲态只是为了让 Record 键集与 TAB_ORDER 对齐
+    convert: IDLE,
   })
 
   // useProcessApi 进度模拟计时器(web 同源:150ms +5%,封顶 90)
@@ -424,18 +428,19 @@ export function PdfToolsHubScreen({
         </View>
       ))}
       <View style={styles.submitRow}>
-        <Tappable
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={[
             styles.submitBtn,
             mergeItems.length < 2 || proc.merge.loading ? styles.submitBtnDisabled : null,
           ]}
-          accessibilityRole="button"
           onPress={submitMerge}
         >
           <Text style={styles.submitText}>
             {proc.merge.loading ? t('pdfToolsPage.merging') : t('pdfToolsPage.mergeSubmit')}
           </Text>
-        </Tappable>
+        </Button>
         {mergeItems.length > 0 && mergeItems.length < 2 ? (
           <Text style={styles.rowHint}>{t('pdfToolsPage.needTwo')}</Text>
         ) : null}
@@ -499,18 +504,19 @@ export function PdfToolsHubScreen({
         </View>
       ) : null}
       <View style={styles.submitRow}>
-        <Tappable
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={[
             styles.submitBtn,
             !splitFile || proc.split.loading ? styles.submitBtnDisabled : null,
           ]}
-          accessibilityRole="button"
           onPress={submitSplit}
         >
           <Text style={styles.submitText}>
             {proc.split.loading ? t('pdfToolsPage.splitting') : t('pdfToolsPage.splitSubmit')}
           </Text>
-        </Tappable>
+        </Button>
       </View>
       {processArea(proc.split)}
     </>
@@ -628,7 +634,9 @@ export function PdfToolsHubScreen({
         </View>
       </View>
       <View style={styles.submitRow}>
-        <Tappable
+        <Button
+          variant="default"
+          className="h-auto px-0"
           style={[
             styles.submitBtn,
             !wmFile || proc.watermark.loading ? styles.submitBtnDisabled : null,
@@ -639,9 +647,23 @@ export function PdfToolsHubScreen({
           <Text style={styles.submitText}>
             {proc.watermark.loading ? t('pdfToolsPage.wmSubmitting') : t('pdfToolsPage.wmSubmit')}
           </Text>
-        </Tappable>
+        </Button>
       </View>
       {processArea(proc.watermark)}
+    </>
+  )
+
+  /**
+   * 转换入口（对齐 web `/tools/pdf/convert`，2026-12-14 对齐轮补）。
+   * web 侧该页目前也只有标题与一句描述（后端只有 GET /api/tools/pdf/convert 的操作元数据，
+   * 转换实现未落地），因此这里如实渲染同一条说明，不给假按钮。
+   */
+  const convertContent = (
+    <>
+      <Text style={styles.desc}>{t('pdfToolsPage.convertDesc')}</Text>
+      <View style={styles.fileRow}>
+        <Text style={styles.fileName}>{t('pdfToolsPage.convertPending')}</Text>
+      </View>
     </>
   )
 
@@ -666,7 +688,11 @@ export function PdfToolsHubScreen({
           renderIcon: ({ active }) => {
             const Icon = TAB_META[kind].Icon
             return (
-              <Icon size={13} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+              <Icon
+                size={13}
+                strokeWidth={2}
+                color={active ? tk.brand.ctaForeground : tk.text.secondary}
+              />
             )
           },
         }))}
@@ -675,6 +701,7 @@ export function PdfToolsHubScreen({
         {tab === 'merge' ? mergeContent : null}
         {tab === 'split' ? splitContent : null}
         {tab === 'watermark' ? watermarkContent : null}
+        {tab === 'convert' ? convertContent : null}
       </ScrollView>
     </GlassPage>
   )

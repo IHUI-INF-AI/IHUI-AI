@@ -87,6 +87,9 @@ export function PdfToolsHubScreen() {
   const onProcess = useCallback(
     async (tab: PdfToolTab, payload: PdfProcessPayload): Promise<PdfProcessOutcome> => {
       try {
+        // convert 段是说明位（后端只有 GET /api/tools/pdf/convert 元数据，无转换实现）：
+        // 不提交、不冒充成功，直接回 ok=false 让共享屏落同一条提示。
+        if (tab === 'convert') return { ok: false }
         const res =
           tab === 'merge'
             ? await processPdfMerge({ fileIds: payload.fileIds ?? [] })
