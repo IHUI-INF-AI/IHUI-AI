@@ -69,6 +69,6 @@ def test_golden_constraints_do_not_conflict():
             bad.append(f"{r['id']} must∩forbidden={sorted(must & forb)}")
         if anyof & forb:
             bad.append(f"{r['id']} any∩forbidden={sorted(anyof & forb)}")
-        if not must and not anyof:
+        if not must and not anyof and not r.get("allow_no_call"):
             bad.append(f"{r['id']} 无正向约束")
     assert bad == [], f"约束冲突/缺失: {bad}"
