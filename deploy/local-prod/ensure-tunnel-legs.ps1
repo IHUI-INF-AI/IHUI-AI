@@ -32,7 +32,14 @@ $stateFile = Join-Path $logDir 'cloudflared-guard-state.json'
 $primaryTunnel = 'ihui-local2'
 $primaryCfg = 'C:\Users\Administrator\.cloudflared\ihui-local2.yml'
 $legsCfg = 'C:\Users\Administrator\.cloudflared\ihui-legs.yml'
-$probeHosts = @('www.aizhs.top')
+$probeHosts = @(
+  @{ name = 'www'; url = 'https://www.aizhs.top/login' },
+  @{ name = 'api'; url = 'https://api.aizhs.top/api/health' }
+)
+# 2026-12-14 二次收紧:原来探 www 首页(967KB)与 api 根路径(本来 404),
+# 首页慢就误报、api 404 被当失败,两条判据都不成立。改成只探轻量且语义明确的路径:
+# www 用登录页,api 用健康检查。ssh 的 ingress 是 ssh://127.0.0.1:22,不认 HTTP,
+# 放在 L4 用一次真实连接判活。
 
 function Write-GuardLog([string]$msg) {
   New-Item -ItemType Directory -Force -Path $logDir > $null
@@ -58,14 +65,39 @@ function Invoke-Probe([string]$uri, [int]$timeoutSec) {
 }
 
 function Test-OriginPort([int]$port) {
-  # 8801 的 Next 首屏 HTML 有 700KB 级别,冷态首字节慢,给足 20 秒,只判"能应答"不判快慢。
-  $code = Invoke-Probe "http://127.0.0.1:$port/" 20
-  return ($code -gt 0 -and $code -lt 500)
+  # 2026-12-14 二次收紧:8801 首页(967KB HTML)实测 11~14 秒,高峰能超过 45 秒 ——
+  # 用 HTTP 探本机端口必然把「慢」误判成「死」,进而误判公网故障。
+  # 本机这一层只判「端口的进程还在不在」,用 TCP 连接,毫秒级,不参与快慢判断。
+  try {
+    $c = New-Object System.Net.Sockets.TcpClient
+    $iar = $c.BeginConnect('127.0.0.1', $port, $null, $null)
+    $ok = $iar.AsyncWaitHandle.WaitOne(3000)
+    if ($ok) { $c.EndConnect($iar) }
+    $c.Close()
+    return $ok
+  } catch { return $false }
 }
 
-function Test-PublicHost([string]$name) {
-  $code = Invoke-Probe "https://$name/?guard=$([guid]::NewGuid().ToString('N').Substring(0, 8))" 25
-  return ($code -gt 0 -and $code -lt 400)
+function Test-PublicHost([string]$url) {
+  # 判据是「有应答且不是网关错误」。只探轻量路径(登录页/健康检查),
+  # 不探 967KB 的首页 —— 首页慢是渲染问题,不是隧道问题,混在一起会天天误报。
+  # 502/503/504 是回源失败,520-524 是源站握手/超时,才是真故障信号;
+  # 404 之类「服务活着但没这个路由」一律算活。
+  $code = Invoke-Probe ($url + $(if ($url -match '\?') { '&' } else { '?' }) + 'guard=' + [guid]::NewGuid().ToString('N').Substring(0, 8)) 20
+  if ($code -eq 0) { return $false }
+  return (@(502, 503, 504, 520, 521, 522, 523, 524) -notcontains $code)
+}
+
+function Invoke-Cf([string[]]$cfArgs) {
+  # cloudflared 在「已经指向本隧道」时会把 INF 写 stderr 并返回 exit 1,
+  # 而 $ErrorActionPreference='Stop' 下 stderr 会被当成终止错误,
+  # 整轮守护会在这里挂掉(2026-12-14 实测)。所以这里临时降到 Continue 并吞掉退出码。
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $out = (& $exe @cfArgs 2>&1 | ForEach-Object { "$_" }) -join ' '
+    return @{ code = $LASTEXITCODE; out = ($out -replace '\s+', ' ').Trim() }
+  } finally { $ErrorActionPreference = $prev }
 }
 
 function Test-TunnelProcess([string]$pattern) {
@@ -88,10 +120,14 @@ try {
   $apiOk = Test-OriginPort 8805
   if (-not $webOk) { Write-GuardLog 'L2 本机 8801(web) 无响应:origin 异常,需按 web 守护/部署文档处理' }
   if (-not $apiOk) { Write-GuardLog 'L2 本机 8805(api) 无响应:origin 异常,需按 api 守护/部署文档处理' }
+  # 22 不是 HTTP,不能用 Invoke-Probe;单列一条只记账,好把「sshd 挂了」和「隧道挂了」分开。
+  $sshPortOk = $false
+  try { $sshPortOk = (Test-NetConnection -ComputerName 127.0.0.1 -Port 22 -InformationLevel Quiet -WarningAction SilentlyContinue) } catch { $sshPortOk = $false }
+  if (-not $sshPortOk) { Write-GuardLog 'L2 本机 22(sshd) 无响应:ssh 登录不可能成功,先查 sshd 服务' }
 
   # ---- L3 公网层 ----
   $failed = @()
-  foreach ($h in $probeHosts) { if (-not (Test-PublicHost $h)) { $failed += $h } }
+  foreach ($t in $probeHosts) { if (-not (Test-PublicHost $t.url)) { $failed += $t } }
 
   $failStreak = 0
   if (Test-Path -LiteralPath $stateFile) {
@@ -106,21 +142,30 @@ try {
     $failStreak = 0
   } else {
     $failStreak = $failStreak + 1
-    Write-GuardLog "L3 公网不可达:$($failed -join ',') (连续第 $failStreak 轮;本机 8801=$webOk 8805=$apiOk)"
-    if ($failStreak -ge 2) {
+    $failNames = ($failed | ForEach-Object { $_.name }) -join ','
+    Write-GuardLog "L3 公网不可达:$failNames (连续第 $failStreak 轮;本机 8801=$webOk 8805=$apiOk)"
+    # 2026-12-14 收紧:原阈值 2 轮(10 分钟)太激进 —— 跨境链路 7~25 秒剧烈抖动,
+    # 两轮恰好都撞上慢响应就会重启隧道,等于守护自己制造断网。改为 3 轮(15 分钟)。
+    if ($failStreak -ge 3) {
       $stillBad = @()
       foreach ($h in $failed) {
-        $out = & $exe tunnel route dns --overwrite-dns $primaryTunnel $h 2>&1 | Select-Object -Last 1
-        Write-GuardLog "自愈 DNS: $h -> $primaryTunnel | $($out -replace '\s+', ' ')"
+        $r = Invoke-Cf @('tunnel', 'route', 'dns', '--overwrite-dns', $primaryTunnel, $h.name)
+        Write-GuardLog "自愈 DNS: $($h.name) -> $primaryTunnel | exit=$($r.code) | $($r.out)"
       }
       Start-Sleep -Seconds 6
-      foreach ($h in $failed) { if (-not (Test-PublicHost $h)) { $stillBad += $h } }
+      foreach ($h in $failed) { if (-not (Test-PublicHost $h.url)) { $stillBad += $h.name } }
       if ($stillBad.Count -gt 0) {
-        Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" | Where-Object { $_.CommandLine -and ($_.CommandLine -match 'ihui-local2\.yml' -or $_.CommandLine -match 'ihui-legs\.yml') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-        Start-Sleep -Seconds 3
-        Start-Tunnel $primaryCfg 'cloudflared-local2.log'
-        Start-Tunnel $legsCfg 'cloudflared-legs.log'
-        Write-GuardLog "自愈重启: DNS 已指对但公网仍不可达($($stillBad -join ',')),判定隧道连接僵死,已重启两条隧道进程"
+        # 2026-12-14 补的关键保护:如果本机两条腿都不应答,故障在 origin 不在隧道,
+        # 重启隧道只会白断一次公网(2026-12-14 实测撞上 8801 重启窗口,差点被误判成隧道僵死)。
+        if (-not $webOk -and -not $apiOk) {
+          Write-GuardLog "自愈跳过: 本机 8801/8805 均无响应,故障在 origin 不在隧道,重启隧道无意义(需查 web/api 守护)"
+        } else {
+          Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" | Where-Object { $_.CommandLine -and ($_.CommandLine -match 'ihui-local2\.yml' -or $_.CommandLine -match 'ihui-legs\.yml') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 3
+          Start-Tunnel $primaryCfg 'cloudflared-local2.log'
+          Start-Tunnel $legsCfg 'cloudflared-legs.log'
+          Write-GuardLog "自愈重启: DNS 已指对但公网仍不可达($($stillBad -join ',')),判定隧道连接僵死,已重启两条隧道进程"
+        }
       } else {
         Write-GuardLog '自愈成功:DNS 纠正后公网已回源,无需重启隧道'
       }
@@ -128,6 +173,35 @@ try {
   }
 
   @{ failStreak = $failStreak; lastRunAt = (Get-Date -Format o) } | ConvertTo-Json -Compress | Set-Content -LiteralPath $stateFile -Encoding UTF8
+
+  # ---- L4 ssh 层(2026-12-14 新增) ----
+  # ssh.aizhs.top 与 www 共用 ihui-local2 隧道,但 ingress 是 ssh://127.0.0.1:22,
+  # HTTP 探不了(ssh 不认 HTTP,必然 400 以上)。这里用一次真实非交互登录判活:
+  # 失败时先按与 www 同源的病灶纠正 DNS,再复测一次;仍失败只记日志不重启隧道
+  # (常见于 authorized_keys 丢失/sshd 未起,重启隧道治不了,日志里点名该看 10.9)。
+  if ($sshPortOk) {
+    $sshOk = $false
+    try {
+      $r = & ssh -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=accept-new prod 'echo GUARD_SSH_OK' 2>&1
+      $sshOk = (($r | Out-String) -match 'GUARD_SSH_OK')
+    } catch { $sshOk = $false }
+    if (-not $sshOk) {
+      Write-GuardLog 'L4 ssh 探测失败:先纠正 ssh.aizhs.top 的 DNS'
+      $dnsR = Invoke-Cf @('tunnel', 'route', 'dns', '--overwrite-dns', $primaryTunnel, 'ssh.aizhs.top')
+      Write-GuardLog ("L4 DNS 纠正: exit=$($dnsR.code) | $($dnsR.out)")
+      Start-Sleep -Seconds 5
+      try {
+        $r2 = & ssh -o BatchMode=yes -o ConnectTimeout=30 -o StrictHostKeyChecking=accept-new prod 'echo GUARD_SSH_OK' 2>&1
+        if ((($r2 | Out-String) -match 'GUARD_SSH_OK')) {
+          Write-GuardLog 'L4 ssh 自愈成功:DNS 纠正后已可登录'
+        } else {
+          Write-GuardLog 'L4 ssh 仍不可用:隧道与 DNS 均已纠正,请查 administrators_authorized_keys / known_hosts(RUNBOOK 10.9)'
+        }
+      } catch {
+        Write-GuardLog "L4 ssh 复测异常: $($_.Exception.Message)"
+      }
+    }
+  }
   exit 0
 } catch {
   Write-GuardLog "守护执行失败: $($_.Exception.Message)"

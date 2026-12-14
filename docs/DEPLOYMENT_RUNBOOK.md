@@ -597,12 +597,15 @@ $cf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
 
 **为什么收敛到 ihui-local2**:`ihui-local`(516969d7)上有两个 connector —— 本机与另一台主机(`175.17.199.158`,只开放 8801,22/3389/5985 全关)。那台主机能把请求接进隧道,但回源那一跳不稳,双活下实测 10 连里有 1 次 502(`200×7 + 502×1`);收敛到只有本机 connector 的 `ihui-local2` 后 10/10 全 200。
 
-**守护已治本**:`deploy/local-prod/ensure-tunnel-legs.ps1` 原来只判「进程在不在」,这次故障它全程零动作、也看不见。现已升级为三层判据 + 两级自愈(每 5 分钟,`IHUI-Tunnel-Legs-Guard` 经 `wscript //B` 无窗执行):
+**守护已治本**:`deploy/local-prod/ensure-tunnel-legs.ps1` 原来只判「进程在不在」,这次故障它全程零动作、也看不见。现已升级为**四层判据 + 两级自愈**(每 5 分钟,`IHUI-Tunnel-Legs-Guard` 经 `wscript //B` 无窗执行):
 
 - L1 进程层:`ihui-local2` / `ihui-legs` 进程缺失 → 拉起;
-- L2 端点层:本机 8801 / 8805 有应答(只记账,重启 web 不归它管);
-- L3 公网层:真回源打 `https://www.aizhs.top/?guard=<随机>` 判 <400;**连续 2 轮失败**才动手 —— 先 `route dns --overwrite-dns` 纠正到活跃隧道,纠正后仍不通再整体重启隧道进程;
-- 失败计数落 `logs/cloudflared-guard-state.json`,健康时零动作零日志。
+- L2 端点层:本机 8801 / 8805 / 22 只做 **TCP 端口探活**(毫秒级),有应答即算活、**不判快慢**——8801 首页实测 11~14 秒,用 HTTP 探必然把「慢」误判成「死」(2026-12-14 实测踩过);
+- L3 公网层:只探 `www.aizhs.top/login` 与 `api.aizhs.top/api/health` 两个**轻量路径**,判据是「不是 502/503/504/520-524」;**不探 967KB 首页**(慢是渲染问题不是隧道问题),**不用 `<400`**(api 根路径本来就 404,会把健康站点天天判死);
+- L4 ssh 层(新增):真跑一次 `ssh prod 'echo GUARD_SSH_OK'`,失败先纠正 DNS 再复测;仍失败只记日志点名查 10.9,不重启隧道;
+- **连续 3 轮(15 分钟)失败**才动手(原阈值 2 轮太激进,跨境链路抖动会让守护自己制造断网)—— 先 `route dns --overwrite-dns`,纠正后仍不通再整体重启隧道进程;
+- **origin 保护**:本机 8801 与 8805 **都不应答**时判定故障在 origin 不在隧道,**跳过重启**(重启只会白断一次公网);
+- 失败计数落 `logs/cloudflared-guard-state.json`,健康时零动作零日志,单轮耗时约 17 秒。
 
 **PS 5.1 三个坑**(都踩过,写在脚本注释里):① 不认 `Invoke-WebRequest -NoProxy`,要用 `HttpClient` + `UseProxy=false`,否则参数报错被 catch 成「端点挂了」;② 默认只到 TLS 1.0,不显式升 TLS 1.2 会握手失败、恒定判故障;③ 探测不带 User-Agent 会被 Cloudflare 挑战,把健康公网误判成宕机。
 
