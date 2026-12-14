@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 223b71160facb2f87877fcc6b2f0c3ba1307db94
-// inputsSha256: cf737a4d01bfbfa0bef1931b723994a7ecd3abf1e59dda399006e31283b46073
+// sourceCommit: de025794a326abee66892ffb17b74229fa02becc
+// inputsSha256: fe8b68367fb4d049528bf9bb43404dbf9a96c25f80b8dd8e945d9b2196fbfbed
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -264,7 +264,7 @@
 // input: apps/web/app/(main)/admin/relay/tasks/page.tsx 40a1736f0053ff7c64c65bf19e98aefcff2baacf4b5e060d2d8d4db6236b6349
 // input: apps/web/app/(main)/admin/relay/user-attributes/page.tsx c35d96fecaeec26e0765f1376d77f2e3e9b5aaf206a11ae20361fc620a0f62bd
 // input: apps/web/app/(main)/admin/resources/categories/page.tsx 5af796cf40f01c11940a753a905928e27857f80e742a562ebeba8bea6a6c9f79
-// input: apps/web/app/(main)/admin/resources/page.tsx ef3cb85197b64ad5c924eea86be7bfe9db6ea3901605c758d43dc704ee492aa2
+// input: apps/web/app/(main)/admin/resources/page.tsx b455032a36c53d3c4699bf02a5080c3c0b4c91a7101b0184508c9a8402d47897
 // input: apps/web/app/(main)/admin/resources/product-categories/page.tsx 751eb565b4d4fe91b8a27d497a88766ad889e97796a8b25c5f0704aea857065e
 // input: apps/web/app/(main)/admin/resources/products/page.tsx 4065252b8ed5ccb056c565ab5f42930efcdf2c664b9b1ec15e8718024fe61b40
 // input: apps/web/app/(main)/admin/resources/tags/page.tsx 1080db23c6e4dadc47ca26db3be46c54ba4fd60cf119501dfd21ab3674aefcd1
@@ -385,7 +385,7 @@
 // input: apps/web/app/(main)/apps/page.tsx c0d87df9773b722e6bc6616cd418f79d79b28f50dd66d59d9caad0d67de6f8e7
 // input: apps/web/app/(main)/articles/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/articles/edit/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
-// input: apps/web/app/(main)/articles/hot/page.tsx c1723520b30be317ae8162592da6b0a47529c1dedb368f08c8fd38740c6e3386
+// input: apps/web/app/(main)/articles/hot/page.tsx 5feca9a01135f4f09010e0a3d0ad17c3bfa60c2e2344a618bba9c7c084b8815b
 // input: apps/web/app/(main)/articles/page.tsx 1a337270ada1b67a2445f2b4d2c3e053db75d4daf06962744f9b60616d77607d
 // input: apps/web/app/(main)/artifacts/page.tsx 4c46e346d1244aef54ab5c90fbd97bb05af9ac9cf9854488b3656ba0d1460a39
 // input: apps/web/app/(main)/asks/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -423,7 +423,7 @@
 // input: apps/web/app/(main)/circles/page.tsx f980ec0748d352acc3b396335c5a7cd102bfd95666ee47ba2263806b3640099a
 // input: apps/web/app/(main)/circles/post/page.tsx 77f0904efa7ac0bf12abc54aa80044b8fb46a7a41b2cf1ca3f81d1615c9ade43
 // input: apps/web/app/(main)/cloud-run/page.tsx e6f22a953aae6ac6ad39b9df8b7d24e1d631936757e87e9e2c63808212c108cd
-// input: apps/web/app/(main)/comments/page.tsx c8f3dec8316a8a3d9bf30dc042b699e96ca84ab15aab597e674523329829735f
+// input: apps/web/app/(main)/comments/page.tsx d4b9b2e35915a850611347f9e1dff3beb0a8c293107a2c0641d27b0014d277a0
 // input: apps/web/app/(main)/commission/plan/page.tsx 7d4124e5a935bdb6fca3db3a1fa1f1353bdf547ccd9751b4546397efba3b7394
 // input: apps/web/app/(main)/community/page.tsx 71b3eb016e968c2694c7e3863ec41acaf33eb551b6804997fb1af899f94c6e5c
 // input: apps/web/app/(main)/company/capabilities/page.tsx e3c93f58c5d0c2c4306e0bd2e92f1d8880dc23e7f785dfe04219983732e37db3
@@ -908,7 +908,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx 790523e71004b3b1bc52931443341850e2f995aa5ea8e4038be2fe1ea9cee2ee
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-14T19:39:02.734Z
+// generatedAt: 2026-12-14T19:47:31.527Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
