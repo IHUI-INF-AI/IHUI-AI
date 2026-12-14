@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { BookOpen, ChevronDown, ChevronUp, Map as MapIcon } from 'lucide-react-native'
@@ -278,8 +278,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   stepBadgeText: {
-    fontSize: rnType.label.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    ...badgeTextStyle,
     color: tokens.text.secondary,
   },
   cardMain: { flex: 1, gap: rnSpacing.xs },

@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, Tappable } from '@ihui/ui-native'
 
 /**
  * SpecScreen 规范模板库(共享层)
@@ -218,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted, // bg-gray-100 dark:bg-neutral-800
     },
     idBadgeText: {
-      fontSize: rnType.badge.size, // text-badge
+      ...badgeTextStyle,
       color: tk.text.secondary, // text-gray-500 dark:text-neutral-400
     },
     tplDesc: {

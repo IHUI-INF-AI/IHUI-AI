@@ -20,7 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Tappable } from '@ihui/ui-native'
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
  */
@@ -360,7 +360,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.warning.light,
     },
     typeBadgeText: {
-      fontSize: rnType.badge.size,
+      ...badgeTextStyle,
       color: tk.warning.amberText,
     },
     mentionLabel: {

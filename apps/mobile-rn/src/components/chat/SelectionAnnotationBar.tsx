@@ -26,7 +26,7 @@ import {
   setComment,
   useSelectionAnnotations,
 } from '../../lib/selection-annotations-store'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, buttonAppearance, Tappable } from '@ihui/ui-native'
 
 interface SelectionAnnotationBarProps {
   /** 消息 id */
@@ -68,8 +68,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['2xs'],
   },
   badgeText: {
-    fontSize: rnType.badge.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
   },
   removeAll: {

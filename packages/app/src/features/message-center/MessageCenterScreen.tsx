@@ -19,7 +19,7 @@ import type {
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
@@ -353,9 +353,8 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['2xs'],
     },
     badgeText: {
-      fontSize: rnType.badge.size,
+      ...badgeTextStyle,
       color: tk.surface.light,
-      fontWeight: FONT_WEIGHTS.bold,
     },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],

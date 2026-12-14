@@ -13,7 +13,7 @@
 // 落点说明:共享通知屏(packages/app)无头部插槽且本车道禁改,故收件箱落独立屏 + 设置入口。
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { badgeBox, cardSurface, buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
@@ -202,8 +202,7 @@ function makeStyles() {
       alignItems: 'center',
     },
     countBadgeText: {
-      fontSize: rnType.badge.size,
-      fontWeight: FONT_WEIGHTS.bold,
+      ...badgeTextStyle,
       color: tokens.brand.ctaForeground,
     },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },

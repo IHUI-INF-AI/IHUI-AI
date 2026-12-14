@@ -10,7 +10,7 @@ import type { TFunction } from '@ihui/types'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { cardSurface, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Refreshable } from '@ihui/ui-native'
 
 /** 会话摘要的公共三字段:两个列表项类型(私信 / 群聊)语义相同、名字不同。 */
 export interface ConversationSummaryFields {
@@ -144,8 +144,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     badgeText: {
-      fontSize: rnType.badge.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.surface.light,
     },
     cardMessage: {

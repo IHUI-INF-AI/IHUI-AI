@@ -38,7 +38,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, buttonAppearance, buttonForeground, Button, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, buttonAppearance, buttonForeground, Button, Refreshable } from '@ihui/ui-native'
 import { formatPriceGrouped } from '@ihui/shared/utils/format'
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {
@@ -309,8 +309,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: rnCssLight.vipGoldTint,
     },
     heroBadgeText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.warning.amberText,
     },
     heroPrice: {
