@@ -1,15 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
-import { Loader2, CreditCard } from 'lucide-react'
+import { CreditCard } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { PERM, TABLE_TH_CLASS } from './helpers'
+import { DataTable, type Column } from '@/components/data/DataTable'
+import { PERM } from './helpers'
 import type { AuthFindInfo } from './types'
-import { AdminTable } from '@/components/common'
 
 interface Props {
   list: AuthFindInfo[]
@@ -20,67 +18,63 @@ interface Props {
 
 export function AuthFindInfoTable({ list, isLoading, onEdit, onDelete }: Props) {
   const t = useTranslations('adminAuthFindInfo')
+
+  const columns: Column<AuthFindInfo>[] = [
+    { key: 'id', title: 'ID', render: (item) => item.id },
+    {
+      key: 'userUuid',
+      title: t('colUserUuid'),
+      render: (item) => <span className="font-medium">{item.userUuid}</span>,
+    },
+    {
+      key: 'card',
+      title: t('colCard'),
+      render: (item) => <span className="text-label">{item.card}</span>,
+    },
+    { key: 'belong', title: t('colBelong'), render: (item) => item.belong ?? '-' },
+    { key: 'title', title: t('colTitle'), render: (item) => item.title ?? '-' },
+    {
+      key: 'message',
+      title: t('colMessage'),
+      render: (item) => <span className="text-muted-foreground">{item.message ?? '-'}</span>,
+    },
+    {
+      key: 'createdAt',
+      title: t('colCreatedAt'),
+      render: (item) => <span className="text-muted-foreground">{item.createdAt ?? '-'}</span>,
+    },
+    {
+      key: 'actions',
+      title: t('colActions'),
+      render: (item) => (
+        <div className="space-x-2">
+          <HasPermi code={`${PERM}:edit`}>
+            <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+              {t('edit')}
+            </button>
+          </HasPermi>
+          <HasPermi code={`${PERM}:remove`}>
+            <button className="text-destructive hover:underline" onClick={() => onDelete(item.id)}>
+              {t('delete')}
+            </button>
+          </HasPermi>
+        </div>
+      ),
+    },
+  ]
+
   return (
-    <div className="table-shell">
-      <AdminTable className="w-full text-body">
-        <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-          <tr>
-            <th className={TABLE_TH_CLASS}>ID</th>
-            <th className={TABLE_TH_CLASS}>{t('colUserUuid')}</th>
-            <th className={TABLE_TH_CLASS}>{t('colCard')}</th>
-            <th className={TABLE_TH_CLASS}>{t('colBelong')}</th>
-            <th className={TABLE_TH_CLASS}>{t('colTitle')}</th>
-            <th className={TABLE_TH_CLASS}>{t('colMessage')}</th>
-            <th className={TABLE_TH_CLASS}>{t('colCreatedAt')}</th>
-            <th className={TABLE_TH_CLASS}>{t('colActions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                {t('loading')}
-              </td>
-            </tr>
-          ) : list.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="empty-state">
-                <CreditCard className="empty-state-icon" />
-                {t('noData')}
-              </td>
-            </tr>
-          ) : (
-            list.map((item) => (
-              <tr key={item.id} className="hover:bg-muted/30">
-                <td className="px-4 py-2.5">{item.id}</td>
-                <td className="px-4 py-2.5 font-medium">{item.userUuid}</td>
-                <td className="px-4 py-2.5 text-label">{item.card}</td>
-                <td className="px-4 py-2.5">{item.belong ?? '-'}</td>
-                <td className="px-4 py-2.5">{item.title ?? '-'}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{item.message ?? '-'}</td>
-                <td className="px-4 py-2.5 text-muted-foreground">{item.createdAt ?? '-'}</td>
-                <td className="px-4 py-2.5 space-x-2">
-                  <HasPermi code={`${PERM}:edit`}>
-                    <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
-                      {t('edit')}
-                    </button>
-                  </HasPermi>
-                  <HasPermi code={`${PERM}:remove`}>
-                    <button
-                      className="text-destructive hover:underline"
-                      onClick={() => onDelete(item.id)}
-                    >
-                      {t('delete')}
-                    </button>
-                  </HasPermi>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </AdminTable>
-    </div>
+    <DataTable
+      columns={columns}
+      data={list}
+      rowKey={(item) => item.id}
+      loading={isLoading}
+      emptyState={
+        <span className="inline-flex items-center gap-2">
+          <CreditCard className="h-4 w-4 opacity-60" />
+          {t('noData')}
+        </span>
+      }
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
