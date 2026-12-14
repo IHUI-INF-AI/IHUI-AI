@@ -85,13 +85,25 @@ describe('后台标题与表格单一实现', () => {
   })
 
   it('后台表格与标题已规模接入共享实现，防止批量回退', () => {
-    const tableUsers = files.filter((file) => /<AdminTable[\s>]/.test(readFileSync(file, 'utf8')))
+    // 2026-12-14 收口后：后台表格只剩 DataTable 一个引擎，手写 AdminTable 标签已归零，
+    // 规模下限改看 DataTable 覆盖，不再看 AdminTable（它只在 DataTable 内部出现）。
+    const dataTableUsers = files.filter((file) =>
+      /<DataTable[\s<]/.test(readFileSync(file, 'utf8')),
+    )
     const titleUsers = files.filter((file) =>
       /<AdminPageTitle[\s>]/.test(readFileSync(file, 'utf8')),
     )
     expect(rels.length).toBeGreaterThan(800)
-    expect(tableUsers.length).toBeGreaterThan(120)
+    expect(dataTableUsers.length).toBeGreaterThan(290)
     expect(titleUsers.length).toBeGreaterThan(250)
+  })
+
+  it('后台不得再手写上一页 / 下一页按钮', () => {
+    // 分页只允许来自 DataTable 内置分页或共享 LogPager；页面里出现 JSX 文本节点即回退。
+    const offenders = files
+      .filter((file) => />\s*(上一页|下一页)/.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(webRoot, file).replaceAll('\\', '/'))
+    expect(offenders).toEqual([])
   })
 
   it('admin-table 视觉层仍由唯一 CSS 引入，DataTable 复用同一表格组件', () => {
@@ -114,13 +126,13 @@ describe('后台标题与表格单一实现', () => {
    */
   it('DataTable 与统一外壳的接入量不得低于当前存量', () => {
     const dataTableUsers = files.filter((file) =>
-      /<DataTable[\s>]/.test(readFileSync(file, 'utf8')),
+      /<DataTable[\s<]/.test(readFileSync(file, 'utf8')),
     )
     const shellUsers = files.filter((file) =>
       /<AdminPageContainer[\s>]/.test(readFileSync(file, 'utf8')),
     )
-    expect(dataTableUsers.length).toBeGreaterThanOrEqual(24)
-    expect(shellUsers.length).toBeGreaterThanOrEqual(250)
+    expect(dataTableUsers.length).toBeGreaterThanOrEqual(300)
+    expect(shellUsers.length).toBeGreaterThanOrEqual(258)
   })
 
   it('DataTable 保留受控排序与吸顶滚动能力，供服务端分页页接入', () => {
