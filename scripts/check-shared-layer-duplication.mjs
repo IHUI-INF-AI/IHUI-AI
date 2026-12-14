@@ -571,6 +571,13 @@ const WHITELIST = [
     reason: '小程序端已按 2026-12 定案冻结(不再维护)',
     reviewBy: '2027-06-30',
   },
+  {
+    app: 'miniapp-taro',
+    name: 'useSearchHistory',
+    file: 'apps/miniapp-taro/src/hooks/use-search-history.ts',
+    reason: '小程序端已按 2026-12 定案冻结(不再维护);web 与 RN 两侧已收进 shared 工厂',
+    reviewBy: '2027-06-30',
+  },
 ]
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
