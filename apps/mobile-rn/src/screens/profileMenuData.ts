@@ -31,6 +31,7 @@ import {
   CheckCircle2,
   Calendar,
   Trophy,
+  Layers,
   Megaphone,
   Handshake,
   Users,
@@ -227,6 +228,7 @@ export const MENU_SECTIONS: MenuSection[] = [
         viaParent: true,
       },
       { key: 'LearnMap', labelKey: 'learnMap.title', icon: Compass, viaParent: true },
+      { key: 'LearnTopics', labelKey: 'learnTopics.title', labelText: '学习专题', icon: Layers },
       { key: 'LearnReview', labelKey: 'learnReview.title', icon: Repeat, viaParent: true },
       {
         key: 'KnowledgeBaseEdit',
@@ -248,6 +250,7 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'ImageGenHistory', labelKey: 'menu.imageGen', icon: Image, viaParent: true },
       { key: 'Publish', labelKey: 'menu.publish', icon: Send, viaParent: true },
       { key: 'PublishNew', labelKey: 'publishNew.title', icon: Plus, viaParent: true },
+      { key: 'PublishAiDraft', labelKey: 'publishAiDraft.title', labelText: 'AI 出稿', icon: PenLine },
       { key: 'PublishAccounts', labelKey: 'publishAccounts.title', icon: Store, viaParent: true },
       {
         key: 'PublishCalendar',

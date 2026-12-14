@@ -117,6 +117,8 @@ import { ExamSignUpScreen } from '../screens/ExamSignUpScreen'
 import { VideoTasksScreen } from '../screens/VideoTasksScreen'
 import { KnowledgeGraphScreen } from '../screens/KnowledgeGraphScreen'
 import { SubagentDispatchCreateScreen } from '../screens/SubagentDispatchCreateScreen'
+import { PublishAiDraftScreen } from '../screens/PublishAiDraftScreen'
+import { LearnTopicsScreen } from '../screens/LearnTopicsScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -634,6 +636,8 @@ export type RootStackParamList = {
   VideoTasks: undefined
   KnowledgeGraph: undefined
   SubagentDispatchCreate: undefined
+  PublishAiDraft: undefined
+  LearnTopics: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1344,6 +1348,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="VideoTasks" component={VideoTasksScreen} />
             <RootStack.Screen name="KnowledgeGraph" component={KnowledgeGraphScreen} />
             <RootStack.Screen name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen} />
+            <RootStack.Screen name="PublishAiDraft" component={PublishAiDraftScreen} />
+            <RootStack.Screen name="LearnTopics" component={LearnTopicsScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

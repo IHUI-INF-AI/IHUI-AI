@@ -260,3 +260,26 @@ describe('新建 Subagent 派单原生屏', () => {
     expect(NAV).toContain('name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen}')
   })
 })
+describe('AI 出稿原生屏', () => {
+  const SCREEN = read('src/screens/PublishAiDraftScreen.tsx')
+
+  it('同取发布账号与 prepare-draft，产物只落草稿', () => {
+    expect(SCREEN).toContain('/api/publish/accounts/me')
+    expect(SCREEN).toContain('/api/publish/prepare-draft')
+    expect(SCREEN).toContain('min_chars')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('PublishAiDraft: undefined')
+  })
+})
+
+describe('学习专题原生屏', () => {
+  const SCREEN = read('src/screens/LearnTopicsScreen.tsx')
+
+  it('同取课程专题与付费专题两段，不与社区话题混用', () => {
+    expect(SCREEN).toContain('/api/topics')
+    expect(SCREEN).toContain('/api/learn/topics')
+    expect(SCREEN).not.toContain('navigate(\'TopicDetail\'')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('LearnTopics: undefined')
+  })
+})
