@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, AppImage, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -278,15 +278,15 @@ const styles = StyleSheet.create({
   bodyText: { fontSize: rnType.body.size, lineHeight: 21 },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.label.size },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, flexShrink: 1 },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6 },
   code: { fontSize: rnType.label.size, lineHeight: 18 },
-  image: { width: '100%', height: 170, borderRadius: 8 },
-  button: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start' },
+  image: { width: '100%', height: 170, borderRadius: rnRadiusFor.card },
+  button: { borderRadius: rnRadiusFor.card, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start' },
   stack: { gap: 8 },
   divider: { height: 1 },
   hint: { fontSize: rnType.body.size, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },

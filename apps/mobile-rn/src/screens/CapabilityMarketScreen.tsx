@@ -22,6 +22,7 @@ import {
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -195,18 +196,18 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
   title: { fontSize: 22, fontWeight: '700' },
   subtitle: { fontSize: 13 },
-  search: { height: 40, borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
+  search: { height: 40, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
   cats: { gap: 8 },
-  cat: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
+  cat: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
   list: { padding: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   name: { fontSize: 15, fontWeight: '600', flex: 1 },
   badge: { fontSize: 12 },
   desc: { fontSize: 13, lineHeight: 19 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 },
   meta: { fontSize: 12, flex: 1 },
-  toggle: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
+  toggle: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   retry: { fontSize: 14, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },

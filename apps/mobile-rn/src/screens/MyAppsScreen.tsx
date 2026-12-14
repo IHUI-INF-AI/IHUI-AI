@@ -17,6 +17,7 @@ import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -222,17 +223,17 @@ const styles = StyleSheet.create({
   capSection: { gap: 8, paddingBottom: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '600' },
   capRow: { gap: 8 },
-  capCard: { borderRadius: 8, borderWidth: 1, padding: 12, width: 190, gap: 4 },
+  capCard: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 12, width: 190, gap: 4 },
   capTitle: { fontSize: 14, fontWeight: '600' },
   capDesc: { fontSize: 12, lineHeight: 17 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   name: { fontSize: 16, fontWeight: '600', flex: 1 },
   badge: { fontSize: 12 },
   desc: { fontSize: 13, lineHeight: 19 },
   meta: { fontSize: 12 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
-  action: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
+  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   retry: { fontSize: 14, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },

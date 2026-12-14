@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -330,13 +330,13 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
   termRow: { paddingHorizontal: 16, paddingVertical: 6, gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
+  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 12, paddingVertical: 6 },
   list: { padding: 16, gap: 10 },
   summaryRow: { flexDirection: 'row', gap: 8, paddingBottom: 6 },
-  summaryCard: { flex: 1, borderRadius: 8, borderWidth: 1, padding: 10, gap: 4 },
+  summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 10, gap: 4 },
   label: { fontSize: rnType.caption.size },
   value: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   status: { fontSize: rnType.label.size },

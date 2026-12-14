@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   body: { padding: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   rowKey: { fontSize: rnType.label.size },
   rowValue: { fontSize: rnType.body.size, flexShrink: 1 },

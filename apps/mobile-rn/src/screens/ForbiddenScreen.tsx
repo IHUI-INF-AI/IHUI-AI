@@ -10,6 +10,7 @@
  */
 
 import { ShieldAlert } from 'lucide-react-native'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -45,8 +46,22 @@ export function ForbiddenScreen() {
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 32 },
-  title: { fontSize: 20, fontWeight: '700' },
-  hint: { fontSize: 14, lineHeight: 21, textAlign: 'center' },
-  button: { borderRadius: 8, paddingHorizontal: 20, paddingVertical: 10, marginTop: 8 },
+  // 2026-12-14:以下由裸字面量收编到档位(gap 12 / paddingHorizontal 32 / fontSize 20·14 /
+  // fontWeight '700' / borderRadius 8 / paddingHorizontal 20 / paddingVertical 10 / marginTop 8),
+  // 此前是不接 design-tokens 的端壳屏,手写数字不随字号缩放档联动。
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacing['3xl'],
+  },
+  title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
+  hint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, textAlign: 'center' },
+  button: {
+    borderRadius: rnRadiusFor.control,
+    paddingHorizontal: rnSpacing.xl,
+    paddingVertical: rnSpacing['sm-loose'],
+    marginTop: rnSpacing.sm,
+  },
 })

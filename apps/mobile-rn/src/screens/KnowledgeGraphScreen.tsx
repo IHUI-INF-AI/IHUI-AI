@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -260,18 +260,18 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32, gap: 8 },
   textarea: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.card,
     padding: 12,
     minHeight: 100,
     textAlignVertical: 'top',
     fontSize: rnType.body.size,
   },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  primary: { flex: 1, borderRadius: 8, paddingVertical: 11, alignItems: 'center' },
-  secondary: { borderWidth: 1, borderRadius: 8, paddingVertical: 11, paddingHorizontal: 16 },
+  primary: { flex: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, alignItems: 'center' },
+  secondary: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingVertical: 11, paddingHorizontal: 16 },
   message: { fontSize: rnType.bodySm.size, lineHeight: 19 },
   section: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, marginTop: 10 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 12, gap: 4 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 12, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   name: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
   badge: { fontSize: rnType.caption.size },

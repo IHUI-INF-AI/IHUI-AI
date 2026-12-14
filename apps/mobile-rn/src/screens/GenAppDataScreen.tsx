@@ -17,6 +17,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '700' },
   subtitle: { fontSize: 13 },
   list: { padding: 16, gap: 10 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   recordId: { fontSize: 11, flex: 1 },
   status: { fontSize: 12 },
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
   fieldKey: { fontSize: 11 },
   fieldValue: { fontSize: 14 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  action: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
+  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   retry: { fontSize: 14, fontWeight: '600' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },

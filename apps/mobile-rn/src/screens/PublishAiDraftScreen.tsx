@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -308,17 +308,17 @@ const styles = StyleSheet.create({
   label: { fontSize: rnType.label.size, marginTop: 6 },
   textarea: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: rnRadiusFor.card,
     padding: 12,
     minHeight: 96,
     textAlignVertical: 'top',
     fontSize: rnType.body.size,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
+  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 12, paddingVertical: 7 },
   error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  primary: { borderRadius: 8, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6, marginTop: 12 },
+  primary: { borderRadius: rnRadiusFor.card, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6, marginTop: 12 },
   draftTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 24 },
   draftBody: { fontSize: rnType.body.size, lineHeight: 22 },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },

@@ -18,6 +18,7 @@ import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, Input } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -158,9 +159,9 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
   title: { fontSize: 22, fontWeight: '700' },
   subtitle: { fontSize: 13 },
-  search: { height: 40, borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
+  search: { height: 40, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
   list: { paddingHorizontal: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   model: { fontSize: 15, fontWeight: '600', flex: 1 },
   vendor: { fontSize: 12 },

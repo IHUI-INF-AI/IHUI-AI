@@ -17,6 +17,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -165,10 +166,10 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 14 },
   bodyText: { fontSize: 14, lineHeight: 22 },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 4 },
-  stat: { borderRadius: 8, borderWidth: 1, padding: 12, minWidth: 100, gap: 2 },
+  stat: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 12, minWidth: 100, gap: 2 },
   section: { gap: 8, marginTop: 8 },
   sectionTitle: { fontSize: 18, fontWeight: '600' },
-  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 4 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 4 },
   itemTitle: { fontSize: 15, fontWeight: '600' },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },

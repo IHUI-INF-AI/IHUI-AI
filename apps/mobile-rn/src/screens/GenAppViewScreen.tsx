@@ -18,6 +18,7 @@ import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   role: { fontSize: 12 },
   body: { padding: 16, paddingBottom: 36, gap: 10 },
   pageNav: { gap: 8, paddingBottom: 2 },
-  pageChip: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
+  pageChip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
   pageTitle: { fontSize: 18, fontWeight: '600' },
   footer: { fontSize: 12, lineHeight: 18, marginTop: 6 },
   hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
