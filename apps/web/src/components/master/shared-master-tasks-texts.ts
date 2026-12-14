@@ -8,6 +8,17 @@
 export const HIDDEN_RUNS_KEY = 'ihui.master.hiddenRunIds'
 export const TERMINAL = new Set(['succeeded', 'failed', 'canceled', 'timeout'])
 
+/**
+ * 共享屏（`@ihui/rn-app` 的 MasterTasksScreen）在 Web 上用的 `t`。
+ *
+ * 为什么留一份而不是直接 import shared 词包：整份 `shared/zh-CN.json` 有 272KB，
+ * 而这里只需要 `masterTasks` 下的几十条；整包静态 import 会把它塞进客户端 chunk。
+ *
+ * 代价是这份表会漂移 —— 2026-12-14 就漏了 `taskCount`，任务分解卡右上角直出
+ * `masterTasks.taskCount` 给用户看。防漂移不靠自觉：
+ * `__tests__/shared-master-tasks-texts.test.ts` 会扫全仓 `t('masterTasks.*')` 调用点，
+ * 任何调用点的键在这张表里取不到，测试即红。
+ */
 export const TEXTS: Record<string, string> = {
   'masterTasks.title': '我的任务',
   'masterTasks.refresh': '刷新',
@@ -43,6 +54,14 @@ export const TEXTS: Record<string, string> = {
   'masterTasks.inspect': '详情',
   'masterTasks.noMatch': '没有匹配的任务',
   'masterTasks.stepCount': '已回报 {count} 步',
+  // 2026-12-14 补：共享屏用它显示「总管派发 · 任务分解」卡右上角的子任务数，
+  // 之前漏了这一条，页面直接把键名印出来。
+  'masterTasks.taskCount': '{count} 个任务',
+  // 2026-12-14 补：运行中任务行上的三个控制钮。库里一直有这三条，
+  // 但 Web 宿主传下去的 t 取不到，跑到一半的任务会显示成键名。
+  'masterTasks.pause': '暂停',
+  'masterTasks.resume': '继续',
+  'masterTasks.stop': '停止',
 }
 
 export function t(key: string, values?: Record<string, unknown>): string {
