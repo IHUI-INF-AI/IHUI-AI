@@ -47,7 +47,6 @@ import { GlassModalProvider, SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassBarLighting } from './src/components/GlassBarLighting'
-import { GlassLensBackdrop, GLASS_LENS_AVAILABLE } from './src/components/GlassLensBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
 // 弹层玻璃取样(2026-12-14):原生 AGSL 在 Android 16 上被 hidden API 拒绝(真机日志
 // `setBackdropRenderEffect ... denied`),改走 expo-blur 的 BlurTargetView → BlurView 通道:
@@ -422,12 +421,10 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
           让 Dialog / Sheet / 端内自绘弹层共用同一套面层,不在各处再开第二份 */}
       <GlassModalProvider
         renderBackdrop={({ cornerRadius, colorScheme }) => {
-          // 2026-12-14 换真折射:Skia BackdropFilter(Blur + DisplacementMap 透镜位移场)。
-          // expo-blur 那版只能把背景糊掉,边缘读不出"背景被掰弯",李总反馈"没折射、没厚度"。
-          // 保留 BlurView 分支做回退开关:Skia 原生模块缺失时立刻退回旧通道,不让弹层变实心。
-          if (GLASS_LENS_ENABLED && GLASS_LENS_AVAILABLE) {
-            return <GlassLensBackdrop cornerRadius={cornerRadius} colorScheme={colorScheme} />
-          }
+          // 2026-12-14 Skia 透镜方案已撤:当前 APK 原生栈没有 RNSkiaModule,
+          // 那个模块只要被打进 bundle 就会在运行时整包崩(实测黑屏 + FATAL
+          // TurboModuleRegistry.getEnforcing RNSkiaModule)。弹层这里回到
+          // expo-blur 真模糊 + GlassBarLighting 柔光受光层 —— 边是光影不是描边。
           const dark = colorScheme === 'dark'
           return (
             <BlurView

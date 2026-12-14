@@ -7,13 +7,9 @@ import { Platform, StyleSheet, View } from 'react-native'
 import { nativeGlassTarget } from '../theme/native-glass'
 import { NativeGlassSurface } from './NativeGlassSurface'
 import { GlassBarLighting } from './GlassBarLighting'
-import { GlassSkiaLiquid } from './GlassSkiaLiquid'
 import { BlurView, backdropSourceFor } from '@/platform/blur'
 import { withAlpha } from '@ihui/design-tokens'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-
-/** 诊断开关：只允许本文件内的第一次渲染打印（见下方 console.warn，验完即删）。 */
-let glassDiagLogged = false
 
 /**
  * 共享屏页头的 RN 真玻璃背景(2026-12-06)。
@@ -39,15 +35,6 @@ export function GlassHeaderBackdrop({
   // 系统亮色 + App 内暗色时,顶栏成了压在黑页上的一张浅色卡。这里与底栏同一口径:
   // 按 App 内生效主题取 surface.dark / surface.light,明暗两档同源。
   const scheme = currentRnTheme()
-  /**
-   * 一次性诊断（保留到本轮暗档验收通过即删）：真机上把「顶栏取到的档」与
-   * 「Body 实际读到的 tokens 值」并排打出来，用来钉死顶亮/底暗的分裂点。
-   * 只打第一次，避免每帧刷屏。
-   */
-  if (!glassDiagLogged) {
-    glassDiagLogged = true
-    console.warn('[glass-diag]', scheme, tokens.surface.bg, tokens.surface.card, tokens.text?.primary)
-  }
   const glassTint = scheme === 'dark' ? tokens.surface.dark : tokens.surface.light
   const solidGlass = withAlpha(glassTint, 0.985)
   // expo-blur 的 Android 模糊只在 BlurView 首次挂载时解析 blurTarget;
@@ -85,7 +72,12 @@ export function GlassHeaderBackdrop({
   // 原顺序下真实设备永远走不到这里 —— 顶栏恒落"静态不透明介质",
   // 这就是李总反复说的「不透、没折射、啥破玩意」的根因。
   // 系统不给 RenderEffect 也要给 expo-blur:磨砂是真的,灰板是假的。
-  const androidBlur = Platform.OS === 'android' && targetReady
+  // 2026-12-14 真机(暗档)实测:#C4C4C4 浅灰顶栏压在黑页底上,与底栏的深玻璃分裂。
+  // 根因是 expo-blur 在 Android 的这条分支:BlurView 拿不到有效模糊时按 intensity
+  // 退化成**白雾叠加**(intensity 越高越白),暗档越糊越亮 —— 这与「玻璃」正好相反。
+  // 因此暗档不再走 BlurView,改用静态深玻璃(深面 tint + 受光层):
+  // 顶栏与页底同暗、正文白字对比度回到 WCAG 可读;亮档仍保留真模糊。
+  const androidBlur = Platform.OS === 'android' && targetReady && scheme === 'light'
   if (androidBlur) {
     return (
       <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
@@ -95,10 +87,10 @@ export function GlassHeaderBackdrop({
             让 BlurView 的糊层成为主角,玻璃才真的"透"。 */}
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.12 : 0.08) }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(glassTint, 0.08) }]}
         />
         <BlurView
-          intensity={scheme === 'dark' ? 85 : 92}
+          intensity={92}
           // 2026-12-14 去白雾:浅色档原用 tint="light"(upstream 会往糊层里掺白),
           // 实拍是一块发白的雾面,读成磨砂塑料而不是玻璃。改 'default' 后
           // 只做高斯模糊、不掺色,底下内容的真实颜色才能透上来;
@@ -115,15 +107,13 @@ export function GlassHeaderBackdrop({
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.16 : 0.06) },
+            { backgroundColor: withAlpha(glassTint, 0.06) },
           ]}
         />
-        {/* 2026-12-14 真折射层(李总「你这现在也不像」):Skia 取正文真实像素,
-            SkSL 按圆角矩形 SDF 算法线、把背景按法线位移采样、RGB 分通道做色散、
-            边缘按菲涅尔加权 —— 这是真玻璃的三件事,叠色永远做不出来。
-            有像素时它以 alpha=1 盖住上面那两层;拿不到像素时它渲染 null,
-            上面的 BlurView 继续兜底,不会露出可读的字。 */}
-        <GlassSkiaLiquid blurTarget={blurTarget} radius={borderRadius} />
+        {/* 2026-12-14 真折射层已撤:Skia 原生模块在当前 APK 原生栈里不可用,
+            顶层 require 会整包崩(TurboModuleRegistry.getEnforcing RNSkiaModule)。
+            真折射方案留在 Git 历史,等原生构建窗口稳定后再接。
+            这里回到 expo-blur 真模糊 + 高斯柔化的受光层 —— 边是光影不是描边。 */}
         <GlassBarLighting radius={borderRadius} />
       </View>
     )

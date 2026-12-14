@@ -4,7 +4,18 @@
 
 import { useId, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Svg, { ClipPath, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, {
+  ClipPath,
+  Defs,
+  FeGaussianBlur,
+  Filter,
+  G,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg'
 import { GLASS_LIGHTING, type GlassLightStop } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 
@@ -84,6 +95,8 @@ export function GlassBarLighting({
   const dispMagentaId = `glass-disp-magenta-${uid}`
   const glowId = `glass-glow-${uid}`
   const clipId = `glass-clip-${uid}`
+  const softEdgeId = `glass-soft-edge-${uid}`
+  const softWideId = `glass-soft-wide-${uid}`
 
   if (pressOnly) {
     if (!pressGlow) return null
@@ -245,6 +258,18 @@ export function GlassBarLighting({
               <ClipPath id={clipId}>
                 <Rect x={0} y={0} width="100%" height="100%" rx={radius ?? 0} ry={radius ?? 0} />
               </ClipPath>
+              {/* 2026-12-14 李总「这一圈一圈的描边是干嘛的 那么硬」:
+                  此前 lens 用四圈同心圆角矩形描边(青/品红/暗收口/亮内壁)叠出玻璃边,
+                  四条都是硬描边,边缘有明确起止,读成"贴了四根线"。
+                  真玻璃的边是**光影往内衰减的连续带**,没有边界。
+                  这里把四条硬线全删,换成「一条细线 + 高斯模糊」:线本身几乎看不见,
+                  糊开后才是从边缘往外散开的光。 */}
+              <Filter id={softEdgeId} x="-8%" y="-40%" width="116%" height="180%">
+                <FeGaussianBlur stdDeviation="2.4" />
+              </Filter>
+              <Filter id={softWideId} x="-8%" y="-40%" width="116%" height="180%">
+                <FeGaussianBlur stdDeviation="5" />
+              </Filter>
             </Defs>
             <G clipPath={`url(#${clipId})`}>
               <Rect width="100%" height="100%" fill={`url(#${tintId})`} />
@@ -258,24 +283,29 @@ export function GlassBarLighting({
               {/* 圆角弧高光:与整面光同组裁剪;高光线沿圆角弧的切线走,不再有顶边/左边的横竖亮线 */}
               {showRim ? (
                 <>
-                  <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} />
-                  <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} />
+                  {/* 圆角弧光也过一遍模糊:弧本身是实心填充,边缘同样硬 */}
+                  <Path d={rimTopLeftPath} fill={`url(#${rimTlId})`} filter={`url(#${softEdgeId})`} />
+                  <Path d={rimBottomRightPath} fill={`url(#${rimBrId})`} filter={`url(#${softEdgeId})`} />
                 </>
               ) : null}
-              {/* 透镜边:三层同心的圆角描边(色散 → 暗收口 → 亮内壁),全部被外圈裁掉半根线宽,
-                  所以看上去是「玻璃内部的一圈光学边」而不是外描边。 */}
+              {/* 透镜边(2026-12-14 第二轮,去硬线):原来四圈同心描边全删。
+                  现在是两条被高斯糊开的细线 —— 一条贴外缘(边缘折光亮带),
+                  一条缩进 3dp(内壁反光),外加一条极淡的品红糊线当色散。
+                  三条都没有明确起止,读出来是从边往内衰减的光,不是线。 */}
               {showLens ? (
                 <>
                   <Rect
-                    x={lens.innerInset}
-                    y={lens.innerInset}
-                    width={Math.max(size.w - lens.innerInset * 2, 0)}
-                    height={Math.max(size.h - lens.innerInset * 2, 0)}
-                    rx={Math.max(rim - lens.innerInset, 0)}
-                    ry={Math.max(rim - lens.innerInset, 0)}
+                    x={0.6}
+                    y={0.6}
+                    width={Math.max(size.w - 1.2, 0)}
+                    height={Math.max(size.h - 1.2, 0)}
+                    rx={Math.max(rim - 0.6, 0)}
+                    ry={Math.max(rim - 0.6, 0)}
                     fill="none"
-                    stroke={`url(#${dispCyanId})`}
-                    strokeWidth={lens.dispersionWidth}
+                    stroke="#FFFFFF"
+                    strokeOpacity={dark ? 0.34 : 0.46}
+                    strokeWidth={1}
+                    filter={`url(#${softEdgeId})`}
                   />
                   <Rect
                     x={lens.innerInset}
@@ -285,30 +315,23 @@ export function GlassBarLighting({
                     rx={Math.max(rim - lens.innerInset, 0)}
                     ry={Math.max(rim - lens.innerInset, 0)}
                     fill="none"
-                    stroke={`url(#${dispMagentaId})`}
-                    strokeWidth={lens.dispersionWidth * 0.7}
+                    stroke="#FFFFFF"
+                    strokeOpacity={dark ? 0.14 : 0.2}
+                    strokeWidth={1}
+                    filter={`url(#${softEdgeId})`}
                   />
                   <Rect
-                    x={lens.rimWidth / 2}
-                    y={lens.rimWidth / 2}
-                    width={Math.max(size.w - lens.rimWidth, 0)}
-                    height={Math.max(size.h - lens.rimWidth, 0)}
-                    rx={Math.max(rim - lens.rimWidth / 2, 0)}
-                    ry={Math.max(rim - lens.rimWidth / 2, 0)}
+                    x={0.6}
+                    y={0.6}
+                    width={Math.max(size.w - 1.2, 0)}
+                    height={Math.max(size.h - 1.2, 0)}
+                    rx={Math.max(rim - 0.6, 0)}
+                    ry={Math.max(rim - 0.6, 0)}
                     fill="none"
-                    stroke={`url(#${lensOuterId})`}
-                    strokeWidth={lens.rimWidth}
-                  />
-                  <Rect
-                    x={lens.innerInset}
-                    y={lens.innerInset}
-                    width={Math.max(size.w - lens.innerInset * 2, 0)}
-                    height={Math.max(size.h - lens.innerInset * 2, 0)}
-                    rx={Math.max(rim - lens.innerInset, 0)}
-                    ry={Math.max(rim - lens.innerInset, 0)}
-                    fill="none"
-                    stroke={`url(#${lensInnerId})`}
-                    strokeWidth={lens.innerWidth}
+                    stroke={lens.dispersionMagenta}
+                    strokeOpacity={lens.dispersionOpacity * 0.38}
+                    strokeWidth={1}
+                    filter={`url(#${softWideId})`}
                   />
                 </>
               ) : null}
