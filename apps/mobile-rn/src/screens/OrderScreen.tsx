@@ -122,6 +122,12 @@ export function OrderScreen() {
 
   const list = usePaginatedList<OrderItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
 
+  // 热力图只在真有消耗时展示:90 天全 0 时它是一屏 100 个灰格子,对"看订单"的人只有噪音
+  // (2026-12-15 真机:空账号进订单页,半屏被一张全 0 的热力卡占掉)。
+  const heatmapTotal = heatmapDayCounts
+    ? Object.values(heatmapDayCounts).reduce((sum, n) => sum + n, 0)
+    : 0
+
   // 积分消耗热力图(对齐 web billing 页 90 天 daily-usage 卡);取不到就不渲染,不阻断订单主链路。
   useEffect(() => {
     let cancelled = false
@@ -185,7 +191,7 @@ export function OrderScreen() {
       loadingMore={list.loadingMore}
       hasMore={list.hasMore}
       listHeader={
-        heatmapDayCounts ? (
+        heatmapDayCounts && heatmapTotal > 0 ? (
           <CreditsHeatmapCard
             t={t}
             colorScheme={resolvedTheme}
