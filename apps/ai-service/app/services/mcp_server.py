@@ -16007,7 +16007,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="run_command",
-        description="运行 shell 命令(asyncio.subprocess 流式读取 stdout/stderr,白名单: git/ls/cat/echo/python/node/npm/pnpm/ruff/mypy/pytest 等,禁止 rm/mv/cp/curl/重定向/管道)。支持 sandbox_backend 切换 local/docker/ssh,支持 env 透传(禁止覆盖 PATH/HOME),cwd 校验工作区,超时 kill 进程并返回 partial_output",
+        description="运行 shell 命令(asyncio.subprocess 流式读取 stdout/stderr,白名单: git/ls/cat/echo/python/node/npm/pnpm/ruff/mypy/pytest 等,禁止 rm/mv/cp/curl/重定向/管道)。支持 sandbox_backend 切换 local/docker/ssh,支持 env 透传(禁止覆盖 PATH/HOME),cwd 校验工作区,超时 kill 进程并返回 partial_output。不要用:定时提醒或周期任务(schtasks/at/crontab 一律走 schedule_task 或 master_schedule,命令方式绕过时区/取消/归属全部护栏)、多智能体派活(走 agent_ops)、文件读写(走 read_file/write_file/file_edit)、网页抓取(走 fetch_url/search_web)",
         input_schema={
             "type": "object",
             "properties": {
