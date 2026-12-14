@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: b06cc346e1c9dad97f53f34ac3931f622bfbd7c5
-// inputsSha256: 16bbc62df691ba3cda744d283012aad34e1f2f8114a25959b2764364e2525a78
+// sourceCommit: 77f590473b99f7dbc0dc77c0dffb53aef29f2c98
+// inputsSha256: 4d899cef1ccd905e2cf4e01d21e27aa0917ed0ee3de442822a0b46f6f1bda676
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -391,7 +391,7 @@
 // input: apps/web/app/(main)/asks/edit/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/asks/edit/page.tsx 469067a4b3b4f125cbf3f3e6b72f6ebb3a725820ff9c19ab3c9ecdc2598a3552
 // input: apps/web/app/(main)/asks/page.tsx 49cb2a46c07601b41c56060e6e8f1666391b9cb72fa63abededa096d341d01e7
-// input: apps/web/app/(main)/assets/page.tsx d260647d58a3b41936524e78e9975ec7128341585f6dbfaa032aff250758e4b9
+// input: apps/web/app/(main)/assets/page.tsx 911a4e2b8bec63ed75d617769d2d28d6f356cf24748b0f703f942bd621610690
 // input: apps/web/app/(main)/automations/page.tsx b1ba158edf73b59fd92dfa3e60b0e89d2af61493827a6fed44a2f55fdd0906c6
 // input: apps/web/app/(main)/available-channels/page.tsx d0f2f3006c18ddbf8bf97b97786b224e4c3135e7f33d9642a33df88d92c92eae
 // input: apps/web/app/(main)/blog/[slug]/page.tsx 007b5b726409b647f54565336c04a83314dfa875417ba3e6af5db27622ce60d7
@@ -700,7 +700,7 @@
 // input: apps/web/app/(main)/oauth/platform/page.tsx f1ff3893aa1375fdbdf59a344ba4efe0f900ca57099eac3c0aa2c4d069da6458
 // input: apps/web/app/(main)/onboarding/page.tsx 9440f1e60e34a173b89514c39054eb58e063c3174cea4b4ccf6290be31bfc3bc
 // input: apps/web/app/(main)/openclaw/page.tsx 2c7b20e43f64209e364976a0a3428e5f9a620d444c1fc2c56022c416fcb2b701
-// input: apps/web/app/(main)/orchestration/page.tsx 4c07c3da722e87b66f3d1b28cab48f52b8d65db4ce6b353d54f5f6dbf6000a2a
+// input: apps/web/app/(main)/orchestration/page.tsx e0e4c7bcfb7950897db0f329679945c33402cd456f3163822ae7bd1e3eec87a9
 // input: apps/web/app/(main)/orders/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/orders/page.tsx 5312935e2bfd4757a1d9f4b45b5d0c08d91fbb3b304abec28eb61087c6cc3c1d
 // input: apps/web/app/(main)/p/[artifactId]/page.tsx 021b94ee2d5632e61ce741feca948adad2f18ddad92122486943e1200b128471
