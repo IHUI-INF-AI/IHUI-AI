@@ -248,7 +248,13 @@ export function MasterHealthBoard({
               : '这一档暂时没有智能体。'}
           </p>
         ) : (
-          <ul className="space-y-1">
+          <>
+            {visible.some((row) => row.verdict === 'idle') ? (
+              <p className="mb-1 px-2 text-size-badge leading-4 text-master-ink-faint">
+                灰灯＝这个窗口里一次都没派过活，不代表它坏了，也不代表它好。
+              </p>
+            ) : null}
+            <ul className="space-y-0.5">
             {visible.map((row) => {
               const meta = VERDICT_META[row.verdict]
               const Icon = meta.icon
@@ -261,36 +267,52 @@ export function MasterHealthBoard({
                     type="button"
                     onClick={() => askMaster(diagnosePrompt(row, health.windowDays))}
                     aria-label={`让总管诊断「${row.displayName}」：${meta.label}，${row.reason}`}
-                    className="group w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-master-soft"
+                    className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-master-soft"
                   >
                     <div className="flex items-center gap-1.5">
                       <Icon className={cn('h-3.5 w-3.5 shrink-0', meta.text)} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate text-size-label font-medium text-master-ink">
+                      {/* 名字之后紧跟档位词：不加 flex-1，否则档位被推到最右边、
+                          中间留一大片空白，眼睛要横跨整行才把名字和结论对上。 */}
+                      <span className="min-w-0 truncate text-size-label font-medium text-master-ink">
                         {row.displayName}
+                      </span>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded px-1 text-size-badge leading-4',
+                          meta.soft,
+                          meta.text,
+                        )}
+                      >
+                        {meta.label}
                       </span>
                       {row.inFlight > 0 ? (
                         <span className="shrink-0 rounded-md bg-master-green-soft px-1 text-[10px] font-semibold leading-4 tabular-nums text-master-green">
                           {row.inFlight} 在跑
                         </span>
                       ) : null}
-                      <span className={cn('shrink-0 text-size-badge', meta.text)}>{meta.label}</span>
+                      <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge text-master-ink-faint">
+                        {avg ? (
+                          <span className="inline-flex items-center gap-0.5 tabular-nums">
+                            <Timer className="h-2.5 w-2.5" aria-hidden />
+                            {avg}
+                          </span>
+                        ) : null}
+                        {row.lastRunAt ? (
+                          <span className="tabular-nums">{timeText(row.lastRunAt)}</span>
+                        ) : null}
+                      </span>
                       <ChevronRight
                         className="h-3 w-3 shrink-0 text-master-ink-faint opacity-0 transition group-hover:opacity-100"
                         aria-hidden
                       />
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 pl-5 text-size-badge text-master-ink-subtle">
-                      <span className="min-w-0 truncate">{row.reason}</span>
-                      {avg ? (
-                        <span className="inline-flex shrink-0 items-center gap-0.5 tabular-nums">
-                          <Timer className="h-2.5 w-2.5" aria-hidden />
-                          {avg}
-                        </span>
-                      ) : null}
-                      {row.lastRunAt ? (
-                        <span className="shrink-0 tabular-nums">{timeText(row.lastRunAt)}</span>
-                      ) : null}
-                    </div>
+                    {/* 「未参战」不写第二行：11 只智能体各挂一句同样的话是纯噪声，
+                        这一档的含义统一在列表上方讲一次。 */}
+                    {row.verdict !== 'idle' ? (
+                      <div className="mt-0.5 pl-5 text-size-badge text-master-ink-subtle">
+                        <span className="line-clamp-1">{row.reason}</span>
+                      </div>
+                    ) : null}
                     {showError ? (
                       <p className="mt-1 line-clamp-2 rounded-md bg-master-red-soft px-1.5 py-1 text-size-badge leading-4 text-master-red">
                         {lastError}
@@ -300,7 +322,8 @@ export function MasterHealthBoard({
                 </li>
               )
             })}
-          </ul>
+            </ul>
+          </>
         )}
       </div>
 
