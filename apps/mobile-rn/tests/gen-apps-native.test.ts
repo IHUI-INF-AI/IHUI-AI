@@ -1541,11 +1541,11 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(64)
+    expect(ledgerExcluded.length).toBe(65)
     expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(805)
-    expect(DATA).toContain('total: 869')
+    expect(DATA).toContain('total: 870')
     expect(DATA).toContain('native: 805')
-    expect(DATA).toContain('desktop: 64')
+    expect(DATA).toContain('desktop: 65')
   })
 
   it('十类归类都出现，路径映射补齐 admin 前缀与根页', () => {
