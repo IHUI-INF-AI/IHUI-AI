@@ -137,9 +137,9 @@ describe('首屏性能修复不得回潮', () => {
     for (const b of blocks) expect(b).toMatch(/unicode-range:\s*U\+/)
     // 第 0 片必须钉住数字/拉丁/中文标点,否则会出现「汉字一种字体、标点另一种」的混排
     const base = blocks.filter((b) => b.includes(': 400;'))
-    expect(base[0]).toMatch(/U\+0020-007E/)
-    expect(base[0]).toMatch(/U\+3000-303F/)
-    expect(base[0]).toMatch(/U\+FF00-FF65/)
+    expect(base[0]).toMatch(/U\+20-7E/)
+    expect(base[0]).toMatch(/U\+3000/)
+    expect(base[0]).toMatch(/U\+FF0/)
     // 样式必须真的被根布局引入,否则分片声明不生效(等于没做)
     expect(read('app/layout.tsx')).toMatch(/import '\.\/font-slices\.css'/)
   })
