@@ -571,8 +571,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       padding: rnSpacing['2xl'],
     },
     modalCard: {
-      // 2026-12-09 统一玻璃弹层
-      backgroundColor: tk.glass.bg,
+      // 2026-12-14 纯色化:弹层不再透,与 ModalPanel 同一套实底卡面
+      backgroundColor: tk.surface.card,
       borderWidth: 1,
       borderColor: tk.stroke.default,
       borderRadius: rnRadiusFor.panel,

@@ -36,7 +36,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { modalSurface, modalScrim, modalSheen } from '../theme/modal-surface'
+import { modalSurface, modalScrim } from '../theme/modal-surface'
 import { useI18n } from '../i18n'
 import { Button, Loading, Tappable } from '@ihui/ui-native'
 import { formatYuanAmount, formatYuanCny } from '@ihui/shared/utils/format'
@@ -184,9 +184,8 @@ export function ConfirmPurchasePopUp({
     else onConfirm()
   }
 
-  // 玻璃面按当前明暗现算(模块常量会在 import 时冻死亮色档)
+  // 实底盘面按当前明暗现算(模块常量会在 import 时冻死亮色档)
   const dark = currentRnTheme() === 'dark'
-  const sheen = modalSheen(dark)
   return (
     <AppModal sameWindow visible={visible} variant="fade" onRequestClose={onCancel}>
       <View style={[styles.backdrop, { backgroundColor: modalScrim(dark) }]}>
@@ -196,20 +195,6 @@ export function ConfirmPurchasePopUp({
           accessibilityLabel={t('purchaseNotice.closeA11y')}
         />
         <View style={[styles.card, modalSurface(dark)]}>
-          {/* 受光层:顶部内高光 + 底部暗边,读「玻璃厚度」 */}
-          <View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                borderRadius: rnRadiusFor.panel,
-                borderTopWidth: 1,
-                borderTopColor: sheen.top,
-                borderBottomWidth: 1,
-                borderBottomColor: sheen.bottom,
-              },
-            ]}
-          />
           <View style={styles.iconWrap}>
             <Check size={28} color={tokens.success.deepText} />
           </View>

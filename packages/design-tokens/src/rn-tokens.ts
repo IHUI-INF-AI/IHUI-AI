@@ -65,17 +65,6 @@ export type RnVipTokens = {
 }
 
 /**
- * 通用玻璃底档(2026-10-16 立,底部菜单 TabBar 悬浮胶囊液态玻璃背景:半透明 + backdrop blur,
- * 下方内容若隐若现;明暗两档)。键名按 `scripts/sync-rn-tokens.mjs` 同名推导对位 tokens.css
- * `glass.bg` → `--color-glass-bg`。改值只能改 tokens.css。
- */
-export type RnGlassTokens = {
-  bg: string
-  /** 顶部 1px 内高光(玻璃厚度的唯一读法;亮/暗各一档) → `--color-glass-highlight` */
-  highlight: string
-}
-
-/**
  * 模型广场类型徽章三色(明暗同值)。
  * 键名按 `scripts/sync-rn-tokens.mjs` 的同名推导规则对位 tokens.css,不加第二张映射表:
  * `modelType.textBg` → `--color-model-type-text-bg`。改色值只能改 tokens.css 再跑派生器。
@@ -157,7 +146,7 @@ export const rnTokens = {
   },
   text: {
     primary: '#0A0A0A',
-    secondary: '#595959',
+    secondary: '#666666',
     tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',
@@ -187,12 +176,7 @@ export const rnTokens = {
     gradFrom: '#5b7f97',
     gradTo: '#456f88',
   },
-  /* 通用玻璃底(TabBar 悬浮胶囊液态玻璃背景,半透明 + backdrop blur;明暗两档)——
-     值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
-  glass: {
-    bg: 'rgba(255,255,255,0.6)',
-    highlight: 'rgba(255,255,255,0.72)',
-  } satisfies RnGlassTokens,
+
   warning: {
     light: '#fffbeb',
     amberLight: '#fef3c7',
@@ -329,8 +313,7 @@ export type RnThemeTokens = {
     gradFrom: string
     gradTo: string
   }
-  /* 通用玻璃底(--color-glass-bg;明暗两档,派生自 tokens.css;TabBar 悬浮胶囊液态玻璃背景) */
-  glass: RnGlassTokens
+
   warning: RnWarningTokens
   success: RnSuccessTokens
   danger: RnDangerTokens
@@ -393,7 +376,7 @@ export const rnLightTokens: RnThemeTokens = {
   },
   text: {
     primary: '#0A0A0A',
-    secondary: '#595959',
+    secondary: '#666666',
     tertiary: '#686868',
     medium: '#404040',
     inverse: '#FAFAFA',
@@ -409,11 +392,7 @@ export const rnLightTokens: RnThemeTokens = {
     gradFrom: '#5b7f97',
     gradTo: '#456f88',
   },
-  /* 值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
-  glass: {
-    bg: 'rgba(255,255,255,0.6)',
-    highlight: 'rgba(255,255,255,0.72)',
-  },
+
   warning: {
     light: '#fffbeb',
     amberLight: '#fef3c7',
@@ -534,10 +513,6 @@ export const rnDarkTokens: RnThemeTokens = {
     gradTo: '#a3c4d6',
   },
   /* 暗档值同样由 scripts/sync-rn-tokens.mjs 派生(tokens.css .dark 里成对声明) */
-  glass: {
-    bg: 'rgba(26,26,26,0.6)',
-    highlight: 'rgba(255,255,255,0.16)',
-  },
   warning: {
     light: '#451a03',
     amberLight: '#78350f',
@@ -781,8 +756,6 @@ export const rnCssLight = {
   modelTypeImageBg: '#fde8f5',
   modelTypeAv: '#2e7d32',
   modelTypeAvBg: '#e8f5e9',
-  glassBg: 'rgba(255, 255, 255, 0.6)',
-  glassHighlight: 'rgba(255, 255, 255, 0.72)',
   white2: 'rgba(255, 255, 255, 0.02)',
   white3: 'rgba(255, 255, 255, 0.03)',
   white4: 'rgba(255, 255, 255, 0.04)',
@@ -1023,8 +996,6 @@ export const rnCssDark = {
   modelTypeImageBg: '#fde8f5',
   modelTypeAv: '#2e7d32',
   modelTypeAvBg: '#e8f5e9',
-  glassBg: 'rgba(26, 26, 26, 0.6)',
-  glassHighlight: 'rgba(255, 255, 255, 0.16)',
   white2: 'rgba(255, 255, 255, 0.02)',
   white3: 'rgba(255, 255, 255, 0.03)',
   white4: 'rgba(255, 255, 255, 0.04)',

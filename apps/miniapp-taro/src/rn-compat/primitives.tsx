@@ -451,25 +451,11 @@ function ViewInner(props: RNCompatProps, ref: ForwardedRef<ViewInstance>) {
   useMeasureHandle(ref, probeId)
   const className = typeof p.className === 'string' ? p.className : undefined
   const mergedStyle = merged(p.style, VIEW_BASE, className)
-  // 顶栏/底栏共用 GLASS_BAR_SURFACE(底色 --color-glass-bg 0.6)。RN 端靠原生
-  // 模糊把底色压在 0.6;小程序/H5 没有会生效的 backdropFilter(实测 computed
-  // backdrop-filter=none),0.6 的透明底会让滚动内容从胶囊里透出来。
-  // 这里只在玻璃面节点补一个类,由 app.css 给 0.92 实底 + 真模糊兜底,
-  // 不改 token 值,也不影响非玻璃节点。
-  const glassBg = String((mergedStyle as Record<string, unknown>).backgroundColor ?? '').replace(
-    /\s+/g,
-    '',
-  )
-  const isGlassSurface =
-    typeof (mergedStyle as Record<string, unknown>).backdropFilter === 'string' ||
-    glassBg === 'rgba(255,255,255,0.6)' ||
-    glassBg === 'rgba(26,26,26,0.6)'
-  const finalClassName = [className, isGlassSurface ? 'rn-glass-surface' : '']
-    .filter(Boolean)
-    .join(' ')
+  // 2026-12-14 纯色化后顶栏/底栏/弹层都是不透明卡面,不再产生玻璃底色或 backdropFilter,
+  // 原先给"玻璃面节点补 0.92 实底"的探测分支(isGlassSurface + .rn-glass-surface)随之删除。
   return (
     <TaroView
-      className={finalClassName || undefined}
+      className={className || undefined}
       style={toTaroStyle(mergedStyle)}
       id={probeId}
       ariaRole={p.accessibilityRole as never}

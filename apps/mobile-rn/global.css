@@ -191,7 +191,6 @@
   --color-chrome: #ffffff;
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-glass-bg: rgba(255, 255, 255, 0.6);
 
   /* 以下 4 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-info-text: #09709f;
@@ -281,7 +280,6 @@
   --color-glow-gold-strong: rgba(212, 175, 106, 0.26);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-glass-highlight: rgba(255, 255, 255, 0.72);
 }
 
 .dark {
@@ -403,7 +401,6 @@
   --color-chrome: #262626;
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-glass-bg: rgba(26, 26, 26, 0.6);
 
   /* 以下 4 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
   --color-info-text: #30aee8;
@@ -469,7 +466,6 @@
   --color-glow-gold-strong: rgba(230, 201, 134, 0.34);
 
   /* 以下 1 档为 tokens.css 中存在而本文件尚缺,由 sync-rn-global-css.mjs 自动补入(勿手改) */
-  --color-glass-highlight: rgba(255, 255, 255, 0.16);
 }
 
 /* 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)

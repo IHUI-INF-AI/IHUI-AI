@@ -51,7 +51,7 @@ import {
   ELEVATION_STEPS,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { modalScrim, modalSheen, sheetSurface } from '../theme/modal-surface'
+import { modalScrim, sheetSurface } from '../theme/modal-surface'
 import { DIALOG_HEIGHT_RATIOS, type DialogHeightRatio } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
 import {
@@ -227,9 +227,8 @@ export function BottomPops({
 
   const contentHeightStyle: { height: number } | undefined =
     height !== undefined ? { height } : undefined
-  // 玻璃面按当前明暗现算(模块常量会冻死亮色档),与顶栏/底栏同一套 glass 令牌
+  // 实底盘面按当前明暗现算(模块常量会冻死亮色档),与顶栏/底栏同一套 surface 令牌
   const dark = currentRnTheme() === 'dark'
-  const sheen = modalSheen(dark)
 
   return (
     <AppModal sameWindow visible={rendered} variant="none" onRequestClose={handleClose}>
@@ -259,19 +258,6 @@ export function BottomPops({
             { paddingBottom: insets.bottom },
           ]}
         >
-          {/* 受光层:顶部内高光 + 底部暗边,读「玻璃厚度」;取 glass.highlight 单一源 */}
-          <View
-            pointerEvents="none"
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                borderTopWidth: 1,
-                borderTopColor: sheen.top,
-                borderBottomWidth: 1,
-                borderBottomColor: sheen.bottom,
-              },
-            ]}
-          />
           {/* 标题栏(item-center:space-between,标题 + 关闭按钮)。
               抓手条在标题行上方,给 headerPanResponder 的下拉关闭手势一个可见 affordance
               (此前手势存在但零视觉暗示);pointerEvents none 让触摸直落拖拽层。
