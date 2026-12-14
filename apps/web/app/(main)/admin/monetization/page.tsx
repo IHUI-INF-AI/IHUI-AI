@@ -8,7 +8,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { AdminPageContainer, AdminTable } from '@/components/common'
+import { AdminPageContainer } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { formatCnyCents } from '@/lib/display-currency'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
@@ -43,6 +44,31 @@ export default function AdminMonetizationMarginPage() {
     queryKey: ['admin', 'monetization', 'margin'],
     queryFn: () => apiOrThrow<MarginData>('/api/admin/monetization/margin'),
   })
+
+  const columns: Column<MarginProduct>[] = [
+    { key: 'name', title: '商品', render: (product) => product.name },
+    {
+      key: 'priceCents',
+      title: '售价',
+      render: (product) => formatCnyCents(product.priceCents, { digits: 2 }),
+    },
+    { key: 'pointsIncluded', title: '随赠点数', render: (product) => product.pointsIncluded },
+    {
+      key: 'estimatedCostCents',
+      title: '估算成本',
+      render: (product) => formatCnyCents(product.estimatedCostCents, { digits: 2 }),
+    },
+    {
+      key: 'grossMarginBps',
+      title: '毛利率',
+      render: (product) => (
+        <span className={product.passesMarginFloor ? undefined : 'text-destructive'}>
+          {percent(product.grossMarginBps)}
+        </span>
+      ),
+    },
+    { key: 'marginFloorBps', title: '毛利线', render: (product) => percent(product.marginFloorBps) },
+  ]
 
   return (
     <AdminPageContainer className="mx-auto w-full max-w-6xl">
@@ -99,41 +125,14 @@ export default function AdminMonetizationMarginPage() {
             <CardHeader>
               <CardTitle className="text-base">逐商品毛利</CardTitle>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <AdminTable className="w-full min-w-[760px] text-left text-body">
-                <thead className="text-label text-muted-foreground">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">商品</th>
-                    <th className="py-2 pr-3 font-medium">售价</th>
-                    <th className="py-2 pr-3 font-medium">随赠点数</th>
-                    <th className="py-2 pr-3 font-medium">估算成本</th>
-                    <th className="py-2 pr-3 font-medium">毛利率</th>
-                    <th className="py-2 font-medium">毛利线</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.products.map((product) => (
-                    <tr key={product.id} className="even:bg-muted/20">
-                      <td className="py-2 pr-3">{product.name}</td>
-                      <td className="py-2 pr-3">
-                        {formatCnyCents(product.priceCents, { digits: 2 })}
-                      </td>
-                      <td className="py-2 pr-3">{product.pointsIncluded}</td>
-                      <td className="py-2 pr-3">
-                        {formatCnyCents(product.estimatedCostCents, { digits: 2 })}
-                      </td>
-                      <td
-                        className={
-                          product.passesMarginFloor ? 'py-2 pr-3' : 'py-2 pr-3 text-destructive'
-                        }
-                      >
-                        {percent(product.grossMarginBps)}
-                      </td>
-                      <td className="py-2">{percent(product.marginFloorBps)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </AdminTable>
+            <CardContent>
+              <DataTable
+                className="min-w-[760px]"
+                columns={columns}
+                data={data.products}
+                rowKey={(product) => product.id}
+                rowClassName="even:bg-muted/20"
+              />
             </CardContent>
           </Card>
         </>
