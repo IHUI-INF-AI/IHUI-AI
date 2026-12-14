@@ -53,7 +53,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
         <>
           <span
             className={cn(
-              'rounded-md px-1.5 py-0.5',
+              'ui-chip rounded-md px-1.5 py-0.5',
               item.status === 'success'
                 ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                 : 'bg-red-500/10 text-red-700 dark:text-red-300',

@@ -192,9 +192,9 @@ export function AppTopupScreen({
           accessibilityViewIsModal
           onAccessibilityEscape={onCloseIntro}
         >
-          {/* 面层走统一玻璃出口(顶栏/底栏/共享 Dialog 同一套令牌):同窗口承载后
-              BlurView 直接糊背后的充值页真像素,受光层读得出玻璃厚度 */}
-          <ModalPanel style={styles.modalContent} cornerRadius={rnRadius['2xl']}>
+          {/* 面层走统一纯色出口(顶栏/底栏/共享 Dialog 同一套令牌):圆角取 panel 角色档,
+              与其余弹层同值(2026-12-15 由 rnRadius['2xl'] 改判,16px 不是面板该有的档) */}
+          <ModalPanel style={styles.modalContent} cornerRadius={rnRadiusFor.panel}>
             <Text style={styles.modalTitle}>{tx.introTitle ?? '充值说明'}</Text>
             <Text style={styles.modalBody}>
               {tx.introBody ?? '充值金额将立即到账，可用于购买课程、服务等。如有问题请联系客服。'}
