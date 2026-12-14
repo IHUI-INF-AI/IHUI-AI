@@ -4,7 +4,10 @@
 
 import type { Metadata } from 'next'
 import { BarChart3 } from 'lucide-react'
+import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
+
+const cfg = SIMPLE_USE_CASES['market-analysis']
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -103,60 +106,6 @@ export const metadata: Metadata = {
   },
 }
 
-const capabilities = [
-  {
-    title: '360° 竞品监控',
-    desc: '监控竞品产品/定价/营销/招聘动态,日报自动推送,新动作 1 小时内预警。',
-  },
-  {
-    title: '实时舆情预警',
-    desc: '全网抓取品牌/产品/行业关键词,负面情绪 5 分钟内预警,危机公关抢占黄金窗口。',
-  },
-  {
-    title: '趋势预测',
-    desc: '基于历史数据训练模型,提前 90 天预测品类热度走势,准确率 90%+,产能规划不再拍脑袋。',
-  },
-  {
-    title: '受众画像',
-    desc: '聚合社媒/搜索/电商数据,AI 自动生成受众画像(兴趣/消费力/决策路径),指导精准投放。',
-  },
-  {
-    title: 'SEO 建议',
-    desc: '基于关键词趋势与竞品内容差距,每周输出选题与 SEO 优化建议,自然流量提升 40%。',
-  },
-  {
-    title: '市场复盘',
-    desc: '每月自动生成市场复盘报告,品牌声量/份额变化/机会威胁一览,数据驱动决策。',
-  },
-]
-
-const steps = [
-  { step: 1, title: '接入数据源', desc: '对接新闻/社媒/竞品官网/搜索引擎,全量采集。' },
-  { step: 2, title: '配置竞品监控', desc: '录入竞品清单,日报自动推送产品/定价/营销动态。' },
-  { step: 3, title: '设置舆情关键词', desc: '配置品牌/产品关键词,负面 5 分钟预警。' },
-  { step: 4, title: '训练趋势模型', desc: '基于历史数据,提前 90 天预测品类热度。' },
-  { step: 5, title: '生成受众画像', desc: '聚合多源数据,输出兴趣/消费力/决策路径画像。' },
-  { step: 6, title: '输出 SEO 建议', desc: '每周选题与优化建议,自然流量提升 40%。' },
-]
-
-const metrics = [
-  { value: '360°', label: '竞品视角' },
-  { value: '5min', label: '舆情预警' },
-  { value: '90%', label: '趋势预测准确率' },
-  { value: '40%', label: '自然流量提升' },
-]
-
 export default function MarketAnalysisPage() {
-  return (
-    <SimpleUseCasePage
-      jsonLd={jsonLd}
-      icon={BarChart3}
-      scenario="市场分析"
-      title="AI 市场分析 Agent:竞品监控 + 舆情预警 + 趋势预测"
-      metrics={metrics}
-      capabilities={capabilities}
-      steps={steps}
-    />
-  )
+  return <SimpleUseCasePage jsonLd={jsonLd} icon={BarChart3} {...cfg} />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

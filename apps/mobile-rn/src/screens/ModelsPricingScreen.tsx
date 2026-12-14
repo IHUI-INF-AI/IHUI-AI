@@ -16,9 +16,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, Input } from '@ihui/ui-native'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -55,7 +54,6 @@ function priceText(row: PricingRow): string {
 export function ModelsPricingScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState<PricingRow[]>([])
@@ -90,13 +88,20 @@ export function ModelsPricingScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="模型价目表" />
+          <Text style={[styles.title, { color: tk.text.primary }]}>模型价目表</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            公开售价与上游倍率，共 {total} 个模型
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="模型价目表" />
-        <Text style={[styles.title, { color: tk.text.primary }]}>模型价目表</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          公开售价与上游倍率，共 {total} 个模型
-        </Text>
         <Input plain
           value={input}
           onChangeText={setInput}
@@ -150,24 +155,24 @@ export function ModelsPricingScreen() {
           }
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
-  search: { height: 40, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
-  list: { paddingHorizontal: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  model: { fontSize: 15, fontWeight: '600', flex: 1 },
-  vendor: { fontSize: 12 },
-  price: { fontSize: 14 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  hint: { fontSize: 14 },
-  retry: { fontSize: 14, fontWeight: '600' },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  subtitle: { fontSize: rnType.bodySm.size },
+  search: { height: 40, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, fontSize: rnType.body.size },
+  list: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
+  model: { fontSize: rnType.strong.size, fontWeight: '600', flex: 1 },
+  vendor: { fontSize: rnType.label.size },
+  price: { fontSize: rnType.body.size },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
+  hint: { fontSize: rnType.body.size },
+  retry: { fontSize: rnType.body.size, fontWeight: '600' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

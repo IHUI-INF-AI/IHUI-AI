@@ -180,6 +180,32 @@ vi.mock('@react-navigation/native', () => ({
 }))
 
 vi.mock('@ihui/ui-native', () => ({
+  // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
+  // 整包 mock 后必须给符号,否则 StyleSheet 里一展开就抛
+  // 「No "buttonAppearance" export is defined on the "@ihui/ui-native" mock」。
+  buttonAppearance: () => ({
+    minHeight: 36,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }),
+  buttonForeground: () => '#000',
+  // 2026-12-14:玻璃弹层三件套(弹层遮罩浓度唯一源 glassModalScrim + Provider/Surface)。
+  // 同属 ui-native 公共出口,整包 mock 后缺一枚就在挂载期抛。
+  GlassModalProvider: ({ children }: { children?: unknown }) => children,
+  GlassModalSurface: ({ children }: { children?: unknown }) => children,
+  glassModalScrim: () => 'rgba(0,0,0,0.3)',
+  // 2026-12-14:按钮基座与同窗弹层宿主同属 ui-native 公共出口。
+  // Button 替身保留 children(套件靠文字找按钮)与 onPress(点击要能触发业务),
+  // 渲染成带 onClick 的元素;写成 () => null 会把按钮文字一起吞掉。
+  Button: (props: { children?: unknown; onPress?: () => void; disabled?: boolean }) =>
+    createElement(
+      'div',
+      { onClick: props.disabled ? undefined : props.onPress },
+      props.children as never,
+    ),
+  SameWindowModalHost: () => null,
   // R18 外链单源:openExternal 是纯函数(真实现可留),setOpenExternalFailureHandler
   // 由 AppConfirmHost 挂载期调用 —— 整包 mock 后必须给符号,否则提示栈一挂就崩。
   openExternal: async () => true,
@@ -219,6 +245,20 @@ vi.mock('@ihui/ui-native', () => ({
  * 这里只捕获 props + 行点击出口 ⇒ 判的是「考勤屏把哪些数据/回调交给了它」。
  */
 vi.mock('@ihui/rn-app', () => ({
+  // 2026-12-14:分类菜单唯一组件。替身必须把 items 的 label 全渲染出来且可点 ——
+  // 真组件收起态只回显当前值、面板展开才列全,套件正是点「一年级·1 班」这一项来选出码班;
+  // 写成 () => null 会把选项一起吞掉(实测 3 例红在 getByText 找不到班级)。
+  CategoryMenu: (props: {
+    items: ReadonlyArray<{ id: string; label: string }>
+    onSelect: (id: string) => void
+  }) =>
+    createElement(
+      'div',
+      null,
+      props.items.map((item) =>
+        createElement('div', { key: item.id, onClick: () => props.onSelect(item.id) }, item.label),
+      ),
+    ),
   BackChevron: () => null,
   GlassPage: Object.assign(
     ({ children, header }: { children?: ReactNode; header?: ReactNode }) =>

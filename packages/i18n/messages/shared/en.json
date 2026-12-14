@@ -3428,7 +3428,8 @@
         "colTencentTemplateId": "Tencent Template ID",
         "colBackfilled": "Backfilled",
         "colReviewStatus": "Review Status",
-        "colReviewReply": "Review Reply"
+        "colReviewReply": "Review Reply",
+        "noTemplates": "No templates"
       },
       "provider": {
         "tencent": "Tencent Cloud",

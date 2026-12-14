@@ -19,10 +19,9 @@ import {
   getCapabilities,
   type Capability,
 } from '@ihui/api-client/endpoints/mcp'
-import { Loading, Tappable, Input } from '@ihui/ui-native'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { Button, Loading } from '@ihui/ui-native'
+import { BackChevron, CategoryMenu, TextField , GlassPage } from '@ihui/rn-app'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -38,7 +37,6 @@ interface CapabilityListPayload {
 export function CapabilityMarketScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -92,45 +90,46 @@ export function CapabilityMarketScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="能力市场"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>能力市场</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            MCP 工具 / 资源 / 提示词，共 {total} 项
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="能力市场" />
-        <Text style={[styles.title, { color: tk.text.primary }]}>能力市场</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          MCP 工具 / 资源 / 提示词，共 {total} 项
-        </Text>
-        <Input plain
+        <TextField
+          colorScheme={resolvedTheme}
           value={input}
           onChangeText={setInput}
           onSubmitEditing={() => setQuery(input)}
           placeholder="搜索能力名或描述"
           placeholderTextColor={tk.text.secondary}
           returnKeyType="search"
-          style={[
-            styles.search,
-            { backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary },
-          ]}
+          style={{ backgroundColor: tk.surface.inputBg, color: tk.text.primary }}
         />
         {categories.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cats}>
-            {['', ...categories].map((cat) => (
-              <Tappable
-                key={cat || 'all'}
-                onPress={() => setCategory(cat)}
-                style={[
-                  styles.cat,
-                  {
-                    backgroundColor: category === cat ? tk.brand.cta : tk.surface.muted,
-                    borderColor: tk.stroke.subtle,
-                  },
-                ]}
-              >
-                <Text style={{ color: category === cat ? tk.brand.ctaForeground : tk.text.secondary }}>
-                  {cat || '全部'}
-                </Text>
-              </Tappable>
-            ))}
-          </ScrollView>
+          <CategoryMenu
+            items={[
+              { id: 'all', label: '全部' },
+              ...categories.map((cat) => ({ id: cat, label: cat })),
+            ]}
+            selectedId={category || 'all'}
+            onSelect={(id) => setCategory(id === 'all' ? '' : id)}
+            colorScheme={resolvedTheme}
+            placeholder="全部"
+            testID="capability-market-category"
+          />
         ) : null}
       </View>
       {loading ? (
@@ -141,7 +140,10 @@ export function CapabilityMarketScreen() {
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Text style={[styles.retry, { color: tk.text.primary }]} onPress={() => void load(query, category)}>
+          <Text
+            style={[styles.retry, { color: tk.text.primary }]}
+            onPress={() => void load(query, category)}
+          >
             重试
           </Text>
         </View>
@@ -152,7 +154,13 @@ export function CapabilityMarketScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.list}>
           {items.map((cap) => (
-            <View key={cap.id} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            <View
+              key={cap.id}
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
+            >
               <View style={styles.cardHead}>
                 <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>
                   {cap.name}
@@ -168,48 +176,72 @@ export function CapabilityMarketScreen() {
               ) : null}
               <View style={styles.footer}>
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>
-                  {cap.category || '未分类'} · {cap.health === 'healthy' ? '健康' : cap.health === 'degraded' ? '降级' : '异常'}
+                  {cap.category || '未分类'} ·{' '}
+                  {cap.health === 'healthy' ? '健康' : cap.health === 'degraded' ? '降级' : '异常'}
                 </Text>
-                <Tappable
+                <Button
+                  variant={cap.enabled ? 'default' : 'outline'}
+                  size="sm"
                   disabled={acting === cap.id}
                   onPress={() => void toggle(cap)}
-                  style={[
-                    styles.toggle,
-                    { backgroundColor: cap.enabled ? tk.brand.cta : tk.surface.muted, borderColor: tk.stroke.subtle },
-                  ]}
                 >
-                  <Text style={{ color: cap.enabled ? tk.brand.ctaForeground : tk.text.primary }}>
-                    {acting === cap.id ? '处理中…' : cap.enabled ? '已启用' : '启用'}
-                  </Text>
-                </Tappable>
+                  {acting === cap.id ? '处理中…' : cap.enabled ? '已启用' : '启用'}
+                </Button>
               </View>
             </View>
           ))}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
-  search: { height: 40, borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, fontSize: 14 },
-  cats: { gap: 8 },
-  cat: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
-  list: { padding: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  name: { fontSize: 15, fontWeight: '600', flex: 1 },
-  badge: { fontSize: 12 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  subtitle: { fontSize: rnType.bodySm.size },
+  search: {
+    height: 40,
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    fontSize: rnType.body.size,
+  },
+  cats: { gap: rnSpacing.sm },
+  cat: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['xs-loose'],
+  },
+  list: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  card: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    padding: rnSpacing['md-loose'],
+    gap: rnSpacing['xs-loose'],
+  },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
+  name: { fontSize: rnType.strong.size, fontWeight: '600', flex: 1 },
+  badge: { fontSize: rnType.label.size },
   desc: { fontSize: 13, lineHeight: 19 },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 },
-  meta: { fontSize: 12, flex: 1 },
-  toggle: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
-  retry: { fontSize: 14, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing.xs,
+  },
+  meta: { fontSize: rnType.label.size, flex: 1 },
+  toggle: {
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: 7,
+  },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
+  retry: { fontSize: rnType.body.size, fontWeight: '600' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

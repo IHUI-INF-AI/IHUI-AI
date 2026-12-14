@@ -35,9 +35,12 @@ describe('统一页头布局', () => {
     const props = src.match(/export interface GlassHeaderProps[\s\S]*?\n\}/)?.[0] ?? ''
     expect(props).not.toMatch(/\bstyle\??:/)
 
+    // 2026-12-14 判据修:原 `[^>]*` 会跨过子标签一直吃到 children 里的 style=
+    // (AiWorld 的 <GlassPage.Header footer={<ScrollView style=.../>}> 被误判成页头自己传 style)。
+    // 页头标签的属性区不含 `<`,用 [^<>]* 才锁的是"页头自己这一层的 style"。
     const offenders = globSync('packages/app/src/features/**/*.tsx', {
       cwd: join(import.meta.dirname, '..', '..', '..'),
-    }).filter((file) => /<Glass(?:Page\.Header|Header)[^>]*\sstyle=/s.test(read(file)))
+    }).filter((file) => /<Glass(?:Page\.Header|Header)[^<>]*\sstyle=/s.test(read(file)))
     expect(offenders).toEqual([])
   })
 

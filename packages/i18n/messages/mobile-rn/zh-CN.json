@@ -8745,5 +8745,15 @@
     "footnote": "对比信息依据各产品公开资料整理（2026-12），具体能力、价格与条款以官方最新说明为准。",
     "verdict": "结论",
     "pickOther": "查看其他对比"
+  },
+  "useCase": {
+    "title": "AI 用例",
+    "intro": "四大场景，把 AI 真正用起来：智能客服、企业知识库、代码助手、内容创作。点开看痛点、方案与效果。",
+    "howItWorks": "实施步骤",
+    "benefits": "核心收益",
+    "allUseCases": "查看全部用例",
+    "subtitle": "基于 IHUI AI 全栈 AI 操作系统搭建,30 分钟上线,6 端分发,Apache 2.0 开源,支持私有化。",
+    "capabilities": "大核心能力",
+    "steps": "步落地"
   }
 }

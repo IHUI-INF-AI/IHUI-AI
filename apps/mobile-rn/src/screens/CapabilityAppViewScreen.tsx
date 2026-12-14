@@ -16,8 +16,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron, GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -62,7 +61,6 @@ export function CapabilityAppViewScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const appId = route.params?.appId ?? ''
   const [app, setApp] = useState<CapabilityAppRecord | null>(null)
   const [loading, setLoading] = useState(true)
@@ -94,18 +92,23 @@ export function CapabilityAppViewScreen() {
   const blocks = app?.spec?.blocks ?? []
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label={app?.title || route.params?.title || '能力应用'}
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>{app?.title || route.params?.title || '能力应用'}</Text>
-        {app?.description ? (
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{app.description}</Text>
-        ) : null}
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={app?.title || route.params?.title || '能力应用'}
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>{app?.title || route.params?.title || '能力应用'}</Text>
+          {app?.description ? (
+            <Text style={[styles.subtitle, { color: tk.text.secondary }]}>{app.description}</Text>
+          ) : null}
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -124,7 +127,7 @@ export function CapabilityAppViewScreen() {
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 

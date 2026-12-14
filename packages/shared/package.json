@@ -442,6 +442,16 @@
       "types": "./src/data/capability-docs.ts",
       "import": "./src/data/capability-docs.ts",
       "default": "./src/data/capability-docs.ts"
+    },
+    "./data/use-cases": {
+      "types": "./src/data/use-cases/index.ts",
+      "import": "./src/data/use-cases/index.ts",
+      "default": "./src/data/use-cases/index.ts"
+    },
+    "./data/use-cases/*": {
+      "types": "./src/data/use-cases/*.ts",
+      "import": "./src/data/use-cases/*.ts",
+      "default": "./src/data/use-cases/*.ts"
     }
   },
   "scripts": {

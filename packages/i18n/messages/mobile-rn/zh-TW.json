@@ -8745,5 +8745,15 @@
     "footnote": "對比資訊依據各產品公開資料整理（2026-12），具體能力、價格與條款以官方最新說明為準。",
     "verdict": "結論",
     "pickOther": "查看其他對比"
+  },
+  "useCase": {
+    "title": "AI 用例",
+    "intro": "四大場景，把 AI 真正用起來：智能客服、企業知識庫、程式碼助手、內容創作。點開看痛點、方案與效果。",
+    "howItWorks": "實施步驟",
+    "benefits": "核心收益",
+    "allUseCases": "查看全部用例",
+    "subtitle": "基於 IHUI AI 全棧 AI 作業系統搭建,30 分鐘上線,6 端分發,Apache 2.0 開源,支援私有化。",
+    "capabilities": "大核心能力",
+    "steps": "步落地"
   }
 }

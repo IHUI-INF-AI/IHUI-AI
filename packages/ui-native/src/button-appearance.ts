@@ -28,7 +28,24 @@ import type { ViewStyle } from 'react-native'
 import { rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'outline' | 'danger'
-export type ButtonSize = 'mini' | 'compact' | 'regular' | 'medium' | 'touch'
+export type ButtonSize = 'mini' | 'compact' | 'regular' | 'medium' | 'touch' | 'md'
+
+/**
+ * `md` 是 `regular` 的兼容别名（2026-12-14）。
+ *
+ * 立因：共享屏按 web 习惯写 `size="md"`（实测 11 个文件），而 RN 基座档位是
+ * mini/compact/regular/medium/touch —— 直接报「Type '"md"' is not assignable to
+ * type 'ButtonSize'」。折叠成 regular 而不是新增第六档：高度真相源仍是
+ * rnControlHeight 的五个值，别名只为让两套命名说同一件事。新代码一律写 regular。
+ */
+const SIZE_KEY: Record<ButtonSize, 'mini' | 'compact' | 'regular' | 'medium' | 'touch'> = {
+  mini: 'mini',
+  compact: 'compact',
+  regular: 'regular',
+  medium: 'medium',
+  touch: 'touch',
+  md: 'regular',
+}
 
 /** 只取本档真正用到的色槽:结构性最小集,避免把整个 AppThemeTokens 形状复制一遍 */
 export interface ButtonAppearanceTokens {
@@ -52,7 +69,7 @@ export function buttonAppearance(
   size: ButtonSize = 'touch',
 ): ViewStyle {
   const base: ViewStyle = {
-    minHeight: rnControlHeight[size],
+    minHeight: rnControlHeight[SIZE_KEY[size]],
     borderRadius: rnRadiusFor.control,
     flexDirection: 'row',
     alignItems: 'center',

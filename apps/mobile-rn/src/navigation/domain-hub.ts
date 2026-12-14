@@ -40,6 +40,7 @@ import {
   ScrollText,
   ShoppingBag,
   ShoppingCart,
+  Sparkles,
   Star,
   Ticket,
   TrendingUp,
@@ -327,6 +328,14 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         Icon: Award,
         route: 'Compare',
         target: { type: 'route', name: 'Compare' },
+      },
+      // AI 用例(2026-12-14):对齐 web /use-cases 索引与 4 个用例子页,
+      // 数据与 web 同源(@ihui/shared/data/use-cases),目录页可进任意用例详情。
+      {
+        labelKey: 'useCase.title',
+        Icon: Sparkles,
+        route: 'UseCase',
+        target: { type: 'route', name: 'UseCase' },
       },
       {
         labelKey: 'groups.title',

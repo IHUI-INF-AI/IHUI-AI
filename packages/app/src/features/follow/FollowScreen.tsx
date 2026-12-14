@@ -13,7 +13,7 @@ import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { AppImage, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FollowScreenProps, FollowTab, FollowUserItem }
@@ -107,14 +107,15 @@ export function FollowScreen({
             <View style={styles.emptyWrap}>
               <EmptyState title={emptyLabel ?? t('follow.empty')} colorScheme={colorScheme} />
               {emptyAction ? (
-                <Tappable
+                <Button
+                  variant="default"
+                  className="h-auto px-0"
                   style={styles.emptyAction}
                   onPress={emptyAction.onPress}
-                  accessibilityRole="button"
                   accessibilityLabel={emptyAction.label}
                 >
                   <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
-                </Tappable>
+                </Button>
               ) : null}
               {renderEmptyExtra ? renderEmptyExtra() : null}
             </View>
@@ -154,14 +155,15 @@ export function FollowScreen({
                 <Text style={styles.cardMeta}>{metaOf ? metaOf(item) : item.followedAt}</Text>
               </View>
               {activeTab === 'following' ? (
-                <Tappable
+                <Button
+                  className="h-auto px-0"
                   accessibilityRole="button"
                   onPress={() => onUnfollow(item)}
                   style={styles.unfollowBtn}
                   hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                 >
                   <Text style={styles.unfollowBtnText}>{t('follow.unfollow')}</Text>
-                </Tappable>
+                </Button>
               ) : null}
             </View>
           )

@@ -11,15 +11,14 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -79,7 +78,6 @@ function relativeTime(iso: string | null): string {
 export function RelayChannelsScreen({ mode }: { mode: Mode }) {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const tk = tokens
   const [available, setAvailable] = useState<PublicChannel[]>([])
   const [status, setStatus] = useState<MonitorChannel[]>([])
@@ -111,22 +109,27 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
   }, [load])
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label={mode === 'available' ? '可用渠道公示' : '渠道状态'}
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>
-          {mode === 'available' ? '可用渠道公示' : '渠道状态'}
-        </Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          {mode === 'available'
-            ? '公开售价与倍率，不含上游 Key 与选路细节'
-            : '每分钟刷新一次，只展示脱敏状态与延迟'}
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={mode === 'available' ? '可用渠道公示' : '渠道状态'}
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>
+            {mode === 'available' ? '可用渠道公示' : '渠道状态'}
+          </Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            {mode === 'available'
+              ? '公开售价与倍率，不含上游 Key 与选路细节'
+              : '每分钟刷新一次，只展示脱敏状态与延迟'}
+          </Text>
+        </GlassPage.Header>
+      }
+    >
 
       {loading ? (
         <View style={styles.center}>
@@ -180,24 +183,24 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
               ))}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  list: { paddingHorizontal: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  list: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: rnSpacing.sm },
   name: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   badge: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
   line: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
   hint: { fontSize: rnType.body.size },
-  retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 14, paddingVertical: 6 },
+  retry: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing['xs-loose'] },
   retryText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

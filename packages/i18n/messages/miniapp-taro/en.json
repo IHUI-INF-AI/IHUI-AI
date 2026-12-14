@@ -162,7 +162,8 @@
     "termsOfService": "Terms of Service",
     "and": "and",
     "privacyPolicy": "Privacy Policy",
-    "agreeRequired": "Please read and agree to the Terms of Service and Privacy Policy first"
+    "agreeRequired": "Please read and agree to the Terms of Service and Privacy Policy first",
+    "removeHistory": "Remove this account"
   },
   "forgot": {
     "step1": "Step 1: Verify phone",
@@ -621,7 +622,9 @@
     "chatDrawers": {
       "promptLabel": "Prompt",
       "selectModel": "Select Model",
-      "skillDetail": "Skill Details"
+      "skillDetail": "Skill Details",
+      "poolScopePersonal": "My pool",
+      "poolScopePlatformOps": "IHUI AI"
     },
     "chatMessageItem": {
       "ai": "AI",
@@ -2581,7 +2584,8 @@
     "maxToken": "Max Token",
     "systemPrompt": "System Prompt",
     "streaming": "Streaming Output",
-    "empty": "No Models"
+    "empty": "No Models",
+    "topK": "Top-K candidates"
   },
   "notification": {
     "settings": "Notification Settings"
@@ -6282,29 +6286,7 @@
     "delete": "Delete",
     "deleting": "Deleting…"
   },
-  "businesscard": {
-    "screenTitle": "Digital business card",
-    "phone": "Phone",
-    "wechat": "WeChat",
-    "email": "Email",
-    "location": "Location",
-    "scanTip": "Scan to add this card",
-    "sendFriend": "Send to friend",
-    "saved": "Saved",
-    "saveAlbum": "Save to album",
-    "editCard": "Edit card",
-    "customize": "Customize card",
-    "delete": "Delete",
-    "unnamed": "Unnamed",
-    "loadFailBody": "Load failed",
-    "shareWechat": "WeChat friends",
-    "shareMoments": "Moments",
-    "uploadFail": "Card image upload failed",
-    "updated": "Business card updated",
-    "submitFail": "Submit failed",
-    "customFail": "Card customization failed. Retry.",
-    "deleteConfirm": "Delete this card?",
-    "deleteFail": "Delete failed",
-    "title": "My Business Card"
+  "nav": {
+    "master": "AI Manager"
   }
 }

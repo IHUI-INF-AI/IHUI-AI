@@ -12,19 +12,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Input, Tappable } from '@ihui/ui-native'
+import { Button, Input, Tappable } from '@ihui/ui-native'
 import { Phone, PhoneOff } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import {
-  mediaDevices,
-  RTCPeerConnection,
-  type MediaStream,
-} from 'react-native-webrtc'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { mediaDevices, RTCPeerConnection, type MediaStream } from 'react-native-webrtc'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -46,7 +41,6 @@ interface SignalResponse {
 export function EduAiVoiceScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [calleeId, setCalleeId] = useState('')
   const [status, setStatus] = useState<CallStatus>('idle')
   const [error, setError] = useState('')
@@ -172,14 +166,19 @@ export function EduAiVoiceScreen() {
   ]
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label="实时语音通话"
-        />
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="实时语音通话"
+          />
+        </GlassPage.Header>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <View style={styles.titleRow}>
           <Phone size={24} color={tk.brand.cta} />
@@ -189,7 +188,9 @@ export function EduAiVoiceScreen() {
           输入对方用户 ID，用原生 WebRTC 建立一对一语音通话。
         </Text>
 
-        <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+        <View
+          style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}
+        >
           <Text style={[styles.label, { color: tk.text.secondary }]}>对方用户 ID</Text>
           <Input
             plain
@@ -204,7 +205,8 @@ export function EduAiVoiceScreen() {
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {!active ? (
-            <Tappable
+            <Button
+              variant="default"
               onPress={() => void startCall()}
               disabled={starting || !calleeId.trim()}
               style={[
@@ -219,25 +221,28 @@ export function EduAiVoiceScreen() {
               <Text style={[styles.buttonText, { color: tk.brand.ctaForeground }]}>
                 {starting ? '正在呼叫…' : '发起通话'}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
 
         {active || status === 'ended' ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+            ]}
+          >
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{statusText}</Text>
             <Text style={[styles.hint, { color: tk.text.secondary }]}>
-              {active ? '通话建立后请保持 App 在前台，麦克风由系统权限控制。' : '可以重新输入用户 ID 再发起。'}
+              {active
+                ? '通话建立后请保持 App 在前台，麦克风由系统权限控制。'
+                : '可以重新输入用户 ID 再发起。'}
             </Text>
             {active ? (
               <Tappable
                 onPress={() => void endCall()}
                 disabled={ending}
-                style={[
-                  styles.primaryButton,
-                  styles.dangerButton,
-                  { opacity: ending ? 0.55 : 1 },
-                ]}
+                style={[styles.primaryButton, styles.dangerButton, { opacity: ending ? 0.55 : 1 }]}
               >
                 <PhoneOff size={16} color="#ffffff" />
                 <Text style={[styles.buttonText, { color: '#ffffff' }]}>
@@ -248,7 +253,7 @@ export function EduAiVoiceScreen() {
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -259,7 +264,12 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: 20 },
-  card: { borderWidth: 1, borderRadius: rnRadiusFor.panel, padding: rnSpacing.lg, gap: rnSpacing.sm },
+  card: {
+    borderWidth: 1,
+    borderRadius: rnRadiusFor.panel,
+    padding: rnSpacing.lg,
+    gap: rnSpacing.sm,
+  },
   cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
   label: { fontSize: rnType.label.size },
   input: {

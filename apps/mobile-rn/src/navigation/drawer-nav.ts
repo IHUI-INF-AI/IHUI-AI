@@ -936,32 +936,11 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         target: { type: 'route', name: 'ReaCapabilities' },
       },
       {
-        // 2026-12-14:web /playground(API 调试台)原生化,手机端固定非流式
-        labelKey: 'playground.title',
-        Icon: SquarePen,
-        route: 'Playground',
-        target: { type: 'route', name: 'Playground' },
-      },
-      {
         // 2026-12-14:web /computer-use(云端浏览器)原生化,端点经 api 透传
         labelKey: 'computerUse.title',
         Icon: Globe,
         route: 'ComputerUse',
         target: { type: 'route', name: 'ComputerUse' },
-      },
-      {
-        // 2026-12-14:web /admin 五页(驾驶舱/用户/考勤/HR 数据/人事周期)合并成一屏五段
-        labelKey: 'adminConsole.title',
-        Icon: Shield,
-        route: 'AdminConsole',
-        target: { type: 'route', name: 'AdminConsole' },
-      },
-      {
-        // 2026-12-14:web /developer 七页合并成一屏六段
-        labelKey: 'developerConsole.title',
-        Icon: Wrench,
-        route: 'DeveloperConsole',
-        target: { type: 'route', name: 'DeveloperConsole' },
       },
       {
         // 2026-12-14:web /ecosystem(技能/MCP/连接器/智能体市场统一入口)
@@ -1007,12 +986,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
     titleKey: 'drawer.groupDeveloper',
     defaultOpen: false,
     items: [
-      {
-        labelKey: 'menu.apiSettings',
-        Icon: KeyRound,
-        route: 'ApiSettings',
-        target: { type: 'route', name: 'ApiSettings' },
-      },
       {
         labelKey: 'drawer.devEnter',
         Icon: Store,
@@ -1515,61 +1488,39 @@ export const DRAWER_NAV_HUBS: Record<DomainKey, HubDomain> = {
         route: 'AdminConsole',
         target: { type: 'route', name: 'AdminConsole' },
       },
-      {
-        labelKey: 'drawer.groupHr',
-        Icon: UsersRound,
-        route: 'HrAttendance',
-        target: { type: 'route', name: 'HrAttendance' },
-      },
     ],
   },
   // 2026-12-14:web `/domains/developer` 枢纽页 —— 同族入口合并
+  // 2026-12-14 修:不再 mergeHubItems(groupItemsForHub('developer')) ——
+  // group 'developer' 与域同时渲染,把 group 的 items 再并一遍会让 DevEnter /
+  // Connectors / ModelEdit 在侧栏出现两次(drawer-nav-parity「同一张侧边栏不得出现两个同名入口」)。
+  // 域只登记自己的三屏,group 保留它独有的四屏。
   developer: {
     titleKey: 'drawer.groupDeveloper',
     Icon: Wrench,
-    items: mergeHubItems(
-      [
-        {
-          labelKey: 'developerConsole.title',
-          Icon: Wrench,
-          route: 'DeveloperConsole',
-          target: { type: 'route', name: 'DeveloperConsole' },
-        },
-        {
-          labelKey: 'menu.apiSettings',
-          Icon: KeyRound,
-          route: 'ApiSettings',
-          target: { type: 'route', name: 'ApiSettings' },
-        },
-        {
-          labelKey: 'playground.title',
-          Icon: SquarePen,
-          route: 'Playground',
-          target: { type: 'route', name: 'Playground' },
-        },
-      ],
-      groupItemsForHub('developer'),
-    ),
-  },
-  // 2026-12-14:web `/domains/hr` 枢纽页 —— 人事域三屏
-  hr: {
-    titleKey: 'drawer.groupHr',
-    Icon: UsersRound,
     items: [
       {
-        labelKey: 'drawer.groupHr',
-        Icon: UsersRound,
-        route: 'HrAttendance',
-        target: { type: 'route', name: 'HrAttendance' },
+        labelKey: 'developerConsole.title',
+        Icon: Wrench,
+        route: 'DeveloperConsole',
+        target: { type: 'route', name: 'DeveloperConsole' },
       },
       {
-        labelKey: 'adminConsole.title',
-        Icon: Shield,
-        route: 'AdminConsole',
-        target: { type: 'route', name: 'AdminConsole' },
+        labelKey: 'menu.apiSettings',
+        Icon: KeyRound,
+        route: 'ApiSettings',
+        target: { type: 'route', name: 'ApiSettings' },
+      },
+      {
+        labelKey: 'playground.title',
+        Icon: SquarePen,
+        route: 'Playground',
+        target: { type: 'route', name: 'Playground' },
       },
     ],
   },
+  // 2026-12-14:人事入口(HrAttendance)由 DRAWER_NAV_SECTIONS 的七行快捷项承载,
+  // 这里不再单列 hr 域 —— 域会随 DRAWER_NAV_HUBS 一起被渲染,与快捷项撞成两个同名入口。
 }
 
 export const DRAWER_NAV_SECTIONS: readonly DrawerNavSection[] = [

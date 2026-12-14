@@ -11,14 +11,13 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { Loading, Tappable, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -59,7 +58,6 @@ const TONES: readonly string[] = ['口语化、自然聊天', '专业理性', '�
 export function PublishAiDraftScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [brief, setBrief] = useState('')
@@ -137,18 +135,23 @@ export function PublishAiDraftScreen() {
   const blocking = result?.contentCheck?.checks?.filter((item) => item.level === 'block') ?? []
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label="AI 出稿"
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]}>一句话出稿</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          Brief → 标题/正文/话题 → 落发布草稿
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label="AI 出稿"
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]}>一句话出稿</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            Brief → 标题/正文/话题 → 落发布草稿
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -295,34 +298,34 @@ export function PublishAiDraftScreen() {
           ) : null}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  body: { padding: 16, paddingBottom: 40, gap: 8 },
-  label: { fontSize: rnType.label.size, marginTop: 6 },
+  body: { padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'], gap: rnSpacing.sm },
+  label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
   textarea: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,
-    padding: 12,
+    padding: rnSpacing.md,
     minHeight: 96,
     textAlignVertical: 'top',
     fontSize: rnType.body.size,
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 12, paddingVertical: 7 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
+  chip: { borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: 7 },
   error: { fontSize: rnType.bodySm.size, lineHeight: 19 },
-  primary: { borderRadius: rnRadiusFor.card, paddingVertical: 12, alignItems: 'center', marginTop: 12 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6, marginTop: 12 },
+  primary: { borderRadius: rnRadiusFor.card, paddingVertical: rnSpacing.md, alignItems: 'center', marginTop: rnSpacing.md },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'], marginTop: rnSpacing.md },
   draftTitle: { fontSize: rnType.titleLg.size, fontWeight: FONT_WEIGHTS.bold, lineHeight: 24 },
   draftBody: { fontSize: rnType.body.size, lineHeight: 22 },
   detail: { fontSize: rnType.label.size, lineHeight: 18 },
-  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  hint: { fontSize: rnType.body.size, textAlign: 'center', lineHeight: 21, paddingTop: rnSpacing['2xl'] },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

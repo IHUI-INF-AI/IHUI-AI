@@ -341,7 +341,8 @@ describe('居中列表对话框唯一底座 + 四件委托(2026-12-12 收编终�
     expect(src).toContain('useDialogMaxHeightStyle(ratio)')
     expect(src).toContain("justifyContent: 'center'")
     expect(src).toContain('widthPercent = 88')
-    expect(src).toContain('rnRadius.xl')
+    // 2026-12-14:底座圆角取角色档 rnRadiusFor.panel(与 rnRadius.xl 同值 12px),两种取用形态都认。
+    expect(src).toMatch(/rnRadius(?:For)?\.(?:xl|panel)/)
     expect(src).toContain('accessibilityLabel={closeLabel}')
     expect(src).not.toContain("'70%'")
     expect(src).not.toContain("'0.7'")

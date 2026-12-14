@@ -11,26 +11,9 @@ import { GlassPage } from '@ihui/rn-app'
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { CATEGORY_LABEL } from '../utils/capability-category-label'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
-
-const CATEGORY_LABEL: Record<string, string> = {
-  terminal: '终端执行',
-  snapshot: '快照回滚',
-  permission: '权限沙箱',
-  'code-intel': '代码智能',
-  plugin: '插件视图',
-  ipc: 'IM 解码',
-  secret: '密钥脱敏',
-  'agent-runtime': 'Agent 运行时',
-  'agent-team': 'Agent 编队',
-  'sandbox-fs': '文件系统沙箱',
-  'process-governance': '进程治理',
-  'local-model': '本地大模型',
-  'session-log': '会话事件溯源',
-  document: '文档处理',
-  mcp: 'MCP 协议栈',
-}
 
 const SOURCE_LABEL: Record<string, string> = {
   qoder: 'Qoder',

@@ -162,7 +162,8 @@
     "termsOfService": "《使用者協議》",
     "and": "和",
     "privacyPolicy": "《隱私政策》",
-    "agreeRequired": "請先閱讀並同意服務協議和隱私政策"
+    "agreeRequired": "請先閱讀並同意服務協議和隱私政策",
+    "removeHistory": "刪除該帳號"
   },
   "forgot": {
     "step1": "第一步:驗證手機號",
@@ -621,7 +622,9 @@
     "chatDrawers": {
       "promptLabel": "提示詞",
       "selectModel": "選擇模型",
-      "skillDetail": "技能詳情"
+      "skillDetail": "技能詳情",
+      "poolScopePersonal": "我的號池",
+      "poolScopePlatformOps": "智匯AI"
     },
     "chatMessageItem": {
       "ai": "AI",
@@ -2581,7 +2584,8 @@
     "maxToken": "最大 Token",
     "systemPrompt": "系統提示詞",
     "streaming": "流式輸出",
-    "empty": "暫無模型"
+    "empty": "暫無模型",
+    "topK": "候選詞數量"
   },
   "notification": {
     "settings": "通知設置"
@@ -6282,29 +6286,7 @@
     "delete": "刪除",
     "deleting": "刪除中…"
   },
-  "businesscard": {
-    "screenTitle": "電子名片",
-    "phone": "電話",
-    "wechat": "微信",
-    "email": "郵箱",
-    "location": "地區",
-    "scanTip": "掃碼新增名片",
-    "sendFriend": "傳送好友",
-    "saved": "已儲存",
-    "saveAlbum": "儲存相簿",
-    "editCard": "編輯名片",
-    "customize": "客製名片",
-    "delete": "刪除",
-    "unnamed": "未命名",
-    "loadFailBody": "載入失敗",
-    "shareWechat": "微信好友",
-    "shareMoments": "朋友圈",
-    "uploadFail": "名片圖片上傳失敗",
-    "updated": "名片已更新",
-    "submitFail": "名片提交失敗",
-    "customFail": "名片定製失敗，請重試",
-    "deleteConfirm": "確定刪除這張名片嗎？",
-    "deleteFail": "刪除失敗",
-    "title": "我的名片"
+  "nav": {
+    "master": "AI 總管"
   }
 }

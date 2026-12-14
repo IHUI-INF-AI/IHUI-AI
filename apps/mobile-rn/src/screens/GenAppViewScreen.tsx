@@ -16,9 +16,8 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -75,7 +74,6 @@ export function GenAppViewScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<Route>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const params = route.params ?? {}
   const [payload, setPayload] = useState<AppPayload | null>(null)
   const [role, setRole] = useState('')
@@ -122,27 +120,32 @@ export function GenAppViewScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron
-          colorScheme={resolvedTheme}
-          onPress={() => navigation.goBack()}
-          label={params.title || payload?.name || '应用'}
-        />
-        <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
-          {payload?.name || params.title || '应用'}
-        </Text>
-        {payload?.description ? (
-          <Text style={[styles.subtitle, { color: tk.text.secondary }]} numberOfLines={2}>
-            {payload.description}
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            colorScheme={resolvedTheme}
+            onPress={() => navigation.goBack()}
+            label={params.title || payload?.name || '应用'}
+          />
+          <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={1}>
+            {payload?.name || params.title || '应用'}
           </Text>
-        ) : null}
-        {role ? (
-          <Text style={[styles.role, { color: tk.text.secondary }]}>
-            {role === 'owner' ? '你是应用所有者' : role === 'data_manager' ? '你是数据管理员' : '访客视图'}
-          </Text>
-        ) : null}
-      </View>
+          {payload?.description ? (
+            <Text style={[styles.subtitle, { color: tk.text.secondary }]} numberOfLines={2}>
+              {payload.description}
+            </Text>
+          ) : null}
+          {role ? (
+            <Text style={[styles.role, { color: tk.text.secondary }]}>
+              {role === 'owner' ? '你是应用所有者' : role === 'data_manager' ? '你是数据管理员' : '访客视图'}
+            </Text>
+          ) : null}
+        </GlassPage.Header>
+      }
+    >
 
       {loading ? (
         <View style={styles.center}>
@@ -202,23 +205,23 @@ export function GenAppViewScreen() {
           </Text>
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
-  title: { fontSize: 22, fontWeight: '700' },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
   subtitle: { fontSize: 13, lineHeight: 19 },
-  role: { fontSize: 12 },
-  body: { padding: 16, paddingBottom: 36, gap: 10 },
-  pageNav: { gap: 8, paddingBottom: 2 },
-  pageChip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 },
-  pageTitle: { fontSize: 18, fontWeight: '600' },
-  footer: { fontSize: 12, lineHeight: 18, marginTop: 6 },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
-  retry: { fontSize: 14, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  role: { fontSize: rnType.label.size },
+  body: { padding: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
+  pageNav: { gap: rnSpacing.sm, paddingBottom: rnSpacing['2xs'] },
+  pageChip: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm },
+  pageTitle: { fontSize: rnType.subtitle.size, fontWeight: '600' },
+  footer: { fontSize: 12, lineHeight: 18, marginTop: rnSpacing['xs-loose'] },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
+  retry: { fontSize: rnType.body.size, fontWeight: '600' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

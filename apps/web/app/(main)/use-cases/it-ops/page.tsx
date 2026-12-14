@@ -4,7 +4,10 @@
 
 import type { Metadata } from 'next'
 import { Server } from 'lucide-react'
+import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
+
+const cfg = SIMPLE_USE_CASES['it-ops']
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -103,60 +106,6 @@ export const metadata: Metadata = {
   },
 }
 
-const capabilities = [
-  {
-    title: '故障诊断',
-    desc: 'AI 学习历史故障模式,新告警 30 秒内给出根因定位建议与修复方案,MTTR 降低 60%。',
-  },
-  {
-    title: '工单自动分诊',
-    desc: '基于故障类型/影响范围/紧急度自动分诊到对应团队,80% 工单无需人工分流,oncall 减负。',
-  },
-  {
-    title: '日志智能分析',
-    desc: '对接 ELK/Loki/Splunk,自动关联多服务日志,定位异常 span,日志分析准确率 90%+。',
-  },
-  {
-    title: '变更审核',
-    desc: 'PR/变更单提交时,基于历史故障库自动识别高风险变更,阻塞或要求二次 review,防患于未然。',
-  },
-  {
-    title: '容量预测',
-    desc: '基于历史资源使用趋势,预测 30/60/90 天容量瓶颈,提前扩容,避免雪崩与服务降级。',
-  },
-  {
-    title: '运维复盘',
-    desc: '每周生成运维复盘报告,故障频次/MTTR/根因 TOP10 一览,持续优化稳定性。',
-  },
-]
-
-const steps = [
-  { step: 1, title: '接入监控', desc: '对接 Prometheus/Zabbix/Datadog,统一告警 schema。' },
-  { step: 2, title: '训练诊断 Agent', desc: '导入历史工单,新故障 30 秒给出定位建议。' },
-  { step: 3, title: '配置工单分诊', desc: '基于类型/影响/紧急度自动分诊,80% 自动化。' },
-  { step: 4, title: '集成日志分析', desc: '对接 ELK/Loki,多服务日志关联定位异常。' },
-  { step: 5, title: '设置变更审核', desc: '高风险变更自动识别,阻塞或要求 review。' },
-  { step: 6, title: '启用容量预测', desc: '预测 30/60/90 天瓶颈,提前扩容避免雪崩。' },
-]
-
-const metrics = [
-  { value: '70%', label: '故障自愈率' },
-  { value: '80%', label: '工单自动分诊' },
-  { value: '60%', label: 'MTTR 降低' },
-  { value: '30min', label: '上线时间' },
-]
-
 export default function ItOpsPage() {
-  return (
-    <SimpleUseCasePage
-      jsonLd={jsonLd}
-      icon={Server}
-      scenario="IT 运维"
-      title="AI IT 运维 Agent:故障诊断 + 工单分诊 + 日志分析"
-      metrics={metrics}
-      capabilities={capabilities}
-      steps={steps}
-    />
-  )
+  return <SimpleUseCasePage jsonLd={jsonLd} icon={Server} {...cfg} />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

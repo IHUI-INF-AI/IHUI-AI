@@ -13,10 +13,9 @@ import { useCallback, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BackChevron } from '@ihui/rn-app'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -79,7 +78,6 @@ const STEPS: Step[] = [
 export function OnboardingScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const tk = tokens
   const [done, setDone] = useState<Record<string, boolean>>({})
 
@@ -90,14 +88,19 @@ export function OnboardingScreen() {
   const completed = STEPS.filter((step) => done[step.id]).length
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="新手指引" />
-        <Text style={[styles.title, { color: tk.text.primary }]}>新手指引</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          五步跑通从模型到 Agent 的完整链路（已完成 {completed}/{STEPS.length}）
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="新手指引" />
+          <Text style={[styles.title, { color: tk.text.primary }]}>新手指引</Text>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            五步跑通从模型到 Agent 的完整链路（已完成 {completed}/{STEPS.length}）
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       <ScrollView contentContainerStyle={styles.list}>
         {STEPS.map((step, index) => {
           const isDone = done[step.id] === true
@@ -131,23 +134,23 @@ export function OnboardingScreen() {
           )
         })}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 8 },
-  title: { fontSize: 22, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
-  list: { paddingHorizontal: 16, paddingBottom: 32, gap: 10 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 8 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  index: { fontSize: 12, width: 18 },
-  stepTitle: { fontSize: 16, fontWeight: '600', flex: 1 },
-  state: { fontSize: 12 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.sm },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  subtitle: { fontSize: rnType.bodySm.size },
+  list: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing.sm },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+  index: { fontSize: rnType.label.size, width: 18 },
+  stepTitle: { fontSize: rnType.title.size, fontWeight: '600', flex: 1 },
+  state: { fontSize: rnType.label.size },
   desc: { fontSize: 13, lineHeight: 20 },
-  action: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: 12, paddingVertical: 6 },
-  actionText: { fontSize: 13, fontWeight: '600' },
+  action: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
+  actionText: { fontSize: rnType.bodySm.size, fontWeight: '600' },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

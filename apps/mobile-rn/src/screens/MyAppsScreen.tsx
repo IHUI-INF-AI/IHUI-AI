@@ -15,9 +15,8 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
-import { BackChevron } from '@ihui/rn-app'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { rnRadiusFor } from '@ihui/design-tokens'
+import { BackChevron , GlassPage } from '@ihui/rn-app'
+import { rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -46,7 +45,6 @@ const PAGE_SIZE = 20
 export function MyAppsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [items, setItems] = useState<GenAppItem[]>([])
   const [capItems, setCapItems] = useState<CapabilityAppItem[]>([])
   const [total, setTotal] = useState(0)
@@ -94,19 +92,22 @@ export function MyAppsScreen() {
   const tk = tokens
 
   return (
-    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
-      <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的应用" />
-        <View style={styles.titleRow}>
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的应用" />
           <Text style={[styles.title, { color: tk.text.primary }]}>我的应用</Text>
           <Tappable onPress={() => navigation.navigate('AppSquare' as never)}>
             <Text style={[styles.link, { color: tk.text.primary }]}>应用广场</Text>
           </Tappable>
-        </View>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
-          AI 生成的声明式应用，保存即生效；共 {total} 个
-        </Text>
-      </View>
+          <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+            AI 生成的声明式应用，保存即生效；共 {total} 个
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loading && items.length === 0 ? (
         <View style={styles.center}>
           <Loading size={20} color={tk.text.primary} />
@@ -208,33 +209,34 @@ export function MyAppsScreen() {
           }
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   shell: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 6 },
+  head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing['xs-loose'] },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 22, fontWeight: '700' },
-  link: { fontSize: 14, fontWeight: '600' },
-  subtitle: { fontSize: 13 },
-  list: { padding: 16, gap: 10 },
-  capSection: { gap: 8, paddingBottom: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '600' },
-  capRow: { gap: 8 },
-  capCard: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 12, width: 190, gap: 4 },
-  capTitle: { fontSize: 14, fontWeight: '600' },
+  title: { fontSize: rnType.headline.size, fontWeight: '700' },
+  link: { fontSize: rnType.body.size, fontWeight: '600' },
+  subtitle: { fontSize: rnType.bodySm.size },
+  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  capSection: { gap: rnSpacing.sm, paddingBottom: rnSpacing.xs },
+  sectionTitle: { fontSize: rnType.title.size, fontWeight: '600' },
+  capRow: { gap: rnSpacing.sm },
+  capCard: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, width: 190, gap: rnSpacing.xs },
+  capTitle: { fontSize: rnType.body.size, fontWeight: '600' },
   capDesc: { fontSize: 12, lineHeight: 17 },
-  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: 14, gap: 6 },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  name: { fontSize: 16, fontWeight: '600', flex: 1 },
-  badge: { fontSize: 12 },
+  card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing['xs-loose'] },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
+  name: { fontSize: rnType.title.size, fontWeight: '600', flex: 1 },
+  badge: { fontSize: rnType.label.size },
   desc: { fontSize: 13, lineHeight: 19 },
-  meta: { fontSize: 12 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
-  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: 24, lineHeight: 21 },
-  retry: { fontSize: 14, fontWeight: '600' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  meta: { fontSize: rnType.label.size },
+  actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
+  action: { borderRadius: rnRadiusFor.card, borderWidth: 1, paddingHorizontal: rnSpacing['md-loose'], paddingVertical: rnSpacing.sm },
+  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 21 },
+  retry: { fontSize: rnType.body.size, fontWeight: '600' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

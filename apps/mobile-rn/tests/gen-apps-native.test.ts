@@ -662,7 +662,9 @@ describe('PDF 工具台四入口与 Web 四路由对齐', () => {
 
   it('共享屏 TAB_ORDER 与 web /tools/pdf/{merge,split,watermark,convert} 逐一对齐', () => {
     expect(SHARED).toContain("export type PdfToolTab = 'merge' | 'split' | 'watermark' | 'convert'")
-    expect(SHARED).toContain("const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark', 'convert']")
+    expect(SHARED).toContain(
+      "const TAB_ORDER: readonly PdfToolTab[] = ['merge', 'split', 'watermark', 'convert']",
+    )
     expect(SHARED).toContain("convert: { labelKey: 'pdfToolsPage.tabConvert', Icon: FileType2 }")
     expect(SHARED).toContain("{tab === 'convert' ? convertContent : null}")
   })
@@ -719,7 +721,14 @@ describe('产品对比原生承载（web /compare 与 /compare/ihui-vs-* 35 条�
   })
 
   it('分组常量六组齐全，与 web 索引页逐字一致', () => {
-    for (const group of ['AI 应用平台', 'AI 编排框架', '自动化工具', 'AI 编程助手', '国内大模型平台', '企业级']) {
+    for (const group of [
+      'AI 应用平台',
+      'AI 编排框架',
+      '自动化工具',
+      'AI 编程助手',
+      '国内大模型平台',
+      '企业级',
+    ]) {
       expect(GROUPS).toContain(`group: '${group}'`)
     }
     expect(GROUPS).toContain("'dify'")
@@ -743,6 +752,67 @@ describe('产品对比原生承载（web /compare 与 /compare/ihui-vs-* 35 条�
     expect(HUB).toContain("labelKey: 'comparePage.title'")
     expect(HUB).toContain("target: { type: 'route', name: 'Compare' }")
     expect(HOST).toContain('competitor={params?.competitor}')
+    expect(HOST).toContain('onBack={() => navigation.goBack()}')
+  })
+})
+
+describe('AI 用例原生承载（web /use-cases 索引 + 4 个用例子页）', () => {
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/use-cases/UseCaseScreen.tsx'),
+    'utf8',
+  )
+  const CATALOG = readFileSync(
+    join(ROOT, '../../packages/shared/src/data/use-cases/catalog.ts'),
+    'utf8',
+  )
+  const WEB = readFileSync(
+    join(ROOT, '../../apps/web/app/(main)/use-cases/UseCaseContent.tsx'),
+    'utf8',
+  )
+  const HOST = read('src/screens/UseCaseScreen.tsx')
+  const NAV = read('src/navigation/RootNavigator.tsx')
+  const HUB = read('src/navigation/domain-hub.ts')
+
+  it('数据与 web 同源：用例表只在 @ihui/shared 一份，两端都从它取', () => {
+    expect(CATALOG).toContain('export const USE_CASES')
+    expect(CATALOG).toContain('iconName')
+    // 共享层不许引图标库：图标名由两端各自映射
+    expect(CATALOG).not.toContain("from 'lucide")
+    expect(WEB).toContain("from '@ihui/shared/data/use-cases'")
+    expect(WEB).not.toContain('const USE_CASES')
+    expect(SHARED).toContain("from '@ihui/shared/data/use-cases'")
+  })
+
+  it('四条用例齐全，痛点/方案/步骤/收益/指标全字段在册', () => {
+    for (const id of [
+      'customer-support',
+      'knowledge-base',
+      'code-assistant',
+      'content-generation',
+    ]) {
+      expect(CATALOG).toContain("id: '" + id + "'")
+    }
+    for (const field of ['problems', 'solutionPoints', 'howItWorks', 'benefits', 'metrics']) {
+      expect(CATALOG).toContain(field + ':')
+    }
+  })
+
+  it('详情逐段渲染：痛点、方案、实施步骤、核心收益、指标', () => {
+    expect(SHARED).toContain('useCase.problems.map')
+    expect(SHARED).toContain('useCase.solutionPoints.map')
+    expect(SHARED).toContain('useCase.howItWorks.map')
+    expect(SHARED).toContain('useCase.benefits.map')
+    expect(SHARED).toContain('useCase.metrics.map')
+    expect(SHARED).toContain('onPress={() => onPick(item.id)}')
+  })
+
+  it('路由与入口齐备：RootNavigator 注册 + 域 hub 可点，宿主传 useCaseId 参数', () => {
+    expect(NAV).toContain('UseCase:')
+    expect(NAV).toContain('useCaseId?:')
+    expect(NAV).toContain('<RootStack.Screen name="UseCase" component={UseCaseScreen} />')
+    expect(HUB).toContain("labelKey: 'useCase.title'")
+    expect(HUB).toContain("target: { type: 'route', name: 'UseCase' }")
+    expect(HOST).toContain('useCaseId={params?.useCaseId}')
     expect(HOST).toContain('onBack={() => navigation.goBack()}')
   })
 })

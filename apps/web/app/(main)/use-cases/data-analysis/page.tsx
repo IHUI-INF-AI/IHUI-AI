@@ -4,7 +4,10 @@
 
 import type { Metadata } from 'next'
 import { Database } from 'lucide-react'
+import { SIMPLE_USE_CASES } from '@ihui/shared/data/use-cases'
 import { SimpleUseCasePage } from '../SimpleUseCasePage'
+
+const cfg = SIMPLE_USE_CASES['data-analysis']
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -103,60 +106,6 @@ export const metadata: Metadata = {
   },
 }
 
-const capabilities = [
-  {
-    title: '自然语言取数',
-    desc: '业务方用自然语言提问,Agent 生成正确 SQL 并返回结果,取数效率提升 10 倍,告别排期等数据。',
-  },
-  {
-    title: '报表自动生成',
-    desc: '上传历史报表模板,Agent 自动生成日/周/月报,定时推送飞书/企微/邮件,80% 报表无需手工。',
-  },
-  {
-    title: '异常检测',
-    desc: '基于时序模型自动检测指标异常波动,5 分钟内预警,召回率 90%+,业务问题早发现。',
-  },
-  {
-    title: '归因分析',
-    desc: '指标异常时自动归因(维度下钻 + 相关性分析),定位根因维度,归因准确率 85%+,告别拍脑袋。',
-  },
-  {
-    title: '数据治理',
-    desc: '扫描数据质量(缺失/重复/不一致),每周输出治理建议,数据资产可信度持续提升。',
-  },
-  {
-    title: '分析复盘',
-    desc: '每月生成分析复盘报告,高频问题/取数 TOP10/异常事件一览,数据团队价值可见。',
-  },
-]
-
-const steps = [
-  { step: 1, title: '接入数据源', desc: '对接 MySQL/PG/ClickHouse/Hive,自动构建数据字典。' },
-  { step: 2, title: '训练 NL2SQL', desc: '上传术语表与历史 SQL,自然语言取数准确率 95%。' },
-  { step: 3, title: '配置报表模板', desc: '上传历史模板,日/周/月报自动推送。' },
-  { step: 4, title: '设置异常检测', desc: '时序模型自动检测,5 分钟预警,召回 90%。' },
-  { step: 5, title: '启用归因分析', desc: '异常时自动归因,定位根因维度,准确率 85%。' },
-  { step: 6, title: '输出治理建议', desc: '扫描数据质量,每周输出治理建议。' },
-]
-
-const metrics = [
-  { value: '10×', label: '取数效率' },
-  { value: '80%', label: '报表自动化' },
-  { value: '90%', label: '异常检测召回率' },
-  { value: '30min', label: '上线时间' },
-]
-
 export default function DataAnalysisPage() {
-  return (
-    <SimpleUseCasePage
-      jsonLd={jsonLd}
-      icon={Database}
-      scenario="数据分析"
-      title="AI 数据分析 Agent:自然语言取数 + 报表 + 归因"
-      metrics={metrics}
-      capabilities={capabilities}
-      steps={steps}
-    />
-  )
+  return <SimpleUseCasePage jsonLd={jsonLd} icon={Database} {...cfg} />
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

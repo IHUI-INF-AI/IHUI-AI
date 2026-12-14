@@ -3314,7 +3314,8 @@
         "colTencentTemplateId": "テンセントテンプレート ID",
         "colBackfilled": "補填済み",
         "colReviewStatus": "審査ステータス",
-        "colReviewReply": "審査返信"
+        "colReviewReply": "審査返信",
+        "noTemplates": "テンプレートがありません"
       },
       "provider": {
         "tencent": "Tencent Cloud",
