@@ -196,7 +196,8 @@ export function KnowledgeRagScreen() {
           onSubmitEditing={() => {
             void onSearch()
           }}
-          className={`rounded-md border px-3 py-2 text-sm ${dark ? 'border-neutral-700 bg-neutral-800 text-white' : 'border-gray-300 bg-white text-black'}`}
+          style={{ backgroundColor: tokens.surface.inputBg, color: tokens.text.primary }}
+          className="rounded-md border border-neutral-200 px-3 py-2 text-sm dark:border-neutral-700"
         />
       </View>
       <Tappable
@@ -224,7 +225,7 @@ export function KnowledgeRagScreen() {
   if (view === 'detail') {
     return (
       <GlassPage
-        style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+        style={{ flex: 1 }}
         title={doc?.title ?? t('knowledgeDoc.title')}
         onBack={() => setView(detailBack)}
         backLabel={t('common.back')}
@@ -293,7 +294,7 @@ export function KnowledgeRagScreen() {
   // ---- 文档列表 / 搜索结果视图 ----
   return (
     <GlassPage
-      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      style={{ flex: 1 }}
       title={t('knowledgeRag.title')}
       onBack={() => navigation.goBack()}
       backLabel={t('common.back')}

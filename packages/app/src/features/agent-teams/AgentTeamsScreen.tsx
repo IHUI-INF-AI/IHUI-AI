@@ -460,7 +460,7 @@ function UserDot({ tk, agent }: { tk: AppThemeTokens; agent: boolean }) {
         borderRadius: rnRadiusFor.full,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: agent ? tk.surface.muted : tk.surface.light,
+        backgroundColor: tk.surface.muted,
       }}
     >
       <Text

@@ -104,7 +104,7 @@ export function PdfToolsScreen() {
 
   return (
     <GlassPage
-      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      style={{ flex: 1 }}
       title={t('pdfTools.title')}
       onBack={() => navigation.goBack()}
       backLabel={t('common.back')}

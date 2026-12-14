@@ -55,9 +55,21 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
 
 const TOKEN = '(?:tk|tokens|baseTokens|lightTokens|darkTokens|theme|t)'
-const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.light\\b`)
+/**
+ * R1 取值面放宽(2026-12-14 实报):原判据要求冒号后**紧跟**令牌(`backgroundColor: tk.surface.light`),
+ * 于是三元/条件写法 `backgroundColor: dark ? tk.gray[900] : tk.surface.light` 从词缝里逃逸 ——
+ * 真机实测「远程控制」整屏纯白(页底 surface.bg 被覆盖成 surface.light)而门报 0。
+ * 现改为:backgroundColor 的**同一个属性值**里出现 `.surface.light` 即命中(`[^,;}\n]*` 锁在同一行)。
+ */
+const LIGHT_BG_RE = new RegExp(`backgroundColor\\s*:\\s*[^,;}\\n]*\\.surface\\.light\\b`)
 const BG_BG_RE = new RegExp(`backgroundColor\\s*:\\s*${TOKEN}\\.surface\\.bg\\b`)
 const WAIVER_RE = /surface-light-exempt\s*:/
+/** R1 放行:半透明玻璃材质(`withAlpha(<亮色>, 0.9)` 包一层,页头/浮层不是实底容器) */
+const GLASS_ALPHA_RE = /withAlpha\([^)]*\.surface\.light\b/
+/** R1 放行:二维码恒亮底 —— 必须取**亮色板**书面白(rnLightTokens/lightTokens/baseTokens),
+ *  跟随当前主题的 `tokens.surface.light` 不在放行之列。 */
+const QR_FIXED_LIGHT_RE = /(?:rnLightTokens|lightTokens|baseTokens)\.surface\.light\b/
+const QR_KEY_RE = /qr/i
 /** 悬浮控件判据:绝对定位块压在图片/地图/画布上,不是页面里的"区域",不归 R1 管 */
 const FLOATING_RE = /position\s*:\s*['"]absolute['"]/
 /** R3 豁免:页底取自局部变量(门静态看不到变量值,由作者自证等于 surface.bg) */
@@ -145,6 +157,42 @@ export function extractStyleBlocks(src) {
   return blocks
 }
 
+/**
+ * 抽取内联 JSX style 对象:`style={{ ... }}`(允许跨行,按花括号配对收口)。
+ * 为什么需要它:2026-12-14 真机实报「远程控制」整屏纯白,
+ * 该处写法是 `<GlassPage style={{ flex: 1, backgroundColor: dark ? ... : tokens.surface.light }}>`——
+ * 既不在 StyleSheet.create 里(extractStyleBlocks 抽不到),也不是单行(R4 那条内联正则也抽不到),
+ * 于是 R1 对它全盲。凡 `style={{` 起的对象一律按同一把尺判。
+ */
+export function extractInlineStyleObjects(src) {
+  const out = []
+  const marker = 'style={{'
+  let from = 0
+  for (;;) {
+    const at = src.indexOf(marker, from)
+    if (at < 0) break
+    let i = at + marker.length
+    let depth = 0
+    let end = -1
+    for (; i < src.length; i++) {
+      const ch = src[i]
+      if (ch === '{') depth++
+      else if (ch === '}') {
+        if (depth === 0) {
+          end = i
+          break
+        }
+        depth--
+      }
+    }
+    if (end < 0) break
+    const text = src.slice(at, end + 1)
+    out.push({ line: src.slice(0, at).split('\n').length, key: '<inline-style>', text })
+    from = end + 1
+  }
+  return out
+}
+
 export function judgeSource(src, relPath = '') {
   const blocking = []
   const warn = []
@@ -154,7 +202,10 @@ export function judgeSource(src, relPath = '') {
     const waived = WAIVER_RE.test(block.text) || WAIVER_RE.test(block.prefix || '')
     // 悬浮控件(绝对定位浮层)不是"页面里的区域",不归 R1 管
     const floating = FLOATING_RE.test(block.text)
-    if (LIGHT_BG_RE.test(block.text) && !waived && !floating) {
+    // 半透明玻璃材质 / 二维码恒亮底:两者都不是"随主题刷的实底容器",按放行处理
+    const glassAlpha = GLASS_ALPHA_RE.test(block.text)
+    const qrFixedLight = QR_KEY_RE.test(block.key) && QR_FIXED_LIGHT_RE.test(block.text)
+    if (LIGHT_BG_RE.test(block.text) && !waived && !floating && !glassAlpha && !qrFixedLight) {
       blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底' })
     }
     if (BG_BG_RE.test(block.text) && (CARD_KEY_RE.test(block.key) || CARD_SUFFIX_RE.test(block.key))) {
@@ -195,6 +246,18 @@ export function judgeSource(src, relPath = '') {
       if (regional && !small && !ok) {
         blocking.push({ line: block.line, key: block.key, rule: 'R4', detail: '大块区域容器用 muted/inputBg 底(两主题语义相反)' })
       }
+    }
+  }
+
+  // 内联 JSX style 的 R1 补扫(与 StyleSheet 块同一把尺):`style={{ ... surface.light }}` 也是容器底。
+  // 浮层(absolute)/玻璃(withAlpha)/二维码恒亮底(亮色板)照旧放行。
+  for (const block of extractInlineStyleObjects(src)) {
+    const waived = WAIVER_RE.test(block.text)
+    const floating = FLOATING_RE.test(block.text)
+    const glassAlpha = GLASS_ALPHA_RE.test(block.text)
+    const fixedLight = QR_FIXED_LIGHT_RE.test(block.text)
+    if (LIGHT_BG_RE.test(block.text) && !waived && !floating && !glassAlpha && !fixedLight) {
+      blocking.push({ line: block.line, key: block.key, rule: 'R1', detail: 'surface.light 作容器底(内联 style)' })
     }
   }
 
@@ -285,6 +348,25 @@ function selfTest() {
     ['<View style={[styles.iconBox, { backgroundColor: tk.surface.muted }]} />', 0, 0],
     ['<View style={[styles.avatarBox, { backgroundColor: tk.surface.muted }]} />', 0, 0],
     ['<View style={[styles.rowBox, { backgroundColor: tk.surface.muted }]} />', 1, 0],
+    // R1 取值面(2026-12-14):三元/条件写法不再从词缝逃逸 —— 真机「远程控制」整屏纯白就是这条漏的
+    // 页面根 + 三元浅底:同一处违规会被 R1(容器底)与 R3(页面根非页底色)各记一条,故期望 2
+    ['root: { flex: 1, backgroundColor: dark ? tk.gray[900] : tk.surface.light },', 2, 0],
+    ['root: { flex: 1, backgroundColor: resolvedTheme === \'dark\' ? tokens.gray[900] : tokens.surface.light },', 2, 0],
+    ['avatar: { width: 26, height: 26, backgroundColor: agent ? tk.surface.muted : tk.surface.light },', 1, 0],
+    // 半透明玻璃材质(withAlpha 包一层)不是实底容器
+    ['header: { backgroundColor: withAlpha(tokens.surface.light, 0.9) },', 0, 0],
+    // 二维码恒亮底只认亮色板(rnLightTokens/lightTokens/baseTokens);跟主题的那条仍判红
+    ['qrCanvas: { padding: rnSpacing.sm, backgroundColor: rnLightTokens.surface.light },', 0, 0],
+    ['qrWrap: { paddingVertical: rnSpacing.sm, backgroundColor: lightTokens.surface.light },', 0, 0],
+    ['qrCanvas: { padding: rnSpacing.sm, backgroundColor: tokens.surface.light },', 1, 0],
+    // 文字色/图标色取 surface.light 不算容器底(只认 backgroundColor 键)
+    ['badge: { backgroundColor: tk.warning.DEFAULT, color: tk.surface.light },', 0, 0],
+    // 内联 style 的 R1 补扫(2026-12-14):跨行 style={{ flex: 1, backgroundColor: ... }} 不再全盲
+    ['<GlassPage\n  style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}\n  title="远程控制"\n/>', 1, 0],
+    ['<View style={{ flex: 1, backgroundColor: tokens.surface.light }} />', 1, 0],
+    ['<View style={{ position: "absolute", backgroundColor: tokens.surface.light }} />', 0, 0],
+    ['<View style={{ backgroundColor: withAlpha(tokens.surface.light, 0.9) }} />', 0, 0],
+    ['<QRCode value={inviteLink} backgroundColor={tokens.surface.light} />', 0, 0],
   ]
   let failed = 0
   for (const [src, expectBlock, expectWarn] of cases) {

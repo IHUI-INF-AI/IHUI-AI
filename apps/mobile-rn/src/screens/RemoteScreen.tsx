@@ -170,10 +170,7 @@ export function RemoteScreen() {
 
   return (
     <GlassPage
-      style={{
-        flex: 1,
-        backgroundColor: resolvedTheme === 'dark' ? tokens.gray[900] : tokens.surface.light,
-      }}
+      style={{ flex: 1 }}
       title="远程控制"
       onBack={() => navigation.goBack()}
       backLabel="返回"
