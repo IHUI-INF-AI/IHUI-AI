@@ -516,7 +516,22 @@ function Show-Status {
     if ($map.ContainsKey($name)) {
       $procId = [int]$map[$name].pid
       $alive = Test-PidAlive $procId
-      $pidInfo = if ($alive) { "PID=$procId 存活" } else { "PID=$procId 已死(僵尸)" }
+      if ($alive) {
+        $pidInfo = "PID=$procId 存活"
+      } else {
+        # 注册表里的 pid 早没了、端口却活着：真实服务者是别人（2026-12-15 实测
+        # 8801 被系统会话旧进程占着，这里却报「已死(僵尸)」，看着像该重启，
+        # 重启只会再叠一个实例）。所以要说清"谁在服务"，别让人照着假读数动手。
+        $realOwners = if ($portInUse -and -not $procName) { @(Get-ListeningOwners $port) } else { @() }
+        $pidInfo = if ($realOwners.Count -ge 1) {
+          "注册 PID=$procId 已不在，实际由 PID=$($realOwners -join ',') 提供服务"
+        } else {
+          "PID=$procId 已死(僵尸)"
+        }
+      }
+    } elseif ($portInUse -and -not $procName) {
+      $realOwners = @(Get-ListeningOwners $port)
+      if ($realOwners.Count -ge 1) { $pidInfo = "未注册，实际 PID=$($realOwners -join ',')" }
     }
     $statusText = if ($portInUse) { 'UP' } else { 'DOWN' }
     $statusColor = if ($portInUse) { 'Green' } else { 'DarkGray' }
