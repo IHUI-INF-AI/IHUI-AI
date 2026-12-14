@@ -67,7 +67,7 @@ import { PanelLeftRounded } from '../components/PanelLeftRounded'
 
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnType, rnCssLight } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
   identityNickname: {
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.text.primary,
+    color: buttonForeground(tokens, 'outline'),
     marginBottom: rpx(8),
   } as TextStyle,
   identitySubtext: { fontSize: rnType.bodySm.size, color: tokens.text.medium },

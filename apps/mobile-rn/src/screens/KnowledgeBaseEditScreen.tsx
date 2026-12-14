@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, Loading as Spinner, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading as Spinner, Tappable } from '@ihui/ui-native'
 import Loading from '../components/common/Loading'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
+    color: buttonForeground(tokens, 'primary'),
   },
   disabled: { opacity: 0.5 },
 })

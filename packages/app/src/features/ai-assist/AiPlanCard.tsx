@@ -20,7 +20,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export interface AiPlanCardLabels {
   run: string
   running: string
@@ -231,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing.md,
     },
-    ghostBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
+    ghostBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
     primaryBtn: {
       ...buttonAppearance(tk, 'primary', 'compact'),
       paddingHorizontal: rnSpacing.md,
@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
   })
 }

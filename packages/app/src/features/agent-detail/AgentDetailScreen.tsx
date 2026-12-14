@@ -15,7 +15,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 /** Agent 详情共享屏 — props 注入式跨端组件 */
 export type { AgentDetailScreenProps }
 
@@ -214,7 +214,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    editBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    editBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary')},
     name: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     category: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
     card: {

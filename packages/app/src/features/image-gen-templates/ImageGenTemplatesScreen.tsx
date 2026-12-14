@@ -14,7 +14,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { buttonAppearance, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Tappable, Refreshable } from '@ihui/ui-native'
 /**
  * ImageGenTemplatesScreen — 跨端共享「提示词模板屏」(门 39 六屏共享化第二批)。
  *
@@ -374,7 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     buttonText: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     secondaryButton: {
       backgroundColor: 'transparent',

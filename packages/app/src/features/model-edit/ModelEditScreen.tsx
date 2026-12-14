@@ -22,7 +22,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 /** 模型编辑共享屏 — props 注入式表单型跨端组件 */
 export type {
   ModelEditAudience,
@@ -435,7 +435,7 @@ function createStyles(tk: AppThemeTokens) {
     btnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
   })
 }

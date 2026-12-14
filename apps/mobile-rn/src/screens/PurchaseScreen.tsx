@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
@@ -532,7 +532,7 @@ function makeStyles() {
     payBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tokens.brand.ctaForeground,
+      color: buttonForeground(tokens, 'primary'),
     },
     qrBox: {
       alignItems: 'center',

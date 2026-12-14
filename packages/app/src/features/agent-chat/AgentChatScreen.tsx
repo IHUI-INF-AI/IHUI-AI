@@ -13,7 +13,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihu
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
 
@@ -210,13 +210,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['md-loose'],
     },
     sendBtnText: {
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     /** 停止钮底是 surface.muted(不是 brand.cta):共用 sendBtnText 会让白字压浅灰/同深灰,故单列一档。 */
     stopBtnText: {
-      color: tk.text.primary,
+      color: buttonForeground(tk, 'tertiary'),
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

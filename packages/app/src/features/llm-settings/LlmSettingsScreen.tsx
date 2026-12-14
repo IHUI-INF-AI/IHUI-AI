@@ -50,7 +50,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
-import { buttonAppearance, AppModal, Loading, Switch, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Loading, Switch, Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 import { formatPrice } from '@ihui/shared/utils/format'
 
@@ -1109,7 +1109,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       ...rnType.body,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontWeight: FONT_WEIGHTS.semibold,
     },
     wizardFooter: { padding: rnSpacing.lg },

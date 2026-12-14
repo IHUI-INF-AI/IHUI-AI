@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CheckInDay, CheckInInfo, CheckInScreenProps }
 
@@ -164,7 +164,7 @@ function createStyles(tk: AppThemeTokens) {
     signBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     signBtnTextDisabled: { color: tk.text.secondary },
     calendarTitle: {

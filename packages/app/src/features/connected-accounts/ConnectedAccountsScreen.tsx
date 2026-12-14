@@ -11,7 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
  *
@@ -302,7 +302,7 @@ function createStyles(tk: AppThemeTokens) {
     buttonText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     outlineButtonSmall: {
       height: rnControlHeight.compact,

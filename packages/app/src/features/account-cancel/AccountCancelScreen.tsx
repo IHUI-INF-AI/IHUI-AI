@@ -18,7 +18,7 @@ import {
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, AppModal, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, AppModal, Tappable } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
 
@@ -259,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
     smsBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     smsBtnTextDisabled: {
       color: tk.text.medium,
@@ -273,7 +273,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitBtnText: {
       ...rnType.subtitle,
-      color: tk.surface.onBrand,
+      color: buttonForeground(tk, 'danger'),
     },
     modalOverlay: {
       flex: 1,

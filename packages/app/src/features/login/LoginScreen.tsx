@@ -35,7 +35,7 @@ import type {
   ThirdPartyLoginOption,
   ThirdPartyPlatform,
 } from '@ihui/types'
-import { buttonAppearance, Loading, Tappable, openExternal } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, openExternal } from '@ihui/ui-native'
 /**
  * 登录共享屏 — RN 端 4-tab 完整版(2026-07-30 重做)。
  *
@@ -1768,7 +1768,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     sendCodeBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
+      color: buttonForeground(tk, 'outline'),
     },
     // ===== 密码输入 + 眼睛 =====
     passwordRow: {
@@ -1905,7 +1905,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       ...buttonAppearance(tk, 'primary', 'medium'),
     },
     loginBtnText: {
-      color: onBrandText,
+      color: buttonForeground(tk, 'primary'),
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
       lineHeight: rnType.body.lineHeight,

@@ -21,7 +21,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
 
-import { buttonAppearance, Input, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Input, Tappable, Refreshable } from '@ihui/ui-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       paddingHorizontal: rnSpacing['sm-loose'],
     },
-    footerBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    footerBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'outline')},
     toggle: { fontSize: rnType.heading.size, color: tk.success.deepText, marginLeft: rnSpacing.sm },
     answerText: {
       marginTop: rnSpacing.sm,
@@ -465,7 +465,7 @@ function createStyles(tk: AppThemeTokens) {
     feedbackBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     feedbackOk: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.success.deepText },
   })

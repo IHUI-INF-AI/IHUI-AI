@@ -16,7 +16,7 @@ import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/typ
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
 export interface AiAssistButtonProps {
@@ -314,13 +314,13 @@ function createStyles(tk: AppThemeTokens) {
     buttonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
+      color: buttonForeground(tk, 'outline'),
     },
     ghostBtn: {
       ...buttonAppearance(tk, 'outline', 'compact'),
       paddingHorizontal: rnSpacing.md,
     },
-    ghostBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    ghostBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline')},
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     settledText: { fontSize: rnType.label.size, color: tk.text.secondary },
     srOnly: { height: 0, opacity: 0 },

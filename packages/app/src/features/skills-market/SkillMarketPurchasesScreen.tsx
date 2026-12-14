@@ -24,7 +24,7 @@ import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -444,7 +444,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
-    secondaryBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
+    secondaryBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline')},
     primaryBtn: {
       ...buttonAppearance(tk, 'primary', 'medium'),
       paddingHorizontal: rnSpacing.md,
@@ -452,7 +452,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.4 },
   })

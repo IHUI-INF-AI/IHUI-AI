@@ -42,7 +42,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { buttonAppearance, Loading, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable, Refreshable } from '@ihui/ui-native'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
+    color: buttonForeground(tokens, 'primary'),
   },
   secondaryButton: {
     backgroundColor: 'transparent',

@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { buttonAppearance, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brand.ctaForeground,
+    color: buttonForeground(tokens, 'primary'),
   },
   progressLine: {
     flexDirection: 'row',

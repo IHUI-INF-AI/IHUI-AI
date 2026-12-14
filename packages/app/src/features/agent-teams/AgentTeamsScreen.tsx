@@ -23,7 +23,7 @@ import { GlassPage } from '../../components/GlassPage'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { buttonAppearance, Input, Loading, Tappable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Input, Loading, Tappable } from '@ihui/ui-native'
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
 export interface AgentTeamsTeamRow {
@@ -591,7 +591,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
     },
     btnDisabled: { opacity: 0.5 },
     teamCard: {

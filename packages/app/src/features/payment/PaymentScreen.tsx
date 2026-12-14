@@ -11,7 +11,7 @@ import type { TFunction } from '../../types'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
-import { buttonAppearance, Tappable, Refreshable } from '@ihui/ui-native'
+import { buttonAppearance, buttonForeground, Tappable, Refreshable } from '@ihui/ui-native'
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'primary', 'touch'),
     },
     primaryBtnText: {
-      color: tk.brand.ctaForeground,
+      color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
