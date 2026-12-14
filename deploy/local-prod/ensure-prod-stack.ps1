@@ -162,9 +162,27 @@ try {
     if (-not $keep) { $keep = @($stray | Sort-Object CreationDate -Descending)[0] }
 
     $now = Get-Date
+    # keep 的祖先链不得进 killIds（2026-12-14 定，实测根因）：
+    #   uvicorn 的本体是「python.exe -m uvicorn … --port 8803」再拉一个 pythonw 子进程去监听，
+    #   命令行被截断的是子进程、真正在 accept 的也是子进程。旧逻辑只把「监听者」当 keep，
+    #   于是每轮都把**父壳 python.exe** 当「非监听野实例」收掉 —— 父一死，子随之退出，
+    #   服务于是每 5 分钟死一次，日志形态就是「reap 保留 pid=A → A 退出 → start」，
+    #   而 A 自己没有任何报错。保住祖先链 = 保住整棵树。
+    $keepAncestors = @()
+    $cursor = (Get-CimInstance Win32_Process -Filter "ProcessId=$($keep.ProcessId)" -ErrorAction SilentlyContinue).ParentProcessId
+    $hop = 0
+    while ($cursor -and $hop -lt 4) {
+      $keepAncestors += $cursor
+      $p = Get-CimInstance Win32_Process -Filter "ProcessId=$cursor" -ErrorAction SilentlyContinue
+      if (-not $p) { break }
+      if (@('python.exe','pythonw.exe','cmd.exe','node.exe','wscript.exe','pwsh.exe') -notcontains $p.Name) { break }
+      $cursor = $p.ParentProcessId
+      $hop++
+    }
     $killIds = @()
     foreach ($p in $stray) {
       if ($p.ProcessId -eq $keep.ProcessId) { continue }
+      if ($keepAncestors -contains $p.ProcessId) { continue }
       if (($now - $p.CreationDate).TotalSeconds -lt 90) { continue }
       $killIds += $p.ProcessId
     }
