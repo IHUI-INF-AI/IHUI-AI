@@ -17,7 +17,9 @@ import type { OfficialStep } from './step-runner.js'
 export const JOB_TYPE_LABELS: Record<string, string> = {
   salary: '年度缴费工资申报',
   personnel: '参保人员增减',
+  personnel_change: '参保人员信息变更',
   declaration: '单位社保申报',
+  assessment: '费款核定',
   payment: '费款缴款',
   proof: '开具完税/缴费证明',
   records: '申报与缴费记录',
@@ -25,6 +27,7 @@ export const JOB_TYPE_LABELS: Record<string, string> = {
   statistics: '查询统计',
   project: '工程项目与多单位',
   transfer: '数据导入导出',
+  refund: '退费申请',
   personal: '个人灵活就业/居民缴费',
 }
 
@@ -192,6 +195,54 @@ function personalDraft(): OfficialStep[] {
   return queryDraft('灵活就业人员社保费', '缴费')
 }
 
+function personnelChangeDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '参保人员' },
+    { type: 'clickText', text: '人员信息变更' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('变更')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/受理编号[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+function assessmentDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '社保费' },
+    { type: 'clickText', text: '费款核定' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('核定')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/核定(?:编号|单号)[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
+function refundDraft(): OfficialStep[] {
+  return [
+    ...portalPreamble(),
+    { type: 'clickText', text: '社保费' },
+    { type: 'clickText', text: '退费申请' },
+    { type: 'waitFor', expression: "document.body.innerText.includes('退费')", timeoutMs: 30000 },
+    {
+      type: 'extract',
+      name: 'officialRef',
+      expression:
+        "(document.body.innerText.match(/申请(?:编号|单号)[:：]?[\\s]*([A-Za-z0-9\\-]{6,})/) || [])[1] || ''",
+      expect: '^[A-Za-z0-9-]{6,}$',
+    },
+  ]
+}
+
 export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note: string } {
   if (jobType === 'declaration') {
     return {
@@ -221,6 +272,24 @@ export function defaultScriptFor(jobType: string): { steps: OfficialStep[]; note
     return {
       steps: personnelDraft(),
       note: '初稿：参保人员增减，按“参保人员—人员增减”路径编写；增减名单需先在人员主档维护，需校准。',
+    }
+  }
+  if (jobType === 'personnel_change') {
+    return {
+      steps: personnelChangeDraft(),
+      note: '初稿：参保人员信息变更（姓名/证件/缴费工资等），按“参保人员—人员信息变更”路径编写，需校准。',
+    }
+  }
+  if (jobType === 'assessment') {
+    return {
+      steps: assessmentDraft(),
+      note: '初稿：费款核定（补缴、基数调整产生的应缴核定），按“社保费—费款核定”路径编写，需校准。',
+    }
+  }
+  if (jobType === 'refund') {
+    return {
+      steps: refundDraft(),
+      note: '初稿：退费申请，按“社保费—退费申请”路径编写；退费到账以国库退回为准，需校准。',
     }
   }
   if (jobType === 'records') {

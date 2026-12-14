@@ -31,7 +31,9 @@ import {
 export const OFFICIAL_JOB_TYPES = [
   'salary',
   'personnel',
+  'personnel_change',
   'declaration',
+  'assessment',
   'payment',
   'proof',
   'records',
@@ -39,6 +41,7 @@ export const OFFICIAL_JOB_TYPES = [
   'statistics',
   'project',
   'transfer',
+  'refund',
   'personal',
 ] as const
 export type OfficialJobType = (typeof OFFICIAL_JOB_TYPES)[number]
