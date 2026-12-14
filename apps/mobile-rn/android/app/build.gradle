@@ -127,7 +127,11 @@ android {
         applicationId 'zh.ai.sq'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((findProperty('versionCode') ?: '26160190').toString().toInteger())
+        // 2026-12-14：默认档抬到 27000010 —— 多会在同一棵树里并发打包，缺省值若低于机上已装版本，
+        // adb install 直接 INSTALL_FAILED_VERSION_DOWNGRADE，要么装不上、要么被迫卸载清数据
+        //（当天实测：机上被并发会话装到 26999999/27000001，缺省 26160218 的包一律装不进去）。
+        // 改这里只影响"没显式 -PversionCode"的构建，上架仍按 -PversionCode 显式递增。
+        versionCode((findProperty('versionCode') ?: '27000010').toString().toInteger())
         versionName appVersionName
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
