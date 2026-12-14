@@ -421,6 +421,15 @@ const RULES = [
     count: countBareFontSize,
     fix: '字号一律取 rnType 档位(@ihui/design-tokens):徽标 badge / 辅助 caption / 说明 label / 小正 bodySm / 正文 body / 强调 strong / 标题 title;需要整块形态时直接展开 ...rnType.bodySm(自带 fontSize/lineHeight/weight)',
   },
+  // R30:按钮文字色丢失(2026-12-15 立)。RN 的 View 无 CSS 继承,写在 Pressable 上的
+  // `text-cta-foreground` 传不到子 Text ⇒ default 档黑底配默认黑字,真机上就是一枚无字黑方块。
+  // 本档只守一件事:ui-native 的 renderButtonLabel 必须在 Text 上按变体显式上色。
+  {
+    id: 'R30',
+    label: 'Button 的 label 未按变体上文字色(黑底黑字,整块读成无字按钮)',
+    count: countButtonLabelWithoutTone,
+    fix: 'packages/ui-native/src/button.tsx 的 renderButtonLabel 必须用 BUTTON_LABEL_TONE 按变体给 Text 上色(default→text-cta-foreground / destructive→text-destructive-foreground / outline·ghost→text-foreground);改 buttonVariants 的字色档时两处同改',
+  },
 ]
 
 /**
@@ -596,6 +605,20 @@ function countBareFontSize(text, rel) {
   const mask = stripAllCommentsKeepLen(text)
   const m = mask.match(R29_BARE_FONT_SIZE)
   return m ? m.length : 0
+}
+
+/**
+ * R30 专用计数:Button 的 label 文字色通道是否还在。
+ *
+ * 只对 packages/ui-native/src/button.tsx 生效:该文件里出现 renderButtonLabel 就必须
+ * 同时存在 BUTTON_LABEL_TONE 表。判据刻意写得宽(tone 表怎么组织不管),只保证
+ * "按变体上色"这件事没有被当成冗余删掉。
+ */
+function countButtonLabelWithoutTone(text, rel) {
+  if (!/packages\/ui-native\/src\/button\.(tsx|ts)$/.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  if (!/function renderButtonLabel/.test(mask)) return 0
+  return /BUTTON_LABEL_TONE/.test(mask) ? 0 : 1
 }
 
 function countHandRolledSearchField(text, rel, raw) {
@@ -2375,6 +2398,20 @@ function selfTest() {
     { text: 'const s = { hint: { ...rnType.body, textAlign: "center" } }', id: 'R29', want: 0 },
     { text: '// 示例:fontSize: 14 不要裸写\nconst s = {}', id: 'R29', want: 0 },
     { text: 'const s = { t: { fontSize: rnType.body.size } }', id: 'R29', want: 0 },
+    // R30:按钮 label 文字色通道 —— 缺表即红、非本文件不管
+    {
+      text: 'function renderButtonLabel(children, variant) {\n  return <Text className={cn("text-sm", tone)}>{children}</Text>\n}',
+      id: 'R30',
+      want: 1,
+      rel: 'packages/ui-native/src/button.tsx',
+    },
+    {
+      text: 'const BUTTON_LABEL_TONE = {}\nfunction renderButtonLabel(children, variant) { return null }',
+      id: 'R30',
+      want: 0,
+      rel: 'packages/ui-native/src/button.tsx',
+    },
+    { text: 'function renderButtonLabel() {}', id: 'R30', want: 0, rel: 'apps/mobile-rn/src/x.tsx' },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
     // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
     { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },
