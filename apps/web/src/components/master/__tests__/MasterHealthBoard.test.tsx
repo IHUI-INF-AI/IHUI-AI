@@ -3,8 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { MasterHealthBoard } from '../MasterHealthBoard'
 
@@ -111,7 +110,7 @@ describe('MasterHealthBoard', () => {
 
     const onClose = vi.fn()
     render(<MasterHealthBoard onClose={onClose} />)
-    await userEvent.click(screen.getByRole('button', { name: /让总管诊断「调试助手」/ }))
+    fireEvent.click(screen.getByRole('button', { name: /让总管诊断「调试助手」/ }))
 
     expect(openMaster).toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
@@ -131,7 +130,7 @@ describe('MasterHealthBoard', () => {
     expect(container.querySelector('button p')).toBeNull()
 
     const notice = screen.getByText(/模型调用超时/)
-    await userEvent.click(notice)
+    fireEvent.click(notice)
     expect(enqueue).not.toHaveBeenCalled()
   })
 
@@ -146,13 +145,13 @@ describe('MasterHealthBoard', () => {
     expect(screen.getByText('红的')).toBeTruthy()
     expect(screen.getByText('绿的')).toBeTruthy()
 
-    await userEvent.click(
-      screen.getAllByRole('button', { name: /只看需处置的智能体/ })[0],
-    )
+    const watchFilters = screen.getAllByRole('button', { name: /只看需处置的智能体/ })
+    expect(watchFilters.length).toBeGreaterThan(0)
+    fireEvent.click(watchFilters[0]!)
     expect(screen.getByText('红的')).toBeTruthy()
     expect(screen.queryByText('绿的')).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: '看全部' }))
+    fireEvent.click(screen.getByRole('button', { name: '看全部' }))
     expect(screen.getByText('绿的')).toBeTruthy()
   })
 })

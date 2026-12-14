@@ -4,6 +4,7 @@
 
 import type { AbstractIntlMessages } from 'next-intl'
 import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
+import { mergeNamespace } from './merge-namespace'
 // 路由 → 首屏客户端词库命名空间映射（scripts/gen-route-i18n-map.mjs 机械生成：
 // 扫描每个 page 目录及其 import 链上 useTranslations('ns') 的字面量，见 2026-12-14 全路由词库瘦身）。
 import routeNsMap from './route-ns-map.json'
@@ -79,6 +80,21 @@ const WEB_SHELL_KEYS = [
 
 const SHELL_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...WEB_SHELL_KEYS]))
 
+/**
+ * shared 与 web 两本词库里**同名但子键不同**的命名空间（2026-12-15 立）。
+ *
+ * 事实：`businessLicense` 在两本里各占一半 —— shared 有 footer / label0-6 /
+ * scopeTitle / scopeValue / title（页脚等底盘件文案），web 有 creditCode / address /
+ * legalRep / viewScan 等（营业执照公示弹层字段）。首页裁剪以 shared 为底、web 只覆盖
+ * 壳级命名空间，于是弹层一挂载就抛 MISSING_MESSAGE，触发整本词库兜底下载 ——
+ * 生产实测首屏因此多背 970KB 解码体积（console 一次性 26 条 businessLicense.* 缺键）。
+ *
+ * 口径：这些命名空间在两本之间必须**并集**（web 覆盖同名子键，shared 独有子键保留）。
+ */
+export const DUAL_SOURCE_KEYS = ['businessLicense'] as const
+
+export { mergeNamespace } from './merge-namespace'
+
 /** 只保留顶层命名空间；嵌套结构原样复用，避免深拷贝破坏 next-intl 的类型/引用。 */
 export function pickMessages(
   messages: AbstractIntlMessages,
@@ -116,6 +132,15 @@ export function pickHomeMessages(
       const value = fullMessages[key]
       if (value !== undefined) picked[key] = value
     }
+  }
+  // 双源命名空间必须并集（见 DUAL_SOURCE_KEYS 注释）：只取 shared 会缺 web 侧字段，
+  // 执照弹层一挂载就抛 MISSING_MESSAGE，又把整本词库拉回首屏。
+  for (const key of DUAL_SOURCE_KEYS) {
+    const fromShared = sharedMessages[key]
+    const fromFull = fullMessages[key]
+    if (fromShared === undefined && fromFull === undefined) continue
+    const merged = mergeNamespace(fromShared, fromFull)
+    if (merged !== undefined) picked[key] = merged as AbstractIntlMessages[string]
   }
   return picked
 }
