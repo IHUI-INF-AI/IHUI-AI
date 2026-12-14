@@ -113,7 +113,7 @@ export function RecruitmentDetailScreen() {
                   <Text
                     style={{
                       color: index === highlight ? tk.brand.ctaForeground : tk.text.primary,
-                      fontSize: 20,
+                      ...rnType.heading,
                       fontWeight: FONT_WEIGHTS.bold,
                     }}
                   >
@@ -122,7 +122,7 @@ export function RecruitmentDetailScreen() {
                   <Text
                     style={{
                       color: index === highlight ? tk.brand.ctaForeground : tk.text.secondary,
-                      fontSize: 12,
+                      ...rnType.label,
                     }}
                   >
                     {item.label}
@@ -167,14 +167,14 @@ const styles = StyleSheet.create({
   body: { paddingVertical: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
   title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.body.size },
-  bodyText: { fontSize: 14, lineHeight: 22 },
+  bodyText: { ...rnType.body },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginVertical: rnSpacing.xs },
   stat: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing.md, minWidth: 100, gap: rnSpacing['2xs'] },
   section: { gap: rnSpacing.sm, marginTop: rnSpacing.sm },
   sectionTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], gap: rnSpacing.xs },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
-  hint: { fontSize: 14, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'], lineHeight: 20 },
+  hint: { ...rnType.body, textAlign: 'center', paddingHorizontal: rnSpacing['2xl'] },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

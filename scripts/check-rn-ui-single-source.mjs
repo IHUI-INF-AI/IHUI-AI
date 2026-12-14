@@ -411,6 +411,16 @@ const RULES = [
     count: countSearchInputWithoutScheme,
     fix: '所有 <SearchInput> 一律传 colorScheme={...}(共享屏取 props.colorScheme,端内屏取 resolvedTheme);组件按注入的明暗档取 token,不传即默认 light',
   },
+  // R29:手搓字号(2026-12-15 立)。字号档唯一源 = @ihui/design-tokens 的 rnType
+  // (badge 10 / caption 11 / label 12 / bodySm 13 / body 14 / strong 15 / title 16 …)。
+  // 收编 21 处 fontSize: 12/13/14/20 字面量到对应档:同值优先,行高 ≤2px 收敛到档位值。
+  // 新档从 0 起判,基线无存量。
+  {
+    id: 'R29',
+    label: '手搓字号(fontSize 数值字面量,未经 rnType 档位)',
+    count: countBareFontSize,
+    fix: '字号一律取 rnType 档位(@ihui/design-tokens):徽标 badge / 辅助 caption / 说明 label / 小正 bodySm / 正文 body / 强调 strong / 标题 title;需要整块形态时直接展开 ...rnType.bodySm(自带 fontSize/lineHeight/weight)',
+  },
 ]
 
 /**
@@ -568,6 +578,24 @@ function countSearchInputWithoutScheme(text, rel) {
     if (!/colorScheme/.test(m[1])) n += 1
   }
   return n
+}
+
+/**
+ * R29 专用计数:fontSize 数值字面量。
+ *
+ * 字号档唯一源 = @ihui/design-tokens 的 typography(badge 10 / caption 11 / label 12 /
+ * bodySm 13 / body 14 / strong 15 / title 16 / …)。三根面里 `fontSize: 13` 这种裸数字
+ * 是"同一档字号在每屏各写一遍"——统一批把 21 处收编后基线归零,新增即红。
+ *
+ * 注释里的示例不算(掩码按长度抹掉注释内容,只留代码)。
+ */
+const R29_BARE_FONT_SIZE = /\bfontSize:\s*\d/g
+
+function countBareFontSize(text, rel) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  const m = mask.match(R29_BARE_FONT_SIZE)
+  return m ? m.length : 0
 }
 
 function countHandRolledSearchField(text, rel, raw) {
@@ -2342,6 +2370,11 @@ function selfTest() {
       want: 0,
       rel: 'packages/app/src/components/SearchInput.tsx',
     },
+    // R29:手搓字号 —— 裸数字拦、展开档位放行、注释里的示例不算、rpx 形态不算
+    { text: 'const s = StyleSheet.create({ desc: { fontSize: 13 } })', id: 'R29', want: 1 },
+    { text: 'const s = { hint: { ...rnType.body, textAlign: "center" } }', id: 'R29', want: 0 },
+    { text: '// 示例:fontSize: 14 不要裸写\nconst s = {}', id: 'R29', want: 0 },
+    { text: 'const s = { t: { fontSize: rnType.body.size } }', id: 'R29', want: 0 },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
     // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
     { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },

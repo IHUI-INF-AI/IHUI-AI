@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   index: { fontSize: rnType.label.size, width: 18 },
   stepTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, flex: 1 },
   state: { fontSize: rnType.label.size },
-  desc: { fontSize: 13, lineHeight: 20 },
+  desc: { ...rnType.bodySm },
   action: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: rnRadiusFor.card, paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing['xs-loose'] },
   actionText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
 })
