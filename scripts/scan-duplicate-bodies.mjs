@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 重复函数体扫描 —— 找出「跨文件函数体归一化后逐字相同」的组。
@@ -12,6 +13,7 @@
  *   node scripts/scan-duplicate-bodies.mjs              扫磁盘,打印全部重复组
  *   node scripts/scan-duplicate-bodies.mjs --json       机器可读
  *   node scripts/scan-duplicate-bodies.mjs --min 80     只看函数体 ≥80 字符的组(过滤样板)
+ *   node scripts/scan-duplicate-bodies.mjs --gate-boilerplate  列门脚本里各写一份的样板函数(续做入口)
  *   node scripts/scan-duplicate-bodies.mjs --self-test  固定样本自检
  *
  * 判据口径(与一次人工清算同源,不另立一套):
@@ -217,10 +219,68 @@ function selfTest() {
   return 0
 }
 
+/**
+ * 门脚本样板函数盘点：哪些 check-*.mjs 还在自带一份本可共用的小工具。
+ *
+ * 起因：face-reader 缺组合层导出时，81 个门各写一份 5 行 readFace、18 个门各写一份
+ * listFacePaths、4 个门各写一份 45 行 staged diff 解析器。逐字同体的已收成薄壳委托，
+ * 剩下的形态各异（默认面不同、返回值是 { paths } 还是数组），只能逐个读、不能批量刷。
+ * 这个子命令就是那批存量的续做入口：跑一次拿到清单，改完一个少一个。
+ */
+const GATE_BOILERPLATE_NAMES = [
+  'getStagedAddedLines',
+  'listFacePaths',
+  'listFacePathsFor',
+  'readFace',
+  'readFaceContents',
+  'readBatch',
+  'stripComments',
+  'listFiles',
+  'resolveRootArg',
+]
+
+export function scanGateBoilerplate(root) {
+  const dir = path.join(root, 'scripts')
+  let names
+  try {
+    names = fs.readdirSync(dir)
+  } catch {
+    return []
+  }
+  const rows = []
+  for (const name of names.sort()) {
+    if (!name.startsWith('check-') || !name.endsWith('.mjs')) continue
+    let src
+    try {
+      src = fs.readFileSync(path.join(dir, name), 'utf8')
+    } catch {
+      continue
+    }
+    for (const fn of GATE_BOILERPLATE_NAMES) {
+      const decl = src.indexOf(`function ${fn}(`)
+      if (decl < 0) continue
+      const body = src.slice(decl, decl + 200)
+      const isShell = /return (readFaceShared|listFacePathsFor|stagedAddedLines)\(/.test(body)
+      rows.push({ file: name, fn, shell: isShell })
+    }
+  }
+  return rows
+}
+
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   const argv = process.argv.slice(2)
-  if (argv.includes('--self-test')) {
+  if (argv.includes('--gate-boilerplate')) {
+  const rows = scanGateBoilerplate(ROOT)
+  const own = rows.filter((r) => !r.shell)
+  console.log(
+    `门样板函数：共 ${rows.length} 处，薄壳委托 ${rows.length - own.length} 处，仍独立实现 ${own.length} 处`,
+  )
+  for (const r of own) console.log(`  独立 ${r.file} :: ${r.fn}`)
+  process.exit(0)
+}
+
+if (argv.includes('--self-test')) {
     process.exitCode = selfTest()
   } else {
     const minIdx = argv.indexOf('--min')
@@ -228,3 +288,4 @@ if (isDirectRun) {
     report(scan(ROOT, { minChars }), { json: argv.includes('--json') })
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
