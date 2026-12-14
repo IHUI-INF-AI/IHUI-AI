@@ -49,6 +49,7 @@ import {
   renameSync,
   rmSync,
   readdirSync,
+  copyFileSync,
 } from 'node:fs'
 import { join, dirname, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -2550,6 +2551,9 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '', sessionToken
           : `exit=0 但全程只读未写(写类 0 次 / 工具结果 ${w.toolResults} 条)⇒ 结构上产不出落账清单,别把这一档当"成功"`
     }
   }
+  // 会话刚退出的第一现场抄一份脏文件:多席共用工作树,落账前被 reset/checkout 抹回时
+  // 还能从快照回填;快照失败不影响主流程。零写入也覆盖成空快照,避免回填上一班的旧产物。
+  if (writes) snapshotSessionWorktree(key, writes.wrotePaths)
   const transcript = persistTranscript({
     mode: 'dispatch',
     ticketKey: key,
@@ -3043,8 +3047,17 @@ export function landTicketArtifacts({
       why: `路径安全校验不过,整批不提交:${safe.rejected.map((r) => `${r.path}(${r.why})`).join('; ')}`,
     }
   }
-  const { dirty, stale } = selectDirtyPaths(safe.accepted, statusFn)
-  const dropped = stale.map((s) => s.path)
+  let { dirty, stale } = selectDirtyPaths(safe.accepted, statusFn)
+  let dropped = stale.map((s) => s.path)
+  // 会话写完后被并发 reset 抹回:清单全干净时,只在 HEAD 未前移且目标仍干净的前提下
+  // 从会话快照回填,再按同一判据重取改动面。HEAD 变了就不回填(别席已有新提交)。
+  if (dirty.length === 0 && !dryRun) {
+    const restored = restoreSessionSnapshot(ticketKey, safe.accepted)
+    if (restored.restored.length > 0) {
+      ;({ dirty, stale } = selectDirtyPaths(safe.accepted, statusFn))
+      dropped = stale.map((s) => s.path)
+    }
+  }
   if (dirty.length === 0) {
     return {
       action: 'artifact-manifest-stale',
@@ -3216,6 +3229,129 @@ function gitRead(args) {
   } catch {
     return null
   }
+}
+
+/**
+ * 会话工作树快照(2026-12-14 立,Q72 实证)。
+ *
+ * 立因:本机多席共用同一棵工作树。会话确实写了文件、私有尺子也判绿,但在落账前
+ * 被别席的 checkout/reset 抹回 HEAD ⇒ `landTicketArtifacts` 只看到“清单文件无差异”,
+ * 把真产出记成 stale,票面永远推不动。这里在会话退出的第一现场把脏文件内容抄到
+ * `.ihui-agent/state/session-snapshots/<票键>/files/`,落账时仅在 HEAD 未前移且目标
+ * 仍干净时回填;HEAD 已变则绝不回填,避免盖掉别席的新提交。
+ */
+const SESSION_SNAPSHOT_ROOT = join(ROOT, '.ihui-agent', 'state', 'session-snapshots')
+const SNAPSHOT_SKIP = /^(?:\.ihui-agent|node_modules|dist|build|coverage|\.next|vendor)\//
+function safeSnapshotRel(rel) {
+  const p = String(rel ?? '').replace(/\\/g, '/')
+  if (!p || p.startsWith('/') || /^[A-Za-z]:/.test(p) || p.split('/').includes('..')) return null
+  if (SNAPSHOT_SKIP.test(p)) return null
+  return p
+}
+function snapshotSessionWorktree(ticketKey, wantedPaths = null) {
+  const key = String(ticketKey ?? '').trim()
+  if (!/^[a-f0-9]{8,64}$/.test(key)) return null
+  const head = gitRead(['rev-parse', 'HEAD'])
+  if (!head) return null
+  const wanted = new Set(
+    (Array.isArray(wantedPaths) ? wantedPaths : []).map(safeSnapshotRel).filter(Boolean),
+  )
+  let raw
+  try {
+    raw = String(
+      gitRaw(['status', '--porcelain', '-z'], ROOT, { timeout: 60_000, maxBuffer: 64 * 1024 * 1024 }) ?? '',
+    )
+  } catch {
+    return null
+  }
+  const dir = join(SESSION_SNAPSHOT_ROOT, key)
+  try {
+    // Windows 上 rmdir 可能 delete-pending(返回成功但目录项仍在)⇒ 先改名摘掉,再建新目录。
+    if (existsSync(dir)) {
+      const stale = `${dir}.stale-${process.pid}-${Date.now()}`
+      try {
+        renameSync(dir, stale)
+      } catch {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+    mkdirSync(join(dir, 'files'), { recursive: true })
+  } catch {
+    return null
+  }
+  const files = []
+  const entries = raw.split('\0').filter(Boolean)
+  let bytes = 0
+  const MAX_FILES = 80
+  const MAX_BYTES = 25 * 1024 * 1024
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i]
+    const code = e.slice(0, 2)
+    if (code.includes('R') || code.includes('C')) i++ // -z 的重命名/复制还跟一条旧路径
+    const rel = safeSnapshotRel(e.slice(3))
+    if (!rel) continue
+    if (wanted.size > 0 && !wanted.has(rel)) continue
+    if (files.length >= MAX_FILES) break
+    const src = join(ROOT, rel)
+    const dest = join(dir, 'files', rel)
+    try {
+      if (!statSync(src).isFile()) continue
+      const size = statSync(src).size
+      if (size > MAX_BYTES || bytes + size > MAX_BYTES) continue
+      mkdirSync(dirname(dest), { recursive: true })
+      copyFileSync(src, dest)
+      bytes += size
+      files.push({ path: rel, size })
+    } catch {
+      /* 单文件读不到不拖垮整份快照 */
+    }
+  }
+  try {
+    writeFileSync(
+      join(dir, 'meta.json'),
+      JSON.stringify({ ticketKey: key, head, at: new Date().toISOString(), files }, null, 2) + '\n',
+    )
+  } catch {
+    return null
+  }
+  return { dir, files }
+}
+function restoreSessionSnapshot(ticketKey, wanted = []) {
+  const key = String(ticketKey ?? '').trim()
+  const dir = join(SESSION_SNAPSHOT_ROOT, key)
+  let meta
+  try {
+    meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))
+  } catch {
+    return { restored: [], why: '无会话快照' }
+  }
+  const head = gitRead(['rev-parse', 'HEAD'])
+  if (!head || meta.head !== head) {
+    return { restored: [], why: 'HEAD 已前移,拒绝用旧快照回填' }
+  }
+  const restored = []
+  for (const raw of wanted) {
+    const rel = safeSnapshotRel(raw)
+    if (!rel) continue
+    let porcelain = ''
+    try {
+      porcelain = gitPorcelainOf(rel).trim()
+    } catch {
+      continue
+    }
+    if (porcelain) continue // 目标已有改动 ⇒ 不回填,避免覆盖别席
+    const src = join(dir, 'files', rel)
+    if (!existsSync(src)) continue
+    try {
+      const dest = join(ROOT, rel)
+      mkdirSync(dirname(dest), { recursive: true })
+      copyFileSync(src, dest)
+      restored.push(rel)
+    } catch {
+      /* 单个回填失败不影响其余 */
+    }
+  }
+  return { restored, why: restored.length ? `从会话快照回填 ${restored.length} 枚` : '快照里没有可回填的文件' }
 }
 
 /**
@@ -6017,6 +6153,39 @@ function selfTest() {
         r.why.includes('不记提交失败') &&
         statusCalls >= 2
       )
+    })(),
+  )
+  ok(
+    'S10i3 会话快照:HEAD 未变且目标干净时可原样回填',
+    (() => {
+      const rel = 'scripts/ops/snapshot-probe-selftest.mjs'
+      const key = 'deadbeefcafebabe'
+      const abs = join(ROOT, rel)
+      try {
+        writeFileSync(abs, 'SNAP_PROBE\n')
+        const snap = snapshotSessionWorktree(key, [rel])
+        if (!snap || !snap.files.some((f) => f.path === rel)) {
+          console.log('S10i3_DEBUG snap=', JSON.stringify(snap))
+          return false
+        }
+        // Windows 删除可能 delete-pending:改用改名摘掉目录项,保证 git status 立刻看不到它。
+        const trash = join(ROOT, '.ihui-agent', 'tmp', `snapshot-probe-${Date.now()}.mjs`)
+        mkdirSync(dirname(trash), { recursive: true })
+        renameSync(abs, trash)
+        const r = restoreSessionSnapshot(key, [rel])
+        return r.restored.includes(rel) && readFileSync(abs, 'utf8') === 'SNAP_PROBE\n'
+      } finally {
+        try {
+          rmSync(abs, { force: true })
+        } catch {
+          /* 清理失败不掩盖断言 */
+        }
+        try {
+          rmSync(join(SESSION_SNAPSHOT_ROOT, key), { recursive: true, force: true })
+        } catch {
+          /* 同上 */
+        }
+      }
     })(),
   )
   ok(
