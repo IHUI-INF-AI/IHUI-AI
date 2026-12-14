@@ -15,7 +15,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ArticleListItem, ArticleListScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { SCROLL_JUMP_CENTER_PX, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
+import { scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
 import { BackChevron } from '../../components/BackChevron'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import {
@@ -312,7 +312,7 @@ export function ArticleListScreen({
           onPress={onBackToTop}
           label={t('common.backToTop') === 'common.backToTop' ? '返回顶部' : t('common.backToTop')}
           colorScheme={colorScheme}
-          style={{ position: 'absolute', ...SCROLL_JUMP_CENTER_PX, bottom: scrollJumpInsetPx() }}
+          style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
         />
       ) : null}
     </GlassPage>
@@ -367,6 +367,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       // 内容阅读页的摘要走正文档(bodySm 13):caption 11 在 2 倍屏只有 22 物理像素,读起来像脚注
       fontSize: rnType.bodySm.size,
+      // 摘要常跨 2-3 行,行高必须显式给,否则两行摘要的行距与正文不一致
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
     categoryText: {

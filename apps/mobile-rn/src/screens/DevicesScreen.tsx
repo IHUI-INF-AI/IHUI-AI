@@ -21,7 +21,7 @@ import { Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, MonitorSmartphone } from 'lucide-react-native'
-import { rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { DevicesScreen as SharedDevicesScreen } from '@ihui/rn-app/features/devices/DevicesScreen'
 import { appAlert } from '../components/BottomPops'
@@ -75,10 +75,10 @@ export function DevicesScreen() {
       >
         <MonitorSmartphone size={18} color={tokens.text.primary} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: tokens.text.primary }}>
+          <Text style={{ fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary }}>
             {t('devices.remoteTitle')}
           </Text>
-          <Text style={{ marginTop: 2, fontSize: 12, color: tokens.text.secondary }}>
+          <Text style={{ marginTop: 2, fontSize: rnType.label.size, color: tokens.text.secondary }}>
             {t('devices.remoteHint')}
           </Text>
         </View>

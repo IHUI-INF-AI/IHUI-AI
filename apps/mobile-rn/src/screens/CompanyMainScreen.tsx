@@ -150,12 +150,12 @@ const styles = StyleSheet.create({
   heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
   heroNumber: {
     fontSize: rnType.displayLg.size,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHTS.bold,
     fontVariant: ['tabular-nums'],
     lineHeight: rnType.displayLg.lineHeight,
   },
   heroUnit: { fontSize: rnType.bodySm.size, marginLeft: rnSpacing['xs-loose'], marginBottom: 3 },
-  heroTitle: { fontSize: rnType.title.size, fontWeight: '600', marginTop: rnSpacing.sm },
+  heroTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing.sm },
   heroDesc: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
@@ -183,11 +183,11 @@ const styles = StyleSheet.create({
   // 小数像素档 2026-12-14 收编到 token 整数档(全端仅此屏 5 处):10.5→badge(10) / 14.5→strong(15) / 11.5→label(12)。
   cardIndex: {
     fontSize: rnType.badge.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     fontVariant: ['tabular-nums'],
     letterSpacing: 0.5,
   },
-  cardName: { fontSize: rnType.strong.size, fontWeight: '600', marginTop: rnSpacing.xs },
+  cardName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, marginTop: rnSpacing.xs },
   cardSummary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, marginTop: 5 },
   cta: {
     marginTop: rnSpacing.sm,
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaText: { fontSize: rnType.body.size, fontWeight: '600' },
+  ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   footnote: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
