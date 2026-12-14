@@ -8602,5 +8602,11 @@
   },
   "reaCapabilities": {
     "title": "REA 能力清單"
+  },
+  "playground": {
+    "title": "API 偵錯台"
+  },
+  "computerUse": {
+    "title": "雲端瀏覽器"
   }
 }

@@ -8641,5 +8641,11 @@
   },
   "reaCapabilities": {
     "title": "REA Capabilities"
+  },
+  "playground": {
+    "title": "API Playground"
+  },
+  "computerUse": {
+    "title": "Cloud Browser"
   }
 }

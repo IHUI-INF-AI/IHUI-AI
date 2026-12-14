@@ -451,6 +451,27 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
     )
     expect(out).toContain('[gen-capability-docs] 一致')
   })
+
+  it('API 调试台走用户自带 Key，手机端固定非流式', () => {
+    const s = read('src/screens/PlaygroundScreen.tsx')
+    expect(s).toContain('/v1/chat/completions')
+    expect(s).toContain('Bearer ')
+    expect(s).toContain('stream: false')
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('Playground: undefined')
+    expect(NAV).toContain('name="Playground" component={PlaygroundScreen}')
+  })
+
+  it('云端浏览器六端点与 Web 同源，不内嵌 Web', () => {
+    const s = read('src/screens/ComputerUseScreen.tsx')
+    for (const ep of ['/api/computer-use/open', '/api/computer-use/snapshot', '/api/computer-use/screenshot'])
+      expect(s).toContain(ep)
+    for (const ep of ['/api/computer-use/extract-text', '/api/computer-use/click', '/api/computer-use/close'])
+      expect(s).toContain(ep)
+    expect(s).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('ComputerUse: undefined')
+    expect(NAV).toContain('name="ComputerUse" component={ComputerUseScreen}')
+  })
 })
 
 describe('AI 工具族原生屏（MCP / 时间线 / 步进回看 / 评测）', () => {

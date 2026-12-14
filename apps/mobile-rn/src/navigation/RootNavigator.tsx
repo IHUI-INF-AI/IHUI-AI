@@ -136,6 +136,8 @@ import { AgentKanbanScreen } from '../screens/AgentKanbanScreen'
 import { AgentCanvasScreen } from '../screens/AgentCanvasScreen'
 import { IhuiCapabilitiesScreen } from '../screens/IhuiCapabilitiesScreen'
 import { ReaCapabilitiesScreen } from '../screens/ReaCapabilitiesScreen'
+import { PlaygroundScreen } from '../screens/PlaygroundScreen'
+import { ComputerUseScreen } from '../screens/ComputerUseScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -674,6 +676,8 @@ export type RootStackParamList = {
   AgentCanvas: undefined
   IhuiCapabilities: undefined
   ReaCapabilities: undefined
+  Playground: undefined
+  ComputerUse: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1403,6 +1407,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AgentCanvas" component={AgentCanvasScreen} />
             <RootStack.Screen name="IhuiCapabilities" component={IhuiCapabilitiesScreen} />
             <RootStack.Screen name="ReaCapabilities" component={ReaCapabilitiesScreen} />
+            <RootStack.Screen name="Playground" component={PlaygroundScreen} />
+            <RootStack.Screen name="ComputerUse" component={ComputerUseScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

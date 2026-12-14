@@ -162,6 +162,8 @@ type DrawerNavRouteName =
   | 'AgentCanvas'
   | 'IhuiCapabilities'
   | 'ReaCapabilities'
+  | 'Playground'
+  | 'ComputerUse'
   | 'SelfMedia'
   | 'PdfTools'
   | 'AiSkill'
@@ -925,6 +927,20 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Radar,
         route: 'ReaCapabilities',
         target: { type: 'route', name: 'ReaCapabilities' },
+      },
+      {
+        // 2026-12-14:web /playground(API 调试台)原生化,手机端固定非流式
+        labelKey: 'playground.title',
+        Icon: SquarePen,
+        route: 'Playground',
+        target: { type: 'route', name: 'Playground' },
+      },
+      {
+        // 2026-12-14:web /computer-use(云端浏览器)原生化,端点经 api 透传
+        labelKey: 'computerUse.title',
+        Icon: Globe,
+        route: 'ComputerUse',
+        target: { type: 'route', name: 'ComputerUse' },
       },
     ],
   },

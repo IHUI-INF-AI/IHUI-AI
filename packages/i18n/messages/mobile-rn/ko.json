@@ -8602,5 +8602,11 @@
   },
   "reaCapabilities": {
     "title": "REA 역량 목록"
+  },
+  "playground": {
+    "title": "API 플레이그라운드"
+  },
+  "computerUse": {
+    "title": "클라우드 브라우저"
   }
 }

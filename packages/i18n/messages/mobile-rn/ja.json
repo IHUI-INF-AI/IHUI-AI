@@ -8641,5 +8641,11 @@
   },
   "reaCapabilities": {
     "title": "REA 能力一覧"
+  },
+  "playground": {
+    "title": "API プレイグラウンド"
+  },
+  "computerUse": {
+    "title": "クラウドブラウザ"
   }
 }

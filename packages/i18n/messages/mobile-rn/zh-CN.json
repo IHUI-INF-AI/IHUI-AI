@@ -8602,5 +8602,11 @@
   },
   "reaCapabilities": {
     "title": "REA 能力清单"
+  },
+  "playground": {
+    "title": "API 调试台"
+  },
+  "computerUse": {
+    "title": "云端浏览器"
   }
 }
