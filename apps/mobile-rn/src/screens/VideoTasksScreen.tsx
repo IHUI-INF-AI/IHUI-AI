@@ -1,0 +1,176 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * VideoTasksScreen — 原生即梦视频任务列表。
+ *
+ * 与 Web `/ai-generation/video-tasks` 同取 GET /api/ai/jimeng4/video/tasks，
+ * 支持分页、状态、结果链接；不再走 WebView。
+ */
+
+import { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { fetchApi } from '@ihui/api-client'
+import { BackChevron } from '@ihui/rn-app'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface VideoTask {
+  id: number
+  taskId: string
+  status: string
+  prompt?: string | null
+  result?: string | null
+  createdAt: string
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: '排队中',
+  processing: '生成中',
+  running: '生成中',
+  success: '已完成',
+  failed: '失败',
+}
+
+const PAGE_SIZE = 20
+
+function extractVideoUrl(result?: string | null): string | null {
+  if (!result) return null
+  try {
+    const parsed = JSON.parse(result) as Record<string, unknown>
+    const data = (parsed.data ?? parsed) as Record<string, unknown>
+    const candidates = [data.video_url, data.videoUrl, data.url, data.output, data.result_url]
+    const found = candidates.find((v) => typeof v === 'string' && /^https?:\/\//i.test(v))
+    return typeof found === 'string' ? found : null
+  } catch {
+    return /^https?:\/\//i.test(result) ? result : null
+  }
+}
+
+function dateText(value: string): string {
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleString('zh-CN')
+}
+
+export function VideoTasksScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const [items, setItems] = useState<VideoTask[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async (targetPage: number) => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetchApi<{ list?: VideoTask[]; total?: number }>(
+        `/api/ai/jimeng4/video/tasks?page=${targetPage}&pageSize=${PAGE_SIZE}`,
+      )
+      if (!res.success) throw new Error(res.error || '视频任务加载失败')
+      setItems(res.data?.list ?? [])
+      setTotal(res.data?.total ?? 0)
+      setPage(targetPage)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '视频任务加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load(1)
+  }, [load])
+
+  const tk = tokens
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  return (
+    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+      <View style={styles.head}>
+        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="视频任务" />
+        <Text style={[styles.title, { color: tk.text.primary }]}>视频任务</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>共 {total} 条即梦视频生成记录</Text>
+      </View>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载视频任务…</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={<Text style={[styles.hint, { color: tk.text.secondary }]}>{error || '还没有视频生成任务'}</Text>}
+          renderItem={({ item }) => {
+            const videoUrl = item.status === 'success' ? extractVideoUrl(item.result) : null
+            return (
+              <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+                <View style={styles.row}>
+                  <Text style={[styles.prompt, { color: tk.text.primary }]} numberOfLines={3}>
+                    {item.prompt || '（无提示词）'}
+                  </Text>
+                  <Text style={[styles.status, { color: tk.text.secondary }]}>{STATUS_LABEL[item.status] ?? item.status}</Text>
+                </View>
+                <Text style={[styles.detail, { color: tk.text.secondary }]} numberOfLines={1}>
+                  任务 ID：{item.taskId}
+                </Text>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>{dateText(item.createdAt)}</Text>
+                {videoUrl ? (
+                  <Pressable onPress={() => void Linking.openURL(videoUrl)}>
+                    <Text style={[styles.action, { color: tk.text.primary }]}>查看视频</Text>
+                  </Pressable>
+                ) : item.status === 'success' ? (
+                  <Text style={[styles.detail, { color: tk.text.secondary }]}>已完成，但未解析到视频地址</Text>
+                ) : null}
+              </View>
+            )
+          }}
+          ListFooterComponent={
+            pages > 1 ? (
+              <View style={styles.pager}>
+                <Pressable disabled={page <= 1} onPress={() => void load(page - 1)}>
+                  <Text style={[styles.action, { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 }]}>上一页</Text>
+                </Pressable>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  {page} / {pages}
+                </Text>
+                <Pressable disabled={page >= pages} onPress={() => void load(page + 1)}>
+                  <Text style={[styles.action, { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 }]}>下一页</Text>
+                </Pressable>
+              </View>
+            ) : null
+          }
+        />
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  title: { fontSize: 22, fontWeight: '700' },
+  subtitle: { fontSize: 12 },
+  list: { padding: 16, gap: 10 },
+  card: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  prompt: { flex: 1, fontSize: 15, fontWeight: '600', lineHeight: 22 },
+  status: { fontSize: 12 },
+  detail: { fontSize: 12, lineHeight: 18 },
+  action: { fontSize: 13, fontWeight: '600', paddingTop: 4 },
+  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
+  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

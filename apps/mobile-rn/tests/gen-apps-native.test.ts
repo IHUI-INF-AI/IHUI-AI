@@ -190,3 +190,73 @@ describe('FeatureCenterScreen 原生功能中心', () => {
     expect(NAV).toContain('FeatureCenterList: { section: string; title?: string }')
   })
 })
+
+describe('提现记录原生屏', () => {
+  const SCREEN = read('src/screens/WithdrawalRecordsScreen.tsx')
+
+  it('同取提现汇总与列表接口，不以 WebView 承载', () => {
+    expect(SCREEN).toContain('/api/finance/withdrawal/summary')
+    expect(SCREEN).toContain('/api/finance/withdrawal/list')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('WithdrawalRecords: { title?: string }')
+  })
+})
+
+describe('聊天参数原生屏', () => {
+  const SCREEN = read('src/screens/ChatSettingsScreen.tsx')
+
+  it('同取聊天设置 GET/PUT，保存后返回', () => {
+    expect(SCREEN).toContain("fetchApi<ChatSettings>('/api/chat/settings')")
+    expect(SCREEN).toContain("method: 'PUT'")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('ChatSettings: undefined')
+  })
+})
+
+describe('我的考试报名原生屏', () => {
+  const SCREEN = read('src/screens/ExamSignUpScreen.tsx')
+
+  it('复用考试报名客户端函数，支持提交与取消', () => {
+    expect(SCREEN).toContain('getMySignUps(')
+    expect(SCREEN).toContain('submitSignUp(')
+    expect(SCREEN).toContain('cancelSignUp(')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('ExamSignUp: undefined')
+  })
+})
+
+describe('视频任务原生屏', () => {
+  const SCREEN = read('src/screens/VideoTasksScreen.tsx')
+
+  it('同取即梦视频任务接口并解析结果链接', () => {
+    expect(SCREEN).toContain('/api/ai/jimeng4/video/tasks?page=')
+    expect(SCREEN).toContain('extractVideoUrl')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('VideoTasks: undefined')
+  })
+})
+
+describe('知识图谱原生屏', () => {
+  const SCREEN = read('src/screens/KnowledgeGraphScreen.tsx')
+
+  it('同取知识图谱读取/构建/清空接口', () => {
+    expect(SCREEN).toContain('/api/ai/knowledge-graph/data')
+    expect(SCREEN).toContain('/api/ai/knowledge-graph/build')
+    expect(SCREEN).toContain("method: 'DELETE'")
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('KnowledgeGraph: undefined')
+  })
+})
+describe('新建 Subagent 派单原生屏', () => {
+  const SCREEN = read('src/screens/SubagentDispatchCreateScreen.tsx')
+
+  it('同取派单接口，成功进原生详情', () => {
+    expect(SCREEN).toContain('/api/subagents/dispatch')
+    expect(SCREEN).toContain("navigation.replace('SubagentDispatchDetail'")
+    expect(SCREEN).toContain('concurrent_limit')
+    expect(SCREEN).toContain('cyclic_dependency')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('SubagentDispatchCreate: undefined')
+    expect(NAV).toContain('name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen}')
+  })
+})

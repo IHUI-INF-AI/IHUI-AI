@@ -244,6 +244,12 @@ export function SubagentsScreen() {
           contentContainerStyle={{ padding: rnSpacing.lg }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
+          <Tappable
+            onPress={() => navigation.navigate('SubagentDispatchCreate')}
+            className="mb-3 items-center rounded-lg border border-stroke-subtle py-3"
+          >
+            <Text className={`text-sm font-medium ${textPrimary}`}>+ 新建派单</Text>
+          </Tappable>
           {tab === 'overview' ? (
             <>
               {/* 概览:StatsCards(总调度/运行中/成功率/队列长度) */}

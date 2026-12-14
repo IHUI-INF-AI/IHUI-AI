@@ -111,6 +111,12 @@ import { CapabilityAppViewScreen } from '../screens/CapabilityAppViewScreen'
 import { ForbiddenScreen } from '../screens/ForbiddenScreen'
 import { FeatureCenterScreen } from '../screens/FeatureCenterScreen'
 import { FeatureCenterListScreen } from '../screens/FeatureCenterListScreen'
+import { WithdrawalRecordsScreen } from '../screens/WithdrawalRecordsScreen'
+import { ChatSettingsScreen } from '../screens/ChatSettingsScreen'
+import { ExamSignUpScreen } from '../screens/ExamSignUpScreen'
+import { VideoTasksScreen } from '../screens/VideoTasksScreen'
+import { KnowledgeGraphScreen } from '../screens/KnowledgeGraphScreen'
+import { SubagentDispatchCreateScreen } from '../screens/SubagentDispatchCreateScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -622,6 +628,12 @@ export type RootStackParamList = {
   Forbidden: undefined
   FeatureCenter: undefined
   FeatureCenterList: { section: string; title?: string }
+  WithdrawalRecords: { title?: string }
+  ChatSettings: undefined
+  ExamSignUp: undefined
+  VideoTasks: undefined
+  KnowledgeGraph: undefined
+  SubagentDispatchCreate: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1326,6 +1338,12 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Forbidden" component={ForbiddenScreen} />
             <RootStack.Screen name="FeatureCenter" component={FeatureCenterScreen} />
             <RootStack.Screen name="FeatureCenterList" component={FeatureCenterListScreen} />
+            <RootStack.Screen name="WithdrawalRecords" component={WithdrawalRecordsScreen} />
+            <RootStack.Screen name="ChatSettings" component={ChatSettingsScreen} />
+            <RootStack.Screen name="ExamSignUp" component={ExamSignUpScreen} />
+            <RootStack.Screen name="VideoTasks" component={VideoTasksScreen} />
+            <RootStack.Screen name="KnowledgeGraph" component={KnowledgeGraphScreen} />
+            <RootStack.Screen name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

@@ -1,0 +1,176 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * ChatSettingsScreen — 原生聊天参数设置。
+ *
+ * 与 Web `/chat/settings` 同取 GET/PUT /api/chat/settings：
+ * 模型、温度、最大 token、系统提示词，保存后聊天按同一份后端配置执行。
+ */
+
+import { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useNavigation } from '@react-navigation/native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { fetchApi } from '@ihui/api-client'
+import { BackChevron } from '@ihui/rn-app'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { tokens } from '../theme/active-tokens'
+import { useTheme } from '../context/ThemeContext'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+interface ChatSettings {
+  model?: string
+  temperature?: number | string
+  maxTokens?: number | string
+  systemPrompt?: string
+}
+
+export function ChatSettingsScreen() {
+  const navigation = useNavigation<NavigationProp>()
+  const { resolvedTheme } = useTheme()
+  const insets = useSafeAreaInsets()
+  const [form, setForm] = useState({ model: '', temperature: '0.7', maxTokens: '2048', systemPrompt: '' })
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await fetchApi<ChatSettings>('/api/chat/settings')
+      if (!res.success) throw new Error(res.error || '聊天设置加载失败')
+      const data = res.data ?? {}
+      setForm({
+        model: data.model ?? '',
+        temperature: String(data.temperature ?? '0.7'),
+        maxTokens: String(data.maxTokens ?? '2048'),
+        systemPrompt: data.systemPrompt ?? '',
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '聊天设置加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const save = async () => {
+    setError('')
+    setSaved(false)
+    const temp = Number(form.temperature)
+    const maxTokens = Number(form.maxTokens)
+    if (Number.isNaN(temp) || temp < 0 || temp > 2) {
+      setError('温度必须在 0 到 2 之间')
+      return
+    }
+    if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 32768) {
+      setError('最大 token 必须是 1 到 32768 的整数')
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetchApi<unknown>('/api/chat/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          model: form.model,
+          temperature: temp,
+          maxTokens,
+          systemPrompt: form.systemPrompt.trim() || undefined,
+        }),
+      })
+      if (!res.success) throw new Error(res.error || '保存失败')
+      setSaved(true)
+      navigation.goBack()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '保存失败')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const tk = tokens
+  const fieldStyle = [styles.input, { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg }]
+
+  return (
+    <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
+      <View style={styles.head}>
+        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="聊天参数" />
+        <Text style={[styles.title, { color: tk.text.primary }]}>聊天参数</Text>
+      </View>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载聊天设置…</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
+          <TextInput
+            value={form.model}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, model: text }))}
+            placeholder="例如 gpt-4o-mini"
+            placeholderTextColor={tk.text.medium}
+            autoCapitalize="none"
+            style={fieldStyle}
+          />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>温度（0–2）</Text>
+          <TextInput
+            value={form.temperature}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, temperature: text }))}
+            keyboardType="decimal-pad"
+            style={fieldStyle}
+          />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–32768）</Text>
+          <TextInput
+            value={form.maxTokens}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, maxTokens: text }))}
+            keyboardType="number-pad"
+            style={fieldStyle}
+          />
+          <Text style={[styles.label, { color: tk.text.secondary }]}>系统提示词</Text>
+          <TextInput
+            value={form.systemPrompt}
+            onChangeText={(text) => setForm((prev) => ({ ...prev, systemPrompt: text }))}
+            multiline
+            placeholder="留空则不追加系统提示"
+            placeholderTextColor={tk.text.medium}
+            style={[fieldStyle, styles.textarea]}
+          />
+          {error ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
+          {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}
+          <Pressable
+            onPress={() => void save()}
+            disabled={saving}
+            style={[styles.button, { backgroundColor: tk.brand.cta, opacity: saving ? 0.6 : 1 }]}
+          >
+            <Text style={{ color: tk.brand.ctaForeground }}>{saving ? '保存中…' : '保存设置'}</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  shell: { flex: 1 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  title: { fontSize: 22, fontWeight: '700' },
+  body: { padding: 16, paddingBottom: 32, gap: 8 },
+  label: { fontSize: 12, marginTop: 4 },
+  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
+  textarea: { minHeight: 110, textAlignVertical: 'top' },
+  error: { fontSize: 13, lineHeight: 19 },
+  button: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center', marginTop: 8 },
+  hint: { fontSize: 14, textAlign: 'center', lineHeight: 21 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
