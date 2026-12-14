@@ -313,7 +313,11 @@ function formatMultiplier(value: number): string {
  * 2026-11-11:未验证(未探测通过)的行整体降权,但 hover/focus 时恢复可读性。
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
+ * 2026-12-15:整行放大(名称 15px、图标 18px、徽章 11px、详情钮 28px),
+ * 尺寸只在本文件的 MODEL_ROW_BADGE_CLASS 里定义一次。
  */
+const MODEL_ROW_BADGE_CLASS =
+  'inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-size-caption font-medium leading-tight'
 function ModelOptionRow({
   opt,
   active,
@@ -350,26 +354,26 @@ function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-md px-2 py-1.5 text-body outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-2 text-strong outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}
     >
-      <div className="flex w-full min-w-0 items-center gap-2">
+      <div className="flex w-full min-w-0 items-center gap-2.5">
         <BrandIconDeferred
           vendor={iconVendor}
           iconUrl={opt.iconUrl}
-          size={14}
+          size={18}
           className="shrink-0 text-muted-foreground"
         />
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="min-w-0 flex-1 truncate font-medium">
             {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
           {active && (
-            <span className="inline-flex shrink-0 items-center rounded-md bg-primary/10 px-1 py-px text-size-badge font-medium leading-tight text-primary">
+            <span className={cn(MODEL_ROW_BADGE_CLASS, 'bg-primary/10 text-primary')}>
               {t('modelSelected')}
             </span>
           )}
@@ -379,27 +383,37 @@ function ModelOptionRow({
           {unusable && (
             <span
               data-model-unusable={unusable}
-              className="inline-flex shrink-0 items-center rounded-md bg-destructive/10 px-1 py-px text-size-badge font-medium leading-tight text-destructive"
+              className={cn(MODEL_ROW_BADGE_CLASS, 'bg-destructive/10 text-destructive')}
             >
               {unusableLabel}
             </span>
           )}
           {/* 智汇AI 官方模型徽章 */}
           {opt.vendor === 'ihui_relay' && (
-            <span className="inline-flex shrink-0 items-center rounded-md bg-blue-500/10 px-1 py-px text-size-badge font-medium leading-tight text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+            <span
+              className={cn(
+                MODEL_ROW_BADGE_CLASS,
+                'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400',
+              )}
+            >
               {t('modelOfficialBadge')}
             </span>
           )}
           {/* 智汇 Auto-Model 专属卖点徽章:服务端随机低档池,标称倍率全场最低,省钱入口(2026-08-31 立) */}
           {opt.id?.toLowerCase() === 'ihui/auto-model' && (
-            <span className="inline-flex shrink-0 items-center rounded-md bg-emerald-500/10 px-1 py-px text-size-badge font-medium leading-tight text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400">
+            <span
+              className={cn(
+                MODEL_ROW_BADGE_CLASS,
+                'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400',
+              )}
+            >
               {t('modelSmartSaveBadge')}
             </span>
           )}
           {/* 未配置时的琥珀 ⚠ 徽章(2026-08-06 调整位置:从右移到名称旁,腾出右侧给倍数) */}
           {warning && (
             <TriangleAlert
-              className="h-3 w-3 shrink-0 text-amber-500"
+              className="h-3.5 w-3.5 shrink-0 text-amber-500"
               aria-label={t('modelNotConfigured')}
             />
           )}
@@ -411,7 +425,7 @@ function ModelOptionRow({
             避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
         <Button
           type="button"
-          size="icon-3xs"
+          size="icon-2xs"
           variant="ghost"
           className={cn(
             'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -435,7 +449,7 @@ function ModelOptionRow({
           }}
         >
           <ChevronDown
-            className={cn('h-3.5 w-3.5 transition-transform', detailsOpen && 'rotate-180')}
+            className={cn('h-4 w-4 transition-transform', detailsOpen && 'rotate-180')}
             aria-hidden
           />
         </Button>
@@ -481,20 +495,23 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   }
   const priceText = pricePerMillionText(opt)
   if (items.length === 0 && !priceText) {
-    return <span className="text-size-badge text-muted-foreground">{t('modelDetailEmpty')}</span>
+    return <span className="text-label text-muted-foreground">{t('modelDetailEmpty')}</span>
   }
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1.5">
       {items.map((item) => (
         <span
           key={item.key}
-          className="inline-flex shrink-0 items-center rounded-md bg-violet-500/10 px-1.5 py-0.5 text-size-badge font-medium leading-tight text-violet-700 dark:bg-violet-500/15 dark:text-violet-300"
+          className={cn(
+            MODEL_ROW_BADGE_CLASS,
+            'bg-violet-500/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
+          )}
         >
           {item.label}
         </span>
       ))}
       {priceText && (
-        <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-1.5 py-0.5 text-size-badge font-medium leading-tight text-muted-foreground">
+        <span className={cn(MODEL_ROW_BADGE_CLASS, 'bg-muted text-muted-foreground')}>
           {priceText}
         </span>
       )}
@@ -514,20 +531,21 @@ function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boo
       : null
   return (
     <div
-      className="mt-1.5 space-y-1.5 px-2"
+      // pl-7 = 图标 18px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
+      className="mt-2 space-y-2 pl-7 pr-2"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
       <ModelCapsBadges opt={opt} />
       {showScope && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-size-badge text-muted-foreground/70">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted-foreground/70">
           {scopeLabel ? <span>{scopeLabel}</span> : null}
           {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
           <span className="min-w-0 truncate">ID: {opt.value}</span>
         </div>
       )}
       {opt.healthError ? (
-        <div className="break-words text-size-badge text-destructive">{opt.healthError}</div>
+        <div className="break-words text-label text-destructive">{opt.healthError}</div>
       ) : null}
     </div>
   )
@@ -542,7 +560,7 @@ function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
+        MODEL_ROW_BADGE_CLASS,
         'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
       )}
     >
@@ -601,14 +619,11 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const value = opt.pointsMultiplier
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1.5">
       {/* 正式版(灰色徽章) */}
       {opt.isOfficial && !opt.subsidy && (
         <span
-          className={cn(
-            'inline-flex items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
-            'bg-muted text-muted-foreground',
-          )}
+          className={cn(MODEL_ROW_BADGE_CLASS, 'bg-muted text-muted-foreground')}
           aria-label={t('modelTagOfficial')}
         >
           {t('modelTagOfficial')}
@@ -618,7 +633,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {opt.subsidy && (
         <span
           className={cn(
-            'inline-flex items-center rounded-md px-1 py-px text-size-badge font-medium leading-tight',
+            MODEL_ROW_BADGE_CLASS,
             'bg-orange-500/15 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
           )}
           aria-label={t('modelTagSubsidy')}
@@ -629,7 +644,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {/* 锁定(锁图标) */}
       {opt.locked && (
         <Lock
-          className="h-3 w-3 shrink-0 text-muted-foreground"
+          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
           aria-label={t('modelLockedHint')}
         />
       )}
@@ -637,7 +652,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {value !== undefined && (
         <span
           className={cn(
-            'shrink-0 text-size-caption tabular-nums',
+            'shrink-0 text-label tabular-nums',
             value === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
           )}
         >
@@ -1342,7 +1357,7 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[60vh] w-fit max-w-[320px] overflow-y-auto rounded-lg border bg-card p-1 text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[60vh] w-fit max-w-[380px] overflow-y-auto rounded-lg border bg-card p-1.5 text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
