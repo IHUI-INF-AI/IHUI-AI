@@ -13,6 +13,7 @@ import { Tappable, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import Loading from '../components/common/Loading'
 
 interface PluginRow {
   id: string
@@ -136,7 +137,7 @@ export function PluginMarketScreen() {
           style={[styles.search, { color: tk.text.primary, backgroundColor: tk.surface.inputBg }]}
         />
         {loading ? (
-          <Text style={[styles.hint, { color: tk.text.secondary }]}>{t('common.loading')}</Text>
+          <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
         ) : error ? (
           <Tappable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
             <Text style={[styles.hint, { color: tk.text.primary }]}>{t('common.retry')}</Text>

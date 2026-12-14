@@ -25,6 +25,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
 import { CategoryMenu, SegmentedTabs, TextField } from '@ihui/rn-app'
+import Loading from '../components/common/Loading'
 import { appAlert } from '../components/BottomPops'
 import {
   createWorkspace,
@@ -370,9 +371,9 @@ export function WorkspaceScreen() {
             </View>
 
             {loading ? (
-              <View className="items-center py-12">
-                <Text className="text-sm text-neutral-500">{t('common.loading')}</Text>
-              </View>
+              // 首屏用骨架屏而不是一行"加载中":项目卡是有形状的列表,骨架能把落地后的
+              // 版式先占住,避免加载完再跳一次版(与共享层 ScreenSkeleton 同一出口)
+              <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
             ) : error ? (
               <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
                 <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{error}</Text>
@@ -447,9 +448,7 @@ export function WorkspaceScreen() {
             </View>
 
             {permLoading ? (
-              <View className="items-center py-12">
-                <Text className="text-sm text-neutral-500">{t('common.loading')}</Text>
-              </View>
+              <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
             ) : permError ? (
               <View className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
                 <Text className="mb-3 text-xs text-red-700 dark:text-red-300">{permError}</Text>

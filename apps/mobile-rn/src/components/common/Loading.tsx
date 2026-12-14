@@ -18,7 +18,7 @@
  *
  * 新屏一律从这里出,不要再裸写 ActivityIndicator(守门 check-rn-ui-single-source.mjs)。
  */
-import { tokens } from '../../theme/active-tokens'
+import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { StyleSheet, Text, View } from 'react-native'
 import {
   LOADING_INLINE_PADDING_X_PX,
@@ -57,7 +57,9 @@ export default function Loading({
   if (variant === 'skeleton') {
     return (
       <View style={styles.skeletonRoot}>
-        <ScreenSkeleton variant={skeleton} count={skeletonCount} />
+        {/* colorScheme 必须显式给:ScreenSkeleton 默认 light,暗档下骨架卡会取亮档的
+            surface.card(#FFFFFF)与 text.secondary,在深色页底上是一块块白斑(实测真机刺眼)。 */}
+        <ScreenSkeleton variant={skeleton} count={skeletonCount} colorScheme={currentRnTheme()} />
       </View>
     )
   }

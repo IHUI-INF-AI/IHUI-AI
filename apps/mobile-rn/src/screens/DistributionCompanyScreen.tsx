@@ -14,6 +14,7 @@ import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
+import Loading from '../components/common/Loading'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 /**
@@ -96,7 +97,8 @@ export default function DistributionCompanyScreen() {
 
       <ScrollView contentContainerStyle={styles.body}>
         {loading && !summary ? (
-          <Text style={styles.centerText}>{t('common.loading')}</Text>
+          // 首屏骨架:业绩是"标题 + 三列数值"的固定版式,骨架先占住再填数,加载完不跳版
+          <Loading variant="skeleton" skeleton="card" skeletonCount={2} />
         ) : failed && !summary ? (
           <Text style={styles.errorText}>{t('distributionCompany.loadFailed')}</Text>
         ) : summary ? (

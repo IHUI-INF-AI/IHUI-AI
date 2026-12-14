@@ -36,6 +36,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { statusBadgeClass, statusLabel } from './subagents-status'
+import Loading from '../components/common/Loading'
 import { rnSpacing } from '@ihui/design-tokens'
 
 /** 轮询间隔(毫秒):只给未终态派单,终态不再打后端 */
@@ -147,9 +148,8 @@ export function SubagentDispatchDetailScreen() {
         <NavBar title={t('subagents.detailTitle')} onBack={() => navigation.goBack()} />
       </NavChrome>
       {loading ? (
-        <View className="flex-1 items-center justify-center">
-          <Text className={`text-sm ${textSecondary}`}>{t('common.loading')}</Text>
-        </View>
+        // 首屏骨架:派单详情是「状态卡 + 消息流」两段版式,骨架按卡档占位
+        <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
       ) : error ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className={`mb-3 text-center text-sm ${textSecondary}`}>{error}</Text>
