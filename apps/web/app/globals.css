@@ -236,20 +236,21 @@ html[data-i18n-pending] {
  *   Thin(100)/Light(300) 373/375KB 维持窄档原位刷新(全站几乎不用,不为它付体积)
  * 营销首页另有更窄的 Home 子集(FEO 决策,213KB),本文件不碰;两侧字形同源,不会互相换脸。
  * 重生成唯一出口: python scripts/subset-fonts.py(含缺字哨兵自检,缺字即非零退出)。 */
-@font-face {
-  font-family: 'HarmonyOS Sans SC';
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  src: url('/fonts/HarmonyOS_SansSC_Regular.gb2312-l12.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'HarmonyOS Sans SC';
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  src: url('/fonts/HarmonyOS_SansSC_Medium.gb2312-l1.woff2') format('woff2');
-}
+/* ── 2026-12-14 正文字体改为「按用字频率切片 + unicode-range」────────────────────
+ * 旧档(2026-11-10):Regular 982KB / Medium 582KB / Bold 585KB 各为「单面单文件」,
+ * 页面上出现任意一个汉字浏览器就得整份下载——实测切页新增下载里 1,270KB(72%)是字体。
+ * 新档:同一份源文件按本项目真实用字频率切成 9~11 片,第 0 片钉住数字/拉丁/中文标点(每页都下),
+ * 其余按频率递增;常用页只落前 3~5 片(约 90~150KB),长尾页面才继续补片。
+ * 字形与旧档逐字同源(仅取子集,不重绘),不会出现「同一行两种字面」。
+ * 声明位置:app/font-slices.css(scripts/slice-cjk-font.py 生成,layout.tsx 引入);本文件不再声明
+ * 400/500/600-800 三面。Thin100/Light300 仍走窄档原位(全站几乎不用,不为它付体积)。
+ * 关于 600:本家族官方无 Semibold 面(仅 100/300/400/500/700/900),600 按 CSS 匹配规则上取到
+ * Bold,故切片里该面 weight 写 600 800;日后若补入真 Semibold,必须把切片脚本的字重表收窄回 700
+ * 并同步设计档位表 typography.ts,否则 600 会被这里继续抢走。
+ * 源文件(HarmonyOS_SansSC_*.gb2312-l*.woff2)保留不删:桌面离线壳
+ * apps/desktop/src-tauri/offline/source/shell.css 仍按原名引用。
+ * 重生成唯一出口:python scripts/slice-cjk-font.py(缺字或缺标点即非零退出)。 */
+
 /* 2026-11-10 诚实化:本家族没有 Semibold 面(HarmonyOS Sans 官方只开放 6 个字重
  * Thin100/Light300/Regular400/Medium500/Bold700/Black900,无 600)。设计档位表 typography.ts 的
  * badge/title/subtitle 与全站 font-semibold 请求的都是 600,按 CSS 字体匹配规则(目标 >500
@@ -258,13 +259,6 @@ html[data-i18n-pending] {
  *   ① 600 不再依赖浏览器的隐式猜测;
  *   ② 字体守门 scripts/check-typography-face-coverage.mjs 可据此对账「每个被请求的字重都有面」;
  *   ③ 日后若补入真 Semibold 面,必须把本行收窄回 700 并同步档位表,否则 600 会被这里继续抢走。 */
-@font-face {
-  font-family: 'HarmonyOS Sans SC';
-  font-weight: 600 800;
-  font-style: normal;
-  font-display: swap;
-  src: url('/fonts/HarmonyOS_SansSC_Bold.gb2312-l1.woff2') format('woff2');
-}
 
 /* 2026-12-13 首屏字体分片：按 unicode-range 拆成「核心 651 字 + 剩余 2,301 字」。
    首页/工作区首屏只下载核心片(约 78KB/面)；核心片未覆盖的汉字才按需补下剩余片。

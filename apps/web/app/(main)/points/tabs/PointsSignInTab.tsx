@@ -1,14 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
-import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Calendar, Check, Flame, Gift, Loader2, ArrowLeft } from 'lucide-react'
+import { Calendar, Check, Flame, Gift, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -28,9 +22,8 @@ interface SignInHistoryItem {
   consecutiveDays: number
 }
 
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] // 0=日 ... 6=六
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
 
-/** i18n 静态映射表 — 用于消除 day{d} 形式的动态拼接 */
 const WEEKDAY_KEY: Record<number, string> = {
   0: 'day0',
   1: 'day1',
@@ -41,32 +34,30 @@ const WEEKDAY_KEY: Record<number, string> = {
   6: 'day6',
 }
 
-export default function SignInPage() {
+/** 积分中心「签到」标签：今日签到、本周周历与签到历史。 */
+export function PointsSignInTab({ active }: { active: boolean }) {
   const t = useTranslations('points.signIn')
   const locale = useLocale()
   const qc = useQueryClient()
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
   const todayQ = useQuery({
     queryKey: ['sign-in', 'today'],
     queryFn: () => apiOrThrow<SignInToday>('/api/sign-in/today'),
-    enabled: allow,
+    enabled: allow && active,
   })
   const historyQ = useQuery({
     queryKey: ['sign-in', 'history'],
     queryFn: () =>
       apiOrThrow<{ list: SignInHistoryItem[] }>('/api/sign-in/history').then((d) => d.list ?? []),
-    enabled: allow,
+    enabled: allow && active,
   })
 
   const signMut = useMutation({
     mutationFn: () =>
       apiOrThrow<{ record: { consecutiveDays: number }; points: { points: number } }>(
         '/api/sign-in',
-        {
-          method: 'POST',
-        },
+        { method: 'POST' },
       ).then((d) => ({ points: d.points.points, consecutiveDays: d.record.consecutiveDays })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['sign-in'] })
@@ -75,16 +66,8 @@ export default function SignInPage() {
     },
   })
 
-  // 2026-09-30 登录态门
   if (!allow) {
-    return (
-      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-        <h1 className="page-heading">
-          {t('title')}
-        </h1>
-        <AuthGatePrompt message="请先登录后签到并查看记录" />
-      </div>
-    )
+    return <AuthGatePrompt message="请先登录后签到并查看记录" />
   }
 
   const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
@@ -110,33 +93,8 @@ export default function SignInPage() {
   const consecutive = today?.consecutiveDays ?? 0
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Image
-              src="/images/kouzi-icon.png?v=20261021"
-              alt=""
-              aria-hidden
-              width={32}
-              height={32}
-              className="h-8 w-8 rounded-md object-cover"
-              unoptimized
-            />
-            <h1 className="page-heading">
-              {t('title')}
-            </h1>
-          </div>
-          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
-        </div>
-        <Link
-          href="/points"
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-        >
-          <ArrowLeft className="h-4 w-4 shrink-0" />
-          {t('backToPoints')}
-        </Link>
-      </header>
+    <div className="space-y-4">
+      <p className="text-body text-muted-foreground">{t('subtitle')}</p>
 
       {todayQ.isLoading ? (
         <div className="flex items-center justify-center py-10 text-muted-foreground">
@@ -144,9 +102,7 @@ export default function SignInPage() {
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : todayQ.error ? (
-        <div className="form-error-box">
-          {(todayQ.error as Error).message}
-        </div>
+        <div className="form-error-box">{(todayQ.error as Error).message}</div>
       ) : (
         <Card>
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 min-[640px]:flex-row min-[640px]:justify-between">
@@ -202,11 +158,7 @@ export default function SignInPage() {
         </Card>
       )}
 
-      {signMut.isError && (
-        <div className="form-error-box">
-          {(signMut.error as Error).message}
-        </div>
-      )}
+      {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
       {signMut.isSuccess && (
         <div className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: signMut.data.points })}
@@ -267,9 +219,7 @@ export default function SignInPage() {
             <span className="whitespace-nowrap">{t('loading')}</span>
           </div>
         ) : historyQ.error ? (
-          <div className="form-error-box">
-            {(historyQ.error as Error).message}
-          </div>
+          <div className="form-error-box">{(historyQ.error as Error).message}</div>
         ) : historyQ.data && historyQ.data.length > 0 ? (
           <div className="overflow-hidden rounded-lg border">
             <div className="overflow-x-auto">
@@ -311,4 +261,3 @@ export default function SignInPage() {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

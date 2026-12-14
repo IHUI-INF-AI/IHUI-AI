@@ -48,9 +48,17 @@ interface Props {
   level?: LevelData
   pointsLoading: boolean
   levelLoading: boolean
+  /** 页内切到「签到」标签；不传时回落到独立签到地址。 */
+  onOpenSignIn?: () => void
 }
 
-export function PointsSummary({ points, level, pointsLoading, levelLoading }: Props) {
+export function PointsSummary({
+  points,
+  level,
+  pointsLoading,
+  levelLoading,
+  onOpenSignIn,
+}: Props) {
   const t = useTranslations('points')
   const progress =
     level && level.nextLevelPoints
@@ -88,12 +96,24 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading }: Pr
             </p>
           ) : null}
         </div>
-        <Link href="/points/sign-in" className="shrink-0">
-          <Button variant="outline" size="sm" className="whitespace-nowrap">
+        {onOpenSignIn ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 whitespace-nowrap"
+            onClick={onOpenSignIn}
+          >
             <Calendar className="h-4 w-4 shrink-0" />
             {t('signInLink')}
           </Button>
-        </Link>
+        ) : (
+          <Link href="/points?tab=signin" className="shrink-0">
+            <Button variant="outline" size="sm" className="whitespace-nowrap">
+              <Calendar className="h-4 w-4 shrink-0" />
+              {t('signInLink')}
+            </Button>
+          </Link>
+        )}
       </header>
 
       <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-4">

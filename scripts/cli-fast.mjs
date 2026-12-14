@@ -18,7 +18,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, openSync, closeSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -109,20 +109,63 @@ const builtMtime = bundleMtimeMs()
 if (builtMtime === 0 || sourceMtime > builtMtime) {
   const reason = builtMtime === 0 ? '缺失' : '源码更新(' + relative(repoRoot, bundlePath) + ' 落后)'
   process.stderr.write(`[cli-fast] 重建单文件包:${reason}\n`)
-  const build = spawnSync(process.execPath, [builder], {
-    cwd: repoRoot,
-    stdio: 'inherit',
-    env: process.env,
-  })
-  if (build.status !== 0) {
+  // 2026-12-14 立:构建必须互斥。实测到 12-14 02:27~02:31 同一张票(cc6a3644…)连败 9 次,
+  // stderr 全是 `[cli-fast] 重建单文件包:源码更新` 后 exit=1 —— 自治环一次改完代码,紧随的
+  // 派单与探针各自检测到"源码更新",同时往同一个 npm-dist/dist/index.js 写,互相踩坏产物,
+  // 于是 CLI 从没起来过,而每一条都被记成票的连败。它不是票的问题,是构建面没有互斥。
+  // 判据:O_EXCL 建锁成功 = 我建;建不出来 = 别人在建,等它写完直接复用,不重复踩。
+  const lockPath = `${bundlePath}.build.lock`
+  const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+  let heldLock = false
+  try {
+    closeSync(openSync(lockPath, 'wx'))
+    heldLock = true
+  } catch {
+    heldLock = false
+  }
+  let ready = false
+  if (heldLock) {
+    try {
+      // 构建输出不再 inherit:以前直接灌进会话 stderr,把真正的失败原因冲掉(账本里只剩
+      // 一条 mcp.json warning,根因全丢)。改为收集,只在失败时打末 1200 字。
+      const build = spawnSync(process.execPath, [builder], {
+        cwd: repoRoot,
+        stdio: 'pipe',
+        encoding: 'utf8',
+        env: process.env,
+      })
+      ready = build.status === 0 && bundleMtimeMs() > 0
+      if (!ready) {
+        process.stderr.write(`[cli-fast] 构建失败(status=${build.status ?? 'null'}):\n`)
+        const tail = `${String(build.stdout ?? '')}\n${String(build.stderr ?? '')}`.trim()
+        if (tail) process.stderr.write(`${tail.slice(-1200)}\n`)
+      }
+    } finally {
+      try {
+        unlinkSync(lockPath)
+      } catch {
+        /* 锁残留不影响正确性:下次 O_EXCL 会失败并走等待分支 */
+      }
+    }
+  } else {
+    const deadline = Date.now() + 90_000
+    process.stderr.write('[cli-fast] 另一进程正在重建,等它就是复用(不重复踩)\n')
+    while (Date.now() < deadline) {
+      const m = bundleMtimeMs()
+      if (m > 0 && m >= sourceMtime) {
+        ready = true
+        break
+      }
+      sleepMs(150)
+    }
+  }
+  if (!ready) {
     // 构建失败不拿旧包冒充:退回源码入口(慢但语义最新),保住自治会话不断腿。
     const sourceEntry = join(repoRoot, 'apps', 'cli', 'src', 'index.ts')
-    process.stderr.write(
-      `[cli-fast] 构建失败(status=${build.status ?? 'null'}),退回源码入口:${sourceEntry}\n`,
-    )
+    process.stderr.write(`[cli-fast] 退回源码入口:${sourceEntry}\n`)
     if (!existsSync(sourceEntry)) {
       process.stderr.write('[cli-fast] 源码入口也不在位,拒绝执行\n')
-      process.exit(build.status ?? 1)
+      process.exit(1)
     }
     const fallback = spawnSync(
       process.execPath,

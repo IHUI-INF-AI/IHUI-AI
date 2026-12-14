@@ -123,5 +123,25 @@ describe('首屏性能修复不得回潮', () => {
     expect(css).toMatch(/\[data-ai-panel-slot\]\s*\{\s*display:\s*none/)
     expect(css).toMatch(/:has\(> \[data-testid='ai-panel-root'\]/)
   })
+
+  it('正文字体必须按 unicode-range 分片,不得回潮成单面单文件', () => {
+    // 旧写法:Regular 单文件 988KB,页面出现一个汉字就整份下载(实测占切页新增下载的 72%)
+    const css = read('app/globals.css')
+    expect(css).not.toMatch(/HarmonyOS_SansSC_Regular\.gb2312-l12\.woff2/)
+    expect(css).not.toMatch(/HarmonyOS_SansSC_Medium\.gb2312-l1\.woff2/)
+    expect(css).not.toMatch(/HarmonyOS_SansSC_Bold\.gb2312-l1\.woff2/)
+    const slices = read('app/font-slices.css')
+    // 每个字重都必须真的带 unicode-range,否则浏览器会把整族当无范围处理
+    const blocks = slices.split('@font-face').slice(1)
+    expect(blocks.length).toBeGreaterThanOrEqual(24)
+    for (const b of blocks) expect(b).toMatch(/unicode-range:\s*U\+/)
+    // 第 0 片必须钉住数字/拉丁/中文标点,否则会出现「汉字一种字体、标点另一种」的混排
+    const base = blocks.filter((b) => b.includes(': 400;'))
+    expect(base[0]).toMatch(/U\+20-7E/)
+    expect(base[0]).toMatch(/U\+3000/)
+    expect(base[0]).toMatch(/U\+FF0/)
+    // 样式必须真的被根布局引入,否则分片声明不生效(等于没做)
+    expect(read('app/layout.tsx')).toMatch(/import '\.\/font-slices\.css'/)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
