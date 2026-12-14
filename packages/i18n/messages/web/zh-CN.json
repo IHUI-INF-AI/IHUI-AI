@@ -21404,7 +21404,6 @@
     "membershipPricing": "会员定价",
     "modelPricingNav": "模型定价",
     "referralCenter": "推广中心",
-    "traderPlans": "交易者方案",
     "knowledgeSearch": "记忆搜索",
     "knowledgeBaseManage": "知识库管理",
     "ragKnowledge": "RAG 知识库",
@@ -23016,8 +23015,8 @@
   "recruitmentPage": {
     "benefitsTitle": "专属权益",
     "cta": {
-      "button": "立即申请",
-      "subtitle": "立即申请成为操盘手，开启专属成长路径",
+      "button": "获取企业版方案",
+      "subtitle": "提交需求，获取企业版方案与报价",
       "title": "准备好加入我们了吗？"
     },
     "defaultSubtitle": "招募计划",
@@ -25232,7 +25231,6 @@
     "subscribe": "立即订阅",
     "subtitle": "每天赠送算力点，按量使用全部模型与功能：写作、绘图、视频、智能体一站打通",
     "title": "VIP 会员",
-    "traderPlan": "操盘手方案",
     "retry": "重试",
     "daysRemaining": "剩余 {count} 天",
     "levelsTitle": "会员等级",
@@ -25306,8 +25304,6 @@
     "commissionEmpty": "还没有佣金记录，先把推广码发出去",
     "countUnit": "{count} 笔",
     "dealSuffix": "{amount} 成交",
-    "traderBody": "操盘手/矩阵账号方案已并入企业版，按席位与交付内容单独报价。",
-    "viewEnterprise": "查看企业版方案",
     "creditsPackName": "{points} 点算力包",
     "creditsFirstBuy": "首购 8 折",
     "creditsPromise": "点数按量续购，永久不过期",

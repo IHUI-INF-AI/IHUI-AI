@@ -265,7 +265,6 @@ const FAMILIES: Family[] = [
       { href: '/pricing', label: '会员定价', labelKey: 'membershipPricing' },
       { href: '/models-pricing', label: '模型定价', labelKey: 'modelPricingNav' },
       { href: '/vip/referral', label: '推广中心', labelKey: 'referralCenter' },
-      { href: '/vip/trader', label: '交易者方案', labelKey: 'traderPlans' },
     ],
   },
   {
@@ -371,9 +370,7 @@ export function FamilyNavBar() {
 
   /**
    * 2026-12-13：一族里同一时刻只许点亮一个标签。
-   * 病灶：`/vip/trader` 既命中 `/vip`（前缀匹配）又命中 `/vip/trader`，
-   * 旧写法按「每项各自判 active」⇒ 「会员中心」和「交易者方案」同时带下划线，
-   * 用户看不出自己在哪一页（实测 /vip/trader 截图两项同时高亮）。
+   * 旧写法按「每项各自判 active」会让父子路径同时高亮；
    * 改为整族先选出**最长匹配前缀**那一项，其余一律按未选中渲染。
    */
   const activeHref = family.items
