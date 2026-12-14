@@ -244,8 +244,8 @@ export function EduAiVoiceScreen() {
                 disabled={ending}
                 style={[styles.primaryButton, styles.dangerButton, { opacity: ending ? 0.55 : 1 }]}
               >
-                <PhoneOff size={16} color="#ffffff" />
-                <Text style={[styles.buttonText, { color: '#ffffff' }]}>
+                <PhoneOff size={16} color={tk.surface.onBrand} />
+                <Text style={[styles.buttonText, { color: tk.surface.onBrand }]}>
                   {ending ? '正在挂断…' : '挂断'}
                 </Text>
               </Tappable>
