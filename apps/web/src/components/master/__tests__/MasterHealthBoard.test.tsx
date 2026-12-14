@@ -146,9 +146,9 @@ describe('MasterHealthBoard', () => {
     expect(screen.getByText('红的')).toBeTruthy()
     expect(screen.getByText('绿的')).toBeTruthy()
 
-    await userEvent.click(
-      screen.getAllByRole('button', { name: /只看需处置的智能体/ })[0],
-    )
+    const watchFilters = screen.getAllByRole('button', { name: /只看需处置的智能体/ })
+    expect(watchFilters.length).toBeGreaterThan(0)
+    await userEvent.click(watchFilters[0]!)
     expect(screen.getByText('红的')).toBeTruthy()
     expect(screen.queryByText('绿的')).toBeNull()
 
