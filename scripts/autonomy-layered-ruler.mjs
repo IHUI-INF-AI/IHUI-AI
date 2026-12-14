@@ -153,6 +153,9 @@ export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
         } catch {
           /* 读不到就只做语法检查，由该层结果如实报错 */
         }
+        // 提交钩子会跑 eslint;候选如果过不了 lint,提交时必被拦。把这一层前移到落账前,
+        // 失败证据才能回灌给会话修,而不是每次都在 commit 阶段白等一轮(2026-12-14 Q72 实证)。
+        cmds.push({ cmd: 'npx', args: ['eslint', f], label: `eslint ${f}` })
       }
       plans.push({ layer, label: 'T0 语法/自检', cmds })
     } else if (layer === 'T1') {
