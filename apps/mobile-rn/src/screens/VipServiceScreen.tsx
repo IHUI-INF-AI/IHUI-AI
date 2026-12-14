@@ -272,13 +272,6 @@ export function VipRefundScreen() {
         <Text style={[styles.meta, { color: tk.text.secondary }]}>
           {t('refundPolicy.contactBefore')} 502319984@qq.com{t('refundPolicy.contactAfter')}
         </Text>
-        <Tappable
-          accessibilityRole="link"
-          onPress={() => navigation.navigate('VipLicense' as never)}
-          style={styles.licenseLink}
-        >
-          <Text style={[styles.meta, { color: tk.brand.DEFAULT }]}>授权与使用范围说明</Text>
-        </Tappable>
       </ScrollView>
     </GlassPage>
   )
@@ -293,7 +286,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardHead: { alignItems: 'center', flexDirection: 'row', gap: rnSpacing.sm },
   cardTitle: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
-  licenseLink: { paddingVertical: rnSpacing.xs },
   badge: { fontSize: rnType.caption.size },
   price: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   desc: { fontSize: rnType.bodySm.size, lineHeight: 20 },

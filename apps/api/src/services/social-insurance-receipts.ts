@@ -22,50 +22,6 @@ export interface ReceiptSummary {
   totalAmount: string
 }
 
-export type ReceiptStage = 'pending_declaration' | 'pending_payment' | 'pending_proof' | 'closed'
-
-export interface ReceiptProgress {
-  stage: ReceiptStage
-  label: string
-  nextAction: string
-}
-
-/**
- * 只按“申报→缴费→证明”三步判断闭环,三方协议不参与月度闭环。
- * 没有回执就是没办,不拿办理包测算冒充已申报。
- */
-export function buildReceiptProgress(summary: ReceiptSummary): ReceiptProgress {
-  const declared = summary.byType.declaration.count > 0
-  const paid = summary.byType.payment.count > 0
-  const proof = summary.byType.proof.count > 0
-  if (!declared) {
-    return {
-      stage: 'pending_declaration',
-      label: '待申报',
-      nextAction: '先在电子税务局完成申报，再把申报流水号登记回来。',
-    }
-  }
-  if (!paid) {
-    return {
-      stage: 'pending_payment',
-      label: '已申报，待缴费',
-      nextAction: '申报已留痕，缴款后登记缴费流水号和金额。',
-    }
-  }
-  if (!proof) {
-    return {
-      stage: 'pending_proof',
-      label: '已缴费，待开证明',
-      nextAction: '缴费已留痕，开具完税/缴费证明后登记凭证号。',
-    }
-  }
-  return {
-    stage: 'closed',
-    label: '本月已闭环',
-    nextAction: '申报、缴费、证明三类回执齐全，无需再补。',
-  }
-}
-
 export function summarizeReceipts(rows: readonly ReceiptSummaryRow[]): ReceiptSummary {
   const totals = new Map<ReceiptType, { count: number; amount: number }>()
   for (const type of RECEIPT_TYPES) totals.set(type, { count: 0, amount: 0 })

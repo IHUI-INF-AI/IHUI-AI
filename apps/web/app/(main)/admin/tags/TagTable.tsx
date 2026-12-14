@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -11,10 +11,10 @@ import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { Tag as TagChip } from '@/components/data/Tag'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 import { TAG_COLORS, getFontSize } from './helpers'
 import type { TagItem } from './types'
-import { AdminTable } from '@/components/common'
 
 interface Props {
   tags: TagItem[]
@@ -23,8 +23,6 @@ interface Props {
   onEdit: (tag: TagItem) => void
   onDelete: (id: string) => void
 }
-
-const th = 'px-4 py-2.5 font-medium'
 
 export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
   const t = useTranslations('admin.tags')
@@ -58,6 +56,72 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
     )
   }
 
+  const columns: Column<TagItem>[] = [
+    {
+      key: 'name',
+      title: t('name'),
+      render: (tag) => (
+        <div className="flex items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <Tag className="h-3.5 w-3.5" />
+          </span>
+          <TagChip size="md" color={tag.color ?? undefined}>
+            {tag.name}
+          </TagChip>
+        </div>
+      ),
+    },
+    {
+      key: 'slug',
+      title: t('slug'),
+      render: (tag) => (
+        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
+          {tag.slug}
+        </code>
+      ),
+    },
+    {
+      key: 'usageCount',
+      title: t('usageCount'),
+      render: (tag) => (
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+          {tag.usageCount}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('createdAt'),
+      render: (tag) => (
+        <span className="text-muted-foreground">
+          {tag.createdAt ? dateFmt.format(new Date(tag.createdAt)) : '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      title: t('actions'),
+      align: 'right',
+      render: (tag) => (
+        <div className="inline-flex items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={() => onEdit(tag)}>
+            <Edit className="mr-1 h-3.5 w-3.5" />
+            {tc('edit')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            onClick={() => onDelete(tag.id)}
+          >
+            <Trash2 className="mr-1 h-3.5 w-3.5" />
+            {tc('delete')}
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
   return (
     <>
       <div className="rounded-lg border">
@@ -84,68 +148,9 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
         </div>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-body">
-          <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
-            <tr>
-              <th className={th}>{t('name')}</th>
-              <th className={th}>{t('slug')}</th>
-              <th className={th}>{t('usageCount')}</th>
-              <th className={th}>{t('createdAt')}</th>
-              <th className={cn(th, 'text-right')}>{t('actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tags.map((tag) => (
-              <tr key={tag.id} className="transition-colors hover:bg-muted/30">
-                <td className="px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                      <Tag className="h-3.5 w-3.5" />
-                    </span>
-                    <TagChip size="md" color={tag.color ?? undefined}>
-                      {tag.name}
-                    </TagChip>
-                  </div>
-                </td>
-                <td className="px-4 py-2.5">
-                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-label text-muted-foreground">
-                    {tag.slug}
-                  </code>
-                </td>
-                <td className="px-4 py-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label font-medium">
-                    {tag.usageCount}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-muted-foreground">
-                  {tag.createdAt ? dateFmt.format(new Date(tag.createdAt)) : '-'}
-                </td>
-                <td className="px-4 py-2.5 text-right">
-                  <div className="inline-flex items-center gap-1">
-                    <Button variant="ghost" size="sm" onClick={() => onEdit(tag)}>
-                      <Edit className="mr-1 h-3.5 w-3.5" />
-                      {tc('edit')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => onDelete(tag.id)}
-                    >
-                      <Trash2 className="mr-1 h-3.5 w-3.5" />
-                      {tc('delete')}
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </AdminTable>
-      </div>
+      <DataTable columns={columns} data={tags} rowKey={(tag) => tag.id} />
 
       <div className="text-body text-muted-foreground">{t('total', { total })}</div>
     </>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

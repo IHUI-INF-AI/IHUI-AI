@@ -84,14 +84,6 @@ export default function PostPage() {
     setApplied(EMPTY_SEARCH)
     setPage(1)
   }
-  const toggleAll = () =>
-    setSelected(selected.size === list.length ? new Set() : new Set(list.map((l) => l.id)))
-  const toggleOne = (id: string) => {
-    const next = new Set(selected)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    setSelected(next)
-  }
   const openCreate = () => {
     setEditing(null)
     setForm(EMPTY)
@@ -183,8 +175,7 @@ export default function PostPage() {
         list={list}
         isLoading={isLoading}
         selected={selected}
-        onToggleAll={toggleAll}
-        onToggleOne={toggleOne}
+        onSelectionChange={(ids) => setSelected(new Set(ids))}
         onEdit={openEdit}
         onDelete={(id) => delMut.mutate([id])}
       />
