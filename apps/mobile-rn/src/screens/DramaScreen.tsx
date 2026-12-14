@@ -128,7 +128,8 @@ export function DramaScreen() {
             {t('dramaScreen.enhanceScript')}
           </Text>
         </Tappable>
-        <View style={[styles.hr, { backgroundColor: tk.stroke.subtle }]} />
+        {/* 项目禁分割线(2026-12-14):原来这里是 1px 横线,改成留白分组 */}
+        <View style={styles.hr} />
         <View style={styles.row}>
           <View style={styles.half}>
             <Field
@@ -212,7 +213,7 @@ const styles = StyleSheet.create({
   textarea: { minHeight: 80, textAlignVertical: 'top' },
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1 },
-  hr: { height: 1 },
+  hr: { height: rnSpacing.md },
   action: { alignItems: 'center', borderRadius: rnRadiusFor.control, paddingVertical: rnSpacing.md },
   actionText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
   error: { fontSize: rnType.caption.size },

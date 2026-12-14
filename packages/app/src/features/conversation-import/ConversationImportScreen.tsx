@@ -646,7 +646,7 @@ function createStyles(tk: AppThemeTokens) {
     commitButton: {
       gap: rnSpacing['xs-loose'],
     },
-    commitButtonDisabled: { backgroundColor: tk.stroke.strong },
+    commitButtonDisabled: { backgroundColor: tk.surface.muted },
     commitButtonText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

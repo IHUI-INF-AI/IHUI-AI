@@ -393,7 +393,7 @@ function createStyles(tk: AppThemeTokens) {
       height: 72,
       borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     },
     fileImage: { width: '100%', height: '100%' },
     fileVideoPlaceholder: {

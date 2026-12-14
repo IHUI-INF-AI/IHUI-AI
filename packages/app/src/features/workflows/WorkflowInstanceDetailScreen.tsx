@@ -345,7 +345,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
-    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.stroke.default },
+    skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     sectionTitle: {
       fontSize: rnType.title.size,

@@ -148,7 +148,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarFallback: {
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     },
     avatarEditBadge: {
       position: 'absolute',

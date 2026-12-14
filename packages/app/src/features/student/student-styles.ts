@@ -295,9 +295,9 @@ export function createStudentStyles(tk: AppThemeTokens) {
       height: 20,
       width: 160,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     },
-    skeletonRow: { height: 56, borderRadius: rnRadiusFor.card, backgroundColor: tk.stroke.default },
+    skeletonRow: { height: 56, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     // —— 表单(线下学习记录)——
     formLabel: {
       fontSize: rnType.label.size,

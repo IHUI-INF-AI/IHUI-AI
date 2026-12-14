@@ -541,7 +541,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 110,
       height: 110,
       borderRadius: rnRadius.xl,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     } as ImageStyle,
     courseImageFallback: {
       alignItems: 'center',

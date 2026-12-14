@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     width: COVER_WIDTH,
     height: COVER_HEIGHT,
     borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.muted,
   } as ImageStyle,
   content: {
     flex: 1,

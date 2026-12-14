@@ -153,7 +153,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
       marginBottom: rnSpacing.lg,
     },
-    preview: { width: '100%', aspectRatio: 1, backgroundColor: tk.stroke.default },
+    preview: { width: '100%', aspectRatio: 1, backgroundColor: tk.surface.muted },
     previewBadge: {
       position: 'absolute',
       bottom: 8,
@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
     },
     coverItemActive: { borderColor: primary },
-    coverImage: { width: '100%', aspectRatio: 1, backgroundColor: tk.stroke.default },
+    coverImage: { width: '100%', aspectRatio: 1, backgroundColor: tk.surface.muted },
     coverLabel: {
       marginTop: rnSpacing['xs-loose'],
       paddingHorizontal: rnSpacing.sm,

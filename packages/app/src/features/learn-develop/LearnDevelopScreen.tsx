@@ -293,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 110,
       height: 110,
       borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.stroke.default,
+      backgroundColor: tk.surface.muted,
     } as ImageStyle,
     courseBody: { flex: 1, gap: rnSpacing.xs } as ViewStyle,
     courseTitle: {
