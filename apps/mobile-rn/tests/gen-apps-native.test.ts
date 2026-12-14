@@ -4,7 +4,7 @@
 
 //
 // 生成式应用与资产原生屏：钉住同源接口、路由注册、以及「不内嵌 Web 工作区」。
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -444,18 +444,21 @@ describe('看板 / 画布 / 能力矩阵原生屏', () => {
     expect(NAV).toContain('AgentCanvas: undefined')
   })
 
-  it('两个能力清单屏读共享派生数据，不内嵌 Web', () => {
-    for (const file of [
-      'src/screens/IhuiCapabilitiesScreen.tsx',
-      'src/screens/ReaCapabilitiesScreen.tsx',
-    ]) {
-      const s = read(file)
-      expect(s).toContain('CapabilityDocList')
-      expect(s).toContain("from '@ihui/shared'")
-      expect(s).not.toContain('WEB_BASE_URL')
-    }
-    expect(NAV).toContain('IhuiCapabilities: undefined')
+  it('能力总览并入能力市场，REA 能力清单仍读共享派生数据', () => {
+    const rea = read('src/screens/ReaCapabilitiesScreen.tsx')
+    expect(rea).toContain('CapabilityDocList')
+    expect(rea).toContain("from '@ihui/shared'")
+    expect(rea).not.toContain('WEB_BASE_URL')
+
+    const market = read('src/screens/CapabilityMarketScreen.tsx')
+    expect(market).toContain('CapabilityDocList')
+    expect(market).toContain('能力总览')
+    expect(market).toContain("from '@ihui/shared'")
+
+    expect(NAV).not.toContain('IhuiCapabilities')
     expect(NAV).toContain('ReaCapabilities: undefined')
+    expect(existsSync(join(ROOT, 'src/screens/IhuiCapabilitiesScreen.tsx'))).toBe(false)
+    expect(existsSync(join(ROOT, 'src/screens/VipTraderScreen.tsx'))).toBe(false)
   })
 
   it('共享能力数据与 Web 唯一源不漂移', () => {

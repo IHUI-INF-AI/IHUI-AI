@@ -2336,6 +2336,7 @@
     "lifetime": "Lifetime access"
   },
   "vip": {
+    "viewEnterprise": "View Enterprise plan",
     "benefitList": {
       "unlimitedChat": "Unlimited chat",
       "exclusiveModel": "Exclusive models",
