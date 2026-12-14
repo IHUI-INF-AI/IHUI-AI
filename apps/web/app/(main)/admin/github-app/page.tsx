@@ -29,7 +29,8 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 
 /** 安装状态 → 展示样式(active/removed 之外的状态按原样展示,兜底灰) */
 function statusTone(status: string): string {
@@ -37,9 +38,6 @@ function statusTone(status: string): string {
   if (status === 'removed') return 'text-red-600'
   return 'text-muted-foreground'
 }
-
-/** next-intl 的翻译函数类型(本页命名空间由调用点约束,行组件共用同一形状) */
-type PageT = ReturnType<typeof useTranslations>
 
 function formatTime(value: string | null | undefined): string {
   if (!value) return '—'
@@ -62,6 +60,61 @@ export default function GithubAppAdminPage() {
   const config = payload?.config
   const errorMessage =
     error instanceof Error ? `${t('loadFailed')}:${error.message}` : t('loadFailed')
+
+  const columns: Column<GithubAppInstallation>[] = [
+    {
+      key: 'installationId',
+      title: t('colInstallation'),
+      render: (row) => <span className="font-mono font-medium">{row.installationId}</span>,
+    },
+    {
+      key: 'accountLogin',
+      title: t('colAccount'),
+      render: (row) => row.accountLogin || '—',
+    },
+    {
+      key: 'targetType',
+      title: t('colType'),
+      render: (row) => <span className="text-muted-foreground">{row.targetType || '—'}</span>,
+    },
+    {
+      key: 'status',
+      title: t('colStatus'),
+      render: (row) => (
+        <span className={cn('font-medium', statusTone(row.status))}>
+          {row.status === 'active'
+            ? t('statusActive')
+            : row.status === 'removed'
+              ? t('statusRemoved')
+              : row.status}
+        </span>
+      ),
+    },
+    {
+      key: 'installedByUserId',
+      title: t('colInstaller'),
+      render: (row) => (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="cursor-default text-muted-foreground underline decoration-dotted underline-offset-4">
+              {row.installedByUserId ?? '—'}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{t('installerHint')}</TooltipContent>
+        </Tooltip>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: t('colCreatedAt'),
+      render: (row) => <span className="text-muted-foreground">{formatTime(row.createdAt)}</span>,
+    },
+    {
+      key: 'updatedAt',
+      title: t('colUpdatedAt'),
+      render: (row) => <span className="text-muted-foreground">{formatTime(row.updatedAt)}</span>,
+    },
+  ]
 
   return (
     <AdminPageContainer>
@@ -124,61 +177,18 @@ export default function GithubAppAdminPage() {
             {t('empty')}
           </div>
         ) : (
-          <div className="table-shell">
-            <AdminTable className="w-full text-body">
-              <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground [&>tr>th]:whitespace-nowrap">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">{t('colInstallation')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('colAccount')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('colType')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('colStatus')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('colInstaller')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('colCreatedAt')}</th>
-                  <th className="px-4 py-2.5 font-medium">{t('colUpdatedAt')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {installations.map((row) => (
-                  <InstallationRow key={row.installationId} row={row} t={t} />
-                ))}
-              </tbody>
-            </AdminTable>
-          </div>
+          <DataTable
+            className="[&>div>table>thead>tr>th]:whitespace-nowrap"
+            columns={columns}
+            data={installations}
+            rowKey={(row) => row.installationId}
+          />
         )}
       </section>
     </AdminPageContainer>
   )
 }
 
-/** 单行安装记录(拆出来让 key 语义清晰,也让主组件保持窄) */
-function InstallationRow({ row, t }: { row: GithubAppInstallation; t: PageT }) {
-  const statusLabel =
-    row.status === 'active'
-      ? t('statusActive')
-      : row.status === 'removed'
-        ? t('statusRemoved')
-        : row.status
-  return (
-    <tr className="transition-colors hover:bg-muted/30">
-      <td className="px-4 py-2.5 font-mono font-medium">{row.installationId}</td>
-      <td className="px-4 py-2.5">{row.accountLogin || '—'}</td>
-      <td className="px-4 py-2.5 text-muted-foreground">{row.targetType || '—'}</td>
-      <td className={cn('px-4 py-2.5 font-medium', statusTone(row.status))}>{statusLabel}</td>
-      <td className="px-4 py-2.5">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="cursor-default text-muted-foreground underline decoration-dotted underline-offset-4">
-              {row.installedByUserId ?? '—'}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{t('installerHint')}</TooltipContent>
-        </Tooltip>
-      </td>
-      <td className="px-4 py-2.5 text-muted-foreground">{formatTime(row.createdAt)}</td>
-      <td className="px-4 py-2.5 text-muted-foreground">{formatTime(row.updatedAt)}</td>
-    </tr>
-  )
-}
 
 /** 配置状态小卡片:徽标悬停出现 Radix Tooltip 解释该项的用途(禁用原生 title) */
 function ConfigCard({
