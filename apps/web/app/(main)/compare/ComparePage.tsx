@@ -4,7 +4,7 @@
 import * as React from 'react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { CompareContent } from './CompareContent'
-import type { CompetitorConfig } from './compare-content/types'
+import type { CompetitorConfig } from '@ihui/shared/data/compare-content'
 
 export function ComparePage({
   competitor,

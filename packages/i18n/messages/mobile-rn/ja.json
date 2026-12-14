@@ -1059,7 +1059,33 @@
         "description": "表現力豊かな文章",
         "prompt": "あなたは創造性豊かな作家です。生き生きとした描写と比喩・リズムを活かしつつ、実用性を保ちながら表現に説得力を持たせてください。"
       }
-    }
+    },
+    "searchResultCount": "{count} 件",
+    "searchHint": "キーワードを入力して検索",
+    "searchEmpty": "一致するメッセージはありません",
+    "traceTitle": "ターン追跡",
+    "traceSubtitle": "このターンの呼び出しと使用量",
+    "traceStripMeta": "{turns} ターン · {tokens} トークン",
+    "traceTurns": "ターン",
+    "traceDuration": "所要時間",
+    "traceTokens": "トークン",
+    "traceToolCalls": "ツール呼び出し",
+    "traceEmpty": "呼び出し記録はありません",
+    "traceRound": "第 {n} ターン",
+    "traceUntitled": "無題",
+    "traceNoUsage": "使用量なし",
+    "traceTools": "ツール {n} 個",
+    "traceNoTools": "ツール呼び出しなし",
+    "traceReasoningChars": "推論 {n} 文字",
+    "traceToolsMissing": "ツール {n} 個が欠落",
+    "traceFinalResponse": "最終応答",
+    "traceToolArgs": "引数",
+    "traceStatusOk": "成功",
+    "traceStatusError": "失敗",
+    "traceToolRunning": "実行中",
+    "traceToolCancelled": "キャンセル済み",
+    "traceToolUnknown": "不明",
+    "searchPlaceholder": "キーワードを入力..."
   },
   "settings": {
     "title": "設定",
@@ -4861,7 +4887,15 @@
     "tasksCopied": "タスクリストをコピーしました。PROJECT_PLAN.md に貼り付けてください",
     "branchBaseVersion": "ベースバージョン",
     "branchBaseVersionPlaceholder": "latest または履歴タイムスタンプ",
-    "pipelineStatusPartial": "一部完了"
+    "pipelineStatusPartial": "一部完了",
+    "applyTitle": "パッチを生成",
+    "reviewTitle": "レビュー",
+    "historyTitle": "バージョン履歴",
+    "historyEmpty": "バージョン履歴はありません",
+    "diffTitle": "差分",
+    "tasksTitle": "タスク分解",
+    "tasksEmpty": "タスクはありません",
+    "tasksFailed": "タスクの読み込みに失敗しました"
   },
   "selfMedia": {
     "title": "セルフメディアアシスタント",
@@ -8698,5 +8732,18 @@
   },
   "docs": {
     "title": "ドキュメント"
+  },
+  "comparePage": {
+    "title": "製品比較",
+    "intro": "他の AI プラットフォームと項目ごとに比較します（公開情報に基づく、2026-12）。",
+    "deepCompare": "詳細比較",
+    "supported": "対応",
+    "unsupported": "非対応",
+    "covered": "{count}/{total} 項目対応",
+    "competitorStat": "{count}/{total} 項目完全対応",
+    "competitorStatLimited": "{count}/{total} 項目完全対応 + {limited} 項目一部対応",
+    "footnote": "比較情報は各製品の公開情報に基づきます（2026-12）。機能・価格・規約は公式の最新情報をご確認ください。",
+    "verdict": "結論",
+    "pickOther": "他の比較を見る"
   }
 }

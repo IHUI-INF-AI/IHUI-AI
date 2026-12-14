@@ -142,7 +142,9 @@ describe('GenAppDataScreen / GenAppSettingsScreen 数据与设置', () => {
 
   it('设置页列出数据表并逐表进原生数据页', () => {
     expect(SETTINGS).toContain('/collections`')
-    expect(SETTINGS).toContain("navigate(\n                    'GenAppData'")
+    // 2026-12-14:页头收进 GlassPage 后这段调用的缩进变了,判据不该锁空白排版,
+    // 只锁"设置页确实能进原生数据页"这条接线。
+    expect(SETTINGS).toMatch(/navigate\(\s*'GenAppData'/)
   })
 })
 describe('CapabilityAppViewScreen 原生能力应用详情', () => {
@@ -691,5 +693,56 @@ describe('移动端运营看板原生承载', () => {
   it('聚合对象不走列表口径，也不显示空列表卡', () => {
     expect(SCREEN).toContain("fetchApi<MobileStats>('/api/admin/mobile-stats')")
     expect(SCREEN).toContain(") : active === 'mobile' ? null : (")
+  })
+})
+
+describe('产品对比原生承载（web /compare 与 /compare/ihui-vs-* 35 条路由）', () => {
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/compare/CompareScreen.tsx'),
+    'utf8',
+  )
+  const GROUPS = readFileSync(
+    join(ROOT, '../../packages/shared/src/data/compare-content/groups.ts'),
+    'utf8',
+  )
+  const HOST = read('src/screens/CompareScreen.tsx')
+  const NAV = read('src/navigation/RootNavigator.tsx')
+  const HUB = read('src/navigation/domain-hub.ts')
+
+  it('共享屏与 web 同源取数：数据只从 @ihui/shared/data/compare-content 引', () => {
+    expect(SHARED).toContain("from '@ihui/shared/data/compare-content'")
+    expect(SHARED).toContain('COMPETITORS')
+    expect(SHARED).toContain('COMPARE_GROUPS')
+    expect(SHARED).toContain('countIhuiCovered')
+    // 不允许在共享屏里写死任何竞品维度表（那是第二份真相源）
+    expect(SHARED).not.toMatch(/const\s+(ROWS|COMPARE_ROWS|COMPETITOR_ROWS)\s*=/)
+  })
+
+  it('分组常量六组齐全，与 web 索引页逐字一致', () => {
+    for (const group of ['AI 应用平台', 'AI 编排框架', '自动化工具', 'AI 编程助手', '国内大模型平台', '企业级']) {
+      expect(GROUPS).toContain(`group: '${group}'`)
+    }
+    expect(GROUPS).toContain("'dify'")
+    expect(GROUPS).toContain("'cursor'")
+    expect(GROUPS).toContain("'qwen-platform'")
+  })
+
+  it('目录模式可点进详情、详情模式按维度并列两端取值', () => {
+    expect(SHARED).toContain("t('comparePage.intro')")
+    expect(SHARED).toContain('onPress={() => onPick(id)}')
+    expect(SHARED).toContain('IHUI AI vs {config.name}')
+    expect(SHARED).toContain('row.dimension')
+    expect(SHARED).toContain('valueText(row.ihui, t)')
+    expect(SHARED).toContain('valueText(row.competitor, t)')
+    expect(SHARED).toContain('config.verdict')
+  })
+
+  it('路由与入口齐备：RootNavigator 注册 + 域 hub 可点，宿主传 competitor 参数', () => {
+    expect(NAV).toContain('Compare: { competitor?: string } | undefined')
+    expect(NAV).toContain('<RootStack.Screen name="Compare" component={CompareScreen} />')
+    expect(HUB).toContain("labelKey: 'comparePage.title'")
+    expect(HUB).toContain("target: { type: 'route', name: 'Compare' }")
+    expect(HOST).toContain('competitor={params?.competitor}')
+    expect(HOST).toContain('onBack={() => navigation.goBack()}')
   })
 })

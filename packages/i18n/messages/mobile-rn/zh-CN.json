@@ -1059,7 +1059,33 @@
         "description": "文采飞扬、擅长创作",
         "prompt": "你是一位富有创意的写作者。语言生动有画面感，善用比喻和节奏；在保持实用的同时，让表达更有感染力。"
       }
-    }
+    },
+    "searchResultCount": "{count} 条结果",
+    "searchHint": "输入关键词开始搜索",
+    "searchEmpty": "没有匹配的消息",
+    "traceTitle": "轮次追踪",
+    "traceSubtitle": "本轮的调用与用量明细",
+    "traceStripMeta": "{turns} 轮 · {tokens} tokens",
+    "traceTurns": "轮次",
+    "traceDuration": "耗时",
+    "traceTokens": "Tokens",
+    "traceToolCalls": "工具调用",
+    "traceEmpty": "暂无调用记录",
+    "traceRound": "第 {n} 轮",
+    "traceUntitled": "未命名",
+    "traceNoUsage": "无用量",
+    "traceTools": "{n} 个工具",
+    "traceNoTools": "无工具调用",
+    "traceReasoningChars": "推理 {n} 字符",
+    "traceToolsMissing": "{n} 个工具缺失",
+    "traceFinalResponse": "最终回复",
+    "traceToolArgs": "参数",
+    "traceStatusOk": "成功",
+    "traceStatusError": "失败",
+    "traceToolRunning": "运行中",
+    "traceToolCancelled": "已取消",
+    "traceToolUnknown": "未知",
+    "searchPlaceholder": "输入关键词搜索..."
   },
   "settings": {
     "title": "设置",
@@ -4861,7 +4887,15 @@
     "tasksCopied": "任务清单已复制，可粘贴到 PROJECT_PLAN.md",
     "branchBaseVersion": "基线版本",
     "branchBaseVersionPlaceholder": "latest 或历史时间戳",
-    "pipelineStatusPartial": "部分完成"
+    "pipelineStatusPartial": "部分完成",
+    "applyTitle": "生成补丁",
+    "reviewTitle": "审查",
+    "historyTitle": "版本历史",
+    "historyEmpty": "暂无历史版本",
+    "diffTitle": "差异对比",
+    "tasksTitle": "任务拆分",
+    "tasksEmpty": "暂无任务",
+    "tasksFailed": "任务加载失败"
   },
   "selfMedia": {
     "title": "自媒体助手",
@@ -8698,5 +8732,18 @@
   },
   "docs": {
     "title": "文档中心"
+  },
+  "comparePage": {
+    "title": "产品对比",
+    "intro": "与其他 AI 平台逐维度对比，全部依据公开资料整理（2026-12）。",
+    "deepCompare": "深度对比",
+    "supported": "支持",
+    "unsupported": "不支持",
+    "covered": "{count}/{total} 项覆盖",
+    "competitorStat": "{count}/{total} 项完全支持",
+    "competitorStatLimited": "{count}/{total} 项完全支持 + {limited} 项有限",
+    "footnote": "对比信息依据各产品公开资料整理（2026-12），具体能力、价格与条款以官方最新说明为准。",
+    "verdict": "结论",
+    "pickOther": "查看其他对比"
   }
 }

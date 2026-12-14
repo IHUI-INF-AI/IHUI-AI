@@ -36,6 +36,19 @@ describe('对比页共用落地骨架', () => {
     expect(difyShell).not.toMatch(/compare-content|CompareContent/)
   })
 
+  // 2026-12-14：对比数据下沉 shared 单一源，web 侧两份历史副本已删，禁止回潮。
+  it('对比数据只在 @ihui/shared 一份，web 内不得再留副本', () => {
+    expect(existsSync(join(compareRoot, 'ihui-vs-dify/CompareContent.tsx'))).toBe(false)
+    expect(existsSync(join(compareRoot, 'ihui-vs-dify/compare-content'))).toBe(false)
+    for (const name of ['competitors.ts', 'types.ts', 'stats.ts']) {
+      expect(existsSync(join(compareRoot, 'compare-content', name))).toBe(false)
+    }
+    const sharedRoot = join(process.cwd(), '../../packages/shared/src/data/compare-content')
+    for (const name of ['competitors.ts', 'types.ts', 'stats.ts', 'index.ts']) {
+      expect(existsSync(join(sharedRoot, name))).toBe(true)
+    }
+  })
+
   it('索引页覆盖全部 34 个对比入口，且不再写旧口径', () => {
     const index = readFileSync(join(compareRoot, 'page.tsx'), 'utf8')
     expect(slugs).toHaveLength(34)

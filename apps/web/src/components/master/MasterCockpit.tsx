@@ -134,7 +134,20 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   const [taskRunId, setTaskRunId] = React.useState<string | null>(null)
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-master-soft-4 text-master-ink">
+    <div className="relative isolate flex h-full min-h-0 flex-col overflow-hidden bg-master-soft-2 text-master-ink">
+      {/*
+        页底微光（2026-12-14 收口）：这一页的身份是「黑金 + 玻璃」，
+        但底色原来是整片 #eee9e1 的灰，卡片与背景只靠描边分家，读起来像后台表格。
+        办法是把页底退回更浅的画布色，再压两团极淡的光：
+        右上一点金（总管的品牌色）、左下一点墨（压住视觉重心）。
+        纯色块 + blur 画出来的，不用渐变，`check-no-mask-image` 那条禁的是边缘淡出遮罩，与此无关。
+        装饰层 pointer-events-none 且 -z-10，不抢点击、不参与排序；两档主题各自用 master-* 令牌，不写裸色。
+      */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -right-24 -top-32 h-96 w-96 rounded-full bg-master-gold/20 blur-3xl" />
+        <div className="absolute -bottom-40 left-[2%] h-96 w-96 rounded-full bg-master-ink/10 blur-3xl" />
+      </div>
+
       <MasterCockpitHeader
         pane={pane}
         onPaneChange={setPane}
@@ -156,7 +169,9 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       >
         <section
           className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface',
+            // 玻璃：半透明面板 + 背景模糊，让页底那两团微光透上来一层；
+            // 密度和描边不变，只是不再是「一块死白」。
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface/85 shadow-elevation-sm backdrop-blur-md',
             pane !== 'agents' && 'max-lg:hidden',
           )}
           aria-label="智能体库"

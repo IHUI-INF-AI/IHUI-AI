@@ -1059,7 +1059,33 @@
         "description": "생동감 있는 표현",
         "prompt": "당신은 창의적인 작가입니다. 생생한 묘사와 비유, 리듬을 살리되 실용성을 유지하며 표현에 설득력을 더해 주세요."
       }
-    }
+    },
+    "searchResultCount": "{count}개",
+    "searchHint": "키워드를 입력해 검색",
+    "searchEmpty": "일치하는 메시지가 없습니다",
+    "traceTitle": "턴 추적",
+    "traceSubtitle": "이 턴의 호출 및 사용량",
+    "traceStripMeta": "{turns}턴 · {tokens} 토큰",
+    "traceTurns": "턴",
+    "traceDuration": "소요 시간",
+    "traceTokens": "토큰",
+    "traceToolCalls": "도구 호출",
+    "traceEmpty": "호출 기록이 없습니다",
+    "traceRound": "{n}번째 턴",
+    "traceUntitled": "제목 없음",
+    "traceNoUsage": "사용량 없음",
+    "traceTools": "도구 {n}개",
+    "traceNoTools": "도구 호출 없음",
+    "traceReasoningChars": "추론 {n}자",
+    "traceToolsMissing": "도구 {n}개 누락",
+    "traceFinalResponse": "최종 응답",
+    "traceToolArgs": "인수",
+    "traceStatusOk": "성공",
+    "traceStatusError": "실패",
+    "traceToolRunning": "실행 중",
+    "traceToolCancelled": "취소됨",
+    "traceToolUnknown": "알 수 없음",
+    "searchPlaceholder": "키워드 입력..."
   },
   "settings": {
     "title": "설정",
@@ -4861,7 +4887,15 @@
     "tasksCopied": "작업 목록이 복사되었습니다. PROJECT_PLAN.md에 붙여넣으세요",
     "branchBaseVersion": "기준 버전",
     "branchBaseVersionPlaceholder": "latest 또는 기록 타임스탬프",
-    "pipelineStatusPartial": "일부 완료"
+    "pipelineStatusPartial": "일부 완료",
+    "applyTitle": "패치 생성",
+    "reviewTitle": "검토",
+    "historyTitle": "버전 기록",
+    "historyEmpty": "버전 기록이 없습니다",
+    "diffTitle": "차이 비교",
+    "tasksTitle": "작업 분할",
+    "tasksEmpty": "작업이 없습니다",
+    "tasksFailed": "작업을 불러오지 못했습니다"
   },
   "selfMedia": {
     "title": "셀프미디어 어시스턴트",
@@ -8698,5 +8732,18 @@
   },
   "docs": {
     "title": "문서"
+  },
+  "comparePage": {
+    "title": "제품 비교",
+    "intro": "다른 AI 플랫폼과 항목별로 비교합니다(공개 자료 기준, 2026-12).",
+    "deepCompare": "심층 비교",
+    "supported": "지원",
+    "unsupported": "미지원",
+    "covered": "{count}/{total}개 항목 지원",
+    "competitorStat": "{count}/{total}개 항목 완전 지원",
+    "competitorStatLimited": "{count}/{total}개 항목 완전 지원 + {limited}개 부분 지원",
+    "footnote": "비교 정보는 각 제품의 공개 자료를 바탕으로 정리했습니다(2026-12). 기능·가격·약관은 공식 최신 안내를 기준으로 합니다.",
+    "verdict": "결론",
+    "pickOther": "다른 비교 보기"
   }
 }

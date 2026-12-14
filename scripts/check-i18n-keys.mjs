@@ -149,8 +149,8 @@ const TARGET_CONFIG = {
     parityOnly: false,
     mergeShared: true,
     stagedMessages: ['packages/i18n/messages/mobile-rn/', 'packages/i18n/messages/shared/'],
-    stagedSource: 'apps/mobile-rn/',
-    srcDir: 'apps/mobile-rn/src',
+    stagedSource: ['apps/mobile-rn/', 'packages/app/'],
+    srcDir: ['apps/mobile-rn/src', 'packages/app/src'],
     label: '[mobile-rn] ',
     // 端内翻译函数走 hook 解构(t/tt)而非 useTranslations('ns'),且词典可在端内 .ts 兜底
     hookExtract: true,
@@ -309,7 +309,15 @@ const SHARED_DIR = join(REPO_ROOT, 'packages/i18n/messages/shared')
 // (不合并就不为它开触发口,否则 shared 改动会去触发一根本不看它的 parity)
 const STAGED_MESSAGES_PREFIXES = CFG.stagedMessages
 // 暂存区源码前缀:staged mode 下识别 apps/<端>/ 源码改动
-const STAGED_SOURCE_PREFIX = CFG.stagedSource
+// 2026-12-14:改为支持数组 —— mobile-rn 还要算上共享屏 packages/app/src
+// (packages/app 的包名是 @ihui/rn-app,被 mobile-rn / miniapp-taro / web 三端同时 import;
+//  它的键只能从 shared 词包取,而旧口径只扫 apps/mobile-rn/src ⇒ 共享屏引用的键
+//  一个都不在射程内,实测漏出 171 个裸键:模型设置 108 / 银行卡 18 / 连接器 8 …)
+const STAGED_SOURCE_PREFIXES = Array.isArray(CFG.stagedSource)
+  ? CFG.stagedSource
+  : CFG.stagedSource
+    ? [CFG.stagedSource]
+    : []
 const EXCLUDE_DIRS = new Set([
   '.git',
   '.next',
@@ -335,8 +343,13 @@ const C = {
 }
 
 // 2026-09:端内源码目录(mobile-rn / miniapp-taro 全量模式扫自己的 src,而非 apps/web)
-// 表里的 srcDir 列为 null ⇒ 落回 WEB_DIR 的调用点见下方 `APP_SRC_DIR ? … : …`。
-const APP_SRC_DIR = CFG.srcDir ? join(REPO_ROOT, CFG.srcDir) : null
+// 表里的 srcDir 列为 null ⇒ 落回 WEB_DIR 的调用点见下方 `APP_SRC_DIRS.length ? … : …`。
+// 2026-12-14:支持数组 —— mobile-rn 除自己的 src 外还要扫共享屏 packages/app/src。
+const APP_SRC_DIRS = (
+  Array.isArray(CFG.srcDir) ? CFG.srcDir : CFG.srcDir ? [CFG.srcDir] : []
+).map((d) => join(REPO_ROOT, d))
+const listAppSrcFilesOnFace = () =>
+  APP_SRC_DIRS.length ? APP_SRC_DIRS.flatMap((d) => listSourceFilesOnFace(d)) : listSourceFilesOnFace(WEB_DIR)
 
 function collectSourceFiles(dir, result = []) {
   if (!existsSync(dir)) return result
@@ -902,16 +915,16 @@ if (isStaged) {
     } else if (messagesChanged) {
       // 按面全量枚举(2026-09-26):旧写法遍历磁盘 —— HEAD 面下它会把并发会话未提交的
       // WIP 组件算进"本提交引用了未登记键",而那份源码根本不进这枚提交(实测 sideQueued 型假红)。
-      sourceFiles = APP_SRC_DIR
-        ? listSourceFilesOnFace(APP_SRC_DIR)
-        : listSourceFilesOnFace(WEB_DIR)
+      sourceFiles = listAppSrcFilesOnFace()
     } else {
       sourceFiles = staged
         .filter(
-          (f) => f.startsWith(STAGED_SOURCE_PREFIX) && (f.endsWith('.ts') || f.endsWith('.tsx')),
+          (f) =>
+            STAGED_SOURCE_PREFIXES.some((p) => f.startsWith(p)) &&
+            (f.endsWith('.ts') || f.endsWith('.tsx')),
         )
         .filter((f) => {
-          const rel = f.slice(STAGED_SOURCE_PREFIX.length)
+          const rel = f.slice(STAGED_SOURCE_PREFIXES.find((p) => f.startsWith(p)).length)
           return (
             !rel.startsWith('messages/') &&
             !rel.startsWith('.next/') &&
@@ -932,7 +945,7 @@ if (isStaged) {
     sourceFiles = []
   }
 } else if (!isParityOnly) {
-  sourceFiles = APP_SRC_DIR ? listSourceFilesOnFace(APP_SRC_DIR) : listSourceFilesOnFace(WEB_DIR)
+  sourceFiles = listAppSrcFilesOnFace()
 }
 // parity-only 非 staged 模式:sourceFiles 保持 [] (跳过源码使用检测,只做 key parity)
 
@@ -1109,6 +1122,13 @@ function extractHookKeys(src) {
   const directAssignRe =
     /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:useT|use[A-Za-z0-9_]*Tt)\s*\(/g
   while ((m = directAssignRe.exec(code)) !== null) varNames.add(m[1])
+  // ④ props 注入(2026-12-14 补盲):共享屏 packages/app 全部走 `t: TFunction` 由端侧传入,
+  //   形态①②③一个都不命中 —— 实测该目录 481 文件零键被提取,于是共享屏引用的 171 个键
+  //   长期漏在射程外(真机上模型设置/银行卡/连接器整屏裸键)。
+  //   签名写法:`t: TFunction` / `t?: TFunction` / `tt: TFunction`;声明类型名必须精确是
+  //   TFunction(共享屏 types.ts 的唯一翻译函数类型),避免把普通 `t: string` 当翻译函数。
+  const propTRe = /\b([A-Za-z_$][\w$]*)\s*\??\s*:\s*TFunction\b/g
+  while ((m = propTRe.exec(code)) !== null) varNames.add(m[1])
   return keysForVars(code, varNames)
 }
 

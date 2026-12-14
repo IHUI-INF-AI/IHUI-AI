@@ -1059,7 +1059,33 @@
         "description": "Vivid, expressive writing",
         "prompt": "You are a creative writer. Use vivid, imagery-rich language with strong rhythm and metaphor, staying useful while making the writing compelling."
       }
-    }
+    },
+    "searchResultCount": "{count} results",
+    "searchHint": "Type a keyword to search",
+    "searchEmpty": "No matching messages",
+    "traceTitle": "Turn trace",
+    "traceSubtitle": "Calls and usage for this turn",
+    "traceStripMeta": "{turns} turns · {tokens} tokens",
+    "traceTurns": "Turns",
+    "traceDuration": "Duration",
+    "traceTokens": "Tokens",
+    "traceToolCalls": "Tool calls",
+    "traceEmpty": "No calls yet",
+    "traceRound": "Turn {n}",
+    "traceUntitled": "Untitled",
+    "traceNoUsage": "No usage",
+    "traceTools": "{n} tools",
+    "traceNoTools": "No tool calls",
+    "traceReasoningChars": "{n} reasoning chars",
+    "traceToolsMissing": "{n} tools missing",
+    "traceFinalResponse": "Final response",
+    "traceToolArgs": "Arguments",
+    "traceStatusOk": "Succeeded",
+    "traceStatusError": "Failed",
+    "traceToolRunning": "Running",
+    "traceToolCancelled": "Cancelled",
+    "traceToolUnknown": "Unknown",
+    "searchPlaceholder": "Type to search..."
   },
   "settings": {
     "title": "Settings",
@@ -4861,7 +4887,15 @@
     "tasksCopied": "Task list copied — paste it into PROJECT_PLAN.md",
     "branchBaseVersion": "Base version",
     "branchBaseVersionPlaceholder": "latest or a historical timestamp",
-    "pipelineStatusPartial": "Partially complete"
+    "pipelineStatusPartial": "Partially complete",
+    "applyTitle": "Generate patch",
+    "reviewTitle": "Review",
+    "historyTitle": "Version history",
+    "historyEmpty": "No version history yet",
+    "diffTitle": "Diff",
+    "tasksTitle": "Task breakdown",
+    "tasksEmpty": "No tasks yet",
+    "tasksFailed": "Failed to load tasks"
   },
   "selfMedia": {
     "title": "Self-Media Assistant",
@@ -8698,5 +8732,18 @@
   },
   "docs": {
     "title": "Documentation"
+  },
+  "comparePage": {
+    "title": "Product comparison",
+    "intro": "Compare with other AI platforms dimension by dimension, based on public sources (2026-12).",
+    "deepCompare": "In-depth comparison",
+    "supported": "Supported",
+    "unsupported": "Not supported",
+    "covered": "{count}/{total} covered",
+    "competitorStat": "{count}/{total} fully supported",
+    "competitorStatLimited": "{count}/{total} fully supported + {limited} limited",
+    "footnote": "Comparison data is compiled from public product information (2026-12); capabilities, pricing and terms are subject to the official latest documentation.",
+    "verdict": "Verdict",
+    "pickOther": "See other comparisons"
   }
 }

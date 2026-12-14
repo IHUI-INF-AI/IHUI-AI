@@ -238,6 +238,7 @@ import { CloudRunsScreen } from '../screens/CloudRunsScreen'
 import { OfflineRecordsScreen } from '../screens/OfflineRecordsScreen'
 import { ToolsScreen } from '../screens/ToolsScreen'
 import { PdfToolsHubScreen } from '../screens/PdfToolsHubScreen'
+import { CompareScreen } from '../screens/CompareScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -772,7 +773,9 @@ export type RootStackParamList = {
   CloudRun: undefined
   OfflineRecords: undefined
   Tools: undefined
-  PdfToolsHub: { tab?: 'merge' | 'split' | 'watermark' } | undefined
+  PdfToolsHub: { tab?: 'merge' | 'split' | 'watermark' | 'convert' } | undefined
+  /** 产品对比（对齐 web /compare 与 /compare/ihui-vs-* 35 条路由）。 */
+  Compare: { competitor?: string } | undefined
   AgreementByType: { type: string }
   LegalDoc:
     { doc?: 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms' } | undefined
@@ -1533,6 +1536,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="OfflineRecords" component={OfflineRecordsScreen} />
             <RootStack.Screen name="Tools" component={ToolsScreen} />
             <RootStack.Screen name="PdfToolsHub" component={PdfToolsHubScreen} />
+      <RootStack.Screen name="Compare" component={CompareScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

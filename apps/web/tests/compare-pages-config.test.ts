@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { COMPETITORS } from '../app/(main)/compare/ihui-vs-dify/compare-content/competitors'
+import { COMPETITORS } from '@ihui/shared/data/compare-content'
 
 describe('对比页竞品配置覆盖', () => {
   const compareRoot = join(process.cwd(), 'app', '(main)', 'compare')

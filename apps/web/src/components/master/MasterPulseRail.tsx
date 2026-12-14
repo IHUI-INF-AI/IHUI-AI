@@ -217,7 +217,8 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
     <>
       <section
         className={cn(
-          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface',
+          // 与左侧智能体库同一张玻璃脸（2026-12-14 收口）：半透明 + 背景模糊 + 一点投影。
+          'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-master-soft-4 bg-master-surface/85 shadow-elevation-sm backdrop-blur-md',
           className,
         )}
         aria-label="总管动态"
@@ -287,7 +288,9 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
               className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <History className="h-3 w-3" aria-hidden />
-              复盘
+              {/* 右栏默认 320 宽，标题 + 通知铃 + 待办 + 复盘 + 体检挤一行会折行；
+                  窄一点只留图标，拓到 2xl 再出字——aria-label 已经说全了动作。 */}
+              <span className="hidden 2xl:inline">复盘</span>
             </Button>
             {/* 体检入口（2026-12-14）：有红灯才出角标。健康时不画 0，
                 避免「0」被读成「能力为空」；读不到也不画。 */}
@@ -303,7 +306,7 @@ export function MasterPulseRail({ onOpen, onOpenHealth, className }: MasterPulse
               className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <Stethoscope className="h-3 w-3" aria-hidden />
-              体检
+              <span className="hidden 2xl:inline">体检</span>
               {typeof sickCount === 'number' && sickCount > 0 ? (
                 <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 text-[10px] font-semibold leading-none tabular-nums text-master-red">
                   {sickCount}
