@@ -236,7 +236,8 @@ const FAMILIES: Family[] = [
       { href: '/distribution', label: '分销总览', labelKey: 'distributionOverview' },
       { href: '/distribution/orders', label: '分销订单', labelKey: 'distributionOrders' },
       { href: '/distribution/commission', label: '佣金', labelKey: 'commissionNav' },
-      { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
+      { href: '/distribution/withdraw', label: '提现', labelKey: 'withdrawNav' },
+      { href: '/distribution/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },
       { href: '/distribution/referrer', label: '推荐人', labelKey: 'referrerNav' },
       { href: '/distribution/team', label: '分销团队', labelKey: 'distributionTeam' },
       { href: '/distribution/token', label: '推广码', labelKey: 'promoCode' },
@@ -271,7 +272,7 @@ const FAMILIES: Family[] = [
     ariaLabel: '钱包导航',
     ariaLabelKey: 'walletNavAria',
     items: [
-      { href: '/wallet', label: '钱包', labelKey: 'walletNav' },
+      { href: '/assets?tab=wallet', label: '钱包', labelKey: 'walletNav' },
       { href: '/wallet/recharge', label: '充值', labelKey: 'rechargeNav' },
       { href: '/wallet/withdraw', label: '提现', labelKey: 'withdrawNav' },
       { href: '/wallet/withdraw/records', label: '提现记录', labelKey: 'withdrawRecordsNav' },

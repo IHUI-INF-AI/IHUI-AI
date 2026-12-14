@@ -473,7 +473,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/tags/[slug]', spec: { ns: 'tags', key: 'notFound' } },
   { href: '/task-receiver', spec: { ns: 'taskReceiver', key: 'title' } },
   { href: '/teams/[id]', spec: { ns: 'teams', key: 'inviteMember' } },
-  { href: '/token-value', spec: { ns: 'tokenValue', key: 'currentBalance' } },
   { href: '/tools', spec: { ns: 'common.tools', key: 'title' } },
   { href: '/tools/pdf', spec: { ns: 'common.tools', key: 'pdf' } },
   { href: '/tools/pdf/merge', spec: { ns: 'toolsPdfSplitPage', key: 'merge' } },
