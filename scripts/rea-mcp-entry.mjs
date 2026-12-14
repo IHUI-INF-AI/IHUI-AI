@@ -11,17 +11,19 @@ import * as path from 'node:path'
  * 项目级 REA MCP 入口。IHUI 代理 spawn `node` 拉起本文件，本文件再拉起
  * `rea-agents@6.4.0 mcp`，并把 stdin/stdout 原样接过去。
  *
- * 首选直接 spawn 全局安装的 rea.mjs：npx 经 cmd.exe 垫片在 node 管道下
+ * 首选直接 spawn 全局安装的 rea.mjs：npx 经系统命令外壳垫片在 node 管道下
  * 会吞 stdin，且在 pnpm workspace 根目录会让 npm arborist 崩。
  * 全局包版本必须等于钉住的 6.4.0，否则回退 npx（在中性目录跑）。
  */
 const PINNED_VERSION = '6.4.0'
+const CMD_EXE =
+  process.env.ComSpec || path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe')
 
 function resolveGlobalReaCli() {
   try {
     const probe =
       process.platform === 'win32'
-        ? spawnSync('cmd.exe', ['/d', '/c', 'npm', 'root', '-g'], { encoding: 'utf8', windowsHide: true })
+        ? spawnSync(CMD_EXE, ['/d', '/c', 'npm', 'root', '-g'], { encoding: 'utf8', windowsHide: true })
         : spawnSync('npm', ['root', '-g'], { encoding: 'utf8', windowsHide: true })
     const root = probe.stdout?.trim()
     if (probe.status !== 0 || !root) return null
@@ -44,7 +46,7 @@ const child = globalCli
       cwd: os.tmpdir(),
     })
   : process.platform === 'win32'
-    ? spawn('cmd.exe', ['/d', '/c', 'npx', '-y', `rea-agents@${PINNED_VERSION}`, 'mcp'], {
+    ? spawn(CMD_EXE, ['/d', '/c', 'npx', '-y', `rea-agents@${PINNED_VERSION}`, 'mcp'], {
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true,
         cwd: os.tmpdir(),
