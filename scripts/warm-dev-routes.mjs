@@ -85,7 +85,7 @@ for (let i = 0; i < args.length; i++) {
 //   nav-data.ts 前 130 行是 admin 分组,随后是 MODELS_CHILDREN,故 `--top 18` 实际追加的是
 //   `/admin/theme`(含 create/colors/fonts/dark-mode/assets/presets/export 8 条)
 //   + `/models/{overview,channels,keys,logs,chats,users,groups,usage,trajectory,prompts}`(10 条)
-//   = 30 条里有一半是"主题配置页 + 模型子页",而用户真正会点的 `/news`、`/vip`、`/points`、
+//   = 30 条里有一半是"主题配置页 + 模型子页",而用户真正会点的 `/news`、`/vip`、`/assets`、
 //   `/orders`、`/member`、`/personas`、`/about`、`/plugins` 一条都没预热。
 //   修正:改用本文件显式维护的有序清单(与 sidebar 主导航 + 实测慢页对齐),不再依赖 nav-data 顺序。
 //   `--top N` 保留为"在清单之后追加 N 条 sidebar 路由"的兜底旋钮,默认不再使用。
@@ -102,12 +102,11 @@ const PRIORITY_ROUTES = [
   '/home',
   '/ai-news',
   '/articles',
-  '/wallet',
   // 高频内容/账号/交易页(2026-09-12 新增:此前从未预热,用户点击即撞 2.8~4.2s 冷编译)
   '/news',
   '/plugins',
   '/vip',
-  '/points',
+  '/assets',
   '/orders',
   '/payment',
   '/user/profile',

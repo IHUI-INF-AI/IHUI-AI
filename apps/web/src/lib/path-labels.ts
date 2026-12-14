@@ -491,7 +491,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/user/profile', spec: { ns: 'user', key: 'navAccount' } },
   { href: '/user/[id]', spec: { ns: 'user', key: 'profile.title' } },
   { href: '/user/qr-code', spec: { ns: 'qrCode', key: 'copied' } },
-  { href: '/vip/trader', spec: { ns: 'vip', key: 'loading' } },
   { href: '/workflows', spec: { ns: 'workflows', key: 'title' } },
   { href: '/workflows/[id]', spec: { ns: 'workflows', key: 'detail.title' } },
   { href: '/workflows/instances/[id]', spec: { ns: 'workflows', key: 'instance' } },

@@ -25,7 +25,6 @@ const TOP_LEVEL_PAGES = [
   '/topics',
   '/learn',
   '/exam',
-  '/points',
   '/vip',
   '/docs',
   '/search',

@@ -156,6 +156,7 @@ const legacyExactPaths = [
   '/user/fans',
   '/user/follow',
   '/user/security',
+  '/vip/trader',
   '/vip/credits',
   '/wallet',
   '/api-test',

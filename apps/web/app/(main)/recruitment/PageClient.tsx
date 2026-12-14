@@ -178,7 +178,7 @@ export default function RecruitmentPage() {
         <h2 className="text-heading font-bold">{t('cta.title')}</h2>
         <p className="text-body text-muted-foreground">{t('cta.subtitle')}</p>
         <Button asChild size="lg">
-          <Link href="/vip/trader">
+          <Link href="/vip/enterprise">
             {t('cta.button')}
             <ArrowRight className="ml-1 h-4 w-4" />
           </Link>
