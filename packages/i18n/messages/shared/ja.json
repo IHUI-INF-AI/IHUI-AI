@@ -82,7 +82,129 @@
         "degraded": "性能低下",
         "down": "利用不可",
         "unknown": "不明"
-      }
+      },
+      "addFirstModel": "最初のモデルを追加",
+      "addModel": "モデルを追加",
+      "bulk": {
+        "export": "エクスポート",
+        "exportAction": "JSON をエクスポート",
+        "exportDesc": "全てのプロバイダー + モデルを JSON ファイルにエクスポート。API キーは自動的にマスクされます。",
+        "exportSuccess": "{count} プロバイダー / {models} モデルをエクスポートしました",
+        "fileLoaded": "ファイルを読み込みました",
+        "formatLabel": "エクスポート形式",
+        "import": "インポート",
+        "importAction": "インポート開始",
+        "importDesc": "JSON ファイルからプロバイダー + モデルをインポート。API キーは空白のままになり、手動で入力する必要があります。",
+        "importSuccess": "{providers} プロバイダー / {models} モデルをインポートしました",
+        "invalidJson": "無効な JSON です。ファイルを確認してください",
+        "parseAction": "解析",
+        "pickFile": "JSON ファイルをアップロード"
+      },
+      "compare": "比較",
+      "compareDialog": {
+        "close": "閉じる",
+        "empty": "比較するには少なくとも 2 つのモデルを選択してください",
+        "noModels": "比較可能なモデルがありません",
+        "noParams": "(なし)",
+        "pickHint": "比較するモデルを選択(プロバイダー間、最大 {max} 個)",
+        "remove": "削除",
+        "rowContext": "コンテキスト",
+        "rowCost30d": "30日コスト",
+        "rowDefault": "デフォルト",
+        "rowEnabled": "有効",
+        "rowFormat": "プロトコル",
+        "rowHealth": "ヘルス",
+        "rowInputPrice": "入力 $/1K",
+        "rowOutputPrice": "出力 $/1K",
+        "rowParams": "デフォルトパラメータ",
+        "rowProvider": "プロバイダー",
+        "rowUsage30d": "30日トークン",
+        "selectedCount": "{count}/{max} 選択中",
+        "title": "モデル比較"
+      },
+      "copyDialog": {
+        "confirm": "コピー",
+        "fieldsLabel": "コピーするフィールド",
+        "noTarget": "利用可能なターゲットプロバイダーがありません",
+        "sourceLabel": "ソースプロバイダー",
+        "targetLabel": "ターゲットプロバイダー",
+        "title": "他のプロバイダーにモデルをコピー"
+      },
+      "copyToProvider": "他のプロバイダーにコピー",
+      "delete": "削除",
+      "edit": "編集",
+      "fetchModels": "アップストリームモデルを取得",
+      "groupSidebar": {
+        "all": "すべて",
+        "ungrouped": "未分類"
+      },
+      "listCount": "全 {total} プロバイダー · 有効 {enabledCount}",
+      "modelDialog": {
+        "contextLength": "コンテキスト長",
+        "displayName": "表示名",
+        "displayNamePlaceholder": "例: GPT-4o フラッグシップ",
+        "enabled": "このモデルを有効化",
+        "inputPrice": "入力価格(1K トークンあたり、セント)",
+        "invalidJson": "詳細 JSON の解析に失敗しました。構文を確認してください",
+        "modelId": "モデル ID",
+        "modelIdRequired": "モデル ID は必須です",
+        "outputPrice": "出力価格(1K トークンあたり、セント)",
+        "setDefault": "プロバイダーのデフォルトモデルに設定"
+      },
+      "modelParams": {
+        "advancedJson": "詳細パラメータ（JSON）",
+        "copied": "JSON をクリップボードにコピーしました",
+        "frequencyPenalty": "Frequency Penalty",
+        "frequencyPenaltyHelp": "頻度ペナルティ -2〜2。正の値で繰り返しを削減。",
+        "maxTokens": "Max Tokens",
+        "maxTokensHelp": "レスポンスの最大トークン数",
+        "presencePenalty": "Presence Penalty",
+        "presencePenaltyHelp": "存在ペナルティ -2〜2。正の値で新しい話題を促進。",
+        "presetApplied": "プリセットを適用しました",
+        "presets": "プリセット",
+        "systemPrompt": "System Prompt",
+        "systemPromptPlaceholder": "あなたは役立つアシスタントです...",
+        "temperature": "Temperature",
+        "temperatureHelp": "サンプリング温度 0〜2。低いほど決定的、高いほど多様。",
+        "title": "デフォルトパラメータ",
+        "topP": "Top P",
+        "topPHelp": "核サンプリング閾値 0〜1。確率上位のトークンのみを考慮。"
+      },
+      "modelsCount": "{count} モデル",
+      "more": "他 {total} 件(省略)",
+      "noKey": "キー未設定",
+      "noModels": "このプロバイダーにモデルがまだありません",
+      "noModelsReturned": "モデルが返されませんでした",
+      "providerDialog": {
+        "apiKey": "API キー",
+        "baseUrl": "ベース URL",
+        "defaultGroup": "デフォルトグループ",
+        "description": "メモ",
+        "descriptionPlaceholder": "用途メモ...",
+        "docs": "ドキュメント",
+        "enabled": "このプロバイダーを有効化",
+        "group": "グループ",
+        "hideKey": "キーを隠す",
+        "keyKeepEmpty": "(空のままにすると変更されません)",
+        "keyPlaceholderEdit": "•••••••(暗号化済み)",
+        "keyPlaceholderNew": "sk-...",
+        "name": "プロバイダー名",
+        "namePlaceholder": "私の OpenAI",
+        "optional": "オプション",
+        "pasteFromClipboard": "クリップボードから API Key を貼り付け",
+        "platform": "プラットフォームテンプレート",
+        "platformPlaceholder": "プラットフォームテンプレートを選択",
+        "protocol": "プロトコル",
+        "save": "保存",
+        "saving": "保存中…",
+        "showKey": "キーを表示",
+        "title": "新規プロバイダー",
+        "titleEdit": "プロバイダーを編集"
+      },
+      "test": "テスト",
+      "testFailed": "接続失敗",
+      "testSuccessWithTime": "成功 {ms}ms · {date}",
+      "untested": "未テスト"
     }
   },
   "taskStatus": {
@@ -496,7 +618,8 @@
   "about": {
     "loading": "読み込み中...",
     "metaDescription": "IHUI AI は、Agent マーケット、ナレッジベース RAG、マルチモデル統合スケジューリング、MCP ツールプロトコルを統合したワンストップ・フルスタック AI オペレーティングシステムです。Web / デスクトップ / ミニプログラム / ブラウザ拡張 / React Native / CLI の 6 端末を同一ソースでサポートし、Apache 2.0 オープンソースです。",
-    "metaTitle": "私たちについて — IHUI AI"
+    "metaTitle": "私たちについて — IHUI AI",
+    "version": "バージョン"
   },
   "agreement": {
     "effectiveDate": "発効日",
@@ -1116,7 +1239,10 @@
     "withdraw": "引き出し",
     "deleteFailed": "削除に失敗しました",
     "saveFailed": "保存に失敗しました",
-    "textUnavailable": "テキストを表示できません"
+    "textUnavailable": "テキストを表示できません",
+    "nextPage": "次へ",
+    "pageOf": "{page} / {total} ページ",
+    "prevPage": "前へ"
   },
   "bookmark": {
     "empty": "ブックマークがありません",
@@ -1219,8 +1345,13 @@
       "course": "コース",
       "order": "注文",
       "social": "ソーシャル",
-      "system": "システム"
-    }
+      "system": "システム",
+      "comment": "コメント",
+      "follow": "フォロー",
+      "mention": "メンション",
+      "project": "プロジェクト"
+    },
+    "unreadTitle": "未読の通知"
   },
   "faq": {
     "categoryDeploy": "デプロイと運用",
@@ -2242,7 +2373,8 @@
         "model": "全モデル"
       }
     },
-    "privileges": "会員特典"
+    "privileges": "会員特典",
+    "subtitle": "毎日ポイントを付与。全モデルと機能を従量制で利用できます：執筆・画像・動画・エージェントを一箇所で"
   },
   "login": {
     "title": "ログイン",
@@ -6034,5 +6166,88 @@
     "approveReason": "モバイルで確認",
     "rejectReason": "モバイルで取消",
     "reasonLabel": "理由："
+  },
+  "apiKeys": {
+    "callsTotal": "{times} 回の呼び出し",
+    "permissionsRequired": "必要な権限がありません",
+    "rateLimitLabel": "レート制限",
+    "rateLimitPerMinute": "{rateLimit} 回/分",
+    "subtitle": "ログインすると API キーを管理できます"
+  },
+  "apiSettings": {
+    "capabilitiesTitle": "機能"
+  },
+  "ask": {
+    "create": {
+      "anonymousDesc": "オンにすると名前とアイコンが表示されません",
+      "anonymousLabel": "匿名で質問",
+      "categoryLabel": "カテゴリ",
+      "rewardLabel": "報酬"
+    }
+  },
+  "bankCard": {
+    "add": "銀行カードを追加",
+    "addFailed": "追加に失敗しました。カード番号が有効か、既に登録されていないか確認してください。",
+    "bankName": "発行銀行",
+    "bankNamePlaceholder": "例：招商銀行",
+    "deleteConfirm": "この銀行カードを削除しますか？",
+    "deleteFailed": "削除に失敗しました。再試行してください。",
+    "deleting": "削除中...",
+    "formDefault": "デフォルトカードに設定",
+    "formIncomplete": "発行銀行、名義人、カード番号を入力してください",
+    "holderPlaceholder": "カード名義人",
+    "invalidNumber": "有効な 12〜19 桁のカード番号を入力してください",
+    "number": "カード番号",
+    "numberPlaceholder": "12〜19 桁の銀行カード番号",
+    "readOnly": "読み取り専用",
+    "readOnlyHint": "過去の出金先アカウントのため表示のみ",
+    "saving": "保存中...",
+    "setDefault": "デフォルトに設定",
+    "setDefaultFailed": "デフォルト設定に失敗しました。再試行してください。"
+  },
+  "chatWorkbenchPage": {
+    "history": "履歴"
+  },
+  "connectors": {
+    "connectNow": "接続する",
+    "connected": "接続済み",
+    "connecting": "接続中",
+    "managedBadge": "プラットフォーム管理",
+    "managedUnavailableHint": "このチャネルはプラットフォーム管理者がまだ有効化していません。一般メンバーは設定不要で、有効化後はワンクリックで接続できます。",
+    "operationCount": "{count} 件の操作",
+    "quickHint": "FlyBook、DingTalk、WeCom などはプラットフォーム側で認可済み。QR スキャンやアプリ認証情報の入力は不要で、ワンクリックで接続できます。",
+    "quickTitle": "ワンクリック接続"
+  },
+  "courseScreen": {
+    "instructor": "講師：{name}"
+  },
+  "eduNotesPage": {
+    "empty": "ノートはありません",
+    "generalNote": "一般ノート",
+    "searchPlaceholder": "ノートを検索...",
+    "title": "学習ノート"
+  },
+  "hrAttendance": {
+    "checkIn": "チェックイン"
+  },
+  "messageInput": {
+    "fullscreenBack": "全画面を終了",
+    "fullscreenHint": "全画面入力",
+    "placeholder": "メッセージを入力...",
+    "recording": "録音中",
+    "send": "送信",
+    "stop": "停止",
+    "voiceHint": "音声入力"
+  },
+  "profile": {
+    "backHome": "ホームに戻る"
+  },
+  "publish": {
+    "history": {
+      "retry": "再試行"
+    }
+  },
+  "success": {
+    "copied": "コピーしました"
   }
 }

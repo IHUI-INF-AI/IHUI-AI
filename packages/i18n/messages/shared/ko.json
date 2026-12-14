@@ -82,7 +82,129 @@
         "degraded": "성능 저하",
         "down": "사용 불가",
         "unknown": "알 수 없음"
-      }
+      },
+      "addFirstModel": "첫 모델 추가",
+      "addModel": "모델 추가",
+      "bulk": {
+        "export": "내보내기",
+        "exportAction": "JSON 내보내기",
+        "exportDesc": "모든 프로바이더 + 모델을 JSON 파일로 내보냅니다. API 키는 자동으로 마스킹됩니다.",
+        "exportSuccess": "{count}개 프로바이더 / {models}개 모델 내보냄",
+        "fileLoaded": "파일을 불러왔습니다",
+        "formatLabel": "내보내기 형식",
+        "import": "가져오기",
+        "importAction": "가져오기 시작",
+        "importDesc": "JSON 파일에서 프로바이더 + 모델을 가져옵니다. API 키는 비워지며 수동으로 입력해야 합니다.",
+        "importSuccess": "{providers}개 프로바이더 / {models}개 모델 가져옴",
+        "invalidJson": "잘못된 JSON입니다. 파일을 확인하세요",
+        "parseAction": "분석",
+        "pickFile": "JSON 파일 업로드"
+      },
+      "compare": "비교",
+      "compareDialog": {
+        "close": "닫기",
+        "empty": "비교를 시작하려면 최소 2개의 모델을 선택하세요",
+        "noModels": "비교할 모델이 없습니다",
+        "noParams": "(없음)",
+        "pickHint": "비교할 모델 선택 (프로바이더 간, 최대 {max}개)",
+        "remove": "제거",
+        "rowContext": "컨텍스트",
+        "rowCost30d": "30일 비용",
+        "rowDefault": "기본",
+        "rowEnabled": "활성화",
+        "rowFormat": "프로토콜",
+        "rowHealth": "상태",
+        "rowInputPrice": "입력 $/1K",
+        "rowOutputPrice": "출력 $/1K",
+        "rowParams": "기본 파라미터",
+        "rowProvider": "프로바이더",
+        "rowUsage30d": "30일 토큰",
+        "selectedCount": "{count}/{max} 선택됨",
+        "title": "모델 비교"
+      },
+      "copyDialog": {
+        "confirm": "복사",
+        "fieldsLabel": "복사할 필드",
+        "noTarget": "사용 가능한 대상 프로바이더가 없습니다",
+        "sourceLabel": "소스 프로바이더",
+        "targetLabel": "대상 프로바이더",
+        "title": "다른 프로바이더로 모델 복사"
+      },
+      "copyToProvider": "다른 프로바이더로 복사",
+      "delete": "삭제",
+      "edit": "편집",
+      "fetchModels": "업스트림 모델 가져오기",
+      "groupSidebar": {
+        "all": "전체",
+        "ungrouped": "미분류"
+      },
+      "listCount": "총 {total}개 프로바이더 · 활성화 {enabledCount}개",
+      "modelDialog": {
+        "contextLength": "컨텍스트 길이",
+        "displayName": "표시 이름",
+        "displayNamePlaceholder": "예: GPT-4o 플래그십",
+        "enabled": "이 모델 활성화",
+        "inputPrice": "입력 가격 (1K 토큰당, 센트)",
+        "invalidJson": "고급 JSON 파싱 실패, 구문을 확인하세요",
+        "modelId": "모델 ID",
+        "modelIdRequired": "모델 ID는 필수입니다",
+        "outputPrice": "출력 가격 (1K 토큰당, 센트)",
+        "setDefault": "프로바이더 기본 모델로 설정"
+      },
+      "modelParams": {
+        "advancedJson": "고급 매개변수(JSON)",
+        "copied": "JSON이 클립보드에 복사되었습니다",
+        "frequencyPenalty": "Frequency Penalty",
+        "frequencyPenaltyHelp": "빈도 페널티 -2~2. 양수 값은 반복을 줄임.",
+        "maxTokens": "Max Tokens",
+        "maxTokensHelp": "응답당 최대 토큰 수",
+        "presencePenalty": "Presence Penalty",
+        "presencePenaltyHelp": "존재 페널티 -2~2. 양수 값은 새로운 주제를 유도.",
+        "presetApplied": "프리셋이 적용되었습니다",
+        "presets": "프리셋",
+        "systemPrompt": "System Prompt",
+        "systemPromptPlaceholder": "당신은 도움이 되는 어시스턴트입니다...",
+        "temperature": "Temperature",
+        "temperatureHelp": "샘플링 온도 0~2. 낮을수록 결정적, 높을수록 다양.",
+        "title": "기본 파라미터",
+        "topP": "Top P",
+        "topPHelp": "핵 샘플링 임계값 0~1. 상위 확률 토큰만 고려."
+      },
+      "modelsCount": "모델 {count}개",
+      "more": "외 {total}개 (생략)",
+      "noKey": "키 미설정",
+      "noModels": "이 프로바이더에 연결된 모델이 없습니다",
+      "noModelsReturned": "반환된 모델이 없습니다",
+      "providerDialog": {
+        "apiKey": "API 키",
+        "baseUrl": "기본 URL",
+        "defaultGroup": "기본 그룹",
+        "description": "메모",
+        "descriptionPlaceholder": "용도 메모...",
+        "docs": "문서",
+        "enabled": "이 프로바이더 활성화",
+        "group": "그룹",
+        "hideKey": "숨김",
+        "keyKeepEmpty": "(비워두면 변경 안 함)",
+        "keyPlaceholderEdit": "•••••••(암호화됨)",
+        "keyPlaceholderNew": "sk-...",
+        "name": "프로바이더 이름",
+        "namePlaceholder": "내 OpenAI",
+        "optional": "선택사항",
+        "pasteFromClipboard": "클립보드에서 API Key 붙여넣기",
+        "platform": "플랫폼 템플릿",
+        "platformPlaceholder": "플랫폼 템플릿 선택",
+        "protocol": "프로토콜",
+        "save": "저장",
+        "saving": "저장 중…",
+        "showKey": "표시",
+        "title": "새 프로바이더",
+        "titleEdit": "프로바이더 편집"
+      },
+      "test": "테스트",
+      "testFailed": "연결 실패",
+      "testSuccessWithTime": "성공 {ms}ms · {date}",
+      "untested": "테스트 안 함"
     }
   },
   "taskStatus": {
@@ -496,7 +618,8 @@
   "about": {
     "loading": "로딩 중...",
     "metaDescription": "IHUI AI는 Agent 마켓, 지식 베이스 RAG, 다중 모델 통합 스케줄링, MCP 도구 프로토콜을 통합한 올인원 풀스택 AI 운영체제입니다. 웹 / 데스크톱 / 미니 프로그램 / 브라우저 확장 / React Native / CLI 6개 엔드를 동일 소스로 지원하며, Apache 2.0 오픈소스입니다.",
-    "metaTitle": "우리 소개 — IHUI AI"
+    "metaTitle": "우리 소개 — IHUI AI",
+    "version": "버전"
   },
   "agreement": {
     "effectiveDate": "발효일",
@@ -1116,7 +1239,10 @@
     "withdraw": "출금",
     "deleteFailed": "삭제 실패",
     "saveFailed": "저장 실패",
-    "textUnavailable": "텍스트를 표시할 수 없습니다"
+    "textUnavailable": "텍스트를 표시할 수 없습니다",
+    "nextPage": "다음",
+    "pageOf": "{page} / {total} 페이지",
+    "prevPage": "이전"
   },
   "bookmark": {
     "empty": "북마크가 없습니다",
@@ -1219,8 +1345,13 @@
       "course": "강의",
       "order": "주문",
       "social": "소셜",
-      "system": "시스템"
-    }
+      "system": "시스템",
+      "comment": "댓글",
+      "follow": "팔로우",
+      "mention": "멘션",
+      "project": "프로젝트"
+    },
+    "unreadTitle": "읽지 않은 알림"
   },
   "faq": {
     "categoryDeploy": "배포 및 운영",
@@ -2242,7 +2373,8 @@
         "model": "전체 모델"
       }
     },
-    "privileges": "회원 특전"
+    "privileges": "회원 특전",
+    "subtitle": "매일 포인트를 지급합니다. 모든 모델과 기능을 필요할 때 사용하세요: 글쓰기·이미지·영상·에이전트를 한곳에서"
   },
   "login": {
     "title": "로그인",
@@ -6034,5 +6166,88 @@
     "approveReason": "모바일에서 확인",
     "rejectReason": "모바일에서 취소",
     "reasonLabel": "이유: "
+  },
+  "apiKeys": {
+    "callsTotal": "{times}회 호출",
+    "permissionsRequired": "필요한 권한이 없습니다",
+    "rateLimitLabel": "속도 제한",
+    "rateLimitPerMinute": "{rateLimit}회/분",
+    "subtitle": "로그인하면 API 키를 관리할 수 있습니다"
+  },
+  "apiSettings": {
+    "capabilitiesTitle": "기능"
+  },
+  "ask": {
+    "create": {
+      "anonymousDesc": "켜면 이름과 프로필 사진이 표시되지 않습니다",
+      "anonymousLabel": "익명으로 질문",
+      "categoryLabel": "카테고리",
+      "rewardLabel": "보상"
+    }
+  },
+  "bankCard": {
+    "add": "은행 카드 추가",
+    "addFailed": "추가에 실패했습니다. 카드 번호가 유효한지 또는 이미 등록되었는지 확인하세요.",
+    "bankName": "발급 은행",
+    "bankNamePlaceholder": "예: 중국은행",
+    "deleteConfirm": "이 은행 카드를 삭제할까요?",
+    "deleteFailed": "삭제에 실패했습니다. 다시 시도해 주세요.",
+    "deleting": "삭제 중...",
+    "formDefault": "기본 카드로 설정",
+    "formIncomplete": "발급 은행, 소유자, 카드 번호를 입력하세요",
+    "holderPlaceholder": "카드 소유자 이름",
+    "invalidNumber": "유효한 12–19자리 카드 번호를 입력하세요",
+    "number": "카드 번호",
+    "numberPlaceholder": "12–19자리 은행 카드 번호",
+    "readOnly": "읽기 전용",
+    "readOnlyHint": "과거 출금 계정 — 표시만 합니다",
+    "saving": "저장 중...",
+    "setDefault": "기본으로 설정",
+    "setDefaultFailed": "기본 설정에 실패했습니다. 다시 시도해 주세요."
+  },
+  "chatWorkbenchPage": {
+    "history": "기록"
+  },
+  "connectors": {
+    "connectNow": "연결",
+    "connected": "연결됨",
+    "connecting": "연결 중",
+    "managedBadge": "플랫폼 관리",
+    "managedUnavailableHint": "이 채널은 아직 플랫폼 관리자가 활성화하지 않았습니다. 일반 구성원은 설정할 필요가 없으며, 활성화 후 원클릭으로 연결할 수 있습니다.",
+    "operationCount": "작업 {count}개",
+    "quickHint": "Feishu, DingTalk, WeCom 등은 플랫폼에서 이미 승인되었습니다. QR 스캔이나 앱 자격 증명 없이 원클릭으로 연결할 수 있습니다.",
+    "quickTitle": "원클릭 연결"
+  },
+  "courseScreen": {
+    "instructor": "강사: {name}"
+  },
+  "eduNotesPage": {
+    "empty": "노트가 없습니다",
+    "generalNote": "일반 노트",
+    "searchPlaceholder": "노트 검색...",
+    "title": "학습 노트"
+  },
+  "hrAttendance": {
+    "checkIn": "체크인"
+  },
+  "messageInput": {
+    "fullscreenBack": "전체화면 종료",
+    "fullscreenHint": "전체화면 입력",
+    "placeholder": "메시지 입력...",
+    "recording": "녹음 중",
+    "send": "전송",
+    "stop": "중지",
+    "voiceHint": "음성 입력"
+  },
+  "profile": {
+    "backHome": "홈으로 돌아가기"
+  },
+  "publish": {
+    "history": {
+      "retry": "재시도"
+    }
+  },
+  "success": {
+    "copied": "복사됨"
   }
 }

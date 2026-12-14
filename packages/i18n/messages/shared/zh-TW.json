@@ -196,7 +196,129 @@
         "degraded": "降級",
         "down": "不可用",
         "unknown": "未知"
-      }
+      },
+      "addFirstModel": "添加第一個模型",
+      "addModel": "添加模型",
+      "bulk": {
+        "export": "導出",
+        "exportAction": "導出 JSON",
+        "exportDesc": "導出所有服務商 + 模型為 JSON 文件,API Key 自動脫敏",
+        "exportSuccess": "已導出 {count} 個服務商 / {models} 個模型",
+        "fileLoaded": "檔案已讀取",
+        "formatLabel": "導出格式",
+        "import": "導入",
+        "importAction": "開始導入",
+        "importDesc": "從 JSON 文件導入服務商 + 模型,API Key 留空,需手動補填",
+        "importSuccess": "成功導入 {providers} 個服務商 / {models} 個模型",
+        "invalidJson": "JSON 格式錯誤,請檢查文件內容",
+        "parseAction": "解析",
+        "pickFile": "上傳 JSON 文件"
+      },
+      "compare": "加入對比",
+      "compareDialog": {
+        "close": "關閉",
+        "empty": "請勾選至少 2 個模型開始對比",
+        "noModels": "暫無可對比的模型",
+        "noParams": "(無)",
+        "pickHint": "從下方勾選要對比的模型(跨服務商,最多 {max} 個)",
+        "remove": "移除",
+        "rowContext": "Context",
+        "rowCost30d": "30d Cost",
+        "rowDefault": "默認",
+        "rowEnabled": "已啟用",
+        "rowFormat": "協議",
+        "rowHealth": "健康",
+        "rowInputPrice": "Input $/1K",
+        "rowOutputPrice": "Output $/1K",
+        "rowParams": "默認參數",
+        "rowProvider": "服務商",
+        "rowUsage30d": "30d Tokens",
+        "selectedCount": "已選 {count}/{max}",
+        "title": "模型對比"
+      },
+      "copyDialog": {
+        "confirm": "確認復制",
+        "fieldsLabel": "要復制的字段",
+        "noTarget": "暫無可用目標服務商",
+        "sourceLabel": "源服務商",
+        "targetLabel": "目標服務商",
+        "title": "復制模型到其他服務商"
+      },
+      "copyToProvider": "復制到其他服務商",
+      "delete": "刪除",
+      "edit": "編輯",
+      "fetchModels": "拉取上游模型",
+      "groupSidebar": {
+        "all": "全部",
+        "ungrouped": "未分組"
+      },
+      "listCount": "共 {total} 個服務商 · {enabledCount} 個已啟用",
+      "modelDialog": {
+        "contextLength": "Context Length",
+        "displayName": "顯示名",
+        "displayNamePlaceholder": "如 GPT-4o 旗艦版",
+        "enabled": "啟用此模型",
+        "inputPrice": "Input 價格(每 1K tokens,分)",
+        "invalidJson": "高級 JSON 解析失敗,請檢查語法",
+        "modelId": "Model ID",
+        "modelIdRequired": "請填寫 Model ID",
+        "outputPrice": "Output 價格(每 1K tokens,分)",
+        "setDefault": "設為服務商默認模型"
+      },
+      "modelParams": {
+        "advancedJson": "進階參數（JSON）",
+        "copied": "已復制 JSON 到剪貼板",
+        "frequencyPenalty": "Frequency Penalty",
+        "frequencyPenaltyHelp": "頻率懲罰,-2~2,正值降低重復",
+        "maxTokens": "Max Tokens",
+        "maxTokensHelp": "單次響應最大 token 數",
+        "presencePenalty": "Presence Penalty",
+        "presencePenaltyHelp": "存在懲罰,-2~2,正值鼓勵新話題",
+        "presetApplied": "已應用預設",
+        "presets": "預設模板",
+        "systemPrompt": "System Prompt",
+        "systemPromptPlaceholder": "你是一個有幫助的助手...",
+        "temperature": "Temperature",
+        "temperatureHelp": "採樣溫度,0~2,越低越確定,越高越發散",
+        "title": "默認參數",
+        "topP": "Top P",
+        "topPHelp": "核採樣閾值,0~1,只考慮概率最高的 token"
+      },
+      "modelsCount": "{count} 個模型",
+      "more": "共 {total} 個,展開省略",
+      "noKey": "未配置 Key",
+      "noModels": "該服務商暫未掛載模型",
+      "noModelsReturned": "該平臺未返回模型",
+      "providerDialog": {
+        "apiKey": "API Key",
+        "baseUrl": "Base URL",
+        "defaultGroup": "默認分組",
+        "description": "備注",
+        "descriptionPlaceholder": "用途說明...",
+        "docs": "文檔",
+        "enabled": "啟用此服務商",
+        "group": "分組",
+        "hideKey": "隱藏密鑰",
+        "keyKeepEmpty": "(留空不修改)",
+        "keyPlaceholderEdit": "•••••••(已加密存儲)",
+        "keyPlaceholderNew": "sk-...",
+        "name": "配置名稱",
+        "namePlaceholder": "我的 OpenAI",
+        "optional": "可選",
+        "pasteFromClipboard": "從剪貼板粘貼 API Key",
+        "platform": "平臺模板",
+        "platformPlaceholder": "請選擇平臺模板",
+        "protocol": "協議",
+        "save": "保存",
+        "saving": "儲存中…",
+        "showKey": "顯示密鑰",
+        "title": "新增服務商",
+        "titleEdit": "編輯服務商"
+      },
+      "test": "測試",
+      "testFailed": "連通失敗",
+      "testSuccessWithTime": "成功 {ms}ms · {date}",
+      "untested": "未測試"
     }
   },
   "taskStatus": {
@@ -610,7 +732,8 @@
   "about": {
     "loading": "載入中...",
     "metaDescription": "智匯 AI(IHUI AI)是一站式全端 AI 作業系統,整合 Agent 市場、知識庫 RAG、多模型統一調度、MCP 工具協議,支援 Web / 桌面 / 小程式 / 瀏覽器外掛 / React Native / CLI 六端同源,Apache 2.0 開源。",
-    "metaTitle": "關於我們 — 智匯 AI"
+    "metaTitle": "關於我們 — 智匯 AI",
+    "version": "版本"
   },
   "agreement": {
     "effectiveDate": "生效日期",
@@ -1230,7 +1353,10 @@
     "withdraw": "提現",
     "deleteFailed": "刪除失敗",
     "saveFailed": "儲存失敗",
-    "textUnavailable": "文案暫不可用"
+    "textUnavailable": "文案暫不可用",
+    "nextPage": "下一頁",
+    "pageOf": "{page} / {total}",
+    "prevPage": "上一頁"
   },
   "bookmark": {
     "empty": "暫無收藏",
@@ -1333,8 +1459,13 @@
       "course": "課程",
       "order": "訂單",
       "social": "社交",
-      "system": "系統"
-    }
+      "system": "系統",
+      "comment": "留言",
+      "follow": "追蹤",
+      "mention": "提及",
+      "project": "專案"
+    },
+    "unreadTitle": "未讀通知"
   },
   "faq": {
     "categoryDeploy": "部署與維運",
@@ -2356,7 +2487,8 @@
         "model": "全部模型"
       }
     },
-    "privileges": "會員特權"
+    "privileges": "會員特權",
+    "subtitle": "每天贈送算力點，按量使用全部模型與功能：寫作、繪圖、影片、智能體一站打通"
   },
   "login": {
     "title": "登入",
@@ -6034,5 +6166,88 @@
     "approveReason": "行動端確認",
     "rejectReason": "行動端取消",
     "reasonLabel": "原因："
+  },
+  "apiKeys": {
+    "callsTotal": "{times} 次呼叫",
+    "permissionsRequired": "缺少必要權限",
+    "rateLimitLabel": "限流",
+    "rateLimitPerMinute": "{rateLimit} 次/分鐘",
+    "subtitle": "登入後即可管理你的 API 金鑰"
+  },
+  "apiSettings": {
+    "capabilitiesTitle": "能力"
+  },
+  "ask": {
+    "create": {
+      "anonymousDesc": "開啟後不顯示你的暱稱與頭像",
+      "anonymousLabel": "匿名提問",
+      "categoryLabel": "分類",
+      "rewardLabel": "懸賞"
+    }
+  },
+  "bankCard": {
+    "add": "添加銀行卡",
+    "addFailed": "添加失敗，請檢查卡號是否有效或已存在",
+    "bankName": "開戶銀行",
+    "bankNamePlaceholder": "如：招商銀行",
+    "deleteConfirm": "確認刪除這張銀行卡？",
+    "deleteFailed": "刪除失敗，請重試",
+    "deleting": "刪除中...",
+    "formDefault": "設為默認卡",
+    "formIncomplete": "請填寫開戶銀行、持卡人和卡號",
+    "holderPlaceholder": "持卡人姓名",
+    "invalidNumber": "請輸入 12–19 位有效卡號",
+    "number": "卡號",
+    "numberPlaceholder": "12–19 位銀行卡號",
+    "readOnly": "只讀",
+    "readOnlyHint": "歷史提現賬戶，僅展示",
+    "saving": "保存中...",
+    "setDefault": "設為默認",
+    "setDefaultFailed": "設置默認失敗，請重試"
+  },
+  "chatWorkbenchPage": {
+    "history": "歷史記錄"
+  },
+  "connectors": {
+    "connectNow": "一鍵接入",
+    "connected": "已接入",
+    "connecting": "接入中",
+    "managedBadge": "平臺託管",
+    "managedUnavailableHint": "該渠道尚未由平臺管理員開通，一般成員無需設定；開通後可一鍵接入。",
+    "operationCount": "{count} 個操作",
+    "quickHint": "飛書、釘釘、企業微信等由平臺統一授權，點一下即可接入，不需要掃碼或填寫應用密鑰。",
+    "quickTitle": "平臺一鍵接入"
+  },
+  "courseScreen": {
+    "instructor": "講師：{name}"
+  },
+  "eduNotesPage": {
+    "empty": "暫無筆記",
+    "generalNote": "通用筆記",
+    "searchPlaceholder": "搜索筆記...",
+    "title": "學習筆記"
+  },
+  "hrAttendance": {
+    "checkIn": "簽到"
+  },
+  "messageInput": {
+    "fullscreenBack": "退出全螢幕",
+    "fullscreenHint": "全螢幕輸入",
+    "placeholder": "輸入訊息...",
+    "recording": "錄音中",
+    "send": "發送",
+    "stop": "停止",
+    "voiceHint": "語音輸入"
+  },
+  "profile": {
+    "backHome": "返回首頁"
+  },
+  "publish": {
+    "history": {
+      "retry": "重試"
+    }
+  },
+  "success": {
+    "copied": "已複製"
   }
 }

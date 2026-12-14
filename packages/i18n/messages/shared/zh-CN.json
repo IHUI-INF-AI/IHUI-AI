@@ -196,7 +196,129 @@
         "degraded": "降级",
         "down": "不可用",
         "unknown": "未知"
-      }
+      },
+      "addFirstModel": "添加第一个模型",
+      "addModel": "添加模型",
+      "bulk": {
+        "export": "导出",
+        "exportAction": "导出 JSON",
+        "exportDesc": "导出所有服务商 + 模型为 JSON 文件,API Key 自动脱敏",
+        "exportSuccess": "已导出 {count} 个服务商 / {models} 个模型",
+        "fileLoaded": "文件已读取",
+        "formatLabel": "导出格式",
+        "import": "导入",
+        "importAction": "开始导入",
+        "importDesc": "从 JSON 文件导入服务商 + 模型,API Key 留空,需手动补填",
+        "importSuccess": "成功导入 {providers} 个服务商 / {models} 个模型",
+        "invalidJson": "JSON 格式错误,请检查文件内容",
+        "parseAction": "解析",
+        "pickFile": "上传 JSON 文件"
+      },
+      "compare": "加入对比",
+      "compareDialog": {
+        "close": "关闭",
+        "empty": "请勾选至少 2 个模型开始对比",
+        "noModels": "暂无可对比的模型",
+        "noParams": "(无)",
+        "pickHint": "从下方勾选要对比的模型(跨服务商,最多 {max} 个)",
+        "remove": "移除",
+        "rowContext": "Context",
+        "rowCost30d": "30d Cost",
+        "rowDefault": "默认",
+        "rowEnabled": "已启用",
+        "rowFormat": "协议",
+        "rowHealth": "健康",
+        "rowInputPrice": "Input $/1K",
+        "rowOutputPrice": "Output $/1K",
+        "rowParams": "默认参数",
+        "rowProvider": "服务商",
+        "rowUsage30d": "30d Tokens",
+        "selectedCount": "已选 {count}/{max}",
+        "title": "模型对比"
+      },
+      "copyDialog": {
+        "confirm": "确认复制",
+        "fieldsLabel": "要复制的字段",
+        "noTarget": "暂无可用目标服务商",
+        "sourceLabel": "源服务商",
+        "targetLabel": "目标服务商",
+        "title": "复制模型到其他服务商"
+      },
+      "copyToProvider": "复制到其他服务商",
+      "delete": "删除",
+      "edit": "编辑",
+      "fetchModels": "拉取上游模型",
+      "groupSidebar": {
+        "all": "全部",
+        "ungrouped": "未分组"
+      },
+      "listCount": "共 {total} 个服务商 · {enabledCount} 个已启用",
+      "modelDialog": {
+        "contextLength": "Context Length",
+        "displayName": "显示名",
+        "displayNamePlaceholder": "如 GPT-4o 旗舰版",
+        "enabled": "启用此模型",
+        "inputPrice": "Input 价格(每 1K tokens,分)",
+        "invalidJson": "高级 JSON 解析失败,请检查语法",
+        "modelId": "Model ID",
+        "modelIdRequired": "请填写 Model ID",
+        "outputPrice": "Output 价格(每 1K tokens,分)",
+        "setDefault": "设为服务商默认模型"
+      },
+      "modelParams": {
+        "advancedJson": "高级参数（JSON）",
+        "copied": "已复制 JSON 到剪贴板",
+        "frequencyPenalty": "Frequency Penalty",
+        "frequencyPenaltyHelp": "频率惩罚,-2~2,正值降低重复",
+        "maxTokens": "Max Tokens",
+        "maxTokensHelp": "单次响应最大 token 数",
+        "presencePenalty": "Presence Penalty",
+        "presencePenaltyHelp": "存在惩罚,-2~2,正值鼓励新话题",
+        "presetApplied": "已应用预设",
+        "presets": "预设模板",
+        "systemPrompt": "System Prompt",
+        "systemPromptPlaceholder": "你是一个有帮助的助手...",
+        "temperature": "Temperature",
+        "temperatureHelp": "采样温度,0~2,越低越确定,越高越发散",
+        "title": "默认参数",
+        "topP": "Top P",
+        "topPHelp": "核采样阈值,0~1,只考虑概率最高的 token"
+      },
+      "modelsCount": "{count} 个模型",
+      "more": "共 {total} 个,展开省略",
+      "noKey": "未配置 Key",
+      "noModels": "该服务商暂未挂载模型",
+      "noModelsReturned": "该平台未返回模型",
+      "providerDialog": {
+        "apiKey": "API Key",
+        "baseUrl": "Base URL",
+        "defaultGroup": "默认分组",
+        "description": "备注",
+        "descriptionPlaceholder": "用途说明...",
+        "docs": "文档",
+        "enabled": "启用此服务商",
+        "group": "分组",
+        "hideKey": "隐藏密钥",
+        "keyKeepEmpty": "(留空不修改)",
+        "keyPlaceholderEdit": "•••••••(已加密存储)",
+        "keyPlaceholderNew": "sk-...",
+        "name": "配置名称",
+        "namePlaceholder": "我的 OpenAI",
+        "optional": "可选",
+        "pasteFromClipboard": "从剪贴板粘贴 API Key",
+        "platform": "平台模板",
+        "platformPlaceholder": "请选择平台模板",
+        "protocol": "协议",
+        "save": "保存",
+        "saving": "保存中…",
+        "showKey": "显示密钥",
+        "title": "新增服务商",
+        "titleEdit": "编辑服务商"
+      },
+      "test": "测试",
+      "testFailed": "连通失败",
+      "testSuccessWithTime": "成功 {ms}ms · {date}",
+      "untested": "未测试"
     }
   },
   "taskStatus": {
@@ -610,7 +732,8 @@
   "about": {
     "loading": "加载中...",
     "metaDescription": "智汇 AI(IHUI AI)是一站式全栈 AI 操作系统,集成 Agent 市场、知识库 RAG、多模型统一调度、MCP 工具协议,支持 Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI 六端同源,Apache 2.0 开源。",
-    "metaTitle": "关于我们 — 智汇 AI"
+    "metaTitle": "关于我们 — 智汇 AI",
+    "version": "版本"
   },
   "agreement": {
     "effectiveDate": "生效日期",
@@ -1230,7 +1353,10 @@
     "withdraw": "提现",
     "deleteFailed": "删除失败",
     "saveFailed": "保存失败",
-    "textUnavailable": "文案暂不可用"
+    "textUnavailable": "文案暂不可用",
+    "nextPage": "下一页",
+    "pageOf": "{page} / {total}",
+    "prevPage": "上一页"
   },
   "bookmark": {
     "empty": "暂无收藏",
@@ -1333,8 +1459,13 @@
       "course": "课程",
       "order": "订单",
       "social": "社交",
-      "system": "系统"
-    }
+      "system": "系统",
+      "comment": "评论",
+      "follow": "关注",
+      "mention": "提及",
+      "project": "项目"
+    },
+    "unreadTitle": "未读通知"
   },
   "faq": {
     "categoryDeploy": "部署与运维",
@@ -2356,7 +2487,8 @@
         "model": "全部模型"
       }
     },
-    "privileges": "会员特权"
+    "privileges": "会员特权",
+    "subtitle": "每天赠送算力点，按量使用全部模型与功能：写作、绘图、视频、智能体一站打通"
   },
   "login": {
     "title": "登录",
@@ -6034,5 +6166,88 @@
     "approveReason": "移动端确认",
     "rejectReason": "移动端取消",
     "reasonLabel": "原因："
+  },
+  "apiKeys": {
+    "callsTotal": "{times} 次调用",
+    "permissionsRequired": "缺少必要权限",
+    "rateLimitLabel": "限流",
+    "rateLimitPerMinute": "{rateLimit} 次/分钟",
+    "subtitle": "登录后可管理你的 API 密钥"
+  },
+  "apiSettings": {
+    "capabilitiesTitle": "能力"
+  },
+  "ask": {
+    "create": {
+      "anonymousDesc": "开启后不显示你的昵称与头像",
+      "anonymousLabel": "匿名提问",
+      "categoryLabel": "分类",
+      "rewardLabel": "悬赏"
+    }
+  },
+  "bankCard": {
+    "add": "添加银行卡",
+    "addFailed": "添加失败，请检查卡号是否有效或已存在",
+    "bankName": "开户银行",
+    "bankNamePlaceholder": "如：招商银行",
+    "deleteConfirm": "确认删除这张银行卡？",
+    "deleteFailed": "删除失败，请重试",
+    "deleting": "删除中...",
+    "formDefault": "设为默认卡",
+    "formIncomplete": "请填写开户银行、持卡人和卡号",
+    "holderPlaceholder": "持卡人姓名",
+    "invalidNumber": "请输入 12–19 位有效卡号",
+    "number": "卡号",
+    "numberPlaceholder": "12–19 位银行卡号",
+    "readOnly": "只读",
+    "readOnlyHint": "历史提现账户，仅展示",
+    "saving": "保存中...",
+    "setDefault": "设为默认",
+    "setDefaultFailed": "设置默认失败，请重试"
+  },
+  "chatWorkbenchPage": {
+    "history": "历史记录"
+  },
+  "connectors": {
+    "connectNow": "一键接入",
+    "connected": "已接入",
+    "connecting": "接入中",
+    "managedBadge": "平台托管",
+    "managedUnavailableHint": "该渠道尚未由平台管理员开通，普通成员无需配置；开通后可一键接入。",
+    "operationCount": "{count} 个操作",
+    "quickHint": "飞书、钉钉、企业微信等由平台统一授权，点一下即可接入，不需要扫码或填写应用密钥。",
+    "quickTitle": "平台一键接入"
+  },
+  "courseScreen": {
+    "instructor": "讲师：{name}"
+  },
+  "eduNotesPage": {
+    "empty": "暂无笔记",
+    "generalNote": "通用笔记",
+    "searchPlaceholder": "搜索笔记...",
+    "title": "学习笔记"
+  },
+  "hrAttendance": {
+    "checkIn": "签到"
+  },
+  "messageInput": {
+    "fullscreenBack": "退出全屏",
+    "fullscreenHint": "全屏输入",
+    "placeholder": "输入消息...",
+    "recording": "录音中",
+    "send": "发送",
+    "stop": "停止",
+    "voiceHint": "语音输入"
+  },
+  "profile": {
+    "backHome": "返回首页"
+  },
+  "publish": {
+    "history": {
+      "retry": "重试"
+    }
+  },
+  "success": {
+    "copied": "已复制"
   }
 }

@@ -183,7 +183,7 @@ export function ChatHeader({
                 }}
                 accessibilityRole="button"
               >
-                <Text style={styles.navText}>{t('ai.history')}</Text>
+                <Text style={styles.navText}>{t('ai.history.title')}</Text>
               </Tappable>
             ) : null}
             {showClear && onClearPress ? (

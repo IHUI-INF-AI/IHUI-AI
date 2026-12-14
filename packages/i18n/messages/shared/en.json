@@ -196,7 +196,129 @@
         "degraded": "Degraded",
         "down": "Unavailable",
         "unknown": "Unknown"
-      }
+      },
+      "addFirstModel": "Add your first model",
+      "addModel": "Add Model",
+      "bulk": {
+        "export": "Export",
+        "exportAction": "Export JSON",
+        "exportDesc": "Export all providers + models as a JSON file. API keys are automatically masked.",
+        "exportSuccess": "Exported {count} providers / {models} models",
+        "fileLoaded": "File loaded",
+        "formatLabel": "Export Format",
+        "import": "Import",
+        "importAction": "Start import",
+        "importDesc": "Import providers + models from a JSON file. API keys are left blank and must be filled in manually.",
+        "importSuccess": "Imported {providers} providers / {models} models",
+        "invalidJson": "Invalid JSON, please check the file",
+        "parseAction": "Parse",
+        "pickFile": "Upload JSON file"
+      },
+      "compare": "Compare",
+      "compareDialog": {
+        "close": "Close",
+        "empty": "Select at least 2 models to start comparing",
+        "noModels": "No models available to compare",
+        "noParams": "(none)",
+        "pickHint": "Pick models to compare (cross-provider, up to {max})",
+        "remove": "Remove",
+        "rowContext": "Context",
+        "rowCost30d": "30d Cost",
+        "rowDefault": "Default",
+        "rowEnabled": "Enabled",
+        "rowFormat": "Protocol",
+        "rowHealth": "Health",
+        "rowInputPrice": "Input $/1K",
+        "rowOutputPrice": "Output $/1K",
+        "rowParams": "Default Params",
+        "rowProvider": "Provider",
+        "rowUsage30d": "30d Tokens",
+        "selectedCount": "Selected {count}/{max}",
+        "title": "Model Comparison"
+      },
+      "copyDialog": {
+        "confirm": "Copy",
+        "fieldsLabel": "Fields to copy",
+        "noTarget": "No target providers available",
+        "sourceLabel": "Source provider",
+        "targetLabel": "Target provider",
+        "title": "Copy Model to Another Provider"
+      },
+      "copyToProvider": "Copy to other provider",
+      "delete": "Delete",
+      "edit": "Edit",
+      "fetchModels": "Fetch upstream models",
+      "groupSidebar": {
+        "all": "All",
+        "ungrouped": "Ungrouped"
+      },
+      "listCount": "{total} providers · {enabledCount} enabled",
+      "modelDialog": {
+        "contextLength": "Context Length",
+        "displayName": "Display name",
+        "displayNamePlaceholder": "e.g. GPT-4o flagship",
+        "enabled": "Enable this model",
+        "inputPrice": "Input price (per 1K tokens, cents)",
+        "invalidJson": "Advanced JSON parse failed, please check syntax",
+        "modelId": "Model ID",
+        "modelIdRequired": "Model ID is required",
+        "outputPrice": "Output price (per 1K tokens, cents)",
+        "setDefault": "Set as provider default model"
+      },
+      "modelParams": {
+        "advancedJson": "Advanced parameters (JSON)",
+        "copied": "JSON copied to clipboard",
+        "frequencyPenalty": "Frequency Penalty",
+        "frequencyPenaltyHelp": "Frequency penalty, -2 to 2. Positive values reduce repetition.",
+        "maxTokens": "Max Tokens",
+        "maxTokensHelp": "Maximum tokens per response",
+        "presencePenalty": "Presence Penalty",
+        "presencePenaltyHelp": "Presence penalty, -2 to 2. Positive values encourage new topics.",
+        "presetApplied": "Preset applied",
+        "presets": "Presets",
+        "systemPrompt": "System Prompt",
+        "systemPromptPlaceholder": "You are a helpful assistant...",
+        "temperature": "Temperature",
+        "temperatureHelp": "Sampling temperature, 0-2. Lower = more deterministic, higher = more diverse.",
+        "title": "Default Params",
+        "topP": "Top P",
+        "topPHelp": "Nucleus sampling threshold, 0-1. Only top probability tokens are considered."
+      },
+      "modelsCount": "{count} models",
+      "more": "{total} more, truncated",
+      "noKey": "No Key",
+      "noModels": "No models attached to this provider",
+      "noModelsReturned": "No models returned",
+      "providerDialog": {
+        "apiKey": "API Key",
+        "baseUrl": "Base URL",
+        "defaultGroup": "Default group",
+        "description": "Notes",
+        "descriptionPlaceholder": "Usage notes...",
+        "docs": "Docs",
+        "enabled": "Enable this provider",
+        "group": "Group",
+        "hideKey": "Hide",
+        "keyKeepEmpty": "(leave empty to keep current)",
+        "keyPlaceholderEdit": "•••••••(encrypted)",
+        "keyPlaceholderNew": "sk-...",
+        "name": "Provider name",
+        "namePlaceholder": "My OpenAI",
+        "optional": "optional",
+        "pasteFromClipboard": "Paste API Key from clipboard",
+        "platform": "Platform template",
+        "platformPlaceholder": "Select a platform template",
+        "protocol": "Protocol",
+        "save": "Save",
+        "saving": "Saving…",
+        "showKey": "Show",
+        "title": "New Provider",
+        "titleEdit": "Edit Provider"
+      },
+      "test": "Test",
+      "testFailed": "Connection failed",
+      "testSuccessWithTime": "OK {ms}ms · {date}",
+      "untested": "Untested"
     }
   },
   "taskStatus": {
@@ -610,7 +732,8 @@
   "about": {
     "loading": "Loading...",
     "metaDescription": "IHUI AI is an all-in-one full-stack AI operating system that integrates an Agent marketplace, knowledge base RAG, multi-model unified scheduling, and the MCP tool protocol. It supports six-end homology across Web / Desktop / Mini Program / Browser Extension / React Native / CLI, open source under Apache 2.0.",
-    "metaTitle": "About Us — IHUI AI"
+    "metaTitle": "About Us — IHUI AI",
+    "version": "Version"
   },
   "agreement": {
     "effectiveDate": "Effective date",
@@ -1230,7 +1353,10 @@
     "withdraw": "Withdraw",
     "deleteFailed": "Delete failed",
     "saveFailed": "Save failed",
-    "textUnavailable": "Text unavailable"
+    "textUnavailable": "Text unavailable",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {total}",
+    "prevPage": "Previous"
   },
   "bookmark": {
     "empty": "No bookmarks yet",
@@ -1333,8 +1459,13 @@
       "course": "Course",
       "order": "Order",
       "social": "Social",
-      "system": "System"
-    }
+      "system": "System",
+      "comment": "Comment",
+      "follow": "Follow",
+      "mention": "Mention",
+      "project": "Project"
+    },
+    "unreadTitle": "Unread notifications"
   },
   "faq": {
     "categoryDeploy": "Deployment & Operations",
@@ -2356,7 +2487,8 @@
         "model": "All Models"
       }
     },
-    "privileges": "Privileges"
+    "privileges": "Privileges",
+    "subtitle": "Daily points included — use any model and capability on demand: writing, images, video, agents in one place"
   },
   "login": {
     "title": "Login",
@@ -6034,5 +6166,88 @@
     "approveReason": "Confirmed on mobile",
     "rejectReason": "Cancelled on mobile",
     "reasonLabel": "Reason: "
+  },
+  "apiKeys": {
+    "callsTotal": "{times} calls",
+    "permissionsRequired": "Missing required permissions",
+    "rateLimitLabel": "Rate limit",
+    "rateLimitPerMinute": "{rateLimit}/min",
+    "subtitle": "Sign in to manage your API keys"
+  },
+  "apiSettings": {
+    "capabilitiesTitle": "Capabilities"
+  },
+  "ask": {
+    "create": {
+      "anonymousDesc": "Your name and avatar will be hidden",
+      "anonymousLabel": "Ask anonymously",
+      "categoryLabel": "Category",
+      "rewardLabel": "Reward"
+    }
+  },
+  "bankCard": {
+    "add": "Add bank card",
+    "addFailed": "Could not add the card. Check that the number is valid and not already saved.",
+    "bankName": "Bank",
+    "bankNamePlaceholder": "e.g. China Merchants Bank",
+    "deleteConfirm": "Delete this bank card?",
+    "deleteFailed": "Could not delete the card. Please try again.",
+    "deleting": "Deleting...",
+    "formDefault": "Set as default card",
+    "formIncomplete": "Enter the bank, cardholder and card number",
+    "holderPlaceholder": "Cardholder name",
+    "invalidNumber": "Enter a valid 12–19 digit card number",
+    "number": "Card number",
+    "numberPlaceholder": "12–19 digit bank card number",
+    "readOnly": "Read-only",
+    "readOnlyHint": "Legacy payout account — display only",
+    "saving": "Saving...",
+    "setDefault": "Set as default",
+    "setDefaultFailed": "Could not set the default card. Please try again."
+  },
+  "chatWorkbenchPage": {
+    "history": "History"
+  },
+  "connectors": {
+    "connectNow": "Connect",
+    "connected": "Connected",
+    "connecting": "Connecting",
+    "managedBadge": "Platform-managed",
+    "managedUnavailableHint": "This channel has not been enabled by the platform administrator. Members do not need to configure anything; it will be available with one click once enabled.",
+    "operationCount": "{count} operations",
+    "quickHint": "Feishu, DingTalk, WeCom and other platforms are authorized at platform level. Connect with one click; no QR scan or app credentials required.",
+    "quickTitle": "One-click platform connect"
+  },
+  "courseScreen": {
+    "instructor": "Instructor: {name}"
+  },
+  "eduNotesPage": {
+    "empty": "No notes yet",
+    "generalNote": "General note",
+    "searchPlaceholder": "Search notes...",
+    "title": "Study Notes"
+  },
+  "hrAttendance": {
+    "checkIn": "Check in"
+  },
+  "messageInput": {
+    "fullscreenBack": "Exit fullscreen",
+    "fullscreenHint": "Fullscreen input",
+    "placeholder": "Type a message...",
+    "recording": "Recording",
+    "send": "Send",
+    "stop": "Stop",
+    "voiceHint": "Voice input"
+  },
+  "profile": {
+    "backHome": "Back to home"
+  },
+  "publish": {
+    "history": {
+      "retry": "Retry"
+    }
+  },
+  "success": {
+    "copied": "Copied"
   }
 }
