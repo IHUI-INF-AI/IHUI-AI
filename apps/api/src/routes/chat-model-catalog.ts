@@ -28,7 +28,10 @@ import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.j
 import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
 import { poolModelIdentity, type PoolScope } from '../services/pool-model-identity.js'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
-import { getExactModelContextCapacity } from '@ihui/api-client/model-context-capacity'
+import {
+  getExactModelContextCapacity,
+  normalizeContextLength,
+} from '@ihui/api-client/model-context-capacity'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 
 export type ChatModelChannel = 'platform' | 'pool'
@@ -126,7 +129,7 @@ function mapPlatformModel(
     provider,
     channel: 'platform',
     context_length:
-      getExactModelContextCapacity(id) ?? asNumber(raw.context_length) ?? 0,
+      getExactModelContextCapacity(id) ?? normalizeContextLength(asNumber(raw.context_length)) ?? 0,
     input_price: asNumber(raw.input_price) ?? 0,
     model_key: identity.key,
     bare_model: identity.bareModel,
@@ -148,11 +151,10 @@ function mapPoolModel(
     model_key: identity.key,
     bare_model: identity.bareModel,
     ...(publicName ? { public_name: publicName } : {}),
-    // 2026-12-03:号池登记行已有 context_length 和真实价;上游补缺行没有登记值时
-    // 才回落 0/缺省,前端据 undefined 不显示价格,不再把全表当"免费/无窗口"。
     // 2026-12-15:数据库里 32000 是抓取占位值,精确官方容量(如 GLM-5.4 的 1M)
-    // 必须优先于占位值;未登记的模型仍保留原上报值,不做模糊猜测。
-    context_length: getExactModelContextCapacity(item.id) ?? item.contextLength ?? 0,
+    // 必须优先于占位值;未登记模型只保留真实上报值,32000 一律收敛为 0(未知)。
+    context_length:
+      getExactModelContextCapacity(item.id) ?? normalizeContextLength(item.contextLength) ?? 0,
     input_price: 0,
     ...(item.inputPricePerMillion !== undefined
       ? { inputPricePerMillion: item.inputPricePerMillion }
@@ -229,11 +231,15 @@ function aggregateCatalog(routes: ChatModelCatalogItem[]): ChatModelCatalogItem[
     const poolRoutes = sorted.filter((row) => row.channel === 'pool')
     const scopes = new Set(poolRoutes.map((row) => row.pool_scope).filter(Boolean))
     const accountCount = poolRoutes.reduce((sum, row) => sum + (row.account_count ?? 0), 0)
+    // 2026-12-15:顶层上下文取任一通道的真实值。平台行先被选中时可能没有窗口
+    // (DB 已清掉 32000 占位),不能让 0 盖掉号池通道的 1M 等真实值。
+    const contextLength = sorted.find((row) => (row.context_length ?? 0) > 0)?.context_length
     out.push({
       ...preferred,
       id: preferred.id,
       model_key: key,
       bare_model: preferred.bare_model,
+      ...(contextLength ? { context_length: contextLength } : { context_length: 0 }),
       pool_scope:
         poolRoutes.length > 0 && scopes.size === 1
           ? (poolRoutes[0]!.pool_scope as ChatModelPoolScope)

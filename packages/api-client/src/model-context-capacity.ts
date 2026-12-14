@@ -15,6 +15,29 @@
 /** 默认兜底上下文长度(未知模型)。2026 年主流模型 ≥128K,32K 兜底过保守会导致 88% 自动压缩误触发,故提升为 128K */
 export const DEFAULT_CONTEXT_CAPACITY = 128_000
 
+/**
+ * 历史抓取占位值。数据库列曾经的默认值就是 32000,上游 /v1/models 不返回窗口时
+ * 同步腿也会写 32000;它既可能是假值,也可能是豆包等模型的真值,单看数字无法分辨。
+ * 目录展示一律把它当"未知",宁可少一行也不把假值当官方上限。
+ */
+export const PLACEHOLDER_CONTEXT_LENGTH = 32_000
+
+/** 是否历史占位值(只认精确 32000,不做范围猜测)。 */
+export function isPlaceholderContextLength(value: number | null | undefined): boolean {
+  return value === PLACEHOLDER_CONTEXT_LENGTH
+}
+
+/**
+ * 把上游/DB 上报的上下文长度收敛成可展示值。
+ * - 非正数、非有限数、历史占位 32000 → undefined(=未知,不展示)
+ * - 其余真实上报值原样返回
+ */
+export function normalizeContextLength(value: number | null | undefined): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined
+  if (isPlaceholderContextLength(value)) return undefined
+  return Math.trunc(value)
+}
+
 /** 精确模型 id → 上下文 token 数 */
 const EXACT_CAPACITY: Record<string, number> = {
   // === OpenAI ===
@@ -163,7 +186,9 @@ const PATTERN_CAPACITY: Array<{ pattern: RegExp; capacity: number }> = [
 export function getExactModelContextCapacity(modelId: string): number | undefined {
   if (!modelId) return undefined
   const normalized = modelId.trim().toLowerCase()
-  const bare = normalized.includes('/') ? normalized.slice(normalized.lastIndexOf('/') + 1) : normalized
+  const bare = normalized.includes('/')
+    ? normalized.slice(normalized.lastIndexOf('/') + 1)
+    : normalized
   return EXACT_CAPACITY[normalized] ?? EXACT_CAPACITY[bare]
 }
 

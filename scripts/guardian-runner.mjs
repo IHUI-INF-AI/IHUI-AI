@@ -7265,6 +7265,30 @@ const checks = [
       '     静音:HUSKY_SKIP_WEB_RN_SYNC_CONTRACT=1 git commit ...(须在提交信息写定向说明)',
     ].join('\n'),
   },
+  {
+    id: '349',
+    label: '🧮 模型上下文占位值零容忍(32000/4096 不得冒充真实窗口)',
+    script: 'check-model-context-placeholders.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/database/src/schema/ai-config.ts',
+      'packages/database/drizzle/',
+      'apps/ai-service/app/services/model_sync.py',
+      'apps/ai-service/app/routers/llm.py',
+      'apps/api/src/routes/chat-model-catalog.ts',
+      'apps/api/src/routes/admin/relay-discovery.ts',
+      'scripts/sync-trae-models-from-client.py',
+      'scripts/ops/promote-missing-models.py',
+    ],
+    skipEnv: 'HUSKY_SKIP_MODEL_CONTEXT_PLACEHOLDERS',
+    onFailHint: [
+      '  💡 未知上下文请留 NULL/None,不要写 32000 或 4096 占位值。',
+      '     单独复验:node scripts/check-model-context-placeholders.mjs',
+      '     自检:node scripts/check-model-context-placeholders.mjs --self-test',
+      '     应急:HUSKY_SKIP_MODEL_CONTEXT_PLACEHOLDERS=1 git commit ...(须在提交信息写定向说明)',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

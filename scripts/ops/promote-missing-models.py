@@ -41,12 +41,12 @@ def load_env() -> dict[str, str]:
 ENV = load_env()
 
 
-def ctx_of(name: str, meta: dict) -> int:
+def ctx_of(name: str, meta: dict) -> int | None:
     for key in (name, name.split("/")[-1], name.lower()):
         hit = meta.get(key) or meta.get(key.lower())
         if isinstance(hit, dict) and hit.get("ctx"):
             return int(hit["ctx"])
-    return 32000
+    return None
 
 
 async def run(apply: bool, providers: list[str], include_llm7: bool) -> int:

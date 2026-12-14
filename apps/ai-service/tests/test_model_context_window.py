@@ -59,7 +59,18 @@ class TestCatalogContext:
 
     def test_unknown_model_keeps_reported_value(self):
         assert mcp.resolve_catalog_context_length("custom-model", 8_192) == 8_192
-        assert mcp.resolve_catalog_context_length("custom-model", None) == 0
+        assert mcp.resolve_catalog_context_length("custom-model", None) is None
+
+    def test_placeholder_32000_is_never_reported_as_real(self):
+        # 32000 是历史抓取占位值,单看数字分不清真假:一律当未知。
+        assert mcp.resolve_catalog_context_length("custom-model", 32_000) is None
+        assert mcp.resolve_catalog_context_length("custom-model", 32_768) == 32_768
+
+    def test_sync_extractor_unknown_returns_none_not_32000(self):
+        from app.services.model_sync import ModelSyncService
+
+        assert ModelSyncService._extract_context_length({"id": "custom-model"}) is None
+        assert ModelSyncService._extract_context_length({"id": "glm-5.4"}) == 1_048_576
 
 
 class TestEnvPriority:

@@ -59,7 +59,7 @@ import {
   vendorGroupKey,
 } from '@/components/chat/fallback-models'
 import { fetchConfigs } from '@/lib/user-llm-configs'
-import { getExactModelContextCapacity } from '@/lib/model-context-capacity'
+import { getExactModelContextCapacity, normalizeContextLength } from '@/lib/model-context-capacity'
 import { providerToTemplateCode, BACKEND_BUILTIN_FREE_CODES } from '@/lib/llm-templates'
 import {
   filterByCapabilities,
@@ -468,14 +468,15 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
   const items: Array<{ key: string; label: string }> = []
   if (verified?.stream === true) items.push({ key: 'stream', label: t('capStream') })
   if (verified?.tools === true) items.push({ key: 'tools', label: t('capTools') })
-  // 上下文只展示“有官方精确登记”的最高支持值。
-  // 数据库里大量 32000 是抓取占位,探针 16K 只是验证门槛,都不能当模型上限;
-  // 精确表命不中就不显示,宁可少一行也不给假数字。
-  const exactContext = getExactModelContextCapacity(opt.value)
-  if (exactContext && exactContext > 0) {
+  // 上下文:官方精确登记优先;没有登记时只展示上游/DB 的真实上报值。
+  // 32000 是历史抓取占位值,normalizeContextLength 会把它收敛成 undefined;
+  // 未知就不显示,宁可少一行也不给假数字。
+  const contextLength =
+    getExactModelContextCapacity(opt.value) ?? normalizeContextLength(opt.contextLength)
+  if (contextLength && contextLength > 0) {
     items.push({
       key: 'context',
-      label: `${t('capContext')} ${formatContextTokens(exactContext)}`,
+      label: `${t('capContext')} ${formatContextTokens(contextLength)}`,
     })
   }
   const priceText = pricePerMillionText(opt)
@@ -812,7 +813,7 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         healthReason: route.health_reason ?? m.health_reason,
         // 2026-11-11 立:实测能力原样透传,缺失即 undefined(=三段未知)
         capsVerified: m.caps_verified,
-        contextLength: m.context_length,
+        contextLength: normalizeContextLength(m.context_length),
         // 2026-12-02 统一目录:号池行的真实单价/核对时刻随行透传(平台行缺省不显示)
         ...(route.inputPricePerMillion !== undefined && route.outputPricePerMillion !== undefined
           ? {

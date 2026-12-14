@@ -4411,7 +4411,6 @@ async def build_model_catalog() -> list[dict[str, Any]]:
                     elif _v is not None and _v != "" and _v != []:
                         merged[_k] = _v
                 merged.setdefault("name", existing.get("name") or mid)
-                merged.setdefault("context_length", existing.get("context_length") or 4096)
                 for _i, _e in enumerate(default_models):
                     if _e is existing:
                         default_models[_i] = merged
@@ -4419,11 +4418,20 @@ async def build_model_catalog() -> list[dict[str, Any]]:
                 static_by_id[mid] = merged
                 seen.add(mid)
             elif mid not in seen:
-                _entry.setdefault("context_length", 4096)
                 default_models.append(_entry)
                 seen.add(mid)
     except Exception as e:
         logger.warning("从数据库加载模型失败: %s", e)
+    # 2026-12-15:目录出口统一收口 —— 官方窗口优先;32000 历史占位值一律当未知,
+    # 直接删字段而不是回落到 4096/其他默认值。前端看到缺字段就不展示上下文。
+    for _m in default_models:
+        _ctx = resolve_catalog_context_length(
+            str(_m.get("id") or ""), _m.get("context_length")
+        )
+        if _ctx:
+            _m["context_length"] = _ctx
+        else:
+            _m.pop("context_length", None)
     return default_models
 
 

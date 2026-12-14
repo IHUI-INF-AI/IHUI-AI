@@ -337,7 +337,7 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
       apiModel({ id: 'no-caps' }),
     ])
     expect(options[0]?.capsVerified).toEqual(caps)
-    expect(options[0]?.contextLength).toBe(32000)
+    expect(options[0]?.contextLength).toBeUndefined()
     expect(options[1]?.capsVerified).toBeUndefined()
   }, 60_000)
 
@@ -389,6 +389,22 @@ describe('实测能力 caps_verified(2026-11-11 立)', () => {
     )
     expect(container.textContent).toContain('流式')
     expect(container.textContent).not.toContain('上下文')
+  }, 60_000)
+
+  it('真实上报的 128K 照常展示,不因精确表未登记就藏掉', async () => {
+    const { ModelCapsBadges } = await import('@/components/chat/model-selector')
+    const { render } = await import('@testing-library/react')
+    const { container } = render(
+      React.createElement(ModelCapsBadges, {
+        opt: {
+          value: 'unknown-model',
+          label: 'Unknown',
+          capsVerified: { stream: true, tools: false, context: { ok: true, tokens: 16000 } },
+          contextLength: 128000,
+        } satisfies ModelOption,
+      }),
+    )
+    expect(container.textContent).toContain('上下文 128K')
   }, 60_000)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

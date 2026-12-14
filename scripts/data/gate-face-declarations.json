@@ -669,6 +669,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-model-context-placeholders.mjs": {
+      "face": "worktree",
+      "reason": "只读源码字面量守卫(生产文件 + 新迁移),不解析实现,工作区内容即待提交内容"
+    },
     "scripts/check-money-display-single-source.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

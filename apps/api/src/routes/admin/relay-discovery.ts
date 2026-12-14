@@ -317,7 +317,7 @@ const relayDiscoveryRoutes: FastifyPluginAsync = async (server) => {
             configId: configRow.id,
             modelId: normalizedModelId,
             displayName: discovery.modelName ?? normalizedModelId,
-            contextLength: discovery.contextLength ?? 32000,
+            contextLength: discovery.contextLength ?? null,
             inputPricePer1k: priceIn,
             outputPricePer1k: priceOut,
             enabled: true,

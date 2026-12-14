@@ -209,6 +209,38 @@ describe('GET /api/chat/models', () => {
     expect((model.routes as Array<Record<string, unknown>>)[0]?.context_length).toBe(1_048_576)
   })
 
+  it('未登记模型的 32000 占位值不会进目录', async () => {
+    hoisted.upstreamModels = [
+      {
+        id: 'swiftapi/custom-no-window',
+        name: 'Custom No Window',
+        provider: 'swiftapi',
+        context_length: 32000,
+      },
+    ]
+    hoisted.poolItems = [
+      {
+        id: 'workbuddy/custom-no-window',
+        name: 'Custom No Window',
+        provider: 'workbuddy',
+        accountCount: 1,
+        source: 'preset',
+        verified: true,
+        contextLength: 32000,
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const model = (res.json() as { data: { models: Array<Record<string, unknown>> } }).data
+      .models[0]!
+    expect(model.context_length).toBe(0)
+    expect(
+      (model.routes as Array<Record<string, unknown>>).every(
+        (route) => route.context_length === undefined,
+      ),
+    ).toBe(true)
+  })
+
   it('同一裸模型挂在多个反代端口时,routes 不因 id 相同而丢端口', async () => {
     hoisted.upstreamModels = []
     hoisted.poolItems = ['trae', 'workbuddy', 'zcode'].map((provider) => ({

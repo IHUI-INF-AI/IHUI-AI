@@ -137,7 +137,8 @@ export const aiModelConfigModels = pgTable(
     configId: bigint('config_id', { mode: 'number' }).notNull(),
     modelId: varchar('model_id', { length: 128 }).notNull(),
     displayName: varchar('display_name', { length: 256 }),
-    contextLength: integer('context_length').default(32000),
+    // 2026-12-15:删除 DEFAULT 32000。NULL = 未知,禁止再用占位值冒充模型真实窗口。
+    contextLength: integer('context_length'),
     // 2026-09-13: integer → numeric(18,6)。分/千 token 进价实为小数(如 glm-5.3 到手 0.04 分/千),
     // integer 会把 seed 回填与 discovery 落库的小数价全部归零,导致公开价目恒 0。
     inputPricePer1k: numeric('input_price_per_1k', {

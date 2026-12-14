@@ -8,6 +8,8 @@ import {
   getExactModelContextCapacity,
   getModelContextCapacity,
   formatTokenCount,
+  normalizeContextLength,
+  isPlaceholderContextLength,
 } from '../src/model-context-capacity.js'
 
 describe('getModelContextCapacity 精确命中', () => {
@@ -52,6 +54,17 @@ describe('getExactModelContextCapacity 只认精确表', () => {
   it('未登记模型返回 undefined,不走厂商模糊值', () => {
     expect(getExactModelContextCapacity('glm-6-experimental')).toBeUndefined()
     expect(getExactModelContextCapacity('custom-model')).toBeUndefined()
+  })
+})
+
+describe('上下文占位值收敛(2026-12-15 根治)', () => {
+  it('32000 是历史占位值,一律当未知', () => {
+    expect(isPlaceholderContextLength(32_000)).toBe(true)
+    expect(isPlaceholderContextLength(32_768)).toBe(false)
+    expect(normalizeContextLength(32_000)).toBeUndefined()
+    expect(normalizeContextLength(128_000)).toBe(128_000)
+    expect(normalizeContextLength(0)).toBeUndefined()
+    expect(normalizeContextLength(Number.NaN)).toBeUndefined()
   })
 })
 

@@ -628,34 +628,37 @@ class TestExtractContextLength:
     - top_provider.context_length(OpenRouter 嵌套)
     - max_input_tokens(Anthropic 风格)
     - metadata.max_input_tokens(NVIDIA 风格)
-    - 默认值:32000
+    - 厂商官方口径
+    - 未知:None(不再回落 32000 占位值)
     """
 
     @pytest.mark.parametrize(
         "model,expected",
         [
             ({"context_length": 128000}, 128000),
+            ({"context_length": 32000}, 32000),
             ({"context_window": 64000}, 64000),
             ({"top_provider": {"context_length": 131072}}, 131072),
             ({"max_input_tokens": 8192}, 8192),
             ({"metadata": {"max_input_tokens": 16384}}, 16384),
-            ({}, 32000),
+            ({}, None),
         ],
     )
-    def test_extract_context_length(self, model: dict, expected: int) -> None:
-        """多字段 fallback -> context_length 整数。"""
+    def test_extract_context_length(self, model: dict, expected: int | None) -> None:
+        """多字段 fallback -> context_length 整数;未知返回 None。"""
         result = ModelSyncService._extract_context_length(model)
         assert result == expected
 
-    def test_extract_context_length_returns_int(self) -> None:
-        """返回值必须是 int。"""
-        result = ModelSyncService._extract_context_length({})
+    def test_extract_context_length_returns_int_or_none(self) -> None:
+        """有真值必须是 int;未知必须是 None,不能拿 32000 冒充。"""
+        result = ModelSyncService._extract_context_length({"context_length": 128000})
         assert isinstance(result, int)
         assert not isinstance(result, bool)
+        assert ModelSyncService._extract_context_length({}) is None
 
-    def test_extract_context_length_default_is_32000(self) -> None:
-        """无任何 context 字段时返回默认 32000。"""
-        assert ModelSyncService._extract_context_length({}) == 32000
+    def test_extract_context_length_unknown_is_none(self) -> None:
+        """无任何 context 字段时返回 None(未知),不再回落 32000。"""
+        assert ModelSyncService._extract_context_length({}) is None
 
 
 # =============================================================================

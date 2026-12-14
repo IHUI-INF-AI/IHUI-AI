@@ -2290,7 +2290,7 @@ class ModelSyncService:
         config_id: int,
         model_id: str,
         display_name: str,
-        ctx_len: int,
+        ctx_len: int | None,
         input_price: float,
         output_price: float,
         model_tags: list[str],
@@ -2433,7 +2433,7 @@ class ModelSyncService:
         conn: Any,
         config_id: int,
         model_id: str,
-        ctx_len: int,
+        ctx_len: int | None,
         input_price: float,
         output_price: float,
         model_tags: list[str],
@@ -2803,7 +2803,7 @@ class ModelSyncService:
         return (0, 0)
 
     @staticmethod
-    def _extract_context_length(model: dict[str, Any]) -> int:
+    def _extract_context_length(model: dict[str, Any]) -> int | None:
         """F3.3 context_length 多层级 fallback。
 
         顺序:
@@ -2812,7 +2812,11 @@ class ModelSyncService:
         3. model.top_provider.context_length(OpenRouter)
         4. model.max_input_tokens
         5. model.metadata.max_input_tokens(NVIDIA)
-        6. 默认 32000
+        6. 厂商官方口径
+        7. None(=未知)
+
+        2026-12-15:不再回落 32000。32000 是历史抓取占位默认值,写进 DB 后会被
+        目录当成真实窗口;未知就是未知,DB 列留 NULL,前端不展示。
         """
         # 1
         v = model.get("context_length")
@@ -2838,15 +2842,13 @@ class ModelSyncService:
             v = meta.get("max_input_tokens")
             if isinstance(v, int) and v > 0:
                 return v
-        # 6. 厂商官方口径优先于 32000 占位默认值(2026-12-15 立):
-        #    上游 /v1/models 经常不返回窗口字段,直接落 32000 会把 GLM-5.4
-        #    这类 1M 模型写小。只在官方登记表命中时覆盖,未知模型仍守旧默认。
+        # 6. 厂商官方口径优先于占位值(2026-12-15 立)
         from ..core.model_context_window import resolve_catalog_context_length
 
-        official = resolve_catalog_context_length(model.get("id"), 0)
+        official = resolve_catalog_context_length(model.get("id"), None)
         if official:
             return official
-        return 32000
+        return None
 
     @staticmethod
     def _classify_model(model_id: str, raw_model: dict[str, Any]) -> list[str]:

@@ -173,7 +173,7 @@ def insert_model(cur, model_id: str, display: str, sort_order: int) -> None:
            input_price_per_1k, output_price_per_1k, relay_price_multiplier, relay_sort_order,
            tags, default_params, supports_tool_call, supports_vision, is_default, sort_order,
            created_at, updated_at)
-        VALUES (%s, %s, %s, true, true, 32000,
+        VALUES (%s, %s, %s, true, true, NULL,
                 0, 0, '1.0', 0,
                 %s::text[], '{}'::jsonb, false, false, false, %s,
                 now(), now())

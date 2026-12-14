@@ -249,8 +249,11 @@ export {
 // 模型上下文容量映射(跨端共享:web/desktop/extension/mobile-rn/miniapp-taro)
 export {
   DEFAULT_CONTEXT_CAPACITY,
+  PLACEHOLDER_CONTEXT_LENGTH,
   getExactModelContextCapacity,
   getModelContextCapacity,
+  isPlaceholderContextLength,
+  normalizeContextLength,
   formatTokenCount,
 } from './model-context-capacity.js'
 
