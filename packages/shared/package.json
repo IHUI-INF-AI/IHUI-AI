@@ -477,7 +477,8 @@
     "./data/ecosystem": "./src/data/ecosystem/index.ts",
     "./data/growth": "./src/data/growth/index.ts",
     "./data/download": "./src/data/download/index.ts",
-    "./data/models": "./src/data/models/index.ts"
+    "./data/models": "./src/data/models/index.ts",
+    "./data/site-coverage": "./src/data/site-coverage/index.ts"
   },
   "scripts": {
     "build": "tsc",

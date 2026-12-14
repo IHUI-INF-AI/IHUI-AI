@@ -348,3 +348,27 @@ App「我的 → 关于」→ 官网栏目 → OpenClaw。
 ### AI 增量
 
 拿到一份别人给的审计导出包时，在手机上就能验：选文件 → 一眼看到通过没有、为什么没过、复算出的哈希与签名类型；不信这个 App 的话，页面上直接给了本地命令行复核方式。以前这页只在浏览器里能用。
+
+## 追加批次（同日第 20 批，剩下 64 条「不在 App 承载」逐条讲清 + App 内可见清单）
+
+### 做了什么
+
+前 19 批把能原生化的页面都做成了原生屏；剩下 64 条不是「还没做」，而是**形态上手机端承载不了或没有界面**。本批把这 64 条逐条归类、逐条写准理由，并在 App 里做成一屏能查的清单：
+
+- **逐条归类**（十类，64 条全部落到具体一类）：详情页与单条查看 10、桌面配置台 22、画布与编辑器 5、第三方登录跳转 12、桌面浮窗 3、桌面远控与终端 2、运维与测试台 6、内部演示页 2、权限跳板页 1、站点入口壳 1。
+- **台账 64 行理由全部重写**：不再是「桌面专属/不适合」这类笼统话，每条都写清「为什么手机上没有」以及「同一份数据在 App 哪里能看」，`at=2026-12-14`、`reviewBy=2027-06-30`。
+- **App 内可见清单**：新增共享屏 `packages/app/src/features/site-coverage/SiteCoverageScreen.tsx`，按类别分组列出全部 64 条路径与每类的解释，点任一条用系统浏览器打开网页本体对照；顶部给出总数（880 个页面 / 816 个有原生屏 / 64 个桌面端）；关于页官网栏目新增入口。
+- **数据单源**：`packages/shared/src/data/site-coverage/index.ts` 逐条镜像台账 excluded 行，单测把两边 web 键集双向比对、把 summary 三个数与台账现读计数比对，任一边改了另一边不跟就红。
+
+### 验证证据（现读）
+
+- `node scripts/check-web-rn-screen-parity.mjs --worktree` → `aligned 816 / excluded 64 / unmapped 0`
+- `node scripts/check-web-rn-sync-contract.mjs --worktree` → `state=pass web=880 portal=0 缺口=0 未登记=0 死链=0`；侧栏 205 条入口「入口级缺口 0 / 台账无记录 0」
+- `npx vitest run --root apps/mobile-rn tests/gen-apps-native.test.ts` → **117 passed**（原 112 + 本批 5）
+- `npx tsc -p packages/shared|packages/app --noEmit` → 0 错；`apps/mobile-rn` 本批文件 0 错
+- `npx eslint`（4 个新增/改动源文件）→ 0 错 0 警告
+- `node scripts/check-i18n-parity.mjs` → 五语言键集一致（新增 `siteCoverage` 26 键 × 5）
+
+### AI 增量
+
+以前被问「为什么这个页面 App 里没有」只能靠人翻台账解释。现在 App 自己有一屏答案：880 个页面里哪些有原生屏、64 个为什么没有、数据在哪儿看，逐条可点开对照；台账和这份清单由单测锁成一份，不会各说各话。

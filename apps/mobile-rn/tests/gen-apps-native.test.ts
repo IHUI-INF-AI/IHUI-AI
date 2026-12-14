@@ -1459,7 +1459,8 @@ describe('资源编辑原生屏（对齐 web /resources/edit）', () => {
       m[2],
     ])
     expect(pairs.length).toBe(8)
-    for (const [value, label] of pairs) expect(SHARED).toContain(`{ value: '${value}', label: '${label}' }`)
+    for (const [value, label] of pairs)
+      expect(SHARED).toContain(`{ value: '${value}', label: '${label}' }`)
   })
 
   it('资源中心两个入口齐备，过时的「不实现」注释已删除', () => {
@@ -1483,7 +1484,10 @@ describe('生成式 UI 审计公开验签原生屏（对齐 web /gen-ui-audit-ve
   })
 
   it('16 个原因码解释与 web REASON_TEXT 逐条同值', () => {
-    const web = readFileSync(join(ROOT, '../../apps/web/app/gen-ui-audit-verify/client.tsx'), 'utf8')
+    const web = readFileSync(
+      join(ROOT, '../../apps/web/app/gen-ui-audit-verify/client.tsx'),
+      'utf8',
+    )
     const pairs = [...web.matchAll(/^\s{2}(\w+): '([^']+)',$/gm)].map((m) => [m[1], m[2]])
     expect(pairs.length).toBe(16)
     for (const [code, text] of pairs) expect(SHARED).toContain(`${code}: '${text}'`)
@@ -1506,5 +1510,89 @@ describe('生成式 UI 审计公开验签原生屏（对齐 web /gen-ui-audit-ve
 
   it('关于页官网栏目有入口', () => {
     expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('GenUiAuditVerify')")
+  })
+})
+
+describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承载）', () => {
+  const SHARED = readFileSync(
+    join(ROOT, '../../packages/app/src/features/site-coverage/SiteCoverageScreen.tsx'),
+    'utf8',
+  )
+  const DATA = readFileSync(
+    join(ROOT, '../../packages/shared/src/data/site-coverage/index.ts'),
+    'utf8',
+  )
+  const LEDGER = readFileSync(join(ROOT, '../../scripts/data/web-rn-screen-map.jsonl'), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l))
+
+  const ledgerExcluded = LEDGER.filter((r) => r.status === 'excluded')
+
+  it('清单与台账 excluded 行逐条一致（双向无差）', () => {
+    const mirrored = [...DATA.matchAll(/web: '([^']+)',\s*\n\s*kind: '([a-z-]+)'/g)].map((m) => ({
+      web: m[1],
+      kind: m[2],
+    }))
+    expect(mirrored.length).toBe(ledgerExcluded.length)
+    expect(new Set(mirrored.map((m) => m.web))).toEqual(new Set(ledgerExcluded.map((r) => r.web)))
+    for (const row of ledgerExcluded) expect(row.reason.length).toBeGreaterThanOrEqual(12)
+  })
+
+  it('台账读数与清单 summary 一致', () => {
+    expect(ledgerExcluded.length).toBe(64)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(816)
+    expect(DATA).toContain('total: 880')
+    expect(DATA).toContain('native: 816')
+    expect(DATA).toContain('desktop: 64')
+  })
+
+  it('十类归类都出现，路径映射补齐 admin 前缀与根页', () => {
+    const kinds = [...DATA.matchAll(/kind: '([a-z-]+)'/g)].map((m) => m[1])
+    for (const kind of [
+      'detail-page',
+      'canvas-editor',
+      'desktop-console',
+      'desktop-float',
+      'desktop-remote',
+      'ops-console',
+      'internal-demo',
+      'oauth-redirect',
+      'admin-guard',
+      'seo-shell',
+    ]) {
+      expect(kinds).toContain(kind)
+    }
+    expect(SHARED).toContain("if (web === '(root)') return '/'")
+    expect(SHARED).toContain("if (web.startsWith('admin/')) return `/${web}`")
+  })
+
+  it('共享屏零平台 API，端壳只把路径交系统浏览器', () => {
+    expect(SHARED).not.toMatch(/from 'expo-/)
+    expect(SHARED).not.toContain('openExternal')
+    expect(read('src/screens/SiteCoverageScreen.tsx')).toContain(
+      'openExternal(`${WEB_BASE_URL}${path}`)',
+    )
+  })
+
+  it('路由三处齐备、关于页有入口、五语言词条齐备', () => {
+    expect(NAV).toContain('SiteCoverage: undefined')
+    expect(NAV).toContain("import { SiteCoverageScreen } from '../screens/SiteCoverageScreen'")
+    expect(NAV).toContain('name="SiteCoverage" component={SiteCoverageScreen}')
+    expect(read('src/screens/AboutScreen.tsx')).toContain("onNavigate('SiteCoverage')")
+    const keysOf = (lang: string) => {
+      const dict = JSON.parse(
+        readFileSync(join(ROOT, `../../packages/i18n/messages/mobile-rn/${lang}.json`), 'utf8'),
+      )
+      const node = dict.siteCoverage
+      return [
+        ...Object.keys(node).filter((k) => k !== 'kind' && k !== 'why'),
+        ...Object.keys(node.kind).map((k) => `kind.${k}`),
+        ...Object.keys(node.why).map((k) => `why.${k}`),
+      ].sort()
+    }
+    const base = keysOf('zh-CN')
+    expect(base.length).toBe(26)
+    for (const lang of ['zh-TW', 'en', 'ja', 'ko']) expect(keysOf(lang)).toEqual(base)
   })
 })

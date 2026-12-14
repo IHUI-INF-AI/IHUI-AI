@@ -8853,5 +8853,37 @@
     "notJson": "The file is not valid JSON",
     "rootNotObject": "The export root must be an object",
     "requestFailed": "Verify endpoint call failed"
+  },
+  "siteCoverage": {
+    "title": "Where each page lives",
+    "intro": "Every page on the website has a matching native screen in the app. Only a few pages make sense solely on desktop. They are listed below by category.",
+    "summary": "The website has {total} pages: {native} have a native app screen, {desktop} are desktop only.",
+    "summaryHint": "Tap any path to open the web page in your browser and compare.",
+    "openA11y": "Open {path} in browser",
+    "footnote": "This list mirrors the repository ledger one to one; change either side without the other and the sync gate fails.",
+    "kind": {
+      "detail-page": "Detail pages",
+      "canvas-editor": "Canvases and editors",
+      "desktop-console": "Desktop consoles",
+      "desktop-float": "Desktop floating windows",
+      "desktop-remote": "Remote control and terminal",
+      "ops-console": "Ops and test consoles",
+      "internal-demo": "Internal demos",
+      "oauth-redirect": "Third-party sign-in hops",
+      "admin-guard": "Permission gates",
+      "seo-shell": "Site entry shell"
+    },
+    "why": {
+      "detail-page": "Opened by the id in the path for one record; the app reads the same data in its list, while single-record actions stay on desktop.",
+      "canvas-editor": "Drag-to-arrange layouts, code panels and color panels are mouse and keyboard work with no phone equivalent.",
+      "desktop-console": "Charts, table composition and bulk writes are desktop only; the same data is readable in app lists.",
+      "desktop-float": "Electron floating windows and picture-in-picture monitoring need a desktop window host.",
+      "desktop-remote": "WebRTC sessions and local terminals need a desktop environment.",
+      "ops-console": "Deploy progress, API debugging and reset tools are for operators on desktop.",
+      "internal-demo": "Shared-screen demos and design-system samples are internal references, not for app users.",
+      "oauth-redirect": "These redirect right after the browser returns, so there is no page to browse; the app uses native sign-in.",
+      "admin-guard": "A one-off notice shown when access is denied, with no business data.",
+      "seo-shell": "The SEO landing shell and locale dispatcher; the app home is the equivalent entry."
+    }
   }
 }

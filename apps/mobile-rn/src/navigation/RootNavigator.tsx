@@ -255,6 +255,7 @@ import { DownloadHubScreen } from '../screens/DownloadHubScreen'
 import { OpenClawScreen } from '../screens/OpenClawScreen'
 import { ResourceEditScreen } from '../screens/ResourceEditScreen'
 import { GenUiAuditVerifyScreen } from '../screens/GenUiAuditVerifyScreen'
+import { SiteCoverageScreen } from '../screens/SiteCoverageScreen'
 import { AgreementByTypeScreen } from '../screens/AgreementByTypeScreen'
 import { LegalDocScreen } from '../screens/LegalDocScreen'
 import { SupportScreen } from '../screens/SupportScreen'
@@ -843,6 +844,7 @@ export type RootStackParamList = {
   ResourceEdit: { id?: string } | undefined
   /** 生成式 UI 审计导出包公开验签（对齐 web /gen-ui-audit-verify）。 */
   GenUiAuditVerify: undefined
+  SiteCoverage: undefined
   AgreementByType: { type: string }
   LegalDoc:
     | {
@@ -1631,6 +1633,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="OpenClaw" component={OpenClawScreen} />
             <RootStack.Screen name="ResourceEdit" component={ResourceEditScreen} />
             <RootStack.Screen name="GenUiAuditVerify" component={GenUiAuditVerifyScreen} />
+        <RootStack.Screen name="SiteCoverage" component={SiteCoverageScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

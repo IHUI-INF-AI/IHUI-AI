@@ -137,6 +137,12 @@ export function AboutScreen() {
       label: t('genUiVerify.title'),
       onPress: () => onNavigate('GenUiAuditVerify'),
     },
+    // 2026-12-14 第六批：站点承载说明（哪些网页有原生屏、哪些只在桌面端）。
+    {
+      id: 'site-coverage',
+      label: t('siteCoverage.title'),
+      onPress: () => onNavigate('SiteCoverage'),
+    },
   ]
 
   return (

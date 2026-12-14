@@ -8853,5 +8853,37 @@
     "notJson": "文件不是合法 JSON",
     "rootNotObject": "导出包根节点必须是对象",
     "requestFailed": "验签接口调用失败"
+  },
+  "siteCoverage": {
+    "title": "站点承载说明",
+    "intro": "网页端每个页面在 App 里都有对应的原生屏，只有少数页面的形态只在桌面端成立。下面按类别逐条列清。",
+    "summary": "网页端共 {total} 个页面：{native} 个在 App 有原生屏，{desktop} 个只在桌面端承载。",
+    "summaryHint": "点任一条路径可用系统浏览器打开网页本体，自己对照。",
+    "openA11y": "用浏览器打开 {path}",
+    "footnote": "本清单与仓库台账逐条对应，任一边改动另一边不跟就无法通过同步门。",
+    "kind": {
+      "detail-page": "详情页与单条查看",
+      "canvas-editor": "画布与编辑器",
+      "desktop-console": "桌面配置台",
+      "desktop-float": "桌面浮窗",
+      "desktop-remote": "桌面远控与终端",
+      "ops-console": "运维与测试台",
+      "internal-demo": "内部演示页",
+      "oauth-redirect": "第三方登录跳转",
+      "admin-guard": "权限跳板页",
+      "seo-shell": "站点入口壳"
+    },
+    "why": {
+      "detail-page": "按路径里的编号单条查看，App 在对应列表里能读到同一份数据，单条处置留在桌面端。",
+      "canvas-editor": "拖拽排版、代码面板与配色面板是鼠标键盘交互，手机上没有对应的操作面。",
+      "desktop-console": "图表、表格编排与批量写操作只在桌面端；同一份数据在 App 的列表里能看。",
+      "desktop-float": "Electron 悬浮窗与画中画监看依赖桌面窗口，手机端没有宿主窗口。",
+      "desktop-remote": "WebRTC 会话与本地终端需要桌面环境，只在桌面端承载。",
+      "ops-console": "部署进度、接口调试与重置工具供运维在桌面使用。",
+      "internal-demo": "共享屏演示与设计系统示例是内部参考，不面向 App 用户。",
+      "oauth-redirect": "浏览器回跳后一段脚本就跳走，没有可浏览界面；App 走原生登录通道。",
+      "admin-guard": "未授权时的一次性提示页，本身没有业务数据。",
+      "seo-shell": "SEO 落地壳与语言分发入口，App 首页有等价入口。"
+    }
   }
 }

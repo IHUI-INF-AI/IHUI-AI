@@ -8853,5 +8853,37 @@
     "notJson": "檔案不是合法 JSON",
     "rootNotObject": "匯出包根節點必須是物件",
     "requestFailed": "驗簽介面呼叫失敗"
+  },
+  "siteCoverage": {
+    "title": "站點承載說明",
+    "intro": "網頁端每個頁面在 App 裡都有對應的原生畫面，只有少數頁面的形態只在桌面端成立。下面按類別逐條列清。",
+    "summary": "網頁端共 {total} 個頁面：{native} 個在 App 有原生畫面，{desktop} 個只在桌面端承載。",
+    "summaryHint": "點任一條路徑可用系統瀏覽器開啟網頁本體，自行對照。",
+    "openA11y": "用瀏覽器開啟 {path}",
+    "footnote": "本清單與倉庫台帳逐條對應，任一側改動另一側沒跟上就無法通過同步門。",
+    "kind": {
+      "detail-page": "詳情頁與單筆查看",
+      "canvas-editor": "畫布與編輯器",
+      "desktop-console": "桌面配置台",
+      "desktop-float": "桌面浮窗",
+      "desktop-remote": "桌面遠控與終端",
+      "ops-console": "維運與測試台",
+      "internal-demo": "內部示範頁",
+      "oauth-redirect": "第三方登入跳轉",
+      "admin-guard": "權限跳板頁",
+      "seo-shell": "站點入口殼"
+    },
+    "why": {
+      "detail-page": "按路徑裡的編號單筆查看，App 在對應列表裡能讀到同一份資料，單筆處置留在桌面端。",
+      "canvas-editor": "拖曳排版、程式碼面板與配色面板是滑鼠鍵盤互動，手機上沒有對應的操作面。",
+      "desktop-console": "圖表、表格編排與批次寫入只在桌面端；同一份資料在 App 的列表裡能看。",
+      "desktop-float": "Electron 懸浮窗與子母畫面監看依賴桌面視窗，手機端沒有宿主視窗。",
+      "desktop-remote": "WebRTC 工作階段與本機終端需要桌面環境，只在桌面端承載。",
+      "ops-console": "部署進度、介面除錯與重置工具供維運在桌面使用。",
+      "internal-demo": "共享畫面示範與設計系統範例是內部參考，不面向 App 使用者。",
+      "oauth-redirect": "瀏覽器回跳後一段腳本就跳走，沒有可瀏覽介面；App 走原生登入通道。",
+      "admin-guard": "未授權時的一次性提示頁，本身沒有業務資料。",
+      "seo-shell": "SEO 落地殼與語言分發入口，App 首頁有等價入口。"
+    }
   }
 }
