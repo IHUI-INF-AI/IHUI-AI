@@ -401,7 +401,9 @@ export default function TabBar({
                   // 2026-12-14 与顶栏同批提档(74→92 / 68→85):顶栏加强后底栏还是旧强度,
                   // 两块玻璃一厚一薄,观感对不上。
                   intensity={resolvedTheme === 'dark' ? 85 : 92}
-                  tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
+                  // 与顶栏同批去白雾:浅色档 tint="light" 会掺白,整块读成磨砂塑料;
+                  // 'default' 只糊不掺色,页底真实色透上来,冷调由下面那层 scrim 单独给。
+                  tint="default"
                   blurMethod={androidBlur ? 'dimezisBlurView' : undefined}
                   blurTarget={blurTarget}
                   style={tabBarStyleSheet.blurFill}

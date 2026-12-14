@@ -86,17 +86,22 @@ export function GlassHeaderBackdrop({
         />
         <BlurView
           intensity={scheme === 'dark' ? 85 : 92}
-          tint={scheme === 'dark' ? 'dark' : 'light'}
+          // 2026-12-14 去白雾:浅色档原用 tint="light"(upstream 会往糊层里掺白),
+          // 实拍是一块发白的雾面,读成磨砂塑料而不是玻璃。改 'default' 后
+          // 只做高斯模糊、不掺色,底下内容的真实颜色才能透上来;
+          // 需要的那点冷调由下面那层 tint 单独给,浓度可控。
+          tint="default"
           blurMethod="dimezisBlurView"
           blurTarget={blurTarget as RefObject<View | null>}
           style={StyleSheet.absoluteFill}
         />
-        {/* 与底栏同一枚冷蓝 tint：模糊层只负责糊，颜色由这层定，顶底才同色。 */}
+        {/* 与底栏同一枚冷调 tint：模糊层只负责糊，颜色由这层定，顶底才同色。
+            2026-12-14 与去白雾同批:0.24→0.18,让页底的真实色再透上来一点。 */}
         <View
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.3 : 0.24) },
+            { backgroundColor: withAlpha(glassTint, scheme === 'dark' ? 0.3 : 0.18) },
           ]}
         />
         <GlassBarLighting radius={borderRadius} />
