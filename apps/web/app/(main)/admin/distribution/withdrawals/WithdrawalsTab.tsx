@@ -5,11 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 
@@ -17,9 +15,9 @@ import { WithdrawalsFilter } from './WithdrawalsFilter'
 import { WithdrawalsTable } from './WithdrawalsTable'
 import { PAGE_SIZE, fetchWithdrawals } from './helpers'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { ListPager, AdminPageTitle, AdminPageContainer } from '@/components/common'
+import { ListPager } from '@/components/common'
 
-export default function AdminDistributionWithdrawalsPage() {
+export function WithdrawalsTab() {
   const locale = useLocale()
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
@@ -66,17 +64,9 @@ export default function AdminDistributionWithdrawalsPage() {
   })
 
   return (
-    <AdminPageContainer>
-      <Link
-        href="/admin/distribution"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        返回分销中心
-      </Link>
-
+    <section className="space-y-4">
       <div>
-        <AdminPageTitle>提现申请</AdminPageTitle>
+        <h2 className="section-title">提现申请</h2>
         <p className="page-subtitle">审核用户提现请求</p>
       </div>
 
@@ -115,7 +105,7 @@ export default function AdminDistributionWithdrawalsPage() {
           onNext={() => setPage((p) => p + 1)}
         />
       )}
-    </AdminPageContainer>
+    </section>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

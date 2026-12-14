@@ -5,19 +5,52 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, SearchInput } from '@ihui/ui-react'
-
-import { OrdersTable } from './OrdersTable'
-import { PAGE_SIZE } from './types'
-import type { ListData } from './types'
+import { cn } from '@/lib/utils'
+import { formatPrice } from '@ihui/shared/utils/format'
 import { AiAlert } from '@/components/ai/ai-assist'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
-import { AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data'
+
+interface Settlement {
+  id: string
+  settleNo?: string
+  period?: string
+  startDate?: string
+  endDate?: string
+  amount: number
+  status: string
+  processedAt?: string | null
+  createdAt?: string
+}
+
+interface ListData {
+  items?: Settlement[]
+  list?: Settlement[]
+  total?: number
+}
+
+const PAGE_SIZE = 20
+
+const STATUS_CLS: Record<string, string> = {
+  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+  processing: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+  settled: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  approved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  failed: 'bg-red-500/10 text-red-600 dark:text-red-500',
+  rejected: 'bg-red-500/10 text-red-600 dark:text-red-500',
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: '待结算',
+  processing: '结算中',
+  settled: '已结算',
+  approved: '已通过',
+  failed: '结算失败',
+  rejected: '已拒绝',
+}
 
 async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   try {
@@ -28,27 +61,19 @@ async function safeFetch<T>(url: string, fallback: T): Promise<T> {
   }
 }
 
-export default function AdminDistributionOrdersPage() {
+const fmtYuan = (n: number) => `¥${formatPrice(n)}`
+
+export function SettlementsTab() {
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
-  const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
-
-  React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
 
   const listQ = useQuery({
-    queryKey: ['admin', 'distribution', 'orders', page, debounced],
+    queryKey: ['admin', 'distribution', 'settlements', page],
     queryFn: () =>
-      safeFetch<ListData>(
-        `/distribution/orders?page=${page}&pageSize=${PAGE_SIZE}${debounced ? `&keyword=${encodeURIComponent(debounced)}` : ''}`,
-        { items: [], total: 0 },
-      ),
+      safeFetch<ListData>(`/distribution/settlements?page=${page}&pageSize=${PAGE_SIZE}`, {
+        items: [],
+        total: 0,
+      }),
   })
 
   const items = listQ.data?.items ?? listQ.data?.list ?? []
@@ -67,49 +92,89 @@ export default function AdminDistributionOrdersPage() {
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  return (
-    <AdminPageContainer>
-      <Link
-        href="/admin/distribution"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        返回分销中心
-      </Link>
+  const fmtPeriod = (it: Settlement) => {
+    if (it.period) return it.period
+    const parts = [fmtDate(it.startDate), fmtDate(it.endDate)].filter((p) => p !== '-')
+    return parts.length ? parts.join(' ~ ') : '-'
+  }
 
+  const columns: Column<Settlement>[] = [
+    {
+      key: 'settleNo',
+      title: '结算单号',
+      render: (it) => <span className="font-medium">{it.settleNo ?? it.id}</span>,
+    },
+    {
+      key: 'period',
+      title: '周期',
+      render: (it) => <span className="text-muted-foreground">{fmtPeriod(it)}</span>,
+    },
+    {
+      key: 'amount',
+      title: '金额',
+      align: 'right',
+      render: (it) => (
+        <span
+          className={cn(
+            'font-medium',
+            it.amount >= 0
+              ? 'text-emerald-600 dark:text-emerald-500'
+              : 'text-red-600 dark:text-red-500',
+          )}
+        >
+          {fmtYuan(it.amount)}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (it) => (
+        <span
+          className={cn(
+            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            STATUS_CLS[it.status] ?? 'bg-muted text-muted-foreground',
+          )}
+        >
+          {STATUS_LABEL[it.status] ?? it.status}
+        </span>
+      ),
+    },
+    {
+      key: 'processedAt',
+      title: '操作时间',
+      render: (it) => (
+        <span className="text-muted-foreground">{fmtDate(it.processedAt ?? it.createdAt)}</span>
+      ),
+    },
+  ]
+
+  return (
+    <section className="space-y-4">
       <div>
-        <AdminPageTitle>分销订单</AdminPageTitle>
-        <p className="page-subtitle">查看佣金订单明细与状态</p>
+        <h2 className="section-title">结算记录</h2>
+        <p className="page-subtitle">佣金结算单与周期记录</p>
       </div>
 
       {listQ.isError && (
         <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.distribution.orders.error' }}
+          ctx={{ channel: 'list', errorCode: 'page.distribution.settlements.error' }}
           variant="danger"
           title="加载失败"
-          description="无法获取分销订单列表"
+          description="无法获取结算记录列表"
         />
       )}
 
-      <Card>
-        <CardContent className="min-[640px]:p-3 flex items-center gap-2 p-3">
-          <SearchInput
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索订单号 / 用户"
-            wrapperClassName="max-w-xs flex-1"
-          />
-        </CardContent>
-      </Card>
-
-      <OrdersTable
-        items={items}
-        isLoading={listQ.isLoading}
-        total={total}
-        page={page}
-        fmtDate={fmtDate}
+      <DataTable
+        columns={columns}
+        data={items}
+        rowKey={(it) => it.id}
+        loading={listQ.isLoading}
+        emptyState={<div className="py-3">暂无结算记录</div>}
+        pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
-    </AdminPageContainer>
+    </section>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
