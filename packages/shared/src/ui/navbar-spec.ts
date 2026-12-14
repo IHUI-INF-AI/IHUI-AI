@@ -35,7 +35,7 @@ export const NAVBAR_ROW_HEIGHT_SUBTITLE_PX = 56
 /**
  * 左右内边距:取页面留白角色 `SPACING_ROLES.pagePadX`(2026-12-14 改判)。
  *
- * 改判立因:此前固定 10,而 RN 页头 `GlassHeader.host` 写 16、页面内容主流写 10,
+ * 改判立因:此前固定 10,而 RN 页头 `PageHeader.host` 写 16、页面内容主流写 10,
  * 同一屏出现两条边线,标题比正文左边缘多出 6dp。导航栏是页面的第一条横线,
  * 它必须与内容区、输入区、底部胶囊共用同一条垂直边线,故改为引用同一角色。
  * 两端同时跟随(`NAVBAR_SIDE_PADDING_PX` 是 spec 唯一源,小程序折算 rpx、RN 1:1)。

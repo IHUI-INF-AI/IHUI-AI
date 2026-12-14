@@ -166,8 +166,7 @@ export type RNBaseProps = RNCompatProps & { [key: string]: unknown }
 
 /**
  * RN `ViewProps` 的类型位(2026-12-12 补,门 251 C1 收口)。
- * 消费面(packages/app/src/components/GlassHeader.tsx 与
- * apps/mobile-rn/src/components/NativeGlassSurface.tsx)从 'react-native'
+ * 消费面(packages/app 与 apps/mobile-rn 的 RN 组件)从 'react-native'
  * 具名取用 `type ViewProps` 做 Omit 派生;小程序宿主经 rn-compat 必须同名
  * 出口,缺了 tsc 会报 no exported member(构建 babel 照样绿 = 类型失明)。
  */

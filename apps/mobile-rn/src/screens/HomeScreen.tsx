@@ -2164,9 +2164,9 @@ export function HomeScreen() {
         visible={searchOverlayVisible}
         onClose={() => setSearchOverlayVisible(false)}
       />
-      {/* 底部玻璃停靠区(2026-10-16 用户定稿「整个底部菜单栏液态玻璃、内容若隐若现」):
-          输入区 + 底部导航胶囊整块绝对定位悬浮在内容之上,玻璃底(glass.bg 半透明 +
-          web 预览 backdrop blur);停靠区实测高度回灌 ScrollView 预留,内容滚到底下若隐若现。 */}
+      {/* 底部停靠区(2026-12-15 纯色化后不再有玻璃与模糊):
+          输入区 + 底部导航胶囊整块绝对定位悬浮在内容之上,实底(card 面 + 中性描边);
+          停靠区实测高度回灌 ScrollView 预留,内容滚到底下被实底挡住而不是透出。 */}
       <View
         style={shellStyles.bottomDock}
         onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}

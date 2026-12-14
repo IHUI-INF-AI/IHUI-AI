@@ -6,17 +6,14 @@
  * TabBar 样式定义 (mobile-rn 端)
  * 液态玻璃停靠栏(2026-10-27 用户定稿「删掉底下单独的白底,菜单栏整体液态玻璃」):
  * 玻璃面板从图标行一直延伸到屏幕底边,把底部手势区收进面板 —— 图标行下面不再有
- * 独立的白色透明带;玻璃底(glass.bg 半透明 + web 预览 backdrop blur),下方内容若隐若现。
+ * 独立的白色透明带;实底(card 面 + 中性描边),2026-12-15 起不再有半透明玻璃底。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
 import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
 import type { ViewStyle, TextStyle } from 'react-native'
 import { tokens as tk } from '../theme/active-tokens'
 import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
-import {
-  BAR_CLIP,
-  BAR_SURFACE,
-} from '../theme/bar-surface'
+import { BAR_CLIP, BAR_SURFACE } from '../theme/bar-surface'
 import {
   TAB_BAR_FONT_SIZE_ACTIVE_PX,
   TAB_BAR_FONT_SIZE_PX,
@@ -43,7 +40,12 @@ export const TAB_BAR_HEIGHT = TAB_BAR_HEIGHT_PX
  * 固定 62 高只剩 2dp 呼吸，视觉上会贴住上下内容。大字号把胶囊加高 12dp。
  */
 const TAB_BAR_LARGE_TEXT_EXTRA_PX = 12
-/** 占位式停靠时，内容视口与胶囊顶沿之间必须留出的实际空隙；只留 0 会让卡片被胶囊“切边”。 */
+/**
+ * 占位式停靠时，内容视口与胶囊顶沿之间必须留出的实际空隙；只留 0 会让卡片被胶囊“切边”。
+ * 2026-12-14 起它同时是「停靠态边缘淡出」的实底段：这条 16dp 纯色 + 其上
+ * `EDGE_FADE_HEIGHT_PX`（来自 `@ihui/shared/ui/bottom-fade-spec`，与 Web `ScrollEdgeFades`
+ * 同一份档位）合起来才是内容消失的过渡带。
+ */
 export const TAB_BAR_DOCKED_GAP_PX = 16
 
 /**

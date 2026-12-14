@@ -11,7 +11,7 @@
  *   替代原纯淡入(原只动 opacity、原地出现,看起来不像 web 的 slide-down);
  * - 退场:opacity → 0 + translateY → -SLIDE,再 onHide;
  * - 4 种 type 原先用语义色实底(对齐 web sonner richColors),2026-12-09 按李总
- *   「提示弹窗统一液态玻璃」改为同一枚 glass.bg 玻璃面 + 受光层,语义色只落图标与关闭键;
+ *   「提示弹窗统一纯色卡面」改为同一枚 surface.card 实底,语义色只落图标与关闭键;
  * - 右上角关闭按钮(X),点击即退场,对齐 sonner 的 closeButton;
  * - 时长仍由调用方 / 共享单源常量透传,本组件不再自定默认语义时长(见下方 DEFAULT_DURATION_MS)。
  *

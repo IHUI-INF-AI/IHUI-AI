@@ -138,7 +138,7 @@ export interface AnnouncementScreenProps {
   onPressItem: (item: AnnouncementItem) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
-  /** 页面已由外层壳(FeaturePageShell 等)提供页头时为 true,本屏不再渲染 GlassPage 页头 */
+  /** 页面已由外层壳(FeaturePageShell 等)提供页头时为 true,本屏不再渲染 PageShell 页头 */
   hideHeader?: boolean
   /** 每条公告的类型徽章文案(key = 公告 id);不传不渲染,RN 端保持原样 */
   badgeLabels?: Record<string, string>
