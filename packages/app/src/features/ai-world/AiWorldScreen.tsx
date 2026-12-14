@@ -23,7 +23,7 @@ import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { GlassPage } from '../../components/GlassPage'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
   'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
@@ -216,7 +216,33 @@ export function AiWorldScreen({
     <GlassPage
       style={styles.container}
       header={
-        <GlassPage.Header>
+        <GlassPage.Header
+          footer={
+            /* 页签条与标题行同壳(2026-12-14):整个头是一块悬浮玻璃,正文从它背后穿过 */
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabScrollInHeader}
+              contentContainerStyle={styles.tabRow}
+            >
+              {TABS.map((key) => {
+                const active = key === tab
+                return (
+                  <Tappable
+                    accessibilityRole="button"
+                    key={key}
+                    style={[styles.tabChip, active ? styles.tabChipActive : null]}
+                    onPress={() => onSwitchTab(key)}
+                  >
+                    <Text style={active ? styles.tabTextActive : styles.tabText}>
+                      {t(`aiWorld.${key}`)}
+                    </Text>
+                  </Tappable>
+                )
+              })}
+            </ScrollView>
+          }
+        >
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
           <View style={styles.headerActions}>
@@ -230,33 +256,7 @@ export function AiWorldScreen({
         </GlassPage.Header>
       }
     >
-      {/* 顶栏:返回 + 标题 + 收藏/浏览历史入口 */}
-
       {renderHeaderExtra ? <View>{renderHeaderExtra()}</View> : null}
-
-      {/* Tab:工具 / 应用 / 资讯 / 论文 / 项目 / 榜单 / 全球模型榜 */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.tabScroll}
-        contentContainerStyle={styles.tabRow}
-      >
-        {TABS.map((key) => {
-          const active = key === tab
-          return (
-            <Tappable
-              accessibilityRole="button"
-              key={key}
-              style={[styles.tabChip, active ? styles.tabChipActive : null]}
-              onPress={() => onSwitchTab(key)}
-            >
-              <Text style={active ? styles.tabTextActive : styles.tabText}>
-                {t(`aiWorld.${key}`)}
-              </Text>
-            </Tappable>
-          )
-        })}
-      </ScrollView>
 
       {error ? (
         <ErrorState
@@ -273,13 +273,9 @@ export function AiWorldScreen({
             <View style={styles.benchmarkCard}>
               <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
               <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
-              <Tappable
-                accessibilityRole="button"
-                style={styles.benchmarkAction}
-                onPress={onPressBenchmark}
-              >
+              <Button style={styles.benchmarkAction} onPress={onPressBenchmark}>
                 <Text style={styles.benchmarkActionText}>{t('aiWorld.openBenchmark')}</Text>
-              </Tappable>
+              </Button>
             </View>
           </View>
         )
@@ -562,6 +558,11 @@ function createStyles(tk: AppThemeTokens) {
       flexGrow: 0,
       marginBottom: rnSpacing.sm,
     },
+    /** 塞进玻璃头里的页签条(2026-12-14):头壳自己收口,这里只留一点点底距。 */
+    tabScrollInHeader: {
+      flexGrow: 0,
+      marginBottom: rnSpacing.xs,
+    },
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -769,10 +770,6 @@ function createStyles(tk: AppThemeTokens) {
     benchmarkAction: {
       marginTop: rnSpacing.lg,
       alignSelf: 'flex-start',
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
     },
     benchmarkActionText: {
       fontSize: rnType.body.size,

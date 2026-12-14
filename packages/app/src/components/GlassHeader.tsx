@@ -112,6 +112,13 @@ export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> 
    * 避免双层边距;0 仍表示“玻璃壳贴父容器”,不是贴屏幕。
    */
   inset?: number
+  /**
+   * 第二行插槽:页签条、筛选条等(2026-12-14,李总「所有页面都得统一」)。
+   *
+   * 与标题行共用同一块玻璃壳 —— 页签条不再单独铺在正文上,整个头是一个
+   * 悬浮玻璃容器,正文从它背后穿过,受光仍沿这一个壳的圆角走。
+   */
+  footer?: ReactNode
 }
 
 /**
@@ -383,6 +390,7 @@ function schemeFromChildren(children: ReactNode): 'light' | 'dark' | undefined {
 
 export function GlassHeader({
   children,
+  footer,
   borderRadius,
   backdropSource,
   colorScheme,
@@ -394,6 +402,10 @@ export function GlassHeader({
     colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const tk = getTokens(scheme)
   const inheritedSource = useGlassScreenSource()
+  const row = normalizeHeaderChildren(children, {
+    title: tk.text.primary,
+    subtitle: tk.text.secondary,
+  })
   return (
     <GlassHeaderSurface
       {...rest}
@@ -401,9 +413,16 @@ export function GlassHeader({
       borderRadius={borderRadius}
       backdropSource={backdropSource ?? inheritedSource}
       inset={inset}
-      style={styles.host}
+      style={footer ? styles.hostStack : styles.host}
     >
-      {normalizeHeaderChildren(children, { title: tk.text.primary, subtitle: tk.text.secondary })}
+      {footer ? (
+        <>
+          <View style={styles.host}>{row}</View>
+          {footer}
+        </>
+      ) : (
+        row
+      )}
     </GlassHeaderSurface>
   )
 }
@@ -421,6 +440,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.sm,
     gap: rnSpacing.md,
+  },
+  /** 带第二行插槽时,壳自己不再加内边距:标题行仍用 host 原样,插槽自己控边距。 */
+  hostStack: {
+    paddingHorizontal: 0,
+    paddingVertical: 0,
   },
   fallbackGlass: {
     backdropFilter: 'blur(14px)',
