@@ -48,7 +48,7 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 3,
+      "count": 2,
       "reason": "小程序端已弃用(用户定案不再维护),DrawerComponent 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
       "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/DrawerComponent.tsx 与同名 Web/RN 腿比对 2 处差异"
     },
@@ -98,9 +98,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 2,
+      "count": 1,
       "reason": "小程序端已弃用(用户定案不再维护),LoginPopUp 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/LoginPopUp.tsx 与同名 Web/RN 腿比对 2 处差异"
+      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/LoginPopUp.tsx 与同名 Web/RN 腿比对 1 处差异"
     },
     {
       "component": "LoginPopUp",
@@ -148,7 +148,7 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 2,
+      "count": 1,
       "reason": "小程序端已弃用(用户定案不再维护),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
       "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelList.tsx 与同名 Web/RN 腿比对 1 处差异"
     },

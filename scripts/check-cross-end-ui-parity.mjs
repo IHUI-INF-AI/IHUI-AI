@@ -3672,6 +3672,42 @@ export function allowedDiffProblem(e) {
 }
 
 /**
+ * **登记额度**(`component|key` → count):台账锚点的**并列下限**,两者取较大者。
+ *
+ * 一族×一维有两份读数,语义不同,一份都不能丢:
+ *  - 台账 `counts/radiusCounts/elementRadiusCounts` = **棘轮**,只拦上升、从不放松;
+ *  - 允许差异表的 `count` = **人审过的边界**,带 owner / 理由 / 到期日,到期自动回红。
+ * 有效锚点 = `max(台账, 登记额度)`:
+ *  - 只取台账 ⇒ 登记过的边界压不住台账。2026-12-15 实测:登记表读「超量 0」全绿,
+ *    台账仍读「超锚点判红 3」(ModelList / ScreenStates / UserInfoCard)—— 同一件事
+ *    两处算、必然漂开,而漂开的那一面把已审边界当成新违规;
+ *  - 只取登记表 ⇒ 条目一旦被删,该族回到零额度,而它其实还有台账那份历史值可兜底;
+ *    更严重的是登记 count 按表内 note 是「该族实测差异处数」的快照,单靠它当棘轮 ⇒
+ *    实测涨了只要顺手把 count 校准上去就等于永不报红,白名单腐化。
+ * 取 max 同时保住两件事:已审边界不算新违规;边界被撤时立刻回落到台账历史值判红。
+ *
+ * 只收三键与未到期:① `webRnGeometry` 在 web↔RN 五维腿上核销,不是主腿的维;
+ * ② 已到期条目由 `allowedDiffVerdict` 判红 —— 到期不是"自动放行",把它折进锚点
+ * 等于用到期换一张免罪金牌(§12e:不得为消红削判据);③ 条目坏不收:坏账不得当额度用。
+ *
+ * @param {Array} entries `cross-end-allowed-diffs.json` 的 entries
+ * @param {{today?: string}} opts 测试注入当日日期
+ * @returns {Map<string, number>} 形如 `ModelList|geometry` → 7
+ */
+export function delegatedDiffAnchors(entries = [], { today = allowedDiffTodayISO() } = {}) {
+  const out = new Map()
+  for (const e of Array.isArray(entries) ? entries : []) {
+    if (allowedDiffProblem(e)) continue
+    if (e.expires < today) continue
+    if (e.key !== 'geometry' && e.key !== 'radius' && e.key !== 'elementRadius') continue
+    const k = `${e.component}|${e.key}`
+    // 同键重复登记由 `allowedDiffVerdict` 判红;这里取首次出现,不静默挑大值。
+    if (!out.has(k)) out.set(k, e.count)
+  }
+  return out
+}
+
+/**
  * 允许差异判据。四条红:未登记(`unregistered`)、已到期(`expired`)、超量(`over`)、条目坏
  * (`invalid`);收缩(`shrunk`)只报名不判红 —— 收紧是好事,额度可以随之下调。
  * 判序刻意**不复用** `verdictOf`:后者的豁免短路的是"临时欠债",而本表登记的是"设计边界";
@@ -4132,6 +4168,7 @@ export function audit(
   styles = {},
   armStyles = {},
   cssVars = null,
+  allowed = [],
 ) {
   const findings = []
   /**
@@ -4259,7 +4296,7 @@ export function audit(
     // 覆盖面全量读数与逐枚未判定名单(口径见 newCssVarCover 头注:不挑 findings,按读过的每条腿累加)
     cssVarCover,
     geoUnjudged,
-    ...verdictOf(findings, baseline),
+    ...verdictOf(findings, baseline, undefined, allowed),
     pairCount: pairs.pairs.length,
   }
 }
@@ -4418,6 +4455,7 @@ export function verdictOf(
     element: 'elementRadiusCounts',
     waivers: 'waivers',
   },
+  allowed = [],
 ) {
   // 台账子账按 `keys` 选,而不是给 web 腿再写一份比较逻辑:锚点只拦上升、下降要报名、
   // 台账腐烂要当场红 —— 这三条判序两腿必须逐字同形。两处各写一遍必然漂开,而漂开的表现
@@ -4426,6 +4464,17 @@ export function verdictOf(
   const radiusCounts = baseline[keys.radius] ?? {}
   const elementRadiusCounts = baseline[keys.element] ?? {}
   const waivers = baseline[keys.waivers] ?? {}
+  /**
+   * **登记额度与台账取较大者**(2026-12-15 立,第四个可选参数,默认空 = 既有调用逐字不变):
+   * 台账是**棘轮**(只拦上升、从不放松),允许差异表登记的是**人审过的边界**
+   * (带 owner / 理由 / 到期日,到期自动回红)。有效锚点 = 两者较大者:
+   *  - 只取台账 ⇒ 已审边界被当成新违规 —— 2026-12-15 实测正是这一型:登记表读
+   *    「超量 0」全绿,台账仍读「超锚点判红 3」(ModelList / ScreenStates / UserInfoCard);
+   *  - 只取登记表 ⇒ 条目一旦被删该族回到零额度,且 count 按表内 note 是「实测差异处数」
+   *    的快照,单靠它当棘轮 ⇒ 实测涨了顺手校准 count 就等于永不报红(白名单腐化)。
+   * 取 max 同时保住两件事。完整理由与取舍见 `delegatedDiffAnchors` 头注。
+   */
+  const delegated = allowed instanceof Map ? allowed : delegatedDiffAnchors(allowed)
   const red = []
   const shrunk = []
   const waived = []
@@ -4440,9 +4489,16 @@ export function verdictOf(
       waived.push({ name: f.name, diffCount: n, radiusCount: rn, elementRadiusCount: en })
       continue
     }
-    const anchor = counts[f.name] ?? 0
-    const rAnchor = radiusCounts[f.name] ?? 0
-    const eAnchor = elementRadiusCounts[f.name] ?? 0
+    /**
+     * 有效锚点 = `max(台账, 登记额度)`。**不是把台账抬上去**:台账文件一个字不动,
+     * 登记条目被删/到期时这里立刻回落到台账历史值 —— 那才是"额度被撤即回红"的那一半。
+     */
+    const anchor = Math.max(counts[f.name] ?? 0, delegated.get(`${f.name}|geometry`) ?? 0)
+    const rAnchor = Math.max(radiusCounts[f.name] ?? 0, delegated.get(`${f.name}|radius`) ?? 0)
+    const eAnchor = Math.max(
+      elementRadiusCounts[f.name] ?? 0,
+      delegated.get(`${f.name}|elementRadius`) ?? 0,
+    )
     const over = []
     if (n > anchor) over.push(`几何/具名 ${n} > 锚点 ${anchor}`)
     if (rn > rAnchor) over.push(`圆角 ${rn} > 锚点 ${rAnchor}`)
@@ -4583,6 +4639,11 @@ export function emitBaseline(findings, prior = {}, webFindings = []) {
   const webCounts = {}
   const webRadiusCounts = {}
   const webElementRadiusCounts = {}
+  /**
+   * web 腿**不让路**:`cross-end-allowed-diffs.json` 的 `component` 是主腿(小程序↔RN)的
+   * 组件名,表里没有腿维度。拿同一份键集去放行 web 腿,会让"web 腿里恰好同名的组件"继承
+   * 一份它从未被审过的额度 —— 那是把主腿的人审结论挪给另一条腿用。
+   */
   for (const f of webFindings) {
     webCounts[f.name] = diffCount(f)
     webRadiusCounts[f.name] = radiusCount(f)
@@ -4999,6 +5060,17 @@ export function main(argv, repoRoot = ROOT) {
     }
     throw e
   }
+  /**
+   * **额度唯一归属的一次性规整**(2026-12-15):同一份键集喂给四道判据 ——
+   * `audit` 内的 `verdictOf`、web 腿的 `verdictOf`、`emitBaseline`、`anchorRegression`。
+   * 四处各算一次必然漂开,而漂开的表现是"主腿让路了、重出台账又把键写回去"。
+   */
+  /**
+   * **登记额度**(不是"移交集合"):与台账**取较大者**,不替换台账。
+   * 台账是棘轮、登记表是人审边界,两者各管一半;取 max 同时保住
+   * "已审边界不算新违规"与"边界撤销即回落到历史值判红"。详见 `delegatedDiffAnchors` 头注。
+   */
+  const delegated = delegatedDiffAnchors(allowedDoc.entries)
   const res = audit(
     collected.pairs,
     collected.text,
@@ -5008,6 +5080,7 @@ export function main(argv, repoRoot = ROOT) {
     collected.styles ?? {},
     collected.classArmCss ?? {},
     collected.cssVars ?? null,
+    delegated,
   )
   /**
    * web 腿(与主腿**分开记账**):同一组件名在主腿与 web 腿各自有一份差异时,共用一个锚点会让
@@ -5638,8 +5711,24 @@ export function main(argv, repoRoot = ROOT) {
         `;RE 对 ${res.radiusUnpaired?.length ?? 0} 族零判据(两侧未同名,报名见上)`,
     )
     if (res.shrunk.length)
+      /**
+       * **逐维报下调**,不带维名就是把三个数混成一个:`shrunk` 由三维任一维变好触发,
+       * 而旧写法只印 `anchor→diffCount`(几何那一维)。2026-12-15 实测 DrawerComponent
+       * 圆角 3→2 被印成 `16→16`、ModelList 圆角 2→1 被印成 `7→7` —— 两个数字相等却报
+       * "可下调",读报告的人只会当成打印错误,于是那条真正该收的额度永远没人收。
+       * 有效锚点现在取 `max(台账, 登记额度)`,这里报的"可下调"同时覆盖两本账,收哪本由人定。
+       */
       console.log(
-        `  下调:${res.shrunk.map((s) => `${s.name} ${s.anchor}→${s.diffCount}`).join(', ')}`,
+        `  下调:${res.shrunk
+          .map((s) => {
+            const bits = []
+            if (s.diffCount < s.anchor) bits.push(`几何 ${s.anchor}→${s.diffCount}`)
+            if (s.radiusCount < s.radiusAnchor) bits.push(`圆角 ${s.radiusAnchor}→${s.radiusCount}`)
+            if (s.elementRadiusCount < s.elementRadiusAnchor)
+              bits.push(`同名元素圆角 ${s.elementRadiusAnchor}→${s.elementRadiusCount}`)
+            return `${s.name} ${bits.join('/')}`
+          })
+          .join(', ')}`,
       )
     /**
      * **CSS 变量解值覆盖面**(2026-11-01 票 O67):这一格必须印出来,不能只住在代码里 ——

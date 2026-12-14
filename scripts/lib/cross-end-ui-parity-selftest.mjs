@@ -28,6 +28,7 @@ import {
   clauseDemand,
   collect,
   cssVarTiers,
+  delegatedDiffAnchors,
   diffValues,
   elementRadiusCount,
   elementRadiusDiff,
@@ -260,6 +261,147 @@ export function runSelfTest() {
       } catch (e) {
         return e instanceof Undetermined
       }
+    })(),
+  )
+  /**
+   * S-DA / S-MX:登记额度与台账**取较大者**(2026-12-15 立的第四个可选参数)。
+   * 每一条分支都必须有正反例 —— 否则下一次改一处就会静默退化成"只认台账"或"只认登记表",
+   * 而两种退化在账面上都读成"正常",直到用户实拍。
+   *  - 只认台账:2026-12-15 实测的原症状(登记表读「超量 0」全绿,台账仍读「超锚点判红 3」);
+   *  - 只认登记表:条目一删就零额度,且 count 是实测快照,单靠它当棘轮 ⇒ 永远不红。
+   */
+  const okEntry = (component, key, count, over = {}) => ({
+    component,
+    key,
+    platform: 'miniapp',
+    owner: '李春川',
+    expires: '2027-03-31',
+    count,
+    reason: '两端结构不同(一端已弃用,按平台边界登记,不再逐档收敛);本条为自检构造面,内容足以复核',
+    evidence: 'selftest 构造面:apps/miniapp-taro/src/components/X.tsx 与同名 RN 腿比对',
+    ...over,
+  })
+  t(
+    'S-DA1 只收三键:webRnGeometry 与 platform: 键不得混进锚点(它们各有自己的腿)',
+    (() => {
+      const m = delegatedDiffAnchors([
+        okEntry('A', 'geometry', 3),
+        okEntry('B', 'webRnGeometry', 99),
+        okEntry('C', 'platform:video', 1),
+        okEntry('D', 'radius', 2),
+      ])
+      return (
+        m.size === 2 &&
+        m.get('A|geometry') === 3 &&
+        m.get('D|radius') === 2 &&
+        !m.has('B|webRnGeometry') &&
+        !m.has('C|platform:video')
+      )
+    })(),
+  )
+  t(
+    'S-DA2 到期条目不收:到期由 allowedDiffVerdict 判红,折成锚点等于用到期换免罪金牌',
+    delegatedDiffAnchors([okEntry('A', 'geometry', 9, { expires: '2026-01-01' })], {
+      today: '2026-12-15',
+    }).size === 0,
+  )
+  t(
+    'S-DA3 条目坏(理由不足 / owner 空)不收:坏账不得当额度用',
+    delegatedDiffAnchors([
+      okEntry('A', 'geometry', 9, { reason: '短' }),
+      okEntry('B', 'geometry', 9, { owner: '' }),
+    ]).size === 0,
+  )
+  t(
+    'S-MX1 登记额度高于台账 ⇒ 取较大者,不判红(只取台账会把这当成新违规)',
+    (() => {
+      const f = {
+        name: 'X',
+        named: [],
+        geometry: { onlyMiniapp: [1, 2, 3, 4, 5, 6, 7], onlyRn: [] },
+        waived: false,
+      }
+      return (
+        verdictOf([f], { counts: { X: 5 } }, undefined, delegatedDiffAnchors([okEntry('X', 'geometry', 7)])).red
+          .length === 0
+      )
+    })(),
+  )
+  t(
+    'S-MX2 超过两者较大值 ⇒ 仍红(取 max 不等于取消棘轮)',
+    (() => {
+      const f = {
+        name: 'X',
+        named: [],
+        geometry: { onlyMiniapp: [1, 2, 3, 4, 5, 6, 7, 8], onlyRn: [] },
+        waived: false,
+      }
+      return (
+        verdictOf([f], { counts: { X: 5 } }, undefined, delegatedDiffAnchors([okEntry('X', 'geometry', 7)])).red
+          .length === 1
+      )
+    })(),
+  )
+  t(
+    'S-MX3 不传第四个参数 ⇒ 逐字回到只认台账(既有调用零变化)',
+    (() => {
+      const f = {
+        name: 'X',
+        named: [],
+        geometry: { onlyMiniapp: [1, 2, 3, 4, 5, 6, 7], onlyRn: [] },
+        waived: false,
+      }
+      return verdictOf([f], { counts: { X: 5 } }).red.length === 1
+    })(),
+  )
+  t(
+    'S-MX4 登记条目被删 / 整表缺席 ⇒ 回落到台账历史值判红(额度撤销即回红的那一半)',
+    (() => {
+      const f = {
+        name: 'X',
+        named: [],
+        geometry: { onlyMiniapp: [1, 2, 3, 4, 5, 6, 7], onlyRn: [] },
+        waived: false,
+      }
+      return verdictOf([f], { counts: { X: 5 } }, undefined, delegatedDiffAnchors([])).red.length === 1
+    })(),
+  )
+  t(
+    'S-MX5 三维各用各的额度,不得串档:几何额度压不住圆角超量',
+    (() => {
+      const f = {
+        name: 'X',
+        named: [],
+        geometry: { onlyMiniapp: [], onlyRn: [] },
+        radius: { onlyMiniapp: [8, 12], onlyRn: [] },
+        waived: false,
+      }
+      return (
+        verdictOf(
+          [f],
+          { counts: { X: 9 }, radiusCounts: { X: 1 } },
+          undefined,
+          delegatedDiffAnchors([okEntry('X', 'geometry', 9)]),
+        ).red.length === 1
+      )
+    })(),
+  )
+  t(
+    'S-MX6 台账高于登记 ⇒ 有效锚点报较大者,且只报下调不报红',
+    (() => {
+      const f = {
+        name: 'X',
+        named: [],
+        geometry: { onlyMiniapp: [1, 2, 3, 4, 5, 6, 7], onlyRn: [] },
+        waived: false,
+      }
+      const r = verdictOf(
+        [f],
+        { counts: { X: 9 } },
+        undefined,
+        delegatedDiffAnchors([okEntry('X', 'geometry', 7)]),
+      )
+      return r.red.length === 0 && r.shrunk.length === 1 && r.shrunk[0].anchor === 9
     })(),
   )
   t(
