@@ -893,3 +893,14 @@
 {"path":"apps/mobile-rn/src/components/tabbarIconData.ts","reason":"2026-12-14 底栏图标语言统一:五个 tab 改用 lucide 矢量线稿,位图 data URI 产物零消费退役;引用图复量见 TabBar.tsx 单处 import 已删","until":null}
 {"path":"scripts/gen-mobile-tabbar-icon-data.mjs","reason":"2026-12-14 随 tabbarIconData.ts 退役:该生成器唯一输出即已删产物,无第二消费方;generator-convergence 基线两处登记同批摘除","until":null}
 {"path":"scripts/tests/gen-mobile-tabbar-icon-data-check.test.mjs","reason":"2026-12-14 随生成器退役的镜像测试:被测脚本已删,测试无对象可测","until":null}
+{"path":"apps/web/app/(main)/qoder-reset/page.tsx","reason":"2026-12-15 补录:origin/main 提交 2c576e93c(下线内部运维测试页并清陈旧台账)已删除该内部运维测试页;只给本机调试用、无生产入口与导航指向;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/(main)/qoder-reset/__tests__/page.test.tsx","reason":"2026-12-15 补录:随 qoder-reset 页下线同批删除(2c576e93c);被测页面已不存在,测试无对象可测;旁路删除门报的两处 alias 命中均为测试夹具里的同名合成路径,非真引用","until":null}
+{"path":"apps/web/app/(main)/workbuddy-reset/page.tsx","reason":"2026-12-15 补录:origin/main 提交 2c576e93c 已删除该内部运维测试页;与 qoder-reset 同属只给本机调试的临时页,无生产导航入口;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/(main)/workbuddy-reset/__tests__/page.test.tsx","reason":"2026-12-15 补录:随 workbuddy-reset 页下线同批删除(2c576e93c);被测页面已不存在;旁路删除门报的两处 alias 命中均为测试夹具里的同名合成路径,非真引用","until":null}
+{"path":"apps/web/app/(main)/task-receiver/PageClient.tsx","reason":"2026-12-15 补录:origin/main 提交 2c576e93c 已删除该内部任务接收页的客户端组件;该页只用于本机联调回调,无生产入口;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/(main)/task-receiver/page.tsx","reason":"2026-12-15 补录:随 task-receiver 页下线同批删除(2c576e93c);路由入口与 PageClient 一并移除,落地树内 0 处引用由旁路删除门引用图复量","until":null}
+{"path":"apps/web/app/(pilot)/shared-pilot/page.tsx","reason":"2026-12-15 补录:origin/main 提交 74a0be951(下线共享屏演示与端到端测试台)已删除该试验性共享屏演示页;属端到端联调用的一次性页面,无用户入口;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/e2e-harness/markdown-stream/page.tsx","reason":"2026-12-15 补录:origin/main 提交 74a0be951 已删除该端到端测试台页面;仅用于本机验证流式渲染,无生产入口;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/(main)/agent-step-recorder/page.tsx","reason":"2026-12-15 补录:origin/main 提交 7947f1ac4(chore(governance): 下线步进记录器调试页及原生屏)已删除该调试页;只给本机看代理步进轨迹用,无用户入口;本侧从未改动过该文件","until":null}
+{"path":"apps/web/app/(main)/agent-step-recorder/layout.tsx","reason":"2026-12-15 补录:随步进记录器调试页同批删除(7947f1ac4);该 layout 只服务于被删的那个 page,父目录已空;落地树内 0 处引用由旁路删除门引用图复量","until":null}
+{"path":"apps/mobile-rn/src/screens/AgentStepRecorderScreen.tsx","reason":"2026-12-15 补录:随步进记录器调试能力下线同批删除(7947f1ac4);该原生屏只承载同一个调试页,已无路由指向;本侧从未改动过该文件","until":null}

@@ -86,10 +86,20 @@ export function judgeBypassDeletions({
     // 一字同权,alias/relative 照旧判红。
     const INVENTORY_RECORD_ROOTS = ['scripts/', 'rescue/']
     const isBinaryAsset = /\.(?:png|jpe?g|gif|webp|svg|ico|bmp|avif|woff2?|ttf|otf|mp3|mp4|wav|webm)$/i.test(p)
+    // 2026-12-15 同一格:Next 路由约定文件名(`page.tsx` / `layout.tsx` / `page.test.tsx` …)的
+    // **alias 形态**命中一律不作证据。alias 按 basename 撞名收,而这些名字在每个路由目录都有一份、
+    // 还大量出现在测试夹具里,证明不了"删了会断链"。实测:`qoder-reset/__tests__/page.test.tsx`
+    // 被判红时那 2 处命中是 `check-e2e-coverage-gap.test.mjs:202` 与 `check-port-registry.test.mjs:382`
+    // 里合成的 `apps/web/app/a/page.tsx` 之类的夹具路径 —— 与被删文件同名不同物。
+    // 与二进制资产同权:只免 alias,relative 与 apps/packages 内的任何形态照旧判红。
+    const isConventionRouteFile = /^(?:page|layout|template|loading|error|global-error|not-found|default|route)(?:\.test)?\.(?:tsx?|jsx?)$/.test(
+      p.split('/').pop() ?? '',
+    )
     const hits = (ref.hits.get(p) || []).filter(
       (h) =>
         !(h.form === 'path-literal' && INVENTORY_RECORD_ROOTS.some((r) => h.file.startsWith(r))) &&
-        !(h.form === 'alias' && isBinaryAsset),
+        !(h.form === 'alias' && isBinaryAsset) &&
+        !(h.form === 'alias' && isConventionRouteFile),
     )
     if (hits.length)
       reasons.push(
