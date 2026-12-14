@@ -609,4 +609,24 @@ $cf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
 **大页面冷态会撞出 502(2026-12-14 实测)**：`/pricing` 的 HTML 有 967KB,本机直连 1s,但公网**冷态首字节 13-14s、热态 4-6s**。跨境回源一慢,Cloudflare 直接吐 502(真实 Chrome 截图里撞到过一次,页面显示 `Bad gateway / Error code 502 / Host Error`),而 PowerShell 同一时刻复测 6 次全 200(4-14s)。这不是隧道断,是**源站渲染慢 + 跨境链路长**叠加。缓解:`ensure-prod-stack.ps1` 里加了暖场 —— 每 5 分钟各打一次 `/` 与 `/pricing`(超时 8s、失败静默、不参与任何判据),让 V8 渲染保持热态。暖场后复测公网 `/pricing` 稳定 5-6s。**根治**要么让 CF 缓存该页(Cache Rules,当前 API token 无权限),要么把 967KB 的 HTML 瘦下来。
 
 **遗留**:`ssh.aizhs.top` 仍不可用 —— 生产主机 `175.17.199.158` 的 22 未开放(本机 22 有 sshd 但 `C:\ProgramData\ssh\administrators_authorized_keys` 为空且当前会话非提权、写不进去),Access 层因此报 `websocket: bad handshake`。要等能登上那台主机时开 OpenSSH Server,或改走 RDP 通道。
+
+### 10.8 USDT 支付卡单(ERC20 在国内不可达 + 过期兜底缺失,2026-12-14)
+
+**症状**:`logs/api-8805.out.log` 每分钟刷 `[usdt-payment] 区块链 API 查询失败 ... fetch failed` + `level: 50`;`usdt_payments` 里长期挂着 pending 单,`expires_at` 早过几个月也不关。
+
+**根因两层**:
+1. `api.etherscan.io` 在国内**直连与走代理都 15-20s 超时不可达**(`api.trongrid.io` 反而 200 / 1s 可达)。ERC20 这条链在本机网络下根本问不到。
+2. `checkUsdtPaymentStatus` 是「先查链、后判过期」:catch 到链查询异常就 `return { status: 'pending', error }`,`expiresAt` 判定排在这个 return **之后**,永远执行不到 ⇒ 过期订单永久 pending,每分钟刷一条错误。
+
+**处置**:
+- 数据:`USDT20260906170532CS74QD`(2026-09-06、ERC20、零支付、无 tx)已置 `expired`;原行完整备份在 `.ihui-agent/tmp/usdt-order-backup-20261214.json`,回滚就是按该 JSON 写回 `status='pending'`。
+- 代码(2026-12-14):catch 分支加 **24h 宽限期兜底** —— 链上一直问不到 **且** 过期超过 24h 就落 expired;仍在宽限期内的照旧 pending 等重试,不误伤刚过期可能已到账的单。常量 `EXPIRE_GRACE_MS`,在 `payment-usdt-service.ts` 顶部。
+- 测试:`apps/api/tests/f-509-usdt-poll-failure.test.ts` 用例 ⑤(超 24h ⇒ expired)与 ⑥(刚过期 1h ⇒ 仍 pending 带 error)双向钉住。
+- **兜底要等下一次 api 部署才生效**;存量 pending 已手工清零,当下不会再有错误日志。
+
+**排查命令**:
+- 是否还在刷:`Select-String -Path logs/api-8805.out.log -Pattern 'usdt-payment' -Tail 5`
+- 看订单:`select order_id, network, status, expires_at, tx_hash from usdt_payments order by created_at desc`
+- 探链路:`api.etherscan.io` 超时是**正常现象**(国内不可达),`api.trongrid.io` 应 200/1s
+- `USDT_ERC20_ADDRESS` 目前为 null ⇒ ERC20 下单会被地址校验直接拒绝,不会持续产生新死单;真要用 ERC20 必须先解决 etherscan 可达性
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
