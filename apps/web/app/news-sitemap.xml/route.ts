@@ -75,15 +75,6 @@ const NEWS_ENTRIES: NewsEntry[] = [
     source: 'docs/CHANGELOG.md#unreleased-added',
   },
   {
-    title: '微信支付 V3 安全加固 + 凭证轮换自动化',
-    description:
-      '商户私钥 + 平台证书激活机制完善,生产环境缺失时启动中止;凭证轮换手册与监控告警同步上线。',
-    path: '/security-audit',
-    daysAgo: 3,
-    category: 'security',
-    source: 'docs/CHANGELOG.md#unreleased-security',
-  },
-  {
     title: 'oneDark / oneLight 主题切换 + 任务取消 UI 优化',
     description:
       'P2 中期增强:全套主题切换性能优化,任务 cancelled 状态 banner 8s 后自动回归 idle,改善 UX。',
