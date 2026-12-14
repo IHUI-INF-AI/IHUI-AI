@@ -32,7 +32,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { TruncatedText, AdminPageContainer, AdminTable, AdminPageTitle } from '@/components/common'
+import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
 interface BackupJob {
@@ -205,6 +206,85 @@ export default function BackupJobsPage() {
   const jobs = jobsQ.data ?? []
   const busy = runMut.isPending || deleteMut.isPending || settingsMut.isPending
 
+  const columns: Column<BackupJob>[] = [
+    { key: 'name', title: '名称', render: (job) => <span className="font-medium"><TruncatedText value={job.name} /></span> },
+    {
+      key: 'type',
+      title: '触发',
+      render: (job) => (
+        <span className="text-muted-foreground">{job.type === 'scheduled' ? '定时' : '手动'}</span>
+      ),
+    },
+    {
+      key: 'status',
+      title: '状态',
+      render: (job) => (
+        <div>
+          <Badge variant={job.status === 'failed' ? 'destructive' : 'outline'}>
+            {STATUS_LABEL[job.status] ?? job.status}
+          </Badge>
+          {job.status === 'failed' && job.error && (
+            <div className="mt-1 text-muted-foreground">
+              <TruncatedText value={job.error} />
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'size',
+      title: '大小',
+      render: (job) => <span className="tabular-nums">{formatBytes(job.fileSizeBytes)}</span>,
+    },
+    {
+      key: 'duration',
+      title: '耗时',
+      render: (job) => (
+        <span className="tabular-nums">
+          {job.durationMs === null ? '—' : `${(job.durationMs / 1000).toFixed(1)}s`}
+        </span>
+      ),
+    },
+    {
+      key: 'filePath',
+      title: '产物路径',
+      render: (job) => (
+        <span className="text-muted-foreground">
+          {job.filePath ? <TruncatedText value={job.filePath} /> : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      title: '时间',
+      render: (job) => (
+        <span className="text-muted-foreground">{new Date(job.createdAt).toLocaleString('zh-CN')}</span>
+      ),
+    },
+    {
+      key: 'action',
+      title: '操作',
+      render: (job) => (
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            void confirm({
+              title: '确认删除备份',
+              description: `确认删除「${job.name}」的记录与产物文件?删除后无法恢复该份备份。`,
+              variant: 'destructive',
+            }).then((ok) => {
+              if (ok) deleteMut.mutate(job.id)
+            })
+          }}
+        >
+          <Trash2 className="h-3 w-3" aria-hidden />
+        </Button>
+      ),
+    },
+  ]
+
   return (
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -300,81 +380,14 @@ export default function BackupJobsPage() {
         </div>
       </div>
 
-      <div className="table-shell">
-        <AdminTable className="w-full text-label" style={{ tableLayout: 'fixed' }}>
-          <thead className="bg-muted/50 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">名称</th>
-              <th className="px-3 py-2 font-medium">触发</th>
-              <th className="px-3 py-2 font-medium">状态</th>
-              <th className="px-3 py-2 font-medium">大小</th>
-              <th className="px-3 py-2 font-medium">耗时</th>
-              <th className="px-3 py-2 font-medium">产物路径</th>
-              <th className="px-3 py-2 font-medium">时间</th>
-              <th className="px-3 py-2 font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {jobs.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">
-                  {jobsQ.isLoading ? '加载中...' : '暂无备份记录,点击「立即备份」创建第一份'}
-                </td>
-              </tr>
-            ) : (
-              jobs.map((job) => (
-                <tr key={job.id}>
-                  <td className="px-3 py-2 font-medium">
-                    <TruncatedText value={job.name} />
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {job.type === 'scheduled' ? '定时' : '手动'}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Badge variant={job.status === 'failed' ? 'destructive' : 'outline'}>
-                      {STATUS_LABEL[job.status] ?? job.status}
-                    </Badge>
-                    {job.status === 'failed' && job.error && (
-                      <div className="mt-1 text-muted-foreground">
-                        <TruncatedText value={job.error} />
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">{formatBytes(job.fileSizeBytes)}</td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {job.durationMs === null ? '—' : `${(job.durationMs / 1000).toFixed(1)}s`}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {job.filePath ? <TruncatedText value={job.filePath} /> : '—'}
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {new Date(job.createdAt).toLocaleString('zh-CN')}
-                  </td>
-                  <td className="px-3 py-2">
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => {
-                        void confirm({
-                          title: '确认删除备份',
-                          description: `确认删除「${job.name}」的记录与产物文件?删除后无法恢复该份备份。`,
-                          variant: 'destructive',
-                        }).then((ok) => {
-                          if (ok) deleteMut.mutate(job.id)
-                        })
-                      }}
-                    >
-                      <Trash2 className="h-3 w-3" aria-hidden />
-                    </Button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </AdminTable>
-      </div>
-
+      <DataTable
+        columns={columns}
+        data={jobs}
+        rowKey={(job) => job.id}
+        loading={jobsQ.isLoading}
+        loadingRows={6}
+        emptyState={<span className="text-muted-foreground">暂无备份记录，点击「立即备份」创建第一份</span>}
+      />
       <p className="text-label text-muted-foreground">
         说明:定时备份依赖服务进程常驻(备份配置改动即时重载调度);异地备份需另配备份目录到云盘/对象存储同步。
       </p>
