@@ -23,7 +23,7 @@ import {
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
-import { dateText } from './created-agents-card-meta'
+import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
 import { judgeAgentHealth } from './master-agent-health'
@@ -62,7 +62,7 @@ export function UnifiedAgentRow({
     <li
       key={`${item.source}:${item.id}`}
       data-testid={`unified-row-${item.source}-${item.id}`}
-      className={`rounded-md border bg-master-surface px-4 py-3 ${
+      className={`rounded-md border bg-master-surface px-3 py-2.5 ${
         health ? health.borderClass : 'border-master-line'
       }`}
     >
@@ -106,17 +106,28 @@ export function UnifiedAgentRow({
               {item.sourceLabel}
             </span>
           </div>
-          <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
+          <p className="mt-1 line-clamp-1 text-size-caption leading-5 text-master-ink-subtle">
             {label.description || item.name}
           </p>
+          {/* 战绩单独一行（2026-12-14）：一屏里最该被扫到的是「谁在干活、谁一直闲着」，
+              原来这条信息只藏在描边颜色里；跑没跑过直接写字，不靠颜色猜。
+              数据优先取统一清单自带的 stats（只给跑过活的条目），再退回定义详情里的同一份。 */}
+          {item.source === 'registry' ? (
+            <p
+              data-testid={`unified-stats-${item.id}`}
+              className="mt-0.5 text-size-badge text-master-ink-faint"
+            >
+              {statsLineOf(item.stats ?? reg?.stats)}
+            </p>
+          ) : null}
           </div>
         </div>
-        <span className="shrink-0 text-size-caption text-master-ink-faint">
-          {dateText(item.updatedAt)}
+        <span className="shrink-0 text-size-badge text-master-ink-faint">
+          改于 {dateText(item.updatedAt)}
         </span>
       </div>
       {item.source === 'registry' && reg ? (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <MasterButton onClick={() => ctx.setChatTarget(reg)} disabled={reg.status !== 'active'}>
             <MessageCircle className="h-3.5 w-3.5" />
             对话
@@ -169,11 +180,7 @@ export function UnifiedAgentRow({
               {reg.status === 'active' ? '停用' : '启用'}
             </MasterButton>
           )}
-          {reg.isBuiltin ? (
-            <span className="inline-flex items-center gap-1 px-1 text-size-caption text-master-ink-faint">
-              内置定义不可删
-            </span>
-          ) : (
+          {reg.isBuiltin ? null : (
             <MasterButton
               onClick={() => ctx.openDelete(reg)}
               disabled={ctx.busyId === reg.id}
@@ -246,9 +253,7 @@ export function UnifiedAgentRow({
                 >
                   编辑提示词与模型
                 </button>
-              ) : (
-                <span className="text-master-ink-faint">还没接调度，没有可编辑的提示词</span>
-              )}
+              ) : null}
               <button
                 type="button"
                 onClick={() => {

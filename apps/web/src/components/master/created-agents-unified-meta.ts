@@ -13,8 +13,11 @@ export const UNIFIED_SOURCE_ORDER: Array<UnifiedAgentItem['source']> = [
 ]
 
 export const UNIFIED_SOURCE_HINT: Record<UnifiedAgentItem['source'], string> = {
-  registry: '有版本、有运行账本，能直接对话与停用',
-  workspace: '上架在智能体市场；资料与上下架回它自己的页面',
+  // 「内置定义不可删」原来每张卡都挂一行，11 张卡重复 11 遍；这类整组成立的规则
+  // 讲一次就够（2026-12-14 提密度），卡内只留能点的动作。
+  registry: '有版本、有运行账本，能直接对话与停用；内置定义不可删',
+  workspace:
+    '上架在智能体市场；资料与上下架回它自己的页面，没接调度的先「接进总管调度」才有提示词可改',
   'subagent-role': '临时顶班的自定义角色，只存在服务进程里',
 }
 

@@ -267,7 +267,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                   </div>
                   {/* 用容器宽度而不是视口宽度分栏：这一栏可被中缝拖宽拖窄，
                       视口够宽但面板只有 280px 时 md: 仍会挤成两列，名字全被截断。 */}
-                  <ul className="grid gap-2.5 @md:grid-cols-2">
+                  <ul className="grid gap-2 @md:grid-cols-2">
                     {visibleGroup.map((item) => (
                       <UnifiedAgentRow
                         key={`${item.source}:${item.id}`}

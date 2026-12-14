@@ -61,6 +61,30 @@ export function dateText(iso: string): string {
 }
 
 /**
+ * 一张卡只用一行的战绩（2026-12-14）。
+ *
+ * 为什么要有：列表上「誰在干活、谁一直闲着」是总管做派活决定的第一依据，
+ * 而原来的卡片只把一个无标签的日期挂在右上角——用户看不出这个智能体到底跑没跑过。
+ * 口径：没跑过就说「还没派过活」（不是 0%，那读起来像失败）；
+ * 跑过给「7 天 N 次 · 成功率 · 最近哪天」，一次扫完，不展开。
+ */
+export function statsLineOf(
+  stats?: { runs7d: number; runsTotal: number; successRate: number; lastRunAt: string | null } | null,
+): string {
+  if (!stats || stats.runsTotal <= 0) return '还没派过活'
+  const parts = [`7 天 ${stats.runs7d} 次`]
+  // successRate 在接口里是 0..1 的小数（0.2 = 20%），不是百分数。
+  if (Number.isFinite(stats.successRate)) {
+    parts.push(`成功率 ${Math.round(stats.successRate * 100)}%`)
+  }
+  if (stats.lastRunAt) {
+    const last = dateText(stats.lastRunAt)
+    if (last) parts.push(`最近 ${last}`)
+  }
+  return parts.join(' · ')
+}
+
+/**
  * 回收站每条还剩几天可恢复（2026-12-12）：只写「30 天内可恢复」是一句制度，
  * 条目多了看不出谁先到期；按 purgeAfter 现算，最后一天给「今天到期」。
  */

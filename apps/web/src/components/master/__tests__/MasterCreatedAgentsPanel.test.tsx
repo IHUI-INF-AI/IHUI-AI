@@ -548,9 +548,10 @@ describe('MasterCreatedAgentsPanel', () => {
     // 内置定义后端只允许启停；「编辑」不给入口，避免点了必失败。
     expect(within(row as HTMLElement).queryByRole('button', { name: '编辑' })).toBeNull()
     expect(within(row as HTMLElement).getByRole('button', { name: '停用' })).toBeTruthy()
-    // 内置定义可以看、可以聊，但不给删不掉的「删除」死按钮，直接说明原因。
+    // 内置定义可以看、可以聊，但不给删不掉的「删除」死按钮；
+    // 2026-12-14 提密度后这句说明从每张卡挪到分组抬头，只讲一次。
     expect(within(row as HTMLElement).queryByRole('button', { name: '删除' })).toBeNull()
-    expect(within(row as HTMLElement).getByText('内置定义不可删')).toBeTruthy()
+    expect(screen.getAllByText(/内置定义不可删/).length).toBe(1)
     expect(calls.some((call) => call.url.endsWith('/definitions/d-system'))).toBe(true)
 
     // 「查看」打开同一抽屉的只读态：标题可读、字段禁用、没有保存。
