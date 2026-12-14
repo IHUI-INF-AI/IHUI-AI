@@ -58,6 +58,12 @@ export interface ModelPickerListProps {
   onSelectChange?: (ids: string[]) => void
   /** 默认列表分组标题(缺省用 chat.modelLabel) */
   defaultGroupTitle?: string
+  /**
+   * 底色档:整屏页内嵌(page,铺 surface.bg)还是弹层/卡片内嵌(card,铺 surface.card)。
+   * 之所以要这一档:本组件铺的是页底色,放进白色 Sheet 会露出深一号的灰块,
+   * 两套主题下一浮一沉都读成"多出来的一块"。缺省 page,既有整屏调用零变化。
+   */
+  surfaceTone?: 'page' | 'card'
 }
 
 /** 分组内排序:standard 先于 legacy(还能用的旧版本优先于明显过时的),再按名称 */
@@ -84,6 +90,7 @@ export default function ModelPickerList({
   selectedIds,
   onSelectChange,
   defaultGroupTitle,
+  surfaceTone = 'page',
 }: ModelPickerListProps): React.ReactElement {
   const { t } = useI18n()
   const [archiveOpen, setArchiveOpen] = useState(false)
@@ -178,7 +185,7 @@ export default function ModelPickerList({
   }
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, surfaceTone === 'card' ? styles.rootCard : null]}>
       <View style={styles.primaryWrap}>
         <ModelList
           style={styles.list}
@@ -254,6 +261,10 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: tokens.surface.bg,
+  },
+  /** 弹层/卡片内嵌档:与宿主同底,不再露出页底色那块灰 */
+  rootCard: {
+    backgroundColor: tokens.surface.card,
   },
   /**
    * 折叠时占满全部;展开时让出 2/3 给归档区。

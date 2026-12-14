@@ -136,7 +136,6 @@ export function AgentCreateScreen() {
       <Sheet
         open={modelOpen}
         onOpenChange={setModelOpen}
-        title={t('agentCreate.fieldModel')}
         scroll={false}
         contentGap={false}
       >
@@ -160,6 +159,7 @@ export function AgentCreateScreen() {
         ) : (
           <ModelPickerList
             items={models}
+            surfaceTone="card"
             selectedIds={model ? [model] : []}
             onSelectChange={(ids) => {
               const id = ids[0]
