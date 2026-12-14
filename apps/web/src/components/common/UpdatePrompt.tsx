@@ -51,7 +51,7 @@ export function UpdatePrompt() {
     typeof downloadPercent === 'number'
 
   // 下载过程中让紫辉光做 3.6 秒一轮的微弱呼吸：桌面没有独立光层，
-  // 直接对卡片的 boxShadow 做 WAAPI 动画，避免再加一层 DOM 影响 backdrop-blur。
+  // 直接对卡片的 boxShadow 做 WAAPI 动画，避免再多一层 DOM 节点。
   const cardRef = React.useRef<HTMLDivElement | null>(null)
   React.useEffect(() => {
     const card = cardRef.current
