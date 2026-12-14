@@ -11,7 +11,16 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -50,7 +59,11 @@ export function KnowledgeGraphScreen() {
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
   const [text, setText] = useState('')
-  const [graph, setGraph] = useState<GraphData>({ entities: [], relations: [], stats: { entity_count: 0, relation_count: 0 } })
+  const [graph, setGraph] = useState<GraphData>({
+    entities: [],
+    relations: [],
+    stats: { entity_count: 0, relation_count: 0 },
+  })
   const [loading, setLoading] = useState(true)
   const [building, setBuilding] = useState(false)
   const [message, setMessage] = useState('')
@@ -81,12 +94,15 @@ export function KnowledgeGraphScreen() {
     setBuilding(true)
     setMessage('')
     try {
-      const res = await fetchApi<{ entities_added: number; relations_added: number; stub: boolean }>(
-        '/api/ai/knowledge-graph/build',
-        { method: 'POST', body: JSON.stringify({ text: input }) },
-      )
+      const res = await fetchApi<{
+        entities_added: number
+        relations_added: number
+        stub: boolean
+      }>('/api/ai/knowledge-graph/build', { method: 'POST', body: JSON.stringify({ text: input }) })
       if (!res.success || !res.data) throw new Error(res.error || '构建失败')
-      setMessage(`新增 ${res.data.entities_added} 个实体、${res.data.relations_added} 条关系${res.data.stub ? '（规则抽取）' : ''}`)
+      setMessage(
+        `新增 ${res.data.entities_added} 个实体、${res.data.relations_added} 条关系${res.data.stub ? '（规则抽取）' : ''}`,
+      )
       setText('')
       await load()
     } catch (e) {
@@ -106,7 +122,11 @@ export function KnowledgeGraphScreen() {
           void fetchApi<unknown>('/api/ai/knowledge-graph/data', { method: 'DELETE' })
             .then((res) => {
               if (!res.success) throw new Error(res.error || '清空失败')
-              setGraph({ entities: [], relations: [], stats: { entity_count: 0, relation_count: 0 } })
+              setGraph({
+                entities: [],
+                relations: [],
+                stats: { entity_count: 0, relation_count: 0 },
+              })
               setMessage('已清空知识图谱')
             })
             .catch((e) => setMessage(e instanceof Error ? e.message : '清空失败'))
@@ -121,7 +141,11 @@ export function KnowledgeGraphScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="知识图谱" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="知识图谱"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>知识图谱</Text>
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
           {graph.stats.entity_count} 个实体 · {graph.stats.relation_count} 条关系
@@ -140,43 +164,91 @@ export function KnowledgeGraphScreen() {
             multiline
             placeholder="粘贴一段文本，抽取实体与关系"
             placeholderTextColor={tk.text.medium}
-            style={[styles.textarea, { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg }]}
+            style={[
+              styles.textarea,
+              {
+                color: tk.text.primary,
+                borderColor: tk.stroke.subtle,
+                backgroundColor: tk.surface.inputBg,
+              },
+            ]}
           />
           <View style={styles.actions}>
-            <Pressable disabled={building} onPress={() => void build()} style={[styles.primary, { backgroundColor: tk.brand.cta, opacity: building ? 0.6 : 1 }]}>
-              <Text style={{ color: tk.brand.ctaForeground }}>{building ? '构建中…' : '构建图谱'}</Text>
+            <Pressable
+              disabled={building}
+              onPress={() => void build()}
+              style={[
+                styles.primary,
+                { backgroundColor: tk.brand.cta, opacity: building ? 0.6 : 1 },
+              ]}
+            >
+              <Text style={{ color: tk.brand.ctaForeground }}>
+                {building ? '构建中…' : '构建图谱'}
+              </Text>
             </Pressable>
-            <Pressable onPress={clearAll} style={[styles.secondary, { borderColor: tk.stroke.subtle }]}>
+            <Pressable
+              onPress={clearAll}
+              style={[styles.secondary, { borderColor: tk.stroke.subtle }]}
+            >
               <Text style={{ color: '#dc2626' }}>清空</Text>
             </Pressable>
           </View>
-          {message ? <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text> : null}
+          {message ? (
+            <Text style={[styles.message, { color: tk.text.secondary }]}>{message}</Text>
+          ) : null}
 
-          <Text style={[styles.section, { color: tk.text.primary }]}>实体（{graph.entities.length}）</Text>
+          <Text style={[styles.section, { color: tk.text.primary }]}>
+            实体（{graph.entities.length}）
+          </Text>
           {graph.entities.length === 0 ? (
-            <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有实体，先输入文本构建</Text>
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              还没有实体，先输入文本构建
+            </Text>
           ) : (
             graph.entities.map((item) => (
-              <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                key={item.id}
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <View style={styles.row}>
                   <Text style={[styles.name, { color: tk.text.primary }]}>{item.name}</Text>
-                  <Text style={[styles.badge, { color: tk.text.secondary }]}>{item.type} · {item.frequency}</Text>
+                  <Text style={[styles.badge, { color: tk.text.secondary }]}>
+                    {item.type} · {item.frequency}
+                  </Text>
                 </View>
-                {item.description ? <Text style={[styles.detail, { color: tk.text.secondary }]}>{item.description}</Text> : null}
+                {item.description ? (
+                  <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                    {item.description}
+                  </Text>
+                ) : null}
               </View>
             ))
           )}
 
-          <Text style={[styles.section, { color: tk.text.primary }]}>关系（{graph.relations.length}）</Text>
+          <Text style={[styles.section, { color: tk.text.primary }]}>
+            关系（{graph.relations.length}）
+          </Text>
           {graph.relations.length === 0 ? (
             <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有关系</Text>
           ) : (
             graph.relations.map((item) => (
-              <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                key={item.id}
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <Text style={[styles.detail, { color: tk.text.primary }]}>
-                  {nameById.get(item.source_entity_id) ?? item.source_entity_id} → {nameById.get(item.target_entity_id) ?? item.target_entity_id}
+                  {nameById.get(item.source_entity_id) ?? item.source_entity_id} →{' '}
+                  {nameById.get(item.target_entity_id) ?? item.target_entity_id}
                 </Text>
-                <Text style={[styles.detail, { color: tk.text.secondary }]}>{item.relation_type} · 权重 {item.weight}</Text>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  {item.relation_type} · 权重 {item.weight}
+                </Text>
               </View>
             ))
           )}
@@ -192,7 +264,14 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '700' },
   subtitle: { fontSize: 12 },
   body: { padding: 16, paddingBottom: 32, gap: 8 },
-  textarea: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 100, textAlignVertical: 'top', fontSize: 14 },
+  textarea: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    minHeight: 100,
+    textAlignVertical: 'top',
+    fontSize: 14,
+  },
   actions: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   primary: { flex: 1, borderRadius: 8, paddingVertical: 11, alignItems: 'center' },
   secondary: { borderWidth: 1, borderRadius: 8, paddingVertical: 11, paddingHorizontal: 16 },

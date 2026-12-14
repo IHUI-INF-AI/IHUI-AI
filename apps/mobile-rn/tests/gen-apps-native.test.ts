@@ -83,8 +83,12 @@ describe('GenAppViewScreen 生成式应用原生浏览', () => {
   })
 
   it('路由已注册且参数齐备', () => {
-    expect(NAV).toContain('GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }')
-    expect(NAV).toContain('GenAppData: { appId: string; collectionKey: string; title?: string; collectionName?: string }')
+    expect(NAV).toContain(
+      'GenAppView: { appId?: string; code?: string; title?: string; pagePath?: string }',
+    )
+    expect(NAV).toContain(
+      'GenAppData: { appId: string; collectionKey: string; title?: string; collectionName?: string }',
+    )
     expect(NAV).toContain('GenAppSettings: { appId: string; title?: string }')
     expect(NAV).toContain('name="GenAppView" component={GenAppViewScreen}')
     expect(NAV).toContain('name="GenAppData" component={GenAppDataScreen}')
@@ -96,7 +100,9 @@ describe('CapabilityMarketScreen 原生能力市场', () => {
   const SCREEN = read('src/screens/CapabilityMarketScreen.tsx')
 
   it('同源取 MCP 能力并原生启停', () => {
-    expect(SCREEN).toContain('getCapabilities({ page: 1, page_size: 100, category: cat, q: search })')
+    expect(SCREEN).toContain(
+      'getCapabilities({ page: 1, page_size: 100, category: cat, q: search })',
+    )
     expect(SCREEN).toContain('enableCapability(cap.id)')
     expect(SCREEN).toContain('disableCapability(cap.id)')
   })
@@ -278,7 +284,7 @@ describe('学习专题原生屏', () => {
   it('同取课程专题与付费专题两段，不与社区话题混用', () => {
     expect(SCREEN).toContain('/api/topics')
     expect(SCREEN).toContain('/api/learn/topics')
-    expect(SCREEN).not.toContain('navigate(\'TopicDetail\'')
+    expect(SCREEN).not.toContain("navigate('TopicDetail'")
     expect(SCREEN).not.toContain('WEB_BASE_URL')
     expect(NAV).toContain('LearnTopics: undefined')
   })

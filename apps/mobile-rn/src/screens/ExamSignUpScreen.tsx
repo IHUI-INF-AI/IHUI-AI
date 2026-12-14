@@ -33,7 +33,11 @@ interface SignUpRow {
 }
 
 const PAGE_SIZE = 10
-const STATUS_LABEL: Record<string, string> = { pending: '待参加', attended: '已参加', canceled: '已取消' }
+const STATUS_LABEL: Record<string, string> = {
+  pending: '待参加',
+  attended: '已参加',
+  canceled: '已取消',
+}
 
 function dateText(value?: string | null): string {
   if (!value) return '-'
@@ -52,31 +56,31 @@ export function ExamSignUpScreen() {
   const [busyId, setBusyId] = useState('')
   const [error, setError] = useState('')
 
-  const load = useCallback(
-    async (targetPage: number) => {
-      setLoading(true)
-      setError('')
-      try {
-        const res = await getMySignUps({ page: targetPage, pageSize: PAGE_SIZE })
-        if (!res.success) throw new Error(res.error || '报名记录加载失败')
-        setItems(res.data?.list ?? [])
-        setTotal(res.data?.total ?? 0)
-        setPage(targetPage)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : '报名记录加载失败')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [],
-  )
+  const load = useCallback(async (targetPage: number) => {
+    setLoading(true)
+    setError('')
+    try {
+      const res = await getMySignUps({ page: targetPage, pageSize: PAGE_SIZE })
+      if (!res.success) throw new Error(res.error || '报名记录加载失败')
+      setItems(res.data?.list ?? [])
+      setTotal(res.data?.total ?? 0)
+      setPage(targetPage)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '报名记录加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     void load(1)
   }, [load])
 
   const act = (row: SignUpRow, kind: 'submit' | 'cancel') => {
-    const text = kind === 'submit' ? `确认提交「${row.examTitle ?? '这场考试'}」的报名？` : '确认取消这条报名？'
+    const text =
+      kind === 'submit'
+        ? `确认提交「${row.examTitle ?? '这场考试'}」的报名？`
+        : '确认取消这条报名？'
     Alert.alert(kind === 'submit' ? '提交报名' : '取消报名', text, [
       { text: '再想想', style: 'cancel' },
       {
@@ -103,7 +107,11 @@ export function ExamSignUpScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="我的考试报名" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="我的考试报名"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>我的考试报名</Text>
         <Text style={[styles.subtitle, { color: tk.text.secondary }]}>共 {total} 条报名记录</Text>
       </View>
@@ -117,30 +125,57 @@ export function ExamSignUpScreen() {
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={[styles.hint, { color: tk.text.secondary }]}>{error || '还没有考试报名记录'}</Text>}
+          ListEmptyComponent={
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              {error || '还没有考试报名记录'}
+            </Text>
+          }
           renderItem={({ item }) => {
             const busy = busyId === item.id
             return (
-              <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <View style={styles.row}>
                   <Text style={[styles.examTitle, { color: tk.text.primary }]} numberOfLines={2}>
                     {item.examTitle || '未命名考试'}
                   </Text>
-                  <Text style={[styles.status, { color: tk.text.secondary }]}>{STATUS_LABEL[item.status] ?? item.status}</Text>
+                  <Text style={[styles.status, { color: tk.text.secondary }]}>
+                    {STATUS_LABEL[item.status] ?? item.status}
+                  </Text>
                 </View>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   考试时间：{dateText(item.examStartTime)} — {dateText(item.examEndTime)}
                 </Text>
-                <Text style={[styles.detail, { color: tk.text.secondary }]}>报名于 {dateText(item.signedAt)}</Text>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  报名于 {dateText(item.signedAt)}
+                </Text>
                 {item.status !== 'canceled' ? (
                   <View style={styles.actions}>
                     {item.status === 'pending' ? (
                       <Pressable disabled={busy} onPress={() => act(item, 'submit')}>
-                        <Text style={[styles.action, { color: tk.text.primary, opacity: busy ? 0.5 : 1 }]}>提交报名</Text>
+                        <Text
+                          style={[
+                            styles.action,
+                            { color: tk.text.primary, opacity: busy ? 0.5 : 1 },
+                          ]}
+                        >
+                          提交报名
+                        </Text>
                       </Pressable>
                     ) : null}
                     <Pressable disabled={busy} onPress={() => act(item, 'cancel')}>
-                      <Text style={[styles.action, { color: tk.text.secondary, opacity: busy ? 0.5 : 1 }]}>取消报名</Text>
+                      <Text
+                        style={[
+                          styles.action,
+                          { color: tk.text.secondary, opacity: busy ? 0.5 : 1 },
+                        ]}
+                      >
+                        取消报名
+                      </Text>
                     </Pressable>
                   </View>
                 ) : null}
@@ -151,13 +186,27 @@ export function ExamSignUpScreen() {
             pages > 1 ? (
               <View style={styles.pager}>
                 <Pressable disabled={page <= 1} onPress={() => void load(page - 1)}>
-                  <Text style={[styles.action, { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 }]}>上一页</Text>
+                  <Text
+                    style={[
+                      styles.action,
+                      { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 },
+                    ]}
+                  >
+                    上一页
+                  </Text>
                 </Pressable>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   {page} / {pages}
                 </Text>
                 <Pressable disabled={page >= pages} onPress={() => void load(page + 1)}>
-                  <Text style={[styles.action, { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 }]}>下一页</Text>
+                  <Text
+                    style={[
+                      styles.action,
+                      { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 },
+                    ]}
+                  >
+                    下一页
+                  </Text>
                 </Pressable>
               </View>
             ) : null
@@ -182,7 +231,12 @@ const styles = StyleSheet.create({
   detail: { fontSize: 12, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 18, paddingTop: 4 },
   action: { fontSize: 13, fontWeight: '600' },
-  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
+  pager: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+  },
   hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   error: { fontSize: 13, textAlign: 'center', padding: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },

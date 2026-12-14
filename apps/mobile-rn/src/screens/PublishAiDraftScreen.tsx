@@ -11,7 +11,15 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -87,7 +95,9 @@ export function PublishAiDraftScreen() {
   }, [])
 
   const toggle = (platform: string) => {
-    setSelected((prev) => (prev.includes(platform) ? prev.filter((p) => p !== platform) : [...prev, platform]))
+    setSelected((prev) =>
+      prev.includes(platform) ? prev.filter((p) => p !== platform) : [...prev, platform],
+    )
   }
 
   const generate = useCallback(async () => {
@@ -135,9 +145,15 @@ export function PublishAiDraftScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="AI 出稿" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="AI 出稿"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>一句话出稿</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>Brief → 标题/正文/话题 → 落发布草稿</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          Brief → 标题/正文/话题 → 落发布草稿
+        </Text>
       </View>
       {loading ? (
         <View style={styles.center}>
@@ -153,7 +169,14 @@ export function PublishAiDraftScreen() {
             multiline
             placeholder="一句话说清主题、人群和想传达的结论"
             placeholderTextColor={tk.text.medium}
-            style={[styles.textarea, { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg }]}
+            style={[
+              styles.textarea,
+              {
+                color: tk.text.primary,
+                borderColor: tk.stroke.subtle,
+                backgroundColor: tk.surface.inputBg,
+              },
+            ]}
           />
 
           <Text style={[styles.label, { color: tk.text.secondary }]}>语气</Text>
@@ -161,8 +184,25 @@ export function PublishAiDraftScreen() {
             {TONES.map((item) => {
               const active = tone === item
               return (
-                <Pressable key={item} onPress={() => setTone(item)} style={[styles.chip, { borderColor: active ? tk.text.primary : tk.stroke.subtle, backgroundColor: active ? tk.brand.cta : 'transparent' }]}>
-                  <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 13 }}>{item}</Text>
+                <Pressable
+                  key={item}
+                  onPress={() => setTone(item)}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: active ? tk.text.primary : tk.stroke.subtle,
+                      backgroundColor: active ? tk.brand.cta : 'transparent',
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: active ? tk.brand.ctaForeground : tk.text.secondary,
+                      fontSize: 13,
+                    }}
+                  >
+                    {item}
+                  </Text>
                 </Pressable>
               )
             })}
@@ -170,14 +210,35 @@ export function PublishAiDraftScreen() {
 
           <Text style={[styles.label, { color: tk.text.secondary }]}>目标平台 *</Text>
           {platforms.length === 0 ? (
-            <Text style={[styles.hint, { color: tk.text.secondary, textAlign: 'left', paddingTop: 0 }]}>还没有可用发布账号，请先到发布账号页绑定</Text>
+            <Text
+              style={[styles.hint, { color: tk.text.secondary, textAlign: 'left', paddingTop: 0 }]}
+            >
+              还没有可用发布账号，请先到发布账号页绑定
+            </Text>
           ) : (
             <View style={styles.chipRow}>
               {platforms.map((item) => {
                 const active = selected.includes(item)
                 return (
-                  <Pressable key={item} onPress={() => toggle(item)} style={[styles.chip, { borderColor: active ? tk.text.primary : tk.stroke.subtle, backgroundColor: active ? tk.brand.cta : 'transparent' }]}>
-                    <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 13 }}>{item}</Text>
+                  <Pressable
+                    key={item}
+                    onPress={() => toggle(item)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderColor: active ? tk.text.primary : tk.stroke.subtle,
+                        backgroundColor: active ? tk.brand.cta : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? tk.brand.ctaForeground : tk.text.secondary,
+                        fontSize: 13,
+                      }}
+                    >
+                      {item}
+                    </Text>
                   </Pressable>
                 )
               })}
@@ -185,20 +246,44 @@ export function PublishAiDraftScreen() {
           )}
 
           {error ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
-          <Pressable disabled={generating} onPress={() => void generate()} style={[styles.primary, { backgroundColor: tk.brand.cta, opacity: generating ? 0.6 : 1 }]}>
-            <Text style={{ color: tk.brand.ctaForeground }}>{generating ? 'AI 正在出稿…' : '生成发布草稿'}</Text>
+          <Pressable
+            disabled={generating}
+            onPress={() => void generate()}
+            style={[
+              styles.primary,
+              { backgroundColor: tk.brand.cta, opacity: generating ? 0.6 : 1 },
+            ]}
+          >
+            <Text style={{ color: tk.brand.ctaForeground }}>
+              {generating ? 'AI 正在出稿…' : '生成发布草稿'}
+            </Text>
           </Pressable>
 
           {result?.title || result?.content ? (
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
-              {result.title ? <Text style={[styles.draftTitle, { color: tk.text.primary }]}>{result.title}</Text> : null}
-              {result.content ? <Text style={[styles.draftBody, { color: tk.text.primary }]}>{result.content}</Text> : null}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
+            >
+              {result.title ? (
+                <Text style={[styles.draftTitle, { color: tk.text.primary }]}>{result.title}</Text>
+              ) : null}
+              {result.content ? (
+                <Text style={[styles.draftBody, { color: tk.text.primary }]}>{result.content}</Text>
+              ) : null}
               {result.hashtags?.length ? (
-                <Text style={[styles.detail, { color: tk.text.secondary }]}>话题标签：{result.hashtags.map((tag) => `#${tag}`).join(' ')}</Text>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  话题标签：{result.hashtags.map((tag) => `#${tag}`).join(' ')}
+                </Text>
               ) : null}
               <Text style={[styles.detail, { color: tk.text.secondary }]}>
                 字数 {result.charCount ?? 0}
-                {typeof result.withinRange === 'boolean' ? (result.withinRange ? '（范围内）' : '（超出范围）') : ''}
+                {typeof result.withinRange === 'boolean'
+                  ? result.withinRange
+                    ? '（范围内）'
+                    : '（超出范围）'
+                  : ''}
                 {result.contentCheck?.blocking ? ` · 阻断 ${result.contentCheck.blocking} 项` : ''}
               </Text>
               {blocking.map((check, index) => (
@@ -207,7 +292,11 @@ export function PublishAiDraftScreen() {
                   {check.detail ? `：${check.detail}` : ''}
                 </Text>
               ))}
-              {result.nextAction ? <Text style={[styles.detail, { color: tk.text.secondary }]}>{result.nextAction}</Text> : null}
+              {result.nextAction ? (
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  {result.nextAction}
+                </Text>
+              ) : null}
             </View>
           ) : null}
         </ScrollView>
@@ -223,7 +312,14 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 12 },
   body: { padding: 16, paddingBottom: 40, gap: 8 },
   label: { fontSize: 12, marginTop: 6 },
-  textarea: { borderWidth: 1, borderRadius: 8, padding: 12, minHeight: 96, textAlignVertical: 'top', fontSize: 14 },
+  textarea: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    minHeight: 96,
+    textAlignVertical: 'top',
+    fontSize: 14,
+  },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
   error: { fontSize: 13, lineHeight: 19 },

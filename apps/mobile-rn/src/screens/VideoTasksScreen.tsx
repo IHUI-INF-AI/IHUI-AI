@@ -10,7 +10,15 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  FlatList,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -97,9 +105,15 @@ export function VideoTasksScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="视频任务" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="视频任务"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>视频任务</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>共 {total} 条即梦视频生成记录</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          共 {total} 条即梦视频生成记录
+        </Text>
       </View>
       {loading ? (
         <View style={styles.center}>
@@ -111,27 +125,42 @@ export function VideoTasksScreen() {
           data={items}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={[styles.hint, { color: tk.text.secondary }]}>{error || '还没有视频生成任务'}</Text>}
+          ListEmptyComponent={
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              {error || '还没有视频生成任务'}
+            </Text>
+          }
           renderItem={({ item }) => {
             const videoUrl = item.status === 'success' ? extractVideoUrl(item.result) : null
             return (
-              <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <View style={styles.row}>
                   <Text style={[styles.prompt, { color: tk.text.primary }]} numberOfLines={3}>
                     {item.prompt || '（无提示词）'}
                   </Text>
-                  <Text style={[styles.status, { color: tk.text.secondary }]}>{STATUS_LABEL[item.status] ?? item.status}</Text>
+                  <Text style={[styles.status, { color: tk.text.secondary }]}>
+                    {STATUS_LABEL[item.status] ?? item.status}
+                  </Text>
                 </View>
                 <Text style={[styles.detail, { color: tk.text.secondary }]} numberOfLines={1}>
                   任务 ID：{item.taskId}
                 </Text>
-                <Text style={[styles.detail, { color: tk.text.secondary }]}>{dateText(item.createdAt)}</Text>
+                <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                  {dateText(item.createdAt)}
+                </Text>
                 {videoUrl ? (
                   <Pressable onPress={() => void Linking.openURL(videoUrl)}>
                     <Text style={[styles.action, { color: tk.text.primary }]}>查看视频</Text>
                   </Pressable>
                 ) : item.status === 'success' ? (
-                  <Text style={[styles.detail, { color: tk.text.secondary }]}>已完成，但未解析到视频地址</Text>
+                  <Text style={[styles.detail, { color: tk.text.secondary }]}>
+                    已完成，但未解析到视频地址
+                  </Text>
                 ) : null}
               </View>
             )
@@ -140,13 +169,27 @@ export function VideoTasksScreen() {
             pages > 1 ? (
               <View style={styles.pager}>
                 <Pressable disabled={page <= 1} onPress={() => void load(page - 1)}>
-                  <Text style={[styles.action, { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 }]}>上一页</Text>
+                  <Text
+                    style={[
+                      styles.action,
+                      { color: tk.text.primary, opacity: page <= 1 ? 0.4 : 1 },
+                    ]}
+                  >
+                    上一页
+                  </Text>
                 </Pressable>
                 <Text style={[styles.detail, { color: tk.text.secondary }]}>
                   {page} / {pages}
                 </Text>
                 <Pressable disabled={page >= pages} onPress={() => void load(page + 1)}>
-                  <Text style={[styles.action, { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 }]}>下一页</Text>
+                  <Text
+                    style={[
+                      styles.action,
+                      { color: tk.text.primary, opacity: page >= pages ? 0.4 : 1 },
+                    ]}
+                  >
+                    下一页
+                  </Text>
                 </Pressable>
               </View>
             ) : null
@@ -169,7 +212,12 @@ const styles = StyleSheet.create({
   status: { fontSize: 12 },
   detail: { fontSize: 12, lineHeight: 18 },
   action: { fontSize: 13, fontWeight: '600', paddingTop: 4 },
-  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
+  pager: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+  },
   hint: { fontSize: 14, textAlign: 'center', lineHeight: 21, paddingTop: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })

@@ -10,7 +10,15 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -33,7 +41,12 @@ export function ChatSettingsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
   const insets = useSafeAreaInsets()
-  const [form, setForm] = useState({ model: '', temperature: '0.7', maxTokens: '2048', systemPrompt: '' })
+  const [form, setForm] = useState({
+    model: '',
+    temperature: '0.7',
+    maxTokens: '2048',
+    systemPrompt: '',
+  })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -98,12 +111,19 @@ export function ChatSettingsScreen() {
   }
 
   const tk = tokens
-  const fieldStyle = [styles.input, { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg }]
+  const fieldStyle = [
+    styles.input,
+    { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
+  ]
 
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="聊天参数" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="聊天参数"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>聊天参数</Text>
       </View>
       {loading ? (
@@ -166,10 +186,22 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '700' },
   body: { padding: 16, paddingBottom: 32, gap: 8 },
   label: { fontSize: 12, marginTop: 4 },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
   textarea: { minHeight: 110, textAlignVertical: 'top' },
   error: { fontSize: 13, lineHeight: 19 },
-  button: { borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center', marginTop: 8 },
+  button: {
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 8,
+  },
   hint: { fontSize: 14, textAlign: 'center', lineHeight: 21 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
 })

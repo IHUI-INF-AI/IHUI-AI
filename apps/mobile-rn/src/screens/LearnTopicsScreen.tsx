@@ -80,7 +80,8 @@ export function LearnTopicsScreen() {
           meta: `¥${Number(topic.price ?? 0).toFixed(2)}`,
         })
       }
-      if (!lesson.success && !premium.success) throw new Error(lesson.error || premium.error || '专题加载失败')
+      if (!lesson.success && !premium.success)
+        throw new Error(lesson.error || premium.error || '专题加载失败')
       setItems(mapped)
     } catch (e) {
       setError(e instanceof Error ? e.message : '专题加载失败')
@@ -98,9 +99,15 @@ export function LearnTopicsScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="学习专题" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="学习专题"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>学习专题</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>课程专题与付费专题，同 Web 取数</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          课程专题与付费专题，同 Web 取数
+        </Text>
       </View>
       {loading ? (
         <View style={styles.center}>
@@ -112,20 +119,35 @@ export function LearnTopicsScreen() {
           data={items}
           keyExtractor={(item) => `${item.type}:${item.id}`}
           contentContainerStyle={styles.list}
-          ListEmptyComponent={<Text style={[styles.hint, { color: tk.text.secondary }]}>{error || '还没有学习专题'}</Text>}
+          ListEmptyComponent={
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              {error || '还没有学习专题'}
+            </Text>
+          }
           renderItem={({ item }) => (
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
+            >
               <View style={styles.row}>
-                <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={2}>{item.title}</Text>
+                <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={2}>
+                  {item.title}
+                </Text>
                 <Text style={[styles.badge, { color: tk.text.secondary }]}>{item.type}</Text>
               </View>
-              {item.description ? <Text style={[styles.detail, { color: tk.text.secondary }]} numberOfLines={3}>{item.description}</Text> : null}
+              {item.description ? (
+                <Text style={[styles.detail, { color: tk.text.secondary }]} numberOfLines={3}>
+                  {item.description}
+                </Text>
+              ) : null}
               <Text style={[styles.detail, { color: tk.text.secondary }]}>{item.meta}</Text>
             </View>
           )}
         />
       )}
-            <Pressable onPress={() => void load()} style={styles.refresh}>
+      <Pressable onPress={() => void load()} style={styles.refresh}>
         <Text style={{ color: tk.text.secondary, fontSize: 12 }}>刷新</Text>
       </Pressable>
     </View>

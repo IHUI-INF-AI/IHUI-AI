@@ -72,7 +72,9 @@ export function WithdrawalRecordsScreen() {
     try {
       const [s, l] = await Promise.all([
         fetchApi<Summary>('/api/finance/withdrawal/summary'),
-        fetchApi<{ items?: WithdrawalRow[]; total?: number }>('/api/finance/withdrawal/list?page=1&pageSize=20'),
+        fetchApi<{ items?: WithdrawalRow[]; total?: number }>(
+          '/api/finance/withdrawal/list?page=1&pageSize=20',
+        ),
       ])
       if (s.success && s.data) setSummary(s.data)
       if (!l.success) throw new Error(l.error || '提现记录加载失败')
@@ -95,7 +97,11 @@ export function WithdrawalRecordsScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label={title} />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label={title}
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>{title}</Text>
       </View>
       {loading ? (
@@ -106,7 +112,10 @@ export function WithdrawalRecordsScreen() {
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
-          <Pressable onPress={() => void load()} style={[styles.retry, { borderColor: tk.stroke.subtle }]}>
+          <Pressable
+            onPress={() => void load()}
+            style={[styles.retry, { borderColor: tk.stroke.subtle }]}
+          >
             <Text style={{ color: tk.text.primary }}>重试</Text>
           </Pressable>
         </View>
@@ -117,15 +126,34 @@ export function WithdrawalRecordsScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <View style={styles.summaryRow}>
-              <View style={[styles.summaryCard, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.summaryCard,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <Text style={[styles.label, { color: tk.text.secondary }]}>累计提现</Text>
-                <Text style={[styles.value, { color: tk.text.primary }]}>{yuan(summary.totalWithdrawn)}</Text>
+                <Text style={[styles.value, { color: tk.text.primary }]}>
+                  {yuan(summary.totalWithdrawn)}
+                </Text>
               </View>
-              <View style={[styles.summaryCard, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.summaryCard,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <Text style={[styles.label, { color: tk.text.secondary }]}>处理中</Text>
-                <Text style={[styles.value, { color: tk.text.primary }]}>{yuan(summary.pendingAmount)}</Text>
+                <Text style={[styles.value, { color: tk.text.primary }]}>
+                  {yuan(summary.pendingAmount)}
+                </Text>
               </View>
-              <View style={[styles.summaryCard, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+              <View
+                style={[
+                  styles.summaryCard,
+                  { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                ]}
+              >
                 <Text style={[styles.label, { color: tk.text.secondary }]}>记录数</Text>
                 <Text style={[styles.value, { color: tk.text.primary }]}>{total}</Text>
               </View>
@@ -135,10 +163,20 @@ export function WithdrawalRecordsScreen() {
             <Text style={[styles.hint, { color: tk.text.secondary }]}>还没有提现记录</Text>
           }
           renderItem={({ item }) => (
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
+            >
               <View style={styles.row}>
                 <Text style={[styles.amount, { color: tk.text.primary }]}>{yuan(item.amount)}</Text>
-                <Text style={[styles.status, { color: item.status === 3 ? '#dc2626' : tk.text.secondary }]}>
+                <Text
+                  style={[
+                    styles.status,
+                    { color: item.status === 3 ? '#dc2626' : tk.text.secondary },
+                  ]}
+                >
                   {STATUS_LABEL[item.status] ?? '未知'}
                 </Text>
               </View>

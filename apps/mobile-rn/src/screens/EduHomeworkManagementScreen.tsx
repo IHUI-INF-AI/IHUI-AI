@@ -11,10 +11,23 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { eduClassList, eduHomeworkSubmissionList, eduHomeworkSubmissionStats, eduTermList } from '@ihui/api-client'
+import {
+  eduClassList,
+  eduHomeworkSubmissionList,
+  eduHomeworkSubmissionStats,
+  eduTermList,
+} from '@ihui/api-client'
 import { BackChevron } from '@ihui/rn-app'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
@@ -117,12 +130,19 @@ export function EduHomeworkManagementScreen() {
     try {
       const [statsRes, listRes] = await Promise.all([
         eduHomeworkSubmissionStats<Stats>({ classId }),
-        eduHomeworkSubmissionList<{ list?: Submission[] }>({ classId, status: status || undefined }),
+        eduHomeworkSubmissionList<{ list?: Submission[] }>({
+          classId,
+          status: status || undefined,
+        }),
       ])
       if (!statsRes.success) throw new Error(statsRes.error || '统计加载失败')
       if (!listRes.success) throw new Error(listRes.error || '作业清单加载失败')
       setStats(statsRes.data ?? {})
-      setItems((listRes.data?.list ?? []).filter((item) => !(item as Submission & { deletedAt?: string }).deletedAt))
+      setItems(
+        (listRes.data?.list ?? []).filter(
+          (item) => !(item as Submission & { deletedAt?: string }).deletedAt,
+        ),
+      )
     } catch (e) {
       setError(e instanceof Error ? e.message : '作业数据加载失败')
     } finally {
@@ -147,26 +167,68 @@ export function EduHomeworkManagementScreen() {
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="作业管理" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="作业管理"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>作业管理</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>按学期/班级查看提交统计与作业清单</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          按学期/班级查看提交统计与作业清单
+        </Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.termRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.termRow}
+      >
         {terms.map((term) => {
           const active = term.id === termId
           return (
-            <Pressable key={term.id} onPress={() => setTermId(term.id)} style={[styles.chip, { borderColor: active ? tk.text.primary : tk.stroke.subtle, backgroundColor: active ? tk.brand.cta : 'transparent' }]}>
-              <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}>{term.name}</Text>
+            <Pressable
+              key={term.id}
+              onPress={() => setTermId(term.id)}
+              style={[
+                styles.chip,
+                {
+                  borderColor: active ? tk.text.primary : tk.stroke.subtle,
+                  backgroundColor: active ? tk.brand.cta : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}
+              >
+                {term.name}
+              </Text>
             </Pressable>
           )
         })}
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.termRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.termRow}
+      >
         {classChips.map((item) => {
           const active = item.id === classId
           return (
-            <Pressable key={item.id} onPress={() => setClassId(item.id)} style={[styles.chip, { borderColor: active ? tk.text.primary : tk.stroke.subtle, backgroundColor: active ? tk.brand.cta : 'transparent' }]}>
-              <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}>{item.name}</Text>
+            <Pressable
+              key={item.id}
+              onPress={() => setClassId(item.id)}
+              style={[
+                styles.chip,
+                {
+                  borderColor: active ? tk.text.primary : tk.stroke.subtle,
+                  backgroundColor: active ? tk.brand.cta : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}
+              >
+                {item.name}
+              </Text>
             </Pressable>
           )
         })}
@@ -187,23 +249,45 @@ export function EduHomeworkManagementScreen() {
                 { label: '提交总数', value: stats.totalSubmissions ?? 0 },
                 { label: '已批改', value: stats.gradedCount ?? 0 },
                 { label: '平均分', value: stats.averageScore ?? '-' },
-                { label: '完成率', value: stats.completionRate != null ? `${stats.completionRate}%` : '-' },
+                {
+                  label: '完成率',
+                  value: stats.completionRate != null ? `${stats.completionRate}%` : '-',
+                },
               ].map((card) => (
-                <View key={card.label} style={[styles.summaryCard, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+                <View
+                  key={card.label}
+                  style={[
+                    styles.summaryCard,
+                    { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+                  ]}
+                >
                   <Text style={[styles.label, { color: tk.text.secondary }]}>{card.label}</Text>
                   <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
                 </View>
               ))}
             </View>
           }
-          ListEmptyComponent={<Text style={[styles.hint, { color: tk.text.secondary }]}>{error || '这个班级还没有作业提交'}</Text>}
+          ListEmptyComponent={
+            <Text style={[styles.hint, { color: tk.text.secondary }]}>
+              {error || '这个班级还没有作业提交'}
+            </Text>
+          }
           renderItem={({ item }) => (
-            <View style={[styles.card, { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle }]}>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: tk.surface.card, borderColor: tk.stroke.subtle },
+              ]}
+            >
               <View style={styles.row}>
                 <Text style={[styles.name, { color: tk.text.primary }]}>{item.studentName}</Text>
-                <Text style={[styles.status, { color: tk.text.secondary }]}>{STATUS_LABEL[item.status] ?? item.status}</Text>
+                <Text style={[styles.status, { color: tk.text.secondary }]}>
+                  {STATUS_LABEL[item.status] ?? item.status}
+                </Text>
               </View>
-              <Text style={[styles.detail, { color: tk.text.secondary }]} numberOfLines={3}>{item.content}</Text>
+              <Text style={[styles.detail, { color: tk.text.secondary }]} numberOfLines={3}>
+                {item.content}
+              </Text>
               <Text style={[styles.detail, { color: tk.text.secondary }]}>
                 提交于 {dateText(item.submittedAt)}
                 {item.score != null ? ` · 得分 ${item.score}` : ''}
@@ -216,8 +300,25 @@ export function EduHomeworkManagementScreen() {
               {filters.map((item) => {
                 const active = item.value === status
                 return (
-                  <Pressable key={item.value || 'all'} onPress={() => setStatus(item.value)} style={[styles.chip, { borderColor: active ? tk.text.primary : tk.stroke.subtle, backgroundColor: active ? tk.brand.cta : 'transparent' }]}>
-                    <Text style={{ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 12 }}>{item.label}</Text>
+                  <Pressable
+                    key={item.value || 'all'}
+                    onPress={() => setStatus(item.value)}
+                    style={[
+                      styles.chip,
+                      {
+                        borderColor: active ? tk.text.primary : tk.stroke.subtle,
+                        backgroundColor: active ? tk.brand.cta : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? tk.brand.ctaForeground : tk.text.secondary,
+                        fontSize: 12,
+                      }}
+                    >
+                      {item.label}
+                    </Text>
                   </Pressable>
                 )
               })}

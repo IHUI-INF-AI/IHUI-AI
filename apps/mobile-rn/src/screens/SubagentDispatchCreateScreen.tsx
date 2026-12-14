@@ -116,42 +116,96 @@ export function SubagentDispatchCreateScreen() {
   }
 
   const tk = tokens
-  const fieldStyle = [styles.input, { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg }]
+  const fieldStyle = [
+    styles.input,
+    { color: tk.text.primary, borderColor: tk.stroke.subtle, backgroundColor: tk.surface.inputBg },
+  ]
   const chipStyle = (active: boolean) => [
     styles.chip,
-    { borderColor: active ? tk.text.primary : tk.stroke.subtle, backgroundColor: active ? tk.brand.cta : 'transparent' },
+    {
+      borderColor: active ? tk.text.primary : tk.stroke.subtle,
+      backgroundColor: active ? tk.brand.cta : 'transparent',
+    },
   ]
-  const chipText = (active: boolean) => ({ color: active ? tk.brand.ctaForeground : tk.text.secondary, fontSize: 13 })
+  const chipText = (active: boolean) => ({
+    color: active ? tk.brand.ctaForeground : tk.text.secondary,
+    fontSize: 13,
+  })
 
   return (
     <View style={[styles.shell, { backgroundColor: tk.surface.bg, paddingTop: insets.top }]}>
       <View style={styles.head}>
-        <BackChevron colorScheme={resolvedTheme} onPress={() => navigation.goBack()} label="新建派单" />
+        <BackChevron
+          colorScheme={resolvedTheme}
+          onPress={() => navigation.goBack()}
+          label="新建派单"
+        />
         <Text style={[styles.title, { color: tk.text.primary }]}>新建 Subagent 派单</Text>
-        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>配置目标、受影响文件、角色与编排模式</Text>
+        <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
+          配置目标、受影响文件、角色与编排模式
+        </Text>
       </View>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.label, { color: tk.text.secondary }]}>派单目标 *</Text>
-        <TextInput value={goal} onChangeText={setGoal} multiline placeholder="要让子智能体完成什么" placeholderTextColor={tk.text.medium} style={[fieldStyle, styles.textarea]} />
+        <TextInput
+          value={goal}
+          onChangeText={setGoal}
+          multiline
+          placeholder="要让子智能体完成什么"
+          placeholderTextColor={tk.text.medium}
+          style={[fieldStyle, styles.textarea]}
+        />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>受影响文件（每行一个）*</Text>
-        <TextInput value={affectedFiles} onChangeText={setAffectedFiles} multiline placeholder="apps/web/src/..." placeholderTextColor={tk.text.medium} style={[fieldStyle, styles.textarea]} />
+        <TextInput
+          value={affectedFiles}
+          onChangeText={setAffectedFiles}
+          multiline
+          placeholder="apps/web/src/..."
+          placeholderTextColor={tk.text.medium}
+          style={[fieldStyle, styles.textarea]}
+        />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>约束</Text>
-        <TextInput value={constraints} onChangeText={setConstraints} multiline placeholder="不许改的文件、风格要求等" placeholderTextColor={tk.text.medium} style={[fieldStyle, styles.textareaSmall]} />
+        <TextInput
+          value={constraints}
+          onChangeText={setConstraints}
+          multiline
+          placeholder="不许改的文件、风格要求等"
+          placeholderTextColor={tk.text.medium}
+          style={[fieldStyle, styles.textareaSmall]}
+        />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>交付物</Text>
-        <TextInput value={deliverables} onChangeText={setDeliverables} multiline placeholder="期望产出" placeholderTextColor={tk.text.medium} style={[fieldStyle, styles.textareaSmall]} />
+        <TextInput
+          value={deliverables}
+          onChangeText={setDeliverables}
+          multiline
+          placeholder="期望产出"
+          placeholderTextColor={tk.text.medium}
+          style={[fieldStyle, styles.textareaSmall]}
+        />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>验证命令（每行一个）</Text>
-        <TextInput value={verifyCommands} onChangeText={setVerifyCommands} multiline placeholder="pnpm test ..." placeholderTextColor={tk.text.medium} style={[fieldStyle, styles.textareaSmall]} />
+        <TextInput
+          value={verifyCommands}
+          onChangeText={setVerifyCommands}
+          multiline
+          placeholder="pnpm test ..."
+          placeholderTextColor={tk.text.medium}
+          style={[fieldStyle, styles.textareaSmall]}
+        />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>Agent 角色</Text>
         <View style={styles.chipRow}>
           {ROLES.map((item) => {
             const active = role === item.value
             return (
-              <Pressable key={item.value} onPress={() => setRole(active ? '' : item.value)} style={chipStyle(active)}>
+              <Pressable
+                key={item.value}
+                onPress={() => setRole(active ? '' : item.value)}
+                style={chipStyle(active)}
+              >
                 <Text style={chipText(active)}>{item.label}</Text>
               </Pressable>
             )
@@ -163,7 +217,11 @@ export function SubagentDispatchCreateScreen() {
           {MODES.map((item) => {
             const active = mode === item.value
             return (
-              <Pressable key={item.value} onPress={() => setMode(active ? '' : item.value)} style={chipStyle(active)}>
+              <Pressable
+                key={item.value}
+                onPress={() => setMode(active ? '' : item.value)}
+                style={chipStyle(active)}
+              >
                 <Text style={chipText(active)}>{item.label}</Text>
               </Pressable>
             )
@@ -175,7 +233,11 @@ export function SubagentDispatchCreateScreen() {
           {PRIORITIES.map((item) => {
             const active = priority === item.value
             return (
-              <Pressable key={item.value} onPress={() => setPriority(active ? '' : item.value)} style={chipStyle(active)}>
+              <Pressable
+                key={item.value}
+                onPress={() => setPriority(active ? '' : item.value)}
+                style={chipStyle(active)}
+              >
                 <Text style={chipText(active)}>{item.label}</Text>
               </Pressable>
             )
@@ -183,8 +245,14 @@ export function SubagentDispatchCreateScreen() {
         </View>
 
         {error ? <Text style={[styles.error, { color: '#dc2626' }]}>{error}</Text> : null}
-        <Pressable disabled={submitting} onPress={() => void submit()} style={[styles.primary, { backgroundColor: tk.brand.cta, opacity: submitting ? 0.6 : 1 }]}>
-          <Text style={{ color: tk.brand.ctaForeground }}>{submitting ? '提交中…' : '创建派单'}</Text>
+        <Pressable
+          disabled={submitting}
+          onPress={() => void submit()}
+          style={[styles.primary, { backgroundColor: tk.brand.cta, opacity: submitting ? 0.6 : 1 }]}
+        >
+          <Text style={{ color: tk.brand.ctaForeground }}>
+            {submitting ? '提交中…' : '创建派单'}
+          </Text>
         </Pressable>
       </ScrollView>
     </View>
@@ -198,7 +266,13 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 12 },
   body: { padding: 16, paddingBottom: 40, gap: 8 },
   label: { fontSize: 12, marginTop: 6 },
-  input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
   textarea: { minHeight: 96, textAlignVertical: 'top' },
   textareaSmall: { minHeight: 64, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
