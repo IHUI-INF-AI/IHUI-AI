@@ -39,6 +39,7 @@ import {
   recordInternalAgentAudit,
   updateRun,
 } from '../agent-registry-run-write-service.js'
+import { listDefinitionRuns } from '../agent-registry-runs-service.js'
 
 const enabled =
   process.env.AGENT_REGISTRY_REAL_DB === '1' &&
@@ -160,6 +161,41 @@ describe.skipIf(!enabled)('agent-registry real db', () => {
     expect(target?.stats?.runs7d).toBe(1)
     expect(target?.stats?.successRate).toBe(1)
     expect(target?.stats?.costPoints7d).toBe('1.2500')
+
+    // 别人的运行不许算进我的战绩（2026-12-15 立）。
+    // 内置角色全平台共用一份定义、运行记录却按人分开；此前这句统计只按 definition_id
+    // 过滤，「DevOps 工程师近 7 天跑 5 次」其实是全平台所有人跑的，与同一屏「全员体检」
+    // 按 owner 算出的「未参战」直接打架。这里真插一条别人的失败 run，
+    // 我要看到的仍然是「1 次、成功 1、花费 1.25」。
+    await db.insert(agentRuns).values({
+      definitionId: first.id,
+      definitionName: first.name,
+      definitionVersion: first.version,
+      ownerUserId: memberId,
+      mode: 'single',
+      goal: '别人跑的，不该算进我的战绩',
+      status: 'failed',
+      startedAt: new Date(),
+      endedAt: new Date(),
+      inputTokens: 1,
+      outputTokens: 1,
+      costPoints: '0.5000',
+      traceId: `real-stats-other-${suffix}`,
+    })
+    const afterOthersRun = await listAgentDefinitions(admin, {
+      search: `r1-page-${suffix}`,
+      limit: 2,
+    })
+    const stillMine = afterOthersRun.list.find((item) => item.id === first.id)
+    expect(stillMine?.stats?.runs7d).toBe(1)
+    expect(stillMine?.stats?.successRate).toBe(1)
+    expect(stillMine?.stats?.costPoints7d).toBe('1.2500')
+
+    // 履历列表同一口径（2026-12-15 立）：统计收口了，列表也必须收口。
+    // 否则「累计跑了 0 次」的同一个抽屉里，下面还列着别人跑的任务正文与失败原因。
+    const myRuns = await listDefinitionRuns(admin, first.id, { limit: 20 })
+    expect(myRuns.total).toBe(1)
+    expect(myRuns.items.map((run) => run.goal)).toEqual(['统计用运行'])
   })
 
   it('预检 → 软删审批 → 恢复', async () => {

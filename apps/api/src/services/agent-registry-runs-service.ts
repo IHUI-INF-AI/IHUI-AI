@@ -178,7 +178,12 @@ export async function listDefinitionRuns(
     fail('AGENT_NOT_FOUND', '定义不存在或不可见')
   }
 
-  const filters = [eq(agentRuns.definitionId, definitionId)]
+  // 2026-12-15 修：内置定义全平台共用一份，运行记录却按人分开存。
+  // 这里原先只按 definitionId 过滤，于是「某个智能体的履历」把全平台所有人的运行
+  // （含别人的任务正文与失败原因）一起列了出来；同一屏的「累计跑了 / 近 7 天 / 成功率」
+  // 却按 owner 统计，两处对不上——和 listAgentDefinitions 的 stats 是同一个根因。
+  // 定义共享不等于战绩共享：列表也必须按当前 actor 收口，和 getAgentRun 的越权校验同一口径。
+  const filters = [eq(agentRuns.definitionId, definitionId), eq(agentRuns.ownerUserId, actor.userId)]
   if (query.status !== undefined) filters.push(eq(agentRuns.status, query.status))
   const where = and(...filters)
   const [rows, countRows] = await Promise.all([

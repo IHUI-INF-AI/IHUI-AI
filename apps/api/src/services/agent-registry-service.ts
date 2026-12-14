@@ -552,6 +552,17 @@ export async function listAgentDefinitions(
         )
       : null
 
+  // 一件都没跑过时的战绩（2026-12-15 补）。
+  // 原来这种定义直接不带 stats 字段，前端只能画成三个「—」——读起来像"取数失败"，
+  // 而事实是确定的「0 次」。零值恒返回，`—` 才只代表真的读不到；AI 回执也能照实说 0 次。
+  const EMPTY_STATS: AgentDefinitionStats = {
+    runsTotal: 0,
+    runs7d: 0,
+    successRate: 0,
+    costPoints7d: '0',
+    lastRunAt: null,
+    lastRunStatus: null,
+  }
   const statsByDefinition = new Map<string, AgentDefinitionStats>()
   if (pageRows.length > 0) {
     const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
@@ -574,10 +585,23 @@ export async function listAgentDefinitions(
         >`(array_agg(${agentRuns.status} order by ${agentRuns.createdAt} desc))[1]`,
       })
       .from(agentRuns)
+      // 必须按 owner 收口（2026-12-15 实测咬出）。
+      //
+      // 这一句原来只按 definition_id 过滤，等于把**全平台所有人**跑这只智能体的次数
+      // 算成「我的战绩」：驾驶舱空态写着「DevOps 工程师（近 7 天跑 5 次、成功率 20%）」，
+      // 而同一屏的「全员体检」按 owner 统计，写的是「未参战，这个窗口里没派过活」。
+      // 两块数据同一窗口、同一个词，给出两个答案 —— 用户只会认定这个面板在乱报。
+      //
+      // 内置角色是全平台共用一份定义，运行记录却是每人一份；定义共享不代表战绩共享。
+      // 判据与 `summarizeAgentHealth` 对齐：同一个 owner、同一个 7 天窗口，
+      // 两处从此不可能再打架（单一真相源）。
       .where(
-        inArray(
-          agentRuns.definitionId,
-          pageRows.map((row) => row.id),
+        and(
+          eq(agentRuns.ownerUserId, actor.userId),
+          inArray(
+            agentRuns.definitionId,
+            pageRows.map((row) => row.id),
+          ),
         ),
       )
       .groupBy(agentRuns.definitionId)
@@ -597,7 +621,7 @@ export async function listAgentDefinitions(
   return {
     list: pageRows.map((row) => ({
       ...toDefinitionView(row),
-      ...(statsByDefinition.has(row.id) ? { stats: statsByDefinition.get(row.id) } : {}),
+      stats: statsByDefinition.get(row.id) ?? EMPTY_STATS,
     })),
     total: countRows[0]?.count ?? 0,
     limit,
