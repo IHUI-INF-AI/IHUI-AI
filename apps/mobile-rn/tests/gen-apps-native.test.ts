@@ -283,3 +283,15 @@ describe('学习专题原生屏', () => {
     expect(NAV).toContain('LearnTopics: undefined')
   })
 })
+describe('教务作业管理原生屏', () => {
+  const SCREEN = read('src/screens/EduHomeworkManagementScreen.tsx')
+
+  it('复用学期/班级/统计/清单四接口，按班级筛选', () => {
+    expect(SCREEN).toContain('eduTermList')
+    expect(SCREEN).toContain('eduClassList')
+    expect(SCREEN).toContain('eduHomeworkSubmissionStats')
+    expect(SCREEN).toContain('eduHomeworkSubmissionList')
+    expect(SCREEN).not.toContain('WEB_BASE_URL')
+    expect(NAV).toContain('EduHomeworkManagement: undefined')
+  })
+})

@@ -119,6 +119,7 @@ import { KnowledgeGraphScreen } from '../screens/KnowledgeGraphScreen'
 import { SubagentDispatchCreateScreen } from '../screens/SubagentDispatchCreateScreen'
 import { PublishAiDraftScreen } from '../screens/PublishAiDraftScreen'
 import { LearnTopicsScreen } from '../screens/LearnTopicsScreen'
+import { EduHomeworkManagementScreen } from '../screens/EduHomeworkManagementScreen'
 import { OnboardingScreen } from '../screens/OnboardingScreen'
 import { AvailableChannelsScreen } from '../screens/AvailableChannelsScreen'
 import { ChannelStatusScreen } from '../screens/ChannelStatusScreen'
@@ -638,6 +639,7 @@ export type RootStackParamList = {
   SubagentDispatchCreate: undefined
   PublishAiDraft: undefined
   LearnTopics: undefined
+  EduHomeworkManagement: undefined
   Onboarding: undefined
   AvailableChannels: undefined
   ChannelStatus: undefined
@@ -1350,6 +1352,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="SubagentDispatchCreate" component={SubagentDispatchCreateScreen} />
             <RootStack.Screen name="PublishAiDraft" component={PublishAiDraftScreen} />
             <RootStack.Screen name="LearnTopics" component={LearnTopicsScreen} />
+            <RootStack.Screen name="EduHomeworkManagement" component={EduHomeworkManagementScreen} />
             <RootStack.Screen name="Onboarding" component={OnboardingScreen} />
             <RootStack.Screen name="AvailableChannels" component={AvailableChannelsScreen} />
             <RootStack.Screen name="ChannelStatus" component={ChannelStatusScreen} />

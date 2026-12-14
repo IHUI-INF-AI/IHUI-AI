@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 32c4f78cd9defe503bfe58110dc42d96e4a857e4
-// inputsSha256: c4df5e87f60a2c4ca6f5df619f432bca39f524dd457710d3aa25266a67ac7b41
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 38e60390ce0fe89b134e3bf07bf61c10567b0832a068a19cb74a708a4f45ecd2
+// sourceCommit: 01d135580d5ebf9225c2da780550f4accf3ea824
+// inputsSha256: de6cd772585879921b4b582399725f73b66b5a7a46f89cf7e67b31461b3e1cbf
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 801850f677518a046bc1c55920de1a38738a79a87432e5301c8c43f77a09caa3
 // input: apps/mobile-rn/src/navigation/linking.ts 0b50dac14a69e3a6d3d9627a82afd20940dba91fd24d803ef06917738b437502
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-14T02:51:31.119Z
+// generatedAt: 2026-12-14T02:56:01.717Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 401 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 402 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -129,6 +129,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'SubagentDispatchCreate', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PublishAiDraft', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LearnTopics', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'EduHomeworkManagement', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Onboarding', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AvailableChannels', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChannelStatus', tab: false, requiresParams: false, requiredParams: [] },
