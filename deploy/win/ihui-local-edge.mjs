@@ -19,6 +19,11 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
 const UPSTREAM_HOST = '127.0.0.1'
 const UPSTREAM_PORT = Number(process.env.IHUI_LOCAL_EDGE_UPSTREAM_PORT || 8801)
+// 2026-12-14 立：WebSocket 必须直接交给 API，不能走 Web。
+// 桌面端原生桥要 `wss://www.aizhs.top/ws/notifications`；本机边缘原来把**所有**路径都
+// 转给 8801(Next)，而 Next 的 rewrite 不处理 upgrade，握手被回 404，于是桥接在上线后
+// 从未注册成功（日志只有「WS 升级被拒 HTTP 404」）。这里按前缀把 /ws/* 直连 API。
+const API_PORT = Number(process.env.IHUI_LOCAL_EDGE_API_PORT || 8802)
 const LISTEN_HOST_V4 = process.env.IHUI_LOCAL_EDGE_HOST_V4 || '127.0.0.1'
 const LISTEN_HOST_V6 = process.env.IHUI_LOCAL_EDGE_HOST_V6 || '::1'
 const LISTEN_PORT = Number(process.env.IHUI_LOCAL_EDGE_PORT || 443)
@@ -42,7 +47,13 @@ function requestHost(req) {
   return host === 'www.aizhs.top' || host === 'fast.aizhs.top' ? host : HOST
 }
 
-function upstreamHeaders(req) {
+/** 按路径挑上游端口：`/ws/*` 直连 API（WebSocket 不能被 Web 的 rewrite 处理），其余仍走 Web。 */
+function upstreamPortFor(url) {
+  const path = String(url || '')
+  return path.startsWith('/ws/') || path === '/ws' ? API_PORT : UPSTREAM_PORT
+}
+
+function upstreamHeaders(req, opts = {}) {
   const headers = { ...req.headers }
   for (const key of Object.keys(headers)) { if (key.startsWith(':')) delete headers[key] }
   const host = requestHost(req)
@@ -54,7 +65,12 @@ function upstreamHeaders(req) {
   if (HOST === 'www.aizhs.top') headers['x-ihui-local-edge'] = '1'
   headers['x-real-ip'] = req.socket.remoteAddress || '127.0.0.1'
   headers['x-forwarded-for'] = req.socket.remoteAddress || '127.0.0.1'
-  for (const key of HOP_BY_HOP) delete headers[key]
+  // 2026-12-14：upgrade 请求**必须**保留 Connection/Upgrade，否则上游只当普通 GET，
+  // WS 路由匹配不到，直接 404（这也是桥接握手一直失败的第二处原因）。
+  for (const key of HOP_BY_HOP) {
+    if (opts.forUpgrade && (key === 'connection' || key === 'upgrade')) continue
+    delete headers[key]
+  }
   return headers
 }
 
@@ -86,7 +102,7 @@ function handle(req, res) {
   const upstream = http.request(
     {
       host: UPSTREAM_HOST,
-      port: UPSTREAM_PORT,
+      port: upstreamPortFor(req.url),
       method: req.method,
       path: req.url,
       headers: upstreamHeaders(req),
@@ -121,10 +137,10 @@ function createServer(host) {
   server.on('upgrade', (req, socket, head) => {
     const upstream = http.request({
       host: UPSTREAM_HOST,
-      port: UPSTREAM_PORT,
+      port: upstreamPortFor(req.url),
       method: req.method,
       path: req.url,
-      headers: upstreamHeaders(req),
+      headers: upstreamHeaders(req, { forUpgrade: true }),
       timeout: 120000,
     })
     upstream.on('upgrade', (up, upSocket, upHead) => {
