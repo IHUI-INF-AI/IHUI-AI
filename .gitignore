@@ -1301,3 +1301,6 @@ fc-bench/.deps/
 .build/
 .cargo-target/
 .cargo-target2/
+
+# 句柄锁排查期间的旧文件回收区（rename 可用、delete 不可用）
+.worktree-trash/
