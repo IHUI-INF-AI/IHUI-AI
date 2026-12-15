@@ -43,6 +43,7 @@
  * 退出码:0 无失败(含"无变更"与"未到脏") / 1 有失败 / 2 参数或环境未判定。
  */
 import fs from 'node:fs'
+import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -174,16 +175,6 @@ function parseArgs(argv) {
   return { options, error: null }
 }
 
-function resolveTsx() {
-  for (const candidate of [
-    path.join(API_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-    path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-  ]) {
-    if (fs.existsSync(candidate)) return candidate
-  }
-  return null
-}
-
 /** 从可能被 dotenv/[db] 诊断污染的 stdout 里只截边界标记之间的 JSON 段。 */
 function extractExport(stdout) {
   const text = String(stdout ?? '')
@@ -226,7 +217,7 @@ async function snapshotLocal(tsxCli, _options) {
 
 async function snapshotProd(options) {
   // 本机即生产:本地快照即生产快照(同库),直接复用 snapshotLocal,免 SSH 隧道。
-  if (options.localMode) return snapshotLocal(resolveTsx(), options)
+  if (options.localMode) return snapshotLocal(resolveTsxCli(ROOT), options)
   const remoteCmd =
     `cd /d "${options.prodCheckout}" & node ` +
     ['apps\\api\\node_modules\\tsx\\dist\\cli.mjs', 'apps\\api\\scripts\\relay-account-import.ts', '--export-all'].join(
@@ -257,7 +248,7 @@ async function fetchOwnerMapLocal(tsxCli) {
 
 async function fetchOwnerMapProd(options) {
   // 本机即生产:生产归属对照=本地归属对照(同库),复用 fetchOwnerMapLocal,免 SSH 隧道。
-  if (options.localMode) return fetchOwnerMapLocal(resolveTsx())
+  if (options.localMode) return fetchOwnerMapLocal(resolveTsxCli(ROOT))
   const remoteCmd =
     `cd /d "${options.prodCheckout}" & node ` +
     ['apps\\api\\node_modules\\tsx\\dist\\cli.mjs', 'apps\\api\\scripts\\relay-pool-owner-map.ts'].join(' ')
@@ -397,7 +388,7 @@ async function applyPull(batches, tsxCli, options) {
 async function applyPush(batches, options) {
   if (batches.length === 0) return { code: 0, imported: 0, updated: 0, failed: 0 }
   // 本机即生产:推送=在同库落库(与 applyPull 等价,因 prodCheckout 与 dev 共用同一 Postgres)。
-  if (options.localMode) return applyPull(batches, resolveTsx(), options)
+  if (options.localMode) return applyPull(batches, resolveTsxCli(ROOT), options)
   const stamp = `${Date.now().toString(36)}-${process.pid}`
   const remoteDir = `${PROD_TEMP}\\ihui-pool-sync-${stamp}`
   const bundle = {}
@@ -818,7 +809,7 @@ try {
   // ⑤ 本机执行面:tsx 与导入器是否在位(缺了快照就导不出,同步必失败)
   // 这一项查的是"任务真跑起来那一刻会不会摔",而非任务注册信息 —— 与 ①b 互补:
   // ①b 查注册时写下的路径还在不在,这里查同步脚本自己依赖的东西还在不在。
-  const tsxCli = resolveTsx()
+  const tsxCli = resolveTsxCli(ROOT)
   if (!tsxCli) {
     warn('本机缺 tsx(apps/api/node_modules/tsx)—— 快照导不出,同步必失败;先在仓根 pnpm install')
   } else {
@@ -854,7 +845,7 @@ async function main(argv) {
     return 0
   }
 
-  const tsxCli = resolveTsx()
+  const tsxCli = resolveTsxCli(ROOT)
   if (!tsxCli) {
     process.stderr.write('❌ 未找到 tsx(apps/api/node_modules/tsx);请先在仓根跑 pnpm install\n')
     return 2

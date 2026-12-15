@@ -17,6 +17,7 @@
  * 退出码透传 0 成功 / 1 业务失败 / 2 未判定;派发失败(ENOENT 等)⇒ 2 并点名。
  */
 import fs from 'node:fs'
+import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -306,16 +307,6 @@ export function planCli(argv) {
   return buildPlan(parseArgs(argv))
 }
 
-function resolveTsx() {
-  for (const candidate of [
-    path.join(API_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-    path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-  ]) {
-    if (fs.existsSync(candidate)) return candidate
-  }
-  return null
-}
-
 function spawnAndWait(command, args, cwd) {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
@@ -359,7 +350,7 @@ async function loadLocalLogin() {
 async function dispatch(plan) {
   const run = async () => {
     if (plan.target === 'login-verified' || plan.target === 'pool-list') {
-      const tsx = resolveTsx()
+      const tsx = resolveTsxCli(ROOT)
       if (!tsx) {
         process.stderr.write('❌ 未找到 tsx(apps/api/node_modules/tsx);先在仓根 pnpm install\n')
         return 2

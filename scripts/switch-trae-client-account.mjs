@@ -17,6 +17,7 @@
  * 内存里流动,本文件 stdio 全 inherit、不碰任何凭据管道。
  */
 import fs from 'node:fs'
+import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -33,22 +34,12 @@ const USAGE =
   '  --to       把指定号写回本机客户端(uid 精确 > 名称精确 > 名称包含;歧义会列候选)\n' +
   '  --dry-run  只打印计划不写文件;--force 代杀 Trae 客户端后写;--json 机读汇总走 stdout\n'
 
-function resolveTsx() {
-  for (const candidate of [
-    path.join(API_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-    path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-  ]) {
-    if (fs.existsSync(candidate)) return candidate
-  }
-  return null
-}
-
 async function main(argv) {
   if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(USAGE)
     return argv.length === 0 ? 2 : 0
   }
-  const tsx = resolveTsx()
+  const tsx = resolveTsxCli(ROOT)
   if (!tsx) {
     process.stderr.write('❌ 未找到 tsx(apps/api/node_modules/tsx);先在仓根 pnpm install\n')
     return 2

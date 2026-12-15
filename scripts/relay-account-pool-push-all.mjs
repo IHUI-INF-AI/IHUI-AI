@@ -22,6 +22,7 @@
  * 退出码:0 全部平台导入成功 / 1 有平台导入失败 / 2 参数或环境未判定。
  */
 import fs from 'node:fs'
+import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -76,16 +77,6 @@ function parseArgs(argv) {
   return { options, error: null }
 }
 
-function resolveTsx() {
-  for (const candidate of [
-    path.join(API_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-    path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-  ]) {
-    if (fs.existsSync(candidate)) return candidate
-  }
-  return null
-}
-
 /** 生产 checkout 的导入器是否已含批量模式(判据:文件里出现"批量模式"标记,不猜版本号) */
 async function remoteSupportsBatch(options, sshOpts) {
   const probe = await runProcess('ssh', [
@@ -126,7 +117,7 @@ async function main(argv) {
     return 0
   }
 
-  const tsxCli = resolveTsx()
+  const tsxCli = resolveTsxCli(ROOT)
   if (!tsxCli) {
     process.stderr.write('❌ 未找到 tsx(apps/api/node_modules/tsx);请先在仓根跑 pnpm install\n')
     return 2

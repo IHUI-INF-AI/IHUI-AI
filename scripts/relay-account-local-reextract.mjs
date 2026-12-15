@@ -31,6 +31,7 @@
  * 退出码:0 无需处理或全部处理成功 / 1 有平台处理失败 / 2 参数或环境未判定。
  */
 import fs from 'node:fs'
+import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runProcess } from './relay-account-pool.mjs'
@@ -102,16 +103,6 @@ function parseArgs(argv) {
     }
   }
   return { options, error: null }
-}
-
-function resolveTsx() {
-  for (const candidate of [
-    path.join(API_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-    path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
-  ]) {
-    if (fs.existsSync(candidate)) return candidate
-  }
-  return null
 }
 
 async function snapshotLocal(tsxCli) {
@@ -240,7 +231,7 @@ async function main(argv) {
     process.stdout.write(HELP)
     return 0
   }
-  const tsxCli = resolveTsx()
+  const tsxCli = resolveTsxCli(ROOT)
   if (!tsxCli) {
     process.stderr.write('❌ 未找到 tsx(先在本仓库安装依赖)\n')
     if (options.log) {
