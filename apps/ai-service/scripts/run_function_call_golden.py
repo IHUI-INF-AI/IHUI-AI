@@ -510,6 +510,64 @@ def _mock_result(
         return _run_command_mock(arguments)
     if name == "run_python":
         return _run_python_mock(arguments)
+    if name in ("terminal_open", "terminal", "terminal_write", "terminal_list", "terminal_read"):
+        # 第九轮失真(2026-12-15):terminal 族的回执之前走通用兜底,只有
+        # {"ok":true,"echo":{...}}。**没有 terminal_id** ⇒ 模型拿不到句柄,没法
+        # terminal_write 输入命令,只能说「没跑起来」。032「开个终端把开发服务跑
+        # 起来」就是这么被判红的。形状按 interactive_terminal.TerminalSession
+        # .to_dict() 对齐(terminal_id/command/cwd/pid/running/...)。
+        _a = arguments or {}
+        _act = str(_a.get("action") or name.replace("terminal_", "") or "open")
+        if name == "terminal_list" or _act == "list":
+            return json.dumps(
+                {
+                    "tool": "terminal", "action": "list", "ok": True,
+                    "terminals": [
+                        {
+                            "terminal_id": "mock-term-1",
+                            "command": str(_a.get("command") or "bash"),
+                            "cwd": ".",
+                            "pid": 4321,
+                            "running": True,
+                            "exit_code": None,
+                        }
+                    ],
+                    "total": 1,
+                },
+                ensure_ascii=False,
+            )
+        if name == "terminal_write" or _act == "write":
+            return json.dumps(
+                {"tool": "terminal", "action": "write", "ok": True,
+                 "terminal_id": str(_a.get("terminal_id") or "mock-term-1"),
+                 "written": len(str(_a.get("data") or "")), "seq": 2},
+                ensure_ascii=False,
+            )
+        if name == "terminal_read" or _act == "read":
+            return json.dumps(
+                {"tool": "terminal", "action": "read", "ok": True,
+                 "terminal_id": str(_a.get("terminal_id") or "mock-term-1"),
+                 "chunks": [{"seq": 1, "text": "> ready in 1.2s, listening on :3000\n"}],
+                 "running": True},
+                ensure_ascii=False,
+            )
+        return json.dumps(
+            {
+                "tool": "terminal", "action": "open", "ok": True,
+                "terminal_id": "mock-term-1",
+                "command": str(_a.get("command") or "bash"),
+                "cwd": str(_a.get("cwd") or "."),
+                "pid": 4321,
+                "running": True,
+                "exit_code": None,
+                "next_seq": 1,
+                "first_seq": 1,
+                "dropped_chunks": 0,
+                "idle_s": 0.0,
+                "bracketed_paste": True,
+            },
+            ensure_ascii=False,
+        )
     if files and name == "list_files":
         # file_id 必须给:workbook_open 这类工具描述明写「只按 file_id 开已登记的
         # 本人文件」,只回 name 的话模型拿不到 id,只能绕去 run_command —— 又是
