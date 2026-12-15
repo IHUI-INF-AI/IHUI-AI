@@ -20,11 +20,12 @@
 //
 // 退出码:0=pass,1=breach(点名缺注册),2=undetermined(取不到源/SDK)。
 //
-import { selectFace, catBatch, readWorktreeFile, Undetermined } from './lib/face-reader.mjs'
+import { selectFace, catBatch, readWorktreeFile, Undetermined, readSourceText } from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+const readSource = (root, face, rel) => readSourceText(root, face, rel)
 
 const SERVER_REL = 'apps/cli/src/acp/server.ts'
 // ACP agent 构造函数名。
@@ -93,19 +94,6 @@ function extractRegistered(txt) {
   const generic = /\.on(?:Request|Notification)<[^>]*>\(\s*['"]([^'"]+)['"]/g
   for (const m of body.matchAll(generic)) registered.add(m[1])
   return { fnFound: true, registered: [...registered] }
-}
-
-async function readSource(root, face, rel) {
-  if (face === 'worktree') {
-    const txt = await readWorktreeFile(root, rel)
-    if (txt === null || txt === undefined) throw new Undetermined(`${rel}:worktree 面读不到`)
-    return txt
-  }
-  const spec = face === 'head' ? `HEAD:${rel}` : `:${rel}`
-  const out = await catBatch(root, [spec])
-  const txt = out.get(spec)
-  if (txt === null || txt === undefined) throw new Undetermined(`${rel}:${face} 面读不到`)
-  return txt
 }
 
 // 纯断言核心(供 self-test 复用):声明集 vs 注册集 → 缺注册数组

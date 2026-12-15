@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 164,
+  "groups": 163,
   "keys": [
     "apps/api/scripts/gen-app-load-keepalive.mjs::percentile | apps/api/scripts/gen-app-load-test.mjs::percentile",
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
@@ -77,7 +77,6 @@
     "scripts/autonomy-close.mjs::todayLocal | scripts/autonomy-supply.mjs::todayLocal",
     "scripts/benchmark-asar-read.mjs::ok | scripts/benchmark-diff-matrix.mjs::ok",
     "scripts/check-acceptance-assets.mjs::git | scripts/verify-push-content.mjs::git",
-    "scripts/check-acp-method-registration.mjs::readSource | scripts/check-skin-surface-coverage.mjs::readSource",
     "scripts/check-batch-write-count-honesty.mjs::closePair | scripts/check-write-owner-predicate.mjs::closePair | scripts/lib/batch-write-lexer.mjs::closePair",
     "scripts/check-button-border-color.mjs::faceFromArgv | scripts/check-radius-role-conformance.mjs::faceFromArgv",
     "scripts/check-button-border-color.mjs::parseBaseline | scripts/check-radius-role-conformance.mjs::parseBaseline",

@@ -1825,6 +1825,28 @@ function enforceGateBodyForFace(face) {
  * 读失败**原样抛** —— 一个编码/权限错误不得伪装成"该文件不存在"的业务结论。
  */
 /**
+ * 按取材面读单个文件正文;读不到即按未判定抛出。
+ *
+ * 立因(2026-12-15,§0.6):check-acp-method-registration 与 check-skin-surface-coverage
+ * 各写一份 readSource,逐字同体(都写成 async,层里同样返回 Promise 以保持调用形态)。
+ * @param {string} root
+ * @param {'head'|'staged'|'worktree'} face
+ * @param {string} rel
+ */
+export async function readSourceText(root, face, rel) {
+  if (face === 'worktree') {
+    const txt = await readWorktreeFile(root, rel)
+    if (txt === null || txt === undefined) throw new Undetermined(`${rel}:worktree 面读不到`)
+    return txt
+  }
+  const spec = face === 'head' ? `HEAD:${rel}` : `:${rel}`
+  const out = await catBatch(root, [spec])
+  const txt = out.get(spec)
+  if (txt === null || txt === undefined) throw new Undetermined(`${rel}:${face} 面读不到`)
+  return txt
+}
+
+/**
  * 按取材面读一组「必需输入」的正文,任一必需项取不到即按未判定抛出。
  *
  * 立因(2026-12-15,§0.6):check-tool-activity-coverage 与 check-tool-display-resolvable

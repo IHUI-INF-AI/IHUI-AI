@@ -21,7 +21,8 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile, selectFace, Undetermined, readSourceText } from './lib/face-reader.mjs'
+export const readSource = (root, face, rel) => readSourceText(root, face, rel)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOKENS = 'packages/design-tokens/src/styles/tokens.css'
@@ -29,19 +30,6 @@ const GLOBALS = 'apps/web/app/globals.css'
 const LEDGER = 'scripts/data/skin-surface-exemptions.json'
 
 /** 统一取材:worktree 走 readWorktreeFile,HEAD/索引走 catBatch(一次性批量读) */
-export async function readSource(root, face, rel) {
-  if (face === 'worktree') {
-    const txt = await readWorktreeFile(root, rel)
-    if (txt === null || txt === undefined) throw new Undetermined(`${rel}:worktree 面读不到`)
-    return txt
-  }
-  const spec = face === 'head' ? `HEAD:${rel}` : `:${rel}`
-  const out = await catBatch(root, [spec])
-  const txt = out.get(spec)
-  if (txt === null || txt === undefined) throw new Undetermined(`${rel}:${face} 面读不到`)
-  return txt
-}
-
 /** 从 tokens.css 抽全部 --color-* 角色名(含值) */
 function tokensRoles(tokensCss) {
   const roles = new Map()
