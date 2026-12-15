@@ -27,6 +27,7 @@
 import * as React from 'react'
 
 import type { ModelCapabilities, ReasoningEffort } from '@ihui/types'
+import { publicModelLabel } from '@ihui/shared/model-vendor'
 
 import ReasoningEffortAxis from '@/components/chat/reasoning-effort-axis'
 import { fetchChatModelCatalog } from '@/lib/models-api'
@@ -105,7 +106,7 @@ export function ReasoningEffortInputAxis({
         if (cancelled) return
         setMeta({
           capabilities: model === 'auto' ? undefined : hit?.capabilities,
-          name: hit?.name,
+          name: hit?.name ? publicModelLabel(hit.name) : undefined,
           // 声明面与能力位同一来源(2026-11-21 D136):auto 档不采用,同样是"未知"
           efforts,
         })
@@ -118,6 +119,10 @@ export function ReasoningEffortInputAxis({
     }
   }, [model, resolvedModel])
 
+  const displayModelName = publicModelLabel(
+    modelName ?? meta.name ?? (model === 'auto' ? '' : model),
+  )
+
   return (
     <ReasoningEffortAxis
       value={params.reasoningEffort}
@@ -125,7 +130,7 @@ export function ReasoningEffortInputAxis({
       efforts={meta.efforts}
       notice={notice}
       disabled={disabled}
-      modelName={modelName ?? meta.name ?? (model === 'auto' ? undefined : model)}
+      modelName={displayModelName || undefined}
       onRefreshModels={onRefreshModels}
       refreshingModels={refreshingModels}
       onChange={(next?: ReasoningEffort) => setParam(conversationId, 'reasoningEffort', next)}

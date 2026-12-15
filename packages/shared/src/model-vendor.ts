@@ -519,6 +519,42 @@ export function resolveModelVendorAsset(input: ModelVendorInput): ModelVendorAss
 const UPSTREAM_ROUTE_PREFIX_RE =
   /^(?:@cf(?=[\s/])|cf(?=[/:])|openrouter(?=[/:])|workbuddy(?=[/:_])|trae(?=[/:])|qoder(?=[/:])|codearts(?=[/:])|zcode(?=[/:])|loomy(?=[/:])|swiftapi(?:_gpt|_foreign|_claude|_image)?(?=[/:])|pollinations(?=[/:]))[\s/:_-]+(?:[a-z0-9._-]+\/)*/i
 
+/**
+ * 上游把“人类可读名”也写歪时的收口：只处理带空格/大写的展示名，不碰 `glm-5.4`
+ * 这类裸代码（裸代码由各端 prettify 负责），避免把模型 id 风格改成另一种写法。
+ */
+function tidyPublicModelLabel(value: string): string {
+  if (!/\s/.test(value)) return value
+  const fixed = value
+    .replace(/\bAisingapore\b/g, 'AI Singapore')
+    .replace(/\bIbm\b/g, 'IBM')
+    .replace(/\bGpt\b/g, 'GPT')
+    .replace(/\bGlm\b/g, 'GLM')
+    .replace(/\bDeepseek\b/g, 'DeepSeek')
+    .replace(/\bMinimax\b/g, 'MiniMax')
+    .replace(/\bTts\b/g, 'TTS')
+    .replace(/\bIt\b/g, 'IT')
+  const tokens: string[] = []
+  for (const token of fixed.split(/\s+/)) {
+    const prev = tokens[tokens.length - 1]
+    if (!prev) {
+      tokens.push(token)
+      continue
+    }
+    if (prev.toLowerCase() === token.toLowerCase()) continue
+    // `Qwen Qwen2.5` / `Granite Granite` 这类相邻重复：保留信息更完整的那个。
+    if (
+      token.toLowerCase().startsWith(prev.toLowerCase()) &&
+      /^\d/.test(token.slice(prev.length))
+    ) {
+      tokens[tokens.length - 1] = token
+      continue
+    }
+    tokens.push(token)
+  }
+  return tokens.join(' ')
+}
+
 /** 普通用户可见的统一模型名：剥掉接入平台品牌词/路由前缀，不改变真实模型名与 id。 */
 export function publicModelLabel(label: string): string {
   const raw = (label ?? '').trim()
@@ -530,7 +566,7 @@ export function publicModelLabel(label: string): string {
     if (!next || next === withoutRoute) break
     withoutRoute = next
   }
-  return (
+  return tidyPublicModelLabel(
     withoutRoute
       .replace(/（智汇AI）/g, '')
       .replace(/\(智汇AI\)/g, '')
@@ -540,7 +576,7 @@ export function publicModelLabel(label: string): string {
       .replace(/[（(]\s*(?:永久)?免费[^）)]*[）)]/g, '')
       .replace(/^智汇AI[ ·\-]*/, '')
       .replace(/[ ·\-]*智汇AI$/, '')
-      .trim()
+      .trim(),
   )
 }
 

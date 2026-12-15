@@ -54,6 +54,20 @@ function Test-VoiceRewrite([string]$Dir) {
   return $true
 }
 
+# 已有一份完整候选时不要重跑 20 分钟构建：上一次可能已经构建成功，
+# 只是在“切换后健康检查”阶段被判失败。此时保留候选、直接走切换流程，
+# 既能在 40 秒冷启动超时后重试，也能在构建进程被杀后接着发布。
+if (-not $SkipBuild -and (Test-Path -LiteralPath $Cand) -and (Test-DistComplete $Cand)) {
+  if (Test-VoiceRewrite $Cand) {
+    $SkipBuild = $true
+    $candId = (Get-Content -LiteralPath (Join-Path $Cand 'BUILD_ID') -Raw).Trim()
+    Write-Step "发现完整候选产物 BUILD_ID=$candId，跳过重建（resume）"
+  } else {
+    Write-Step '候选产物缺少语音直连规则，丢弃并重建'
+    Remove-Item -LiteralPath $Cand -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+
 function Stop-Web8801 {
   $conn = Get-NetTCPConnection -LocalPort 8801 -State Listen -ErrorAction SilentlyContinue
   $failed = @()
@@ -118,6 +132,18 @@ if (-not $SkipBuild) {
   $node = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
   if (-not (Test-Path -LiteralPath $node)) { $node = 'C:\Program Files\nodejs\node.exe' }
   if (-not (Test-Path -LiteralPath $node)) { throw 'build-web-safely: 找不到 node' }
+  # 生产构建直接调 next build，不会自动执行 apps/web 的 prebuild。
+  # @lobehub/ui 的 lucide-react 依赖边会被 pnpm 周期性重指回 1.x，
+  # 导致 next build 桶优化取不到 ChevronDown 等图标、产物能生成但 8801 起不来。
+  # 这里显式执行同一份自愈脚本，保证“安全构建”与 pnpm build 的预构建行为一致。
+  Write-Step '预检：修复 @lobehub/ui 的 lucide-react 依赖边'
+  Push-Location $Web
+  try {
+    & $node 'scripts\ensure-lobehub-lucide.mjs' *>> $BuildLog
+    if ($LASTEXITCODE -ne 0) { throw "ensure-lobehub-lucide 失败（码 $LASTEXITCODE），见 $BuildLog" }
+  } finally {
+    Pop-Location
+  }
   $sw = [Diagnostics.Stopwatch]::StartNew()
   Push-Location $Web
   try {
@@ -154,14 +180,14 @@ try {
 }
 
 Start-Web8801
-if (-not (Wait-Web8801 40)) {
+if (-not (Wait-Web8801 120)) {
   Write-Step '新产物起不来，回滚到上一份'
   Stop-Web8801
   if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (".next-failed-{0}" -f $Stamp) }
   if (Test-Path -LiteralPath $prev) { Rename-Item -LiteralPath $prev -NewName '.next-prod' }
   Start-Web8801
-  if (Wait-Web8801 40) { Write-Step '已回滚到上一份产物，8801 可用' }
-  throw '新产物 40 秒内没有起来，已回滚'
+  if (Wait-Web8801 120) { Write-Step '已回滚到上一份产物，8801 可用' }
+  throw '新产物 120 秒内没有起来，已回滚'
 }
 
 Write-Step '新产物上线成功（8801 /login 200）'

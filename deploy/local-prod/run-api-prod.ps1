@@ -38,6 +38,28 @@ if (-not (Test-Path -LiteralPath $Node)) {
 
 $envFile = Join-Path $ApiRoot '.env.production.local'
 $baseEnvFile = Join-Path $ApiRoot '.env'
+
+# 8801 的 /api 反代目标是 8802（构建产物写死），而 8802 是 Windows portproxy
+# 指向 8805 API。IP Helper（iphlpsvc）停掉后 portproxy 监听会消失，页面所有 /api
+# 都变成 429/连接拒绝；API 启动时顺手把这条依赖服务拉起来，避免“API 活着但网页全挂”。
+$iphlp = Get-Service -Name 'iphlpsvc' -ErrorAction SilentlyContinue
+if ($iphlp -and $iphlp.Status -ne 'Running') {
+  try {
+    Start-Service -Name 'iphlpsvc' -ErrorAction Stop
+    Write-Host "[IHUI-API] 已启动 IP Helper（恢复 8802 → 8805 端口转发）"
+  } catch {
+    Write-Host "[IHUI-API] IP Helper 启动失败：$($_.Exception.Message)"
+  }
+}
+# portproxy 规则在 IP Helper 重启后会从监听表消失（规则仍在配置里）。
+# 显式重挂一次 8802 → 8805，保证 8801 构建产物里的 /api 反代目标始终可达。
+try {
+  & netsh interface portproxy delete v4tov4 listenport=8802 listenaddress=127.0.0.1 *> $null
+  & netsh interface portproxy add v4tov4 listenport=8802 listenaddress=127.0.0.1 connectport=8805 connectaddress=127.0.0.1 *> $null
+  Write-Host '[IHUI-API] 已重挂 8802 → 8805 端口转发'
+} catch {
+  Write-Host "[IHUI-API] 8802 端口转发重挂失败：$($_.Exception.Message)"
+}
 # 启动前先清掉调用方可能带进来的旧鉴权/连接变量。否则 Node 的 dotenv 不会覆盖
 # 已存在的进程变量,生产进程会继承旧 JWT_SECRET,和 ai-service 签不出同一张内部票。
 foreach ($key in @('JWT_SECRET', 'AGENT_WEBHOOK_SECRET', 'INTERNAL_SERVICE_AUTH_MODE', 'DATABASE_URL', 'DATABASE_APP_URL', 'REDIS_URL')) {

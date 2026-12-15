@@ -778,6 +778,23 @@ describe('D136 档位由模型声明驱动', () => {
     expect(screen.getByTestId('reasoning-effort-axis').getAttribute('data-declared')).toBe('true')
   })
 
+  it('模型 ID 带 @cf 路由前缀 ⇒ 卡面显示公开名，不带前缀也不重复厂商词', async () => {
+    fetchSelectorModelsMock.mockResolvedValue([
+      {
+        id: '@cf/qwen/qwen2.5-coder-32b-instruct',
+        name: 'Qwen Qwen2.5 Coder 32B Instruct',
+        capabilities: { reasoning: false },
+      },
+    ])
+    render(<ReasoningEffortInputAxis model="@cf/qwen/qwen2.5-coder-32b-instruct" />)
+    await waitFor(() => {
+      const text = screen.getByTestId('reasoning-effort-axis').textContent ?? ''
+      expect(text).toContain('Qwen2.5 Coder 32B Instruct')
+      expect(text).not.toContain('@cf')
+      expect(text).not.toContain('Qwen Qwen')
+    })
+  })
+
   it('键盘左右切换走同一条 onChange 通道(radiogroup 语义)', () => {
     const onChange = vi.fn()
     renderRaw({

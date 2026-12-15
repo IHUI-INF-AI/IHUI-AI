@@ -41,8 +41,14 @@ describe('模型展示名的单一口径', () => {
 
   it('上游路由前缀不是模型名:@cf / openrouter / workbuddy 必须剥掉', () => {
     expect(publicModelLabel('@cf Qwen Qwen2.5 Coder 32B Instruct')).toBe(
-      'Qwen Qwen2.5 Coder 32B Instruct',
+      'Qwen2.5 Coder 32B Instruct',
     )
+    expect(publicModelLabel('@cf/ibm-granite/granite-4.0-h-micro')).toBe('granite-4.0-h-micro')
+    expect(publicModelLabel('@cf Ibm Granite Granite 4.0 H Micro')).toBe('IBM Granite 4.0 H Micro')
+    expect(publicModelLabel('@cf Aisingapore Gemma Sea Lion V4 27B It')).toBe(
+      'AI Singapore Gemma Sea Lion V4 27B IT',
+    )
+    expect(publicModelLabel('Gemini 3.8 Flash Lite Tts')).toBe('Gemini 3.8 Flash Lite TTS')
     expect(publicModelLabel('@cf/qwen/qwen2.5-coder-32b-instruct')).toBe(
       'qwen2.5-coder-32b-instruct',
     )
