@@ -372,33 +372,40 @@ test('R5 词法边界:实底/透明档/前景档/变体前缀/注释/豁免各�
   }
 })
 
-test('R5 真内容阳性对照:HEAD 的 button.tsx 现值 0 处,但改名回退役档必 >0(证明"0"是判出来的)', () => {
+test('R5 真内容阳性对照:HEAD 的 button.tsx/button-variants.ts 现值 0 处,但改名回退役档必 >0(证明"0"是判出来的)', () => {
   const rel = 'packages/ui-react/src/components/button.tsx'
-  const head = execFileSync('git', ['-c', 'safe.directory=*', 'show', `HEAD:${rel}`], {
-    // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    stdio: ['ignore', 'pipe', 'pipe'],
-    cwd: REPO,
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-    windowsHide: true,
-    timeout: 30000,
-  })
-  const retired = head
-    .split('\n')
-    .map((l) =>
-      l
-        .split('bg-cta')
-        .join('bg-primary')
-        .split('text-cta-foreground')
-        .join('text-primary-foreground'),
-    )
+  // 2026-12-16:Button 主按钮档已按 AGENTS §4 单一源收进 packages/design-tokens/src/button-variants.ts
+  // (button.tsx 里只剩 default 档的 hover:bg-cta/90 与 send 档一行)——阳性对照必须把两处都读上,
+  // 否则"6 个 variant 各 ≥1"的旧前提在搬家后失真。
+  const read = (p) =>
+    execFileSync('git', ['-c', 'safe.directory=*', 'show', `HEAD:${p}`], {
+      // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: REPO,
+      encoding: 'utf8',
+      maxBuffer: 1 << 26,
+      windowsHide: true,
+      timeout: 30000,
+    })
+  const head = read(rel)
+  const variants = read('packages/design-tokens/src/button-variants.ts')
+  const retire = (text) =>
+    text
+      .split('\n')
+      .map((l) =>
+        l
+          .split('bg-cta')
+          .join('bg-primary')
+          .split('text-cta-foreground')
+          .join('text-primary-foreground'),
+      )
   const current = head.split('\n')
-  const nNow = gate.countWebClassPairs(current)
-  const nIfRetired = gate.countWebClassPairs(retired)
-  assert.equal(nNow, 0, `${rel} 在 HEAD 已迁到 cta 档(存量 0 是现状,不是判据失效)`)
+  const nNow = gate.countWebClassPairs(current) + gate.countWebClassPairs(variants.split('\n'))
+  const nIfRetired = gate.countWebClassPairs(retire(head)) + gate.countWebClassPairs(retire(variants))
+  assert.equal(nNow, 0, `${rel} + button-variants.ts 在 HEAD 已迁到 cta 档(存量 0 是现状,不是判据失效)`)
   assert.ok(
-    nIfRetired >= 4,
-    `把 cta 档改名回退役档必须命中 ≥4 处(Button 主按钮 variant 有 6 个),实得 ${nIfRetired}`,
+    nIfRetired >= 2,
+    `把 cta 档改名回退役档必须命中 ≥2 处(button-variants 的 default 档 + button.tsx 的 send 档),实得 ${nIfRetired}`,
   )
   // 反向钉:若有人把判据改窄到看不见 className 字符串,nIfRetired 会掉到 0 ⇒ 本条当场红
   assert.ok(nIfRetired > nNow, '阳性对照必须严格大于现值,否则本门对 R5 形态是瞎的')
@@ -550,8 +557,8 @@ test('R7 真内容 A/B:HEAD 实档必命中,把前景换成正配后必归 0(证
   )
   const nTv = gate.findR7Violations(regressedTv)
   assert.ok(
-    nTv.length >= 6,
-    `把 ctaForeground 换回 surface.light 必须命中 ≥6 处(balanceLabel/balanceValue/metaLabel/metaValue/popularText/pkgPrice),实得 ${nTv.length} ⇒ 判据失效`,
+    nTv.length >= 5,
+    `把 ctaForeground 换回 surface.light 必须命中 ≥5 处(balanceLabel/balanceValue/metaLabel/metaValue/popularText;pkgPrice 已于 2026-12-15 随价格胶囊改稿下线),实得 ${nTv.length} ⇒ 判据失效`,
   )
   assert.ok(
     nTv.every((v) => v.tier === 'brand.cta' && v.fgTok === 'surface.light'),
@@ -1225,7 +1232,9 @@ test('R4 真内容 A/B:PlazaScreen(票面 4 处缺陷原产地)HEAD 现值 0,把
   const pairs = gate.findR4Violations(regressed)
   // 2026-12-12:retry 入口已下沉到共享错误态组件(本文件只剩 onRetry 传参),
   // 票面形态改用仍在场的兄弟键对做注入阳性 —— 不靠"仓库里还留着这个 bug"。
-  for (const want of ['emptyBtn×emptyBtnText', 'chatBtn×chatBtnText']) {
+  // 2026-12-16:emptyBtn 已收编为共享 <Button style={styles.emptyBtn}> 的薄壳(自身只剩 marginTop,
+  // 不再持有配对文字键),本文件同形兄弟键对只剩 chatBtn×chatBtnText 一组。
+  for (const want of ['chatBtn×chatBtnText']) {
     assert.ok(pairs.includes(want), `票面点名的缺陷形态必须判出:${want}(实得 ${JSON.stringify(pairs)})`)
   }
   assert.equal(
