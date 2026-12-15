@@ -13,7 +13,7 @@ import {
   Terminal,
 } from 'lucide-react-native'
 import { StyleSheet, Text, View, ScrollView } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 
 import {
@@ -198,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.size * 1.6,
       color: tk.text.secondary,
     },
-    hint: { fontSize: rnType.caption.size, color: tk.text.medium, paddingVertical: rnSpacing.xs },
+    hint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, paddingVertical: rnSpacing.xs },
     errorBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -209,7 +209,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       minHeight: 40,
     },
-    errorText: { flex: 1, fontSize: rnType.caption.size, color: tk.text.secondary },
+    errorText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     errorAction: {
       fontSize: rnType.caption.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -218,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
 
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -237,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardDesc: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    cardDesc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     badge: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { backgroundColor: tk.surface.muted },
     badgeOff: { backgroundColor: 'transparent' },
-    badgeText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
 
     detail: { gap: rnSpacing['2xs'], paddingTop: rnSpacing['2xs'] },
     sectionLabel: {
@@ -266,8 +266,8 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 36,
       paddingVertical: rnSpacing['2xs'],
     },
-    assetText: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
-    assetHint: { fontSize: rnType.badge.size, color: tk.text.medium },
+    assetText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
+    assetHint: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

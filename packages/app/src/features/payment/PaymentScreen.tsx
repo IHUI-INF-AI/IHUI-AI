@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
@@ -247,10 +247,11 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     channelRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -267,12 +268,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     channelChipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    channelText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    channelText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     channelTextActive: { color: tk.surface.light, fontWeight: FONT_WEIGHTS.semibold },
     errorWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     toastWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
-    toastText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    toastText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     outlineBtn: {
       marginTop: rnSpacing.sm,
       paddingVertical: rnSpacing['xs-loose'],
@@ -282,10 +283,10 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.success.DEFAULT,
       alignItems: 'center',
     },
-    outlineBtnText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    outlineBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     cardHeaderRow: {
       flexDirection: 'row',
@@ -295,6 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -304,13 +306,13 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
-    statusTagText: { fontSize: rnType.body.size, color: tk.text.primary },
+    statusTagText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     cardMetaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    metaText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    metaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     amountRow: {
       flexDirection: 'row',
       alignItems: 'flex-end',
@@ -327,6 +329,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtnText: {
       color: buttonForeground(tk, 'primary'),
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     secondaryActions: { flexDirection: 'row', gap: rnSpacing.sm },

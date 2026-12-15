@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { ClipboardList, Clock, Upload } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { CourseHomeworkItem, CourseHomeworkScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -249,6 +249,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -282,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     /* space-between 行内的可点读数必须先被压缩 ⇒ 锁 flexShrink:1,否则标题完整、右侧入口被挤扁 */
     cardMain: {
@@ -313,6 +314,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     badge: {
@@ -341,6 +343,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     answerEntryText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.brand.DEFAULT,
     },
     /* 作答区:大块区域不铺色,和上方信息区靠间距分开 */
@@ -355,6 +358,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     answerLabel: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     answerInput: {
@@ -369,6 +373,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     error: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.error.onBg,
     },
     answerActions: {
@@ -383,6 +388,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cancelText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     submitBtn: {

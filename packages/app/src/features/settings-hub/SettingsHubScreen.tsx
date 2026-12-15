@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Activity, Link2, Receipt, Settings, Shield, User } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -46,6 +46,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -58,7 +59,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: rnSpacing.md,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     iconBox: {
       padding: rnSpacing.sm,
@@ -68,10 +69,11 @@ function createStyles(tk: AppThemeTokens) {
     body: { flex: 1, gap: rnSpacing['2xs'] },
     entryTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    desc: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    desc: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
   })
 }
 

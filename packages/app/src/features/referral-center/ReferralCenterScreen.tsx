@@ -7,7 +7,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { PageShell } from '../../components/PageShell'
@@ -179,17 +179,18 @@ function createStyles(tk: AppThemeTokens) {
     body: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
     label: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    desc: { fontSize: rnType.body.size, color: tk.text.secondary },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary },
-    mutedSmall: { fontSize: rnType.body.size, color: tk.text.secondary },
+    desc: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    mutedSmall: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     empty: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
@@ -201,6 +202,7 @@ function createStyles(tk: AppThemeTokens) {
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     code: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.bold,
       letterSpacing: 2,
@@ -212,10 +214,10 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    copyText: { fontSize: rnType.body.size, color: tk.text.primary },
+    copyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     statRow: { flexDirection: 'row', gap: rnSpacing.sm },
     statCard: { flex: 1 },
-    statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    statLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     statValue: {
       fontSize: rnType.body.size,
       color: tk.text.primary,
@@ -229,7 +231,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     rowLeft: { gap: rnSpacing['2xs'] },
-    rowTitle: { fontSize: rnType.body.size, color: tk.text.primary },
+    rowTitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     rowAmount: {
       fontSize: rnType.body.size,
       color: tk.text.primary,

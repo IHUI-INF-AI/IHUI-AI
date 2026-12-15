@@ -163,12 +163,13 @@ function createStyles(tk: AppThemeTokens) {
     body: { padding: rnSpacingFor.cardPad, gap: rnSpacing.sm },
     title: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    description: { fontSize: rnType.body.size, color: tk.text.secondary },
+    description: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     metaRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexWrap: 'wrap' },
-    lecturer: { fontSize: rnType.body.size, color: tk.text.secondary },
+    lecturer: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     levelBadge: {
       ...badgeBox,
       backgroundColor: LEVEL_TINT,
@@ -180,6 +181,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ratingText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.warning.amberText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
@@ -190,7 +192,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
     },
-    tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     price: {
       fontSize: rnType.subtitle.size,
@@ -205,10 +207,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     freeTagText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    enroll: { fontSize: rnType.caption.size, color: tk.text.medium },
+    enroll: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     footer: { marginTop: rnSpacing.sm },
   })
 }

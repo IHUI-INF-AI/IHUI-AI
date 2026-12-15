@@ -12,7 +12,7 @@ import type {
   LiveHostScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
@@ -217,15 +217,16 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.caption.size, color: tk.surface.light },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
     errorWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.xs },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     previewArea: {
       height: 176,
       marginHorizontal: rnSpacing['sm-loose'],
@@ -235,11 +236,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    previewText: { fontSize: rnType.body.size, color: tk.text.medium },
+    previewText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     sectionBox: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.md,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.panel,
       borderWidth: 1,
       borderColor: 'transparent',
@@ -247,6 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     lastSection: { marginBottom: rnSpacing['3xl'] },
     sectionLabel: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.medium,
       marginBottom: rnSpacing.sm,
     },
@@ -263,6 +265,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
@@ -282,6 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     actionBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     actionBtnTextDanger: {
@@ -289,7 +293,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsRow: { flexDirection: 'row', flexWrap: 'wrap' },
     statItem: { width: '50%', marginBottom: rnSpacing.sm },
-    statLabel: { fontSize: rnType.body.size, color: tk.text.medium },
+    statLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     statValue: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -307,7 +311,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },
-    productAddText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    productAddText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     productHint: {
       fontSize: rnType.body.size,
       color: tk.text.medium,
@@ -329,6 +333,7 @@ function createStyles(tk: AppThemeTokens) {
     productName: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },

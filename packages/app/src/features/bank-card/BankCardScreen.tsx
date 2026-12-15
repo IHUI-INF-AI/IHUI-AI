@@ -7,7 +7,7 @@ import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
 
-import { rnSpacing, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS, rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
 import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -349,6 +349,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -360,7 +361,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
     },
-    addBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
+    addBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     error: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -376,11 +377,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     formTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     field: { gap: rnSpacing['2xs'] },
-    label: { fontSize: rnType.body.size, color: tk.text.secondary },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     input: { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
     toggleRow: {
       flexDirection: 'row',
@@ -401,20 +403,20 @@ function createStyles(tk: AppThemeTokens) {
     toggleBoxOn: { borderColor: tk.brand.cta, backgroundColor: tk.brand.cta },
     // R3 配对成文:toggleBoxOn 的前景档(Check 图标 color 从此条目取值)
     toggleBoxOnText: { color: tk.brand.ctaForeground },
-    toggleLabel: { fontSize: rnType.body.size, color: tk.text.primary },
-    formError: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    toggleLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
+    formError: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     formActions: {
       flexDirection: 'row',
       justifyContent: 'flex-end',
       gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    ghostBtnText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    ghostBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     disabled: { opacity: 0.55 },
     listBody: { padding: rnSpacing['sm-loose'] },
     separator: { height: 12 },
     card: {
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
     },
@@ -425,6 +427,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     bankName: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -438,7 +441,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: rnCssLight.white45,
     },
-    badgeText: { fontSize: rnType.badge.size, color: tk.brand.ctaForeground },
+    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.brand.ctaForeground },
     cardNumber: {
       marginTop: rnSpacing['sm-loose'],
       fontSize: rnType.heading.size,
@@ -454,6 +457,7 @@ function createStyles(tk: AppThemeTokens) {
     readOnlyHint: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       color: 'rgba(255,255,255,0.65)',
     },
     cardActions: {
@@ -463,8 +467,8 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     actionBtn: { paddingVertical: rnSpacing['2xs'] },
-    actionText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
-    actionDeleteText: { fontSize: rnType.body.size, color: tk.danger.light },
+    actionText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
+    actionDeleteText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.light },
     confirmBox: {
       marginTop: rnSpacing.md,
       padding: rnSpacing.sm,
@@ -472,7 +476,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: rnCssLight.white12,
       gap: rnSpacing.sm,
     },
-    confirmText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
+    confirmText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.ctaForeground },
     confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.md },
     confirmCancel: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
     confirmDelete: {

@@ -10,7 +10,7 @@
  */
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import {
   SITE_COVERAGE_EXCLUDED,
@@ -134,7 +134,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
       borderWidth: StyleSheet.hairlineWidth,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
     cardHead: {

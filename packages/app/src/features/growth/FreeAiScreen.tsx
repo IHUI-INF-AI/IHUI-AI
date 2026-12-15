@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import {
   Cloud,
   Cpu,
@@ -158,7 +158,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     h1: {
       fontSize: rnType.headline.size,
       lineHeight: rnType.headline.lineHeight,
@@ -175,7 +175,7 @@ function createStyles(tk: AppThemeTokens) {
 
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -234,6 +234,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     linkText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.cta,
     },
@@ -243,7 +244,7 @@ function createStyles(tk: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing['2xs'],
     },
-    afterText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    afterText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     inlineLink: { minHeight: 32, justifyContent: 'center' },
     inlineLinkText: {
       fontSize: rnType.label.size,
@@ -277,6 +278,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ctaText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -287,7 +289,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       minHeight: 36,
     },
-    radarLinkText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    radarLinkText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

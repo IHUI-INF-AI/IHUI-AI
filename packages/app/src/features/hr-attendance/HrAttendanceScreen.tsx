@@ -170,6 +170,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -183,6 +184,7 @@ function createStyles(tk: AppThemeTokens) {
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     cardTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       flexShrink: 1,
@@ -198,7 +200,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    badge: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badge: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     input: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.body.size,

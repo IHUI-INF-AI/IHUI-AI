@@ -530,6 +530,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     mutedText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
     /* 头部(返回/标题/新建) */
@@ -543,6 +544,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -579,6 +581,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     categoryText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -613,6 +616,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     deleteText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.danger.deepText,
     },
     rowActions: {
@@ -631,6 +635,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     detailText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     /* 新建记忆弹层 */
@@ -645,6 +650,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       padding: rnSpacing.md,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
@@ -656,6 +662,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.default,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     fieldLabel: {
@@ -672,6 +679,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     saveBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.brand.ctaForeground,
     },

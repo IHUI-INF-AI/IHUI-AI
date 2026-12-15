@@ -8,7 +8,7 @@ import { CheckCircle2, ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TopupSuccessScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -154,7 +154,7 @@ function Row({
 const rowStyles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowLabel: { fontSize: rnType.body.size },
-  rowValue: { fontSize: rnType.title.size, maxWidth: '60%' },
+  rowValue: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, maxWidth: '60%' },
 })
 
 function createStyles(tk: AppThemeTokens) {
@@ -169,10 +169,11 @@ function createStyles(tk: AppThemeTokens) {
     icon: { fontSize: GLYPH_BOX_SIZES.hero, marginTop: rnSpacing.md },
     titleText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    subtitle: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center' },
+    subtitle: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, textAlign: 'center' },
     notice: {
       width: '100%',
       flexDirection: 'row',
@@ -182,11 +183,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    noticeText: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
+    noticeText: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     card: {
       ...cardSurface(tk),
       width: '100%',
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.md,
     },
     ...rowStyles,
@@ -194,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
     secondaryBtn: {
       ...buttonAppearance(tk, 'secondary', 'touch'),
     },
-    secondaryText: { fontSize: rnType.title.size, color: tk.text.primary },
+    secondaryText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     primaryBtn: {
       ...buttonAppearance(tk, 'primary', 'touch'),
     },
@@ -204,7 +205,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     faqLink: { paddingVertical: rnSpacing['xs-loose'], alignSelf: 'center' },
-    faqText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    faqText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     footer: {
       ...cardSurface(tk),
       width: '100%',
@@ -216,10 +217,11 @@ function createStyles(tk: AppThemeTokens) {
     footerMain: { flex: 1, gap: rnSpacing['xs-loose'] },
     footerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    footerDesc: { fontSize: rnType.body.size, color: tk.text.secondary },
+    footerDesc: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

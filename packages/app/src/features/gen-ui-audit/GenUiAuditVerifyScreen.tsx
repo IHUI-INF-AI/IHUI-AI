@@ -15,7 +15,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
@@ -257,7 +257,7 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     card: {
       ...cardSurfaceRaised(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
     cardTitle: {
@@ -285,6 +285,7 @@ const createStyles = (tk: AppThemeTokens) =>
     dashTitle: {
       color: tk.text.primary,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, marginTop: rnSpacing.xs },
@@ -297,15 +298,15 @@ const createStyles = (tk: AppThemeTokens) =>
     },
     smallBtnText: { color: tk.text.secondary, fontSize: rnType.caption.size },
     resultBox: { gap: rnSpacing['2xs'], marginTop: rnSpacing.xs },
-    verdict: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
-    fieldLabel: { color: tk.text.tertiary, fontSize: rnType.caption.size, marginTop: rnSpacing.xs },
-    mono: { color: tk.text.primary, fontSize: rnType.caption.size, fontFamily: 'monospace' },
+    verdict: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.medium },
+    fieldLabel: { color: tk.text.tertiary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, marginTop: rnSpacing.xs },
+    mono: { color: tk.text.primary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontFamily: 'monospace' },
     codeBlock: {
       marginTop: rnSpacing.xs,
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadiusFor.control,
       padding: rnSpacing.sm,
     },
-    codeText: { color: tk.text.primary, fontSize: rnType.caption.size, fontFamily: 'monospace' },
+    codeText: { color: tk.text.primary, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontFamily: 'monospace' },
   })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

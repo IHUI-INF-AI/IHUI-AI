@@ -13,6 +13,7 @@ import {
   rnCssLight,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   FONT_WEIGHTS, rnRadiusFor
 } from '@ihui/design-tokens'
@@ -155,14 +156,15 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    userText: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     list: { flex: 1, paddingHorizontal: rnSpacing['sm-loose'] },
     card: {
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
       // 卡片无选中态切换、底色已分区,无需 1px 透明描边占位。
       marginBottom: rnSpacing['sm-loose'],
@@ -175,6 +177,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
@@ -183,10 +186,10 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.card,
     },
-    badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     cardMetaRow: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.sm },
-    cardMetaText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    cardMetaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     cardFooter: {
       flexDirection: 'row',
       justifyContent: 'flex-end',
@@ -202,6 +205,7 @@ function createStyles(tk: AppThemeTokens) {
     playBtnText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     modalOverlay: {
@@ -220,6 +224,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
@@ -232,7 +237,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     playerIcon: { fontSize: GLYPH_BOX_SIZES.lg, color: rnCssLight.white95 },
-    playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.surface.onBrand },
+    playerHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.surface.onBrand },
     playerUrl: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,

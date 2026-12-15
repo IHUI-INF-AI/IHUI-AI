@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnType, rnSpacing, rnRadiusFor } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnType, rnSpacing, rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens';
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -59,10 +59,10 @@ function StepMark({
   if (state === 'running') return <Loading size={20} color={tk.text.secondary} />
   if (state === 'done') return <Text style={{ fontSize: rnType.label.size }}>{tick}</Text>
   if (state === 'failed')
-    return <Text style={{ fontSize: rnType.label.size, color: tk.danger.deepText }}>{cross}</Text>
+    return <Text style={{ fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText }}>{cross}</Text>
   if (state === 'rolled-back' || state === 'rollback-failed')
-    return <Text style={{ fontSize: rnType.label.size, color: tk.text.secondary }}>{revert}</Text>
-  return <Text style={{ fontSize: rnType.label.size, opacity: 0 }}>·</Text>
+    return <Text style={{ fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary }}>{revert}</Text>
+  return <Text style={{ fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, opacity: 0 }}>·</Text>
 }
 
 export function AiPlanCard({
@@ -169,18 +169,19 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     stepMark: { width: 16, alignItems: 'center' },
-    stepLabel: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },
+    stepLabel: { flex: 1, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     kindBadge: {
       ...badgeBox,
       fontSize: rnType.badge.size,
@@ -188,7 +189,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
       overflow: 'hidden',
     },
-    summary: { fontSize: rnType.label.size, color: tk.text.secondary },
+    summary: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     runBtn: {
       gap: rnSpacing['xs-loose'],
       alignSelf: 'flex-start',
@@ -216,7 +217,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    ghostBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
+    ghostBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: buttonForeground(tk, 'outline') },
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

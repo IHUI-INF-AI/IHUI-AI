@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { badgeBox, cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
@@ -220,6 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -231,15 +232,16 @@ function createStyles(tk: AppThemeTokens) {
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
-    muted: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
     // 上拉分页 footer:对齐 Uniapp loadMore 底部加载提示
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },
     listBody: { padding: rnSpacing['sm-loose'] },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
     },
     // 商品图 130×130 圆角(对齐 Uniapp card-img;无图不渲染)
@@ -260,6 +262,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -277,9 +280,10 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 1,
       marginRight: rnSpacing.sm,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
-    metaTime: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     amountRow: {
       flexDirection: 'row',
       alignItems: 'flex-end',
@@ -287,7 +291,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     payRow: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: rnSpacing.sm },
-    amountLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    amountLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     amountValue: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,

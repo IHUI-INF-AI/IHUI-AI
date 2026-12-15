@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
 import { badgeBox, cardSurface, Input, Tappable } from '@ihui/ui-native'
@@ -249,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['2xs'],
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     h1: {
       fontSize: rnType.headline.size,
       lineHeight: rnType.headline.lineHeight,
@@ -266,7 +266,7 @@ function createStyles(tk: AppThemeTokens) {
 
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
     sectionTitle: {
@@ -306,6 +306,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     tagGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
@@ -321,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.selected,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    tagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     tagTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
 
     agreeRow: {
@@ -347,7 +348,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     privacyLink: { color: tk.brand.cta, fontWeight: FONT_WEIGHTS.medium },
-    errorText: { fontSize: rnType.label.size, color: tk.danger.DEFAULT },
+    errorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.DEFAULT },
     cta: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -360,6 +361,7 @@ function createStyles(tk: AppThemeTokens) {
     ctaDisabled: { opacity: 0.5 },
     ctaText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -372,6 +374,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     successTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -390,6 +393,7 @@ function createStyles(tk: AppThemeTokens) {
     articleTitle: {
       flex: 1,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
 

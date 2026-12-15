@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
@@ -173,11 +173,12 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    refreshText: { fontSize: rnType.body.size, color: tk.success.deepText },
-    clearText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    refreshText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
+    clearText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     clearTextDisabled: { opacity: 0.45 },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -202,6 +203,7 @@ function createStyles(tk: AppThemeTokens) {
     cardMeta: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     deleteBtn: { padding: rnSpacing.xs },
@@ -209,7 +211,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
@@ -223,6 +225,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardType: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
       paddingHorizontal: rnSpacing['xs-loose'],
@@ -231,7 +234,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.success.light,
       overflow: 'hidden',
     },
-    cardTime: { fontSize: rnType.caption.size, color: tk.text.medium, textAlign: 'right' },
+    cardTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, textAlign: 'right' },
     cardTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -24,7 +24,7 @@ import type { PlazaItem, PlazaScreenProps, StatusChip } from '@ihui/types'
 
 export type { PlazaScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface, AppImage, Button, Refreshable } from '@ihui/ui-native'
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
@@ -397,6 +397,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     } as TextStyle,
     listContent: {
@@ -415,6 +416,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       paddingVertical: rnSpacing.lg,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     } as TextStyle,
     // empty-exempt: 赛道「当前赛道 / 千万级空白市场」营销文案块,不是列表空态
@@ -433,6 +435,7 @@ function createStyles(tk: AppThemeTokens) {
     // 体系正面冲突。归位到 ink 档:强调靠字号与字重,不靠色相。
     emptyTextStrong: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
       textAlign: 'center',
@@ -445,7 +448,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       // 暗色下 surface.light(#262626) 与页底(#242424)只差 2 阶,卡片融进背景;
       // surface.card 暗色 #1A1A1A 才有分层。按压态 cardPressed 只换底色,无需透明描边占位。
     } as ViewStyle,
@@ -454,6 +457,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     cardTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
@@ -466,6 +470,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ImageStyle,
     cardDesc: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
       marginBottom: rnSpacing.sm,
     } as TextStyle,
@@ -500,6 +505,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     avatarText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
     } as TextStyle,
     author: {
       flex: 1,
@@ -513,6 +519,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     price: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -531,6 +538,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     chatBtnText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,

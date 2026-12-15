@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { Check, Rocket, Terminal } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 
 import { OPENCLAW_CLI_LINES, OPENCLAW_FEATURE_KEYS, OPENCLAW_STEPS } from '@ihui/shared/data/models'
@@ -157,6 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ctaText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -171,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.default,
     },
-    ghostText: { fontSize: rnType.label.size, color: tk.text.primary },
+    ghostText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
 
     sectionTitle: {
       fontSize: rnType.strong.size,
@@ -188,11 +189,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
     },
-    featureText: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
+    featureText: { flex: 1, fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
 
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing['2xs'],
     },
     stepNum: {
@@ -217,7 +218,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],
     },
-    codeText: { fontSize: rnType.caption.size, color: tk.text.primary, fontFamily: 'monospace' },
+    codeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary, fontFamily: 'monospace' },
     codeComment: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,

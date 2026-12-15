@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Calendar, Download, Star, User } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -252,6 +252,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     name: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -291,6 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaStrong: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -304,6 +306,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaValue: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
     },
     sectionLabel: {
@@ -317,7 +320,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     desc: {
       fontSize: rnType.body.size,
@@ -337,6 +340,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagPillText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
   })

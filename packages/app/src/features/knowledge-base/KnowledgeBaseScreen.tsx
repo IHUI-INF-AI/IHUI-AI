@@ -279,6 +279,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     titleText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -301,10 +302,11 @@ function createStyles(tk: AppThemeTokens) {
     toolbarActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     toolbarLink: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.brandAccent.deep,
     },
-    toolbarCount: { fontSize: rnType.label.size, color: tk.text.secondary },
+    toolbarCount: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     batchBtn: {
       paddingHorizontal: rnSpacing.md,
     },
@@ -336,6 +338,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -355,6 +358,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     deleteText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.danger.deepText,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

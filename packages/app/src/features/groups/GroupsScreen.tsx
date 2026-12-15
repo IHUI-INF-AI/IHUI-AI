@@ -30,6 +30,7 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -464,7 +465,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
     cardTitle: {
@@ -561,7 +562,7 @@ function createStyles(tk: AppThemeTokens) {
     meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     panel: {
       gap: rnSpacing.sm,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.panel,
       backgroundColor: 'transparent',
     },

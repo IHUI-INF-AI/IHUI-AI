@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -288,6 +288,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -307,6 +308,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     quickTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -323,6 +325,7 @@ function createStyles(tk: AppThemeTokens) {
     quickInfo: { flex: 1, marginRight: rnSpacing.sm },
     quickLabel: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -334,12 +337,13 @@ function createStyles(tk: AppThemeTokens) {
     quickMissing: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.error.onBg,
     },
     card: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.md,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       borderWidth: StyleSheet.hairlineWidth,
     },
     cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -347,6 +351,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       marginRight: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -355,10 +360,10 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { backgroundColor: tk.brand.DEFAULT },
     badgeOff: { backgroundColor: tk.surface.muted },
-    badgeOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
-    badgeOffText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    meta: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.medium },
-    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.error.onBg },
+    badgeOnText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
+    badgeOffText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    meta: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    itemError: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.error.onBg },
     actions: { marginTop: rnSpacing.md, flexDirection: 'row', alignItems: 'center' },
     actionBtn: {
       marginRight: rnSpacing.sm,
@@ -372,8 +377,8 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.stroke.strong,
     },
-    actionSolidText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
-    actionOutlineText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    actionSolidText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.foreground },
+    actionOutlineText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

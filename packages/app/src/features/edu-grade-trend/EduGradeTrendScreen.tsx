@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { AlertTriangle, BookOpen, TrendingUp } from 'lucide-react-native'
-import { CHART_AMBER, CHART_CYAN, CHART_GREEN, CHART_ORANGE, CHART_PINK, CHART_RED, CHART_VIOLET, rnRadiusFor, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { CHART_AMBER, CHART_CYAN, CHART_GREEN, CHART_ORANGE, CHART_PINK, CHART_RED, CHART_VIOLET, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import type {
   EduGradeTrendEntry,
   EduGradeTrendScreenProps,
@@ -341,6 +341,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -353,6 +354,7 @@ function createStyles(tk: AppThemeTokens) {
     subtitle: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     /* 科目筛选胶囊 */
@@ -360,7 +362,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       marginTop: rnSpacing.md,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
     cardHead: {
@@ -370,6 +372,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -386,6 +389,7 @@ function createStyles(tk: AppThemeTokens) {
     examName: {
       flexShrink: 1,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
@@ -402,6 +406,7 @@ function createStyles(tk: AppThemeTokens) {
     barLabel: {
       width: 56,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     barTrack: {
@@ -418,6 +423,7 @@ function createStyles(tk: AppThemeTokens) {
     barValue: {
       width: 56,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       textAlign: 'right',
       color: tk.text.primary,
     },
@@ -435,6 +441,7 @@ function createStyles(tk: AppThemeTokens) {
     weakSubject: {
       flexShrink: 1,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -453,6 +460,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     weakStat: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)

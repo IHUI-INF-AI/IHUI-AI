@@ -19,6 +19,7 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -582,12 +583,12 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    fileLine: { fontSize: rnType.label.size, color: tk.text.medium },
-    errorText: { fontSize: rnType.label.size, color: tk.danger.deepText },
-    doneText: { fontSize: rnType.label.size, color: tk.success.deepText },
+    fileLine: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    errorText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.danger.deepText },
+    doneText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
     cardHead: {
@@ -620,7 +621,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    linkText: { fontSize: rnType.label.size, color: tk.success.deepText },
+    linkText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
     rowCard: {
       padding: rnSpacing['sm-loose'],
       gap: rnSpacing['2xs'],
@@ -673,6 +674,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultBtnText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -684,7 +686,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },
-    resultBtnOutlineText: { fontSize: rnType.label.size, color: tk.text.medium },
+    resultBtnOutlineText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     historyMain: { flex: 1, gap: rnSpacing['2xs'] },
     historyFile: {
       fontSize: rnType.label.size,

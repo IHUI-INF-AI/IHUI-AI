@@ -21,6 +21,7 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
@@ -406,7 +407,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.xs,
     },
     rowHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

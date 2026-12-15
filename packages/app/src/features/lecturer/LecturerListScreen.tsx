@@ -16,6 +16,7 @@ import { ArrowRight } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   rnSpacing,
+  rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 import type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
@@ -200,6 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -218,6 +220,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
     },
     separator: {
@@ -226,7 +229,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 讲师卡 */
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     cardHead: {
       flexDirection: 'row',
@@ -250,6 +253,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarFallbackText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },

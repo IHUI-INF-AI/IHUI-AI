@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens';
 import type {
   SkillMarketPurchasesScreenProps,
   SkillMyPurchaseView,
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     noticeSuccess: { backgroundColor: tk.success.lighter, borderColor: tk.success.light },
     noticeError: { backgroundColor: tk.danger.light, borderColor: tk.danger.bright },
-    noticeText: { fontSize: rnType.label.size, color: tk.text.primary },
+    noticeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     noticeTextSuccess: { color: tk.success.deepText },
     noticeTextError: { color: tk.danger.deepText },
     listContent: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
@@ -341,11 +341,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing.sm,
     },
-    summaryText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    summaryText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     card: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.sm,
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
     },
     cardHead: {
       flexDirection: 'row',
@@ -356,6 +356,7 @@ function createStyles(tk: AppThemeTokens) {
     skillName: {
       flexShrink: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -363,20 +364,20 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       flexShrink: 0,
     },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     metaRow: {
       marginTop: rnSpacing.xs,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    metaLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     metaStrong: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    metaValue: { fontSize: rnType.label.size, color: tk.text.secondary },
+    metaValue: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     requestBlock: {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
@@ -400,7 +401,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
-    reviewNote: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    reviewNote: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     requestBtn: {
       // 2026-12-14 收编:原黑底+品牌强调字+强调描边三色叠在一颗钮上,
       // 与其余次按钮不同脸;形状统一取 secondary/medium(40)。
@@ -418,18 +419,19 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 84,
       paddingTop: rnSpacing.sm,
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },
     formFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    reasonHint: { flexShrink: 1, fontSize: rnType.caption.size, color: tk.text.medium },
-    reasonCount: { fontSize: rnType.caption.size, color: tk.text.medium },
+    reasonHint: { flexShrink: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    reasonCount: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
       ...buttonAppearance(tk, 'outline', 'medium'),
       paddingHorizontal: rnSpacing.md,
     },
-    secondaryBtnText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
+    secondaryBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: buttonForeground(tk, 'outline') },
     primaryBtnText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

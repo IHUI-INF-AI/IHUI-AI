@@ -8,6 +8,7 @@ import { } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   rnSpacing,
+  rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 import type {
@@ -257,6 +258,7 @@ function createStyles(tk: AppThemeTokens) {
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -275,6 +277,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitleText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
     chipRow: {
@@ -283,7 +286,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 文章卡 */
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing.md,
+      padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
       gap: rnSpacing.xs,
     },
@@ -315,6 +318,7 @@ function createStyles(tk: AppThemeTokens) {
       flexShrink: 0,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
     metaText: {
