@@ -2337,20 +2337,38 @@ export function readFace(root, paths, face, { timeout = 120000 } = {}) {
  * 按被审面列出文件清单。必须与 readFace 同源同面：清单取自 A 面、内容读自 B 面，
  * 就是拿旧清单查新内容（AGENTS.md 守门取材面纪律）。
  */
-export function listFacePathsFor(root, face, { timeout = 120000 } = {}) {
+export function listFacePathsFor(root, face, {
+  timeout = 120000,
+  paths,
+  diffFilter = 'ACMR',
+} = {}) {
+  const pathspec = Array.isArray(paths) && paths.length ? ['--', ...paths] : []
   if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
     return gitRaw(
-      ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
+      ['ls-tree', '-r', '--name-only', 'HEAD', '-z', ...pathspec],
       root,
       { timeout },
     )
       .split('\0')
       .filter(Boolean)
-  return gitRaw(['ls-files', '-z'], root, { timeout }).split('\0').filter(Boolean)
+  if (face === 'staged')
+    return gitRaw(
+      [
+        'diff',
+        '--cached',
+        '--name-only',
+        `--diff-filter=${diffFilter}`,
+        '-z',
+        ...pathspec,
+      ],
+      root,
+      { timeout },
+    )
+      .split('\0')
+      .filter(Boolean)
+  return gitRaw(['ls-files', '-z', ...pathspec], root, { timeout })
+    .split('\0')
+    .filter(Boolean)
 }
 
 /**

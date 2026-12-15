@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { listScopedFaceFiles } from '../lib/scoped-face-files.mjs'
+import { listFacePathsFor } from '../lib/face-reader.mjs'
 
 function git(root, args) {
   return execFileSync('git', args, {
@@ -22,8 +22,8 @@ function git(root, args) {
   })
 }
 
-test('listScopedFaceFiles 分别读取 HEAD 树和暂存区变更', () => {
-  const root = mkdtempSync(join(tmpdir(), 'ihui-scoped-face-'))
+test('listFacePathsFor 按路径范围读取 HEAD 树和暂存变更', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ihui-face-paths-'))
   try {
     mkdirSync(join(root, 'src'), { recursive: true })
     writeFileSync(join(root, 'src', 'a.tsx'), 'export const a = 1\n')
@@ -32,15 +32,19 @@ test('listScopedFaceFiles 分别读取 HEAD 树和暂存区变更', () => {
     git(root, ['add', '.'])
     git(root, ['commit', '-q', '-m', 'init'])
 
-    assert.deepEqual(listScopedFaceFiles(root, 'head', ['src']), ['src/a.tsx'])
+    assert.deepEqual(listFacePathsFor(root, 'head', { paths: ['src'] }), ['src/a.tsx'])
 
     writeFileSync(join(root, 'src', 'a.tsx'), 'export const a = 2\n')
     writeFileSync(join(root, 'src', 'b.tsx'), 'export const b = 1\n')
     git(root, ['add', 'src'])
 
     assert.deepEqual(
-      listScopedFaceFiles(root, 'staged', ['src']).sort(),
+      listFacePathsFor(root, 'staged', { paths: ['src'] }).sort(),
       ['src/a.tsx', 'src/b.tsx'],
+    )
+    assert.deepEqual(
+      listFacePathsFor(root, 'staged', { paths: ['outside.txt'] }),
+      [],
     )
   } finally {
     rmSync(root, { recursive: true, force: true })

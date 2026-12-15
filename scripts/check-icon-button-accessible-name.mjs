@@ -42,8 +42,10 @@ import {
   assertRepoRoot,
   catBatch,
   readWorktreeFile,
-  selectFace, readFaceMap } from './lib/face-reader.mjs'
-import { listScopedFaceFiles } from './lib/scoped-face-files.mjs'
+  selectFace,
+  readFaceMap,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const REPO = path.resolve(HERE, '..')
@@ -110,7 +112,7 @@ function walkTsx(dir, out) {
   }
 }
 
-const listFaceFiles = (root, face) => listScopedFaceFiles(root, face, ROOTS)
+const listFaceFiles = (root, face) => listFacePathsFor(root, face, { paths: ROOTS })
 
 const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
 

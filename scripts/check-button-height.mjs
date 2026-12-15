@@ -35,8 +35,10 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace, readFaceMap } from './lib/face-reader.mjs'
-import { listScopedFaceFiles } from './lib/scoped-face-files.mjs'
+  selectFace,
+  readFaceMap,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
@@ -302,7 +304,7 @@ function scanTree(root) {
 }
 
 /** HEAD/索引面的清单:只列 ROOTS 下路径;取不到面由共享 Git 读取层抛 Undetermined */
-const listFaceFiles = (root, face) => listScopedFaceFiles(root, face, ROOTS)
+const listFaceFiles = (root, face) => listFacePathsFor(root, face, { paths: ROOTS })
 
 /** 按面批量取正文:HEAD 用 HEAD:<rel>,索引用 :<rel>(索引 blob 与工作区磁盘无关) */
 const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
