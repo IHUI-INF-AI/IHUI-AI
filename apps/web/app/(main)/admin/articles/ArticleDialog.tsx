@@ -14,6 +14,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Switch,
 } from '@ihui/ui-react'
@@ -77,12 +78,12 @@ export function ArticleDialog(props: ArticleDialogProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="art-content">正文</Label>
-            <textarea
+            <Textarea
               id="art-content"
+              className="min-h-[120px]"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               placeholder="文章正文"
-              className="min-h-[120px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-body"
             />
           </div>
           <div className="flex items-center gap-2">
