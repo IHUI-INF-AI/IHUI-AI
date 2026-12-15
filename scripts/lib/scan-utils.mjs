@@ -181,6 +181,69 @@ export function pickRootArg(argv, fallbackRoot) {
 }
 
 /**
+ * 从一处调用/条件表达式的左括号起,读到配平的右括号,返回条件原文与结束位置。
+ *
+ * 立因(2026-12-15,§0.6):check-credential-presence-bypass 与 check-csrf-exemption-shape
+ * 各写一份,逐字同体。最多看 30 行;`structure` 是可选的「已遮罩字符串」行表,
+ * 用来避免把字符串里的括号算进配平。未配平返回 null。
+ */
+export function readCondition(lines, openLine, openCol, structure = null) {
+  let depth = 0
+  let text = ''
+  let first = true
+  for (let i = openLine; i < lines.length && i < openLine + 30; i++) {
+    const line = lines[i]
+    const sLine = structure ? (structure[i] ?? '') : line
+    for (let j = i === openLine ? openCol : 0; j < line.length; j++) {
+      const ch = line[j]
+      const sCh = sLine[j] ?? ch
+      if (sCh === '(') depth++
+      else if (sCh === ')') {
+        depth--
+        if (depth === 0) return { cond: text, endLine: i, endCol: j }
+      }
+      if (first && ch === '(') {
+        first = false
+        continue
+      }
+      text += ch
+    }
+    if (depth > 0) text += '\n'
+  }
+  return null
+}
+
+/**
+ * 解析一条 import 子句(`a, { b as c }`)里的绑定名(取 `as` 后、忽略 `type` 与 `* as`)。
+ *
+ * 立因(2026-12-15,§0.6):check-registry-layer-drift 与 web-adopt-shared-screen 各写一份,
+ * 逐字同体。
+ */
+export function importedNames(clause) {
+  const out = []
+  const raw = String(clause ?? '').trim()
+  const braced = raw.match(/\{([\s\S]*)\}/)
+  if (braced) {
+    for (const part of braced[1].split(',')) {
+      const seg = part.trim()
+      if (!seg) continue
+      const name = seg
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)
+        .pop()
+        ?.trim()
+      if (name) out.push(name)
+    }
+  }
+  const head = raw.replace(/\{[\s\S]*\}/, '').replace(/,/g, ' ').trim()
+  for (const seg of head.split(/\s+/)) {
+    const name = seg.split(/\s+as\s+/).pop()
+    if (name && name !== '' && !name.startsWith('*')) out.push(name)
+  }
+  return out
+}
+
+/**
  * **注释遮罩**:把块注释与行注释按等长空格覆盖(不删除、不动下标),
  * 让后续扫描既不误判注释里的代码,又能保持字符偏移与原始行号。
  *
