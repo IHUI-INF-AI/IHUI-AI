@@ -16,7 +16,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Loader2, Play, RefreshCw, Zap } from 'lucide-react'
+import { Loader2, Play, RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -115,7 +115,7 @@ export default function RelayTasksPage() {
         <div>
           <div className="font-medium">{t.name}</div>
           {t.indeterminateReason && (
-            <div className="mt-1 text-label text-amber-600">⚠ 未判定:{t.indeterminateReason}</div>
+            <div className="mt-1 text-label text-amber-600"><TriangleAlert className="mr-1 inline h-3 w-3" aria-hidden="true" />未判定:{t.indeterminateReason}</div>
           )}
           {t.disabledReason && !t.indeterminateReason && (
             <div className="mt-1 text-label text-red-600">已停用:{t.disabledReason}</div>
