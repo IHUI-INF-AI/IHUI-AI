@@ -5,12 +5,17 @@
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+/**
+ * 成功响应桩：`fetchApi` 走的是 `response.text()` + 包络校验（`{code:0,message,data}`），
+ * 不是 `response.json()` —— 只给 json() 会被当成网络异常并触发一次重试。
+ */
 function jsonResponse(total: number): Response {
+  const body = JSON.stringify({ code: 0, message: 'ok', data: { total } })
   return {
     ok: true,
     status: 200,
-    json: async () => ({ code: 0, message: 'ok', data: { total } }),
-  } as Response
+    text: async () => body,
+  } as unknown as Response
 }
 
 /** 每个用例重新载入模块：hook 的计数与订阅是模块级单例，跨用例必须隔离。 */
@@ -18,6 +23,17 @@ async function importHook() {
   const mod = await import('../use-master-pending-count')
   return mod.useMasterPendingCount
 }
+
+/**
+ * 登录守卫前置（2026-12-15）：`auth-poll-guard.isPollingLoggedIn()` 只认
+ * `useAuthStore.isAuthenticated`，未登录一律不轮询（防游客 401 洪泛）。本套用例
+ * 验证的是"已登录时的计数与节奏"，所以把守卫模拟成已登录即可；守卫自身的行为
+ * 由 `src/lib/__tests__/auth-poll-guard.test.ts` 单独覆盖，这里不重复判。
+ */
+vi.mock('@/lib/auth-poll-guard', () => ({
+  isPollingLoggedIn: () => true,
+  onPollingAuthChange: () => () => {},
+}))
 
 beforeEach(() => {
   vi.resetModules()
@@ -56,7 +72,8 @@ describe('useMasterPendingCount', () => {
       const useHook = await importHook()
       const { result } = renderHook(() => useHook())
 
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1), { timeout: 10_000 })
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 10_000 })
+      // 网络异常按 fetchApi 的既有策略重试 1 次（首发 + 重试 = 2 次），两次都失败才落 null。
       expect(result.current).toBeNull()
     },
     CASE_TIMEOUT,
