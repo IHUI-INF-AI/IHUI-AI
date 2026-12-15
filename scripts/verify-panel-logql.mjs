@@ -27,6 +27,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { isMetricQuery, parseWindow } from './lib/promql-window.mjs'
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DASHBOARD_DIR = join(ROOT, 'monitoring', 'panel-defs', 'panels')
 
@@ -51,24 +53,10 @@ function parseArgs(argv) {
   return out
 }
 
-function parseWindow(w) {
-  const m = String(w).match(/^(\d+)([smhd])$/)
-  if (!m) return null
-  const mult = { s: 1, m: 60, h: 3600, d: 86400 }
-  return Number(m[1]) * mult[m[2]]
-}
-
 function substitute(expr) {
   let out = expr
   for (const [re, to] of VAR_SUBSTITUTIONS) out = out.replace(re, to)
   return out
-}
-
-/** 聚合型(带 rate/count_over_time/sum/avg/topk/quantile)→ instant query;纯日志 → query_range。 */
-function isMetricQuery(expr) {
-  return /\b(rate|count_over_time|sum_over_time|avg_over_time|quantile_over_time|bytes_rate|bytes_over_time)\s*\(/.test(
-    expr
-  )
 }
 
 /**

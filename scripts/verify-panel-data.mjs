@@ -39,6 +39,7 @@ import { __test__ as metricGate } from './check-panel-metric-exists.mjs'
 // 版面坐标判据同源:门 222 是它的唯一实现,本器物只是消费方。
 import { __test__ as wiringGate } from './check-panel-datasource-wiring.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { isMetricQuery, parseWindow } from './lib/promql-window.mjs'
 
 const metricNames = metricGate.extractMetricNames
 
@@ -82,13 +83,6 @@ function parseArgs(argv) {
   return out
 }
 
-function parseWindow(w) {
-  const m = String(w).match(/^(\d+)([smhd])$/)
-  if (!m) return null
-  const mult = { s: 1, m: 60, h: 3600, d: 86400 }
-  return Number(m[1]) * mult[m[2]]
-}
-
 /** 装载方的变量在面板里是字面量;先把内置量换成能落地的区间,再把 $name / [[name]] 换成解析出的值。 */
 function substitute(expr, varValues, window) {
   let out = String(expr)
@@ -129,12 +123,6 @@ function parseLabelValuesQuery(q) {
   const m = String(q || '').match(/^label_values\(\s*([^,]+),\s*([^,)]+)(?:,[^)]*)?\)/)
   if (!m) return null
   return { metric: m[1].trim(), label: m[2].trim() }
-}
-
-function isMetricQuery(expr) {
-  return /\b(rate|count_over_time|sum_over_time|avg_over_time|quantile_over_time|bytes_rate|bytes_over_time)\s*\(/.test(
-    expr
-  )
 }
 
 async function fetchJson(url, ms) {
