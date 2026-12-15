@@ -11,23 +11,39 @@
 #   2) app-version.json 一变化（有人提版本）⇒ 立刻重试发版；
 #   3) 构建面出现新改动（脏）⇒ 等窗口，干净后调发版；
 #   4) 单实例锁：计划任务重复拉起时只保留一个守望器。
+# v8（12-15 收尾补）：
+#   1) v7 的 $maxRounds=100000 按 2 秒/轮 ≈ 55 小时就自尽 —— 周末挂机两天守望器静默死亡且无自愈。
+#      改为无限循环；进程若异常退出由 release-watch-hidden.vbs 的 Do 循环 10 秒后重启。
+#   2) 构建面脏时会吞掉"版本已待发"事实（今天 512 项在飞即此场景）——脏分支里比对
+#      app-version.json 与 state.lastVersion，不一致就在日志标 ⚠ 待发版本，人一眼看出为何没发。
+#   3) 日志超过 5MB 滚动为 .1 备份，防脏状态每 60 秒一行把日志撑爆。
 # 日志：C:\IHUI-AI\logs\release-watch.log
 $ErrorActionPreference = 'Continue'
 $log = 'C:\IHUI-AI\logs\release-watch.log'
-function W($m) { Add-Content -Path $log -Value ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) -Encoding UTF8 }
+function W($m) {
+  try {
+    if ((Test-Path $log) -and ((Get-Item $log).Length -gt 5MB)) {
+      $bak = "$log.1"
+      Remove-Item $bak -Force -ErrorAction SilentlyContinue
+      Move-Item $log $bak -Force -ErrorAction SilentlyContinue
+    }
+  } catch {}
+  Add-Content -Path $log -Value ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) -Encoding UTF8
+}
 Set-Location C:\IHUI-AI
 
 # 单实例锁：计划任务可能重复拉起（onstart + 周期触发），只允许一个守望器。
 $sameWatch = @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'release-watch\.ps1' -and $_.ProcessId -ne $PID })
 if ($sameWatch.Count -gt 0) { W ("已有守望器在运行(pid=" + $sameWatch[0].ProcessId + ")，本实例退出"); exit 0 }
 
-W '==== autodrive start (v7: skip-backoff) ===='
+W '==== autodrive start (v8: infinite-loop + pending-version hint) ===='
 $buildFacePattern = '^(apps/mobile-rn/(?!android/)|packages/(app|ui-native|shared|design-tokens)/|packages/i18n/(src/|messages/(shared|mobile-rn)/)|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'
-$maxRounds = 100000
 $lastNote = ''
 $skippedLast = $false
 $lastVer = ''
-for ($i = 1; $i -le $maxRounds; $i++) {
+$i = 0
+while ($true) {
+  $i++
   $running = @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match 'mobile-release-on-clean-main' })
   if ($running.Count -gt 0) {
     # 构建中：每 20 秒看一次（构建 20+ 分钟）
@@ -41,7 +57,15 @@ for ($i = 1; $i -le $maxRounds; $i++) {
   $d = @(& git status --porcelain --untracked-files=no -- apps/mobile-rn packages/app packages/ui-native packages/shared packages/design-tokens packages/i18n package.json pnpm-lock.yaml pnpm-workspace.yaml 2>$null | Where-Object { $_ -ne '' })
   $buildDirty = @($d | Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -match $buildFacePattern) })
   if ($buildDirty.Count -gt 0) {
-    $note = "轮次 ${i}: 构建面脏 $($buildDirty.Count) 项，等窗口"
+    # 脏状态下也要让人看出"有没有版本卡着在等窗口"
+    $pending = ''
+    try {
+      $verFile = (Get-Content 'C:\IHUI-AI\app-version.json' -Raw -Encoding UTF8 | ConvertFrom-Json).version
+      $stNow = Get-Content 'C:\IHUI-AI\.ihui-agent\state\mobile-release-auto\state.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+      $published = ([string]$stNow.lastVersion).Split('/')[0]
+      if ($verFile -and $published -and ($verFile -ne $published)) { $pending = "  ⚠ 版本 $verFile 已待发（已发 $published），等窗口" }
+    } catch {}
+    $note = "轮次 ${i}: 构建面脏 $($buildDirty.Count) 项，等窗口$pending"
     if ($note -ne $lastNote -and $i % 30 -eq 0) { W $note }
     $lastNote = $note
     Start-Sleep -Seconds 2

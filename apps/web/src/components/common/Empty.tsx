@@ -7,10 +7,6 @@ import { Inbox } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   EMPTY_ACTION_GAP_PX,
-  EMPTY_BARE_PADDING_Y_PX,
-  EMPTY_DENSE_GAP_PX,
-  EMPTY_DENSE_GLYPH_PX,
-  EMPTY_DENSE_PADDING_PX,
   EMPTY_DESC_TIER,
   EMPTY_GAP_PX,
   EMPTY_ICON_BOX_PX,
@@ -40,80 +36,12 @@ const DESC_CLASS: Record<typeof EMPTY_DESC_TIER, string> = { body: 'text-body te
 const TITLE_GAP_CLASS: Record<number, string> = { 4: 'space-y-1' }
 const ACTION_GAP_CLASS: Record<number, string> = { 8: 'mt-2' }
 
-/* dense / bare 两档(2026-12-15 补):后台列表的紧凑空态与单行极简空态此前只能各写一行灰字,
-   现在与 RN 的 dense/bare 同档。px 值全部来自 empty-state-spec,类名留在这里是 Tailwind 扫描面要求。
-   字号:Web 无 13px 档,就近取 text-sm(14);与 RN bodySm(13) 的 1px 差属档位就近,不另立字号档。 */
-const DENSE_PAD_CLASS: Record<number, string> = { 20: 'p-5' }
-const DENSE_GAP_CLASS: Record<number, string> = { 8: 'gap-2' }
-const DENSE_GLYPH_CLASS: Record<number, string> = { 44: 'h-11 w-11' }
-const BARE_PAD_Y_CLASS: Record<number, string> = { 24: 'py-6' }
-
 interface EmptyProps {
   icon?: React.ComponentType<{ className?: string }>
   title?: string
   description?: string
   action?: React.ReactNode
   className?: string
-  /**
-   * 档位(与 RN `EmptyState` 的 `dense` / `bare` 同名同义):
-   * - `full`(默认):图标砖 64 + 标题 + 描述 + 动作,整屏占位用
-   * - `dense`:44 圆底图标 + 标题,卡片内的紧凑空态
-   * - `bare`:单行文案,表格/列表行内的极简空态
-   */
-  variant?: 'full' | 'dense' | 'bare'
-}
-
-/** dense 档:44 圆底图标 + 标题(间距与内边距取自 spec) */
-function EmptyDense({
-  Icon,
-  title,
-  className,
-}: {
-  Icon: React.ComponentType<{ className?: string }>
-  title: string
-  className?: string
-}) {
-  return (
-    <div
-      className={cn(
-        'flex flex-col items-center justify-center text-center',
-        DENSE_PAD_CLASS[EMPTY_DENSE_PADDING_PX],
-        DENSE_GAP_CLASS[EMPTY_DENSE_GAP_PX],
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          'flex items-center justify-center rounded-full bg-muted text-muted-foreground',
-          DENSE_GLYPH_CLASS[EMPTY_DENSE_GLYPH_PX],
-        )}
-      >
-        <Icon className="h-5 w-5" />
-      </div>
-      <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-    </div>
-  )
-}
-
-/** bare 档:单行居中文案(上下 24,与 RN stateBareText 同档) */
-function EmptyBare({
-  title,
-  className,
-}: {
-  title: string
-  className?: string
-}) {
-  return (
-    <p
-      className={cn(
-        'text-center text-body text-muted-foreground',
-        BARE_PAD_Y_CLASS[EMPTY_BARE_PADDING_Y_PX],
-        className,
-      )}
-    >
-      {title}
-    </p>
-  )
 }
 
 export function Empty({
@@ -122,11 +50,7 @@ export function Empty({
   description,
   action,
   className,
-  variant = 'full',
 }: EmptyProps) {
-  if (variant === 'bare') return <EmptyBare title={title} className={className} />
-  if (variant === 'dense') return <EmptyDense Icon={Icon} title={title} className={className} />
-
   return (
     <div
       className={cn(
