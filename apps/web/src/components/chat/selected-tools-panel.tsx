@@ -43,7 +43,7 @@ export function SelectedToolsPanel({ tools, onRemove }: SelectedToolsPanelProps)
 
   return (
     <div className="rounded-lg border border-border bg-card p-2">
-      <div className="mb-1.5 flex items-center gap-1.5 px-1 text-size-caption font-medium text-muted-foreground [&>span]:translate-y-[0.5px]">
+      <div className="mb-1.5 flex items-center gap-1.5 px-1 text-size-caption font-medium text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset-caption)]">
         <Wrench className="h-3 w-3" />
         <span>{t('selectedToolsTitle')}</span>
         <span className="text-size-badge opacity-70">({tools.length})</span>
@@ -74,7 +74,7 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
     >
       <span
         className={cn(
-          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium [&>span]:translate-y-[0.5px]',
+          'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium [&>span]:translate-y-[var(--text-vcenter-offset-caption)]',
           isReal
             ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
             : isModel

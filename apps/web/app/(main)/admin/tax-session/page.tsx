@@ -1,4 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -154,8 +156,8 @@ export default function TaxSessionPage() {
     <div className="mx-auto w-full max-w-5xl space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">电子税务局会话托管</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="text-display font-semibold tracking-tight">电子税务局会话托管</h1>
+          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
             一次接入，长期复用。办税代办直接用这里的会话去申报、缴款、开证明，不再每次重走验证码与短信。
           </p>
         </div>
@@ -164,7 +166,7 @@ export default function TaxSessionPage() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-sm hover:bg-accent disabled:opacity-50"
+            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent disabled:opacity-50"
           >
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             刷新
@@ -172,7 +174,7 @@ export default function TaxSessionPage() {
           <button
             type="button"
             onClick={() => setFormOpen((v) => !v)}
-            className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground hover:opacity-90"
+            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md bg-primary px-3 text-body text-primary-foreground hover:opacity-90"
           >
             <KeyRound className="mr-2 h-4 w-4" />
             重新接入
@@ -188,7 +190,7 @@ export default function TaxSessionPage() {
                 {primary.companyName ?? primary.displayName ?? '吉林省电子税务局'}
               </div>
               <span
-                className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${
+                className={`font-[weight:inherit] inline-flex items-center rounded-full border px-2 py-0.5 text-label ${
                   STATE_CLASS[primary.sessionState] ?? STATE_CLASS.unknown
                 }`}
               >
@@ -200,44 +202,44 @@ export default function TaxSessionPage() {
                 {STATE_LABEL[primary.sessionState] ?? primary.sessionState}
               </span>
             </div>
-            <div className="text-sm text-muted-foreground">主管税务机关：{primary.bureauName ?? '—'}</div>
+            <div className="font-[weight:inherit] text-body text-muted-foreground">主管税务机关：{primary.bureauName ?? '—'}</div>
           </div>
           <div className="space-y-4 p-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <div className="text-xs text-muted-foreground">登录账号</div>
-                <div className="mt-1 font-mono text-sm">{primary.maskedLoginName ?? '—'}</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">登录账号</div>
+                <div className="font-[weight:inherit] mt-1 font-mono text-body">{primary.maskedLoginName ?? '—'}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">统一社会信用代码</div>
-                <div className="mt-1 font-mono text-sm">{primary.nsrsbhMasked ?? '—'}</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">统一社会信用代码</div>
+                <div className="font-[weight:inherit] mt-1 font-mono text-body">{primary.nsrsbhMasked ?? '—'}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">法定代表人</div>
-                <div className="mt-1 flex items-center gap-1 text-sm">
+                <div className="font-[weight:inherit] text-label text-muted-foreground">法定代表人</div>
+                <div className="font-[weight:inherit] mt-1 flex items-center gap-1 text-body">
                   <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
                   {primary.loginPerson ?? '—'}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">身份类型</div>
-                <div className="mt-1 text-sm">{primary.identityType ?? '—'}</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">身份类型</div>
+                <div className="font-[weight:inherit] mt-1 text-body">{primary.identityType ?? '—'}</div>
               </div>
             </div>
 
             <div className="h-px bg-border" />
 
-            <div className="grid gap-4 text-sm sm:grid-cols-3">
+            <div className="font-[weight:inherit] grid gap-4 text-body sm:grid-cols-3">
               <div>
-                <div className="text-xs text-muted-foreground">最后确认成功</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">最后确认成功</div>
                 <div className="mt-1">{fmt(primary.lastOkAt)}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">下次自动检查</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">下次自动检查</div>
                 <div className="mt-1">{fmt(primary.nextProbeAt)}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">会话凭据</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">会话凭据</div>
                 <div className="mt-1">
                   {primary.cookieCount} 条令牌
                   {primary.hasToken ? ' · 含业务令牌' : ' · 无业务令牌'}
@@ -246,7 +248,7 @@ export default function TaxSessionPage() {
             </div>
 
             {primary.lastError ? (
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-400">
+              <div className="font-[weight:inherit] rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-body text-amber-700 dark:text-amber-400">
                 {primary.lastError}
               </div>
             ) : null}
@@ -256,12 +258,12 @@ export default function TaxSessionPage() {
                 type="button"
                 onClick={() => void probe(primary.accountKey)}
                 disabled={probing}
-                className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-sm hover:bg-accent disabled:opacity-50"
+                className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent disabled:opacity-50"
               >
                 <RefreshCw className={`mr-2 h-4 w-4 ${probing ? 'animate-spin' : ''}`} />
                 立即检查
               </button>
-              <span className="text-xs text-muted-foreground">
+              <span className="font-[weight:inherit] text-label text-muted-foreground">
                 连续失败 {primary.consecutiveFailures} 次 · 检查间隔 {primary.probeIntervalMinutes} 分钟
               </span>
             </div>
@@ -270,7 +272,7 @@ export default function TaxSessionPage() {
       ) : (
         <div className="rounded-xl border bg-card p-10 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
-          <div className="mt-3 text-sm text-muted-foreground">
+          <div className="font-[weight:inherit] mt-3 text-body text-muted-foreground">
             {loading ? '正在读取号码池…' : '号池里还没有税局会话，点右上角「重新接入」录入一次即可长期复用。'}
           </div>
         </div>
@@ -280,12 +282,12 @@ export default function TaxSessionPage() {
         <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="text-lg font-semibold">录入税局登录参数</div>
-            <div className="text-sm text-muted-foreground">加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。</div>
+            <div className="font-[weight:inherit] text-body text-muted-foreground">加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。</div>
           </div>
           <div className="space-y-4 p-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label htmlFor="loginName" className="text-sm font-medium">
+                <label htmlFor="loginName" className="text-body font-medium">
                   登录账号
                 </label>
                 <input
@@ -297,7 +299,7 @@ export default function TaxSessionPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="password" className="text-sm font-medium">
+                <label htmlFor="password" className="text-body font-medium">
                   登录密码
                 </label>
                 <input
@@ -310,7 +312,7 @@ export default function TaxSessionPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="nsrsbh" className="text-sm font-medium">
+                <label htmlFor="nsrsbh" className="text-body font-medium">
                   统一社会信用代码
                 </label>
                 <input
@@ -322,7 +324,7 @@ export default function TaxSessionPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="companyName" className="text-sm font-medium">
+                <label htmlFor="companyName" className="text-body font-medium">
                   企业名称
                 </label>
                 <input
@@ -333,7 +335,7 @@ export default function TaxSessionPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="loginPerson" className="text-sm font-medium">
+                <label htmlFor="loginPerson" className="text-body font-medium">
                   法定代表人
                 </label>
                 <input
@@ -344,13 +346,13 @@ export default function TaxSessionPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="djxh" className="text-sm font-medium">
+                <label htmlFor="djxh" className="text-body font-medium">
                   税务登记序号
                 </label>
                 <input id="djxh" className={inputCls} value={djxh} onChange={(e) => setDjxh(e.target.value)} placeholder="可留空" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <label htmlFor="token" className="text-sm font-medium">
+                <label htmlFor="token" className="text-body font-medium">
                   业务令牌
                 </label>
                 <input
@@ -366,7 +368,7 @@ export default function TaxSessionPage() {
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
-                className="inline-flex h-9 items-center rounded-md px-3 text-sm hover:bg-accent"
+                className="font-[weight:inherit] inline-flex h-9 items-center rounded-md px-3 text-body hover:bg-accent"
               >
                 取消
               </button>
@@ -374,7 +376,7 @@ export default function TaxSessionPage() {
                 type="button"
                 onClick={() => void save()}
                 disabled={saving}
-                className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                className="font-[weight:inherit] inline-flex h-9 items-center rounded-md bg-primary px-3 text-body text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 {saving ? '保存中…' : '加密保存'}
               </button>
@@ -383,9 +385,10 @@ export default function TaxSessionPage() {
         </div>
       ) : null}
 
-      <p className="text-xs text-muted-foreground">
+      <p className="font-[weight:inherit] text-label text-muted-foreground">
         说明：税局要求短信验证时，系统无法替代您本人接收短信，此时会提示「需要重新登录」——在那一次人工接入之后，后续申报、缴款、开证明都走托管会话，不需要再填任何参数。
       </p>
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

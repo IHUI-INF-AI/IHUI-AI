@@ -5,6 +5,33 @@
 import * as React from 'react'
 import { Inbox } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  EMPTY_ACTION_GAP_PX,
+  EMPTY_DESC_TIER,
+  EMPTY_GAP_PX,
+  EMPTY_ICON_BOX_PX,
+  EMPTY_ICON_PX,
+  EMPTY_ICON_RADIUS_TIER,
+  EMPTY_PADDING_Y_PX,
+  EMPTY_TITLE_GAP_PX,
+  EMPTY_TITLE_TIER,
+} from '@ihui/shared/ui/empty-state-spec'
+
+/**
+ * Web 空态薄壳(几何档全部取自 `@ihui/shared/ui/empty-state-spec`,与 RN
+ * `packages/ui-native/src/empty-state.tsx` 同一份表)。类名字面量留在这里是
+ * Tailwind 扫描面的要求;档与类名的对应关系由跨端覆盖率门
+ * `scripts/check-cross-end-spec-coverage.mjs` 判 OK。
+ */
+const PAD_Y_CLASS: Record<number, string> = { 32: 'py-8' }
+const GAP_CLASS: Record<number, string> = { 12: 'gap-3' }
+const BOX_CLASS: Record<number, string> = { 64: 'h-16 w-16' }
+const RADIUS_CLASS: Record<typeof EMPTY_ICON_RADIUS_TIER, string> = { '2xl': 'rounded-2xl' }
+const ICON_CLASS: Record<number, string> = { 32: 'h-8 w-8' }
+const TITLE_CLASS: Record<typeof EMPTY_TITLE_TIER, string> = { title: 'text-base font-medium' }
+const DESC_CLASS: Record<typeof EMPTY_DESC_TIER, string> = { body: 'text-body text-muted-foreground' }
+const TITLE_GAP_CLASS: Record<number, string> = { 4: 'space-y-1' }
+const ACTION_GAP_CLASS: Record<number, string> = { 8: 'mt-2' }
 
 interface EmptyProps {
   icon?: React.ComponentType<{ className?: string }>
@@ -23,16 +50,27 @@ export function Empty({
 }: EmptyProps) {
   return (
     <div
-      className={cn('flex flex-col items-center justify-center gap-3 py-8 text-center', className)}
+      className={cn(
+        'flex flex-col items-center justify-center text-center',
+        PAD_Y_CLASS[EMPTY_PADDING_Y_PX],
+        GAP_CLASS[EMPTY_GAP_PX],
+        className,
+      )}
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-        <Icon className="h-8 w-8" />
+      <div
+        className={cn(
+          'flex items-center justify-center bg-muted text-muted-foreground',
+          BOX_CLASS[EMPTY_ICON_BOX_PX],
+          RADIUS_CLASS[EMPTY_ICON_RADIUS_TIER],
+        )}
+      >
+        <Icon className={ICON_CLASS[EMPTY_ICON_PX]} />
       </div>
-      <div className="space-y-1">
-        <h3 className="text-base font-medium">{title}</h3>
-        {description && <p className="text-body text-muted-foreground">{description}</p>}
+      <div className={TITLE_GAP_CLASS[EMPTY_TITLE_GAP_PX]}>
+        <h3 className={TITLE_CLASS[EMPTY_TITLE_TIER]}>{title}</h3>
+        {description && <p className={DESC_CLASS[EMPTY_DESC_TIER]}>{description}</p>}
       </div>
-      {action && <div className="mt-2">{action}</div>}
+      {action && <div className={ACTION_GAP_CLASS[EMPTY_ACTION_GAP_PX]}>{action}</div>}
     </div>
   )
 }

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { CenteredText } from '@/components/common/CenteredText'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import { PLATFORM_KEY } from '../helpers'
@@ -102,7 +103,7 @@ function Block({
     <div className="rounded-md bg-muted/40 p-3">
       <div className="mb-2 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
         <Icon className="h-3.5 w-3.5" />
-        <span style={{ transform: 'translateY(0.3px)' }}>{label}</span>
+        <CenteredText>{label}</CenteredText>
       </div>
       <div className="space-y-1.5 text-body">{children}</div>
     </div>

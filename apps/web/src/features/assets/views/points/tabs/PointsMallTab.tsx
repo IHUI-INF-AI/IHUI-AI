@@ -61,7 +61,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
     <div className="space-y-4">
       <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-center">
         <p className="text-label text-emerald-700 dark:text-emerald-300">{t('mallTitle')}</p>
-        <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+        <p className="mt-1 text-display font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
           {balance}
         </p>
       </div>

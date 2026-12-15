@@ -399,7 +399,7 @@ export default function DeveloperHomePageClient() {
         <CardContent className="min-[640px]:p-3 p-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 [&>span]:translate-y-[0.5px]">
+              <div className="flex items-center gap-2 [&>span]:translate-y-[var(--text-vcenter-offset)]">
                 <KeyRound className="h-4 w-4 shrink-0 text-primary" />
                 <span className="whitespace-nowrap section-title-sm">
                   {tByok('cardTitle')}

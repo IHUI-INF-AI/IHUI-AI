@@ -81,7 +81,7 @@ export function IDETopBar() {
       </Button>
       <ViewSwitcher />
       {activeTopTab !== 'editor' && (
-        <div className="group flex items-center gap-1.5 rounded-md bg-background px-3 py-1 text-label font-medium text-foreground [&>span]:translate-y-[0.7px]">
+        <div className="group flex items-center gap-1.5 rounded-md bg-background px-3 py-1 text-label font-medium text-foreground [&>span]:translate-y-[var(--text-vcenter-offset-xs)]">
           <Icon className="h-3.5 w-3.5" />
           <span>{configLabel}</span>
           <TapTarget

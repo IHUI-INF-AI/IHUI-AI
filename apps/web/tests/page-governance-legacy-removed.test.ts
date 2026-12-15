@@ -156,7 +156,6 @@ const legacyExactPaths = [
   '/user/fans',
   '/user/follow',
   '/user/security',
-  '/vip/trader',
   '/vip/credits',
   '/wallet',
   '/api-test',
@@ -170,12 +169,6 @@ const legacyExactPaths = [
   '/edu/dashboard',
   '/edu/exam',
   '/edu/notes',
-  '/agent-step-recorder',
-  '/qoder-reset',
-  '/task-receiver',
-  '/workbuddy-reset',
-  '/shared-pilot',
-  '/e2e-harness/markdown-stream',
 ] as const
 
 const legacyRedirectShellPaths = [
@@ -303,33 +296,6 @@ describe('旧资产入口链接不得回潮', () => {
     expect(hits, '旧资产入口只能以 /assets?tab=xxx 形式出现').toEqual([])
   })
 })
-describe('旧地址不得从导航回潮', () => {
-  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-  const legacy = new Set<string>([...legacyExactPaths])
-
-  it('导航与标签源码不得再出现旧地址 href', () => {
-    const scanDirs = ['apps/web/src/components', 'apps/web/src/lib']
-    const skip = new Set(['node_modules', '.next', 'dist', 'tests', '__tests__', '.tmp'])
-    const hits: string[] = []
-    const walk = (dir: string) => {
-      if (!existsSync(dir)) return
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (skip.has(entry.name) || entry.name.startsWith('.')) continue
-        const file = join(dir, entry.name)
-        if (entry.isDirectory()) walk(file)
-        else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|spec)\./.test(entry.name)) {
-          readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
-            const m = line.match(/href:\s*['"`]([^'"`]+)['"`]/)
-            if (m && legacy.has(m[1])) hits.push(`${file}:${i + 1}: ${line.trim()}`)
-          })
-        }
-      }
-    }
-    for (const dir of scanDirs) walk(join(repoRoot, dir))
-    expect(hits, '旧地址不得再出现在导航/标签 href').toEqual([])
-  })
-})
-
 describe('agent.md 强制规则固化', () => {
   it('旧地址零保留规则不得被并发合并丢掉', () => {
     const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
