@@ -42,7 +42,13 @@ export function AgentMyApps({
   // resolveEmptyIcon 的 typeof 判定,release(hermes)下判定失手就会把 forwardRef 对象当
   // React child 渲染,直接白屏崩溃(Build 30000152 实机复现)。传元素走 isValidElement 分支,零歧义。
   const emptyIcon = useMemo(
-    () => <Bot size={EMPTY_BARE_ICON_PX} color={getTokens(colorScheme).text.medium} strokeWidth={1.75} />,
+    () => (
+      <Bot
+        size={EMPTY_BARE_ICON_PX}
+        color={getTokens(colorScheme).text.medium}
+        strokeWidth={1.75}
+      />
+    ),
     [colorScheme],
   )
   const list = items && items.length > 0 ? items : null
@@ -66,7 +72,7 @@ export function AgentMyApps({
         {list ? (
           list.map((item, index) => {
             const rawName = item.agentName || item.name || ''
-          const name = stripTypePrefix(rawName)
+            const name = stripTypePrefix(rawName)
             const avatar = item.agentAvatar || item.avatar || defaultAvatar || undefined
             const key = item.agentId || item.name || `${index}-${name}`
             return (
@@ -85,11 +91,9 @@ export function AgentMyApps({
                 <View style={[styles.avatar, styles.avatarFallback]}>
                   <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
                   {avatar ? (
-                    <AppImage
-                      source={{ uri: avatar }}
-                      style={styles.avatarImg}
-                      pointerEvents="none"
-                    />
+                    <View pointerEvents="none" style={styles.avatarImgWrap}>
+                      <AppImage source={{ uri: avatar }} style={styles.avatarImg} />
+                    </View>
                   ) : null}
                 </View>
                 <Text style={styles.name} numberOfLines={2}>
@@ -171,6 +175,13 @@ function createStyles(colorScheme: AppThemeMode) {
       overflow: 'hidden',
     },
     /** 盖在首字母上的头像图:铺满容器,宽高与圆角交给底层容器裁 */
+    avatarImgWrap: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+    },
     avatarImg: {
       position: 'absolute',
       top: 0,
