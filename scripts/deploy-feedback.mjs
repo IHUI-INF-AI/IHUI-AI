@@ -38,7 +38,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeF
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue } from './lib/flag-value.mjs'
+import { requireFlagValue, intFlag } from './lib/flag-value.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
 import { clusterSignals, identityOf, loadContract, minCountForSource, sameIncidentIdentity, validateSignal } from './lib/incident-cluster.mjs'
@@ -76,20 +76,6 @@ export class DeployFeedbackWriteError extends Error {}
 
 const readFileDefault = (p) => readFileSync(p, 'utf8')
 const defaultSpawn = (...args) => spawnSync(...args)
-
-function intFlag(argv, flag, noun, fallback, errors) {
-  const r = requireFlagValue(argv, flag, { noun })
-  if (r.error) {
-    errors.push(r.error)
-    return fallback
-  }
-  if (!r.present) return fallback
-  if (!/^\d+$/.test(r.value) || Number(r.value) < 1) {
-    errors.push(`${flag} 需要正整数,实得 ${JSON.stringify(r.value)}`)
-    return fallback
-  }
-  return Number(r.value)
-}
 
 function pathFlag(argv, flag, errors) {
   const r = requireFlagValue(argv, flag, { noun: '路径' })

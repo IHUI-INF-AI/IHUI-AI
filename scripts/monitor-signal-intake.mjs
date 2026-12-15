@@ -45,7 +45,7 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue } from './lib/flag-value.mjs'
+import { requireFlagValue, intFlag } from './lib/flag-value.mjs'
 import { identityOf, loadContract, validateSignal } from './lib/incident-cluster.mjs'
 import { loadConfig, readApiLogs, readGrafanaAlerts, readUserFeedback } from './auto-triage.mjs'
 
@@ -267,20 +267,6 @@ function pathFlag(argv, flag, errors) {
     return null
   }
   return r.value
-}
-
-function intFlag(argv, flag, noun, fallback, errors) {
-  const r = requireFlagValue(argv, flag, { noun })
-  if (r.error) {
-    errors.push(r.error)
-    return fallback
-  }
-  if (!r.present) return fallback
-  if (!/^\d+$/.test(r.value) || Number(r.value) < 1) {
-    errors.push(`${flag} 需要正整数,实得 ${JSON.stringify(r.value)}`)
-    return fallback
-  }
-  return Number(r.value)
 }
 
 /** 解析 CLI 参数:未知旗标、吞值、非正整数一律记 usage 错(调用方 exit 2)。 */

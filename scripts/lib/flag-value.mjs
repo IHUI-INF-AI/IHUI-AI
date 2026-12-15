@@ -79,4 +79,30 @@ export function requireFlagValue(list, flag, opts = {}) {
   }
   return { present: true, value: f.value, error: null }
 }
+
+/**
+ * 读一个「正整数」旗标:缺省回落到 fallback;非法值把中文错误推进 errors 并回落。
+ *
+ * 立因(2026-12-15,§0.6):deploy-feedback / deploy-outcome-intake / monitor-signal-intake /
+ * triage-incidents / user-feedback-intake 五份逐字同体(第五份多 allowZero 一档),
+ * 收成这一份;错误文案保持原样(「需要正整数」/「需要非负整数」)。
+ */
+export function intFlag(argv, flag, noun, fallback, errors, { allowZero = false } = {}) {
+  const r = requireFlagValue(argv, flag, { noun })
+  if (r.error) {
+    errors.push(r.error)
+    return fallback
+  }
+  if (!r.present) return fallback
+  if (!/^\d+$/.test(r.value)) {
+    errors.push(`${flag} 需要${allowZero ? '非负' : '正'}整数,实得 ${JSON.stringify(r.value)}`)
+    return fallback
+  }
+  const n = Number(r.value)
+  if (!allowZero && n < 1) {
+    errors.push(`${flag} 需要正整数,实得 ${JSON.stringify(r.value)}`)
+    return fallback
+  }
+  return n
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
