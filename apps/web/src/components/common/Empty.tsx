@@ -19,9 +19,12 @@ import {
 
 /**
  * Web 空态薄壳(几何档全部取自 `@ihui/shared/ui/empty-state-spec`,与 RN
- * `packages/ui-native/src/empty-state.tsx` 同一份表)。类名字面量留在这里是
- * Tailwind 扫描面的要求;档与类名的对应关系由跨端覆盖率门
+ * `packages/app/src/components/ScreenStates.tsx` 的 `EmptyState` 同一份表)。
+ * 类名字面量留在这里是 Tailwind 扫描面的要求;档与类名的对应关系由跨端覆盖率门
  * `scripts/check-cross-end-spec-coverage.mjs` 判 OK。
+ *
+ * 2026-12-15 注:`packages/ui-native/src/empty-state.tsx` 是当日误建的第二套,已删除;
+ * RN 唯一实现始终是 ScreenStates.EmptyState,勿在 ui-native 重建。
  */
 const PAD_Y_CLASS: Record<number, string> = { 32: 'py-8' }
 const GAP_CLASS: Record<number, string> = { 12: 'gap-3' }
