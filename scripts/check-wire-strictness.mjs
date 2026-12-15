@@ -70,7 +70,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // 发布兜底,单点 helper 化(helper 本体含 .catch( 计 +1)净收益为零,与 2026-11-04 批量清偿的前提(多点摊薄)不符。
 // 三处均无任何新增 z.object/.strict,零剥离面。按 2026-10-28 先例「增量走人审后吸收」处理:不改调用点写法、
 // 不换 .passthrough()/looseObject、不动判据正则。基线只上调到现读真值 110。`n// [2026-12-01 基线吸收 90→110] 增量 20 处来自 @ihui/shared/gen-app 控制面类型（20 个 z.object），`n// 均为新功能真实契约、非装饰字段；逐文件实测 HEAD 真值 110，故只上调基线，不改判据。
-const BASELINE_TOTAL = 110
+// [2026-12-16 基线吸收 110→113] 增量 3 处全部来自 384ee171e「搜索历史 hook 两端同体收成一个工厂」新建的
+// packages/shared/src/hooks/use-search-history.ts(0→3):三处均为 Promise `.catch(() => undefined)` 静默兜底
+// (loadRows/record/clearAll 三个服务端动作的 fire-and-forget 容错),非 zod 边界算子;逐文件实测其余文件零差异,
+// HEAD 真值 113。按 2026-10-28/2026-11-10 先例「增量走人审后吸收」处理,不改调用点、不动判据正则。
+const BASELINE_TOTAL = 113
 
 const SCAN_ROOTS = ['apps/api/src/plugins', 'packages/shared/src']
 const EXTENSIONS = /\.(ts|tsx)$/
