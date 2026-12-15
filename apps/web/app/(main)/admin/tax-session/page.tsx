@@ -63,7 +63,7 @@ const STATE_CLASS: Record<string, string> = {
 }
 
 const inputCls =
-  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm outline-none transition focus-visible:ring-1 focus-visible:ring-ring'
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-elevation-sm outline-none transition focus-visible:ring-1 focus-visible:ring-ring'
 
 function fmt(iso: string | null): string {
   if (!iso) return '—'
@@ -242,7 +242,7 @@ export default function TaxSessionPage() {
       </div>
 
       {primary ? (
-        <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
+        <div className="rounded-xl border bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-lg font-semibold">
@@ -338,7 +338,7 @@ export default function TaxSessionPage() {
       )}
 
       {formOpen ? (
-        <div className="rounded-xl border bg-card text-card-foreground shadow-sm">
+        <div className="rounded-xl border bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="text-lg font-semibold">录入税局登录参数</div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。</div>

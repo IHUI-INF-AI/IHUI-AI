@@ -732,7 +732,6 @@
         "src/pkg-user/ranking-detail/index.tsx",
         "src/pkg-user/referral-center/index.config.ts",
         "src/pkg-user/referral-center/index.tsx",
-        "src/pkg-user/security-audit/index.tsx",
         "src/pkg-user/sign-up/index.tsx",
         "src/pkg-user/skill-market-detail/index.tsx",
         "src/pkg-user/skill-market-list/index.tsx",
@@ -780,7 +779,6 @@
         "src/rn-compat/native-audio.ts",
         "src/rn-compat/native-document.ts",
         "src/rn-compat/native-extras.ts",
-        "src/rn-compat/native-glass.ts",
         "src/rn-compat/native-secure.ts",
         "src/rn-compat/native-svg.tsx",
         "src/rn-compat/native-webview.tsx",
@@ -802,7 +800,6 @@
         "@react-native-async-storage/async-storage$": ["src/rn-compat/storage.ts"],
         "@react-native-clipboard/clipboard$": ["src/rn-compat/platform.tsx"],
         "expo-image-picker$": ["src/rn-compat/platform.tsx"],
-        "expo-blur$": ["src/rn-compat/expo-blur.tsx"],
         "expo-constants$": ["src/rn-compat/expo-constants.ts"],
         "expo-media-library$": ["src/rn-compat/platform.tsx"],
         "expo-linking$": ["src/rn-compat/native-extras.ts"],
@@ -819,6 +816,7 @@
         "react-native-webview$": ["src/rn-compat/native-webview.tsx"],
         "react-native-wechat-lib$": ["src/rn-compat/native-wechat.ts"],
         "expo-secure-store$": ["src/rn-compat/native-secure.ts"],
+        "expo-blur$": ["src/rn-compat/expo-blur.tsx"],
       },
 // END:knip-taro-entries
       // 2026-11-01:`@ihui/ui-native` 在本端 src 里确实零条静态 import,但它不是未用依赖 ——
