@@ -8604,8 +8604,8 @@
     "scriptId": "劇本 ID",
     "scriptTitle": "標題（選填）",
     "sceneIndex": "場次序號",
-    "lineIndex": "台詞序號",
-    "lineContent": "台詞內容",
+    "lineIndex": "臺詞序號",
+    "lineContent": "臺詞內容",
     "instruction": "改寫要求",
     "enhanceScript": "一鍵增強劇本",
     "enhanceLine": "改寫這一句",
@@ -8735,13 +8735,13 @@
     "title": "REA 能力清單"
   },
   "playground": {
-    "title": "API 偵錯台"
+    "title": "API 偵錯臺"
   },
   "computerUse": {
     "title": "雲端瀏覽器"
   },
   "adminConsole": {
-    "title": "管理後台"
+    "title": "管理後臺"
   },
   "developerConsole": {
     "title": "開發者控制台"
@@ -8750,20 +8750,20 @@
     "title": "生態聚合"
   },
   "forge": {
-    "title": "鍛造台"
+    "title": "鍛造臺"
   },
   "figmaImport": {
     "title": "Figma 匯入"
   },
   "oauthPlatform": {
-    "title": "開放平台"
+    "title": "開放平臺"
   },
   "docs": {
     "title": "文件中心"
   },
   "comparePage": {
     "title": "產品對比",
-    "intro": "與其他 AI 平台逐維度對比，全部依據公開資料整理（2026-12）。",
+    "intro": "與其他 AI 平臺逐維度對比，全部依據公開資料整理（2026-12）。",
     "deepCompare": "深度對比",
     "supported": "支援",
     "unsupported": "不支援",
@@ -8857,9 +8857,9 @@
   "genUiVerify": {
     "title": "生成式 UI 稽核匯出包 · 公開驗簽",
     "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
-    "subtitle": "不需要登入，也不需要伺服器金鑰。選一份管理台匯出的 JSON，App 會把它送到本站公開驗簽介面，用 Ed25519 公鑰重算雜湊並驗證簽章。",
+    "subtitle": "不需要登入，也不需要伺服器金鑰。選一份管理臺匯出的 JSON，App 會把它送到本站公開驗簽介面，用 Ed25519 公鑰重算雜湊並驗證簽章。",
     "step1": "1. 選擇匯出包",
-    "step1Desc": "從管理台「匯出全部」下載的 .json 原樣選擇，不要手改。",
+    "step1Desc": "從管理臺「匯出全部」下載的 .json 原樣選擇，不要手改。",
     "pickFile": "選擇 JSON 匯出包",
     "picking": "正在驗簽…",
     "picked": "已選擇",
@@ -8887,11 +8887,11 @@
     "summary": "網頁端共 {total} 個頁面：{native} 個在 App 有原生畫面，{desktop} 個只在桌面端承載。",
     "summaryHint": "點任一條路徑可用系統瀏覽器開啟網頁本體，自行對照。",
     "openA11y": "用瀏覽器開啟 {path}",
-    "footnote": "本清單與倉庫台帳逐條對應，任一側改動另一側沒跟上就無法通過同步門。",
+    "footnote": "本清單與倉庫臺帳逐條對應，任一側改動另一側沒跟上就無法通過同步門。",
     "kind": {
       "detail-page": "詳情頁與單筆查看",
       "canvas-editor": "畫布與編輯器",
-      "desktop-console": "桌面配置台",
+      "desktop-console": "桌面配置臺",
       "desktop-float": "桌面浮窗",
       "desktop-remote": "桌面遠控與終端",
       "oauth-redirect": "第三方登入跳轉",
@@ -8901,9 +8901,9 @@
     "why": {
       "detail-page": "按路徑裡的編號單條查看與處置，屬於桌面管理端形態；App 不提供該單條入口。",
       "canvas-editor": "拖曳排版、程式碼面板與配色面板是滑鼠鍵盤互動，手機上沒有對應的操作面。",
-      "desktop-console": "後台控制台：寬表、圖表與批次操作只在桌面端，管理入口不搬手機；使用者側資料在 App 對應列表能看。",
+      "desktop-console": "後臺控制台：寬表、圖表與批次操作只在桌面端，管理入口不搬手機；使用者側資料在 App 對應列表能看。",
       "desktop-float": "Electron 懸浮窗與子母畫面監看依賴桌面視窗，手機端沒有宿主視窗。",
-      "desktop-remote": "遠控與終端不做原生復刻：桌面端承載完整能力；App 側僅有遠控裝置列表，畫面复用專用 WebView，終端管理留在桌面。",
+      "desktop-remote": "遠控與終端不做原生復刻：桌面端承載完整能力；App 側僅有遠控裝置列表，畫面複用專用 WebView，終端管理留在桌面。",
       "oauth-redirect": "瀏覽器回跳後一段腳本就跳走，沒有可瀏覽介面；App 走原生登入通道。",
       "admin-guard": "未授權時的一次性提示頁，本身沒有業務資料。",
       "seo-shell": "SEO 落地殼與語言分發入口，App 首頁有等價入口。"
@@ -8934,7 +8934,7 @@
     "student": "學生中心",
     "myResources": "我的資源",
     "hrSelf": "人事自助",
-    "chatWorkbench": "工作台會話",
+    "chatWorkbench": "工作臺會話",
     "myComments": "我的評論",
     "letters": "信件",
     "workflows": "工作流",
@@ -8944,7 +8944,7 @@
     "tags": "標籤",
     "teams": "團隊",
     "community": "社群",
-    "douyinWorkspace": "抖音工作台",
+    "douyinWorkspace": "抖音工作臺",
     "voiceLibrary": "音色庫",
     "drama": "短劇",
     "searchHistory": "搜尋歷史",
@@ -8965,7 +8965,7 @@
     "prompts": "提示詞庫",
     "signUp": "我的報名",
     "studyPublish": "學習成果發布",
-    "eduAttendance": "考勤台",
+    "eduAttendance": "考勤臺",
     "plan": "計劃",
     "tools": "工具中心",
     "workflowsScreen": "工作流編排",
