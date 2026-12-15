@@ -22,7 +22,7 @@ import {
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
 import { Button, Loading } from '@ihui/ui-native'
 import { BackChevron, CategoryMenu, SegmentedTabs, SearchInput, PageShell } from '@ihui/rn-app'
-import { rnControlHeight, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { CapabilityDocList } from '../components/CapabilityDocList'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
   search: {
-    height: rnControlHeight.medium,
+    height: 40,
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     paddingHorizontal: rnSpacing.md,
