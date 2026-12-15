@@ -584,3 +584,27 @@ $env:IHUI_KEY='<网关 key>'
 ```
 
 **手工验证夜间链路**(不等到凌晨):`pythonw scripts\golden_watch.py --once`,然后看 `.tmp/golden-nightly-<日期>.log`。
+
+#### 15.9 端到端实测:夜间链路真的跑完了(2026-12-15 08:10:20-08:21:10)
+
+按真实夜间路径(`pythonw` 启动 `golden_watch.py --once`)完整跑了一轮,11 分钟:
+
+```
+[start] model=glm-5.4 cases=20 tools=182 mode=full
+[1/20] ... [18/20] PASS
+[19/20] fc-golden-019 FAIL called=[run_python,run_command,run_command,run_python,list_scheduled_tasks,agent_ops]
+        · any 未命中:schedule_task,master_schedule;越权:run_command
+[20/20] fc-golden-020 PASS
+[done] 19/20 passed
+[baseline] fc-golden-nightly-latest.json: 回归 0  / 转好 3 ['011','013','020']
+=== run end 2026-12-15 08:21:10 passed=19/20 ===
+```
+
+戳 `.golden-last-run` 正常写入,进程正常退出,当日不再重跑。**三个组件(守望→跑批→runner)串起来可用。**
+
+首轮实测暴露两个"夜里静默失败、白天看不出"的真问题,均已修:
+
+1. **uv shim 吞 stdout**:venv 的 `python.exe` 被转成 `pythonw` 后 stdout 全丢,夜间日志只剩父进程 `start` 一行,卡在哪条无从判断。→ runner 加 `--log`,进度同时写 `.tmp/golden-nightly-<日期>-progress.log`;
+2. **崩溃退出码与"跑完有失败"同码**:批量把 `print` 换成 `_emit` 时漏了 `flush=True` 关键字,runner 一起就 `TypeError` 崩溃,而崩溃退出码 1 与"有失败非回归"同码 ⇒ 守卫误写日期戳,当天不再重跑。→ `_emit` 接受 `**kwargs` 兼容 `flush`;顶层崩溃改退出码 **4**(未判定),守卫只认 0/1/2 写戳。
+
+这两条都属于"没判写成判过"的变体,是本节最该记住的教训:**静默链路上,退出码的语义必须比日志更严格。**
