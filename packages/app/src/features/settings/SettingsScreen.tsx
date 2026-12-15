@@ -96,6 +96,7 @@ export function SettingsScreen({
   onConfirm,
   onLogout,
   menuItems,
+  menuSections,
   onMenuPress,
   appVersion,
   colorScheme = 'light',
@@ -228,23 +229,36 @@ export function SettingsScreen({
           ))}
         </Section>
 
-        <Section title={t('settings.account')} styles={styles}>
-          <Tappable accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
-            <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
-            <ChevronRight size={20} color={tk.text.secondary} />
-          </Tappable>
-          {menuItems.map((item) => (
-            <Tappable
-              accessibilityRole="button"
-              key={item.key}
-              style={styles.plainRow}
-              onPress={() => onMenuPress(item.key)}
-            >
-              <Text style={styles.rowLabel}>{item.label}</Text>
-              <ChevronRight size={20} color={tk.text.secondary} />
-            </Tappable>
-          ))}
-        </Section>
+        {/* 菜单分组(2026-12-15 真机 v210):35 项挤在一个「账号与安全」里要滚五屏才见「关于我们」。
+            宿主传 menuSections 时按组渲染;不传者(小程序/旧调用)退回单组,零变化。 */}
+        {(menuSections && menuSections.length > 0
+          ? menuSections
+          : [{ title: t('settings.account'), items: menuItems }]
+        ).map((section, sectionIndex) => (
+          <Section key={section.title} title={section.title} styles={styles}>
+            {/* 内置改密行只在第一组、且全量菜单不含 ChangePwd 时渲染(2026-12-15 真机 v207):
+                RN 端 menuItems 已含 ChangePwd(跳独立改密页),这里再渲染一行就让
+                同一个分组里出现两条「修改密码」,用户不知道点哪条。
+                小程序端菜单不含 ChangePwd 时行为不变。 */}
+            {sectionIndex === 0 && !menuItems.some((m) => m.key === 'ChangePwd') ? (
+              <Tappable accessibilityRole="button" style={styles.plainRow} onPress={openPwdModal}>
+                <Text style={styles.rowLabel}>{t('settings.changePassword')}</Text>
+                <ChevronRight size={20} color={tk.text.secondary} />
+              </Tappable>
+            ) : null}
+            {section.items.map((item) => (
+              <Tappable
+                accessibilityRole="button"
+                key={item.key}
+                style={styles.plainRow}
+                onPress={() => onMenuPress(item.key)}
+              >
+                <Text style={styles.rowLabel}>{item.label}</Text>
+                <ChevronRight size={20} color={tk.text.secondary} />
+              </Tappable>
+            ))}
+          </Section>
+        ))}
 
         <Button style={styles.logoutBtn} onPress={onLogoutPress}>
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>

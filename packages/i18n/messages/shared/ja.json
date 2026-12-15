@@ -1679,6 +1679,11 @@
     "themeDark": "ダーク",
     "themeLight": "ライト",
     "themeSystem": "システムに従う",
+    "groupAccount": "アカウントとセキュリティ",
+    "groupGeneral": "一般設定",
+    "groupHelp": "ヘルプとフィードバック",
+    "groupPrivacy": "プライバシーと権限",
+    "groupAbout": "情報",
     "title": "設定",
     "loginSecurity": {
       "title": "ログインセキュリティ"

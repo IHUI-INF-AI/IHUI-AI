@@ -1793,6 +1793,11 @@
     "themeDark": "Dark",
     "themeLight": "Light",
     "themeSystem": "Follow system",
+    "groupAccount": "Account & Security",
+    "groupGeneral": "General",
+    "groupHelp": "Help & Feedback",
+    "groupPrivacy": "Privacy & Permissions",
+    "groupAbout": "About",
     "title": "Settings",
     "loginSecurity": {
       "title": "Login Security"

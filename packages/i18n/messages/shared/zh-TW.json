@@ -1793,6 +1793,11 @@
     "themeDark": "深色",
     "themeLight": "淺色",
     "themeSystem": "跟隨系統",
+    "groupAccount": "帳號與安全",
+    "groupGeneral": "一般設定",
+    "groupHelp": "幫助與回饋",
+    "groupPrivacy": "隱私與權限",
+    "groupAbout": "關於",
     "title": "設定",
     "loginSecurity": {
       "title": "登入安全"

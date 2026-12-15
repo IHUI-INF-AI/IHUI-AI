@@ -118,6 +118,15 @@ export interface SettingsScreenProps {
   onConfirm: (title: string, message: string, onOk: () => void) => void
   onLogout: () => void
   menuItems: SharedMenuItem[]
+  /**
+   * 菜单分组(可选,2026-12-15):给了就按组渲染多个 Section,组标题由本字段自带。
+   *
+   * 立因:RN 设置页 35 项菜单全挤在一个「账号与安全」分组里(真机 v210 实测),
+   * 用户找「关于我们」要滚过五屏;而宿主侧注释早就按五组编排,只是契约没有承载分组的字段。
+   * 不传 ⇒ 行为与旧版完全一致(menuItems 单组渲染),小程序端零变化。
+   * 与 menuItems 同时给时本字段优先;menuItems 仍需给全量(ChangePwd 去重等判据要用)。
+   */
+  menuSections?: SharedMenuSection[]
   onMenuPress: (key: string) => void
   appVersion?: string
   onBack: () => void

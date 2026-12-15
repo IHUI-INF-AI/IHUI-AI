@@ -1793,6 +1793,11 @@
     "themeDark": "深色",
     "themeLight": "浅色",
     "themeSystem": "跟随系统",
+    "groupAccount": "账号与安全",
+    "groupGeneral": "通用设置",
+    "groupHelp": "帮助与反馈",
+    "groupPrivacy": "隐私与权限",
+    "groupAbout": "关于",
     "title": "设置",
     "loginSecurity": {
       "title": "登录安全"

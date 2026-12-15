@@ -12,6 +12,7 @@ import type {
   SharedLocaleOption,
   SharedThemeOption,
   SharedMenuItem,
+  SharedMenuSection,
   SharedNotificationToggles,
 } from '@ihui/rn-app'
 import { fetchApi, resolveFileUrl, updatePassword } from '@ihui/api-client'
@@ -205,6 +206,49 @@ export default function SettingsScreen() {
     { key: 'About', label: t('menu.about') },
   ]
 
+  // 菜单分组(2026-12-15 真机 v210):35 项菜单原本全挤在一个「账号与安全」分组里,
+  // 找「关于我们」要滚过五屏。key 集合显式列出、不靠数组下标 —— 增删菜单项时分组不会错位。
+  const MENU_GROUPS: ReadonlyArray<{ titleKey: string; keys: readonly string[] }> = [
+    {
+      titleKey: 'settings.groupAccount',
+      keys: [
+        'SettingsAccount',
+        'ChangePhone',
+        'ChangePwd',
+        'SecurityCenter',
+        'SecuritySettings',
+        'MemberSettings',
+        'ApiKeys',
+        'TenantApps',
+        'ApiSettings',
+        'Devices',
+        'PendingDecisions',
+        'CheckinAssistant',
+        'AccountPool',
+        'Usage',
+        'ConnectedAccounts',
+        'DataRights',
+        'IdentityVerify',
+        'AccountCancel',
+      ],
+    },
+    {
+      titleKey: 'settings.groupGeneral',
+      keys: ['CheckUpdate', 'AutoInstallPermission', 'ConversationImport', 'SubPackageIndex', 'FunctionCatalog'],
+    },
+    { titleKey: 'settings.groupHelp', keys: ['Help', 'Feedback'] },
+    { titleKey: 'settings.groupPrivacy', keys: ['Agreement', 'Privacy', 'AppPermission', 'UsageRules'] },
+    {
+      titleKey: 'settings.groupAbout',
+      keys: ['BusinessLicense', 'IcpRecord', 'ModelRecord', 'OnDeviceModel', 'Announcement', 'Status', 'About'],
+    },
+  ]
+
+  const menuSections: SharedMenuSection[] = MENU_GROUPS.map((group) => ({
+    title: t(group.titleKey),
+    items: menuItems.filter((item) => group.keys.includes(item.key)),
+  })).filter((section) => section.items.length > 0)
+
   const onSelectLocale = (v: string) => {
     if (v === locale) return
     void setLocale(v as Locale)
@@ -381,6 +425,7 @@ export default function SettingsScreen() {
           onConfirm(t('common.logout'), t('settings.logoutConfirmBody'), () => void logout())
         }
         menuItems={menuItems}
+        menuSections={menuSections}
         onMenuPress={onMenuPress}
         appVersion={APP_VERSION}
         // 契约传值(SettingsScreenProps.onBack 必填,packages/types):共享组件已不渲染内置页头

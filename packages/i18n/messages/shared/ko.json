@@ -1679,6 +1679,11 @@
     "themeDark": "다크",
     "themeLight": "라이트",
     "themeSystem": "시스템 따르기",
+    "groupAccount": "계정 및 보안",
+    "groupGeneral": "일반 설정",
+    "groupHelp": "도움말 및 피드백",
+    "groupPrivacy": "개인정보 및 권한",
+    "groupAbout": "정보",
     "title": "설정",
     "loginSecurity": {
       "title": "로그인 보안"
