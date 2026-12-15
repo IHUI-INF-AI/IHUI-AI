@@ -19,6 +19,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState } from '../../components/ScreenStates'
 
+import { Bot } from 'lucide-react-native'
 import { AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
 
@@ -81,11 +82,14 @@ export function AgentMyApps({
         ) : (
           // 2026-12-15:空态收编到共享 EmptyState 极简档(行内紧凑文案唯一出口)——
           // 此前是本文件自绘的 emptyItem/emptyText,字号与色调各自一套,和全站空态不同源。
-          // barePadding="none":上下留白由 scroll 的 paddingTop/paddingBottom 承担,避免双层叠加。
+          // 2026-12-15 二次调整(真机实拍):原 bare 无图标、上下零留白,首屏只剩一行左对齐灰字,
+          // 「我的 AI APP」段看上去像漏渲染。改为 bare + Bot 图标(竖排)+ sm 留白,
+          // 空态由 scrollEmpty 的水平居中承接,不再靠 paddingTop/paddingBottom 硬撑。
           <EmptyState
             bare
             bareSize="body"
-            barePadding="none"
+            barePadding="sm"
+            icon={Bot}
             colorScheme={colorScheme}
             title={emptyText ?? ''}
           />
@@ -117,7 +121,13 @@ function createStyles(colorScheme: AppThemeMode) {
       // 2026-11-26:此前 flexGrow:1 + emptyItem 的 paddingVertical 5xl 叠加,空态被撑成
       // 约 200px 的空白区(实拍「我的 AI APP」段:只有一行「暂无智能体」,上下全空,
       // 把「智能体/模型选择」那排 tab 顶到下一屏)。空态只需一行,不参与纵向伸展。
+      // 2026-12-15:横向 ScrollView 里 flexGrow:1 撑的是「宽度」不是高度,不会重演那次 200px;
+      // 这里正是靠它把「图标 + 一行文案」的小空态水平居中,取代原先贴左的秃文字。
+      flexGrow: 1,
       justifyContent: 'center',
+      // 空态留白只由 barePadding(sm) 一处给,叠加 scroll 的 paddingTop/Bottom 会变双层。
+      paddingTop: rnSpacing.none,
+      paddingBottom: rnSpacing.none,
     },
     item: {
       alignItems: 'center',
@@ -142,6 +152,7 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     avatarText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
