@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles, PenLine } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, Textarea } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -199,7 +199,7 @@ export default function DramaPage() {
                 onChange={(e) => setLineIndex(e.target.value)}
               />
             </div>
-            <textarea
+            <Textarea
               className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus placeholder:text-muted-foreground"
               placeholder={t('lineRewrite.contentPlaceholder')}
               value={content}

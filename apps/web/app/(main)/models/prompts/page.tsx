@@ -41,6 +41,7 @@ import {
   TooltipTrigger,
   TooltipContent,
   TooltipProvider,
+  Textarea,
 } from '@ihui/ui-react'
 import {
   createPrompt,
@@ -310,7 +311,6 @@ export default function PromptsPage() {
   return (
     <TooltipProvider>
       <PageShell className="space-y-4">
-
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="page-title">{t('prompts.title')}</h1>
@@ -469,11 +469,7 @@ export default function PromptsPage() {
             <DialogHeader>
               <DialogTitle>{editingName ? t('prompts.edit') : t('prompts.create')}</DialogTitle>
             </DialogHeader>
-            {formErr && (
-              <div className="form-error">
-                {formErr}
-              </div>
-            )}
+            {formErr && <div className="form-error">{formErr}</div>}
             {!editingName && (
               <div className="space-y-2">
                 <label className="text-body font-medium">{t('prompts.form.name')}</label>
@@ -486,7 +482,7 @@ export default function PromptsPage() {
             )}
             <div className="space-y-2">
               <label className="text-body font-medium">{t('prompts.form.content')}</label>
-              <textarea
+              <Textarea
                 className={textareaCls}
                 value={formContent}
                 onChange={(e) => setFormContent(e.target.value)}

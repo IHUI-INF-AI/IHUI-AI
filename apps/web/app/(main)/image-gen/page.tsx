@@ -23,7 +23,7 @@ import {
 
 import { generateImage } from '@ihui/api-client'
 import type { ImageGenResult } from '@ihui/types'
-import { Button, Card, CardContent, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Label, Textarea } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -112,7 +112,7 @@ export default function ImageGenPage() {
           <CardContent className="min-[640px]:p-3 space-y-4 p-3">
             <div className="space-y-2">
               <Label htmlFor="ig-prompt">{t('promptLabel')}</Label>
-              <textarea
+              <Textarea
                 id="ig-prompt"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}

@@ -10,7 +10,19 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
 import { Search, Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
-import { Card, CardContent, Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  Button,
+  Input,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { ListPager, PageShell } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
@@ -429,7 +441,7 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
               </button>
             ))}
           </div>
-          <textarea
+          <Textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('commentPlaceholder')}
@@ -585,7 +597,7 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
           </div>
           <div className="space-y-1">
             <label className="text-body font-medium">{t('publishContent')}</label>
-            <textarea
+            <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder={t('publishContentPlaceholder')}

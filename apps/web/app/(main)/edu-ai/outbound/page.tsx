@@ -39,6 +39,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -201,7 +202,7 @@ export default function OutboundPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="script">{t('script')}</Label>
-              <textarea
+              <Textarea
                 id="script"
                 value={form.script}
                 onChange={(e) => setForm({ ...form, script: e.target.value })}
@@ -212,7 +213,7 @@ export default function OutboundPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="phoneNumbers">{t('phoneNumbers')}</Label>
-              <textarea
+              <Textarea
                 id="phoneNumbers"
                 value={form.phoneNumbers}
                 onChange={(e) => setForm({ ...form, phoneNumbers: e.target.value })}

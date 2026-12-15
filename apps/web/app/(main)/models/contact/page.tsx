@@ -5,7 +5,16 @@
 import { getTranslations } from 'next-intl/server'
 import { Mail, MessageCircle, Phone, Send, Users } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 export default async function ContactPage() {
@@ -91,7 +100,7 @@ export default async function ContactPage() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-label">{t('contact.form.message')}</Label>
-              <textarea
+              <Textarea
                 placeholder={t('contact.form.messagePlaceholder')}
                 rows={5}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-body text-foreground transition-colors placeholder:text-muted-foreground/70 focus:border-border focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus dark:bg-input/30"

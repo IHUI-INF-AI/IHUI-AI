@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { FlaskConical, Send, Loader2, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { Card, CardContent, Button, Input, Label, Textarea } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -168,7 +168,7 @@ export default function SandboxPage() {
           {['POST', 'PUT', 'PATCH'].includes(method) && (
             <div className="space-y-1">
               <Label className="text-body">{t('requestBody')}</Label>
-              <textarea
+              <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder='{"key": "value"}'

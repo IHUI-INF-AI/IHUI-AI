@@ -20,6 +20,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { TiptapRichText } from '@/components/form/TiptapRichText'
@@ -111,7 +112,7 @@ export function ResourceForm({
 
         <div className="space-y-2">
           <Label htmlFor="intro">{t('fields.intro.label')}</Label>
-          <textarea
+          <Textarea
             id="intro"
             value={intro}
             onChange={(e) => setIntro(e.target.value)}

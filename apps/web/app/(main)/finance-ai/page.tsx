@@ -34,6 +34,7 @@ import {
   CardTitle,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { PlanStepsCard } from '@/components/ai/progress-sections/plan-steps-card'
 import { useChat } from '@/hooks/use-chat'
@@ -275,7 +276,7 @@ export default function FinanceAiPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="bk-tx">{t('txLabel')}</Label>
-              <textarea
+              <Textarea
                 id="bk-tx"
                 value={bookTx}
                 onChange={(e) => setBookTx(e.target.value)}
@@ -386,7 +387,7 @@ export default function FinanceAiPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="tx-wages">{t('wagesLabel')}</Label>
-              <textarea
+              <Textarea
                 id="tx-wages"
                 value={taxWages}
                 onChange={(e) => setTaxWages(e.target.value)}
@@ -441,7 +442,7 @@ export default function FinanceAiPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="reim-json">{t('reimbursementJsonLabel')}</Label>
-              <textarea
+              <Textarea
                 id="reim-json"
                 value={reimJson}
                 onChange={(e) => setReimJson(e.target.value)}
@@ -493,7 +494,7 @@ export default function FinanceAiPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="si-emp">{t('socialEmployeesLabel')}</Label>
-              <textarea
+              <Textarea
                 id="si-emp"
                 value={socialEmployees}
                 onChange={(e) => setSocialEmployees(e.target.value)}
@@ -535,7 +536,7 @@ export default function FinanceAiPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ded-emp">{t('deductionEmployeesLabel')}</Label>
-              <textarea
+              <Textarea
                 id="ded-emp"
                 value={deductionEmployees}
                 onChange={(e) => setDeductionEmployees(e.target.value)}

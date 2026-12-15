@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Mic, Upload, FileAudio, Loader2, Play, X } from 'lucide-react'
-import { Button, Card, CardContent, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Label, Textarea } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchAiServiceJson } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -128,8 +128,6 @@ export default function VoiceSttPage() {
 
   return (
     <PageShell className="space-y-4">
-      
-
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Mic className="h-7 w-7 text-primary" />
@@ -179,7 +177,8 @@ export default function VoiceSttPage() {
               </div>
             </div>
           ) : (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-muted-foreground/30 py-10 text-center transition-colors hover:border-stroke-strong hover:bg-accent"
@@ -243,7 +242,7 @@ export default function VoiceSttPage() {
             {result.stub && <Alert variant="warning" description={t('stubWarning')} />}
             <div className="space-y-2">
               <Label htmlFor="stt-result">{t('result')}</Label>
-              <textarea
+              <Textarea
                 id="stt-result"
                 readOnly
                 value={result.text}

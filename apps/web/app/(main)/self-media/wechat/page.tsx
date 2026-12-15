@@ -22,7 +22,17 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardHeader, CardTitle, CardContent, Button, Input, Label, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+  Button,
+  Input,
+  Label,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 import { formatDateOnly } from '@/lib/date-utils'
 const MagicIcon = semanticIconComponent('aiMagic')
 
@@ -242,30 +252,17 @@ export default function WechatPage() {
                     variant="outline"
                     size="2xs"
                     onClick={() => fileInputRef.current?.click()}
-
                   >
                     <Upload className="h-3 w-3" />
                     上传 md
                   </Button>
                   {mdContent && (
                     <>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="2xs"
-                        onClick={copyMd}
-
-                      >
+                      <Button type="button" variant="ghost" size="2xs" onClick={copyMd}>
                         {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         {copied ? '已复制' : '复制'}
                       </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="2xs"
-                        onClick={downloadMd}
-
-                      >
+                      <Button type="button" variant="ghost" size="2xs" onClick={downloadMd}>
                         <Download className="h-3 w-3" />
                         下载
                       </Button>
@@ -274,7 +271,6 @@ export default function WechatPage() {
                         variant="ghost"
                         size="2xs"
                         onClick={() => setMdContent('')}
-
                       >
                         清空
                       </Button>
@@ -282,7 +278,7 @@ export default function WechatPage() {
                   )}
                 </div>
               </div>
-              <textarea
+              <Textarea
                 id="mdContent"
                 value={mdContent}
                 onChange={(e) => setMdContent(e.target.value)}

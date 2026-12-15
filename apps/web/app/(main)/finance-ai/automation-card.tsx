@@ -21,6 +21,7 @@ import {
   Checkbox,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 
 export const AUTOMATION_TARGETS = [
@@ -145,7 +146,7 @@ export function AutomationCard({ busy, onLaunch }: Props) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="auto-portal">{t('portalLabel')}</Label>
-          <textarea
+          <Textarea
             id="auto-portal"
             value={portalRaw}
             onChange={(e) => setPortalRaw(e.target.value)}

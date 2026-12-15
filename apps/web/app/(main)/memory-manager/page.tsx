@@ -14,7 +14,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { Brain, CircleX, Loader2, Plus, Search, Sparkles, Trash2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -213,7 +213,7 @@ export default function MemoryManagerPage() {
               ))}
             </select>
           </label>
-          <textarea
+          <Textarea
             value={newContent}
             onChange={(e) => setNewContent(e.target.value)}
             placeholder={t('contentPlaceholder')}
