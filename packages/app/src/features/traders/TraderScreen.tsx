@@ -9,9 +9,16 @@
  * `POST /api/trader/apply`。详情用本屏内 Modal 承载，不新开路由（避免多一张 rn-only 屏）。
  */
 import { useMemo } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, badgeBox, badgeTextStyle, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import {
+  AppModal,
+  Button,
+  badgeBox,
+  badgeTextStyle,
+  cardSurfaceRaised,
+  Tappable,
+} from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -196,14 +203,20 @@ export function TraderScreen({
         )}
       </ScrollView>
 
-      <Modal
+      <AppModal
         visible={detail !== null || detailLoading || detailError !== ''}
-        transparent
-        animationType="fade"
         onRequestClose={onCloseDetail}
+        variant="fade"
       >
-        <Pressable style={styles.backdrop} onPress={onCloseDetail}>
-          <Pressable style={styles.sheet} onPress={() => undefined}>
+        <View style={styles.modalRoot}>
+          <Tappable
+            style={styles.backdrop}
+            feedback={false}
+            onPress={onCloseDetail}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          />
+          <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{t('trader.detailTitle')}</Text>
             {detailLoading ? <Text style={styles.hint}>{t('common.loading')}</Text> : null}
             {detailError ? <Text style={styles.error}>{detailError}</Text> : null}
@@ -240,9 +253,9 @@ export function TraderScreen({
             <Button style={styles.submit} onPress={onCloseDetail}>
               {t('common.close')}
             </Button>
-          </Pressable>
-        </Pressable>
-      </Modal>
+          </View>
+        </View>
+      </AppModal>
     </PageShell>
   )
 }
@@ -343,10 +356,17 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.brandAccent.deep,
     },
-    backdrop: {
+    modalRoot: {
       flex: 1,
       justifyContent: 'center',
       padding: rnSpacing.lg,
+    },
+    backdrop: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
       backgroundColor: tk.overlay.modal,
     },
     sheet: {
