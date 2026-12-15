@@ -114,11 +114,15 @@ export function PageFrame({
     setHeaderHeight((prev) => (prev === next ? prev : next))
   }, [])
 
-  // 页头与正文之间的呼吸:让位 = 实测页头高度 + headerGap(2026-12-15 李总实测「余额卡
-  // 贴上标题栏」)。第一版无条件叠加把四例布局契约撞红(56/60/0 → 80/84/24),本版只对
-  // 「自己没写 paddingTop」的屏补这一档:已带顶部内边距的屏维持原值(page-frame-before
-  // 的 4→60 用例不动),纯骨架屏 56→76(page-shell-render 期望值已随设计同批更新)。
-  // 改这里必须同批改这两例期望,不允许直接删掉这一档把缺陷放回去。
+  // 页头与正文之间的呼吸:让位 = 实测页头高度 + 至少 headerGap(2026-12-15 李总实测
+  // 「余额卡贴上标题栏」、同日第二次实测「设置页页头底到首卡只剩 2dp」)。
+  //
+  // 口径(2026-12-15 第二版):页头下沿到首块**至少** headerGap,不是「屏自己写了
+  // paddingTop 就归零」。旧写法 `baseTop > 0 ? 0 : headerGap` 把 12dp 的 paddingTop
+  // 当成已经承担了呼吸,可那 12dp 在悬浮页头下本来就被页头吃掉,于是设置页这类
+  // 屏只剩 2dp —— 同一套骨架在不同屏上给出三种呼吸(2/12/20),这才是"数值不统一"。
+  // 现在统一成:paddingTop = 页头高 + max(baseTop, headerGap),屏写多少都不低于 20。
+  // 改这里必须同批改 page-frame-before / page-shell-render / page-frame-layout 三例。
   const headerGap = rnSpacing.xl
   const items = Children.toArray(children)
   const scrollIndex = items.findIndex(isScrollable)
@@ -137,7 +141,7 @@ export function PageFrame({
     // (page-frame-before 与 page-shell-render 各有专门用例钉这一条)。
     const extraTop =
       index === scrollIndex && before.length === 0 && hasHeader
-        ? effectiveHeaderHeight + (baseTop > 0 ? 0 : headerGap)
+        ? effectiveHeaderHeight + Math.max(0, headerGap - baseTop)
         : 0
     return cloneElement(child, {
       style: [child.props.style, styles.scroll],

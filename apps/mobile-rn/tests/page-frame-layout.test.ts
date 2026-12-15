@@ -79,10 +79,11 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/position: 'absolute'/)
     expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
     expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
-    // 逐字锁「让位 = 实测页头高度 + 只在无自带 paddingTop 时补 headerGap,且无页头不补」。
+    // 逐字锁「让位 = 实测页头高度 + 补足到 headerGap(自带不足 20 才补差额),且无页头不补」。
+    // 旧口径 `baseTop > 0 ? 0 : headerGap` 已废:它让设置页这类带 12dp 的屏只剩 2dp 呼吸。
     // 注意源码里 `?` 与 `: 0` 都另起一行,正则必须放行换行,否则断言会假红。
     expect(src).toMatch(
-      /before\.length === 0 && hasHeader\s*\?\s*effectiveHeaderHeight \+ \(baseTop > 0 \? 0 : headerGap\)\s*:\s*0/,
+      /before\.length === 0 && hasHeader\s*\?\s*effectiveHeaderHeight \+ Math\.max\(0, headerGap - baseTop\)\s*:\s*0/,
     )
     // 条件页头(沉浸播放/宿主已带导航栏)传 null 时不能凭 56 预留出一条空白。
     expect(src).toMatch(/const hasHeader = header !== null/)

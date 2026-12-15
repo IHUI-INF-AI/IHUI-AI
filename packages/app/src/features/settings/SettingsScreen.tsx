@@ -516,6 +516,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     avatarText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -525,7 +526,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    subText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     section: { gap: rnSpacing.sm },
     // 分组标题口径与「我的」页同源:字号/颜色只由 group 工厂给(改一处两屏同变)
     sectionTitle: groupedListSectionTitle(tk),
@@ -533,7 +534,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 改 GROUPED_LIST_HAIRLINE / groupedListRowStyle 一处,所有引用它的屏同时变。
     sectionCard: groupedListCardStyle(),
     plainRow: { ...groupedListRowStyle(tk, colorScheme) },
-    rowLabel: { fontSize: rnType.title.size, color: rowLabelColor },
+    rowLabel: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      color: rowLabelColor,
+    },
     /** 行首字形 + 文案容器(仅传 icon 时进布局;RN 不传 ⇒ 该格不进树) */
     rowLead: {
       flex: 1,
@@ -544,9 +549,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     /** 副行容器(仅 description 存在时渲染;RN 不传 ⇒ 这两格不进布局) */
     rowMeta: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
-    rowSubLabel: { fontSize: rnType.label.size, color: tk.text.medium },
+    rowSubLabel: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     checkMark: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.brandAccent.deep,
       fontWeight: FONT_WEIGHTS.bold,
     },
@@ -559,12 +569,14 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     logoutText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
     versionText: {
       textAlign: 'center',
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
       marginTop: rnSpacing.xs,
     },
@@ -585,6 +597,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     modalTitle: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginBottom: rnSpacing.xs,
@@ -596,6 +609,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     modalActions: {
@@ -610,6 +624,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     modalBtnSecondary: { backgroundColor: tk.surface.card },
     modalBtnSecondaryText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.medium,
     },

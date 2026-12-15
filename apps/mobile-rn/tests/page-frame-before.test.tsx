@@ -99,7 +99,9 @@ describe('PageFrame 夹层布局', () => {
     renderScreen(
       createElement(ScrollView, { testID: 'list', contentContainerStyle: { paddingTop: 4 } }),
     )
-    expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe('60')
+    // 让位 = 实测页头高度(56) + 补足到 headerGap(20):自带 4dp 时补 16,合计 76。
+    // 旧口径「自带 paddingTop 就完全不补」会让 12dp 的屏只剩 2dp 呼吸(设置页真机实测)。
+    expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe('76')
   })
 
   it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {
