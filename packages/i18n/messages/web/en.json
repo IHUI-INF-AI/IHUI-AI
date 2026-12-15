@@ -28498,6 +28498,8 @@
   "traceReplay": {
     "title": "Trace replay",
     "stepCounter": "step {current} / {total}",
+    "collapsedSteps": "{total} steps",
+    "collapsedStepsFailed": "{total} steps · {failed} failed",
     "play": "Play",
     "pause": "Pause",
     "replay": "Replay",
