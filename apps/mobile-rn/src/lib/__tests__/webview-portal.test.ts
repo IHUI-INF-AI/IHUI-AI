@@ -9,11 +9,22 @@
  * 2026-12-14 李总定案:App 内不再内嵌 Web 页面,完整工作台按钮从 RN 宿主移除;
  * 本测试钉住“宿主不再接线 WebView / Web 入口”。
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { relative, resolve, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(process.cwd())
+const SRC = resolve(ROOT, 'src')
+
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = resolve(dir, name)
+    return statSync(path).isDirectory() ? walk(path) : /\.(ts|tsx)$/.test(name) ? [path] : []
+  })
+}
+
+const sourceFiles = walk(SRC)
+const rel = (path: string) => relative(SRC, path).split(sep).join('/')
 
 describe('完整工作台不再走 WebView', () => {
   it('RN 宿主不再传 onOpenWebWorkbench，也不导航 WebView', () => {
@@ -38,6 +49,40 @@ describe('完整工作台不再走 WebView', () => {
     const generated = readFileSync(resolve(ROOT, 'src/constants/ui-routes.generated.ts'), 'utf8')
     expect(generated).not.toContain("name: 'WebView'")
     expect(generated).toContain("name: 'RemoteControl'")
+  })
+
+  /**
+   * 直接使用 react-native-webview 的白名单（新增即红）：
+   * - WebViewScreen：手机远控电脑画面的唯一承载，只接固定 /remote；
+   * - LoginScreen：运营商一键登录 H5（第三方授权页，登录完成即关）；
+   * - ArtifactPreviewScreen：HTML 产物沙箱预览；
+   * - LiveVideoWebView：HLS/直播视频播放。
+   * 任何业务页都不许绕过 WebViewScreen 直接内嵌自有 Web 页。
+   */
+  it('WebViewScreen 只有远控一个消费方，直接 WebView 只允许四类专用面', () => {
+    const consumers = sourceFiles
+      .filter((path) => path !== resolve(SRC, 'screens/WebViewScreen.tsx'))
+      .filter((path) => /from\s+['"][^'"]*WebViewScreen['"]/.test(readFileSync(path, 'utf8')))
+      .map(rel)
+    expect(consumers).toEqual(['screens/RemoteControlScreen.tsx'])
+
+    const direct = sourceFiles
+      .filter((path) => /from\s+['"]react-native-webview['"]/.test(readFileSync(path, 'utf8')))
+      .map(rel)
+      .sort()
+    expect(direct).toEqual([
+      'components/LiveVideoWebView.tsx',
+      'screens/ArtifactPreviewScreen.tsx',
+      'screens/LoginScreen.tsx',
+      'screens/WebViewScreen.tsx',
+    ])
+  })
+
+  it('远控 URL 只由设备列表拼接，画面屏只接 fixedUrl', () => {
+    const remote = readFileSync(resolve(SRC, 'screens/RemoteScreen.tsx'), 'utf8')
+    expect(remote).toContain('/remote?device=${encodeURIComponent(device.deviceId)}')
+    const screen = readFileSync(resolve(SRC, 'screens/RemoteControlScreen.tsx'), 'utf8')
+    expect(screen).toContain('<WebViewScreen fixedUrl={url}')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

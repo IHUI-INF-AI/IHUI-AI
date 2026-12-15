@@ -106,7 +106,8 @@ import { buttonAppearance, Button, KeyboardAware, Tappable } from '@ihui/ui-nati
  * - 第三方登录区:8 平台配置(wechat/google/github/feishu/dingtalk/enterpriseWechat/alipay/apple,
  *   apple forceDisabled(对齐 web use-third-party-config)
  * - 协议同意:onAgreedChange + onOpenTerms(onNavigate('Agreement')) + onOpenPrivacy(navigate('Privacy'))
- * - 忘记密码:WebView 复用 web `/forgot-password`(XUI-068 起不再跳改密屏 —— 改密屏要旧密码,是死环)
+ * - 忘记密码:原生 `ForgotPassword` 屏(2026-12-14 起不再内嵌 web `/forgot-password`;
+ *   改密屏要旧密码,对未登录用户会成死环)
  * - 注册链接:navigate('Register')
  * - 不提供网页授权登录入口(2026-12-11 产品定案:App 内登录只走验证码/账密与原生第三方 SDK)
  * - 登录成功回跳:AuthContext.returnUrl 机制(对齐 uniapp setStorageSync('returnUrl'))

@@ -723,3 +723,14 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 **五语站点承载说明**：`siteCoverage.why.desktop-remote` 由「只在桌面端承载」改为「桌面端承载完整能力；App 仅有远控设备列表，画面复用专用 WebView，终端管理留在桌面」，zh-CN / zh-TW / en / ja / ko 同批一致。
 
 **边界结论**：不需要为 57 条逐条补原生屏；`/remote` 若要彻底零 WebView，需单独立项原生远控（WebRTC 解码 + 触控/键鼠回传），不属于本批「Web 页面缺 RN 原生屏」缺口。
+
+## 第 34 批补（2026-12-15）：/remote 专用 WebView 例外定案
+
+**决策**：李总同意按最优建议执行——保留 `/remote` 的专用 WebView 例外，不单开原生远控；把它写进 AGENTS §0c，明确它是实时画面承载、不是业务页门户，只许这一条固定地址。
+
+**落地**：
+- AGENTS §0c 增加「唯一 WebView 例外」条款：`RemoteScreen` 设备列表必须原生，画面只许 `RemoteControlScreen` → `WebViewScreen(fixedUrl)`，禁止扩到其他页面。
+- 回归锁 `apps/mobile-rn/src/lib/__tests__/webview-portal.test.ts`：`WebViewScreen` 只有 `RemoteControlScreen` 一个消费方；直接 `react-native-webview` 仅允许 WebViewScreen / LoginScreen（运营商一键登录）/ ArtifactPreviewScreen（产物沙箱）/ LiveVideoWebView（直播）四处，新增即红。
+- 修正 `LoginScreen` 顶部过期注释：忘记密码已是原生 `ForgotPassword` 屏，不再内嵌 web `/forgot-password`。
+
+**验证**：`webview-portal.test.ts` 5 例通过；门 348 `state=pass web=848`；门 329 PASS；i18n 五端一致；`gen-apps-native` 125 通过。
