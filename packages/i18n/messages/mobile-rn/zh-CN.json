@@ -8971,5 +8971,29 @@
     "vipCredits": "积分",
     "vipRefund": "退款申请",
     "dashboard": "数据看板"
+  },
+  "trader": {
+    "menuLabel": "交易员",
+    "title": "交易员",
+    "subtitle": "申请成为交易员，让更多用户找到你",
+    "apply": "申请成为交易员",
+    "commissionRate": "佣金比例（%）",
+    "specialties": "专长",
+    "specialtiesHint": "多个专长用英文逗号分隔",
+    "intro": "个人简介",
+    "submit": "提交申请",
+    "submitting": "提交中…",
+    "applySuccess": "申请已提交，等待审核",
+    "applyDuplicate": "您已提交过交易员申请，请等待审核",
+    "error": "操作失败，请稍后重试",
+    "listTitle": "交易员列表",
+    "noTraders": "暂无交易员",
+    "commission": "佣金",
+    "joinedAt": "加入时间",
+    "viewDetail": "查看详情",
+    "empty": "暂无",
+    "required": "请检查填写内容：佣金 0-100，简介不超过 500 字",
+    "loadFailed": "加载失败，点击重试",
+    "detailTitle": "交易员详情"
   }
 }

@@ -8971,5 +8971,29 @@
     "vipCredits": "크레딧",
     "vipRefund": "환불 신청",
     "dashboard": "데이터 대시보드"
+  },
+  "trader": {
+    "menuLabel": "트레이더",
+    "title": "트레이더",
+    "subtitle": "트레이더에 지원하고 더 많은 사용자에게 발견되세요",
+    "apply": "트레이더 지원",
+    "commissionRate": "수수료율(%)",
+    "specialties": "전문 분야",
+    "specialtiesHint": "여러 전문 분야는 쉼표로 구분하세요",
+    "intro": "자기소개",
+    "submit": "지원서 제출",
+    "submitting": "제출 중…",
+    "applySuccess": "지원서가 제출되었습니다. 심사를 기다려 주세요.",
+    "applyDuplicate": "이미 지원하셨습니다. 심사를 기다려 주세요.",
+    "error": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "listTitle": "트레이더 목록",
+    "noTraders": "아직 트레이더가 없습니다",
+    "commission": "수수료",
+    "joinedAt": "가입일",
+    "viewDetail": "상세 보기",
+    "empty": "없음",
+    "required": "입력 내용을 확인하세요: 수수료 0-100, 자기소개 500자 이내",
+    "loadFailed": "불러오지 못했습니다. 탭하여 다시 시도",
+    "detailTitle": "트레이더 상세"
   }
 }

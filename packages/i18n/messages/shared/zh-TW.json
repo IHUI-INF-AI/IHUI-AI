@@ -6992,7 +6992,7 @@
     "appsEntry": {
       "title": "應用",
       "desc": "探索可安裝的第三方應用與能力接入"
-    },"capabilityEntry":{"title":"能力市場","desc":"依能力篩選可重用的技能與工具"},"featureEntry":{"title":"功能中心","desc":"瀏覽平台提供的全部功能模組"},"plazaEntry":{"title":"廣場","desc":"查看社群動態與公開案例"},
+    },
     "packMembers": "包含 {count} 個市場",
     "skillsSection": "技能市場",
     "emptySkills": "暫無可展示的技能條目",

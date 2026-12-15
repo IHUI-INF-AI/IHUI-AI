@@ -354,6 +354,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/knowledge-cards': '知识卡片',
   '/knowledge-graph': '知识图谱',
   '/knowledge-planet': '知识星球',
+  '/task-receiver': '任务接收',
   '/mobile-dashboard': '移动工作台',
   '/business-card': '名片',
   '/computer-use': '电脑操作',
@@ -361,6 +362,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/channel-status': '渠道状态',
   '/available-channels': '可用渠道',
   '/figma-import': 'Figma 导入',
+  '/agent-step-recorder': '智能体步骤记录',
   '/ai-career': 'AI 职业',
   '/ai-generation': 'AI 生成',
   '/asks': '提问列表',
@@ -372,6 +374,8 @@ export const PAGE_NAMES: Record<string, string> = {
   '/sponsor': '赞助',
   '/tags': '标签',
   '/use-cases': '场景',
+  '/qoder-reset': 'Qoder 重置',
+  '/workbuddy-reset': 'WorkBuddy 重置',
 }
 
 /** 去掉 query/hash/尾斜杠,并归一空路径为 `/`(与 pageNameFromPath 同一口径)。 */

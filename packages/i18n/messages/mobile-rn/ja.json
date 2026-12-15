@@ -8971,5 +8971,29 @@
     "vipCredits": "クレジット",
     "vipRefund": "返金申請",
     "dashboard": "データダッシュボード"
+  },
+  "trader": {
+    "menuLabel": "トレーダー",
+    "title": "トレーダー",
+    "subtitle": "トレーダーに応募して、より多くのユーザーに見つけてもらいましょう",
+    "apply": "トレーダーに応募",
+    "commissionRate": "手数料率（%）",
+    "specialties": "専門分野",
+    "specialtiesHint": "複数の専門分野はカンマで区切ってください",
+    "intro": "自己紹介",
+    "submit": "応募を送信",
+    "submitting": "送信中…",
+    "applySuccess": "応募を送信しました。審査をお待ちください。",
+    "applyDuplicate": "すでに応募済みです。審査をお待ちください。",
+    "error": "操作に失敗しました。しばらくしてから再試行してください。",
+    "listTitle": "トレーダー一覧",
+    "noTraders": "トレーダーはまだいません",
+    "commission": "手数料",
+    "joinedAt": "参加日",
+    "viewDetail": "詳細を見る",
+    "empty": "なし",
+    "required": "入力内容を確認してください：手数料 0〜100、自己紹介は 500 文字以内",
+    "loadFailed": "読み込みに失敗しました。タップして再試行",
+    "detailTitle": "トレーダー詳細"
   }
 }

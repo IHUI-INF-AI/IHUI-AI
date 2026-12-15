@@ -8971,5 +8971,29 @@
     "vipCredits": "Credits",
     "vipRefund": "Refund request",
     "dashboard": "Data dashboard"
+  },
+  "trader": {
+    "menuLabel": "Trader",
+    "title": "Traders",
+    "subtitle": "Apply to become a trader and get discovered by more users",
+    "apply": "Apply to become a trader",
+    "commissionRate": "Commission rate (%)",
+    "specialties": "Specialties",
+    "specialtiesHint": "Separate multiple specialties with commas",
+    "intro": "Introduction",
+    "submit": "Submit application",
+    "submitting": "Submitting…",
+    "applySuccess": "Application submitted. Waiting for review.",
+    "applyDuplicate": "You have already applied. Please wait for review.",
+    "error": "Something went wrong. Please try again later.",
+    "listTitle": "Trader list",
+    "noTraders": "No traders yet",
+    "commission": "Commission",
+    "joinedAt": "Joined",
+    "viewDetail": "View details",
+    "empty": "None",
+    "required": "Check your input: commission 0-100, introduction up to 500 characters",
+    "loadFailed": "Failed to load. Tap to retry",
+    "detailTitle": "Trader details"
   }
 }

@@ -2336,7 +2336,6 @@
     "lifetime": "Lifetime access"
   },
   "vip": {
-    "viewEnterprise": "View Enterprise plan",
     "benefitList": {
       "unlimitedChat": "Unlimited chat",
       "exclusiveModel": "Exclusive models",
@@ -6289,5 +6288,30 @@
   },
   "nav": {
     "master": "AI Manager"
+  },
+  "businesscard": {
+    "screenTitle": "Digital business card",
+    "phone": "Phone",
+    "wechat": "WeChat",
+    "email": "Email",
+    "location": "Location",
+    "scanTip": "Scan to add this card",
+    "sendFriend": "Send to friend",
+    "saved": "Saved",
+    "saveAlbum": "Save to album",
+    "editCard": "Edit card",
+    "customize": "Customize card",
+    "delete": "Delete",
+    "unnamed": "Unnamed",
+    "loadFailBody": "Load failed",
+    "shareWechat": "WeChat friends",
+    "shareMoments": "Moments",
+    "uploadFail": "Card image upload failed",
+    "updated": "Business card updated",
+    "submitFail": "Submit failed",
+    "customFail": "Card customization failed. Retry.",
+    "deleteConfirm": "Delete this card?",
+    "deleteFail": "Delete failed",
+    "title": "My Business Card"
   }
 }
