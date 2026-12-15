@@ -65,9 +65,32 @@ function Stop-PortOwner([int]$Port) {
   Start-Sleep -Milliseconds 800
 }
 
+function Restart-WebLauncher([string]$Tag) {
+  # 2026-12-16: 回滚与失败重启共用一条出口。日志按 Tag 分文件，避免和上一次启动进程
+  # 继承的 stdout 句柄抢同一个文件（那正是让 Start-Process 直接抛错的原因）。
+  $out = Join-Path $LogDir "release-$Tag.out.log"
+  $err = Join-Path $LogDir "release-$Tag.err.log"
+  $authPath = Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1'
+  Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
+  Start-Process -FilePath 'C:\Program Files\PowerShell\7\pwsh.exe' -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$authPath) -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err | Out-Null
+}
+
+$switched = $false
+$stopped = $false
+
 try {
   Set-Location $Root
   Write-ReleaseLog '===== release start ====='
+  # 2026-12-16: 每次发布/回滚都会留一份 release-<用途>-<时间戳>.log 与 web-prod-<时间戳>.out.log
+  # （后者是启动器遇到日志被占用时退让出来的），不剪会无限长。这里只保留最近 20/10 份。
+  # 排除 release-prod* 是为了别把主日志 release-prod.log 和构建日志删掉。
+  Get-ChildItem -LiteralPath $LogDir -Filter 'release-*.log' |
+    Where-Object { $_.Name -notlike 'release-prod*' } |
+    Sort-Object LastWriteTime -Descending | Select-Object -Skip 20 |
+    Remove-Item -Force -ErrorAction SilentlyContinue
+  Get-ChildItem -LiteralPath $LogDir -Filter 'web-prod-*.out.log' |
+    Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 |
+    Remove-Item -Force -ErrorAction SilentlyContinue
 
   if (-not $SkipFetch) {
     [void](Invoke-Git @('fetch', 'origin', 'main'))
@@ -109,8 +132,10 @@ try {
   $prevDir = Join-Path $Web ".next-prod-prev-$stamp"
 
   Stop-PortOwner 8801
+  $stopped = $true
   if (Test-Path -LiteralPath (Join-Path $Web '.next-prod')) { Move-Item -LiteralPath (Join-Path $Web '.next-prod') -Destination $prevDir -Force }
   Move-Item -LiteralPath (Join-Path $Web '.next-main') -Destination (Join-Path $Web '.next-prod') -Force
+  $switched = $true
   Write-ReleaseLog "switch: old=$oldBuild new=$newBuild backup=$prevDir"
 
   # 2026-12-12: 备份只留最近 2 份（每份约 600MB，无限积累会吃掉数 GB）。回滚只需一级。
@@ -120,8 +145,13 @@ try {
 
   $auth = Join-Path $Root 'deploy\local-prod\run-web-prod-auth.ps1'
   if (-not (Test-Path -LiteralPath $auth)) { throw "缺少 web 生产启动器: $auth" }
-  $webOut = Join-Path $LogDir 'web-prod.out.log'
-  $webErr = Join-Path $LogDir 'web-prod.err.log'
+  # 2026-12-16: 外层重定向不能用固定文件名 —— 上一次启动的进程继承的 stdout 句柄会一直占着
+  # web-prod.out.log，Start-Process 当场抛「being used by another process」；而这一步发生时
+  # 8801 已停、新构建已切上，服务就停在 DOWN（本轮实测踩到，线上断了约一分钟）。
+  # 启动器自己的日志由 run-web-prod.ps1 负责，外层改成每次发布独立的带时间戳文件，
+  # 只用来留「启动器一开始就崩」的现场。
+  $webOut = Join-Path $LogDir "release-web-$stamp.out.log"
+  $webErr = Join-Path $LogDir "release-web-$stamp.err.log"
   # 构建期的 IHUI_BUILD_DIST=.next-main 会被 Start-Process 继承；启动前必须清掉。
   Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
   Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue
@@ -133,8 +163,18 @@ try {
   for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Seconds 2
     try {
-      $r = Invoke-WebRequest 'http://127.0.0.1:8801/start' -UseBasicParsing -TimeoutSec 5
-      if ($r.StatusCode -eq 200 -and $r.Content.Contains($newBuild)) { $ok = $true; break }
+      # 2026-12-16: 旧判据打的是 /start —— 该路由早已删除（实测恒 404），于是每次发布都要空转
+      # 60 秒、被判「健康检查失败」，把刚切好的新构建回滚掉：官方一键发布等于永久不可用。
+      # 改为验新构建自带的静态资源：路径里就含本枚 BUILD_ID，200 即同时证明「服务起着」和
+      # 「这一枚在服务」，比在首页 HTML 里找 id 更准；首页再补一次 200 证明页面能渲染。
+      # -NoProxy：本机回环不能被系统代理劫走（代理一开，127.0.0.1 的请求也会被送进代理而失败）。
+      $r = Invoke-WebRequest "http://127.0.0.1:8801/_next/static/$newBuild/_buildManifest.js" -UseBasicParsing -TimeoutSec 5 -NoProxy
+      if ($r.StatusCode -eq 200 -and $r.Content.Length -gt 0) {
+        # 变量名不能叫 $home：它是 PowerShell 只读内置变量（用户主目录），赋值必抛
+        # 「Cannot overwrite variable HOME」，且会被外层 catch 吞掉，判据恒失败。
+        $homepage = Invoke-WebRequest 'http://127.0.0.1:8801/' -UseBasicParsing -TimeoutSec 5 -NoProxy
+        if ($homepage.StatusCode -eq 200) { $ok = $true; break }
+      }
     } catch { }
   }
   if (-not $ok) {
@@ -142,16 +182,17 @@ try {
     Stop-PortOwner 8801
     if (Test-Path -LiteralPath (Join-Path $Web '.next-prod')) { Remove-Item -LiteralPath (Join-Path $Web '.next-prod') -Recurse -Force }
     if (Test-Path -LiteralPath $prevDir) { Move-Item -LiteralPath $prevDir -Destination (Join-Path $Web '.next-prod') -Force }
-    Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
-    Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr | Out-Null
+    Restart-WebLauncher "rollback-$stamp"
+    $switched = $false
+    $stopped = $false
     throw "新构建未通过本机健康检查，已回滚到 $oldBuild"
   }
   Write-ReleaseLog "local health ok: $newBuild"
 
   if (-not $NoVerify) {
-    $api = Invoke-WebRequest 'http://127.0.0.1:8801/api/health' -UseBasicParsing -TimeoutSec 10
+    $api = Invoke-WebRequest 'http://127.0.0.1:8801/api/health' -UseBasicParsing -TimeoutSec 10 -NoProxy
     if ($api.StatusCode -ne 200) { throw "本机 /api/health=$($api.StatusCode)" }
-    $ready = Invoke-WebRequest 'http://127.0.0.1:8801/api/health/ready' -UseBasicParsing -TimeoutSec 10
+    $ready = Invoke-WebRequest 'http://127.0.0.1:8801/api/health/ready' -UseBasicParsing -TimeoutSec 10 -NoProxy
     if ($ready.StatusCode -ne 200) { throw "本机 /api/health/ready=$($ready.StatusCode)" }
     Write-ReleaseLog "local api health/ready ok"
   }
@@ -164,6 +205,31 @@ try {
   Write-Output "RELEASE_OK build=$newBuild backup=$prevDir"
 } catch {
   Write-ReleaseLog "RELEASE_FAILED: $($_.Exception.Message)"
+  # 2026-12-16: 切过流之后任何一步抛错（起服务失败、api 校验失败等）都必须把上一份构建放回去
+  # 并把服务拉起来 —— 否则线上直接停在 DOWN。旧版 catch 只写一行日志就 throw，
+  # 实测「日志句柄冲突」那次 8801 一直没起来。
+  if ($switched) {
+    try {
+      Write-ReleaseLog "failure after switch; restoring $oldBuild"
+      Stop-PortOwner 8801
+      $prodDir = Join-Path $Web '.next-prod'
+      if (Test-Path -LiteralPath $prodDir) { Remove-Item -LiteralPath $prodDir -Recurse -Force }
+      if (Test-Path -LiteralPath $prevDir) { Move-Item -LiteralPath $prevDir -Destination $prodDir -Force }
+      Restart-WebLauncher "restore-$stamp"
+      Write-ReleaseLog "restored $oldBuild (launcher restarted)"
+    } catch {
+      Write-ReleaseLog "restore failed: $($_.Exception.Message)"
+    }
+  } elseif ($stopped) {
+    # 停过服务但还没切流就失败（例如 Move-Item 被占用）：此时 .next-prod 还是好的那份，
+    # 只需要把服务重新拉起来，别动构建目录。
+    try {
+      Write-ReleaseLog 'failure after stop but before switch; restarting launcher'
+      Restart-WebLauncher "restart-$stamp"
+    } catch {
+      Write-ReleaseLog "restart failed: $($_.Exception.Message)"
+    }
+  }
   throw
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
