@@ -32,6 +32,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { textSummary } from './lib/text-summary.mjs'
+export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -60,16 +62,6 @@ export function pickSlot(raw, keys) {
 }
 
 /** 统一成单行文本;数组折成 `a, b`;对象保留 JSON 形态(便于机器追溯),超长截断。 */
-export function textOf(v, max = MAX_TEXT) {
-  if (v === null || v === undefined) return ''
-  let s
-  if (Array.isArray(v)) s = v.map((x) => textOf(x, max)).filter(Boolean).join(', ')
-  else if (typeof v === 'object') s = JSON.stringify(v)
-  else s = String(v)
-  s = s.replace(/\s+/g, ' ').trim()
-  return s.length > max ? `${s.slice(0, max)}…` : s
-}
-
 /**
  * 时间归一:ISO 串 / 毫秒 / 秒级 epoch 都收;解不出一律 null(调用方按"未判定"处理,不猜)。
  * 阈值 1e11:13 位毫秒(2003 起)落毫秒臂,10 位秒级落秒臂 —— 两条臂不会互相吞。

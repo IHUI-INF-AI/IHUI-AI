@@ -84,6 +84,7 @@ import {
 // v2 回执键:tsc 输入面摘要(单实现住 lib,本门只消费;论证见该 lib 头注)。
 // 立因:整树键让"别人改 README"也废掉类型结论 ⇒ 每次提交后必跑 136s 全量。
 import { digestEntries, envFingerprint, parseLsTree } from './lib/typecheck-input-digest.mjs'
+import { killChildTree } from './lib/proc-tree.mjs'
 // T1 超时预算**不设第二本账**(2026-11-08 裁决):唯一取数处 = land-gate-budgets.json
 // (DG-06,执行器看门狗与落地复跑共用)。本门只校验 T1 那一行的证据链,见下方 enforceT1BudgetEntry。
 
@@ -917,27 +918,6 @@ if (DRY_RUN) {
 let streamChild = null
 
 /** 终止我方派生的子进程(树)。win32 走 taskkill /T /F,其余 SIGKILL —— 与原超时分支逐字同语义(等价重构,两处实现不得再分开)。 */
-function killChildTree(child) {
-  if (!child || !child.pid) return
-  try {
-    if (process.platform === 'win32') {
-      // 连带子进程树:pnpm -r 会拉出 tsc/cmd.exe 子孙,单 kill 主进程会留下孤儿继续吃 CPU
-      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
-        stdio: 'ignore',
-        windowsHide: true,
-      })
-    } else {
-      child.kill('SIGKILL')
-    }
-  } catch {
-    try {
-      child.kill('SIGKILL')
-    } catch {
-      /* 忽略 */
-    }
-  }
-}
-
 // 分包读数:typecheck-full 每跑完一个包就 append 一条,超时/被杀时这里仍能读出进度。
 const TIMINGS_FILE =
   process.env.IHUI_TYPECHECK_TIMINGS_FILE ||

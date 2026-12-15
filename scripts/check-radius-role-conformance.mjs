@@ -133,6 +133,8 @@ import { specTiers } from './check-cross-end-ui-parity.mjs'
  */
 import { shouldRetreatToHead } from './check-api-failure-throw.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
+import { parseAnchorsBaseline } from './lib/json-baseline.mjs'
+export const parseBaseline = (x) => parseAnchorsBaseline(x)
 
 /**
  * 具名档的来源文件:几何表本体 + 共享 spec 目录。它们**不在本门射程内**(`SPEC_RE` 把它们排除
@@ -727,18 +729,6 @@ export function countByKey(violations) {
  * 台账里塞新键,那每一次判红都可以被同一道命令洗成豁免 —— 棘轮就只剩"拦得住没人想起来
  * 重跑台账"的力度了。要把新发现的存量纳进台账,必须人工改 JSON(改动进 diff、可被 review)。
  */
-export function parseBaseline(text, label) {
-  if (text === null || text === undefined) return null
-  try {
-    const j = JSON.parse(text)
-    if (!j || typeof j !== 'object' || !j.anchors || typeof j.anchors !== 'object')
-      throw new Error('缺 anchors 字段')
-    return j
-  } catch (e) {
-    throw new Undetermined(`${label}解析失败:${e.message} —— 坏台账不得静默当空锚点用`)
-  }
-}
-
 /**
  * 弱证据队列的裁决账。为什么必须有它:**一条只能变长、不能变短的队列,等于没有判据** ——
  * 它既不会让任何人去处理,又会让"这一格已被看过"的判断永远做不出来(与守门 108 对豁免的

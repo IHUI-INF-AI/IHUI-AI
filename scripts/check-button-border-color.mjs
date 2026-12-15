@@ -92,6 +92,8 @@ import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { scanJsx, hasJsxShape } from './lib/jsx-scope.mjs'
 import { maskFaces } from './lib/radius-roles.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
+import { parseAnchorsBaseline } from './lib/json-baseline.mjs'
+export const parseBaseline = (x) => parseAnchorsBaseline(x)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 共享档唯一源:合规来源②的常量值只从这一份文件、按被审面解析(门内零抄表)。 */
@@ -507,18 +509,6 @@ export function countByKey(violations) {
  * 否则"在同一文件里把已收敛的写法加回来"会被冻结台账的旧值放行。
  */
 /** 台账只允许下降或持平;第一次入锚(空台账)除外;新键带账拒绝(否则判红可被同一条命令洗成豁免)。 */
-export function parseBaseline(text, label) {
-  if (text === null || text === undefined) return null
-  try {
-    const j = JSON.parse(text)
-    if (!j || typeof j !== 'object' || !j.anchors || typeof j.anchors !== 'object')
-      throw new Error('缺 anchors 字段')
-    return j
-  } catch (e) {
-    throw new Undetermined(`${label}解析失败:${e.message} —— 坏台账不得静默当空锚点用`)
-  }
-}
-
 export function emitBaseline(violations, baseline) {
   const anchors = { ...(baseline?.anchors || {}) }
   const counts = countByKey(violations)

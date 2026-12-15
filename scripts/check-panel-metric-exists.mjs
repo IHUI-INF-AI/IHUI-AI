@@ -42,6 +42,7 @@ import { buildRenameIndex, gitStagedRenamePairs } from './lib/git-paths.mjs'
 import {
   EMISSION_ROOTS,
   buildEmittedSet,
+  collectExprTexts,
   emittedViaGitGrep,
   normalizedNameVariants,
   readExternalLedger,
@@ -119,19 +120,6 @@ function extractMetricNames(text) {
 }
 
 /** 从 dashboard JSON 抽出所有 PromQL 文本(targets.expr + 模板 definition/query)。 */
-function collectExprs(node, out) {
-  if (Array.isArray(node)) {
-    for (const v of node) collectExprs(v, out)
-    return
-  }
-  if (node && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node)) {
-      if (typeof v === 'string' && (k === 'expr' || k === 'definition' || k === 'query')) out.push(v)
-      else collectExprs(v, out)
-    }
-  }
-}
-
 // ─── 主流程 ─────────────────────────────────────────────────────
 function runAudit(face, opts = {}) {
   const allowMissingLedger = opts.allowMissingLedger === true
@@ -204,7 +192,7 @@ function runAudit(face, opts = {}) {
       continue
     }
     const exprs = []
-    collectExprs(json, exprs)
+    collectExprTexts(json, exprs)
     const names = new Set()
     for (const e of exprs) for (const n of extractMetricNames(e)) names.add(n)
     const knownPrefixes = ledger.prefixes
@@ -223,7 +211,7 @@ function runAudit(face, opts = {}) {
     if (raw === null) continue
     const exprs = []
     try {
-      collectExprs(JSON.parse(raw), exprs)
+      collectExprTexts(JSON.parse(raw), exprs)
     } catch {
       continue
     }
@@ -301,10 +289,10 @@ function selfTest(_argv) {
   const res = runAudit('head', { allowMissingLedger: true })
   add('审面可读且大屏数 > 0', res.status === 'ok' && res.dashboardCount > 0)
   const exprOut = []
-  collectExprs(mk('foo_total'), exprOut)
+  collectExprTexts(mk('foo_total'), exprOut)
   add('JSON 形状可抽 expr', exprOut.length === 1)
   const exprs = []
-  collectExprs(mk('ihui_ai_ghost_seconds_bucket'), exprs)
+  collectExprTexts(mk('ihui_ai_ghost_seconds_bucket'), exprs)
   const ghostNames = extractMetricNames(exprs[0])
   add('幽灵名能被抓出(判据有牙的正向证明)', ghostNames.includes('ihui_ai_ghost_seconds_bucket'))
   add('job 标签名不被当指标', !ghostNames.includes('job'))
@@ -358,7 +346,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 export const __test__ = {
   extractMetricNames,
   normalizedNameVariants,
-  collectExprs,
+  collectExprs: collectExprTexts,
   runAudit,
   // 覆盖面清单与改名连续性同样是判据(§22c:镜像测试不得另抄一份路径清单,也不得另写一份拆帧逻辑)
   DASHBOARD_DIRS,

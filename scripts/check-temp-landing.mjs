@@ -46,27 +46,12 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { defaultRoots } from './scrub-temp-fixtures.mjs'
 import { SCRATCH_DIR_NAME } from './lib/scratch-dir.mjs'
+import { parseArgvBoolSet } from './lib/dash-args.mjs'
+const parseArgv = (argv) => parseArgvBoolSet(argv)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 const CONFIG_REL = join('config', 'temp-landing.json')
-
-function parseArgv(argv) {
-  const out = { _: [] }
-  const BOOLS = new Set(['self-test', 'strict', 'json'])
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith('--')) {
-      const key = argv[i].slice(2)
-      if (BOOLS.has(key)) {
-        out[key] = true
-      } else {
-        out[key] = argv[i + 1]
-        i++
-      }
-    } else out._.push(argv[i])
-  }
-  return out
-}
 
 /**
  * 落点规范化,只用于**比较**,不用于输出(输出保留现读原样,否则"当前值"就被尺子改写过)。

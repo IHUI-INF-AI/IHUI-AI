@@ -62,6 +62,8 @@ import { mergeDecisionFaces } from './deploy-outcome-intake.mjs'
 import { identityOf } from './lib/incident-cluster.mjs'
 import { keyOfRow } from './lib/plan-task-index.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { textSummary } from './lib/text-summary.mjs'
+export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -114,16 +116,6 @@ export class InputError extends Error {}
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
-
-export function textOf(v, max = MAX_TEXT) {
-  if (v === null || v === undefined) return ''
-  let s
-  if (Array.isArray(v)) s = v.map((x) => textOf(x, max)).filter(Boolean).join(', ')
-  else if (typeof v === 'object') s = JSON.stringify(v)
-  else s = String(v)
-  s = s.replace(/\s+/g, ' ').trim()
-  return s.length > max ? `${s.slice(0, max)}…` : s
-}
 
 /** 语义槽取值:按候选键优先级取第一个非空值(空串/null/空数组都算没取到)。 */
 export function pickSlot(raw, keys) {

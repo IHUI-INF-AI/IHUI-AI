@@ -48,6 +48,8 @@ import { isExcludedDirName, withExcludes } from './lib/exclude-dirs.mjs'
 import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { readSources, sourceCandidates } from './lib/face-scan.mjs'
+import { readAllowlistLedger } from './lib/allowlist-ledger.mjs'
+const readAllowlist = (x) => readAllowlistLedger(x)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -125,19 +127,6 @@ export function judgeAgainstAllowlist(perFile, entries, { today }) {
     if (!perFile.has(rel)) stale.push(`${rel} 登记了豁免,但被审面该文件一枚散写都没有 ⇒ 清单腐烂`)
   }
   return { expired, stale, violations, malformed: null }
-}
-
-function readAllowlist(top) {
-  const abs = join(top, LEDGER_REL)
-  if (!existsSync(abs)) throw new Undetermined(`豁免台账不存在:${LEDGER_REL}`)
-  let parsed
-  try {
-    parsed = JSON.parse(readFileSync(abs, 'utf8'))
-  } catch (e) {
-    throw new Undetermined(`豁免台账不是合法 JSON:${e?.message ?? e}`)
-  }
-  if (!Array.isArray(parsed?.entries)) throw new Undetermined(`豁免台账缺 entries 数组`)
-  return parsed
 }
 
 export async function run({ staged, worktree, selfTest = false } = {}) {

@@ -21,6 +21,8 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { cpus, totalmem } from 'node:os'
+import { killChildTree } from './proc-tree.mjs'
+export { killChildTree }
 
 /** 单任务按 2GB 估算(tsc 大包 RSS 实测 1~3GB),另给系统留 4GB。 */
 export const PER_TASK_MEM_BYTES = 2 * 1024 ** 3
@@ -253,28 +255,6 @@ export function topoLayers(names, graph) {
 const activeChildren = new Set()
 
 /** 终止某棵子进程树(win32 taskkill /T /F;其余 SIGKILL),与 check-typecheck 同语义。 */
-export function killChildTree(child) {
-  if (!child || !child.pid) return
-  try {
-    if (process.platform === 'win32') {
-      // 必须在 exit/SIGINT 回调里也能跑完:异步 spawn 在 exit 事件中不保证执行,
-      // 会留下一串吃 CPU 的 tsc/pnpm(应与 check-typecheck 的组杀同效)。
-      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
-        stdio: 'ignore',
-        windowsHide: true,
-      })
-    } else {
-      child.kill('SIGKILL')
-    }
-  } catch {
-    try {
-      child.kill('SIGKILL')
-    } catch {
-      /* 忽略 */
-    }
-  }
-}
-
 /** 清场所有在飞包(信号/超时路径调用)。 */
 export function killActiveChildren() {
   for (const c of activeChildren) killChildTree(c)

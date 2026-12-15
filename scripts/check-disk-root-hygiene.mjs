@@ -81,26 +81,11 @@ import { gitRaw } from './lib/face-reader.mjs'
 // H3 自检要真构造"申报目录里的未知超龄件"(判据含 mtime 语义,构造面必须能改时刻);
 // 夹具一律走 §15b 唯一出口,不在仓树里手搓临时目录。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { parseArgvBoolSet } from './lib/dash-args.mjs'
+const parseArgv = (argv) => parseArgvBoolSet(argv)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
-
-function parseArgv(argv) {
-  const out = { _: [] }
-  const BOOLS = new Set(['self-test', 'strict', 'json'])
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith('--')) {
-      const key = argv[i].slice(2)
-      if (BOOLS.has(key)) {
-        out[key] = true
-      } else {
-        out[key] = argv[i + 1]
-        i++
-      }
-    } else out._.push(argv[i])
-  }
-  return out
-}
 
 function readJson(p) {
   return JSON.parse(readFileSync(p, 'utf8'))
