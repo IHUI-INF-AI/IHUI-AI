@@ -25,10 +25,11 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
+import { agentAvatarStatus } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
+import { AgentAvatar } from './agent-avatar'
 import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 
 const SHOW_LIMIT = 4

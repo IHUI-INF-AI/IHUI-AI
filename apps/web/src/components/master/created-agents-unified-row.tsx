@@ -24,8 +24,9 @@ import {
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { agentAvatarStatus } from '@ihui/shared'
 import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
-import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
+import { AgentAvatar } from './agent-avatar'
 import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'

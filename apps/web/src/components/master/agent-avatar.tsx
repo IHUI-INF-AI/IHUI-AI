@@ -17,9 +17,9 @@
  * 健康徽章看 7 天成功率，状态环看「此刻在不在跑、上次是不是崩了」。
  */
 
-import { cn } from '@/lib/utils'
+import { agentAvatarToneIndex, agentInitials, type AgentAvatarStatus } from '@ihui/shared'
 
-export type AgentAvatarStatus = 'running' | 'failed' | 'paused' | 'active' | 'idle' | 'disabled'
+import { cn } from '@/lib/utils'
 
 const RING_CLASS: Record<AgentAvatarStatus, string> = {
   running: 'bg-master-gold',
@@ -39,59 +39,6 @@ const SIZE_CLASS = {
   lg: 'h-12 w-12 text-size-body',
 } as const
 
-/** 名字 → 首字。中文取前两个汉字；英文/混合取前两个词的首字母；实在没有就给「?」。 */
-export function agentInitials(name: string): string {
-  const normalized = String(name ?? '')
-    .trim()
-    .replace(/^@+/, '')
-  if (!normalized) return '?'
-  const first = normalized[0] ?? ''
-  if (/[\u3400-\u9fff]/.test(first)) {
-    const han = normalized.match(/[\u3400-\u9fff]/g) ?? []
-    return han.slice(0, 2).join('') || first
-  }
-  const parts = normalized.split(/[\s._\-/·]+/).filter(Boolean)
-  const firstPart = parts[0]
-  const secondPart = parts[1]
-  if (firstPart && secondPart) {
-    return `${firstPart[0] ?? ''}${secondPart[0] ?? ''}`.toUpperCase()
-  }
-  return normalized.slice(0, 2).toUpperCase()
-}
-
-/**
- * 运行状态 + 定义状态 → 头像环状态。
- *
- * 优先级：在跑 > 失败/超时 > 暂停/等你确认 > 可用 > 停用 > 闲置。
- * `blocked` 是「卡在等你审批」，不是崩溃，归到琥珀色暂停档；
- * 这样用户看到红环就知道是真失败，不会被「待确认」吓到。
- */
-export function agentAvatarStatus(input: {
-  status?: string | null
-  lastRunStatus?: string | null
-}): AgentAvatarStatus {
-  const run = String(input.lastRunStatus ?? '')
-    .trim()
-    .toLowerCase()
-  if (run === 'running' || run === 'queued') return 'running'
-  if (run === 'failed' || run === 'timeout') return 'failed'
-  if (run === 'paused' || run === 'blocked') return 'paused'
-  const status = String(input.status ?? '')
-    .trim()
-    .toLowerCase()
-  if (status === 'active' || status === 'published') return 'active'
-  if (status === 'disabled' || status === 'deleted' || status === 'archived') return 'disabled'
-  return 'idle'
-}
-
-function hashName(name: string): number {
-  let hash = 0
-  for (let index = 0; index < name.length; index += 1) {
-    hash = (hash * 31 + name.charCodeAt(index)) >>> 0
-  }
-  return hash
-}
-
 export function AgentAvatar({
   name,
   status = 'idle',
@@ -104,7 +51,7 @@ export function AgentAvatar({
   className?: string
 }) {
   const label = String(name ?? '').trim() || '未命名智能体'
-  const tone = TONE_CLASS[hashName(label) % TONE_CLASS.length]
+  const tone = TONE_CLASS[agentAvatarToneIndex(label)]
   return (
     <span
       data-testid="agent-avatar"

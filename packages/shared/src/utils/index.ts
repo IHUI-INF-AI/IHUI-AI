@@ -7,6 +7,8 @@ export * from './ai-skill-variables'
 export * from './task-title'
 // AI 操控桥的投递定址判定(五桥共用一份实现,端内只注入自身身份)
 export * from './agent-action-addressing'
+// 智能体统一身份（首字/状态环/底色序号）跨端唯一实现：Web 清单与 RN 抽屉共用
+export * from './agent-avatar-identity'
 export * from './app-control-intent'
 export * from './async'
 // WebView 落点信任判定(跨端唯一实现:小程序与 RN 各自只注入自身信任域清单)

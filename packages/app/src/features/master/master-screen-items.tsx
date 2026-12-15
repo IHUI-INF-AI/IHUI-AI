@@ -9,7 +9,9 @@
  */
 import { LoaderCircle, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
 import { Text, View } from 'react-native'
+import { agentAvatarStatus } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { MasterAgentAvatar } from './master-agent-avatar'
 import type {
   MasterAgentSummary,
   MasterChatMessage,
@@ -178,6 +180,12 @@ export function MasterAgentRow({
     : item.id === definitionDeleteBusyId
   return (
     <View style={styles.agentRow}>
+      <MasterAgentAvatar
+        tk={tk}
+        name={item.name}
+        status={agentAvatarStatus({ status: item.status })}
+        size="sm"
+      />
       <View style={styles.sessionBody}>
         <Text style={styles.sessionTitle} numberOfLines={1}>
           {item.name}

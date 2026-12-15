@@ -4,7 +4,9 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { AgentAvatar, agentAvatarStatus, agentInitials } from '../agent-avatar'
+import { agentAvatarStatus, agentInitials } from '@ihui/shared'
+
+import { AgentAvatar } from '../agent-avatar'
 
 afterEach(cleanup)
 

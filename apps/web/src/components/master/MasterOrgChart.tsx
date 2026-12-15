@@ -18,7 +18,8 @@ import { useMemo, useState } from 'react'
 import { Bot, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
-import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
+import { agentAvatarStatus } from '@ihui/shared'
+import { AgentAvatar } from './agent-avatar'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { unifiedRowLabel, isMasterAgent } from './created-agents-unified-label'
 

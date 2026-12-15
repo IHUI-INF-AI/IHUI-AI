@@ -22,7 +22,8 @@ import {
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
-import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
+import { agentAvatarStatus } from '@ihui/shared'
+import { AgentAvatar } from './agent-avatar'
 import { MasterButton } from './master-button'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { judgeAgentHealth } from './master-agent-health'
