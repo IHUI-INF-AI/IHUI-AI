@@ -88,6 +88,35 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-16**
+- 🐞 修复:登记工具只对 android/ios 要求安装包扩展名,web 等平台允许站点入口 URL (54f0631a6)
+- 🐞 修复:门52 无可见控制台守门清零——13 处 spawn 补 windowsHide: true (662a7d8f6)
+- 🐞 修复:mobile-rn zh-TW 清掉 16 处简体字残留(门 2s-mobile-rn) (0785ebe66)
+- 📚 文档:门207 二裁 — 补回门89 R4 点名的16枚已接线门,再裁5条UI细则入归档(91895字节,余量4105) (0f3ce8a25)
+- 🚀 新功能/改进:页面容器垂直留白第三轮收口 — paddingTop/paddingVertical/padding 简写全归唯一角色 (da0a92c76)
+- 🔧 工程/其他:门39 RN 迁移守门清零——6 枚 RN 独占登记白名单,摘 WebPortalScreen 腐烂条目 (e5a9b2054)
+- 🐞 修复:门49 迁移记账——补登 20261215100000_tax_session_vault 到 journal (df40b05d3)
+- 🔧 工程/其他:门36 补齐 tokens 缺档 2 枚——vcenter-offset xs/caption (7fd51d58d)
+- 🐞 修复:门331/342/344 存量清零——令牌登录收口共享输入/按钮外观,总管头像描边走 stroke 角色 (b99ff643b)
+- 🚀 新功能/改进:页面容器垂直留白第三轮收口 — paddingTop/paddingVertical/padding 简写全归唯一角色 (01ec3ce95)
+- 🐞 修复:门242/243 批取正文补 await——revTextsOf 为 async 致 faceTexts.get TypeError (a41af6ed9)
+- 🐞 修复:切流前等 3 秒释放构建句柄 + 健康检查超时放宽到 15 秒 (15e204b49)
+- 🐞 修复:门218 清偿 — 白名单删27条僵尸并登记 Carousel 恒白角标(#ffffff) (25989b756)
+- 📚 文档:门207 清偿 — AGENTS.md 132224→93193 字节,细则/取证叙述整区移入 archive/AGENTS_trim-2026-12-16.md (6b9028f5b)
+- 🔧 工程/其他:门83 镜像单测 3 条真内容对照随重构更新基线(30/30) (18af17568)
+- 📚 文档:第十二节补 12.7 供给断连熔断(含 02:29 真实验证输出) (25c12c2a0)
+- 🐞 修复:门83 三组红清零 —— R3/R8 假阳判据补盲 + 正解合规出口 + 6 处描边改强调档 (0ef2dcbed)
+- 🚀 新功能/改进:供给断连熔断 —— 别再拿供给方差当产品分 (1aa0af162)
+- 🔧 工程/其他:门182 控制面 strict 基线吸收 110→113(Promise catch 静默兜底 3 处) (006b0a43e)
+- 🐞 修复:官方证据缺失改按稳定错误码判档(门 204 错误归因唯一出口归零) (e2932af2d)
+- 🐞 修复:lucide-safe 测试补空值守卫 (92fc05c3f)
+- 🚀 新功能/改进:组织视图每行可直接打开履历 (f37833234)
+- 🚀 新功能/改进:首探日志升到 WARNING(uvicorn 会清空 root handlers,info 全丢) (86c220aee)
+- 🚀 新功能/改进:产物自检补 R5 —— 构建日志里出现未知桶优化黑洞名字即判红 (0d81b5b72)
+- 🔧 工程/其他:补注并发新增的 lucide-safe 测试水印 (a3557a12b)
+- 🐞 修复:lucide-safe-icons 守门扫面收窄到 apps/web + packages/ui-react (d090f5be2)
+- 🔧 工程/其他:对齐端内直连后端基线（门 73 存量落后 2 处，三个月未更新） (74737b171)
+- 📚 文档:删除并集收敛在文末带入的 0.2 重复行(正文只留速查区那一份) (3c2d29aec)
+- 🐞 修复:把误入库的 prod-bundle 运行副本退回索引外（门 104 S2 唯一红点） (163b42d9a)
 - 🐞 修复:修 measure-cross-end-fork-elements 的悬空具名导入（门 98 唯一红点） (e0a1518f1)
 - 🔧 工程/其他:钉住 lucide-safe 13 图标与上游 kebab 一致 (faec10cd3)
 - 🐞 修复:我的 AI APP 头像图改用无触摸包装层 (69e91137c)
@@ -7420,6 +7449,61 @@ Site operators can now manage announcements and carousels from the chat itself i
 - 能力：每个 Bot 独立工作区（快照/克隆/回滚）、常驻团队会话（邀请成员、点名/广播、收件箱、按轮次协作），以及六阶段研发流水线（计划→设计→实现→测试→审查→合并）。测试/审查未显式给出通过结论即按未通过处理并打回重做，超过轮次上限转阻塞；同时给出交付率、平均轮次、打回次数与阶段失败分布。
 - 使用：管理员登录 Web 后进入「研发流水线」页新建目标；也可直接调用 `POST /api/forge/runs` 创建、`POST /api/forge/runs/{id}/execute` 执行、`GET /api/forge/runs/{id}` 查询进度与阶段产出。团队与工作区分别走 `/api/agent-teams/*`、`/api/agent-workspaces/*`。
 - 所属端：Web（`apps/web/app/(main)/forge`）+ ai-service（`apps/ai-service/app/services/forge_pipeline.py`、`team_session.py`、`agent_workspace.py`）；桌面端与移动端复用同一 API 契约。
+### 社保医保台账与单位参保工作台（social-insurance，added 2026-12-16）
+
+灵活就业/居民个人缴费台账 + 单位职工参保工作台（2026-12-12 立，路由 `apps/api/src/routes/social-insurance.ts`）。
+权限沿用 `hr:payroll:manage`（参保金额与工资同档敏感）；个人侧落账在 `/profile` + `/payments`，`/summary` 返回本月状态、本年累计、缺缴月份并带长春当年单位费率 `unitRate`；单位侧在 `/unit/workbench/*` 下做员工、协议、申报、工资申报、缴费、银行回单与证明的台账操作，官方渠道走 `/unit/official/*` 任务与取证。
+
+| Endpoint | Method | What it does |
+| -------- | ------ | ------------ |
+| `/api/social-insurance/payments/:id` | DELETE | 删除一条个人缴费记录 |
+| `/api/social-insurance/unit/receipts/:id` | DELETE | 删除一张单位缴费凭证 |
+| `/api/social-insurance/unit/workbench/employees` | DELETE | 移除单位工作台员工(支持批量) |
+| `/api/social-insurance/unit/workbench/wage-items/:id` | DELETE | 删除一条工资申报明细项 |
+| `/api/social-insurance/entry` | GET | 社保医保入口聚合(Web/RN 入口页一次取数) |
+| `/api/social-insurance/payments` | GET | 个人缴费记录列表 |
+| `/api/social-insurance/profile` | GET | 个人参保档案(灵活就业/居民身份) |
+| `/api/social-insurance/summary` | GET | 个人缴费概览:本月状态、本年累计、缺缴月份,并附长春当年单位费率 unitRate |
+| `/api/social-insurance/unit/official/jobs` | GET | 官方渠道任务列表(单位参保) |
+| `/api/social-insurance/unit/official/jobs/:id/evidence` | GET | 官方渠道任务取证材料(缺证据返回 EVIDENCE_NOT_FOUND 错误码) |
+| `/api/social-insurance/unit/official/session` | GET | 官方渠道登录会话探测 |
+| `/api/social-insurance/unit/package` | GET | 单位参保套餐与费率包 |
+| `/api/social-insurance/unit/receipts` | GET | 单位缴费凭证列表与进度汇总 |
+| `/api/social-insurance/unit/workbench/agreements` | GET | 单位工作台:协议列表 |
+| `/api/social-insurance/unit/workbench/bank-vouchers` | GET | 单位工作台:银行回单列表 |
+| `/api/social-insurance/unit/workbench/certificates` | GET | 单位工作台:证明材料列表 |
+| `/api/social-insurance/unit/workbench/declarations` | GET | 单位工作台:申报列表 |
+| `/api/social-insurance/unit/workbench/employees` | GET | 单位工作台:参保员工列表 |
+| `/api/social-insurance/unit/workbench/employees/export` | GET | 单位工作台:员工花名册导出 |
+| `/api/social-insurance/unit/workbench/overview` | GET | 单位工作台总览 |
+| `/api/social-insurance/unit/workbench/payments` | GET | 单位工作台:缴费记录列表 |
+| `/api/social-insurance/unit/workbench/wage-declarations` | GET | 单位工作台:工资申报列表 |
+| `/api/social-insurance/unit/workbench/wage-declarations/:id` | GET | 单位工作台:工资申报详情 |
+| `/api/social-insurance/launch-client` | POST | 拉起本机官方社保客户端 |
+| `/api/social-insurance/payments` | POST | 记一笔个人缴费(灵活就业/居民) |
+| `/api/social-insurance/unit/official/jobs` | POST | 创建官方渠道任务 |
+| `/api/social-insurance/unit/official/jobs/:id/run` | POST | 执行官方渠道任务 |
+| `/api/social-insurance/unit/receipts` | POST | 新增单位缴费凭证 |
+| `/api/social-insurance/unit/workbench/agreements` | POST | 单位工作台:新增协议 |
+| `/api/social-insurance/unit/workbench/bank-vouchers/:id/void` | POST | 单位工作台:作废银行回单 |
+| `/api/social-insurance/unit/workbench/certificates` | POST | 单位工作台:新增证明 |
+| `/api/social-insurance/unit/workbench/declarations/:id/submit` | POST | 单位工作台:提交申报 |
+| `/api/social-insurance/unit/workbench/declarations/:id/void` | POST | 单位工作台:作废申报 |
+| `/api/social-insurance/unit/workbench/declarations/refresh` | POST | 单位工作台:刷新申报 |
+| `/api/social-insurance/unit/workbench/employees` | POST | 单位工作台:新增员工 |
+| `/api/social-insurance/unit/workbench/employees/:id/stop` | POST | 单位工作台:停缴员工 |
+| `/api/social-insurance/unit/workbench/employees/import` | POST | 单位工作台:批量导入员工 |
+| `/api/social-insurance/unit/workbench/payments` | POST | 单位工作台:新增缴费记录 |
+| `/api/social-insurance/unit/workbench/payments/:id/bank-voucher` | POST | 单位工作台:为缴费记录补录银行回单 |
+| `/api/social-insurance/unit/workbench/payments/:id/complete` | POST | 单位工作台:标记缴费完成 |
+| `/api/social-insurance/unit/workbench/payments/:id/fail` | POST | 单位工作台:标记缴费失败 |
+| `/api/social-insurance/unit/workbench/wage-declarations` | POST | 单位工作台:新增工资申报 |
+| `/api/social-insurance/unit/workbench/wage-declarations/:id/submit` | POST | 单位工作台:提交工资申报 |
+| `/api/social-insurance/profile` | PUT | 更新个人参保档案 |
+| `/api/social-insurance/unit/workbench/agreements/:id/status` | PUT | 单位工作台:改协议状态 |
+| `/api/social-insurance/unit/workbench/employees/:id` | PUT | 单位工作台:更新员工信息 |
+| `/api/social-insurance/unit/workbench/wage-items/:id` | PUT | 单位工作台:更新工资申报明细项 |
+
 ## 🚀 Quick start
 ```bash
 git clone https://github.com/IHUI-INF-AI/IHUI-AI.git
