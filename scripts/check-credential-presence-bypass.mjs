@@ -46,6 +46,7 @@ import {
   maskCommentsAndStrings,
   maskCommentsStringsAndRegex,
 } from './lib/code-mask.mjs'
+import { enforcementFollows } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const LEDGER_FILE = 'scripts/data/credential-presence-exemptions.json'
@@ -187,19 +188,6 @@ export function literalNameFromConst(name, src) {
 const ENFORCE_RE =
   /\bthrow\b|status\(\s*4\d\d|\bcode\(\s*4\d\d|reply\.send\(\s*\{[^}]*code:\s*4|Forbidden|Unauthorized|\bverify[A-Z]\w*\s*\(|isVerified\w*\s*\(|checkInternalServiceToken|401|403/
 
-export function enforcementFollows(lines, idx) {
-  const indent = lines[idx].search(/\S/)
-  for (let i = idx + 1; i < lines.length && i <= idx + 80; i++) {
-    const line = lines[i]
-    if (line.trim() === '') continue
-    const cur = line.search(/\S/)
-    if (cur >= 0 && cur <= indent && /^\}/.test(line.trim())) {
-      return ENFORCE_RE.test(lines.slice(idx + 1, i).join('\n'))
-    }
-  }
-  return null
-}
-
 /** 闭括号之后跳过 `{`/空白,判断体是否以裸 `return` 开头;算不出返回 null */
 
 export function bodyIsBareReturn(lines, endLine, endCol) {
@@ -313,7 +301,7 @@ export function scanSource(rel, src) {
         continue
       }
       if (!bare) continue
-      const enf = enforcementFollows(lines, i)
+      const enf = enforcementFollows(lines, i, ENFORCE_RE)
       if (enf === null) {
         undetermined.push(`${rel}:${i + 1} 找不到该函数收尾 ⇒ 判不出"跳过的是不是一段执行动作"`)
         continue

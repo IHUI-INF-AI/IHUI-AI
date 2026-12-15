@@ -78,6 +78,7 @@ import {
   maskCommentsAndStrings,
   maskCommentsStringsAndRegex,
 } from './lib/code-mask.mjs'
+import { enforcementFollows } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT_MS = 120_000
@@ -268,19 +269,6 @@ export function bodyIsBarePass(lines, endLine, endCol, structure = null) {
  * 该 `if` 之后、同一函数体内(缩进回退到函数收尾 `}` 为止)是否还有执行动作。
  * 返回 true/false;算不出 ⇒ null ⇒ 落未判定,不猜。
  */
-export function enforcementFollows(lines, idx) {
-  const indent = lines[idx].search(/\S/)
-  for (let i = idx + 1; i < lines.length && i <= idx + 80; i++) {
-    const line = lines[i]
-    if (line.trim() === '') continue
-    const cur = line.search(/\S/)
-    if (cur >= 0 && cur <= indent && /^\}/.test(line.trim())) {
-      return ENFORCE_RE.test(lines.slice(idx + 1, i).join('\n'))
-    }
-  }
-  return null
-}
-
 /**
  * 判一个文件(判据①)。`rel` 只用于点名。
  * 代码面用 maskComments(注释遮、字符串留 —— 键名住在字符串里);判"这个 if 是不是写在字符串
@@ -389,7 +377,7 @@ export function scanSource(rel, src) {
         continue
       }
       if (!bare) continue // 分支不是裸放行(如 return reply.status(403))⇒ 不属本型
-      const enf = enforcementFollows(lines, i)
+      const enf = enforcementFollows(lines, i, ENFORCE_RE)
       if (enf === null) {
         undetermined.push(`${rel}:${i + 1} 找不到该函数收尾 ⇒ 判不出"跳过的是不是一段执行动作"`)
         continue

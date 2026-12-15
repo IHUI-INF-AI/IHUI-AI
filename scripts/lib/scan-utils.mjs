@@ -170,6 +170,27 @@ export function readCallSpan(src, openIdx) {
 }
 
 /**
+ * 判「这条存在性判断之后、同一个块里有没有执行动作」(缩进回到同级 `}` 前找)。
+ *
+ * 立因(2026-12-15,§0.6):check-credential-presence-bypass 与 check-csrf-exemption-shape
+ * 各写一份 enforcementFollows,函数体逐字同体,差别只在各自的 ENFORCE_RE —— 所以正则由调用方传。
+ * @param {string[]} lines
+ * @param {number} idx 判断所在行号
+ * @param {RegExp} enforceRe 「后面算执行」的正则
+ */
+export function enforcementFollows(lines, idx, enforceRe) {
+  const indent = lines[idx].search(/\S/)
+  for (let i = idx + 1; i < lines.length && i <= idx + 80; i++) {
+    const line = lines[i]
+    if (line.trim() === '') continue
+    const cur = line.search(/\S/)
+    if (cur >= 0 && cur <= indent && /^\}/.test(line.trim())) {
+      return enforceRe.test(lines.slice(idx + 1, i).join('\n'))
+    }
+  }
+}
+
+/**
  * 递归收集目录下的源码文件(`.tsx/.ts/.jsx/.js`),跳过 `node_modules`/`__tests__`/`__snapshots__`。
  *
  * 立因(2026-12-15,§0.6):check-shared-screen-raw-colors 与 check-shared-screen-static-theme-colors

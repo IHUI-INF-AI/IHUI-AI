@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isNativeBinary } from './lib/binary-guard.mjs'
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url))) // apps/cli
 const repoRoot = dirname(dirname(pkgRoot)) // 仓库根
@@ -75,14 +76,6 @@ const esbuildBin = join(esbuildDir, 'bin', 'esbuild')
 // bin/esbuild 形态随平台而异:Windows 下是无扩展名 JS shim(spawnSync 无法直接执行,需 node 拉起);
 // Linux/macOS 下被 @esbuild/<platform> postinstall 替换为原生可执行文件(ELF/Mach-O),
 // 用 node 拉起原生二进制会报 SyntaxError。按文件头嗅探分派,两条路都稳。
-function isNativeBinary(p) {
-  const head = readFileSync(p).subarray(0, 4)
-  const elf = head[0] === 0x7f && head[1] === 0x45 && head[2] === 0x4c && head[3] === 0x46
-  const machO64 = head[0] === 0xcf && head[1] === 0xfa && head[2] === 0xed && head[3] === 0xfe
-  const machO32 = head[0] === 0xce && head[1] === 0xfa && head[2] === 0xed && head[3] === 0xfe
-  const pe = head[0] === 0x4d && head[1] === 0x5a // MZ
-  return elf || machO64 || machO32 || pe
-}
 if (isNativeBinary(esbuildBin)) {
   run(esbuildBin, [
   join(pkgRoot, 'src', 'index.ts'),

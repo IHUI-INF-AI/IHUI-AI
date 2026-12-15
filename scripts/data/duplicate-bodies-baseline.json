@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 167,
+  "groups": 165,
   "keys": [
     "apps/api/scripts/gen-app-load-keepalive.mjs::percentile | apps/api/scripts/gen-app-load-test.mjs::percentile",
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
@@ -16,7 +16,6 @@
     "apps/api/src/routes/other/_shared.ts::parsePagination | apps/api/src/routes/user/_shared.ts::parsePagination",
     "apps/api/src/services/fin-accounting/ledger-report-service.ts::loadLedger | apps/api/src/services/fin-accounting/year-end-service.ts::loadLedger",
     "apps/api/src/services/registry-sync/config-drift-detector.ts::PROJECT_ROOT | apps/api/src/services/registry-sync/config-migrator.ts::PROJECT_ROOT",
-    "apps/cli/scripts/build-npm.mjs::isNativeBinary | apps/cli/scripts/build-sea.mjs::isNativeBinary",
     "apps/cli/tests/verify-stepfun-llm.mjs::loadEnv | scripts/verify-cli-stepfun-llm.mjs::loadEnv",
     "apps/extension/entrypoints/sidepanel/pages/ConversationImportPage.tsx::toggleAll | apps/web/app/(main)/settings/import/conversation-import-panel.tsx::toggleAll",
     "apps/extension/scripts/generate-ext-ui-routes.mjs::sourceCommit | apps/mobile-rn/scripts/generate-ui-routes.mjs::sourceCommit",
@@ -83,7 +82,6 @@
     "scripts/check-button-border-color.mjs::faceFromArgv | scripts/check-radius-role-conformance.mjs::faceFromArgv",
     "scripts/check-button-border-color.mjs::parseBaseline | scripts/check-radius-role-conformance.mjs::parseBaseline",
     "scripts/check-button-height.mjs::listFaceFiles | scripts/check-icon-button-accessible-name.mjs::listFaceFiles",
-    "scripts/check-credential-presence-bypass.mjs::enforcementFollows | scripts/check-csrf-exemption-shape.mjs::enforcementFollows",
     "scripts/check-credential-presence-bypass.mjs::t | scripts/check-enum-default-widening.mjs::t",
     "scripts/check-declared-outbound-routes.mjs::eq | scripts/check-declared-policy-has-consumer.mjs::eq | scripts/check-gate-face-discipline.mjs::eq | scripts/check-plan-sha-form.mjs::eq | scripts/check-state-transition-guard.mjs::eq | scripts/check-tool-arg-routing-identity.mjs::eq | scripts/check-truncation-accounting.mjs::eq | scripts/check-turn-ordinal-lock.mjs::eq | scripts/check-txn-cancel-boundary.mjs::eq",
     "scripts/check-design-tokens-sync.mjs::extractThemeVarNames | scripts/check-web-tokens-sync.mjs::extractThemeVarNames",
