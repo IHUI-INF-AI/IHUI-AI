@@ -1,6 +1,6 @@
 {
-  "okAtoms": 11,
-  "totalAtoms": 11,
+  "okAtoms": 12,
+  "totalAtoms": 12,
   "setAt": "2026-12-15",
-  "note": "2026-12-15 扩展:新增 empty-state 原子(web Empty ↔ RN EmptyState,共用 @ihui/shared/ui/empty-state-spec;RN 此前无统一空态出口)。此前 10 个原子(card/input/badge/dialog/tooltip/vip-badge/switch/sheet/avatar/button)维持双端 OK。collapsible 与 tabs 仍 EXEMPT(口径见脚本头注)。棘轮只拦退化、不拦存量。"
+  "note": "2026-12-15 扩展:新增 empty-state 与 skeleton 两个原子。empty-state = web Empty ↔ RN EmptyState(共用 @ihui/shared/ui/empty-state-spec,RN 此前无统一空态出口);skeleton = web Skeleton ↔ RN ScreenSkeleton(共用 @ihui/shared/ui/skeleton-spec,此前 web 走 bg-muted #EBEBEB、RN 走 text.secondary 叠低透明度,两端骨架不同色;本批统一底色与 list 档几何)。此前 10 个原子(card/input/badge/dialog/tooltip/vip-badge/switch/sheet/avatar/button)维持双端 OK。collapsible 与 tabs 仍 EXEMPT(口径见脚本头注)。棘轮只拦退化、不拦存量。"
 }

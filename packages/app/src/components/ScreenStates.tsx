@@ -15,6 +15,19 @@ import {
   EMPTY_ICON_RADIUS_TIER,
   EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
+import {
+  SKELETON_AVATAR_PX,
+  SKELETON_GRID_LINE_WIDTH_PCT,
+  SKELETON_GRID_THUMB_HEIGHT_PX,
+  SKELETON_LINE_GAP_PX,
+  SKELETON_LINE_LG_HEIGHT_PX,
+  SKELETON_LINE_SM_HEIGHT_PX,
+  SKELETON_OPACITY_MAX,
+  SKELETON_OPACITY_MIN,
+  SKELETON_RADIUS_TIER,
+  SKELETON_ROW_GAP_PX,
+  SKELETON_SECTION_PADDING_PX,
+} from '@ihui/shared/ui/skeleton-spec'
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -73,11 +86,16 @@ function Shimmer({ colorScheme, style }: { colorScheme: Scheme; style?: object }
     loop.start()
     return () => loop.stop()
   }, [v])
-  const opacity = v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0.85] })
+  const opacity = v.interpolate({
+    inputRange: [0, 1],
+    outputRange: [SKELETON_OPACITY_MIN, SKELETON_OPACITY_MAX],
+  })
   return (
     <Animated.View
       style={[
-        { backgroundColor: tk.text.secondary, borderRadius: rnRadius.md },
+        // 2026-12-15:底色改 surface.muted,与 Web `--color-muted`(#EBEBEB / #262626)同值同档;
+        // 旧写法用 text.secondary 叠低透明度,骨架块明显偏深,两端不同色。
+        { backgroundColor: tk.surface.muted, borderRadius: rnRadius[SKELETON_RADIUS_TIER] },
         style,
         { opacity },
       ]}
@@ -456,7 +474,11 @@ function createStyles(tk: AppThemeTokens) {
     // 骨架
     // alignSelf:'stretch'：宿主常用 <View style={{flex:1, alignItems:'center'}}> 包裹加载态，
   // 骨架根若沿默认交叉轴对齐会被压成内容宽；stretch 让骨架撑满，不依赖宿主改布局。
-  skeletonWrap: { padding: rnSpacing.lg, gap: rnSpacing.md, alignSelf: 'stretch' },
+  skeletonWrap: {
+      padding: SKELETON_SECTION_PADDING_PX,
+      gap: SKELETON_ROW_GAP_PX,
+      alignSelf: 'stretch',
+    },
     skeletonRow: {
       ...cardSurface(tk),
       flexDirection: 'row',
@@ -471,14 +493,22 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       padding: rnSpacing.lg,
     },
-    skeletonAvatar: { width: 44, height: 44, borderRadius: rnRadius.md },
-    skeletonLines: { flex: 1, gap: rnSpacing.sm },
-    skeletonLineLg: { height: 12, width: '80%' },
-    skeletonLineSm: { height: 10, width: '50%' },
-    gridRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
-    gridCell: { width: '47%', gap: rnSpacing.sm },
-    gridThumb: { height: 92, width: '100%', borderRadius: rnRadiusFor.popover },
-    gridLine: { height: 10, width: '70%' },
+    skeletonAvatar: {
+      width: SKELETON_AVATAR_PX,
+      height: SKELETON_AVATAR_PX,
+      borderRadius: rnRadius[SKELETON_RADIUS_TIER],
+    },
+    skeletonLines: { flex: 1, gap: SKELETON_LINE_GAP_PX },
+    skeletonLineLg: { height: SKELETON_LINE_LG_HEIGHT_PX, width: '80%' },
+    skeletonLineSm: { height: SKELETON_LINE_SM_HEIGHT_PX, width: '50%' },
+    gridRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SKELETON_ROW_GAP_PX },
+    gridCell: { width: '47%', gap: SKELETON_LINE_GAP_PX },
+    gridThumb: {
+      height: SKELETON_GRID_THUMB_HEIGHT_PX,
+      width: '100%',
+      borderRadius: rnRadiusFor.popover,
+    },
+    gridLine: { height: SKELETON_LINE_SM_HEIGHT_PX, width: `${SKELETON_GRID_LINE_WIDTH_PCT}%` },
     // 空态 / 错误态
     stateWrap: {
       flex: 1,
