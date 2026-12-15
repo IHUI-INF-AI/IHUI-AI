@@ -27,6 +27,7 @@ import {
 import { toast } from 'sonner'
 import { useWorkPanelStore, normalizeUrl } from '@/stores/work-panel'
 import { useMounted } from '@/hooks/use-mounted'
+import { Empty } from '@/components/common/Empty'
 import { useWebViewFrameLabels } from '@/hooks/use-web-view-frame-labels'
 import {
   onEmbeddedBrowserElementPicked,
@@ -1614,10 +1615,12 @@ export function WebWorkPanel() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {downloads.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-label text-muted-foreground">
-                  <Download className="h-8 w-8 opacity-40" />
-                  还没有下载记录
-                </div>
+                <Empty
+                  variant="dense"
+                  icon={Download}
+                  title="还没有下载记录"
+                  className="px-4 py-6"
+                />
               ) : (
                 downloads.map((d) => {
                   const percent =

@@ -13,6 +13,7 @@ import { ArrowLeft, LayoutTemplate, Loader2, Sparkles } from 'lucide-react'
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Empty } from '@/components/common/Empty'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -156,11 +157,12 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
           {(error as Error).message}
         </div>
       ) : templates.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <LayoutTemplate className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无模板</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />
-        </div>
+        <Empty
+          icon={LayoutTemplate}
+          title="暂无模板"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />}
+          className="rounded-lg border border-dashed"
+        />
       ) : (
         <div className={`grid gap-3 ${gridClassName}`}>
           {templates.map((tpl) => (

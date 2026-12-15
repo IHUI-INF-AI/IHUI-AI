@@ -23,6 +23,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { Empty } from '@/components/common/Empty'
 import {
   AgentCard,
   AgentDetailCard,
@@ -266,13 +267,12 @@ export default function AgentWorkbenchPage() {
             </Card>
           ) : filtered.length === 0 ? (
             <Card>
-              <CardContent className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-                <Sparkles className="h-8 w-8 opacity-40" />
-                <p className="text-body">
-                  {isEmptyFilter ? '没有匹配的 Agent' : '还没有 Agent,点击右上角新建'}
-                </p>
-                <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.empty' }} />
-              </CardContent>
+              <Empty
+                variant="dense"
+                icon={Sparkles}
+                title={isEmptyFilter ? '没有匹配的 Agent' : '还没有 Agent,点击右上角新建'}
+                action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.empty' }} />}
+              />
             </Card>
           ) : (
             <>

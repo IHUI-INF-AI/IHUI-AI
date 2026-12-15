@@ -14,6 +14,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
+import { Empty } from '@/components/common/Empty'
 
 interface Benefit {
   id: string
@@ -60,11 +61,12 @@ export default function MemberBenefitsPage() {
           加载中...
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-          <Award className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">暂无权益数据</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'benefits.empty' }} />
-        </div>
+        <Empty
+          icon={Award}
+          title="暂无权益数据"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'benefits.empty' }} />}
+          className="rounded-lg border border-dashed"
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
           {items.map((b) => {
@@ -99,7 +101,7 @@ export default function MemberBenefitsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-body text-muted-foreground">暂无具体权益说明</p>
+                    <Empty variant="bare" title="暂无具体权益说明" />
                   )}
                 </CardContent>
               </Card>

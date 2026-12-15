@@ -20,6 +20,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { useOptionalPaneId } from '@/stores/chat-pane-context'
 import type { AnnotationAnchor } from '@ihui/shared/chat/annotation-anchors'
 import { cn } from '@/lib/utils'
+import { Empty } from '@/components/common/Empty'
 
 export type { DocumentAnnotationRecord } from '@/lib/document-annotations'
 
@@ -328,11 +329,13 @@ export function DocumentAnnotationsPanel({
             正在加载批注
           </div>
         ) : roots.length === 0 ? (
-          <div className="font-[weight:inherit] flex flex-col items-center justify-center gap-2 py-8 text-center text-label text-muted-foreground">
-            <MessageSquare className="h-5 w-5 opacity-40" />
-            <p>还没有批注</p>
-            <p className="text-size-badge">点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文</p>
-          </div>
+          <Empty
+            variant="dense"
+            icon={MessageSquare}
+            title="还没有批注"
+            description="点查看器里的「AI 预审」让 AI 自动落点,也可选中文字留下人工上下文"
+            className="py-8"
+          />
         ) : (
           roots.map((root) => {
             const rootReplies = replies.get(root.id) ?? []
