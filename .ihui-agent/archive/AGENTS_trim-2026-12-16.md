@@ -186,3 +186,24 @@
 - **双远端逐 sha 同源(强制,2026-11-27 机主令)**:本仓 `main` 同时写 `origin`(GitHub) 与 `gitee`(Gitee),两者是同一生产分支的两个写远端,**不是主备关系**。任何“推送 / 收尾 / 完成”的硬判据只有一个:`local HEAD == origin/main == gitee/main`(逐 sha 相等);任一边 behind / ahead / diverged / 分支缺失 / remote 未配置都不得报完成。唯一收尾出口 = `node scripts/git-push-converge.mjs --branch main`(默认自动纳入已配置的 origin+gitee,并在推送后强制跑 `check-remote-parity`);只读复核 = `node scripts/check-remote-parity.mjs --branch main`。**禁止**只跑 `git push origin` 或 `git push gitee` 单腿后宣称完成;并发远端推进时先 `fetch` + `git merge-tree --write-tree` + `git commit-tree` 对象层合并,再双推;分叉/失败先收敛,禁止强推。推送前先对全部远端做只读预检,任一边 UNREACHABLE/BEHIND/DIVERGED 则本轮**一枚远端都不推**;推送中途失败立即停止,不推剩余远端,禁止留下“一边已推、一边没推”的单腿现场。完整口径见 `docs/git-remote-parity.md`。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 来自 §4「其他 UI 硬规则」的「分类菜单单一源头」条(第二批)(原 L157)
+
+- **分类菜单单一源头(强制,2026-12-09 唯一呈现定案)**:RN/共享端全部分类菜单唯一组件 = `packages/app/src/components/category/CategoryMenu.tsx`,唯一呈现 = 收起触发按钮(恒高 32/control 圆角/field 描边/常驻回显当前类+计数+chevron,已激活取 stroke-selected 描边)+ 锚定换行网格面板(选中 chip 走 brand.cta+ctaForeground 黑白反转)。无 variant/wrap/pinned/横滑 任何第二形态;各屏禁手写分类 chip/胶囊/下拉。自检脚本 `scripts/check-category-menu-single.mjs`(S1 旧文件不回潮 / S2 旧标识符零残留 / S3 条目核心单消费方 / S4 禁横滑回潮;守护调度注册随本行同批入库,编号 341)。
+
+## 来自 §4「其他 UI 硬规则」的「空态唯一出口」条(第二批)(原 L158)
+
+- **空态唯一出口(2026-12-15 立)**:Web `apps/web/src/components/common/Empty.tsx` ↔ RN `packages/app/src/components/ScreenStates.tsx` 的 `EmptyState`,两端共用 `@ihui/shared/ui/empty-state-spec` 几何档(图标砖 64×64 + 2xl 圆角 + 图标 32 + 纵向 gap 12 + 上下 padding 32;标题 title 16/500、描述 body 14;动作间距 8)。屏内禁再手写整套「暂无…」空态(图标砖/标题/描述各写一遍);表格单元格/列表行内的紧凑文案用 RN `EmptyState bare` 档(或端内 `Empty` 的 bare 参数),不画图标砖。**RN 唯一实现是 ScreenStates.EmptyState,不得在 ui-native 另建第二套**(2026-12-15 实测:曾误建 ui-native/empty-state.tsx,当日收回删除)。判据 = `scripts/check-cross-end-spec-coverage.mjs` 的 `empty-state` 原子(`--strict` 要求两端消费、`--ratchet` 要求覆盖率不跌,基线 `scripts/data/cross-end-spec-baseline.json` 现 11/11)。
+
+## 来自 §4「其他 UI 硬规则」的「错误态同一份几何」条(第二批)(原 L159)
+
+- **错误态同一份几何(2026-12-15 立)**:错误态不另立规格,复用空态几何。RN 唯一实现 = `packages/app/src/components/ScreenStates.tsx` 的 `ErrorState`(复用 `stateWrap`/`stateGlyphCircle`/`stateTitle`);Web 唯一实现 = `apps/web/src/components/common/ErrorState.tsx`(消费 `@ihui/shared/ui/empty-state-spec`,两档:整屏档 = 图标砖+标题+说明+实底重试,`dense` = 卡片内紧凑档,与既有 `OverviewError` 同形——后者已改为本件的薄壳,4 个调用点零改动)。**行内提示条不是错误态出口**:失败提示条仍走 `AiAlert`/`Alert`(带 AI 诊断),整屏/卡片占位才走 `ErrorState`,两者不得互相顶替。页面里禁再手写「图标 + 文案 + 重试」三件套(`models/usage`、`models/trajectory` 的本地 `ErrorState` 已收编)。
+
+## 来自 §4「其他 UI 硬规则」的「手搓空态零容忍」条(第二批)(原 L160)
+
+- **手搓空态零容忍(2026-12-15 立,门 344 R31)**:RN 三根面(`apps/mobile-rn/src`、`packages/app/src`、`packages/ui-native/src`)禁再自绘空态样式键(`emptyText`/`emptyWrap`/`emptyItem`/`emptyBox`/`emptyTip`/`emptyContainer`/`emptyStateText`/`emptyStateWrap` 后跟 `{` 即判),一律走 `ScreenStates.EmptyState` 三档:完整档(图标砖 + 标题 + 描述 + `actionLabel`)、`dense` 档(44 图标 + 13 标题)、`bare` 档(单行文案,`bareSize`/`barePadding` 受控枚举)。判据 = `scripts/check-rn-ui-single-source.mjs` 的 **R31**(`--staged` 判索引面、默认 HEAD、`--worktree` 仅人工;`--self-test` 188 例);**存量 19 处已于当日全部清零、基线归 0**(R1–R31 当前全零容忍)。两类留痕例外:`empty-exempt: <原因>` 行内豁免(布局等高占位、营销文案块、空态内挂自定义按钮/`InlineAiAsk` 的特化布局);加载占位(`Loading` + 加载文案)与卡片内一行小提示(`emptyTitle`/`emptyDesc`)不是空态,命名须避开空态词族。
+
+## 来自 §4「其他 UI 硬规则」的「常驻开关图标画状态」条(第二批)(原 L171)
+
+- **常驻开关图标画状态、不画动作(强制,2026-11-21 立)**:带 `aria-pressed`(或 `data-state on|off`)的按钮,真值态必须画「开启态」图标;`pinned ? <PinOff/> : <Pin/>` 会让"已开启+高亮"读成未开启(用户实报"桌面端置顶按钮正好相反",功能链路没错、错在图标语义)。置顶族统一用 `apps/web/src/components/common/pin-toggle-icon.tsx` 的 `<PinToggleIcon pressed={…}/>`;一次性菜单项(role=menuitem,带文字)与展开/收起控件(aria-expanded)仍用动作图标;关闭态族(VolumeX / MicOff / VideoOff / Unlock)本身即状态,不在此列。守门 `check-toggle-icon-semantics.mjs`(--staged,blocking)。
+
