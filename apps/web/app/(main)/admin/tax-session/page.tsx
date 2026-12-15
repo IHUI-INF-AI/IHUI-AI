@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { AlertTriangle, CheckCircle2, KeyRound, RefreshCw, ShieldCheck, UserCheck } from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
+import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
 
 const BASE = '/api/admin/tax-session'
 
@@ -130,16 +131,18 @@ export default function TaxSessionPage() {
    * 登录完成后回到本页点「同步会话」，把 Cookie 收进号池。
    */
   const openBuiltinLogin = async () => {
-    try {
-      const { invoke } = await import('@tauri-apps/api/core')
-      await invoke('embedded_browser_open', {
-        url: TAX_LOGIN_URL,
-        title: '电子税务局登录',
-      })
-      toast.success('已在项目内置浏览器打开，登录完成后回来点「同步会话」')
-    } catch (e) {
-      toast.error(`需要在项目桌面端里使用：${(e as Error).message}`)
+    // 走右侧工作区的停靠浏览器（与项目日常浏览同一个载体），不新开窗口、不弹独立浏览器
+    const navErr = await dockedBrowserNavigate(TAX_LOGIN_URL)
+    if (!navErr) {
+      toast.success('已在右侧工作区的内置浏览器打开税局登录页')
+      return
     }
+    const tabErr = await dockedBrowserNewTab(TAX_LOGIN_URL)
+    if (!tabErr) {
+      toast.success('已在内置浏览器新标签打开税局登录页')
+      return
+    }
+    toast.error(`内置浏览器没打开：${tabErr}。先在右侧工作区切到「浏览器」标签，再点一次`)
   }
 
   /** 只读内置浏览器的 Cookie 库，把税局会话收进号池（不起任何浏览器进程）。 */
