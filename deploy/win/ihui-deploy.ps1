@@ -2956,7 +2956,7 @@ function Build-Web {
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
                 if (-not $bldProc.WaitForExit(30 * 60 * 1000)) {
                     Log "构建 try$try 超 30 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
-                    & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
+                    & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $bldProc.Id /T /F 2>&1 | Out-Null
                     $exitCode = 124
                 } else {
                     $exitCode = $bldProc.ExitCode
@@ -3834,7 +3834,7 @@ function Invoke-MigrateWithBudget {
                 -RedirectStandardOutput $migOutFile -RedirectStandardError $migErrFile
             if (-not $migProc.WaitForExit($BudgetSec * 1000)) {
                 Log "WARN  db:migrate 超 ${BudgetSec}s 墙钟(pid=$($migProc.Id))判挂死,taskkill /T 整树"
-                & taskkill /PID $migProc.Id /T /F 2>&1 | Out-Null
+                & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $migProc.Id /T /F 2>&1 | Out-Null
                 $timedOut = $true
             } else {
                 $migProc.WaitForExit()   # 确保重定向文件缓冲已落盘再读
@@ -3938,7 +3938,7 @@ function Invoke-PreMigrationSnapshot {
                 -ArgumentList @('--format=custom', '--no-owner', '--no-privileges', '--dbname', "`"$env:DATABASE_URL`"", '--file', "`"$dumpPath`"") `
                 -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se
             if (-not $sp.WaitForExit($budgetSec * 1000)) {
-                & taskkill /PID $sp.Id /T /F 2>&1 | Out-Null
+                & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $sp.Id /T /F 2>&1 | Out-Null
                 $timedOut = $true
             } else {
                 $sp.WaitForExit()
