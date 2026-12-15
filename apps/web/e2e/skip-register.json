@@ -3,11 +3,6 @@
   "policy": "apps/web/e2e/SKIP-WAIT-POLICY.md",
   "reviewByDefault": "2027-05-31",
   "envRefs": {
-    "ADMIN_ACCESS": {
-      "reason": "当前账号无管理端访问权限,由 spec 先检测 URL 后跳过",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
     "AUTH_SESSION": {
       "reason": "登录态/会话前置不满足时允许跳过(由 spec 自行先检测)",
       "owner": "S-E2E",
@@ -869,38 +864,6 @@
       "category": "BUG",
       "ref": "BUG:E2E-SKIP-0004",
       "reason": "无删除按钮(可能列表为空)",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0009",
-      "category": "ENV",
-      "ref": "ENV:ADMIN_ACCESS",
-      "reason": "当前登录账号未能进入管理端账号代理路由",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0010",
-      "category": "ENV",
-      "ref": "ENV:ADMIN_ACCESS",
-      "reason": "当前登录账号未能进入管理端账号代理路由",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0011",
-      "category": "ENV",
-      "ref": "ENV:ADMIN_ACCESS",
-      "reason": "当前登录账号未能进入管理端账号代理路由",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
-      "id": "SKIP-0012",
-      "category": "ENV",
-      "ref": "ENV:SEED_DATA",
-      "reason": "账号列表中没有「停用且直连」的可探针行",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     },
@@ -2581,6 +2544,14 @@
       "category": "ENV",
       "ref": "ENV:E2E_GEN_UI_AI",
       "reason": "设置 E2E_GEN_UI_AI=1 才跑真实模型,默认跳过(会计费)",
+      "owner": "S-E2E",
+      "reviewBy": "2027-05-31"
+    },
+    {
+      "id": "SKIP-0239",
+      "category": "ENV",
+      "ref": "ENV:LOCAL_ENV",
+      "reason": "当前账号未渲染模型选择器(空账号/无模型权限时按钮不挂载)",
       "owner": "S-E2E",
       "reviewBy": "2027-05-31"
     }
