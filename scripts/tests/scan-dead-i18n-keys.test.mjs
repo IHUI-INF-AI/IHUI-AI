@@ -1512,7 +1512,7 @@ describe('判定面纪律(缺省 HEAD blob / --staged 索引 blob / --worktree �
     }
     visit(SCRIPT_PATH)
     assert.deepEqual(offenders, [], `扫描器加载期不得依赖任何第三方包:\n${offenders.join('\n')}`)
-    // 双保险:两处 AST 消费者不得再出现静态 typescript 导入(动态 require 不受此断言影响)
+    // 双保险:AST 消费者不得静态导入 typescript;惰性 require 与缓存只允许住在共享加载器。
     for (const rel of ['../lib/rn-carried-keys.mjs', '../lib/rn-shell-closure.mjs']) {
       const src = fs.readFileSync(path.resolve(__dirname, rel), 'utf8')
       assert.doesNotMatch(
@@ -1520,8 +1520,10 @@ describe('判定面纪律(缺省 HEAD blob / --staged 索引 blob / --worktree �
         /^[ \t]*import\s+ts\s*(?:,|\s)\s*[^\n]*from\s*['"]typescript['"]/m,
         `${rel} 不得在加载期静态取 typescript`,
       )
-      assert.match(src, /requireHere\(\s*'typescript'\s*\)/, `${rel} 的 typescript 必须走调用点惰性加载`)
+      assert.match(src, /loadTypeScript\(\)/, `${rel} 必须通过共享惰性加载器取 typescript`)
     }
+    const loader = fs.readFileSync(path.resolve(__dirname, '../lib/typescript-module.mjs'), 'utf8')
+    assert.match(loader, /requireFromScriptsLib\(\s*'typescript'\s*\)/, '共享加载器必须在调用点 require typescript')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
