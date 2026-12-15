@@ -72,17 +72,20 @@ vi.mock('../src/components/ScrollJumpButton', () => ({
     createElement('button', { 'data-jump': p.label, onClick: p.onPress }, p.label),
 }))
 
-vi.mock('../src/components/ScreenStates', () => ({
-  EmptyState: (p: { title: string }) => createElement('div', { 'data-empty': p.title }),
-  ErrorState: (p: { message: string }) => createElement('div', { 'data-error': p.message }),
-  ScreenSkeleton: () => createElement('div', { 'data-skeleton': '' }),
-  PressableCard: (p: { style?: unknown; onPress?: () => void; children?: ReactNode }) =>
-    createElement(
-      'button',
-      { 'data-card': '', 'data-style': JSON.stringify(p.style ?? {}), onClick: p.onPress },
-      p.children,
-    ),
-}))
+vi.mock('../src/components/ScreenStates', async () => {
+  const { screenStatesMock } = await import('./helpers/screen-states-mock')
+  return screenStatesMock({
+    EmptyState: (p: { title: string }) => createElement('div', { 'data-empty': p.title }),
+    ErrorState: (p: { message: string }) => createElement('div', { 'data-error': p.message }),
+    ScreenSkeleton: () => createElement('div', { 'data-skeleton': '' }),
+    PressableCard: (p: { style?: unknown; onPress?: () => void; children?: ReactNode }) =>
+      createElement(
+        'button',
+        { 'data-card': '', 'data-style': JSON.stringify(p.style ?? {}), onClick: p.onPress },
+        p.children,
+      ),
+  })
+})
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>

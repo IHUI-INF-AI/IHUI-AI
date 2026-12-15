@@ -22,21 +22,24 @@ vi.mock('../src/components/BackChevron', () => ({
   BackChevron: (p: { label: string }) => createElement('button', { 'data-back': p.label }),
 }))
 
-vi.mock('../src/components/ScreenStates', () => ({
-  EmptyState: (p: { title: string; actionLabel?: string; onAction?: () => void }) =>
-    createElement(
-      'div',
-      { 'data-empty': p.title },
-      p.actionLabel
-        ? createElement(
-            'button',
-            { 'data-action': p.actionLabel, onClick: p.onAction },
-            p.actionLabel,
-          )
-        : null,
-    ),
-  ScreenSkeleton: () => createElement('div', { 'data-skeleton': '' }),
-}))
+vi.mock('../src/components/ScreenStates', async () => {
+  const { screenStatesMock } = await import('./helpers/screen-states-mock')
+  return screenStatesMock({
+    EmptyState: (p: { title: string; actionLabel?: string; onAction?: () => void }) =>
+      createElement(
+        'div',
+        { 'data-empty': p.title },
+        p.actionLabel
+          ? createElement(
+              'button',
+              { 'data-action': p.actionLabel, onClick: p.onAction },
+              p.actionLabel,
+            )
+          : null,
+      ),
+    ScreenSkeleton: () => createElement('div', { 'data-skeleton': '' }),
+  })
+})
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>

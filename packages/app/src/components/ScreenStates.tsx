@@ -29,7 +29,7 @@ import {
   SKELETON_SECTION_PADDING_PX,
 } from '@ihui/shared/ui/skeleton-spec'
 
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
@@ -194,9 +194,38 @@ function useAskAiSlot(
   return null
 }
 
+/** 空态图标组件的受控 props（lucide 全族可赋值到这里） */
+export type EmptyStateIconComponent = ComponentType<{
+  size?: number | string
+  color?: string
+  strokeWidth?: number
+}>
+
+/**
+ * 空态图标统一解析：组件形态按档补默认值，节点形态原样返回。
+ * 裸图标档与完整档共用这一份，避免两档对同一种入参各判一套。
+ */
+function resolveEmptyIcon(
+  icon: ReactNode | EmptyStateIconComponent,
+  fallback: { size: number; color: string; strokeWidth: number },
+): ReactNode {
+  if (typeof icon === 'function') {
+    const IconComponent = icon
+    return <IconComponent {...fallback} />
+  }
+  return icon
+}
+
 export interface EmptyStateProps {
-  /** 顶部真图标(ReactNode,建议 lucide-react-native 组件)。与 glyph 二者其一,icon 优先 */
-  icon?: ReactNode
+  /**
+   * 顶部真图标。两种合法写法都收：
+   * - 已渲染节点（`icon={<Tag size={32} />}`）；
+   * - lucide 组件本体（`icon={Tag}`）——2026-12-15 现读：tags/student/plan/edu-ai/agent-teams
+   *   五族 13 处调用点都直接传组件，把 `icon?: ReactNode` 钉死会让 tsc 整片报
+   *   TS2322「ForwardRefExoticComponent 不是 ReactNode」。组件形态由本组件按档补默认
+   *   尺寸/颜色/线宽，节点形态原样渲染（调用方自管观感）。与 glyph 二者其一，icon 优先。
+   */
+  icon?: ReactNode | EmptyStateIconComponent
   /** 顶部字符图标(纯文本,免三方图标依赖,两端一致);存量调用点仍用,新代码优选 icon(AGENTS §4) */
   glyph?: string
   title: string
@@ -285,7 +314,7 @@ export function EmptyState({
     if (icon) {
       return (
         <View style={[styles.stateBareIconBox, padStyle]} testID={testID}>
-          {icon}
+          {resolveEmptyIcon(icon, { size: EMPTY_ICON_PX, color: tk.text.medium, strokeWidth: 1.75 })}
           <Text style={[styles.stateBareText, styles.stateBareTextFlat, bareOverride]}>
             {title}
           </Text>
@@ -304,15 +333,20 @@ export function EmptyState({
       testID={testID}
     >
       <View style={[styles.stateGlyphCircle, dense && styles.stateGlyphCircleDense]}>
-        {icon ??
-          (glyph ? (
-            <Text style={styles.stateGlyph}>{glyph}</Text>
-          ) : (
-            /* 默认图标走真图标库(AGENTS §4:图标一律图标库,不许用字符当图标)。
-               2026-12-15 真机:智汇值空态是一个 `◍` 字符缩在 64 圆底里,像一颗脏点。
-               尺寸与 web Empty(h-8 w-8 = 32)同一档(empty-state-spec),dense 紧凑档保留 22。 */
-            <Inbox size={dense ? 22 : EMPTY_ICON_PX} color={tk.text.medium} strokeWidth={1.75} />
-          ))}
+        {icon ? (
+          resolveEmptyIcon(icon, {
+            size: dense ? 22 : EMPTY_ICON_PX,
+            color: tk.text.medium,
+            strokeWidth: 1.75,
+          })
+        ) : glyph ? (
+          <Text style={styles.stateGlyph}>{glyph}</Text>
+        ) : (
+          /* 默认图标走真图标库(AGENTS §4:图标一律图标库,不许用字符当图标)。
+             2026-12-15 真机:智汇值空态是一个 `◍` 字符缩在 64 圆底里,像一颗脏点。
+             尺寸与 web Empty(h-8 w-8 = 32)同一档(empty-state-spec),dense 紧凑档保留 22。 */
+          <Inbox size={dense ? 22 : EMPTY_ICON_PX} color={tk.text.medium} strokeWidth={1.75} />
+        )}
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>
       {desc ? <Text style={styles.stateDesc}>{desc}</Text> : null}

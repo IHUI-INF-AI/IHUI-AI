@@ -51,10 +51,10 @@ vi.mock('react-native', () => {
 vi.mock('../src/components/BackChevron', () => ({
   BackChevron: () => createElement('i', { 'data-back': '' }),
 }))
-vi.mock('../src/components/ScreenStates', () => ({
-  ScreenSkeleton: () => createElement('div', { 'data-testid': 'skeleton' }),
-  ErrorState: () => createElement('div', { 'data-testid': 'error-state' }),
-}))
+vi.mock('../src/components/ScreenStates', async () => {
+  const { screenStatesMock } = await import('./helpers/screen-states-mock')
+  return screenStatesMock()
+})
 
 import { AiWorkspaceProjectScreen } from '../src/features/ai-workspace/AiWorkspaceProjectScreen'
 

@@ -13,25 +13,28 @@ vi.mock('../src/components/BackChevron', () => ({
   BackChevron: (p: { label: string }) => createElement('button', { 'data-back': p.label }),
 }))
 
-vi.mock('../src/components/ScreenStates', () => ({
-  ScreenSkeleton: () => createElement('div', { 'data-testid': 'help-skeleton' }),
-  EmptyState: (p: { title: string; testID?: string }) =>
-    createElement('div', { 'data-testid': p.testID }, p.title),
-  ErrorState: (p: {
-    message: string
-    onRetry?: () => void
-    retryLabel?: string
-    testID?: string
-  }) =>
-    createElement(
-      'div',
-      { 'data-testid': p.testID },
-      createElement('span', null, p.message),
-      p.onRetry
-        ? createElement('button', { 'data-testid': 'help-retry', onClick: p.onRetry }, p.retryLabel)
-        : null,
-    ),
-}))
+vi.mock('../src/components/ScreenStates', async () => {
+  const { screenStatesMock } = await import('./helpers/screen-states-mock')
+  return screenStatesMock({
+    ScreenSkeleton: () => createElement('div', { 'data-testid': 'help-skeleton' }),
+    EmptyState: (p: { title: string; testID?: string }) =>
+      createElement('div', { 'data-testid': p.testID }, p.title),
+    ErrorState: (p: {
+      message: string
+      onRetry?: () => void
+      retryLabel?: string
+      testID?: string
+    }) =>
+      createElement(
+        'div',
+        { 'data-testid': p.testID },
+        createElement('span', null, p.message),
+        p.onRetry
+          ? createElement('button', { 'data-testid': 'help-retry', onClick: p.onRetry }, p.retryLabel)
+          : null,
+      ),
+  })
+})
 
 import { HelpScreen } from '../src/features/help/HelpScreen'
 

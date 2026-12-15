@@ -54,24 +54,27 @@ vi.mock('../src/components/BackChevron', () => ({
     createElement('button', { onClick: onPress, 'data-back': '' }, 'back'),
 }))
 
-vi.mock('../src/components/ScreenStates', () => ({
-  ScreenSkeleton: () => createElement('div', { 'data-test': 'skeleton' }),
-  ErrorState: ({
-    message,
-    onRetry,
-    retryLabel,
-  }: {
-    message: string
-    onRetry?: () => void
-    retryLabel?: string
-  }) =>
-    createElement(
-      'div',
-      null,
-      createElement('span', null, message),
-      onRetry ? createElement('button', { onClick: onRetry }, retryLabel ?? '') : null,
-    ),
-}))
+vi.mock('../src/components/ScreenStates', async () => {
+  const { screenStatesMock } = await import('./helpers/screen-states-mock')
+  return screenStatesMock({
+    ScreenSkeleton: () => createElement('div', { 'data-test': 'skeleton' }),
+    ErrorState: ({
+      message,
+      onRetry,
+      retryLabel,
+    }: {
+      message: string
+      onRetry?: () => void
+      retryLabel?: string
+    }) =>
+      createElement(
+        'div',
+        null,
+        createElement('span', null, message),
+        onRetry ? createElement('button', { onClick: onRetry }, retryLabel ?? '') : null,
+      ),
+  })
+})
 
 vi.mock('@ihui/shared/share', () => ({ usePublishShareIntent: () => undefined }))
 
