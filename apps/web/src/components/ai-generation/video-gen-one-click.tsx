@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
@@ -111,7 +112,7 @@ export function VideoGenOneClick() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="one-click-prompt">{t('prompt')}</Label>
-          <textarea
+          <Textarea
             id="one-click-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

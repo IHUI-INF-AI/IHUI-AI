@@ -30,7 +30,7 @@ import { fetchApi, getStreamBaseUrl } from '@/lib/api'
 import { buildWsUrl } from '@/lib/ws-url'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 interface AgentRow {
   agentId: string
@@ -394,7 +394,8 @@ export function AgentPanel() {
                 {selected.description || selected.botName || selected.agentId}
               </p>
             </div>
-            <Button variant="outline"
+            <Button
+              variant="outline"
               type="button"
               onClick={() => setShowPicker(true)}
               className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-caption text-muted-foreground hover:text-foreground"
@@ -432,7 +433,8 @@ export function AgentPanel() {
               {capabilities.suggestedQuestions.length > 0 ? (
                 <div className="flex flex-wrap gap-1">
                   {capabilities.suggestedQuestions.slice(0, 4).map((question) => (
-                    <Button variant="outline"
+                    <Button
+                      variant="outline"
                       key={question}
                       type="button"
                       onClick={() => setInput(question)}
@@ -477,7 +479,7 @@ export function AgentPanel() {
               )}
             </div>
             <div className="bg-background p-1.5">
-              <textarea
+              <Textarea
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={(event) => {
@@ -523,12 +525,14 @@ export function AgentPanel() {
                           : t('closed')}
                 </span>
                 <div className="flex items-center gap-1">
-                  <Button size="icon-3xs"
+                  <Button
+                    size="icon-3xs"
                     onClick={handleClear}
                     disabled={lines.length === 0}
                     className="border border-border text-muted-foreground hover:text-foreground"
                     title={t('clear')}
-                   variant="icon-muted">
+                    variant="icon-muted"
+                  >
                     <RotateCcw />
                   </Button>
                   <Button

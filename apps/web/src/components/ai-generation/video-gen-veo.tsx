@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
@@ -107,7 +108,7 @@ export function VideoGenVeo() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="veo-prompt">{t('prompt')}</Label>
-          <textarea
+          <Textarea
             id="veo-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

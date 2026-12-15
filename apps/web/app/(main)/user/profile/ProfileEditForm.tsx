@@ -8,7 +8,7 @@ import * as React from 'react'
 import { type UseFormReturn } from 'react-hook-form'
 import { Loader2, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ProfileForm } from './types'
 import { ChangePhoneModal } from './ChangePhoneModal'
@@ -89,7 +89,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
 
       <div className="space-y-1.5">
         <Label htmlFor="bio">{t('bio')}</Label>
-        <textarea
+        <Textarea
           id="bio"
           {...register('bio')}
           rows={3}

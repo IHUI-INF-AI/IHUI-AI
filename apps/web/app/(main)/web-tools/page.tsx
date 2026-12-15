@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Braces, Copy, Check, ExternalLink, Globe, Link2, FileText, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 
 /** 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取操作页。
  *  贴 URL → 选工具(读正文 / 站点地图 / 结构化抽取)→ 展示结果。
@@ -233,7 +233,7 @@ export default function WebToolsPage() {
         {tool === 'extract_web' && (
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('fieldsLabel')}</label>
-            <textarea
+            <Textarea
               value={fieldsText}
               onChange={(e) => setFieldsText(e.target.value)}
               rows={4}

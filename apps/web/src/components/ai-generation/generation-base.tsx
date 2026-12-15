@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -129,7 +129,7 @@ export function PromptInput({
 }) {
   const t = useTranslations('aiGeneration')
   return (
-    <textarea
+    <Textarea
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder ?? t('defaultPromptPlaceholder')}
