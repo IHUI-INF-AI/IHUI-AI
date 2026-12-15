@@ -53,6 +53,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 // G-611:128+N 族码的集合/分类/产出侧全部住 scripts/lib/signal-exit.mjs —— 本文件的消费侧
 // 与两个被派生方的产出侧用**同一把尺子**,字面量集合在本文件不得再出现(镜像测试形状锁)。
 import { classifySpawnOutcome, installSignalExit, TEMPFAIL_EXIT_CODE } from './lib/signal-exit.mjs'
+import { pushNoFileFaceVerdict as noFileFaceVerdict } from './lib/push-no-file-face.mjs'
 // 未判定判据的唯一实现住 gate-failure-kind(exit 2 + 未判定标记),本文件只消费。
 // 机器级锁等不到时 typecheck-full 以 exit 2 交付「未判定(并发占用)」,必须原样透传:
 // 下方的 staged-scope 降级与「退出码非 0 但没解析到报错文件 ⇒ 按失败处理」都会把它折成红。
@@ -142,24 +143,6 @@ function enforceT1BudgetEntry() {
 }
 
 enforceT1BudgetEntry()
-
-/**
- * 无文件面档判据(2026-11-04 立)。env 契约的唯一产出方是 `.husky/pre-push`:
- * 本次推送零 blob 变更(纯删除远端分支 / 分支推进到同一棵树)时它逐条 ref 复核后导出
- * `PUSH_NO_FILE_FACE=1` + `PUSH_NO_FILE_FACE_BASIS`。
- *
- * 改前病理:空 scope 被当成「取不到面」⇒ 退回暂存区/head-diff 兜底并跑全量 tsc,
- * 于是一次不携带任何文件的 `git push origin --delete` 被他人的暂存面 + 另一枚在飞的
- * 全量 typecheck 串行锁拦死(2026-11-04 实测:串行等待 20min 超时判红)。
- * 只认带依据的那一对值:值不是 1 或缺依据 ⇒ 不启用,原路径(全量 tsc + scope 降级)一字不变。
- * @returns {{ok:boolean, basis:string, reason?:string} | null} null = 本档未启用(走原路径)
- */
-function noFileFaceVerdict(env = process.env) {
-  if (env.PUSH_NO_FILE_FACE !== '1') return null
-  const basis = String(env.PUSH_NO_FILE_FACE_BASIS || '').trim()
-  if (!basis) return { ok: false, basis: '', reason: 'PUSH_NO_FILE_FACE=1 但缺判定依据' }
-  return { ok: true, basis }
-}
 
 /** 取暂存文件列表(仓库根相对路径,统一为 /);git 不可用返回 null(降级路径不可用,维持原失败行为) */
 function getStagedFiles() {

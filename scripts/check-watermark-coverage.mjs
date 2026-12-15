@@ -63,6 +63,7 @@ import { dirname, join } from 'node:path'
 import { readWorktreeFile, catBatch, Undetermined } from './lib/face-reader.mjs'
 import { createExclusionPredicate, LedgerUnavailable } from './lib/third-party-roots.mjs'
 import { coverageFileSetForFace } from './lib/watermark-scope.mjs'
+import { pushNoFileFaceVerdict as noFileFaceVerdict } from './lib/push-no-file-face.mjs'
 // push 收窄档的缺口扫描走**同一个 scanCoverage**(单一真相源),不再派生子进程跑 CLI:
 // 子进程要重跑一次 ls-tree + ls-files,而本门同一轮早已派生过这两份清单(实测 4.2s 里占 2.4s)。
 import { __test__ as watermarkTest } from './watermark.mjs'
@@ -70,6 +71,8 @@ import { __test__ as watermarkTest } from './watermark.mjs'
 // FINDING_LINE_RE 同条纪律:两处各写一遍必然漂移)。键只打在"我刚修复"的清单行上 ——
 // reportGap 报红块 / 注入失败行一个字不带,归因层因此只豁免自愈动作点名,真失败点名照旧定责。
 import { SELF_HEAL_FIXED_MARK } from './lib/commit-gate-attribution.mjs'
+
+export { noFileFaceVerdict }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_ROOT = join(ROOT)
@@ -104,26 +107,6 @@ const FULL_FACE = process.argv.includes('--full-face')
 // 避免"某个批量改写脚本把半个仓库打回未水印态"时被静默整体重写。
 // 该上限只在**判定面已确定**时才生效;面未判定直接 exit 2(上限不得当兜底)。
 const MAX_AUTOFIX = 200
-
-/**
- * 无文件面档的判据(2026-11-04 立,纯 ref 删除被误拦的根因修复)。
- *
- * `.husky/pre-push` 逐条复核本次推送的 ref 后,在「零 blob 变更」(纯删除远端分支 /
- * 把分支推进到同一棵树)时导出 `PUSH_NO_FILE_FACE=1` + `PUSH_NO_FILE_FACE_BASIS`。
- * 此时水印判定面是**真的空集**,不是「取不到面」—— 原实现把两者混为一谈,空 scope 一律
- * 退回 HEAD 全量面,于是与本次推送毫无关系的存量欠账算成了这次的红。
- *
- * 本档只认**带依据**的那一对值:值不是 1 或缺依据 ⇒ 不启用,回到原路径(未取到 push scope
- * ⇒ **exit 2 未判定**,既不退回整张 HEAD 面,也不伪造"无文件")。这一条是防"残留 env 把门变成静默 skip"的结构性闸门;
- * 因此它必须可被 --self-test 直接喂构造面,不能写成 main() 里的内联 if。
- * @returns {{ok:boolean, basis:string, reason?:string} | null} null = 本档未启用(走原路径)
- */
-export function noFileFaceVerdict(env = process.env) {
-  if (env.PUSH_NO_FILE_FACE !== '1') return null
-  const basis = String(env.PUSH_NO_FILE_FACE_BASIS || '').trim()
-  if (!basis) return { ok: false, basis: '', reason: 'PUSH_NO_FILE_FACE=1 但缺判定依据' }
-  return { ok: true, basis }
-}
 
 /**
  * 面意图解析(纯函数,2026-11-09 立)。

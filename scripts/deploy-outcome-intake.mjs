@@ -60,6 +60,8 @@ import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 import { OUTCOME_SIGNAL_RULES, assertActionParity } from './lib/deploy-decision-actions.mjs'
 import { identityOf, loadContract, validateSignal } from './lib/incident-cluster.mjs'
 import { redactAlertDetail } from './lib/secret-shape-redact.mjs'
+import { scalarText as asText } from './lib/scalar-text.mjs'
+import { normalizeDimensionList as normalizeDims } from './lib/deploy-dimensions.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const DEFAULT_IN = join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
@@ -72,7 +74,6 @@ const SOURCE = 'deploy_outcome'
 export const LEGACY_DRILL_REASON_PREFIX = '联测构造记录'
 const DECISION_VERSION = 1
 const MAX_REASON = 200
-const MAX_DIMS = 12
 const MAX_MESSAGE = 2000
 
 /** 与 deploy-decision.mjs DECISION_ACTIONS 同源(同一张表);null = 不产出信号。 */
@@ -88,24 +89,6 @@ export class IntakeShapeError extends Error {
     super(message)
     this.name = 'IntakeShapeError'
   }
-}
-
-function asText(v) {
-  if (typeof v === 'string') return v.trim()
-  if (v === null || v === undefined) return ''
-  return String(v).trim()
-}
-
-function normalizeDims(v) {
-  const arr = Array.isArray(v) ? v : asText(v).split(/[,+]/)
-  const out = []
-  for (const raw of arr) {
-    const d = asText(raw)
-    if (!d || out.includes(d)) continue
-    out.push(d)
-    if (out.length >= MAX_DIMS) break
-  }
-  return out
 }
 
 function reasonSummary(v) {

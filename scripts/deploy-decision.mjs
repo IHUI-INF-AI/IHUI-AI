@@ -50,6 +50,8 @@ import { hostname } from 'node:os'
 // §0.6 单一真相源:action 闭集与下游「是否产事故信号」映射由同一份表派生,
 // 本文件不再自抄清单(2026-11-04 三处漂移实测见 lib 头注)。
 import { DEPLOY_DECISION_ACTIONS, assertActionParity } from './lib/deploy-decision-actions.mjs'
+import { scalarText as asText } from './lib/scalar-text.mjs'
+import { normalizeDimensionList as normalizeDims } from './lib/deploy-dimensions.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_LEDGER = join(ROOT, '.ihui-agent', 'deploy-decisions.jsonl')
@@ -60,35 +62,14 @@ export const DECISION_VERDICTS = Object.freeze(['pass', 'pass-unproven', 'fail',
 
 const SHA_RE = /^[0-9a-f]{7,40}$/
 const MAX_REASON = 400
-const MAX_DIMS = 12
 
 export class DecisionShapeError extends Error {}
-
-function asText(v) {
-  if (typeof v === 'string') return v.trim()
-  if (v === null || v === undefined) return ''
-  return String(v).trim()
-}
 
 /** 回滚点 sha / 构建号:空与未判定必须可分(空串=没读到,不是"没有")。 */
 function asSha(v) {
   const s = asText(v).toLowerCase()
   if (!s) return ''
   return SHA_RE.test(s) ? s : `undetermined(${s})`
-}
-
-function normalizeDims(v) {
-  // 部署环的维度串历史上用 '+' 拼(ihui-deploy.ps1 :895),台账口径统一按逗号;
-  // 两种分隔符都在这里吃掉,免得"归一"散落在两端各写一份。
-  const arr = Array.isArray(v) ? v : asText(v).split(/[,+]/)
-  const out = []
-  for (const raw of arr) {
-    const d = asText(raw)
-    if (!d || out.includes(d)) continue
-    out.push(d)
-    if (out.length >= MAX_DIMS) break
-  }
-  return out
 }
 
 function normalizeReason(v) {

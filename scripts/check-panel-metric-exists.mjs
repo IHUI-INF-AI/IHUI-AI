@@ -49,6 +49,7 @@ import {
 } from './lib/metric-emission-lexer.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { applyRatchet } from './lib/anchor-ledger.mjs'
+import { extractPromMetricNames as extractMetricNames } from './lib/promql-metric-names.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -99,24 +100,6 @@ function dirsOfFace(idx) {
  */
 function ledgerSources(idx) {
   return [LEDGER_REL, ...idx.legacyPathsFor(LEDGER_REL)]
-}
-
-
-// ─── PromQL 里"指标名"的取形 ─────────────────────────────────────
-// 只认这三种形状:① name{labels} ② name[range] ③ 函数首参(rate|increase|irate|absent|count)(name…)
-// 不认裸标识符,否则 by (provider) 这类分组标签名会被误判成指标(判据有牙 ≠ 判据乱咬)。
-const SELECTOR_RE = /(?:^|[^\w.:])([a-zA-Z_:][a-zA-Z0-9_:]*)\s*\{/g
-const RANGE_RE = /(?:^|[^\w.:])([a-zA-Z_:][a-zA-Z0-9_:]*)\s*\[/g
-const FN_ARG_RE = /\b(?:rate|irate|increase|delta|absent|absent_over_time|count)\(\s*([a-zA-Z_:][a-zA-Z0-9_:]*)\s*[,)]/g
-
-function extractMetricNames(text) {
-  const found = new Set()
-  for (const re of [SELECTOR_RE, RANGE_RE, FN_ARG_RE]) {
-    re.lastIndex = 0
-    let m
-    while ((m = re.exec(text)) !== null) found.add(m[1])
-  }
-  return [...found]
 }
 
 /** 从 dashboard JSON 抽出所有 PromQL 文本(targets.expr + 模板 definition/query)。 */
