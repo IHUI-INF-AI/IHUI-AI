@@ -112,6 +112,9 @@ param(
   [string]$VersionName = '',
   [string]$SelfTestApk = '',
   [string]$ClientSignSecretFile = '',
+  # 内部构建专用:开启令牌直登通道(ihui://internal-login?token=…)。
+  # 不加此开关时 EXPO_PUBLIC_INTERNAL_AUTH 不注入 ⇒ App.tsx 里那条通道条件恒假,正式包不可触发。
+  [switch]$InternalAuth,
   # 仅限「门链红因与本包无关、且已在交付记录里点名」的抢修出包;正常出包禁止带此开关。
   [switch]$SkipGate
 )
@@ -692,6 +695,15 @@ Write-Host "  发布版本号: $VersionName(注入 IHUI_MOBILE_VERSION + EXPO_PU
 $env:EXPO_PUBLIC_API_BASE_URL = $Backend.Api
 $env:EXPO_PUBLIC_WEB_URL = $Backend.Web
 $env:EXPO_PUBLIC_WS_BASE_URL = $Backend.Ws
+
+# 内部构建专用(2026-12-16):只有 -InternalAuth 才注入 EXPO_PUBLIC_INTERNAL_AUTH,
+# Metro 内联后正式包该值为 undefined ⇒ App.tsx 的令牌直登通道条件恒假、深链不可触发。
+if ($InternalAuth) {
+  $env:EXPO_PUBLIC_INTERNAL_AUTH = '1'
+  Write-Host '  [内部包] 已开启令牌直登通道,发布前必须用无 -InternalAuth 的包覆盖' -ForegroundColor Yellow
+} else {
+  Remove-Item Env:\EXPO_PUBLIC_INTERNAL_AUTH -ErrorAction SilentlyContinue
+}
 if ($AllowLocalBackend) { Write-Warning 'AllowLocalBackend:本次包的基址含回环地址,只能在配了 adb reverse 的机器上验证' }
 
 # ---- [2.7/5] OTA 配置落地(2026-11-12 根因修复) -----------------------------------

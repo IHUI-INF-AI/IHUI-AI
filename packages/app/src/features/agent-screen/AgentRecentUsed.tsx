@@ -12,7 +12,7 @@
 import { useMemo, useState } from 'react'
 import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { avatarInitial } from '@ihui/shared'
+import { avatarInitial, stripTypePrefix } from '@ihui/shared'
 import type { AgentRecentUsedProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -111,14 +111,6 @@ export function AgentRecentUsed({
       </ScrollView>
     </View>
   )
-}
-
-// 任务标题会带「[视频]/[图]/[音乐]」这类类型前缀,而头像方块已经用首字表达类型;
-// 标题里再重复一遍等于同一信息画两次,横滑卡只有一行宽,前缀会先吃掉可读字。
-// 方块取原名(保住类型字),标题取剥后名,读屏标签仍给完整原名。
-function stripTypePrefix(raw: string): string {
-  const stripped = raw.replace(/^[[【][^\]】]{1,6}[\]】]\s*/, '').trim()
-  return stripped || raw
 }
 
 function createStyles(colorScheme: AppThemeMode) {

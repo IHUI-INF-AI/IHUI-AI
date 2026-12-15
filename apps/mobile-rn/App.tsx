@@ -49,6 +49,7 @@ import { SameWindowModalHost } from '@ihui/ui-native'
 import { closeTopSameWindowModal, sameWindowModalCount } from '@ihui/ui-native'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
+import { setToken as setInternalAuthToken } from './src/lib/token'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-handoff'
@@ -370,6 +371,29 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
     const sub = Linking.addEventListener('url', (event) => {
       applyDeepLinkUrl(event.url)
     })
+    return () => sub.remove()
+  }, [])
+  // 内部构建专用:令牌直登(2026-12-16 立,李总拍板方案 B)。
+  // 正式包不设 EXPO_PUBLIC_INTERNAL_AUTH ⇒ Metro 把它内联成 undefined,此处条件恒假、深链不可触发;
+  // 只有 `build-mobile-rn-release.ps1 -InternalAuth` 出来的包才注册这条通道。
+  // 令牌必须由服务端签发(mint_e2e_token.mjs),App 不接受任意提权,因此它与普通登录等价。
+  useEffect(() => {
+    if (process.env.EXPO_PUBLIC_INTERNAL_AUTH !== '1') return
+    const consume = (url: string | null | undefined) => {
+      if (!url || !url.includes('internal-login')) return
+      const hit = /[?&]token=([^&]+)/.exec(url)
+      const raw = hit?.[1]
+      if (!raw) return
+      void setInternalAuthToken(decodeURIComponent(raw)).catch(() => {
+        /* 注入失败不打断启动,深链再发一次即可 */
+      })
+    }
+    void Linking.getInitialURL()
+      .then(consume)
+      .catch(() => {
+        /* 读不到 initial URL 不阻断启动 */
+      })
+    const sub = Linking.addEventListener('url', (event) => consume(event.url))
     return () => sub.remove()
   }, [])
   // 退后台即结算当前屏停留:visit-tracker 的 page_time 原本只在换屏时结算,

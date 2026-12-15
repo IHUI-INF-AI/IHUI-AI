@@ -15,7 +15,7 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-token
 
 /** bare 档裸图标尺寸:与完整档 EMPTY_ICON_PX(32)同档,不另造数字。 */
 const EMPTY_BARE_ICON_PX = 32
-import { avatarInitial } from '@ihui/shared'
+import { avatarInitial, stripTypePrefix } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -65,7 +65,8 @@ export function AgentMyApps({
       >
         {list ? (
           list.map((item, index) => {
-            const name = item.agentName || item.name || ''
+            const rawName = item.agentName || item.name || ''
+          const name = stripTypePrefix(rawName)
             const avatar = item.agentAvatar || item.avatar || defaultAvatar || undefined
             const key = item.agentId || item.name || `${index}-${name}`
             return (
@@ -74,13 +75,13 @@ export function AgentMyApps({
                 style={styles.item}
                 onPress={() => onItemClick(item, index)}
                 accessibilityRole="button"
-                accessibilityLabel={name}
+                accessibilityLabel={rawName}
               >
                 {avatar ? (
                   <AppImage source={{ uri: avatar }} style={styles.avatar} />
                 ) : (
                   <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarText}>{avatarInitial(name)}</Text>
+                    <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
                   </View>
                 )}
                 <Text style={styles.name} numberOfLines={2}>
