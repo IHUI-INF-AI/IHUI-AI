@@ -15,6 +15,11 @@ describe('FOLLOW_UP_SYSTEM_PROMPT(建议条提示词硬约束)', () => {
     expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('禁止把用户刚问过的话原样复述')
   })
 
+  it('不要建议只有工程师才关心的内部细节', () => {
+    expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('不要建议查代码、读日志、看数据库、核对时区')
+    expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('落在用户想达成的结果上')
+  })
+
   it('保持「可直接发送的指令」与「不要空泛措辞」两条底线', () => {
     expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('可直接发送的指令本身')
     expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('禁止空泛措辞')
