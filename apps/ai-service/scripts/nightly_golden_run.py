@@ -38,9 +38,22 @@ PYTHON = AI_SERVICE / ".venv" / "Scripts" / "python.exe"
 RUNNER = AI_SERVICE / "scripts" / "run_function_call_golden.py"
 DATA = REPO / "fc-bench" / "bfcl-data"
 TMP = REPO / ".tmp"
-GATEWAY = "http://127.0.0.1:8802/v1"
+GATEWAY = os.environ.get("GOLDEN_GATEWAY", "http://127.0.0.1:8802/v1").rstrip("/")
 KEY_ENV = "IHUI_KEY"
 KEY_VALUE = "ihui_f0ab016d09fa379a44777912.sk_ed1d62b8e50e4a5db8fa1e3737d506fb"
+# 健康检查从 GATEWAY 反推,不另写死一个端口(2026-12-15):本机网关是
+# `netsh portproxy 8802 -> 8805`,8805 上的进程提权启动、卡死后连
+# `taskkill /F` 都报 Access denied,只能绕开另起端口。夜跑若能通过
+# GOLDEN_GATEWAY 改指向健康端口,就不必等管理员处理僵尸进程。
+HEALTH_URL = GATEWAY[: -len("/v1")] + "/health" if GATEWAY.endswith("/v1") else GATEWAY + "/health"
+# 候选网关(2026-12-15):8802 是 `netsh portproxy` 的对外口,后端在 8805;
+# 后端若被提权僵尸进程占住,另起的健康实例会落在别的端口。逐个探,取第一个
+# /v1/models 真能返回的。
+_CANDIDATE_GATEWAYS: tuple[str, ...] = (
+    GATEWAY,
+    "http://127.0.0.1:8807/v1",
+    "http://127.0.0.1:8805/v1",
+)
 
 WAIT_SECONDS = 180
 POLL_SECONDS = 15
@@ -55,13 +68,44 @@ def _log(path: Path, text: str) -> None:
         fh.write(f"[{dt.datetime.now().strftime('%H:%M:%S')}] {text}\n")
 
 
-def _gateway_ok() -> bool:
-    """探活只认 /health(免认证);/v1/models 需 Authorization,无头探会必 401。"""
+def _gateway_ok(base: str) -> bool:
+    """探活必须真读一次 /v1/models(2026-12-15 实测)。
+
+    只看 /health 会漏判:网关进程事件循环卡死时 `/health` 仍返 200,只有真正读
+    一次模型列表才知道它还能不能干活(本机 8805 上那个提权 node 就是这个状态,
+    连 `taskkill /F` 都杀不掉)。/v1/models 需要 Authorization,所以带 key。
+    """
+    base = (base or "").rstrip("/")
+    if not base:
+        return False
+    health = base[: -len("/v1")] + "/health" if base.endswith("/v1") else base + "/health"
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8802/health", timeout=5) as resp:
+        with urllib.request.urlopen(health, timeout=5) as resp:
+            if resp.status != 200:
+                return False
+    except (urllib.error.URLError, ConnectionError, OSError):
+        return False
+    req = urllib.request.Request(
+        base + "/models", headers={"Authorization": f"Bearer {KEY_VALUE}"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
             return resp.status == 200
     except (urllib.error.URLError, ConnectionError, OSError):
         return False
+
+
+def _pick_gateway() -> str:
+    """环境变量优先,然后逐端口试;全都探不通才回落默认(由 main 记未判定)。"""
+    seen: list[str] = []
+    for cand in _CANDIDATE_GATEWAYS:
+        cand = (cand or "").rstrip("/")
+        if not cand or cand in seen:
+            continue
+        seen.append(cand)
+        if _gateway_ok(cand):
+            return cand
+    return ""
 
 
 def main() -> int:
@@ -77,12 +121,21 @@ def main() -> int:
         return 3
 
     waited = 0
-    while waited < WAIT_SECONDS and not _gateway_ok():
+    while waited < WAIT_SECONDS and not _gateway_ok(GATEWAY):
         time.sleep(POLL_SECONDS)
         waited += POLL_SECONDS
-    if not _gateway_ok():
-        _log(log_path, f"UNDETERMINED: 网关 {GATEWAY} 等 {WAIT_SECONDS}s 未起,本夜未判定")
+    # 默认端口探不通时换候选端口再试一次(8802 是 portproxy,后端可能被僵尸进程占住,
+    # 此时另起的健康实例在 8807 之类)。换成功就在日志里点名,便于事后追。
+    picked = GATEWAY if _gateway_ok(GATEWAY) else _pick_gateway()
+    if not picked:
+        _log(
+            log_path,
+            f"UNDETERMINED: 网关 {GATEWAY} 等 {WAIT_SECONDS}s 未起(候选 "
+            f"{', '.join(x for x in _CANDIDATE_GATEWAYS if x)} 均不可用),本夜未判定",
+        )
         return 3
+    if picked != GATEWAY:
+        _log(log_path, f"gateway 切换: {GATEWAY} 不可用 ⇒ 改用 {picked}")
 
     env = dict(os.environ)
     env[KEY_ENV] = KEY_VALUE
