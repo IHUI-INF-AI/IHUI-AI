@@ -4,13 +4,12 @@
 
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Minus, X } from 'lucide-react'
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
 import { MasterStatusBar } from '@/components/master/MasterStatusBar'
 import { MasterVoiceButton } from '@/components/master/MasterVoiceButton'
-import { readMasterPage, subscribeMasterPage, type MasterPageView } from '@/lib/master-page-bridge'
-import { entityIdFromPath, pageNameFromPath } from '@/lib/page-context'
+import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -35,15 +34,13 @@ export default function MasterFloatPage() {
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   // 主窗口当前所在页(2026-12-05)。悬浮窗是独立窗口，自己读不到主窗口路由，
-  // 靠 master-page-bridge 跨窗口广播 —— 先同步读一次（悬浮窗往往比主窗口后开，
-  // 只订阅事件会永远等不到第一条），再订阅后续变化。
-  const [pageView, setPageView] = useState<MasterPageView | null>(null)
+  // 靠 master-page-bridge 跨窗口广播；读取/订阅/翻人话已收进共用钩子，
+  // 与停靠面板同一份口径（2026-12-16）。
+  const pageContext = useMasterPageContext()
 
   useEffect(() => {
     // Tauri 2 注入 window.__TAURI_INTERNALS__,用它判断比 try-import 更便宜
     setIsDesktop(typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window)
-    setPageView(readMasterPage())
-    return subscribeMasterPage((view) => setPageView(view))
   }, [])
 
   // 悬浮窗就是总管对话本体（2026-12-11）：<640 窗口下全局 AI 面板是全屏抽屉，
@@ -58,24 +55,6 @@ export default function MasterFloatPage() {
     }
     return useAiPanelStore.persist.onFinishHydration(closeGlobalPanel)
   }, [])
-
-  // 把路径翻成人话。记录号单独摆出来 —— 用户要确认的是"总管看的是这一条",
-  // 不是"这一类里随便一条"。悬浮窗自己的路由不往上传（那是广播噪音，不是用户的现场）。
-  // 主窗口采到快照时优先用快照里的页名/标题/提示 —— 那是它在自己的 DOM 上读的，
-  // 比拿路径反查更贴近这一页实际写着什么。
-  const pageContext = useMemo(() => {
-    if (!pageView) return null
-    if (pageView.pathname.startsWith('/master-float')) return null
-    const snap = pageView.snapshot ?? null
-    const name = snap?.pageName ?? pageNameFromPath(pageView.pathname)
-    const entityId = snap?.entityId ?? entityIdFromPath(pageView.pathname)
-    return {
-      pageName: entityId ? `${name} #${entityId}` : name,
-      pathname: pageView.pathname,
-      heading: snap?.heading ?? null,
-      alert: snap?.alert ?? null,
-    }
-  }, [pageView])
 
   const hideWindow = useCallback(async () => {
     try {
@@ -155,6 +134,7 @@ export default function MasterFloatPage() {
         <MasterChatPanel
           focusOnMount
           pageContext={pageContext}
+          showPageContextCapsule={false}
           initialSessionId={masterSessionId ?? undefined}
           onSessionIdChange={setMasterSessionId}
         />

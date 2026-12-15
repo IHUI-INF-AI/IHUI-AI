@@ -22,6 +22,7 @@ import { Gauge, ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lu
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterPersonaSettings, type MasterPersonaValue } from './MasterPersonaSettings'
+import { useMasterPageContext } from '@/hooks/use-master-page-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface MasterProfileView {
@@ -62,6 +63,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export function MasterAssistantPanel() {
   const masterSessionId = useAiPanelStore((state) => state.masterSessionId)
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
+  // 停靠面板也把「当前这一页」带给总管（2026-12-16）：此前只有桌面悬浮窗
+  // 从跨窗口广播里取页面，侧栏里问「这页怎么办」总管还得反问。
+  const pageContext = useMasterPageContext()
   const [masterName, setMasterName] = useState(DEFAULT_MASTER_NAME)
   const [maxLength, setMaxLength] = useState(24)
   const [pending, setPending] = useState(0)
@@ -242,6 +246,7 @@ export function MasterAssistantPanel() {
       <div className="min-h-0 flex-1">
         <MasterChatPanel
           masterName={masterName}
+          pageContext={pageContext}
           initialSessionId={masterSessionId ?? undefined}
           onSessionIdChange={setMasterSessionId}
         />

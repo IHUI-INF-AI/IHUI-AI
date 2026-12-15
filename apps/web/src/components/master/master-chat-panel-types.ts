@@ -57,6 +57,20 @@ export interface MasterHistoryReply {
   data?: { session_id?: string; messages?: MasterHistoryMessage[] }
 }
 
+/**
+ * 总管对话所看到的「这一页」（2026-12-16）。
+ *
+ * 悬浮窗与停靠面板共用同一份形状：页面名、路径、标题、可见提示。
+ * 原先形状散在 props 与 buildMasterChatBody 两处，抽出来后新增宿主
+ * 不必再各写一遍。
+ */
+export interface MasterChatPageContext {
+  pageName: string
+  pathname: string
+  heading?: string | null
+  alert?: string | null
+}
+
 export interface MasterChatPanelProps {
   masterName?: string
   /** 当前总管对话 sessionId(面板重开时继续同一会话;由 ai-panel store 提供) */
@@ -75,11 +89,13 @@ export interface MasterChatPanelProps {
    * DOM 还没就绪时采集不到，这时只报页名，不编内容）。
    * 不传则完全不影响请求体（浏览器里的总管面板、其他宿主行为不变）。
    */
-  pageContext?: {
-    pageName: string
-    pathname: string
-    heading?: string | null
-    alert?: string | null
-  } | null
+  pageContext?: MasterChatPageContext | null
+  /**
+   * 输入框上方是否再画一枚页面上下文胶囊（2026-12-16）。
+   *
+   * 停靠面板没有别处显示当前页，默认画；桌面悬浮窗头部已经有一条
+   * 「在某某页」，再画一遍就是同一件事说两遍，那里显式关掉。
+   */
+  showPageContextCapsule?: boolean
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

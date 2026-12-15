@@ -25,6 +25,7 @@ import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterMorningBrief } from './MasterMorningBrief'
+import { MasterContextCapsule } from './master-context-capsule'
 import { useMasterFollowupStore } from '@/stores/master-followup'
 import {
   buildPlanConfirmText,
@@ -47,10 +48,16 @@ export function MasterChatPanel({
   onSessionIdChange,
   focusOnMount = false,
   pageContext = null,
+  showPageContextCapsule = true,
 }: MasterChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId)
   const [model, setModel] = useState('auto')
+  // 用户点 × 撤下页面上下文时记下是哪一页；换一页自动重新带上，回到原页
+  // 仍保持撤下，直到点「恢复」。这样「这次不带」不会变成永久失明。
+  const [pageContextOffPath, setPageContextOffPath] = useState<string | null>(null)
+  const pageContextOff = Boolean(pageContext && pageContextOffPath === pageContext.pathname)
+  const effectivePageContext = pageContextOff ? null : pageContext
   const [sending, setSending] = useState(false)
   const sendingRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
@@ -168,7 +175,7 @@ export function MasterChatPanel({
   const sendMessage = useMasterChatSend({
     masterName,
     model,
-    pageContext,
+    pageContext: effectivePageContext,
     sessionId,
     setSessionId,
     onSessionIdChange,
@@ -227,6 +234,16 @@ export function MasterChatPanel({
         // 再往上一条是总管自己的留言：审批卡住或任务失败时它先开口，不等用户来问。
         beforeInput={
           <>
+            {/* 总管看的是哪一页，先说在前面：默认带上，点 × 只撤下这一页；
+                发送时 effectivePageContext 同步变为 null，请求体里不再有 page_context。 */}
+            {pageContext && showPageContextCapsule ? (
+              <MasterContextCapsule
+                context={pageContext}
+                off={pageContextOff}
+                onDismiss={() => setPageContextOffPath(pageContext.pathname)}
+                onRestore={() => setPageContextOffPath(null)}
+              />
+            ) : null}
             <MasterNudge sessionId={sessionId} />
             {/* 每天第一次打开时把昨儿的账说一句；当天播过、昨天没跑、取不到数都不出声。 */}
             <MasterMorningBrief />

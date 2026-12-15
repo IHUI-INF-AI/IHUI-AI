@@ -123,13 +123,18 @@ const messages = mergeMessages(sharedMessages as never, webMessages as never) as
 >
 
 import { MasterChatPanel } from '../MasterChatPanel'
+import type { MasterChatPageContext } from '../master-chat-panel-types'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
 
-function renderPanel(initialSessionId?: string) {
+function renderPanel(
+  initialSessionId?: string,
+  pageContext?: MasterChatPageContext | null,
+  showPageContextCapsule = true,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -137,7 +142,11 @@ function renderPanel(initialSessionId?: string) {
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <MasterChatPanel initialSessionId={initialSessionId} />
+          <MasterChatPanel
+            initialSessionId={initialSessionId}
+            pageContext={pageContext}
+            showPageContextCapsule={showPageContextCapsule}
+          />
         </TooltipProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
@@ -182,6 +191,146 @@ describe('MasterChatPanel', () => {
         session_id: 'conv-master-1',
       })
     })
+  })
+
+  it('页面上下文默认带上，胶囊显示当前页与可见提示', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        calls.push({ url: u, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+        const reply = { final_response: '收到', session_id: 'conv-context-1' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
+      }),
+    )
+
+    renderPanel(undefined, {
+      pageName: '订单 #123',
+      pathname: '/orders/123',
+      heading: '订单详情',
+      alert: '库存不足',
+    })
+
+    expect(screen.getByTestId('master-context-capsule').dataset.off).toBe('false')
+    expect(screen.getByText('订单 #123')).toBeTruthy()
+    expect(screen.getByText('库存不足')).toBeTruthy()
+
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '这页怎么办' },
+    })
+    fireEvent.click(screen.getByTestId('send-button'))
+
+    await screen.findByText('收到')
+    const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
+    expect(String(body?.page_context)).toContain('当前页面：订单 #123（/orders/123）')
+    expect(String(body?.page_context)).toContain('页面标题：订单详情')
+    expect(String(body?.page_context)).toContain('页面提示：库存不足')
+  })
+
+  it('点 × 只撤下这一页的上下文，发送时不再带 page_context', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        calls.push({ url: u, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+        const reply = { final_response: '收到', session_id: 'conv-context-2' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
+      }),
+    )
+
+    renderPanel(undefined, {
+      pageName: '订单 #123',
+      pathname: '/orders/123',
+      heading: '订单详情',
+      alert: '库存不足',
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /这次不带「订单 #123」/ }))
+    expect(screen.getByTestId('master-context-capsule').dataset.off).toBe('true')
+    expect(screen.getByText('这次不带页面')).toBeTruthy()
+
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '先不聊这页' },
+    })
+    fireEvent.click(screen.getByTestId('send-button'))
+
+    await screen.findByText('收到')
+    const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
+    expect(body).not.toHaveProperty('page_context')
+  })
+
+  it('点「恢复」后重新带上页面上下文', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        calls.push({ url: u, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+        const reply = { final_response: '收到', session_id: 'conv-context-3' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
+      }),
+    )
+
+    renderPanel(undefined, {
+      pageName: '订单 #123',
+      pathname: '/orders/123',
+      heading: null,
+      alert: null,
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /这次不带「订单 #123」/ }))
+    fireEvent.click(screen.getByRole('button', { name: /重新带上「订单 #123」/ }))
+    expect(screen.getByTestId('master-context-capsule').dataset.off).toBe('false')
+
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '还是看看这页' },
+    })
+    fireEvent.click(screen.getByTestId('send-button'))
+
+    await screen.findByText('收到')
+    const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
+    expect(String(body?.page_context)).toContain('当前页面：订单 #123（/orders/123）')
+  })
+
+  it('悬浮窗自己显示页面条时关掉胶囊，但请求体仍带 page_context', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        calls.push({ url: u, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+        const reply = { final_response: '收到', session_id: 'conv-context-4' }
+        if (u.includes('/chat/stream')) return sseFinal(reply)
+        return okEnvelope(reply)
+      }),
+    )
+
+    renderPanel(
+      undefined,
+      {
+        pageName: '订单 #123',
+        pathname: '/orders/123',
+        heading: '订单详情',
+        alert: null,
+      },
+      false,
+    )
+
+    expect(screen.queryByTestId('master-context-capsule')).toBeNull()
+
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '这页怎么办' },
+    })
+    fireEvent.click(screen.getByTestId('send-button'))
+
+    await screen.findByText('收到')
+    const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
+    expect(String(body?.page_context)).toContain('当前页面：订单 #123（/orders/123）')
   })
 
   it('空态三句例句是按钮，点一下直接发出去', async () => {
