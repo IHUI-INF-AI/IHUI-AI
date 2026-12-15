@@ -14,6 +14,8 @@
  *   node scripts/scan-duplicate-bodies.mjs --json       机器可读
  *   node scripts/scan-duplicate-bodies.mjs --min 80     只看函数体 ≥80 字符的组(过滤样板)
  *   node scripts/scan-duplicate-bodies.mjs --gate-boilerplate  列门脚本里各写一份的样板函数(续做入口)
+ *   node scripts/scan-duplicate-bodies.mjs --ratchet    差值棘轮:只拦「新增组」,存量减少只报数
+ *   node scripts/scan-duplicate-bodies.mjs --ratchet --update  把当前组数写成新基线
  *   node scripts/scan-duplicate-bodies.mjs --self-test  固定样本自检
  *
  * 判据口径(与一次人工清算同源,不另立一套):
@@ -281,6 +283,102 @@ export function scanGateBoilerplate(root) {
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+
+// ── 差值棘轮(2026-12-15 立) ────────────────────────────────────────────────
+// 扫描器本身不是门:存量里很多是合法的端内投影,一次性清零不现实。但「只减不增」是
+// 可以钉住的 —— 没有棘轮,今天收口的 30 多组明天就能被新写的第二套实现加回去,而且
+// 谁都不会发现。判据只比「组的指纹集合」:只拦**新增组**,存量减少只报数不判红(§12e)。
+export const RATCHET_BASELINE_REL = 'scripts/data/duplicate-bodies-baseline.json'
+
+/** 一组的指纹 = 各命中点 `文件::函数名` 排序后拼接(实现内容已由分组保证相同)。 */
+export function groupFingerprint(group) {
+  return group.hits
+    .map((h) => `${h.file}::${h.name}`)
+    .sort()
+    .join(' | ')
+}
+
+/** 纯判据:基线 vs 当前。不读盘、不求值,便于构造面测试。 */
+export function judgeRatchet(baseline, groups) {
+  const keys = groups.map(groupFingerprint)
+  if (!baseline || !Array.isArray(baseline.keys)) {
+    return { state: 'baseline-missing', count: keys.length, added: keys, shrank: [] }
+  }
+  const known = new Set(baseline.keys)
+  const cur = new Set(keys)
+  const added = keys.filter((k) => !known.has(k))
+  const shrank = baseline.keys.filter((k) => !cur.has(k))
+  const base = { count: keys.length, baselineCount: baseline.keys.length, added, shrank }
+  if (added.length > 0) return { state: 'grew', ...base }
+  if (shrank.length > 0) return { state: 'shrank', ...base }
+  return { state: 'clean', ...base }
+}
+
+function ratchetPath(root) {
+  return path.join(root, RATCHET_BASELINE_REL)
+}
+
+export function readRatchetBaseline(root) {
+  try {
+    return JSON.parse(fs.readFileSync(ratchetPath(root), 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+export function writeRatchetBaseline(root, groups, minChars) {
+  const abs = ratchetPath(root)
+  fs.mkdirSync(path.dirname(abs), { recursive: true })
+  fs.writeFileSync(
+    abs,
+    `${JSON.stringify(
+      {
+        minChars,
+        groups: groups.length,
+        keys: groups.map(groupFingerprint).sort(),
+        updatedAt: new Date().toISOString().slice(0, 10),
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  )
+  return abs
+}
+
+/** 直接给子命令用的那一趟:读数 + 人类话 + 退出码。 */
+function runRatchet(root, { update = false } = {}) {
+  const baseline = readRatchetBaseline(root)
+  const minChars = baseline?.minChars ?? 120
+  const groups = scan(root, { minChars })
+  if (update) {
+    const abs = writeRatchetBaseline(root, groups, minChars)
+    console.log(`已写基线(${minChars} 字符档):${groups.length} 组 → ${path.relative(root, abs)}`)
+    return 0
+  }
+  const v = judgeRatchet(baseline, groups)
+  if (v.state === 'baseline-missing') {
+    console.error(
+      `[UNDETERMINED] 未判定:基线缺失或不可解析(${RATCHET_BASELINE_REL})—— 不记绿、不冒红,先跑 --ratchet --update 立基线`,
+    )
+    return 2
+  }
+  if (v.state === 'grew') {
+    console.error(
+      `❌ 重复组比基线多了 ${v.added.length} 组(现 ${v.count} / 基线 ${v.baselineCount})—— 新写的第二套实现请收成一份:`,
+    )
+    for (const k of v.added) console.error(`   + ${k}`)
+    return 1
+  }
+  if (v.state === 'shrank') {
+    console.log(
+      `✅ 比基线少 ${v.shrank.length} 组(现 ${v.count} / 基线 ${v.baselineCount}) —— 可跑 --ratchet --update 把基线降下来`,
+    )
+    return 0
+  }
+  console.log(`✅ 与基线一致:${v.count} 组(未新增第二套实现)`)
+  return 0
+}
 if (isDirectRun) {
   const argv = process.argv.slice(2)
   if (argv.includes('--gate-boilerplate')) {
@@ -293,7 +391,9 @@ if (isDirectRun) {
   process.exit(0)
 }
 
-if (argv.includes('--self-test')) {
+if (argv.includes('--ratchet')) {
+  process.exitCode = runRatchet(ROOT, { update: argv.includes('--update') })
+} else if (argv.includes('--self-test')) {
     process.exitCode = selfTest()
   } else {
     const minIdx = argv.indexOf('--min')
