@@ -1612,12 +1612,13 @@ function ProfileContentSection(): React.JSX.Element {
             <Loading />
           </View>
         ) : error ? (
-          <View style={styles.tabErrorWrap}>
-            <Text style={styles.tabErrorText}>{error}</Text>
-            <Tappable onPress={onRetry} style={styles.tabRetryBtn}>
-              <Text style={styles.tabRetryText}>{t('profile.retryShort')}</Text>
-            </Tappable>
-          </View>
+          <ErrorState
+            colorScheme={resolvedTheme}
+            message={error}
+            retryLabel={t('profile.retryShort')}
+            onRetry={onRetry}
+            dense
+          />
         ) : (
           <>
             {activeTab === 1 ? <TextTabContent list={visibleTextList} /> : null}
@@ -2835,31 +2836,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: rpx(96),
   },
-  tabErrorWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: rpx(96),
-    paddingHorizontal: rnSpacing['2xl'],
-    gap: rpx(24),
-  },
   tabErrorText: {
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
     textAlign: 'center',
-  },
-  tabRetryBtn: {
-    paddingHorizontal: rnSpacing.xl,
-    paddingVertical: rpx(16),
-    borderRadius: rnRadius.md,
-    backgroundColor: tokens.brand.DEFAULT,
-    color: tokens.brand.foreground,
-  },
-  tabRetryText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
-    color: tokens.brand.foreground,
   },
   // ── 编辑资料 Modal:容器/遮罩/标题栏已交 BottomPops ──
   editProfileScroll: {
