@@ -21611,6 +21611,42 @@ class MCPServer:
         _capability_denial = _tool_capability_denial(name)
         if _capability_denial is not None:
             return dict(_capability_denial)
+        # 必填参数预检(2026-12-15):「漏传/拼错参数」是决策错误里最常见的一类,
+        # 此前一律进了 handler 才炸,回执往往只给一句异常文本,模型下一轮只能盲试。
+        # 这里在 handler 之前按工具定义的 required 清单点名缺什么,并回传完整必填
+        # 清单 —— 与「未知工具给候选」是同一条可纠错回执原则,参数面不该例外。
+        # 两个安全阀:① 别名归一(path ↔ file_path,write_file 实测收别名,不做归一
+        # 会把正确调用误拦);② 取不到 schema/required 一律放行,不替代 handler
+        # 内部校验(那仍是最终边界)。
+        _tool_def = next((t for t in _TOOLS if getattr(t, "name", None) == name), None)
+        _schema_now = getattr(_tool_def, "input_schema", None) if _tool_def is not None else None
+        _required_now = (
+            list((_schema_now or {}).get("required") or []) if isinstance(_schema_now, dict) else []
+        )
+        if _required_now:
+            _args_now = arguments if isinstance(arguments, dict) else {}
+            _alias: dict[str, tuple[str, ...]] = {
+                "path": ("path", "file_path"),
+                "file_path": ("file_path", "path"),
+            }
+            _missing_required = [
+                k
+                for k in _required_now
+                if not any(
+                    _args_now.get(a) not in (None, "") for a in _alias.get(k, (k,))
+                )
+            ]
+            if _missing_required:
+                return {
+                    "ok": False,
+                    "error": (
+                        f"缺少必填参数: {', '.join(_missing_required)}"
+                        f"(工具 {name} 的必填项: {', '.join(_required_now)})"
+                    ),
+                    "errorCode": "INVALID_ARGUMENTS",
+                    "missing": _missing_required,
+                    "required": _required_now,
+                }
         # 注:Skill 的 allowed-tools 是**授权**不是收窄(Qoder 原文见 skill_scope.py
         # 头注),消费点在 AgentLoopV2 的审批门;这里刻意不插任何拒绝分支 ——
         # 角色矩阵/能力门/路径校验仍是硬边界,授权不许在工具出口改写它们。
