@@ -3,21 +3,30 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Input 聚焦环不变量(2026-11-23 立)
+ * 表单基座聚焦环不变量(2026-11-23 立,2026-12-15 修订)
  *
  * 立因:机主实报"输入框挂着黑色边框",取证发现两件事都不是样式的"看起来",是写法缺陷:
  *   ① Tailwind v4 的 `.outline-2` 自带 `outline-style: var(--tw-outline-style)`,而该变量
  *      @property 初值是 solid ⇒ 裸写 `outline-2` + 裸 `outline-stroke-focus` 会在**静息态**
  *      就画一圈 2px 墨环(实测未聚焦 input:ow=2px os=solid oc=rgb(0,0,0));
- *   ② 聚焦时 `.focus-visible\:outline`(0,2,0)把宽度压成 1px,大于裸 `.outline-2`(0,1,0)
- *      ⇒ 静息浓框、聚焦反而变细。
+ *   ② 宽度/颜色/样式必须整体放在 focus-visible 作用域,否则静息态浓框、聚焦态反而被宽度类压细。
  * 处置:四件套整体上状态作用域。本文件钉住这条写法,防止有人"顺手"把宽度/颜色改回裸写。
+ *
+ * 2026-12-15 修订两点:
+ *   - 样式开关从 `focus-visible:outline` 订正为 `focus-visible:outline-solid`:Tailwind v4 下
+ *     `outline` 简写与 `outline-2`(宽度)在 twMerge 合并时可能被当作同组冲突而移除;
+ *     `outline-solid` 明确属于 outline-style,能与宽度/颜色/偏移分组共存(项目定论)。
+ *   - 旧断言用字符串包含匹配 `focus-visible:outline`,而 `focus-visible:outline-solid` 也包含
+ *     该子串,样式开关写错时测试照样通过(假绿)。改为按空白拆成类 token 精确比对,并把
+ *     Textarea、NativeSelect 两个同源基座一并纳入参数化,避免第二份漂移。
  */
 import { describe, expect, it } from 'vitest'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { Input } from '../input'
+import { Textarea } from '../textarea'
+import { NativeSelect } from '../native-select'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -28,27 +37,53 @@ function renderClass(node: React.ReactElement): string {
   React.act(() => {
     root.render(node)
   })
-  const el = host.querySelector('input') as HTMLInputElement
-  expect(el, '必须渲染出原生 input').not.toBeNull()
-  return el.className
+  const el = host.querySelector('input,textarea,select') as HTMLElement | null
+  expect(el, '必须渲染出原生表单控件').not.toBeNull()
+  return (el as HTMLElement).className
 }
 
-describe('Input 的聚焦环写法', () => {
-  it('四件套全部按 focus-visible 作用域,静息态不得有描边声明', () => {
-    const cls = renderClass(<Input />)
+const FORM_CONTROLS: Array<{ name: string; node: React.ReactElement }> = [
+  { name: 'Input', node: <Input /> },
+  { name: 'Textarea', node: <Textarea /> },
+  { name: 'NativeSelect', node: <NativeSelect /> },
+]
 
-    // 四件套必须逐条带变体 —— 少一条就会把环漏到静息态或把宽度压回 1px
-    expect(cls, '宽度必须按状态作用域').toContain('focus-visible:outline-2')
-    expect(cls, '偏移必须按状态作用域').toContain('focus-visible:outline-offset-0')
-    expect(cls, '颜色必须按状态作用域').toContain('focus-visible:outline-stroke-focus')
-    expect(cls, '样式开关必须按状态作用域').toContain('focus-visible:outline')
+describe('表单基座的聚焦环写法', () => {
+  it.each(FORM_CONTROLS)(
+    '$name 四件套按 focus-visible 作用域,样式开关用 outline-solid,静息态不得有描边声明',
+    ({ node }) => {
+      const cls = renderClass(node)
+      // 按类 token 精确比对:旧断言用字符串包含匹配 'focus-visible:outline',
+      // 而 'focus-visible:outline-solid' 也包含该子串,样式开关写错时会假绿。
+      const tokens = new Set(cls.split(/\s+/).filter(Boolean))
 
-    // 裸写形态必须为 0:裸 outline-2 / outline-stroke-focus / outline-offset-0 都会漏到静息态
-    const bare = cls.split(/\s+/).filter((t) => /^outline-(2|offset-0|stroke-focus)$/.test(t))
-    expect(bare, `禁止裸写描边档(实测静息态会真画出来): ${bare.join(', ')}`).toEqual([])
+      // 四件套必须逐条带变体 —— 少一条就会把环漏到静息态或把宽度压回 1px。
+      // 样式开关在 Tailwind v4 + twMerge 下必须是 outline-solid:它与 outline-2(宽度)
+      // 分属不同合并分组,经 cn() 不会被宽度类覆盖;裸 outline 简写可能被 twMerge 合并掉。
+      for (const token of [
+        'focus-visible:outline-solid',
+        'focus-visible:outline-2',
+        'focus-visible:outline-offset-0',
+        'focus-visible:outline-stroke-focus',
+      ]) {
+        expect(tokens.has(token), `缺少聚焦环 token: ${token};实际类名: ${cls}`).toBe(true)
+      }
 
-    // outline-none 会写 --tw-outline-style:none,把整条环解析成 none(等于没有聚焦反馈)
-    expect(cls, 'Input 不得带 outline-none').not.toContain('outline-none')
-  })
+      // 裸写形态必须为 0:不带 focus-visible 前缀的 outline 宽度/样式/颜色/偏移都会漏到静息态。
+      const bare = [...tokens].filter(
+        (t) =>
+          !t.startsWith('focus-visible:') &&
+          /^outline(-2|-solid|-offset-0|-stroke-focus)?$/.test(t),
+      )
+      expect(bare, `禁止裸写描边档(实测静息态会真画出来): ${bare.join(', ')}`).toEqual([])
+
+      // outline-none 会写 --tw-outline-style:none,把整条环解析成 none(等于没有聚焦反馈);
+      // 无论是否带状态前缀都不允许,否则键盘聚焦时同样没有反馈。
+      const outlineNone = [...tokens].filter(
+        (t) => t === 'outline-none' || t.endsWith(':outline-none'),
+      )
+      expect(outlineNone, `不得用 outline-none 吞掉聚焦环: ${outlineNone.join(', ')}`).toEqual([])
+    },
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
