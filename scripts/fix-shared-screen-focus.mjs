@@ -13,24 +13,13 @@
  * 默认 dry-run;`--write` 落盘。已存在的属性不重复补。
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { readJsxTag } from './lib/scan-utils.mjs'
+import { readJsxTag, listTsxFiles as listFiles } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const TARGET = resolve(ROOT, 'packages/app/src/features')
-
-function listFiles(dir) {
-  const out = []
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name)
-    const st = statSync(full)
-    if (st.isDirectory()) out.push(...listFiles(full))
-    else if (/\.tsx$/.test(name) && !/\.test\./.test(name)) out.push(full)
-  }
-  return out
-}
 
 const write = process.argv.includes('--write')
 let files = 0

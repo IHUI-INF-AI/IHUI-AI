@@ -202,6 +202,7 @@ import { sweepTrashExpiry } from './lib/git-guardian-trash-expiry.mjs'
 import { resolveRemoteHead } from './lib/face-reader.mjs'
 // 全局写锁落点的唯一真相源(§0.6):2026-11-14 起锁从 <gitDir> 迁到仓内 .ihui-agent/state。
 import { resolveWriteLockDir } from './lib/git-dir-boundary.mjs'
+import { fetchHeadMain } from './lib/fetch-head.mjs'
 
 // 对外出口与搬出前保持一致(原先这些是 export function;实现已单源到 lib,这里只做原路径再导出)。
 export {
@@ -1916,22 +1917,6 @@ function writeLooseRef(ref, sha) {
  * 该文件实测在 1 秒内即被宿主清理;若 packed-refs 里还留着上一次的旧值,
  * git 就回落到旧值 → 明明同 sha 却显示 `## main...origin/main [ahead 1]`。
  */
-function fetchHeadMain() {
-  let text
-  try {
-    text = readFileSync(join(GITDIR, 'FETCH_HEAD'), 'utf8')
-  } catch {
-    return null
-  }
-  const lines = text.split('\n').filter((l) => /^[0-9a-f]{40}\b/.test(l.trim()))
-  if (lines.length === 0) return null
-  const mainLine =
-    lines.find((l) => /branch\s+'?main'?\b/.test(l)) ?? (lines.length === 1 ? lines[0] : null)
-  if (!mainLine) return null
-  const m = mainLine.trim().match(/^([0-9a-f]{40})/)
-  return m ? m[1] : null
-}
-
 // 〈原 6 行注释已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-26.md#guardian-l1261(门 103 C1 收口)〉首意: ref 自愈:①把当前可见的嵌套 ref 纳入清单(自维护,含 manifest 缺失时的 bootstrap)
 function healRefs() {
   const cur = currentRefs()
@@ -1951,7 +1936,7 @@ function healRefs() {
     }
   }
   // FETCH_HEAD 是 fetch 自己写的顶层文件,权威度高于残留的 packed 旧值
-  const fh = fetchHeadMain()
+  const fh = fetchHeadMain(GITDIR)
   if (fh && map['refs/remotes/origin/main'] && map['refs/remotes/origin/main'] !== fh) {
     log(
       `修复: origin/main 以 FETCH_HEAD 为准 ${map['refs/remotes/origin/main'].slice(0, 12)} -> ${fh.slice(0, 12)}`,

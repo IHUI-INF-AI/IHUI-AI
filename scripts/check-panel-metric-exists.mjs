@@ -47,6 +47,7 @@ import {
   readExternalLedger,
 } from './lib/metric-emission-lexer.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { applyRatchet } from './lib/anchor-ledger.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -234,27 +235,6 @@ function runAudit(face, opts = {}) {
 }
 
 /** 差值棘轮:锚点 = 该 dashboard 文件在 HEAD 上自身的违规数。 */
-function applyRatchet(current, headViolationByFile) {
-  const blocks = []
-  const legacy = []
-  for (const r of current.report) {
-    const base = headViolationByFile[r.file] ?? 0
-    const now = r.violations.length
-    if (r.parseError) {
-      blocks.push({ file: r.file, kind: 'parse', detail: r.violations[0]?.expr })
-      continue
-    }
-    if (now > base) {
-      const baseSet = headViolationByFile[`${r.file}::names`] || new Set()
-      const added = r.violations.filter((v) => !baseSet.has(v.name))
-      if (added.length > 0) blocks.push({ file: r.file, kind: 'new-ghost', added })
-    } else if (now > 0) {
-      legacy.push({ file: r.file, count: now, base })
-    }
-  }
-  return { blocks, legacy }
-}
-
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return selfTest(argv)

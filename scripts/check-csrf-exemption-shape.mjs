@@ -72,6 +72,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import { readCondition } from './lib/scan-utils.mjs'
 import {
   maskComments,
   maskCommentsAndStrings,
@@ -200,34 +201,6 @@ export function namesOfRef(ref) {
  * `(` 不得把条件撑成永不闭合(守门 157 的 CP1/CP5 同一课;本门自带一份是因为分支体还要做
  * 花括号配平,两件事放进一个出口会互相牵拽 —— 配平口径与 157 逐字同形)。
  */
-export function readCondition(lines, openLine, openCol, structure = null) {
-  let depth = 0
-  let text = ''
-  let first = true
-  for (let i = openLine; i < lines.length && i < openLine + 30; i++) {
-    const line = lines[i]
-    const sLine = structure ? (structure[i] ?? '') : line
-    for (let j = i === openLine ? openCol : 0; j < line.length; j++) {
-      const ch = line[j]
-      const sCh = sLine[j] ?? ch
-      if (sCh === '(') depth++
-      else if (sCh === ')') {
-        depth--
-        // 条件文本**不含**最外层括号:留着它,"去掉引用后还剩什么"的判据会把一个空条件读成
-        // "还剩一个 )",于是所有命中都被自己放行(守门 157 第一版即此错)。
-        if (depth === 0) return { cond: text, endLine: i, endCol: j }
-      }
-      if (first && ch === '(') {
-        first = false
-        continue
-      }
-      text += ch
-    }
-    if (depth > 0) text += '\n'
-  }
-  return null
-}
-
 /**
  * 闭括号之后跳过空白与 `{`,判断分支是不是**整块裸放行**(空块也算:if (presence) {}
  * 同样跳过了后续校验 —— 守门 108 同口径)。两段式:先看**第一条语句**是不是放行语句,

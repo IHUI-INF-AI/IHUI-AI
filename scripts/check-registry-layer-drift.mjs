@@ -38,6 +38,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { catBatch } from './lib/face-reader.mjs'
+import { importedNames } from './lib/scan-utils.mjs'
 
 const ROOT = process.cwd()
 const MAP_PATH = 'scripts/data/web-rn-screen-map.jsonl'
@@ -78,30 +79,6 @@ const IMPORT_RE =
   /import\s+(?:type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g
 
 /** 从 import 子句里取绑定名(默认/命名/别名都收;`type` 前缀剥掉)。 */
-function importedNames(clause) {
-  const out = []
-  const raw = String(clause ?? '').trim()
-  const braced = raw.match(/\{([\s\S]*)\}/)
-  if (braced) {
-    for (const part of braced[1].split(',')) {
-      const seg = part.trim()
-      if (!seg) continue
-      const name = seg
-        .replace(/^type\s+/, '')
-        .split(/\s+as\s+/)
-        .pop()
-        ?.trim()
-      if (name) out.push(name)
-    }
-  }
-  const head = raw.replace(/\{[\s\S]*\}/, '').replace(/,/g, ' ').trim()
-  for (const seg of head.split(/\s+/)) {
-    const name = seg.split(/\s+as\s+/).pop()
-    if (name && name !== '' && !name.startsWith('*')) out.push(name)
-  }
-  return out
-}
-
 const isSharedSpec = (spec) => spec.startsWith('@ihui/rn-app') || spec.startsWith('packages/app/src')
 
 /**

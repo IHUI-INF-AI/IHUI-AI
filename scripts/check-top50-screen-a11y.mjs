@@ -20,6 +20,7 @@
  */
 import { readFileSync, statSync } from 'node:fs'
 import { readJsxTag, maskComments } from './lib/scan-utils.mjs'
+import { hasReadableContent } from './lib/rn-a11y.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -42,22 +43,6 @@ function closingIndex(src, tagName, from) {
 }
 
 /** 判断可点元素内部是否有可被读屏当成名称的文字。 */
-function hasReadableContent(src, tagName, openEnd, closeStart) {
-  if (closeStart < 0) return false
-  const body = src.slice(openEnd, closeStart)
-  if (/<Text\b/.test(body)) {
-    const textBody = body.match(/<Text\b[^>]*>([\s\S]*?)<\/Text>/)
-    if (textBody) {
-      const plain = textBody[1].replace(/<[^>]*>/g, ' ')
-      if (/[A-Za-z0-9\u4e00-\u9fa5]/.test(plain)) return true
-      if (/\{[^{}]*[A-Za-z\u4e00-\u9fa5][^{}]*\}/.test(plain)) return true
-    }
-  }
-  const plain = body.replace(/<[^>]*>/g, ' ')
-  // 裸文本(非标签内)也算名称;纯 {...} 图标子树不算。
-  return /(^|[\s>])[A-Za-z0-9\u4e00-\u9fa5][^<>{}]{1,}/.test(plain)
-}
-
 /**
  * @param {{ manifestPath?: string, root?: string }} [opts]
  */

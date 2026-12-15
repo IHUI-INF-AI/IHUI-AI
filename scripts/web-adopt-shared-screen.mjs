@@ -55,6 +55,7 @@ import { join } from 'node:path'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
+import { importedNames } from './lib/scan-utils.mjs'
 
 const ROOT = process.cwd()
 const WEB_DIR = 'apps/web'
@@ -134,30 +135,6 @@ function readBatch(rels) {
 }
 
 const IMPORT_RE = /import\s+(?:type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g
-
-function importedNames(clause) {
-  const out = []
-  const raw = String(clause ?? '').trim()
-  const braced = raw.match(/\{([\s\S]*)\}/)
-  if (braced) {
-    for (const part of braced[1].split(',')) {
-      const seg = part.trim()
-      if (!seg) continue
-      const name = seg
-        .replace(/^type\s+/, '')
-        .split(/\s+as\s+/)
-        .pop()
-        ?.trim()
-      if (name) out.push(name)
-    }
-  }
-  const head = raw.replace(/\{[\s\S]*\}/, '').replace(/,/g, ' ').trim()
-  for (const seg of head.split(/\s+/)) {
-    const name = seg.split(/\s+as\s+/).pop()
-    if (name && name !== '' && !name.startsWith('*')) out.push(name)
-  }
-  return out
-}
 
 /** 解析一组文件里的 import 绑定与来源;返回 [{name,spec,file,line}]。 */
 function importsOf(files, read = readBatch) {

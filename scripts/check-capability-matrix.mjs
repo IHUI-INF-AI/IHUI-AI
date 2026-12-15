@@ -12,6 +12,7 @@ import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './li
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { stripPyLineComments } from './lib/python-scan.mjs'
 
 /**
  * check-capability-matrix.mjs — 能力台账静态对账门(V3 #57,2026-09-26 立)
@@ -259,36 +260,6 @@ export function collectSettingsBoolFields(configSrc) {
  * 注释里的词吸进集合,直接造成假绿/假红 —— 与 check-tool-registry-integrity
  * 的取材铁律同型。
  */
-function stripPyLineComments(src) {
-  const out = []
-  for (const line of src.split('\n')) {
-    let buf = ''
-    let quote = null
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]
-      if (quote) {
-        if (ch === '\\') {
-          buf += ch + (line[i + 1] ?? '')
-          i++
-          continue
-        }
-        if (ch === quote) quote = null
-        buf += ch
-        continue
-      }
-      if (ch === '"' || ch === "'") {
-        quote = ch
-        buf += ch
-        continue
-      }
-      if (ch === '#') break
-      buf += ch
-    }
-    out.push(buf)
-  }
-  return out.join('\n')
-}
-
 /** 递归收集 dir 下全部 .py 文件绝对路径(跳过 __pycache__)。 */
 function listPyFiles(dir) {
   const files = []

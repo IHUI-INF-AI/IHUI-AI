@@ -114,6 +114,7 @@ import { COLORS as C } from './lib/logger.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { isFlagValueToken } from './lib/flag-value.mjs'
+import { stripPyLineComments as stripLineComments } from './lib/python-scan.mjs'
 
 const ROOT_DEFAULT = join(fileURLToPath(import.meta.url), '..', '..')
 const args = process.argv.slice(2)
@@ -216,36 +217,6 @@ const PY_BRIDGE = 'apps/ai-service/app/services/engine_tool_bridge.py'
  * 这不是洁癖:`_FS_DEPENDENT_TOOLS` 上方就有一句注释写着 `list_files`
  * (2026-08-06 把它移出本集合的说明),不剥会让已移出的名字重新被读成成员。
  */
-function stripLineComments(src) {
-  const out = []
-  for (const line of src.split('\n')) {
-    let buf = ''
-    let quote = null
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]
-      if (quote) {
-        if (ch === '\\') {
-          buf += ch + (line[i + 1] ?? '')
-          i++
-          continue
-        }
-        if (ch === quote) quote = null
-        buf += ch
-        continue
-      }
-      if (ch === '"' || ch === "'") {
-        quote = ch
-        buf += ch
-        continue
-      }
-      if (ch === '#') break
-      buf += ch
-    }
-    out.push(buf)
-  }
-  return out.join('\n')
-}
-
 /**
  * 剥掉 Python 的**三引号 docstring 内容**与行注释,单行字符串**原样保留**。
  * 只给 J12 用:"内置名被抄成第二份名单"是**代码结构**问题 —— 而代码里的 dict 键正是

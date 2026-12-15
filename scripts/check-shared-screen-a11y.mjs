@@ -16,6 +16,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { listTsxFiles, readJsxTag, maskComments } from './lib/scan-utils.mjs'
+import { hasReadableContent } from './lib/rn-a11y.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,21 +24,6 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
 const TOUCH = new Set(['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback'])
-
-function hasReadableContent(src, tagName, openEnd, closeStart) {
-  if (closeStart < 0) return false
-  const body = src.slice(openEnd, closeStart)
-  if (/<Text\b/.test(body)) {
-    const textBody = body.match(/<Text\b[^>]*>([\s\S]*?)<\/Text>/)
-    if (textBody) {
-      const plain = textBody[1].replace(/<[^>]*>/g, ' ')
-      if (/[A-Za-z0-9\u4e00-\u9fa5]/.test(plain)) return true
-      if (/\{[^{}]*[A-Za-z\u4e00-\u9fa5][^{}]*\}/.test(plain)) return true
-    }
-  }
-  const plain = body.replace(/<[^>]*>/g, ' ')
-  return /(^|[\s>])[A-Za-z0-9\u4e00-\u9fa5][^<>{}]{1,}/.test(plain)
-}
 
 function listFiles(dir) {
   return listTsxFiles(dir)

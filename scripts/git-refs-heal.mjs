@@ -42,6 +42,7 @@ import {
   resolveGitdir,
   refExpectationSatisfied,
 } from './lib/gitdir.mjs'
+import { fetchHeadMain } from './lib/fetch-head.mjs'
 
 // 工作树 / 真实 gitdir 动态解析(不再硬编码 D: 盘;见 scripts/lib/gitdir.mjs 2026-09-15)
 const WORKTREE = resolveWorktree()
@@ -383,23 +384,6 @@ function packRefs() {
  * FETCH_HEAD 是 fetch 自己写的顶层文件,内容形如:
  *   <sha>\t\tbranch 'main' of https://github.com/...
  */
-function fetchHeadMain() {
-  let text
-  try {
-    text = readFileSync(join(GITDIR, 'FETCH_HEAD'), 'utf8')
-  } catch {
-    return null
-  }
-  const lines = text.split('\n').filter((l) => /^[0-9a-f]{40}\b/.test(l.trim()))
-  if (lines.length === 0) return null
-  // 优先取显式提到 main 的那一行;仅一行时直接采用(单 ref fetch 的常规形态)
-  const mainLine =
-    lines.find((l) => /branch\s+'?main'?\b/.test(l)) ?? (lines.length === 1 ? lines[0] : null)
-  if (!mainLine) return null
-  const m = mainLine.trim().match(/^([0-9a-f]{40})/)
-  return m ? m[1] : null
-}
-
 /** 远端面是否"完整到有资格删期望项":`--tags --heads` 任一侧半失败时必须一个都不删 */
 function remoteFaceIsComplete(remoteRefNames) {
   const list = [...remoteRefNames]
@@ -941,7 +925,7 @@ function main() {
   // 一次别人的 fetch 重写,拿它压过 ls-remote 就等于用低权威源改掉高权威值(AGENTS.md §12d:
   // ls-remote 才是远端真值唯一来源)。2026-09-23 实测:校准出真值 5e5ac1a 后又被过期
   // FETCH_HEAD 改回 30556de,导致守护每 2 分钟喊「自愈失败,需人工介入」。
-  const fh = remoteCalibrated ? null : fetchHeadMain()
+  const fh = remoteCalibrated ? null : fetchHeadMain(GITDIR)
   if (fh && map['refs/remotes/origin/main'] && map['refs/remotes/origin/main'] !== fh) {
     console.log(
       `[fetch-head] origin/main 以 FETCH_HEAD 为准: ${map['refs/remotes/origin/main'].slice(0, 12)} -> ${fh.slice(0, 12)}`,

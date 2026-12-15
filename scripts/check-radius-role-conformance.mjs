@@ -132,6 +132,7 @@ import { specTiers } from './check-cross-end-ui-parity.mjs'
  * 对账全部作废(§12e,实测同型 `ffdb860744` / 台账 G-978044)。
  */
 import { shouldRetreatToHead } from './check-api-failure-throw.mjs'
+import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
 
 /**
  * 具名档的来源文件:几何表本体 + 共享 spec 目录。它们**不在本门射程内**(`SPEC_RE` 把它们排除
@@ -706,15 +707,6 @@ export function countByKey(violations) {
  *  · 别人欠的债不算在本次提交头上(锚点是该文件自身的计数)。
  * 台账缺某个键 ⇒ 视作 0(新增即拦,不留"清单外免判"的空档)。
  */
-export function applyRatchet(counts, anchors) {
-  const red = []
-  for (const [key, n] of Object.entries(counts)) {
-    const cap = Number(anchors?.[key] ?? 0)
-    if (n > cap) red.push({ key, count: n, cap })
-  }
-  return red.sort((a, b) => b.count - b.cap - (a.count - a.cap) || a.key.localeCompare(b.key))
-}
-
 /**
  * 锚点收紧(2026-10-19 立,G-621 的最后一格)。
  *
@@ -728,24 +720,6 @@ export function applyRatchet(counts, anchors) {
  * `perFile` 每项 `{file, counts}`:`counts` 是该文件 HEAD 正文逐键计数(新增文件给 `{}`);
  * **不要**为"HEAD 正文没读到"的文件造出 perFile 项 —— 调用方那种情形必须原样交台账。
  */
-export function tightenAnchors(anchors, perFile) {
-  const out = { ...(anchors || {}) }
-  const tightened = []
-  const knownFiles = new Set((perFile || []).map((e) => e.file))
-  for (const e of perFile || []) {
-    for (const [key, ledgerCap] of Object.entries(anchors || {})) {
-      const [file] = key.split('|')
-      if (file !== e.file) continue
-      const cap = Number(e.counts?.[key] ?? 0)
-      if (cap < Number(ledgerCap)) {
-        tightened.push({ key, was: Number(ledgerCap), now: cap })
-        out[key] = cap
-      }
-    }
-  }
-  return { anchors: out, tightened, files: [...knownFiles] }
-}
-
 /**
  * 台账只允许下降或持平;第一次入锚(空台账)除外。
  *
@@ -753,23 +727,6 @@ export function tightenAnchors(anchors, perFile) {
  * 台账里塞新键,那每一次判红都可以被同一道命令洗成豁免 —— 棘轮就只剩"拦得住没人想起来
  * 重跑台账"的力度了。要把新发现的存量纳进台账,必须人工改 JSON(改动进 diff、可被 review)。
  */
-export function anchorRegression(prev, next) {
-  const had = Object.keys(prev || {}).length > 0
-  if (!had) return []
-  const bad = []
-  for (const [k, cap] of Object.entries(prev || {})) {
-    const n = Number(next?.[k])
-    if (!Number.isFinite(n)) bad.push(`${k}:锚点消失(旧 ${cap})`)
-    else if (n > cap) bad.push(`${k}:锚点上升 ${cap} → ${n}`)
-  }
-  for (const [k, n] of Object.entries(next || {})) {
-    if (k in prev) continue
-    if (Number(n) > 0)
-      bad.push(`${k}:新键带账(${n})—— 台账一经建立只许下调,存量要纳管请人工改并写明理由`)
-  }
-  return bad
-}
-
 export function parseBaseline(text, label) {
   if (text === null || text === undefined) return null
   try {

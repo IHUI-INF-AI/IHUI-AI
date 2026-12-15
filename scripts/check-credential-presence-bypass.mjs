@@ -40,6 +40,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitBinary, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { readCondition } from './lib/scan-utils.mjs'
 import {
   maskComments,
   maskCommentsAndStrings,
@@ -175,34 +176,6 @@ export function literalNameFromConst(name, src) {
  *  `startsWith('(select'` —— 字符串里的左括号被当成语法括号,depth 永不归零 ⇒ readCondition 返回
  *  null ⇒ 整门在这两处落「未判定」。判据面必须保留字符串(头名住在字符串里),但**配平**是结构问题,
  *  两件事要各用各的面,否则"看不清"会被写成"判不出"(与本仓把没判写成判过的禁令同族,方向相反同罪)。 */
-export function readCondition(lines, openLine, openCol, structure = null) {
-  let depth = 0
-  let text = ''
-  let first = true
-  for (let i = openLine; i < lines.length && i < openLine + 30; i++) {
-    const line = lines[i]
-    const sLine = structure ? (structure[i] ?? '') : line
-    for (let j = i === openLine ? openCol : 0; j < line.length; j++) {
-      const ch = line[j]
-      const sCh = sLine[j] ?? ch
-      if (sCh === '(') depth++
-      else if (sCh === ')') {
-        depth--
-        // 条件文本**不含**最外层括号:留着它,"去掉引用后还剩什么"的判据会把
-        // 一个空条件读成"还剩一个 )",于是所有命中都被自己放行(本门第一版即此错)。
-        if (depth === 0) return { cond: text, endLine: i, endCol: j }
-      }
-      if (first && ch === '(') {
-        first = false
-        continue
-      }
-      text += ch
-    }
-    if (depth > 0) text += '\n'
-  }
-  return null
-}
-
 /**
  * 该 `if` 之后、同一函数体内是否还有**执行动作**(抛错 / 4xx / 调验真)。
  * 为什么必须有这一维:光看"凭据头在场就 return"会把 `mapGeminiAuth` 那种**映射短路**
