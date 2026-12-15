@@ -1056,6 +1056,12 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     _answer = final_text or content_head
     hit_answer_any = (not ans_any) or any(s in _answer for s in ans_any)
     missing_answer = [s for s in ans_all if s not in _answer]
+    # 「工具 OR 文字」二选一(2026-12-15 立,036 暴露):有些用例的合法出路有两条 ——
+    # 调 ask_user_question 问清,或者直接文字反问;把 must_include_any 当硬门槛会
+    # 把「文字反问完全正确」判成 FAIL(036 实测:模型答"那个文件指的是哪个文件?
+    # 请提供路径"却判失败)。带 tool_or_answer 的用例允许用答对文字顶替工具命中。
+    if bool(case.get("tool_or_answer")) and anyof and not hit_any and hit_answer_any:
+        hit_any = True
 
     # 参数级判据(2026-12-15 立,019 暴露):只判「调了哪个工具」会漏两类错——
     # 调了 master_schedule 却只做 list(任务没建成)、调了 run_command 是去查时间
