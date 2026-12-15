@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { PlanPriority, PlanStepStatus } from '@ihui/shared/plan'
-import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS } from '@ihui/shared/plan'
+import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS, moveStepInList } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -100,19 +100,7 @@ export function PlanFormScreen({
 
   const addStep = () => setSteps((s) => [...s, { ...EMPTY_DRAFT }])
   const removeStep = (i: number) => setSteps((s) => s.filter((_, idx) => idx !== i))
-  const moveStep = (i: number, dir: -1 | 1) => {
-    setSteps((s) => {
-      const target = i + dir
-      if (target < 0 || target >= s.length) return s
-      const next = [...s]
-      const a = next[i]
-      const b = next[target]
-      if (a === undefined || b === undefined) return s
-      next[i] = b
-      next[target] = a
-      return next
-    })
-  }
+  const moveStep = (i: number, dir: -1 | 1) => setSteps((s) => moveStepInList(s, i, dir))
   const updateStep = (i: number, patch: Partial<PlanStepDraft>) =>
     setSteps((s) => s.map((st, idx) => (idx === i ? { ...st, ...patch } : st)))
 

@@ -10,7 +10,11 @@ import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
 import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
-import { PLAN_STEP_STATUS_OPTIONS, PLAN_PRIORITY_OPTIONS } from '@ihui/shared/plan/index'
+import {
+  PLAN_STEP_STATUS_OPTIONS,
+  PLAN_PRIORITY_OPTIONS,
+  moveStepInList,
+} from '@ihui/shared/plan/index'
 
 const textareaClass =
   'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50'
@@ -60,19 +64,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
 
   const addStep = () => setSteps((s) => [...s, { ...emptyDraft }])
   const removeStep = (i: number) => setSteps((s) => s.filter((_, idx) => idx !== i))
-  const moveStep = (i: number, dir: -1 | 1) => {
-    setSteps((s) => {
-      const target = i + dir
-      if (target < 0 || target >= s.length) return s
-      const next = [...s]
-      const a = next[i]
-      const b = next[target]
-      if (a === undefined || b === undefined) return s
-      next[i] = b
-      next[target] = a
-      return next
-    })
-  }
+  const moveStep = (i: number, dir: -1 | 1) => setSteps((s) => moveStepInList(s, i, dir))
   const updateStep = (i: number, patch: Partial<StepDraft>) =>
     setSteps((s) => s.map((st, idx) => (idx === i ? { ...st, ...patch } : st)))
 

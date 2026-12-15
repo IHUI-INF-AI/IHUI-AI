@@ -112,6 +112,25 @@ export const PLAN_STEP_STATUS_OPTIONS: Array<{
   { value: 'skipped', labelKey: 'statusSkipped', color: 'bg-amber-100 text-amber-700' },
 ]
 
+/**
+ * 步骤列表上移/下移一位（返回新数组；越界或取值缺失时原样返回，不抛错）。
+ *
+ * Web 的 PlanForm 与 RN 的 PlanFormScreen 曾各写一份逐字相同的 moveStep 闭包，
+ * 两端一起演进必然漂移（比如一处改成 splice、另一处忘了边界），现收口到此，
+ * 两端只保留一行 setSteps((s) => moveStepInList(s, i, dir))。
+ */
+export function moveStepInList<T>(list: T[], index: number, dir: -1 | 1): T[] {
+  const target = index + dir
+  if (target < 0 || target >= list.length) return list
+  const next = [...list]
+  const a = next[index]
+  const b = next[target]
+  if (a === undefined || b === undefined) return list
+  next[index] = b
+  next[target] = a
+  return next
+}
+
 /** 优先级元数据(labelKey 同上,由消费方取词) */
 export const PLAN_PRIORITY_OPTIONS: Array<{
   value: PlanPriority
