@@ -13,32 +13,13 @@
  * 默认 dry-run;`--write` 落盘。已存在的属性不重复补。
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readJsxTag } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const TARGET = resolve(ROOT, 'packages/app/src/features')
-
-function readTag(src, start) {
-  let quote = null
-  let depth = 0
-  for (let i = start; i < src.length; i += 1) {
-    const ch = src[i]
-    if (quote) {
-      if (ch === quote && src[i - 1] !== '\\') quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      continue
-    }
-    if (ch === '{') depth += 1
-    else if (ch === '}') depth -= 1
-    else if (ch === '>' && depth === 0) return { tag: src.slice(start, i + 1), end: i + 1 }
-  }
-  return null
-}
 
 function listFiles(dir) {
   const out = []
@@ -63,7 +44,7 @@ for (const full of listFiles(TARGET)) {
   let changed = false
 
   while ((idx = src.indexOf('<Modal', idx)) >= 0) {
-    const open = readTag(src, idx)
+    const open = readJsxTag(src, idx)
     if (!open) throw new Error(`${full}: unterminated Modal at ${idx}`)
     modals += 1
 
@@ -74,7 +55,7 @@ for (const full of listFiles(TARGET)) {
     const childMatch = src.slice(open.end).match(/<(?!\/)([A-Za-z][A-Za-z0-9._-]*)/)
     if (!childMatch) throw new Error(`${full}: Modal without content`)
     const childStart = open.end + childMatch.index
-    const child = readTag(src, childStart)
+    const child = readJsxTag(src, childStart)
     if (!child) throw new Error(`${full}: unterminated content after Modal`)
 
     const attrs = []

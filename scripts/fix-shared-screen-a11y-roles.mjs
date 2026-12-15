@@ -10,6 +10,7 @@
  * 默认 dry-run,--write 才落盘。
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { readJsxTag } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -22,26 +23,6 @@ function maskComments(src) {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
     .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
-}
-
-function readTag(src, start) {
-  let quote = null
-  let depth = 0
-  for (let i = start; i < src.length; i += 1) {
-    const ch = src[i]
-    if (quote) {
-      if (ch === quote && src[i - 1] !== '\\') quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      continue
-    }
-    if (ch === '{') depth += 1
-    else if (ch === '}') depth -= 1
-    else if (ch === '>' && depth === 0) return { tag: src.slice(start, i + 1), end: i + 1 }
-  }
-  return null
 }
 
 function listFiles(dir) {
@@ -69,7 +50,7 @@ for (const file of listFiles(FEATURES)) {
     const re = new RegExp(`<${tagName}\\b`, 'g')
     let m
     while ((m = re.exec(masked))) {
-      const open = readTag(masked, m.index)
+      const open = readJsxTag(masked, m.index)
       if (!open) continue
       if (/\baccessibilityRole\s*=/.test(open.tag)) continue
       const role = /accessibilityState\s*=\s*\{\{[^}]*selected/.test(open.tag) ? 'tab' : 'button'

@@ -19,6 +19,7 @@
  * 退出码:0 通过 / 1 违规 / 2 未判定(点名表缺失或条目缺文件)。
  */
 import { readFileSync, statSync } from 'node:fs'
+import { readJsxTag } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -40,26 +41,6 @@ function maskComments(src) {
 }
 
 /** 从 `<Tag` 起找到开标签的 `>`,跳过引号与 `{...}`;返回标签文本与结束下标。 */
-function readTag(src, start) {
-  let quote = null
-  let depth = 0
-  for (let i = start; i < src.length; i += 1) {
-    const ch = src[i]
-    if (quote) {
-      if (ch === quote && src[i - 1] !== '\\') quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      continue
-    }
-    if (ch === '{') depth += 1
-    else if (ch === '}') depth -= 1
-    else if (ch === '>' && depth === 0) return { tag: src.slice(start, i + 1), end: i + 1 }
-  }
-  return null
-}
-
 /** 找 `</Tag>` 的起点;自闭合返回 -1。 */
 function closingIndex(src, tagName, from) {
   const close = src.indexOf(`</${tagName}>`, from)
@@ -123,7 +104,7 @@ export function checkTop50A11y(opts = {}) {
     while ((m = re.exec(src))) {
       const tagName = m[1]
       const line = src.slice(0, m.index).split('\n').length
-      const open = readTag(src, m.index)
+      const open = readJsxTag(src, m.index)
       if (!open) {
         violations.push({
           id: entry.id,

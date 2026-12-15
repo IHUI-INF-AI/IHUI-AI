@@ -107,3 +107,35 @@ export function listScopedSourceFiles(root, rels, face) {
     .map((s) => s.trim())
     .filter(scoped)
 }
+
+/**
+ * 从 `src[start]` 起的那个 JSX 开标签,读到它的收尾 `>` 为止 —— 唯一的「JSX 标签跨度」读法。
+ *
+ * 跳过引号里的内容(属性值里的 `>` 不算收尾),并按花括号深度配平(表达式里的 `>` 也不算),
+ * 因此 `<Foo bar={a > b ? 1 : 2}>` 与 `<Foo title="a>b">` 都能正确断在真正的标签末尾。
+ *
+ * 返回 `{ tag, end }`:`tag` 含首尾尖括号,`end` 是收尾 `>` 的**下一个**下标;
+ * 扫到源码结尾都没闭合 ⇒ `null`(调用方按"这段不是标签"处理,不要当空标签)。
+ *
+ * 五个 shared-screen-* 门与它们的修复器各抄了一份逐字相同的实现,2026-12-15 收成这一处:
+ * 五份副本一旦漂开,同一条屏幕源码会被一个门判过、被另一个门判红。
+ */
+export function readJsxTag(src, start) {
+  let quote = null
+  let depth = 0
+  for (let i = start; i < src.length; i += 1) {
+    const ch = src[i]
+    if (quote) {
+      if (ch === quote && src[i - 1] !== '\\') quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch
+      continue
+    }
+    if (ch === '{') depth += 1
+    else if (ch === '}') depth -= 1
+    else if (ch === '>' && depth === 0) return { tag: src.slice(start, i + 1), end: i + 1 }
+  }
+  return null
+}

@@ -15,7 +15,7 @@
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { listTsxFiles } from './lib/scan-utils.mjs'
+import { listTsxFiles, readJsxTag } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,26 +28,6 @@ function maskComments(src) {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
     .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
-}
-
-function readTag(src, start) {
-  let quote = null
-  let depth = 0
-  for (let i = start; i < src.length; i += 1) {
-    const ch = src[i]
-    if (quote) {
-      if (ch === quote && src[i - 1] !== '\\') quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      continue
-    }
-    if (ch === '{') depth += 1
-    else if (ch === '}') depth -= 1
-    else if (ch === '>' && depth === 0) return { tag: src.slice(start, i + 1), end: i + 1 }
-  }
-  return null
 }
 
 function hasReadableContent(src, tagName, openEnd, closeStart) {
@@ -94,7 +74,7 @@ export function checkSharedScreenA11y(opts = {}) {
     while ((m = re.exec(src))) {
       const tagName = m[1]
       const line = src.slice(0, m.index).split('\n').length
-      const open = readTag(src, m.index)
+      const open = readJsxTag(src, m.index)
       if (!open) {
         violations.push({ file, tag: tagName, line, kind: 'unterminated-tag' })
         continue
