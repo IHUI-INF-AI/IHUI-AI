@@ -82,7 +82,16 @@ test('T2 §22c 锚点:核心判据与三张登记表必须全部导出', () => {
 test('T3 单一实现:取值只能走 scripts/lib/design-token-blocks.mjs', () => {
   const src = readFileSync(join(ROOT, SELF_REL), 'utf8')
   assert.ok(/from '\.\/lib\/design-token-blocks\.mjs'/.test(src), '必须 import 唯一那份取块实现')
-  assert.ok(/collectVars\(/.test(src), 'tokens.css 取值必须走 collectVars')
+  // 取源有两个合法出口:直接 collectVars,或走 lib 的 sourceTables(明暗两档表)。
+  // 后者本身就是 collectVars 的封装,断言改成"必须经 lib 取源"而不是钉死函数名。
+  assert.ok(
+    /collectVars\(|sourceTables\(/.test(src),
+    'tokens.css 取值必须走 lib 的 collectVars 或 sourceTables',
+  )
+  assert.ok(
+    !/asValues\(/.test(src),
+    'light/dark 两档表只能由 lib 的 sourceTables 拼,不得在同步器里自建',
+  )
   // 反向回归锁:自建块正则(/@theme\s*\{/ 这类)一旦回来,就是"生成器与守门各写一遍、
   // 两遍不同形"那一类缺陷的复发 —— 门 84 的"整轮豁免那句写法不得回来"是同一个手法。
   assert.ok(!/\/@theme/.test(src), '不得出现自写的 @theme 取块正则(取值只能有一份实现)')

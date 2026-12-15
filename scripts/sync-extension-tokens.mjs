@@ -49,7 +49,12 @@
 import { existsSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { collectDecls, collectVars, extractAllBlocks, maskComments } from './lib/design-token-blocks.mjs'
+import {
+  collectDecls,
+  extractAllBlocks,
+  maskComments,
+  sourceTables,
+} from './lib/design-token-blocks.mjs'
 import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 // 复用而非重写:①色值等值判定(hsl/rgb/hex 归一 + 单通道 ±1 容差)只在守门 93 里有一份实现;
 // ②原位写回的实现只在 sync-rn-global-css 里有一份。两处各写一遍必然不同形 —— 那是本仓反复记录的成因。
@@ -152,12 +157,6 @@ export const SHADOW_DIVERGENCE = {
 // ─────────────────────────── 纯判据层(全部吃字符串,可喂夹具) ───────────────────────────
 
 /** tokens.css → { light, dark } 两张 name→value 表;dark 含 cascade 回退(未覆盖即用亮档)。 */
-export function sourceTables(tokensCssText) {
-  const asValues = (m) => new Map([...m].map(([k, d]) => [k, d.value]))
-  const light = asValues(collectVars(tokensCssText, ['@theme', ':root']))
-  return { light, dark: new Map([...light, ...asValues(collectVars(tokensCssText, ['.dark']))]) }
-}
-
 /**
  * 一份文本里的 `--color-*` 声明(按出现顺序,含同名多次)。
  * 取值一律走 `design-token-blocks`(先等长遮注释,再 collectDecls)—— 本文件**不得**出现第二份

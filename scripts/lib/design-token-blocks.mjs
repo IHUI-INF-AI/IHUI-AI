@@ -101,6 +101,20 @@ export function collectVars(css, selectors) {
 }
 
 /**
+ * tokens.css 的明暗两档真值表(light / dark)。
+ *
+ * 「light 取 @theme + :root、dark 取 .dark 并叠加 light」这条口径在扩展同步器与
+ * 小程序 chrome 同步器各抄过一份(逐字相同):两份各改各的,一边补上 :root 块、
+ * 另一边没补,同一份 tokens.css 就会在两个端产出不同的底色(本仓已在
+ * ":root 后续块漏并 light 档"上翻过车)。口径只留这里,消费方直接 import。
+ */
+export function sourceTables(tokensCssText) {
+  const asValues = (m) => new Map([...m].map(([k, d]) => [k, d.value]))
+  const light = asValues(collectVars(tokensCssText, ['@theme', ':root']))
+  return { light, dark: new Map([...light, ...asValues(collectVars(tokensCssText, ['.dark']))]) }
+}
+
+/**
  * design-token **档名**判据:7 类前缀 color / radius / chart / font / animate / z / shadow。
  * `--radius` 可无后缀也可有后缀(`radius[\w-]*`),其余 6 类要求前缀后再有后缀。
  *

@@ -42,7 +42,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { collectVars, maskComments } from './lib/design-token-blocks.mjs'
+import { maskComments, sourceTables } from './lib/design-token-blocks.mjs'
 import { __test__ as crossEnd } from './check-cross-end-tokens.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -140,12 +140,6 @@ const HEX_RE = /^#[0-9a-fA-F]{3,8}$/
 const CANON_HEX_RE = /^#[0-9a-f]{6}$/
 
 /** 取源:light = @theme + 全部 :root;dark = light ∪ 全部 .dark(cascade 回退)。 */
-export function sourceTables(tokensCssText) {
-  const asValues = (m) => new Map([...m].map(([k, d]) => [k, d.value]))
-  const light = asValues(collectVars(tokensCssText, ['@theme', ':root']))
-  return { light, dark: new Map([...light, ...asValues(collectVars(tokensCssText, ['.dark']))]) }
-}
-
 /**
  * 一个 chrome 字段的"应有值"(纯函数,吃 tables):
  *   derive         从源头档派生,hex = canonical 小写 #rrggbb
