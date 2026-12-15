@@ -27,6 +27,8 @@
  */
 
 import ts from 'typescript'
+
+import { findExportedComponent, returnRoots } from './miniapp-shell-ast.mjs'
 import { Undetermined } from './face-reader.mjs'
 import { readFaceBatch, readFaceOne } from './gate-face.mjs'
 import { __test__ as coverage } from '../check-cross-end-screen-coverage.mjs'
@@ -144,56 +146,6 @@ function identifierHasJsx(sf, name) {
   }
   walk(sf)
   return hit
-}
-
-function findExportedComponent(sf) {
-  const decls = new Map()
-  for (const st of sf.statements) {
-    if (ts.isFunctionDeclaration(st) && st.name) decls.set(st.name.text, st)
-    if (ts.isVariableStatement(st)) {
-      for (const d of st.declarationList.declarations) {
-        if (ts.isIdentifier(d.name)) decls.set(d.name.text, d)
-      }
-    }
-  }
-  for (const st of sf.statements) {
-    if (!ts.isExportAssignment(st)) continue
-    const ex = st.expression
-    if (ts.isIdentifier(ex)) return decls.get(ex.text) ?? null
-    return ex
-  }
-  for (const st of sf.statements) {
-    if (!st.modifiers) continue
-    const has = (k) => st.modifiers.some((m) => m.kind === k)
-    if (has(ts.SyntaxKind.ExportKeyword) && has(ts.SyntaxKind.DefaultKeyword)) return st
-  }
-  return null
-}
-
-/** `return (<View/>)` 的表达式在 TS AST 里是 ParenthesizedExpression;不剥皮会丢掉"这是根"的标记,
- *  根容器高度/背景基准豁免随之失效(实测会把根 View 计成业务节点)。这里只剥括号,不改任何判据。 */
-function unwrapParens(n) {
-  let cur = n
-  while (cur && ts.isParenthesizedExpression(cur)) cur = cur.expression
-  return cur
-}
-
-function returnRoots(comp) {
-  const out = []
-  if (!comp) return out
-  const body = ts.isVariableDeclaration(comp) ? comp.initializer : comp.body
-  if (!body) return out
-  if (!ts.isBlock(body)) {
-    out.push(unwrapParens(body))
-    return out
-  }
-  const walk = (n) => {
-    if (ts.isFunctionLike(n)) return // 组件体内的嵌套函数(render prop/回调)不并入 return 树
-    if (ts.isReturnStatement(n) && n.expression) out.push(unwrapParens(n.expression))
-    ts.forEachChild(n, walk)
-  }
-  walk(body)
-  return out
 }
 
 /** 声明屏在小程序页内的本地标识符(含 as 别名/默认导入)。 */

@@ -24,6 +24,12 @@
 import { createHash } from 'node:crypto'
 import ts from 'typescript'
 
+import {
+  findExportedComponent,
+  parseTsx,
+  returnRoots,
+} from './miniapp-shell-ast.mjs'
+
 const sha256Text = (t) => createHash('sha256').update(String(t ?? '')).digest('hex')
 // 空文本 = 0 行(新建文件的前后行数必须是 0 → N,不能写成 1 → N)
 const lineCount = (t) => {
@@ -51,56 +57,6 @@ export { lineCount, sha256Text }
 // ─────────────────────────────────────────────────────────────────────────────
 // 开标签计数(纯 AST,不依赖分类器的宿主骨架豁免 —— 这是「开标签」而非「业务 JSX」)
 // ─────────────────────────────────────────────────────────────────────────────
-
-function parseTsx(text) {
-  return ts.createSourceFile('page.tsx', String(text ?? ''), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-}
-
-function unwrapParens(n) {
-  let cur = n
-  while (cur && ts.isParenthesizedExpression(cur)) cur = cur.expression
-  return cur
-}
-
-function findExportedComponent(sf) {
-  const decls = new Map()
-  for (const st of sf.statements) {
-    if (ts.isFunctionDeclaration(st) && st.name) decls.set(st.name.text, st)
-    if (ts.isVariableStatement(st)) {
-      for (const d of st.declarationList.declarations) {
-        if (ts.isIdentifier(d.name)) decls.set(d.name.text, d)
-      }
-    }
-  }
-  for (const st of sf.statements) {
-    if (!ts.isExportAssignment(st)) continue
-    return ts.isIdentifier(st.expression) ? (decls.get(st.expression.text) ?? null) : st.expression
-  }
-  for (const st of sf.statements) {
-    if (!st.modifiers) continue
-    const has = (k) => st.modifiers.some((m) => m.kind === k)
-    if (has(ts.SyntaxKind.ExportKeyword) && has(ts.SyntaxKind.DefaultKeyword)) return st
-  }
-  return null
-}
-
-function returnRoots(comp) {
-  const out = []
-  if (!comp) return out
-  const body = ts.isVariableDeclaration(comp) ? comp.initializer : comp.body
-  if (!body) return out
-  if (!ts.isBlock(body)) {
-    out.push(unwrapParens(body))
-    return out
-  }
-  const walk = (n) => {
-    if (ts.isFunctionLike(n)) return // 嵌套函数(render prop/回调)不并入 return 树
-    if (ts.isReturnStatement(n) && n.expression) out.push(unwrapParens(n.expression))
-    ts.forEachChild(n, walk)
-  }
-  walk(body)
-  return out
-}
 
 /**
  * 页面开标签数。
