@@ -505,6 +505,27 @@ function Start-ServiceProcess {
 # ============================================================
 # 函数:打印状态
 # ============================================================
+# 读 Windows 端口转发表（netsh interface portproxy，2026-12-15 立）。
+# 为什么要它：本机 8802 的监听者是 svchost.exe —— 那是 portproxy 的转发宿主，
+# 不是跑代码的服务进程（真实 api 在 8805）。旧 Status 把这种端口一律读成
+# 「系统会话旧进程 ⇒ 代码改动不生效」，于是排查方向被带偏两整轮：
+# 反复提权去 Stop-Process（svchost 拒绝访问）、反复怀疑 turbopack 缓存。
+# 返回值：@(端口 → "目标host:目标port")，无转发时为空表。
+function Get-PortForwardMap {
+  $map = @{}
+  try {
+    $lines = netsh interface portproxy show v4tov4 2>$null
+  } catch {
+    return $map
+  }
+  foreach ($line in $lines) {
+    if ($line -match '^\s*(\S+)\s+(\d+)\s+(\S+)\s+(\d+)\s*$') {
+      $map[[int]$Matches[2]] = "$($Matches[3]):$($Matches[4])"
+    }
+  }
+  return $map
+}
+
 function Show-Status {
   $registry = Get-ServiceRegistry
   Write-Hdr "IHUI-AI dev 服务状态"
@@ -512,6 +533,8 @@ function Show-Status {
   $map = Get-PidMap
   $multi = @()
   $sysSessions = @()
+  $portForwards = Get-PortForwardMap
+  $forwarded = @()
   foreach ($name in $registry.all) {
     $svc = $registry.services.$name
     $port = [int]$svc.port
@@ -560,8 +583,26 @@ function Show-Status {
     # 重启别的实例还会被它抢回端口。这种"一个进程、UP、HTTP 200"在旧读数里完全看不出来，
     # 所以这里把会话归属一并报出来。
     $sessionText = ''
+    $forwardText = ''
     if (-not $procName -and $portInUse) {
       $owners = @(Get-ListeningOwners $port)
+      # 端口转发优先（原因见 Get-PortForwardMap 注释）：先认转发，再谈会话归属。
+      # 转发端口的监听者是 svchost，说它「代码改动不生效」没错但没用 —— 它根本不跑代码，
+      # 真正要盯的是转发目标端口上的那个进程。
+      $fwdTarget = ''
+      if ($portForwards.ContainsKey($port)) {
+        $hostOwners = @($owners | Where-Object {
+          $op = Get-Process -Id $_ -ErrorAction SilentlyContinue
+          $op -and $op.ProcessName -eq 'svchost'
+        })
+        if ($hostOwners.Count -ge 1) { $fwdTarget = $portForwards[$port] }
+      }
+      if ($fwdTarget) {
+        $fwdPort = ($fwdTarget -split ':')[-1]
+        $forwardText = "  [端口转发 → $fwdTarget，真实服务在 $fwdPort，本端口不承载代码]"
+        $statusColor = 'Yellow'
+        $forwarded += [pscustomobject]@{ Name = $name; Port = $port; Target = $fwdTarget; TargetPort = $fwdPort }
+      } else {
       $selfSession = (Get-Process -Id $PID -ErrorAction SilentlyContinue).SessionId
       if ($null -ne $selfSession -and $selfSession -ne 0) {
         $sysOwners = @($owners | Where-Object {
@@ -579,8 +620,9 @@ function Show-Status {
         $statusColor = 'Yellow'
         $multi += [pscustomobject]@{ Name = $name; Port = $port; Owners = $owners }
       }
+      }
     }
-    Write-Host ("  {0,-15} port {1,-5} {2}{3}{4}{5}{6}" -f $name, $port, $statusText, $httpText, $pidText, $shareText, $sessionText) -ForegroundColor $statusColor
+    Write-Host ("  {0,-15} port {1,-5} {2}{3}{4}{5}{6}{7}" -f $name, $port, $statusText, $httpText, $pidText, $shareText, $sessionText, $forwardText) -ForegroundColor $statusColor
   }
 
   if ($multi.Count -gt 0) {
@@ -589,6 +631,20 @@ function Show-Status {
     Write-Host '    表现：代码改了、进程也重启了，打开页面还是旧内容（很容易误判成编译缓存没刷新）。' -ForegroundColor Yellow
     Write-Host '    处置：先盘点这些 pid 各是谁：pwsh -File scripts/ops/kill-port-owners.ps1 -Port <端口>' -ForegroundColor Yellow
     Write-Host '          确认后加 -Apply 逐个结束（系统会话 SessionId=0 的进程需管理员身份运行）。' -ForegroundColor Yellow
+  }
+
+  if ($forwarded.Count -gt 0) {
+    Write-Host ''
+    Write-Host '  ⚠ 上面标黄的端口是 Windows 端口转发（netsh portproxy），不是服务本身。' -ForegroundColor Yellow
+    Write-Host '    这种端口上的监听者是 svchost：它只做 TCP 中转，不跑代码。多这一跳还会在长连接/' -ForegroundColor Yellow
+    Write-Host '    高并发下掐断连接，页面表现是 socket hang up / ECONNRESET（看着像后端挂了，其实没有）。' -ForegroundColor Yellow
+    foreach ($f in $forwarded) {
+      Write-Host "      $($f.Name) $($f.Port) → $($f.Target)（真实服务在 $($f.TargetPort)）" -ForegroundColor DarkGray
+    }
+    Write-Host '    处置：以管理员身份打开 PowerShell 删掉这条转发，再把服务直接起在被占用的那个端口上：' -ForegroundColor Yellow
+    foreach ($f in $forwarded) {
+      Write-Host "      netsh interface portproxy delete v4tov4 listenport=$($f.Port) listenaddress=127.0.0.1" -ForegroundColor Yellow
+    }
   }
 
   if ($sysSessions.Count -gt 0) {
