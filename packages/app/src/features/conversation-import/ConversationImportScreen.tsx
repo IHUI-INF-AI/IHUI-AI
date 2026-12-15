@@ -371,13 +371,13 @@ export function ConversationImportScreen({
 
             {truncated ? (
               <View style={styles.warningBox}>
-                <AlertTriangle size={13} color={tk.warning.amberText} />
+                <AlertTriangle size={14} color={tk.warning.amberText} />
                 <Text style={styles.warningText}>{t('conversationImport.truncatedWarning')}</Text>
               </View>
             ) : null}
             {warnings.map((w, i) => (
               <View key={`${i}-${w}`} style={styles.warningBox}>
-                <AlertTriangle size={13} color={tk.warning.amberText} />
+                <AlertTriangle size={14} color={tk.warning.amberText} />
                 <Text style={styles.warningText}>{w}</Text>
               </View>
             ))}
@@ -396,7 +396,7 @@ export function ConversationImportScreen({
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {row.title || t('conversationImport.conversationUntitled')}
                     </Text>
-                    {checked ? <CheckCircle2 size={15} color={tk.brand.DEFAULT} /> : null}
+                    {checked ? <CheckCircle2 size={16} color={tk.brand.DEFAULT} /> : null}
                   </View>
                   <Text style={styles.rowMeta} numberOfLines={2}>
                     {t('conversationImport.messagesCount', { count: row.messageCount })}
@@ -434,7 +434,7 @@ export function ConversationImportScreen({
         {committed.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHead}>
-              <CheckCircle2 size={15} color={tk.success.deep} />
+              <CheckCircle2 size={16} color={tk.success.deep} />
               <Text style={styles.sectionTitle}>
                 {t('conversationImport.resultTitle', { count: committed.length })}
               </Text>
@@ -468,7 +468,7 @@ export function ConversationImportScreen({
                       style={styles.resultBtn}
                       onPress={() => setAnalysisTarget(c)}
                     >
-                      <Sparkles size={13} color={tk.brand.ctaForeground} />
+                      <Sparkles size={14} color={tk.brand.ctaForeground} />
                       <Text style={styles.resultBtnText}>
                         {t('conversationImport.analysisOpen')}
                       </Text>
@@ -483,7 +483,7 @@ export function ConversationImportScreen({
         {/* Step 4:导入历史 */}
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <History size={15} color={tk.text.secondary} />
+            <History size={16} color={tk.text.secondary} />
             <Text style={styles.sectionTitle}>{t('conversationImport.historyTitle')}</Text>
           </View>
           {historyLoading ? (

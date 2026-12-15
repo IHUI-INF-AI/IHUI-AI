@@ -190,7 +190,7 @@ function EduMyAttendanceScreen() {
         accessibilityRole="button"
         style={action.secondaryBtn}
       >
-        <ScanLine size={15} color={tk.text.primary} />
+        <ScanLine size={16} color={tk.text.primary} />
         <Text style={action.secondaryBtnText}>{t('eduMyAttendance.scanCheckIn')}</Text>
       </Tappable>
       <ConsoleTableScreen

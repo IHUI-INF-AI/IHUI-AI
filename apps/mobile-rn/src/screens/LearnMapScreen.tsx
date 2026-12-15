@@ -152,7 +152,7 @@ export default function LearnMapScreen() {
                         <Text style={styles.cardDesc}>{item.description}</Text>
                       ) : null}
                       <View style={styles.metaRow}>
-                        <BookOpen size={13} color={tokens.text.secondary} />
+                        <BookOpen size={14} color={tokens.text.secondary} />
                         <Text style={styles.metaText}>
                           {t('learnMap.nodeCount', { count: nodes.length })}
                         </Text>

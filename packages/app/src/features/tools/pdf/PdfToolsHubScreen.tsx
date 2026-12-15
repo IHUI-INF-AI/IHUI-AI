@@ -671,7 +671,7 @@ export function PdfToolsHubScreen({
             const Icon = TAB_META[kind].Icon
             return (
               <Icon
-                size={13}
+                size={14}
                 strokeWidth={2}
                 color={active ? tk.brand.ctaForeground : tk.text.secondary}
               />

@@ -212,7 +212,7 @@ export function ActionAnchorChip({
       accessibilityRole="button"
       accessibilityLabel={t('chat.actionRunA11y', { label: anchor.label })}
     >
-      <MousePointerClick size={13} color={ink} />
+      <MousePointerClick size={14} color={ink} />
       <Text style={[textStyle, styles.anchorChipLabel, isUser ? styles.anchorChipLabelUser : null]}>
         {anchor.label}
       </Text>

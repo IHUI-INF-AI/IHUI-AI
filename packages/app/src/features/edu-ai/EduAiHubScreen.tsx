@@ -388,7 +388,7 @@ function LinkText({
         void openExternal(url)
       }}
     >
-      <ExternalLink size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+      <ExternalLink size={14} color={tk.brandAccent.deep} strokeWidth={2} />
       <Text style={styles.linkText} numberOfLines={2}>
         {label ?? url}
       </Text>
@@ -472,7 +472,7 @@ function EduAiSearchBox({
   const ff = useWrapFocus(tk)
   return (
     <View style={[styles.searchBox, ff.focusBorder]}>
-      <Search size={15} color={tk.text.secondary} strokeWidth={2} />
+      <Search size={16} color={tk.text.secondary} strokeWidth={2} />
       <Input
         plain
         style={styles.searchInput}
@@ -625,7 +625,7 @@ export function EduAiHubScreen({
                 <MetaRow
                   label={t('eduAiPage.aigcProvider')}
                   value={tool.provider}
-                  icon={<Sparkles size={13} color={tk.text.secondary} strokeWidth={2} />}
+                  icon={<Sparkles size={14} color={tk.text.secondary} strokeWidth={2} />}
                   styles={styles}
                 />
               ) : null}
@@ -636,7 +636,7 @@ export function EduAiHubScreen({
                 </Text>
                 {typeof tool.userCount === 'number' && tool.userCount > 0 ? (
                   <View style={styles.row}>
-                    <Users size={13} color={tk.text.secondary} strokeWidth={2} />
+                    <Users size={14} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.rowSub}>{tool.userCount}</Text>
                   </View>
                 ) : null}
@@ -769,19 +769,19 @@ export function EduAiHubScreen({
               <MetaRow
                 label={t('eduAiPage.certIssuingAuthority')}
                 value={cert.issuingAuthority}
-                icon={<Building2 size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Building2 size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.certTargetTeachers')}
                 value={cert.targetTeachers || '-'}
-                icon={<Users size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Users size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.certLevel')}
                 value={levelLabel(t, cert.level)}
-                icon={<BadgeCheck size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<BadgeCheck size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
@@ -791,13 +791,13 @@ export function EduAiHubScreen({
                     ? `${cert.trainingHours} ${t('eduAiPage.certHoursSuffix')}`
                     : '-'
                 }
-                icon={<Clock size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Clock size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.certValidity')}
                 value={cert.validity || '-'}
-                icon={<CalendarDays size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<CalendarDays size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
             </View>
@@ -863,7 +863,7 @@ export function EduAiHubScreen({
               <MetaRow
                 label={t('eduAiPage.certTargetTeachers')}
                 value={item.targetTeachers || '-'}
-                icon={<Users size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Users size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
@@ -873,13 +873,13 @@ export function EduAiHubScreen({
                     ? `${item.trainingHours} ${t('eduAiPage.certHoursSuffix')}`
                     : '-'
                 }
-                icon={<Clock size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Clock size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.certValidity')}
                 value={item.validity || '-'}
-                icon={<CalendarDays size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<CalendarDays size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
             </Tappable>
@@ -1128,16 +1128,16 @@ export function EduAiHubScreen({
                 <MetaRow
                   label={t('eduAiPage.coursesUniversity')}
                   value={item.university ?? '-'}
-                  icon={<Building2 size={13} color={tk.text.secondary} strokeWidth={2} />}
+                  icon={<Building2 size={14} color={tk.text.secondary} strokeWidth={2} />}
                   styles={styles}
                 />
                 <View style={styles.metaRow}>
                   <View style={styles.row}>
-                    <Award size={13} color={tk.text.secondary} strokeWidth={2} />
+                    <Award size={14} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.rowSub}>
                       {item.credits ?? '-'} {t('eduAiPage.coursesCredits')}
                     </Text>
-                    <Clock size={13} color={tk.text.secondary} strokeWidth={2} />
+                    <Clock size={14} color={tk.text.secondary} strokeWidth={2} />
                     <Text style={styles.rowSub}>
                       {item.hours ?? '-'} {t('eduAiPage.coursesHours')}
                     </Text>
@@ -1179,31 +1179,31 @@ export function EduAiHubScreen({
               <MetaRow
                 label={t('eduAiPage.policyIssuingAuthority')}
                 value={policy.issuingAuthority}
-                icon={<Building2 size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Building2 size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.policyLevelLabel')}
                 value={levelLabel(t, policy.policyLevel)}
-                icon={<Landmark size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Landmark size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.policyIssueDate')}
                 value={formatDate(policy.issueDate)}
-                icon={<CalendarDays size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<CalendarDays size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.policyEffectiveDate')}
                 value={formatDate(policy.effectiveDate)}
-                icon={<CalendarDays size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<CalendarDays size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
               <MetaRow
                 label={t('eduAiPage.policyTargetGroup')}
                 value={policy.targetGroup || '-'}
-                icon={<Users size={13} color={tk.text.secondary} strokeWidth={2} />}
+                icon={<Users size={14} color={tk.text.secondary} strokeWidth={2} />}
                 styles={styles}
               />
             </View>
@@ -1270,11 +1270,11 @@ export function EduAiHubScreen({
                 />
               </View>
               <View style={styles.row}>
-                <Building2 size={13} color={tk.text.secondary} strokeWidth={2} />
+                <Building2 size={14} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.rowSub} numberOfLines={1}>
                   {item.issuingAuthority}
                 </Text>
-                <CalendarDays size={13} color={tk.text.secondary} strokeWidth={2} />
+                <CalendarDays size={14} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.rowSub}>{formatDate(item.issueDate)}</Text>
               </View>
               {item.summary ? (
@@ -1319,7 +1319,7 @@ export function EduAiHubScreen({
             const Icon = TAB_ICONS[kind]
             return (
               <Icon
-                size={13}
+                size={14}
                 strokeWidth={2}
                 color={active ? tk.brand.ctaForeground : tk.text.secondary}
               />

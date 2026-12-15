@@ -375,7 +375,7 @@ function ModelRow({
       >
         {label}
       </Text>
-      {selected ? <Check size={15} color={tokens.brand.ctaForeground} /> : null}
+      {selected ? <Check size={16} color={tokens.brand.ctaForeground} /> : null}
     </Tappable>
   )
 }

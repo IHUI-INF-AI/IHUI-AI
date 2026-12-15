@@ -137,7 +137,7 @@ export function NewsletterScreen({
               <Text style={styles.sectionTitle}>{t('newsletter.benefits.title')}</Text>
               {benefits.map((b, idx) => (
                 <View key={idx} style={styles.benefitRow}>
-                  <CheckCircle2 size={13} color={tk.success.deepText} />
+                  <CheckCircle2 size={14} color={tk.success.deepText} />
                   <Text style={styles.benefitText}>{b}</Text>
                 </View>
               ))}
@@ -208,7 +208,7 @@ export function NewsletterScreen({
                 ]}
                 onPress={submit}
               >
-                <Mail size={15} color={tk.brand.ctaForeground} />
+                <Mail size={16} color={tk.brand.ctaForeground} />
                 <Text style={styles.ctaText}>
                   {status === 'loading'
                     ? t('newsletter.form.submitting')

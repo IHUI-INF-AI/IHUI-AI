@@ -106,7 +106,7 @@ export function SearchHistoryScreen({
           <View style={styles.listCard}>
             {rows.map((item) => (
               <View key={item.id} style={styles.row}>
-                <Clock size={15} color={tk.text.secondary} />
+                <Clock size={16} color={tk.text.secondary} />
                 <Tappable
                   accessibilityRole="button"
                   disabled={!onSelect}
@@ -126,7 +126,7 @@ export function SearchHistoryScreen({
                   {deletingId === item.id ? (
                     <Loading size={20} color={tk.text.secondary} />
                   ) : (
-                    <Trash2 size={15} color={tk.text.secondary} />
+                    <Trash2 size={16} color={tk.text.secondary} />
                   )}
                 </Tappable>
               </View>

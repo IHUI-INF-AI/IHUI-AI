@@ -244,12 +244,12 @@ export function StatusScreen({
           </View>
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
-              <Clock size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Clock size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('statusPage.uptimeLabel')}</Text>
               <Text style={styles.metaValue}>{formatUptime(overview.uptime)}</Text>
             </View>
             <View style={styles.metaItem}>
-              <Server size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Server size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('statusPage.updatedAtLabel')}</Text>
               <Text style={styles.metaValue}>{formatDateTimeYmdHmRaw(overview.timestamp)}</Text>
             </View>

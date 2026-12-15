@@ -357,9 +357,9 @@ export function ApiKeysScreen({
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
                     {visible[key.id] ? (
-                      <EyeOff size={13} color={tk.text.secondary} />
+                      <EyeOff size={14} color={tk.text.secondary} />
                     ) : (
-                      <Eye size={13} color={tk.text.secondary} />
+                      <Eye size={14} color={tk.text.secondary} />
                     )}
                   </Tappable>
                   <Tappable
@@ -368,7 +368,7 @@ export function ApiKeysScreen({
                     onPress={() => onCopy?.(key.key, 'key')}
                     hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                   >
-                    <Copy size={13} color={tk.text.secondary} />
+                    <Copy size={14} color={tk.text.secondary} />
                   </Tappable>
                 </View>
                 <View style={styles.chips}>
@@ -404,7 +404,7 @@ export function ApiKeysScreen({
                     disabled={deletingId === key.id}
                   >
                     <View style={styles.trashRow}>
-                      <Trash2 size={13} color={tk.danger.deepText} />
+                      <Trash2 size={14} color={tk.danger.deepText} />
                       <Text style={styles.dangerLink}>{t('apiKeys.delete')}</Text>
                     </View>
                   </Tappable>

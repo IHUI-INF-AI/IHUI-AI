@@ -172,7 +172,7 @@ export function LiveLecturerListScreen({
               ) : null}
               <View style={styles.viewDetailRow}>
                 <Text style={styles.viewDetail}>{t('lecturer.viewDetail')}</Text>
-                <ArrowRight size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+                <ArrowRight size={14} color={tk.brandAccent.deep} strokeWidth={2} />
               </View>
             </PressableCard>
           )}

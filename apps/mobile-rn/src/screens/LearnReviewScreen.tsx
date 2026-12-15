@@ -312,7 +312,7 @@ export default function LearnReviewScreen() {
             )}
 
             <View style={styles.progressLine}>
-              <Calendar size={13} color={tokens.text.secondary} />
+              <Calendar size={14} color={tokens.text.secondary} />
               <Text style={styles.progressText}>
                 {t('learnReview.progressLine', { done: progressDone, total: reviews.length })}
               </Text>

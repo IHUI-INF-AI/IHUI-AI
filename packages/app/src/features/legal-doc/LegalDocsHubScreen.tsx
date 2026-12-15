@@ -156,7 +156,7 @@ export function LegalDocsHubScreen({
           renderIcon: ({ active }) => {
             const Icon = DOC_ICONS[kind]
             return (
-              <Icon size={13} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
+              <Icon size={14} strokeWidth={2} color={active ? tk.brand.ctaForeground : tk.text.secondary} />
             )
           },
         }))}

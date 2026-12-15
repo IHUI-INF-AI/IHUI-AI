@@ -193,7 +193,7 @@ export function WorkflowInstanceDetailScreen({
 
         <View style={styles.card}>
           <View style={styles.sectionHead}>
-            <ListChecks size={15} color={tk.brandAccent.deep} strokeWidth={2} />
+            <ListChecks size={16} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('workflowsPage.tasks')}</Text>
           </View>
           {tasks.length === 0 ? (
@@ -258,7 +258,7 @@ export function WorkflowInstanceDetailScreen({
 
         <View style={styles.card}>
           <View style={styles.sectionHead}>
-            <ScrollText size={15} color={tk.brandAccent.deep} strokeWidth={2} />
+            <ScrollText size={16} color={tk.brandAccent.deep} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('workflowsPage.logs')}</Text>
           </View>
           <View style={styles.chipRow}>

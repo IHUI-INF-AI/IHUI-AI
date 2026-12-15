@@ -104,11 +104,11 @@ export function MasterNoticeBars({
           accessibilityRole="button"
           accessibilityLabel={`看本次对话的${artifactsCount}个产物`}
         >
-          <FileText size={13} color={tk.brandAccent.deep} />
+          <FileText size={14} color={tk.brandAccent.deep} />
           <Text style={styles.artifactsBarText} numberOfLines={1}>
             {artifactsLabel} {artifactsCount}
           </Text>
-          <ChevronRight size={13} color={tk.text.secondary} />
+          <ChevronRight size={14} color={tk.text.secondary} />
         </Tappable>
       ) : null}
 
@@ -194,7 +194,7 @@ export function MasterComposer({
           accessibilityState={{ selected: voiceHandsFree }}
           accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
         >
-          <Repeat size={15} color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary} />
+          <Repeat size={16} color={voiceHandsFree ? tk.brand.ctaForeground : tk.text.secondary} />
         </PressScale>
       ) : null}
       <Input

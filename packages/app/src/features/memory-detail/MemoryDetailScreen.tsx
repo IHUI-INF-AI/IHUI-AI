@@ -200,7 +200,7 @@ export function MemoryDetailScreen({
                     setActionErr(null)
                   }}
                 >
-                  <X size={13} color={tk.text.medium} strokeWidth={2.2} />
+                  <X size={14} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.cancel')}</Text>
                 </Button>
                 <Button
@@ -209,7 +209,7 @@ export function MemoryDetailScreen({
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
                 >
-                  <Check size={13} color={tk.brand.ctaForeground} strokeWidth={2.2} />
+                  <Check size={14} color={tk.brand.ctaForeground} strokeWidth={2.2} />
                   <Text style={styles.primaryBtnText}>
                     {busy === 'save' ? t('memoryDetail.saving') : t('memoryDetail.save')}
                   </Text>
@@ -218,7 +218,7 @@ export function MemoryDetailScreen({
             ) : (
               <>
                 <Button variant="outline" disabled={busy !== null} onPress={startEdit}>
-                  <Pencil size={13} color={tk.text.medium} strokeWidth={2.2} />
+                  <Pencil size={14} color={tk.text.medium} strokeWidth={2.2} />
                   <Text style={styles.outlineBtnText}>{t('memoryDetail.edit')}</Text>
                 </Button>
                 <Tappable
@@ -227,7 +227,7 @@ export function MemoryDetailScreen({
                   disabled={busy !== null}
                   onPress={() => void handleDelete()}
                 >
-                  <Trash2 size={13} color={tk.danger.DEFAULT} strokeWidth={2.2} />
+                  <Trash2 size={14} color={tk.danger.DEFAULT} strokeWidth={2.2} />
                   <Text style={styles.dangerBtnText}>
                     {busy === 'delete' ? t('memoryDetail.deleting') : t('memoryDetail.delete')}
                   </Text>

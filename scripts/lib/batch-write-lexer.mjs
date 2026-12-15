@@ -208,7 +208,7 @@ function regexMayStartHere(lastSig, word) {
 }
 
 /** 扫一个正则字面量(含字符类里的 `/` 与尾随 flag)。本行没有收尾的 `/` ⇒ 返回 -1,按普通字符走。 */
-function scanRegexLiteral(src, i) {
+export function scanRegexLiteral(src, i) {
   let j = i + 1
   let inClass = false
   let body = ''

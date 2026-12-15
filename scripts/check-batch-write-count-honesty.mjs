@@ -338,7 +338,7 @@ import { dirname, join, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitBinary, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
-import { findWriteChains } from './lib/batch-write-lexer.mjs'
+import { findWriteChains, scanRegexLiteral, statementEnd } from './lib/batch-write-lexer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..') // ROOT 由脚本自身位置推导(§15,不写死盘符)
@@ -551,42 +551,6 @@ function regexMayStartHere(lastSig, word) {
 }
 
 /** 扫一个正则字面量(含字符类里的 `/` 与尾随 flag)。本行没有收尾的 `/` ⇒ 返回 -1,按普通字符走。 */
-function scanRegexLiteral(src, i) {
-  let j = i + 1
-  let inClass = false
-  let body = ''
-  while (j < src.length) {
-    const c = src[j]
-    if (c === '\\') {
-      body += 'x'
-      j += 2
-      continue
-    }
-    if (c === '\n') return -1
-    if (inClass) {
-      if (c === ']') inClass = false
-      body += c
-      j++
-      continue
-    }
-    if (c === '[') {
-      inClass = true
-      body += c
-      j++
-      continue
-    }
-    if (c === '/') {
-      if (!body) return -1 // 空的 `//` 已在注释分支处理;`a / /` 之类不是正则
-      let k = j + 1
-      while (k < src.length && /[a-z]/i.test(src[k])) k++
-      return k
-    }
-    body += c
-    j++
-  }
-  return -1
-}
-
 /* ------------------------------- 结构扫描 ------------------------------- */
 
 function closePair(src, openIdx, o, c) {
@@ -708,23 +672,6 @@ const NOT_IDENT = new Set([
 ])
 
 /** 语句结尾:深度 0 处的 `;`,或深度 0 处换行且下一行不是续行。 */
-function statementEnd(code, from, limit) {
-  let depth = 0
-  for (let i = from; i < limit; i++) {
-    const c = code[i]
-    if (c === '(' || c === '[' || c === '{') depth++
-    else if (c === ')' || c === ']' || c === '}') {
-      if (depth > 0) depth--
-    } else if (c === ';' && depth === 0) return i
-    else if (c === '\n' && depth === 0) {
-      let k = i + 1
-      while (k < limit && /\s/.test(code[k])) k++
-      if (k >= limit || !CONTINUE_CHARS.has(code[k])) return i
-    }
-  }
-  return limit
-}
-
 function initializersOf(code, span, name) {
   const re = new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=`, 'g')
   const out = []

@@ -100,7 +100,7 @@ export function MasterApprovalItemCard({
               disabled={busy !== ''}
               style={styles.ghostButton as ViewStyle}
             >
-              <X size={13} color={tk.text.secondary} />
+              <X size={14} color={tk.text.secondary} />
               <Text style={styles.ghostText}>{t('masterApprovals.reject')}</Text>
             </Button>
             <Button
@@ -110,7 +110,7 @@ export function MasterApprovalItemCard({
               disabled={!matched || busy !== ''}
               style={[styles.dangerButton, !matched || busy !== '' ? styles.disabled : null]}
             >
-              <Check size={13} color="#fff" />
+              <Check size={14} color="#fff" />
               <Text style={styles.dangerText}>
                 {busy === `${item.id}:approve`
                   ? t('masterApprovals.busy')

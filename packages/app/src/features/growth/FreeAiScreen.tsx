@@ -129,7 +129,7 @@ export function FreeAiScreen({
         </Tappable>
 
         <Tappable accessibilityRole="link" style={styles.radarLink} onPress={onOpenSettings}>
-          <Settings size={13} color={tk.text.medium} />
+          <Settings size={14} color={tk.text.medium} />
           <Text style={styles.radarLinkText}>{t('freeAi.radarTitle')}</Text>
         </Tappable>
       </ScrollView>

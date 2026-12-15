@@ -235,7 +235,7 @@ export function AboutScreen({
                   onPress={entry.onPress}
                 >
                   <Text style={styles.itemLabel}>{entry.label}</Text>
-                  <ChevronRight size={15} color={tk.text.secondary} strokeWidth={2} />
+                  <ChevronRight size={16} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               ))}
             </View>
@@ -256,7 +256,7 @@ export function AboutScreen({
                   onPress={entry.onPress}
                 >
                   <Text style={styles.itemLabel}>{entry.label}</Text>
-                  <ChevronRight size={15} color={tk.text.secondary} strokeWidth={2} />
+                  <ChevronRight size={16} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               ))}
             </View>

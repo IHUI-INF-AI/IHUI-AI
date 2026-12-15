@@ -193,7 +193,7 @@ export function ConnectedAccountsScreen({
                         accessibilityRole="button"
                         accessibilityLabel={L.unbind}
                       >
-                        <Link2Off size={13} color={tk.danger.deepText} />
+                        <Link2Off size={14} color={tk.danger.deepText} />
                         <Text style={styles.dangerLink}>{L.unbind}</Text>
                       </Tappable>
                     ) : (
@@ -204,7 +204,7 @@ export function ConnectedAccountsScreen({
                         onPress={() => onBindOnWeb(platform)}
                         accessibilityLabel={L.bind}
                       >
-                        <Link2 size={13} color={tk.brand.ctaForeground} />
+                        <Link2 size={14} color={tk.brand.ctaForeground} />
                         <Text style={styles.buttonText}>{L.bind}</Text>
                       </Button>
                     )}
@@ -226,7 +226,7 @@ export function ConnectedAccountsScreen({
                     accessibilityRole="button"
                     accessibilityLabel={L.unbind}
                   >
-                    <Link2Off size={13} color={tk.danger.deepText} />
+                    <Link2Off size={14} color={tk.danger.deepText} />
                     <Text style={styles.dangerLink}>{L.unbind}</Text>
                   </Tappable>
                 </View>

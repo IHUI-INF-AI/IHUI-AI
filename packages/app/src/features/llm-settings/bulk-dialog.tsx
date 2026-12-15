@@ -364,7 +364,7 @@ export function LlmBulkDialog({
                     backgroundColor: tone.surface.card,
                   }}
                 >
-                  <FileJson size={13} color={format === f ? tone.brand.cta : tone.text.tertiary} />
+                  <FileJson size={14} color={format === f ? tone.brand.cta : tone.text.tertiary} />
                   <Text
                     style={{
                       fontSize: rnType.bodySm.size,

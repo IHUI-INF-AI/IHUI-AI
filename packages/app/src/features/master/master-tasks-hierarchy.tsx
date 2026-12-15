@@ -56,7 +56,7 @@ export function MasterTaskHierarchy({
   return (
     <View style={styles.hierarchy}>
       <View style={styles.hierarchyHead}>
-        <GitBranchPlus size={13} color={tk.text.secondary} />
+        <GitBranchPlus size={14} color={tk.text.secondary} />
         <Text style={styles.hierarchyTitle}>{t('masterTasks.hierarchyTitle')}</Text>
         <Text style={styles.hierarchyMeta}>
           {t('masterTasks.taskCount', { count: children.length })}

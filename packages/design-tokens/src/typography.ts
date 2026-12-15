@@ -120,6 +120,34 @@ export const GLYPH_BOX_SIZES = {
 } as const satisfies Record<string, number>
 
 /**
+ * 图标实绘尺寸单一源(2026-12-15 立,「多端同步一致」批次)。
+ *
+ * 与 `GLYPH_BOX_SIZES` 的区别:`GLYPH_BOX_SIZES` 是「Text 里撑盒的字号」;本表是 lucide 图标的
+ * `size` 实绘像素。两者不是同一件事,不许互相套用。
+ *
+ * 立因:RN 三根面此前散出 13 种裸 `size={N}`(12/13/14/15/16/18/20/22/24/26/28/32…),
+ * 12/13/14/15/16 五种差异肉眼难辨却在同一屏里混用,是「图标大小不一」的直接来源。
+ * 本表把档位压到 8 档,与 Web 的 Tailwind 图标类一一对应:
+ *  xs 12 ↔ `h-3 w-3` / sm 14 ↔ `h-3.5 w-3.5` / md 16 ↔ `h-4 w-4` / lg 18(无对应类,密集工具栏档)/
+ *  xl 20 ↔ `h-5 w-5` / 2xl 24 ↔ `h-6 w-6` / 3xl 28 / 4xl 32 ↔ `h-8 w-8`。
+ *
+ * 纪律:`<Icon size={…}>` 只取本表(写 `ICON_SIZES.md` 这类),禁再写字面量;
+ * 存量由守门 344 的 R31 棘轮只拦新增,收编按批推进。
+ */
+export const ICON_SIZES = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  '2xl': 24,
+  '3xl': 28,
+  '4xl': 32,
+} as const satisfies Record<string, number>
+
+export type IconSizeName = keyof typeof ICON_SIZES
+
+/**
  * 落档口径(2026-11-13 收口):以上 18 档在小程序端由 `app.css` 的 `@theme` 注册成 `text-*`
  * 工具类,Tailwind v4 会一并产出 font-size / line-height / font-weight 三连;源码里的
  * `text-[length:Nrpx]` 只剩图标字形盒(非文字排版,刻意不落档)。本表四枚 plan_a 档上方的

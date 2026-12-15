@@ -174,7 +174,7 @@ export function QuickNotesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('quickNotes.edit')}
               >
-                <Pencil size={15} color={tk.text.secondary} />
+                <Pencil size={16} color={tk.text.secondary} />
               </Tappable>
               <Tappable
                 style={styles.iconBtn}
@@ -185,9 +185,9 @@ export function QuickNotesScreen({
                 }
               >
                 {item.archived ? (
-                  <ArchiveRestore size={15} color={tk.text.secondary} />
+                  <ArchiveRestore size={16} color={tk.text.secondary} />
                 ) : (
-                  <Archive size={15} color={tk.text.secondary} />
+                  <Archive size={16} color={tk.text.secondary} />
                 )}
               </Tappable>
               <Tappable
@@ -196,7 +196,7 @@ export function QuickNotesScreen({
                 accessibilityRole="button"
                 accessibilityLabel={t('common.delete')}
               >
-                <Trash2 size={15} color={tk.danger.DEFAULT} />
+                <Trash2 size={16} color={tk.danger.DEFAULT} />
               </Tappable>
             </View>
           </View>

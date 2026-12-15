@@ -149,7 +149,7 @@ export function InvitationsScreen({
                   </View>
                   <Text style={styles.metaRow}>{c.rewardText}</Text>
                   <View style={styles.metaIconRow}>
-                    <Clock size={13} color={tk.text.secondary} />
+                    <Clock size={14} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
                   <Button
@@ -172,7 +172,7 @@ export function InvitationsScreen({
           )}
 
           <View style={styles.inviteeHeader}>
-            <Users size={15} color={tk.text.secondary} />
+            <Users size={16} color={tk.text.secondary} />
             <Text style={styles.sectionTitle}>{t('invitationsPage.invitees')}</Text>
           </View>
           {inviteesLoading ? (

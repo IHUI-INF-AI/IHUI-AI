@@ -167,7 +167,7 @@ export function ImportAnalysisSheet({
 
       {catalog.phase === 'error' && (
         <View style={styles.errorBox}>
-          <AlertTriangle size={13} color={tk.danger.DEFAULT} />
+          <AlertTriangle size={14} color={tk.danger.DEFAULT} />
           <Text style={styles.errorText}>
             {t('conversationImport.analysisLoadFailed', { error: catalog.message })}
           </Text>
@@ -288,7 +288,7 @@ export function ImportAnalysisSheet({
             onPress={handleSubmit}
             disabled={!selected || !preview}
           >
-            <Sparkles size={15} color={tk.brand.ctaForeground} />
+            <Sparkles size={16} color={tk.brand.ctaForeground} />
             {t('conversationImport.analysisSubmit')}
           </Button>
         </View>
