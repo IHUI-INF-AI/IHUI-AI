@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronUp, ChevronDown, Trash2, GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import type { PlanStep, PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import { PLAN_STEP_STATUS_OPTIONS, PLAN_PRIORITY_OPTIONS } from '@ihui/shared/plan/index'
 
@@ -112,7 +112,7 @@ export function StepItem({
           <p className="line-clamp-2 text-label text-muted-foreground">{step.description}</p>
         )}
         <div className="flex flex-wrap items-center gap-1.5">
-          <select
+          <NativeSelect
             value={step.status}
             onChange={(e) => onStatusChange(e.target.value as PlanStepStatus)}
             className={cn(
@@ -126,8 +126,8 @@ export function StepItem({
                 {t(opt.labelKey)}
               </option>
             ))}
-          </select>
-          <select
+          </NativeSelect>
+          <NativeSelect
             value={step.priority}
             onChange={(e) => onPriorityChange(e.target.value as PlanPriority)}
             className={cn(
@@ -141,7 +141,7 @@ export function StepItem({
                 {t(opt.labelKey)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           {step.estimatedMinutes !== undefined && step.estimatedMinutes > 0 && (
             <span className="text-label text-muted-foreground">
               约 {step.estimatedMinutes} 分钟

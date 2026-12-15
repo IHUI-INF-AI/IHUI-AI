@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
-import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import { PLAN_STEP_STATUS_OPTIONS, PLAN_PRIORITY_OPTIONS } from '@ihui/shared/plan/index'
@@ -233,7 +233,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
               <div className="flex flex-wrap items-center gap-3 text-label">
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-muted-foreground">状态</span>
-                  <select
+                  <NativeSelect
                     value={step.status}
                     onChange={(e) => updateStep(i, { status: e.target.value as PlanStepStatus })}
                     className="rounded-md border border-input bg-background px-1.5 py-0.5 text-label outline-none"
@@ -243,11 +243,11 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
                         {t(o.labelKey)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-muted-foreground">优先级</span>
-                  <select
+                  <NativeSelect
                     value={step.priority}
                     onChange={(e) => updateStep(i, { priority: e.target.value as PlanPriority })}
                     className="rounded-md border border-input bg-background px-1.5 py-0.5 text-label outline-none"
@@ -257,7 +257,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
                         {t(o.labelKey)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
               </div>
             </div>

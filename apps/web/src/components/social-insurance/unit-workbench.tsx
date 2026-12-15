@@ -16,7 +16,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
 
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -302,7 +302,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />
-        <select
+        <NativeSelect
           className={`${field} h-8`}
           value={status}
           onChange={(e) => setStatus(e.target.value as '' | 'active' | 'stopped')}
@@ -310,7 +310,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           <option value="">全部状态</option>
           <option value="active">参保中</option>
           <option value="stopped">停止缴费</option>
-        </select>
+        </NativeSelect>
         <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </Button>
@@ -544,7 +544,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <NativeSelect
           className={`${field} h-8`}
           value={kind}
           onChange={(e) => setKind(e.target.value as 'annual' | 'adjust' | 'monthly')}
@@ -554,7 +554,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
               {item.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <Button size="sm" onClick={() => void create()}>
           按在职职工生成申报单
         </Button>

@@ -42,7 +42,7 @@ import {
   statusLabel,
   statusTone,
 } from './spec'
-import { TapTarget, Textarea } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -872,7 +872,7 @@ function FieldInput({
   }
   if (field.type === 'select' || field.type === 'radio') {
     return (
-      <select
+      <NativeSelect
         className={base}
         value={String(value ?? '')}
         onChange={(event) => onChange(event.target.value)}
@@ -883,7 +883,7 @@ function FieldInput({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     )
   }
   if (field.type === 'multi_select') {

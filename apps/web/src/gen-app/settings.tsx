@@ -65,7 +65,7 @@ import {
   updateGenApp,
 } from './client'
 import { cn } from '@/lib/utils'
-import { TapTarget, Textarea } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 
 type TabKey =
   | 'basic'
@@ -992,7 +992,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                   </>
                                 ) : (
                                   <div className="mt-2 grid gap-2 sm:grid-cols-[110px_1fr]">
-                                    <select
+                                    <NativeSelect
                                       value={draft.provider}
                                       onChange={(event) =>
                                         update({
@@ -1004,7 +1004,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                       <option value="dingtalk">钉钉</option>
                                       <option value="feishu">飞书</option>
                                       <option value="wechat">企业微信</option>
-                                    </select>
+                                    </NativeSelect>
                                     <input
                                       value={draft.url}
                                       onChange={(event) => update({ url: event.target.value })}
@@ -1124,17 +1124,17 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     />
                   </Field>
                   <Field label="类型">
-                    <select
+                    <NativeSelect
                       value={codeKind}
                       onChange={(event) => setCodeKind(event.target.value as 'html' | 'react')}
                       className="font-[weight:inherit] w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-body"
                     >
                       <option value="html">HTML</option>
                       <option value="react">React（发布前服务端编译）</option>
-                    </select>
+                    </NativeSelect>
                   </Field>
                   <Field label="插入页面">
-                    <select
+                    <NativeSelect
                       value={codePagePath}
                       onChange={(event) => setCodePagePath(event.target.value)}
                       className="font-[weight:inherit] w-full rounded-md border border-slate-200 bg-white px-3 py-2.5 text-body"
@@ -1144,7 +1144,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           {page.title}（/{page.path}）
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </Field>
                 </div>
                 <Field label="源码">

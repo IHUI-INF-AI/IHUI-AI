@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { X } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanVersionSnapshot } from '@/lib/plan-version-history'
 import { diffPlanVersions } from '@/lib/plan-version-history'
@@ -81,7 +81,7 @@ export function PlanVersionDiff({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <NativeSelect
           value={fromVersion === null ? 'live' : String(fromVersion)}
           onChange={(e) => {
             const v = e.target.value
@@ -92,9 +92,9 @@ export function PlanVersionDiff({
         >
           {versions.map((v) => renderOption(v.version, v.label))}
           {renderOption(null, liveSnapshot?.label ?? 'Latest')}
-        </select>
+        </NativeSelect>
         <span className="text-label text-muted-foreground">vs</span>
-        <select
+        <NativeSelect
           value={toVersion === null ? 'live' : String(toVersion)}
           onChange={(e) => {
             const v = e.target.value
@@ -105,7 +105,7 @@ export function PlanVersionDiff({
         >
           {versions.map((v) => renderOption(v.version, v.label))}
           {renderOption(null, liveSnapshot?.label ?? 'Latest')}
-        </select>
+        </NativeSelect>
       </div>
 
       {diff === null ? (

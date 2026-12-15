@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, Trash2, ChevronDown } from 'lucide-react'
-import { Button, Input, Card, CardContent, Textarea } from '@ihui/ui-react'
+import { Button, Input, Card, CardContent, Textarea, NativeSelect } from '@ihui/ui-react'
 import type {
   SubagentDispatchInput,
   AgentRole,
@@ -197,7 +197,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-role`} className={labelClass}>
             {t('fields.agentRole')}
           </label>
-          <select
+          <NativeSelect
             id={`${fid}-role`}
             className={selectClass}
             value={agentRole}
@@ -209,13 +209,13 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                 {t(o.labelKey)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <label htmlFor={`${fid}-orch`} className={labelClass}>
             {t('fields.orchestration')}
           </label>
-          <select
+          <NativeSelect
             id={`${fid}-orch`}
             className={selectClass}
             value={orchestration}
@@ -227,13 +227,13 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                 {t(o.labelKey)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <label htmlFor={`${fid}-priority`} className={labelClass}>
             {t('fields.priority')}
           </label>
-          <select
+          <NativeSelect
             id={`${fid}-priority`}
             className={selectClass}
             value={priority}
@@ -245,7 +245,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                 {t(o.labelKey)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       </div>
 
@@ -358,7 +358,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                     setDagNodes(next)
                   }}
                 />
-                <select
+                <NativeSelect
                   className={selectClass}
                   value={node.agentRole}
                   onChange={(e) => {
@@ -372,7 +372,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                       {t(o.labelKey)}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 <Input
                   placeholder={t('fields.taskDesc')}
                   value={node.task}
