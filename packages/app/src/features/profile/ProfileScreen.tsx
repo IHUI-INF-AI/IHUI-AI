@@ -99,7 +99,9 @@ export function ProfileScreen({
 
   return (
     <View style={styles.container}>
-      <ErrorToast message={error} />
+      {/* 阻断态常驻错误条已经承载同一条信息和恢复动作时,4 秒即消的顶部 toast 让位,
+          避免同一句话连说两遍;web 端不传 onRetryStats,showStatsError 恒为 false,行为不变。 */}
+      {error && !showStatsError ? <ErrorToast message={error} /> : null}
 
       <View style={styles.body}>
         <View style={styles.userCard}>
