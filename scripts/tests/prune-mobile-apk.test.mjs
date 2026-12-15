@@ -97,3 +97,26 @@ test('P6 keep 大于实际数量时不删任何东西(不能凭空造删除)', (
   assert.deepEqual(plan.drop, [])
   assert.deepEqual(plan.keep, ['ihui-ai-1.0.0-1.apk'])
 })
+
+test('P7 有指针时固定地址实物判冗余(staleAlias):不进 keep、不再被保护、不混进 drop', () => {
+  const names = [LATEST_KEY, 'ihui-ai-1.0.0-1.apk', 'ihui-ai-1.1.0-2.apk']
+  const plan = planPrune({
+    names,
+    pointerUrl: 'https://www.aizhs.top/downloads/mobile/ihui-ai-1.1.0-2.apk',
+    keep: 1,
+  })
+  // 302 优先命中指针 ⇒ 实体永远不参与服务,留着只会让清单记着旧包 size/sha(2026-12-15 实证)
+  assert.deepEqual(plan.staleAlias, [LATEST_KEY], '有指针 ⇒ 实体属冗余陈货')
+  assert.ok(!plan.keep.includes(LATEST_KEY), '冗余实体不得占保留名额')
+  assert.equal(plan.protectedBy[LATEST_KEY], undefined, '有指针时不该再按"实物"保护它')
+  assert.equal(plan.protectedBy['ihui-ai-1.1.0-2.apk'], '线上 302 当前指向')
+  assert.ok(!plan.drop.includes(LATEST_KEY), '冗余实物走 staleAlias 通道,不与版本副本混在一起')
+  assert.deepEqual(plan.drop, ['ihui-ai-1.0.0-1.apk'])
+})
+
+test('P8 无指针时仍把它当唯一兜底保护(与 P3 同语义,防回归)', () => {
+  const plan = planPrune({ names: [LATEST_KEY], pointerUrl: '', keep: 3 })
+  assert.deepEqual(plan.staleAlias, [], '没指针 ⇒ 绝不能删这唯一的一份')
+  assert.equal(plan.protectedBy[LATEST_KEY], '固定下载地址实物')
+  assert.deepEqual(plan.keep, [LATEST_KEY])
+})

@@ -45,16 +45,26 @@ export const VERSION_APK_RE = /^ihui-ai-(\d+\.\d+\.\d+)-(\d+)\.apk$/
 export function planPrune({ names, pointerUrl = '', keep = 3 }) {
   const protectedBy = {}
   const versioned = []
+  const staleAlias = []
 
   for (const name of names) {
     const m = VERSION_APK_RE.exec(name)
     if (!m) continue
     versioned.push({ name, code: Number(m[2]) })
   }
-  // 保护 1/2:固定地址实物 + 指针当前指向的那一份(LATEST_KEY 自带 .apk 后缀)
-  if (names.includes(LATEST_KEY)) protectedBy[LATEST_KEY] = '固定下载地址实物'
+  // 保护:指针当前指向的那一份(LATEST_KEY 自带 .apk 后缀)
   const pointerName = pointerUrl ? pointerUrl.split('/').pop() : ''
   if (pointerName && names.includes(pointerName)) protectedBy[pointerName] = '线上 302 当前指向'
+  /**
+   * 固定地址实物(`ihui-ai-latest.apk`):cdn-server 对 `.apk` **先查指针再读实体**,
+   * 指针存在时 302 一定命中,实体永远不参与服务 ⇒ 属冗余陈货,列入 staleAlias 待清。
+   * 只有指针缺失时才把它当唯一兜底保护(P3 语义)。
+   * 2026-12-15 实证:留着它会让清单里记着旧包 size/sha,与 302 实际目标自相矛盾。
+   */
+  if (names.includes(LATEST_KEY)) {
+    if (pointerUrl) staleAlias.push(LATEST_KEY)
+    else protectedBy[LATEST_KEY] = '固定下载地址实物'
+  }
 
   versioned.sort((a, b) => b.code - a.code)
   const keepSet = new Set(Object.keys(protectedBy))
@@ -68,7 +78,7 @@ export function planPrune({ names, pointerUrl = '', keep = 3 }) {
 
   const keepList = names.filter((n) => keepSet.has(n))
   const dropList = versioned.map((v) => v.name).filter((n) => !keepSet.has(n))
-  return { keep: keepList, drop: dropList, protectedBy }
+  return { keep: keepList, drop: dropList, protectedBy, staleAlias }
 }
 
 /** 只数「可删候选」有多少个版本副本(用于指针缺失时的未判定守卫,不做任何删除)。 */
@@ -130,9 +140,15 @@ async function main() {
   }
   const plan = planPrune({ names, pointerUrl, keep: args.keep })
 
+  // 要删的两类:超出保留窗口的版本副本 + 有指针时已冗余的固定地址实物
+  const removalPlan = [
+    ...plan.drop.map((name) => ({ name, why: '超出保留窗口' })),
+    ...plan.staleAlias.map((name) => ({ name, why: '固定地址实物已冗余(302 优先,永不被服务)' })),
+  ]
+
   let freed = 0
   const removed = []
-  for (const name of plan.drop) {
+  for (const { name } of removalPlan) {
     const target = join(dir, name)
     const { size } = statSync(target)
     if (!args.dryRun) rmSync(target, { force: true })
@@ -151,6 +167,7 @@ async function main() {
     dryRun: args.dryRun,
     pointer: pointerUrl || '(缺)',
     keep: plan.keep,
+    staleAliasDropped: plan.staleAlias,
     removed,
     freedMB: Number((freed / 1048576).toFixed(1)),
     protectedBy: plan.protectedBy,
@@ -161,6 +178,11 @@ async function main() {
     console.log(`[prune] ${args.dryRun ? '演练(未删)' : '已清理'} ${dir}`)
     console.log(`[prune]   线上 302 → ${summary.pointer}`)
     console.log(`[prune]   保留 ${plan.keep.length} 个:${plan.keep.join(', ') || '(无)'}`)
+    if (plan.staleAlias.length > 0) {
+      console.log(
+        `[prune]   冗余固定地址实物 ${plan.staleAlias.length} 个(302 优先,永不被服务):${plan.staleAlias.join(', ')}`,
+      )
+    }
     console.log(
       `[prune]   ${args.dryRun ? '将删' : '已删'} ${removed.length} 个:${removed.map((r) => r.name).join(', ') || '(无)'} ⇒ 回收 ${summary.freedMB} MB`,
     )
