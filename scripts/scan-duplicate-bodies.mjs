@@ -260,7 +260,10 @@ export function scanGateBoilerplate(root) {
       const decl = src.indexOf(`function ${fn}(`)
       if (decl < 0) continue
       const body = src.slice(decl, decl + 200)
-      const isShell = /return (readFaceShared|listFacePathsFor|stagedAddedLines)\(/.test(body)
+      const isShell =
+        /return (readFaceShared|listFacePathsFor|stagedAddedLines|listTsxFiles|stripBlockComments|stripLineAndBlockComments|resolveRootArgFromList)\(/.test(
+          body,
+        )
       rows.push({ file: name, fn, shell: isShell })
     }
   }
