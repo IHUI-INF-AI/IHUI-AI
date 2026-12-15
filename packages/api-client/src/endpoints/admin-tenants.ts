@@ -25,7 +25,7 @@ import type {
   TenantForm,
   TenantListResult,
   TenantRestoreBody,
-} from './admin-tenants.types'
+} from './admin-tenants.types.js'
 
 export type {
   Tenant,
@@ -48,11 +48,11 @@ export type {
   CustomerMetrics,
   TenantMetricsSummary,
   MetricsSummary,
-} from './admin-tenants.types'
+} from './admin-tenants.types.js'
 
 // 注意:Certificate 类型与 resource.ts 冲突(均为证书领域类型,字段含义不同),
 // 不在此处 export,使用方请按需从子路径导入或重命名:
-import type { Certificate as TenantCertificate } from './admin-tenants.types'
+import type { Certificate as TenantCertificate } from './admin-tenants.types.js'
 export type { TenantCertificate }
 
 /** 列出所有租户 */

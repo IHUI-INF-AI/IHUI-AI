@@ -12,7 +12,7 @@
  *
  * 既有 v1 类型(UserLlmConfig / FormState)仍存在,新代码推荐用 v2 类型。
  */
-import type { PlatformTemplate, TestResult, UpstreamModel } from './llm-settings-types'
+import type { PlatformTemplate, TestResult, UpstreamModel } from './llm-settings-types.js'
 import { PROVIDER_HEALTH_STATUSES, type ProviderHealthStatus } from '@ihui/types'
 
 export type { PlatformTemplate, TestResult, UpstreamModel }

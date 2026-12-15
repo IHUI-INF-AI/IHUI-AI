@@ -27,9 +27,9 @@ import {
   updateUserLlmGroup,
   updateUserLlmModel,
   updateUserLlmProvider,
-} from './llm'
+} from './llm.js'
 import type { ApiResult } from '@ihui/types'
-import type { PlatformTemplate, TestResult, UpstreamModel } from './llm-settings-types'
+import type { PlatformTemplate, TestResult, UpstreamModel } from './llm-settings-types.js'
 import type {
   UserLlmProvider,
   UserLlmModel,
@@ -37,7 +37,7 @@ import type {
   ModelFormState,
   ProviderListData,
   GroupListData,
-} from './llm-settings-types-v2'
+} from './llm-settings-types-v2.js'
 
 export type {
   UserLlmProvider,
@@ -48,9 +48,9 @@ export type {
   GroupListData,
   TestResult,
   UpstreamModel,
-} from './llm-settings-types-v2'
+} from './llm-settings-types-v2.js'
 
-export { EMPTY_PROVIDER_FORM, EMPTY_MODEL_FORM } from './llm-settings-types-v2'
+export { EMPTY_PROVIDER_FORM, EMPTY_MODEL_FORM } from './llm-settings-types-v2.js'
 
 /** 共享 client 返回 ApiResult;本模块保持既有"失败即抛"契约,不外泄 success 判别 */
 async function unwrap<T>(p: Promise<ApiResult<T>>): Promise<T> {
