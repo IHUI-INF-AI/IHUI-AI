@@ -162,6 +162,8 @@ const styles = StyleSheet.create({
   bannerTitle: {
     fontSize: rnType.bodySm.size,
     fontWeight: FONT_WEIGHTS.semibold,
+    // 恒纯白:压在 black50 遮罩上,两档都必须白。不取 surface.onBrand / brand.foreground ——
+    // 那两个令牌暗档会翻黑、直接糊进遮罩(2026-12-15 复审:属「深底上的必然白字」,非硬编码遗留)。
     color: '#FFFFFF',
   },
 })
