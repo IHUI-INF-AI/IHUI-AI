@@ -59,7 +59,7 @@ function Invoke-Build([string]$commit) {
     while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 10 }
     if (-not $p.HasExited) {
         W "BUILD TIMEOUT ${BuildTimeoutMin}min，杀整树"
-        & taskkill.exe /PID $p.Id /T /F | Out-Null
+        & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F | Out-Null
         return $false
     }
     $tail = (Get-Content $buildLog -Tail 8 -ErrorAction SilentlyContinue) -join ' | '
@@ -180,9 +180,9 @@ function Invoke-Deploy([string]$commit) {
                 return $false
             }
             Start-Sleep -Seconds 3
-            & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F 2>&1 | Out-Null
         } else {
-            & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F 2>&1 | Out-Null
             W 'deploy timeout'
             return $false
         }
