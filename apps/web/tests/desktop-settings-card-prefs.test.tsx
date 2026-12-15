@@ -42,6 +42,11 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => null) }))
 vi.mock('@/lib/tauri-bridge', () => ({
   isTauri: () => false,
   getLocalizedAppName: () => 'IHUI AI',
+  // 2026-12-15:卡片新增「默认浏览器」行(原托盘固定项迁来),读状态与拉起系统设置都可有可无 ——
+  // 本文件测的是偏好控件,这一行返回"未知 + 未默认"即可,不让它参与断言。
+  getDefaultBrowserStatus: async () => null,
+  openDefaultBrowserSettings: async () => false,
+  setHomeWallpaperMode: async () => undefined,
 }))
 
 // 关闭询问弹窗那套监听在 useDesktop 桩下没有宿主,挂它只会让本测试多一层无关副作用

@@ -36,6 +36,13 @@ export type DesktopPrefs = {
   unreadBadge: boolean
   trayMenuItems: string[]
   alwaysOnTop: boolean
+  /**
+   * 首页常驻桌面(壁纸模式)。2026-12-13 由桌面端与 web bridge 同时加键,
+   * 2026-12-15 补到这里 —— 漏这一笔的后果不是"少同步一个开关":
+   * `checkDesktopPrefs` 是**严格对象**校验,多一个未知键就整份判脏,
+   * 于是开了漫游的账号读回来恒为 `unknown`,整条跨设备同步等于失效。
+   */
+  homeWallpaperMode: boolean
 }
 
 /**
@@ -61,6 +68,7 @@ export const DESKTOP_PREFS_KEYS = [
   'unreadBadge',
   'trayMenuItems',
   'alwaysOnTop',
+  'homeWallpaperMode',
 ] as const satisfies readonly (keyof DesktopPrefs)[]
 
 const CLOSE_BEHAVIOR_SET: ReadonlySet<string> = new Set<string>(DESKTOP_CLOSE_BEHAVIORS)
@@ -121,6 +129,11 @@ export function checkDesktopPrefs(value: unknown): DesktopPrefsCheck {
   if (raw.alwaysOnTop !== undefined && typeof raw.alwaysOnTop !== 'boolean') {
     return rejected('prefs.alwaysOnTop 必须是布尔值')
   }
+  // 2026-12-15 新增的壁纸模式档:与 alwaysOnTop 同一条口径 —— 缺失时按 false 补,
+  // 显式给了就必须是布尔(库里存量行与旧客户端都不带这个键)。
+  if (raw.homeWallpaperMode !== undefined && typeof raw.homeWallpaperMode !== 'boolean') {
+    return rejected('prefs.homeWallpaperMode 必须是布尔值')
+  }
 
   // 返回类型标注为 DesktopPrefs:给类型加字段而这里没跟着补 ⇒ tsc 直接红,
   // 不需要再造一层"清单↔类型"断言去兜。
@@ -132,6 +145,7 @@ export function checkDesktopPrefs(value: unknown): DesktopPrefsCheck {
     unreadBadge: raw.unreadBadge,
     trayMenuItems,
     alwaysOnTop: (raw.alwaysOnTop as boolean | undefined) ?? false,
+    homeWallpaperMode: (raw.homeWallpaperMode as boolean | undefined) ?? false,
   }
   return { ok: true, value: value6 }
 }

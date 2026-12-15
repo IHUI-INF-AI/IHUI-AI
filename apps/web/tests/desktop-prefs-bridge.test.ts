@@ -137,6 +137,8 @@ describe('已注入且已就绪 ⇒ 按契约的命令名与参数发出(阳性�
       unreadBadge: false,
       trayMenuItems: ['theme', 'quit'],
       alwaysOnTop: true,
+      // 宿主没给这一档 ⇒ 回落默认 false(2026-12-13 新增字段,断言跟着补齐)
+      homeWallpaperMode: false,
     })
   })
 
@@ -154,7 +156,8 @@ describe('已注入且已就绪 ⇒ 按契约的命令名与参数发出(阳性�
     // 未知键被丢弃,其余按封闭集顺序呈现,未给的字段回落默认档
     expect(prefs.trayMenuItems).toEqual(['theme', 'quit'])
     expect(prefs.launchMinimized).toBe(false)
-    expect(prefs.traySingleClick).toBe('menu')
+    // 2026-12-15:默认左键语义随菜单精简改为 toggle_window(菜单只剩退出,左键不再弹空菜单)
+    expect(prefs.traySingleClick).toBe('toggle_window')
   })
 
   it('宿主报错 ⇒ getDesktopPrefs 给 null(读不到不等于"全是默认值"),setDesktopPrefs 给 null', async () => {
@@ -172,7 +175,8 @@ describe('normalizeDesktopPrefs 对垃圾入参不崩', () => {
       const prefs = bridge.normalizeDesktopPrefs(raw)
       expect(prefs.closeBehavior).toBe('ask')
       expect(prefs.showTrayIcon).toBe(true)
-      expect(prefs.trayMenuItems).toHaveLength(7)
+      // 2026-12-15 与 Rust 同档:默认菜单只剩「退出」
+      expect(prefs.trayMenuItems).toEqual(['quit'])
     }
   })
 
@@ -184,7 +188,8 @@ describe('normalizeDesktopPrefs 对垃圾入参不崩', () => {
       unreadBadge: 'yes',
     })
     expect(prefs.closeBehavior).toBe('ask')
-    expect(prefs.traySingleClick).toBe('menu')
+    // 2026-12-15:默认左键语义随菜单精简改为 toggle_window(菜单只剩退出,左键不再弹空菜单)
+    expect(prefs.traySingleClick).toBe('toggle_window')
     expect(prefs.unreadBadge).toBe(true)
   })
 })

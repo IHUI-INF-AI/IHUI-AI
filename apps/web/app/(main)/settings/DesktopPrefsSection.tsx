@@ -17,8 +17,10 @@ import type {
   DesktopTrayMenuItemKey,
   DesktopTraySingleClick,
 } from '@/lib/desktop-prefs-bridge'
+import { DESKTOP_TRAY_MENU_ITEM_KEYS } from '@/lib/desktop-prefs-bridge'
 import { setHomeWallpaperMode } from '@/lib/tauri-bridge'
 import { DesktopTrayMenuSection } from './DesktopTrayMenuSection'
+import { DesktopBrowserRow } from './DesktopBrowserRow'
 
 /**
  * 客户端设置卡的「行控件」+ 托盘/关闭偏好组(2026-09-28 立)。
@@ -157,11 +159,22 @@ export function DesktopPrefsSection({ prefs, disabled, onPatch }: DesktopPrefsSe
     { value: 'toggle_window', label: t('desktopTrayClickToggle') },
   ]
 
+  /**
+   * 勾/取消一个菜单项。
+   *
+   * 顺序按**登记表**(`DESKTOP_TRAY_MENU_ITEM_KEYS`,与 Rust `TRAY_MENU_ITEMS` 逐项同序)重排,
+   * 不按点击先后:宿主 `build_tray` 就是照这份数组的顺序建菜单的,若追加式写入,
+   * 用户勾选的先后会直接变成菜单顺序 —— 今天勾 A 明天勾 B,菜单就越用越乱。
+   * 同时这一步会**原样保留** `relay_switch`(它不在可勾选集里,但在封闭集里):
+   * 操作员手工配过的项不该被一次普通保存抹掉。
+   */
   const toggleTrayMenuItem = (key: DesktopTrayMenuItemKey, next: boolean) => {
-    const items = next
-      ? Array.from(new Set([...prefs.trayMenuItems, key]))
-      : prefs.trayMenuItems.filter((item) => item !== key)
-    onPatch({ trayMenuItems: items })
+    const picked = new Set<DesktopTrayMenuItemKey>(
+      next
+        ? [...prefs.trayMenuItems, key]
+        : prefs.trayMenuItems.filter((item) => item !== key),
+    )
+    onPatch({ trayMenuItems: DESKTOP_TRAY_MENU_ITEM_KEYS.filter((item) => picked.has(item)) })
   }
 
   return (
@@ -257,6 +270,11 @@ export function DesktopPrefsSection({ prefs, disabled, onPatch }: DesktopPrefsSe
         disabled={disabled}
         onToggle={toggleTrayMenuItem}
       />
+
+      {/* 2026-12-15:原托盘菜单顶部那条「设为默认浏览器」搬到这里 ——
+          它是 `build_tray()` 里硬插入的固定项(不受 tray_menu_items 控制),
+          托盘精简后不应再有"改不掉的项"。 */}
+      <DesktopBrowserRow disabled={disabled} />
     </>
   )
 }

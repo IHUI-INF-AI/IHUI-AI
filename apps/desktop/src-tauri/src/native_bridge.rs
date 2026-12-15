@@ -49,6 +49,11 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "embedded_browser_dock_repair",
     // 2026-12-13:首页常驻桌面一键设置(普通用户自助;admin 大屏仍走系统服务装配)
     "set_home_wallpaper_mode",
+    // 2026-12-15:「设为默认浏览器」从托盘菜单迁到 设置 → 客户端卡(托盘不再有固定项)。
+    // 三条命令原本只由托盘 match 分支调用,现改由 web 设置卡经 IPC 调用。
+    "default_browser_status",
+    "default_browser_register",
+    "default_browser_open_settings",
 ];
 
 #[derive(Debug, Serialize)]
@@ -96,7 +101,9 @@ mod tests {
     fn digest_matches_web_contract() {
         // 这个常量由 web 侧同名算法算出;两边任何一侧改算法/改清单都会在这里红。
         // 2026-12-13:清单并集到 28 项(补 embedded_browser_dock_repair 与 set_home_wallpaper_mode)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "6d93aaf1");
+        // 2026-12-15:并到 31 项(补 default_browser_status/register/open_settings ——
+        // 「设为默认浏览器」从托盘菜单迁到设置页,需要 web 侧能直接调这三条)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "b3bfa561");
     }
 
     #[test]

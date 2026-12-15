@@ -128,15 +128,23 @@ pub fn tray_menu_item(id: &str) -> Option<TrayMenuItem> {
     TRAY_MENU_ITEMS.iter().copied().find(|item| item.id == id)
 }
 
-/// 默认菜单项列表由登记表导出 —— 不是第二份手抄的名字。
+/// 默认菜单项列表 = **只有「退出」**。
 ///
-/// 只排除 `is_operator_only_tray_item` 项,其余逐字同形(默认仍是历史那 7 项)。
+/// 2026-12-15 李总定档:托盘右键菜单精简为只剩「退出」。
+///
+/// 立因(逐项核过对照):
+/// - 切换主题 / 打开设置 / 检查更新 / 窗口置顶 —— Web 端均有等价入口
+///   (头像菜单的「外观」「设置」「检查更新」,顶栏图钉按钮);
+/// - AI 总管 / 新建对话 —— 侧栏首项与「新建任务」按钮,窗口一开就到;
+/// - 显示主窗口 —— Windows 左键单击托盘图标本身就会显示并聚焦主窗口;
+/// - 本机执行器 / 设为默认浏览器 —— 已迁到 设置 → 偏好设置 →「桌面行为」卡。
+///
+/// **登记表一项都不删**:用户在设置页勾选即可把任意项加回菜单,
+/// 所以这里精简的是"默认可见",不是能力(能力删了要重新发版,勾选是当场生效)。
+///
+/// 唯一不变量:`TRAY_MENU_QUIT_ID` 恒在(normalize_prefs 会补,见不变量 2)。
 pub fn default_tray_menu_items() -> Vec<String> {
-    TRAY_MENU_ITEMS
-        .iter()
-        .filter(|item| !is_operator_only_tray_item(item.id))
-        .map(|item| item.id.to_string())
-        .collect()
+    vec![TRAY_MENU_QUIT_ID.to_string()]
 }
 
 /// 桌面端行为偏好。**每个字段都有默认值**,且默认值只由下面手写的 `impl Default` 决定。
@@ -180,7 +188,10 @@ impl Default for DesktopPrefs {
             show_tray_icon: true,
             close_behavior: CloseBehavior::Ask,
             launch_minimized: false,
-            tray_single_click: TraySingleClick::Menu,
+            // 2026-12-15 随菜单精简一起改档:菜单只剩「退出」时,左键再弹菜单
+            // 等于点一下弹出一个只有一项的小窗 —— 空转一次交互。
+            // 改 ToggleWindow 后:左键 = 显隐主窗口,右键 = 菜单(里面有「退出」)。
+            tray_single_click: TraySingleClick::ToggleWindow,
             unread_badge: true,
             tray_menu_items: default_tray_menu_items(),
             // 默认不置顶:旧版本/外部残留的 WS_EX_TOPMOST 由启动路径强制清掉,
@@ -257,10 +268,6 @@ pub fn normalize_prefs(prefs: DesktopPrefs) -> DesktopPrefs {
             log::warn!("[desktop-prefs] 丢弃未知托盘菜单项 id: {id}(不在 TRAY_MENU_ITEMS 登记表里)");
         }
     }
-    // 记住"补 quit 之前"是否本来就是一张有内容的菜单:空表是"用户把菜单删光了"的
-    // 极端形态,归一语义是「只留 quit」—— 下面的新项迁移不得借"补完 quit 就非空了"
-    // 把它顺带撑开(实测踩过:条件写成 !kept.is_empty() 时空表也会被补进新项)。
-    let had_items_before_quit_fill = !kept.is_empty();
     if !kept.iter().any(|id| id == TRAY_MENU_QUIT_ID) {
         log::warn!(
             "[desktop-prefs] tray_menu_items 里没有 {TRAY_MENU_QUIT_ID},已补到末尾(托盘必须留得下退出出口)"
@@ -268,41 +275,15 @@ pub fn normalize_prefs(prefs: DesktopPrefs) -> DesktopPrefs {
         kept.push(TRAY_MENU_QUIT_ID.to_string());
     }
 
-    // 2026-11-18 迁移:「窗口置顶(切换)」是本版新登记的第 9 项,旧版本的
-    // desktop-behavior.json 里**不可能**有它 —— 已装用户因此看不到这枚开关
-    // (实证:本机配置 = 历史 7 项 + relay_switch,新项一条都不出现)。这里按
-    // 「登记表里有、而用户列表里缺」补入,插在 quit 之前(与登记表同序);
-    // 幂等(已有就一个字不动),且**只对非空列表**生效 —— 空表是"用户把菜单删光了"
-    // 的极端形态,归一语义仍是"只留 quit",不得借迁移把它再撑开。
-    // 取舍(如实登记):一旦补入,用户若手工把它从 json 删掉,下次归一还会补回来 ——
-    // "用户想长期删掉这一项"目前没有产品面出口;真要支持时再加一枚 migrated 标记字段,
-    // 不要在本条里偷偷引入第二套记忆。
-    if had_items_before_quit_fill && !kept.iter().any(|id| id == TRAY_MENU_ALWAYS_ON_TOP_ID) {
-        // debug 档:归一在同一轮启动里会被多次调用(build_tray/各命令各读一次),
-        // 用 info 会一次启动刷出多行同样的迁移记录(本机实测 6 行)。
-        log::debug!(
-            "[desktop-prefs] 迁移:托盘菜单补入「{TRAY_MENU_ALWAYS_ON_TOP_ID}」项(本版新登记,旧配置里不可能有)"
-        );
-        let insert_at = kept
-            .iter()
-            .position(|id| id == TRAY_MENU_QUIT_ID)
-            .unwrap_or(kept.len());
-        kept.insert(insert_at, TRAY_MENU_ALWAYS_ON_TOP_ID.to_string());
-    }
-
-    // 2026-11-26 迁移:「本机执行器」是 G4 新登记项,旧配置里同样不可能有它。
-    // 与置顶同一条出路(缺就补在 quit 前,幂等);空表仍维持"只留 quit"语义。
-    if had_items_before_quit_fill && !kept.iter().any(|id| id == TRAY_MENU_DEVICE_EXECUTOR_ID) {
-        log::debug!(
-            "[desktop-prefs] 迁移:托盘菜单补入「{TRAY_MENU_DEVICE_EXECUTOR_ID}」项(本版新登记,旧配置里不可能有)"
-        );
-        let insert_at = kept
-            .iter()
-            .position(|id| id == TRAY_MENU_QUIT_ID)
-            .unwrap_or(kept.len());
-        kept.insert(insert_at, TRAY_MENU_DEVICE_EXECUTOR_ID.to_string());
-    }
-
+    // 2026-12-15 删掉两段历史迁移(always_on_top / device_executor 的"缺就补入")。
+    //
+    // 它们当年的理由是:这两项是本版新登记项,旧配置里不可能有,不补就等于老用户看不到。
+    // 代价当时也写明了 ——「用户想长期删掉这一项,目前没有产品面出口」。
+    //
+    // 现在出口有了:设置 → 偏好设置 →「桌面行为」→ 托盘菜单项,逐项勾选即可。
+    // 在这个前提下继续自动补入会与产品语义直接冲突:用户在设置页取消勾选、
+    // 存盘写回一份不含该 id 的列表,下次归一又被补回来 —— 表现为"关掉了自己又开回来"。
+    // 所以归一从此只做两件事:丢弃未知 id、保证 quit 在。其余一切以用户存的那份为准。
     prefs.tray_menu_items = kept;
 
     prefs
@@ -511,14 +492,14 @@ mod tests {
         assert!(d.show_tray_icon, "show_tray_icon 默认必须是 true");
         assert_eq!(d.close_behavior, CloseBehavior::Ask);
         assert!(!d.launch_minimized);
-        assert_eq!(d.tray_single_click, TraySingleClick::Menu);
+        assert_eq!(d.tray_single_click, TraySingleClick::ToggleWindow);
         assert!(d.unread_badge, "unread_badge 默认必须是 true");
-        // 负向对照:默认列表不是空表(空表会被归一成"只剩 quit",那与默认档不同形)
-        assert_eq!(d.tray_menu_items, default_tray_menu_items());
+        // 2026-12-15 定档:默认菜单只剩「退出」(其余项在设置页勾选)
+        assert_eq!(d.tray_menu_items, vec![TRAY_MENU_QUIT_ID.to_string()]);
         assert_eq!(
             d.tray_menu_items.len(),
-            10,
-            "默认菜单 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26) + AI 总管(2026-12-04)"
+            1,
+            "默认托盘菜单 = 只剩「退出」;要恢复某项请在 设置 → 桌面行为 里勾选,别改默认值"
         );
         // 置顶是"盖住别人"的开关:默认必须是关,不能有第二个默认值(2026-11-18 立)
         assert!(!d.always_on_top, "always_on_top 默认必须是 false");
@@ -595,10 +576,14 @@ mod tests {
     fn persist_if_changed_writes_once_then_is_idempotent() {
         let dir = scratch_dir("persist-once");
         let path = prefs_path_in(&dir);
-        // 旧盘面形态:托盘只有 8 项(缺本版新登记的 always_on_top)
+        // 旧盘面形态:含一个已下线的 id(不在登记表里)。
+        //
+        // 2026-12-15 前这条用例靠"归一自动补入 always_on_top"制造 盘面≠归一 的差异;
+        // 那段迁移已废止(设置页才是唯一开关),所以改用**未知 id 被丢弃**制造同类差异 ——
+        // 它验的是 persist_if_changed 的写回/幂等语义,与"补哪一项"无关。
         let legacy = serde_json::json!({
             "tray_menu_items": [
-                "new_chat", "show", "hide", "theme", "settings", "update", "relay_switch", "quit"
+                "new_chat", "show", "theme", "settings", "retired_item", "quit"
             ],
             "always_on_top": false
         });
@@ -606,17 +591,17 @@ mod tests {
             .expect("write legacy");
         let loaded = load_prefs_from(&path);
         assert!(
-            loaded.tray_menu_items.iter().any(|id| id == TRAY_MENU_ALWAYS_ON_TOP_ID),
-            "归一后内存里必须已有本版新项"
+            !loaded.tray_menu_items.iter().any(|id| id == "retired_item"),
+            "未知 id 必须被归一丢掉(记忆台账里的已下线项不得留在菜单里)"
         );
         assert!(
             persist_if_changed(&path, &loaded).expect("persist once"),
-            "盘面缺项时必须写回一次(否则用户手工删项永远删不掉、盘面事实与界面长期不一致)"
+            "盘面含未知项时必须写回一次(否则盘面事实与界面长期不一致)"
         );
         let text = std::fs::read_to_string(&path).expect("read back");
         assert!(
-            text.contains(TRAY_MENU_ALWAYS_ON_TOP_ID),
-            "回写后盘面必须出现本版新项"
+            !text.contains("retired_item"),
+            "回写后盘面不得再有已下线的 id"
         );
         assert_eq!(
             load_prefs_from(&path),
@@ -680,14 +665,8 @@ mod tests {
         let normalized = normalize_prefs(input);
         assert_eq!(
             normalized.tray_menu_items,
-            vec![
-                "show".to_string(),
-                "hide".to_string(),
-                TRAY_MENU_ALWAYS_ON_TOP_ID.to_string(),
-                TRAY_MENU_DEVICE_EXECUTOR_ID.to_string(),
-                "quit".to_string()
-            ],
-            "未知项要被丢掉、quit 补到末尾、两枚新登记项补在 quit 之前、其余顺序不变"
+            vec!["show".to_string(), "hide".to_string(), "quit".to_string()],
+            "未知项要被丢掉、quit 补到末尾、其余顺序不变;2026-12-15 起不再自动补入任何新登记项"
         );
     }
 
@@ -715,9 +694,14 @@ mod tests {
 
     #[test]
     fn migrates_missing_always_on_top_item_into_an_existing_menu() {
-        // 2026-11-18 迁移:已装用户的旧配置(历史 7 项 ± relay_switch)必须长出这枚开关,
-        // 且插在 quit 之前(与登记表同序)。这是"用户自己能决定置不置顶"在已装机器上
-        // 可达的唯一前提 —— 不迁移的话,装上新版也看不到那一条。
+        // 2026-11-18 曾在此处做「缺就补入置顶/执行器」的迁移;2026-12-15 已废止。
+        //
+        // 废止理由:迁移当年登记过一句取舍 ——「用户想长期删掉这一项,没有产品面出口」。
+        // 现在出口有了(设置 → 桌面行为 → 托盘菜单项逐项勾选),再自动补入就变成
+        // "用户在设置里关掉、存盘后又被归一开回来"。所以归一只做两件事:
+        // 丢未知 id、保证 quit 在;缺的项一律**不补**。
+        //
+        // 这条测试保留原名与位置(它标定的就是这条迁移的生死),断言改成新契约。
         let input = DesktopPrefs {
             tray_menu_items: vec!["show".into(), "hide".into(), "quit".into()],
             ..DesktopPrefs::default()
@@ -725,18 +709,23 @@ mod tests {
         let normalized = normalize_prefs(input);
         assert_eq!(
             normalized.tray_menu_items,
-            vec![
-                "show".to_string(),
-                "hide".to_string(),
-                TRAY_MENU_ALWAYS_ON_TOP_ID.to_string(),
-                TRAY_MENU_DEVICE_EXECUTOR_ID.to_string(),
-                "quit".to_string()
-            ],
-            "两枚新登记项都必须补在 quit 之前(与登记表同序)"
+            vec!["show".to_string(), "hide".to_string(), "quit".to_string()],
+            "缺失的新登记项不再自动补入(设置页才是唯一开关)"
         );
-        // 幂等:再归一一次不得长出第二份。
+        // 幂等:再归一一次一个字节都不动。
         let again = normalize_prefs(normalized.clone());
         assert_eq!(again.tray_menu_items, normalized.tray_menu_items);
+    }
+
+    #[test]
+    fn normalize_does_not_re_add_items_the_user_removed() {
+        // 直接钉住 2026-12-15 的产品语义:用户在设置页把菜单删到只剩 quit,
+        // 归一必须原样保留"只剩 quit",不得把置顶/执行器再塞回来。
+        let input = DesktopPrefs {
+            tray_menu_items: vec![TRAY_MENU_QUIT_ID.to_string()],
+            ..DesktopPrefs::default()
+        };
+        assert_eq!(normalize_prefs(input).tray_menu_items, vec!["quit".to_string()]);
     }
 
     #[test]
@@ -787,9 +776,9 @@ mod tests {
             "默认托盘菜单不得包含操作员专属项"
         );
         assert_eq!(
-            defaults.len(),
-            10,
-            "默认托盘项 = 历史 7 项 + 置顶(2026-11-18) + 本机执行器(2026-11-26) + AI 总管(2026-12-04);改这里必须同笔说明来由"
+            defaults,
+            vec![TRAY_MENU_QUIT_ID.to_string()],
+            "2026-12-15 定档:默认只剩「退出」;其余项由 设置 → 桌面行为 勾选"
         );
         assert!(
             tray_menu_item(TRAY_MENU_RELAY_SWITCH_ID).is_some(),

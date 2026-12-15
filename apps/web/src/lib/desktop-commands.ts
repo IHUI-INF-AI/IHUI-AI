@@ -73,6 +73,12 @@ export const DESKTOP_COMMANDS = {
   updateV2Restart: 'update_v2_restart',
   /** 启动握手:取 nativeBridge 版本 + 方法清单/摘要(owner: native-bridge-handshake) */
   getNativeBridgeManifest: 'get_native_bridge_manifest',
+  /** 查询本应用是否已是系统默认浏览器(owner: tauri-bridge) */
+  defaultBrowserStatus: 'default_browser_status',
+  /** 把本应用注册为系统默认浏览器(owner: tauri-bridge) */
+  defaultBrowserRegister: 'default_browser_register',
+  /** 打开系统「默认应用」设置页让用户手动确认(owner: tauri-bridge) */
+  defaultBrowserOpenSettings: 'default_browser_open_settings',
 } as const
 
 export type DesktopCommand = (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS]

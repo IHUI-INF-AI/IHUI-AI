@@ -29,18 +29,52 @@ import { DESKTOP_COMMANDS } from './desktop-commands'
 
 // ================== 契约类型(JS 面 camelCase;线上两种拼法都认,见下面 WIRE_KEY_ALIASES) ==================
 
-/** 托盘菜单项的封闭集 —— 顺序即 UI 呈现顺序,新增档必须两侧同改。 */
+/**
+ * 托盘菜单项的封闭集 —— 顺序与 `apps/desktop/src-tauri/src/desktop_prefs.rs` 的
+ * `TRAY_MENU_ITEMS` **逐项同序**(该表是唯一真相源,本数组是它在 JS 面的投影)。
+ *
+ * 2026-12-15 修正:此前这里只有 7 项,漏了 `master` / `always_on_top` / `device_executor`
+ * / `relay_switch`。后果不是"少显示四个开关"那么轻 —— `normalizeDesktopPrefs` 会按本表
+ * 过滤宿主回传的列表,用户在设置页保存一次菜单项,就会把这三项从
+ * `desktop-behavior.json` 里静默抹掉(菜单里对应项随之消失,且没人报错)。
+ * 对账判据:`apps/web/src/lib/__tests__/desktop-tray-menu-parity.test.ts` 直接读 Rust 源码比对。
+ */
 export const DESKTOP_TRAY_MENU_ITEM_KEYS = [
+  'master',
   'new_chat',
   'show',
   'hide',
   'theme',
   'settings',
   'update',
+  'always_on_top',
+  'device_executor',
   'quit',
+  'relay_switch',
 ] as const
 
 export type DesktopTrayMenuItemKey = (typeof DESKTOP_TRAY_MENU_ITEM_KEYS)[number]
+
+/**
+ * 普通用户可见可勾的托盘项(设置页渲染的就是这十项,顺序同登记表)。
+ * 排除 `relay_switch`:它需要本机仓库 + 号池库 + `apps/api/.env`,普通用户勾了
+ * 点下去只会得到"号池未就绪"——属于操作员专属项(Rust: `is_operator_only_tray_item`)。
+ */
+export const DESKTOP_TRAY_MENU_CUSTOMIZABLE_KEYS = [
+  'master',
+  'new_chat',
+  'show',
+  'hide',
+  'theme',
+  'settings',
+  'update',
+  'always_on_top',
+  'device_executor',
+  'quit',
+] as const satisfies readonly DesktopTrayMenuItemKey[]
+
+/** 「退出」是代码级不变量(Rust: `TRAY_MENU_QUIT_ID`),菜单里恒在,不允许被取消勾选。 */
+export const DESKTOP_TRAY_MENU_LOCKED_KEY: DesktopTrayMenuItemKey = 'quit'
 
 /** 点窗口关闭按钮时的行为:收进托盘 / 直接退出 / 每次问。 */
 export type DesktopCloseBehavior = 'hide' | 'quit' | 'ask'
@@ -126,9 +160,11 @@ export function defaultDesktopPrefs(): DesktopPrefs {
     showTrayIcon: true,
     closeBehavior: 'ask',
     launchMinimized: false,
-    traySingleClick: 'menu',
+    // 2026-12-15 与 Rust 同步:菜单只剩「退出」时,左键改当窗口开关(不再弹空菜单)
+    traySingleClick: 'toggle_window',
     unreadBadge: true,
-    trayMenuItems: [...DESKTOP_TRAY_MENU_ITEM_KEYS],
+    // 默认菜单只剩「退出」;其余项在 设置 → 桌面行为 里勾选(Rust: default_tray_menu_items)
+    trayMenuItems: [DESKTOP_TRAY_MENU_LOCKED_KEY],
     // 与宿主 Default 同义:默认不置顶(置顶会盖住其他程序)
     alwaysOnTop: false,
     // 首页常驻桌面默认关:只有用户显式开启才生效

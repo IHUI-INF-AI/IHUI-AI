@@ -28,7 +28,11 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
  *  2026-12-06 增 3 个 remote_transport_* + embedded_browser_dock_tabs,预算 20→24。 */
 // 2026-12-13:增 embedded_browser_dock_repair(浏览器停靠页修复)与 set_home_wallpaper_mode
 // (首页常驻桌面一键设置),预算 24→28;两侧清单已同步收敛。
-const BRIDGE_BUDGET = 28
+// 2026-12-15:增 default_browser_status/register/open_settings,预算 28→31。
+// 立因:这三条原本只由 Rust 托盘 match 分支直调,web 侧一条都不需要;李总定档"托盘只留
+// 偏好里勾选的项"后,「设为默认浏览器」搬到 设置 → 客户端卡,web 才第一次需要读状态/发起注册。
+// 它们是同一件事的三条生命周期命令(status/register/open_settings),不是三个新能力面。
+const BRIDGE_BUDGET = 31
 
 function gitGrepLines(pattern, paths) {
   try {

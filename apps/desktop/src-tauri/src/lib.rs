@@ -1271,18 +1271,8 @@ fn tray_menu_labels() -> [&'static str; 11] {
     }
 }
 
-fn default_browser_tray_label() -> &'static str {
-    match get_system_locale() {
-        AppLocale::ZhCn => "设为默认浏览器",
-        AppLocale::ZhTw => "設為預設瀏覽器",
-        AppLocale::Ko => "기본 브라우저로 설정",
-        AppLocale::Ja => "既定のブラウザに設定",
-        AppLocale::En => "Set as Default Browser",
-    }
-}
-
 /// 构建系统托盘(菜单项与分隔线由 `desktop-behavior.json` 的 `tray_menu_items` 决定;
-/// 默认 7 项 = 新建对话/显示/隐藏/切换主题/设置/检查更新/退出,与历史逐字同形)。
+/// 2026-12-15 起默认只有「退出」一项 —— 其余十项在 设置 → 偏好设置 →「桌面行为」里勾选)。
 /// 2026-07-29 扩充:emit 事件给前端处理业务逻辑(新建对话/主题/设置),检查更新调 updater。
 /// 2026-09-28 改版:菜单按偏好顺序从登记表 `TRAY_MENU_ITEMS` 构建,不再手列 7 个 builder;
 /// 左键语义按 `tray_single_click`。判据(哪些 id 合法、quit 必须在)只有一份,在 desktop_prefs。
@@ -1294,12 +1284,10 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
     // G4(2026-11-26):「本机执行器」是勾选态菜单项(勾 = 常驻执行器在跑)。
     // 句柄要交给 device_executor 保存,点击/15s 对齐都靠它改 checked。
     let mut executor_item: Option<tauri::menu::CheckMenuItem<tauri::Wry>> = None;
-    // 「设为默认浏览器」是不依赖远程前端的系统集成入口，固定放最上面。
-    let default_browser_item =
-        MenuItemBuilder::with_id("tray.default_browser", default_browser_tray_label())
-            .build(app)
-            .map_err(|e| e.to_string())?;
-    menu_builder = menu_builder.item(&default_browser_item).separator();
+    // 2026-12-15:原先此处硬插入一项「设为默认浏览器」(不受 tray_menu_items 控制),
+    // 已按李总定档迁到 设置 → 偏好设置 →「桌面行为」卡(Rust 侧命令不变:
+    // default_browser_register / default_browser_open_settings / default_browser_status)。
+    // 托盘从此只呈现偏好里勾选的项,没有"改不掉的固定项"。
     for id in &prefs.tray_menu_items {
         let Some(item) = tray_menu_item(id) else {
             // normalize 已把未知 id 丢掉,走到这里说明登记表与判据漂了 —— 喊出来,
@@ -1363,23 +1351,9 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         // ToggleWindow 关掉左键弹菜单,改由下面的 Click 处理器切窗口显隐。
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "tray.default_browser" => {
-                // 先补齐 HKCU 注册（幂等）。
-                if let Err(e) = crate::default_browser::register() {
-                    log::warn!("[default-browser] 托盘注册失败: {e}");
-                }
-                // 已经是默认时不要再弹系统设置页 —— 那会让用户以为“点了没生效”。
-                if crate::default_browser::is_default() {
-                    log::info!("[default-browser] 已是系统默认浏览器，跳过设置页");
-                    if let Some(window) = app.get_webview_window("main") {
-                        let _ = window.show();
-                        let _ = window.unminimize();
-                        let _ = window.set_focus();
-                    }
-                } else if let Err(e) = crate::default_browser::open_default_apps_settings() {
-                    log::warn!("[default-browser] 打开默认应用设置失败: {e}");
-                }
-            }
+            // 2026-12-15:「设为默认浏览器」托盘项已迁到设置页(见 desktop-behavior-card),
+            // 这条 id 不再进入菜单。Rust 侧能力仍在(command 注册表里三条 default_browser_*),
+            // 因此这里不留空分支 —— 菜单里不存在的事件不该被处理。
             "tray.master" => {
                 // 2026-12-04:托盘入口直接唤起悬浮窗 —— 用户要的是「随手问一句」,
                 // 不该被拽进 1520×940 的主窗口。切换语义(可见即收起)由 toggle 负责。

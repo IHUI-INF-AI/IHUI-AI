@@ -388,6 +388,63 @@ export async function setHomeWallpaperMode(enable: boolean): Promise<void> {
   await invoke(DESKTOP_COMMANDS.setHomeWallpaperMode, { enable })
 }
 
+/** 默认浏览器集成状态(`default_browser_status` 的回复,字段名由宿主决定,读侧做窄化)。 */
+export interface DefaultBrowserStatus {
+  /** 本机注册表已写入本应用的 ProgID(可被系统"默认应用"列出) */
+  registered: boolean
+  /** 此刻本应用就是系统默认浏览器 */
+  isDefault: boolean
+  /** 注册用的应用名(展示用,如「IHUI AI 浏览器」) */
+  appName: string
+}
+
+/**
+ * 查询本应用是否已是系统默认浏览器(2026-12-15 立)。
+ *
+ * 立因:原先这条能力只有一个入口 —— 托盘菜单顶部硬插入的「设为默认浏览器」。
+ * 李总定档后托盘只呈现偏好里勾选的项,系统集成入口统一搬到 设置 → 客户端卡,
+ * 所以 web 侧第一次需要能读到这个状态(按钮文案要按真实状态说话:
+ * 已是默认就不该继续显示"设为默认")。
+ *
+ * @returns 状态;浏览器环境 / 宿主不认这条命令 ⇒ **null**(读不到 ≠ 不是默认)
+ */
+export async function getDefaultBrowserStatus(): Promise<DefaultBrowserStatus | null> {
+  if (!isTauri()) return null
+  try {
+    const raw = await invokeIpc<unknown>(DESKTOP_COMMANDS.defaultBrowserStatus)
+    if (typeof raw !== 'object' || raw === null) return null
+    const source = raw as Record<string, unknown>
+    return {
+      registered: source.registered === true,
+      isDefault: source.isDefault === true,
+      appName: typeof source.appName === 'string' ? source.appName : '',
+    }
+  } catch (error) {
+    console.warn('[default-browser] default_browser_status 失败:', error)
+    return null
+  }
+}
+
+/**
+ * 把本应用注册为系统默认浏览器(写 HKCU,幂等),并拉开系统「默认应用」设置页。
+ *
+ * 为什么不直接"设成默认":Windows 10/11 起**不提供**任何"由程序静默指定自己为默认浏览器"
+ * 的接口(那是微软刻意封掉的),唯一路径是注册 ProgID 后让用户在系统设置里点一下。
+ * 所以这个函数的终点是"把系统设置页拉起来",而不是"悄悄改掉默认值"。
+ *
+ * @returns true=已注册且设置页已拉起;false=失败(调用方须提示,别报成功)
+ */
+export async function openDefaultBrowserSettings(): Promise<boolean> {
+  if (!isTauri()) return false
+  try {
+    await invokeIpc<void>(DESKTOP_COMMANDS.defaultBrowserOpenSettings)
+    return true
+  } catch (error) {
+    console.warn('[default-browser] default_browser_open_settings 失败:', error)
+    return false
+  }
+}
+
 // ================== 窗口控制 ==================
 
 /** 显示主窗口(用于 TS 侧主动唤起,如托盘菜单的 TS 调用)。 */

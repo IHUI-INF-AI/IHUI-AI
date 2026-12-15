@@ -39,6 +39,9 @@ const VALID: DesktopPrefs = {
   traySingleClick: 'toggle_window',
   unreadBadge: true,
   trayMenuItems: ['open', 'settings'],
+  // 2026-12-15:桌面端 2026-12-13 就加了这一档,漫游形状当时漏跟 ⇒ 开了同步的账号
+  // 读回来恒 unknown(严格对象校验把整份判脏)。这里补齐,让校验面与端上契约同宽。
+  homeWallpaperMode: false,
 }
 
 describe('① checkDesktopPrefs:jsonb 载荷的唯一判据', () => {
@@ -70,7 +73,8 @@ describe('① checkDesktopPrefs:jsonb 载荷的唯一判据', () => {
     for (const key of DESKTOP_PREFS_KEYS) {
       // alwaysOnTop 是 2026-11-18 才升格的档:存量行/旧客户端不带该键,
       // 缺失按 false 补(见 checkDesktopPrefs 口径 1),不属于"缺键即拒"族。
-      if (key === 'alwaysOnTop') continue
+      // homeWallpaperMode 同理(2026-12-13 升格,2026-12-15 补进漫游形状)。
+      if (key === 'alwaysOnTop' || key === 'homeWallpaperMode') continue
       const partial = { ...VALID } as Record<string, unknown>
       delete partial[key]
       const result = checkDesktopPrefs(partial)
@@ -85,6 +89,14 @@ describe('① checkDesktopPrefs:jsonb 载荷的唯一判据', () => {
       value: { ...VALID, alwaysOnTop: false },
     })
     expect(checkDesktopPrefs({ ...VALID, alwaysOnTop: 'yes' }).ok).toBe(false)
+    // homeWallpaperMode 同一条口径:缺失补 false,显式非布尔才拒
+    const legacyWallpaper = { ...VALID } as Record<string, unknown>
+    delete legacyWallpaper.homeWallpaperMode
+    expect(checkDesktopPrefs(legacyWallpaper)).toEqual({
+      ok: true,
+      value: { ...VALID, homeWallpaperMode: false },
+    })
+    expect(checkDesktopPrefs({ ...VALID, homeWallpaperMode: 'yes' }).ok).toBe(false)
   })
 
   it('多余键拒,且点名是哪一根', () => {
