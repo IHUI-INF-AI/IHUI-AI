@@ -105,6 +105,35 @@ for (const pageFile of pageFiles) {
   // 注:纯静态页的 page chunk 只有 150~300 字节(仅挂载占位),属正常,不设体积阈值。
 }
 
+// R5（可选，只有传了 --log 才跑）：构建日志里出现「不在已知 13 个桶优化黑洞名单里」的
+// `Attempted import error: 'X' is not exported from '__barrel_optimize__...'` 即判红。
+//
+// 为什么这么判：这类告警意味着该名字在某个 chunk 里被解析成 undefined。2026-12-16 带
+// admin 令牌跑完 790 条路由实测，13 个已知名字里多数由 webpack 回退到真实模块、渲染正常，
+// 只有 ListTree / EyeOff 真崩过（见 apps/web/src/components/icons/lucide-safe.tsx 头部）。
+// 已知名字属存量只报数（差值棘轮），**未知名字 = 新出现的 undefined 候选，必须当红**。
+const logArg = argOf('--log', '')
+if (logArg) {
+  const logFile = resolve(repoRoot, logArg)
+  if (!existsSync(logFile)) {
+    failures.push(`R5 构建日志不存在：${logArg}`)
+  } else {
+    const known = new Set(
+      JSON.parse(readFileSync(join(repoRoot, 'scripts/data/lucide-safe-icons-baseline.json'), 'utf8')).dangerousIcons,
+    )
+    const seen = new Map()
+    for (const m of readFileSync(logFile, 'utf8').matchAll(/Attempted import error: '([^']+)' is not exported from/g)) {
+      // 同一名字会按模块重复报，去重后计数才有意义
+      seen.set(m[1], (seen.get(m[1]) ?? 0) + 1)
+    }
+    const unknown = [...seen.keys()].filter((n) => !known.has(n))
+    notes.push(`R5 构建日志桶优化告警 ${seen.size} 个名字（已知存量 ${[...seen.keys()].filter((n) => known.has(n)).length}）`)
+    for (const n of unknown) {
+      failures.push(`R5 新出现的桶优化失败名字 ${n}（${seen.get(n)} 次）—— 它会在 SSR 变 undefined，请走 lucide-safe`)
+    }
+  }
+}
+
 const report = {
   dist,
   notes,
