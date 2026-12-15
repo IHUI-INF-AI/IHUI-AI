@@ -280,10 +280,19 @@ function Invoke-Cycle {
                 }
             } catch { }
         }
-        # 节流：两次真实上线至少间隔 30 分钟，避免上游连续提交导致反复换位
+        # 节流：默认 30 分钟；若 deployed..head 触及构建面(apps/ packages/ next.config 等)则放宽到 5 分钟。
+        # 目的：代码改了不必等半小时才上线，纯文档/脚本提交也不至于频繁触发换位空转。
         if (Test-Path $Marker) {
             $ageMin = ((Get-Date) - (Get-Item $Marker).LastWriteTime).TotalMinutes
-            if ($ageMin -lt 30) { W ("节流：距上次上线 {0:N1} 分钟(<30)，本轮跳过 head={1}" -f $ageMin, $head.Substring(0,8)); return }
+            $throttleMin = 30
+            try {
+                $mk = (Get-Content $Marker -Raw).Trim()
+                if ($mk -and ($mk -ne $head)) {
+                    $changed = (& $Git -C $Repo diff --name-only "$mk..$head" 2>$null) -join "`n"
+                    if ($changed -match '(?m)^(apps/|packages/|next\.config|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)') { $throttleMin = 5 }
+                }
+            } catch { }
+            if ($ageMin -lt $throttleMin) { W ("节流：距上次上线 {0:N1} 分钟(<{1})，本轮跳过 head={2}" -f $ageMin, $throttleMin, $head.Substring(0,8)); return }
         }
         # 有新提交：只构建当前工作树 HEAD（本机另有 git 守护在做自动归并，此处不抢锁、不做 pull）
         if ($head -ne $origin) { W '本地与 origin 分叉：按当前工作树构建（不拉取，避免与 git 守护抢锁）' }
