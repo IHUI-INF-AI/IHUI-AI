@@ -16,10 +16,18 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { AlertTriangle, CheckCircle2, KeyRound, RefreshCw, ShieldCheck, UserCheck } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+  UserCheck,
+} from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
+import { Button } from '@ihui/ui-react'
 
 const BASE = '/api/admin/tax-session'
 
@@ -207,40 +215,22 @@ export default function TaxSessionPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => void openBuiltinLogin()}
-            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent"
-          >
-            <ShieldCheck className="mr-2 h-4 w-4" />
+          <Button variant="outline" onClick={() => void openBuiltinLogin()}>
+            <ShieldCheck />
             在内置浏览器登录税局
-          </button>
-          <button
-            type="button"
-            onClick={() => void syncBuiltin()}
-            disabled={syncing}
-            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent disabled:opacity-50"
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+          </Button>
+          <Button variant="outline" onClick={() => void syncBuiltin()} disabled={syncing}>
+            <RefreshCw className={syncing ? 'animate-spin' : ''} />
             同步会话
-          </button>
-          <button
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent disabled:opacity-50"
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+          <Button variant="outline" onClick={() => void load()} disabled={loading}>
+            <RefreshCw className={loading ? 'animate-spin' : ''} />
             刷新
-          </button>
-          <button
-            type="button"
-            onClick={() => setFormOpen((v) => !v)}
-            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md bg-primary px-3 text-body text-primary-foreground hover:opacity-90"
-          >
-            <KeyRound className="mr-2 h-4 w-4" />
+          </Button>
+          <Button onClick={() => setFormOpen((v) => !v)}>
+            <KeyRound />
             重新接入
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -264,28 +254,44 @@ export default function TaxSessionPage() {
                 {STATE_LABEL[primary.sessionState] ?? primary.sessionState}
               </span>
             </div>
-            <div className="font-[weight:inherit] text-body text-muted-foreground">主管税务机关：{primary.bureauName ?? '—'}</div>
+            <div className="font-[weight:inherit] text-body text-muted-foreground">
+              主管税务机关：{primary.bureauName ?? '—'}
+            </div>
           </div>
           <div className="space-y-4 p-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">登录账号</div>
-                <div className="font-[weight:inherit] mt-1 font-mono text-body">{primary.maskedLoginName ?? '—'}</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  登录账号
+                </div>
+                <div className="font-[weight:inherit] mt-1 font-mono text-body">
+                  {primary.maskedLoginName ?? '—'}
+                </div>
               </div>
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">统一社会信用代码</div>
-                <div className="font-[weight:inherit] mt-1 font-mono text-body">{primary.nsrsbhMasked ?? '—'}</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  统一社会信用代码
+                </div>
+                <div className="font-[weight:inherit] mt-1 font-mono text-body">
+                  {primary.nsrsbhMasked ?? '—'}
+                </div>
               </div>
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">法定代表人</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  法定代表人
+                </div>
                 <div className="font-[weight:inherit] mt-1 flex items-center gap-1 text-body">
                   <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
                   {primary.loginPerson ?? '—'}
                 </div>
               </div>
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">身份类型</div>
-                <div className="font-[weight:inherit] mt-1 text-body">{primary.identityType ?? '—'}</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  身份类型
+                </div>
+                <div className="font-[weight:inherit] mt-1 text-body">
+                  {primary.identityType ?? '—'}
+                </div>
               </div>
             </div>
 
@@ -293,15 +299,21 @@ export default function TaxSessionPage() {
 
             <div className="font-[weight:inherit] grid gap-4 text-body sm:grid-cols-3">
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">最后确认成功</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  最后确认成功
+                </div>
                 <div className="mt-1">{fmt(primary.lastOkAt)}</div>
               </div>
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">下次自动检查</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  下次自动检查
+                </div>
                 <div className="mt-1">{fmt(primary.nextProbeAt)}</div>
               </div>
               <div>
-                <div className="font-[weight:inherit] text-label text-muted-foreground">会话凭据</div>
+                <div className="font-[weight:inherit] text-label text-muted-foreground">
+                  会话凭据
+                </div>
                 <div className="mt-1">
                   {primary.cookieCount} 条令牌
                   {primary.hasToken ? ' · 含业务令牌' : ' · 无业务令牌'}
@@ -316,17 +328,17 @@ export default function TaxSessionPage() {
             ) : null}
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() => void probe(primary.accountKey)}
                 disabled={probing}
-                className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent disabled:opacity-50"
               >
-                <RefreshCw className={`mr-2 h-4 w-4 ${probing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={probing ? 'animate-spin' : ''} />
                 立即检查
-              </button>
+              </Button>
               <span className="font-[weight:inherit] text-label text-muted-foreground">
-                连续失败 {primary.consecutiveFailures} 次 · 检查间隔 {primary.probeIntervalMinutes} 分钟
+                连续失败 {primary.consecutiveFailures} 次 · 检查间隔 {primary.probeIntervalMinutes}{' '}
+                分钟
               </span>
             </div>
           </div>
@@ -335,7 +347,9 @@ export default function TaxSessionPage() {
         <div className="rounded-xl border bg-card p-10 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-muted-foreground" />
           <div className="font-[weight:inherit] mt-3 text-body text-muted-foreground">
-            {loading ? '正在读取号码池…' : '号池里还没有税局会话，点右上角「重新接入」录入一次即可长期复用。'}
+            {loading
+              ? '正在读取号码池…'
+              : '号池里还没有税局会话，点右上角「重新接入」录入一次即可长期复用。'}
           </div>
         </div>
       )}
@@ -344,7 +358,9 @@ export default function TaxSessionPage() {
         <div className="rounded-xl border bg-card text-card-foreground shadow-elevation-sm">
           <div className="space-y-1.5 border-b p-5 pb-3">
             <div className="text-lg font-semibold">录入税局登录参数</div>
-            <div className="font-[weight:inherit] text-body text-muted-foreground">加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。</div>
+            <div className="font-[weight:inherit] text-body text-muted-foreground">
+              加密后存入号池，只在服务端使用；页面此后只显示脱敏结果。
+            </div>
           </div>
           <div className="space-y-4 p-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -411,7 +427,13 @@ export default function TaxSessionPage() {
                 <label htmlFor="djxh" className="text-body font-medium">
                   税务登记序号
                 </label>
-                <input id="djxh" className={inputCls} value={djxh} onChange={(e) => setDjxh(e.target.value)} placeholder="可留空" />
+                <input
+                  id="djxh"
+                  className={inputCls}
+                  value={djxh}
+                  onChange={(e) => setDjxh(e.target.value)}
+                  placeholder="可留空"
+                />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <label htmlFor="token" className="text-body font-medium">
@@ -427,21 +449,12 @@ export default function TaxSessionPage() {
               </div>
             </div>
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setFormOpen(false)}
-                className="font-[weight:inherit] inline-flex h-9 items-center rounded-md px-3 text-body hover:bg-accent"
-              >
+              <Button variant="ghost" onClick={() => setFormOpen(false)}>
                 取消
-              </button>
-              <button
-                type="button"
-                onClick={() => void save()}
-                disabled={saving}
-                className="font-[weight:inherit] inline-flex h-9 items-center rounded-md bg-primary px-3 text-body text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
+              </Button>
+              <Button onClick={() => void save()} disabled={saving}>
                 {saving ? '保存中…' : '加密保存'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
