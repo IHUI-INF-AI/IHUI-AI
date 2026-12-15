@@ -5,9 +5,21 @@
 import { describe, it, expect } from 'vitest'
 import {
   parseFollowUpSuggestions,
+  FOLLOW_UP_SYSTEM_PROMPT,
   MAX_FOLLOW_UP_SUGGESTIONS,
   MAX_FOLLOW_UP_CHARS,
 } from '../src/utils/follow-up-suggestions.js'
+
+describe('FOLLOW_UP_SYSTEM_PROMPT(建议条提示词硬约束)', () => {
+  it('禁止把用户刚问过的话原样复述成建议', () => {
+    expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('禁止把用户刚问过的话原样复述')
+  })
+
+  it('保持「可直接发送的指令」与「不要空泛措辞」两条底线', () => {
+    expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('可直接发送的指令本身')
+    expect(FOLLOW_UP_SYSTEM_PROMPT).toContain('禁止空泛措辞')
+  })
+})
 
 describe('parseFollowUpSuggestions(环境建议条:模型产出的一键发送指令)', () => {
   it('标准 JSON 数组原样解析', () => {

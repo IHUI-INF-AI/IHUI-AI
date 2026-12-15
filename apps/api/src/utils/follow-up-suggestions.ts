@@ -130,10 +130,15 @@ function buildTranscript(messages: readonly FollowUpSuggestionMessage[]): string
     .join('\n\n')
 }
 
-const SYSTEM_PROMPT = [
+/**
+ * 后续指令推荐的系统提示词。
+ * 导出供单测钉住关键约束(复述用户原话、空泛措辞),不改变运行时行为。
+ */
+export const FOLLOW_UP_SYSTEM_PROMPT = [
   '你是对话后续指令推荐器。阅读「最近对话」,从用户视角写出 2-4 条用户此刻最可能直接发送给助手的下一条完整指令。',
   '硬性要求:',
   '1. 每条必须是可直接发送的指令本身,8-80 字,具体到对象(文件名/模块/页面/问题/下一步动作),禁止空泛措辞(如"继续追问""详细说说""还有什么")。',
+  '1b. 禁止把用户刚问过的话原样复述成一条建议(那等于让用户再问一遍);每条都必须是「这一轮还没做、值得接着做」的下一步。',
   '2. 条目角度互不重复:优先覆盖「继续未完成的动作」「验证/测试/检查结果」「完善或优化具体点」「解释或总结具体结论」。',
   '3. 使用最近对话的主要语言。',
   '4. 只输出 JSON 字符串数组,例如 ["检查 src/auth.ts 的登录校验并补单测","运行 pnpm test 验证本次改动"]。不要 Markdown 代码块、不要编号、不要解释。',
@@ -164,7 +169,7 @@ export async function generateFollowUpSuggestions(
         body: JSON.stringify({
           model: usedModel,
           messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'system', content: FOLLOW_UP_SYSTEM_PROMPT },
             { role: 'user', content: `最近对话:\n\n${transcript}` },
           ],
           temperature: 0.4,
