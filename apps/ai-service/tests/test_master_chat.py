@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -91,7 +92,11 @@ async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatc
     assert body["data"]["tools"] == list(MASTER_TOOL_NAMES)
     assert body["data"]["model_tier"] == "auto"
     assert captured["allowed_tools"] == list(MASTER_TOOL_NAMES)
-    assert captured["system_prompt"] == MASTER_SYSTEM_PROMPT
+    # 2026-12-15：系统提示词不再只有 master.md 本体 —— 前面还拼了「## 现在」时间段
+    # （模型要据此回答"现在几点"，并把"今天/最近七天"算到正确的那一天）。
+    # 人格本体必须原样在内：时间段落只能是增量，不许改写字。
+    assert MASTER_SYSTEM_PROMPT in captured["system_prompt"]
+    assert "## 现在" in captured["system_prompt"]
     assert captured["user_id"] == "user-1"
     assert captured["model"] == "agnes/master-default"
 
@@ -913,4 +918,39 @@ async def test_sessions_list_uses_custom_title_and_skips_title_row(
     # 改名不该把会话顶到列表最前:更新时间仍停在最后一条真实消息,不是标题行的时刻
     assert "2026-12-04" not in str(item["updated_at"])
     assert "2026-12-03" not in str(item["updated_at"])
+
+
+def test_now_section_carries_beijing_clock_and_usage() -> None:
+    """提示词必须自带「现在」（2026-12-15 实测补）。
+
+    病灶：问一句「现在几点？只回一行」，模型第一轮就去调 `tool_pack`，0 毫秒校验
+    失败（那个工具必须带 action，模型没给）。根因不是它笨 —— 提示词里没有任何时间
+    基准，它既不知道现在几点，也不知道用户说的「今天」「最近七天」从哪一刻往前算，
+    只能瞎试工具，白烧一轮。这一条钉住时间段的形状与两条关键约束。
+    """
+    text = module._now_section()
+    assert "当前时间：" in text
+    assert "北京时间" in text
+    assert re.search(r"当前时间：\d{4}-\d{2}-\d{2} \d{2}:\d{2}", text), text
+    assert "不要为时间本身调用工具" in text
+
+
+@pytest.mark.asyncio
+async def test_master_system_prompt_includes_now_section(monkeypatch: pytest.MonkeyPatch) -> None:
+    """时间段落必须真的拼进最终提示词，不能只存在于一个没人调用的函数里。"""
+
+    monkeypatch.setattr(module, "build_master_system_prompt", lambda *_a, **_k: "BASE")
+
+    async def fake_catalog(_uid: str | None) -> str:
+        return ""
+
+    async def fake_memory(_uid: str | None) -> str:
+        return ""
+
+    monkeypatch.setattr(module, "_agent_catalog_section", fake_catalog)
+    monkeypatch.setattr(module, "_agent_memory_section", fake_memory)
+
+    prompt = await module._master_system_prompt("总管", "user-1")
+    assert "## 现在" in prompt
+    assert "北京时间" in prompt
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -34,6 +34,7 @@ from ...agents.master_profile import (
     normalize_master_display_name,
     render_agent_catalog,
 )
+from ...core.cn_time import CN_TZ
 from ...core.jwt_auth import (
     DEV_ANONYMOUS_PRINCIPAL,
     require_request_user_id,
@@ -115,13 +116,33 @@ async def _agent_memory_section(user_id: str | None) -> str:
         return ""
 
 
+def _now_section() -> str:
+    """把「现在」写进提示词（2026-12-15 立）。
+
+    病灶：实测问一句「现在几点？只回一行」，模型第一轮就去调 `tool_pack`，0 毫秒
+    校验失败（那个工具必须带 action，模型没给）。根因不是它笨，是提示词里**没有
+    任何时间基准** —— 它既不知道现在几点，也不知道用户嘴里的「今天」「最近七天」
+    从哪一刻往前算，只能瞎试工具，白烧一轮几秒钟。
+    时间写进来之后：时间类问题不碰工具就能答，跨天跨周的窗口口径也不用猜。
+    每次请求现算（本函数无缓存），跨零点不会读到旧时间。
+    """
+    now = datetime.now(CN_TZ)
+    weekday = "一二三四五六日"[now.weekday()]
+    return (
+        "## 现在\n\n"
+        f"当前时间：{now:%Y-%m-%d %H:%M}（周{weekday}，北京时间 UTC+8）。\n"
+        "用户说「今天」「昨天」「这周」「最近七天」「这个月」，都按这个时间点往前算；"
+        "问他现在几点、今天几号、今天星期几，直接用这个回答，不要为时间本身调用工具。"
+    )
+
+
 async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
-    """总管人格 + 沟通偏好 + 智能体目录 + agent 长期记忆；没设过的段一个都不多。"""
+    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + agent 长期记忆；没设过的段一个都不多。"""
     persona = await get_master_persona(user_id)
     base = build_master_system_prompt(display_name, persona)
     catalog = await _agent_catalog_section(user_id)
     memory = await _agent_memory_section(user_id)
-    extra = "\n\n".join(part for part in (catalog, memory) if part)
+    extra = "\n\n".join(part for part in (_now_section(), catalog, memory) if part)
     return f"{base}\n\n{extra}" if extra else base
 
 
