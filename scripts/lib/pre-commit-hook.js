@@ -1851,6 +1851,32 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_WEB_RN_SYNC_CONTRACT !== '1') {
   console.log(`⏭  web↔RN 同步契约守门(${skipCause('HUSKY_SKIP_WEB_RN_SYNC_CONTRACT')}, 跳过)`)
 }
 
+// 15c. lucide 图标具名导入守门(2026-12-15 立,告警辨析驱动)
+// 生产构建稳定报 29 条 `Attempted import error: 'X' is not exported from
+// '__barrel_optimize__?names=X!=!lucide-react'`,涉及 13 个图标。当日实测辨析:
+// ① 13 个名字全部真实存在于 lucide-react(require 后 6137 个导出,typeof 均为组件);
+// ② 真实浏览器 6 个页面 561 个 lucide SVG,空 SVG 数 0,ChevronDown(11)/ExternalLink(29)/
+//    ArrowUpDown(7)/Eye(2)/Flame(1) 全部正常渲染 ⇒ 该批是桶优化器没扫到、webpack 回退
+// 真实模块的误报,运行时无害。但它与真事故(auth-gate-prompt 的 LogIn 变 undefined 致 6 页崩)
+// 长得一样,肉眼无法区分 ⇒ 用「名字是否真的存在」一刀切开:check-lucide-icon-exports.mjs
+// 扫全仓具名导入比对实体导出;类型导入(import type / 行内 type X)与命名空间导入只计数。
+// 紧急跳过:HUSKY_SKIP_LUCIDE_ICON_EXPORTS=1 git commit ...
+if (!TOOL_ONLY && process.env.HUSKY_SKIP_LUCIDE_ICON_EXPORTS !== '1') {
+  if (
+    !run(
+      '🔍 lucide 图标具名导入守门(名字必须真实存在, 2026-12-15 立)...',
+      'node scripts/check-lucide-icon-exports.mjs',
+    )
+  ) {
+    console.error('❌ lucide 图标导入失败,提交已阻止')
+    console.error('   修复方法: 把不存在的图标名改成 lucide-react 真实导出的名字,或改内联 SVG')
+    console.error('   紧急跳过: HUSKY_SKIP_LUCIDE_ICON_EXPORTS=1 git commit ...')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  lucide 图标具名导入守门(${skipCause('HUSKY_SKIP_LUCIDE_ICON_EXPORTS')}, 跳过)`)
+}
+
 // 16. staged typecheck 闸门(全端,2026-07-30 立,2026-08-18 根治)
 // 全量 typecheck 的"失败阻塞"只针对 staged 文件:scripts/check-staged-typecheck.mjs
 // 按 package 分组 + 临时 tsconfig 沿用全量 include(加载完整模块扩展,避免 TS2339
