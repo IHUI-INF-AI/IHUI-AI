@@ -11,15 +11,6 @@
       "evidence": "ModelList.tsx:65 RANK_GOLD_BG"
     },
     {
-      "component": "PersonalInformationCard",
-      "value": "#ffffff",
-      "file": "apps/mobile-rn/src/components/PersonalInformationCard.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-03-27",
-      "reason": "收入卡背景图上文字恒白;主题 token(surface.light/brand.foreground)会随明暗翻成深色,替换即改变暗色表现",
-      "evidence": "PersonalInformationCard.tsx:74 MEDIA_TEXT"
-    },
-    {
       "component": "ChatScreen",
       "value": "#9cdcfe",
       "file": "apps/mobile-rn/src/screens/ChatScreen.tsx",
@@ -263,33 +254,6 @@
       "evidence": "launch-palette.ts paletteFor(#242424)"
     },
     {
-      "component": "launch-palette",
-      "value": "#f7f4ff",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
-      "evidence": "launch-palette.ts paletteFor(#f7f4ff)"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#c9b8f2",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
-      "evidence": "launch-palette.ts paletteFor(#c9b8f2)"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#0b0b0f",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏品牌插画色，必须与原生开屏图逐值同色；design-tokens 无同值档且会被水墨皮肤重映射，换 token 即闪色差",
-      "evidence": "launch-palette.ts paletteFor(#0b0b0f)"
-    },
-    {
       "component": "LiveVideoWebView",
       "value": "#000",
       "file": "apps/mobile-rn/src/components/LiveVideoWebView.tsx",
@@ -308,33 +272,6 @@
       "evidence": "SpecAdvancedPanel.tsx:134 green/red tone text"
     },
     {
-      "component": "CategoryMenu",
-      "value": "#000000",
-      "file": "packages/app/src/components/category/CategoryMenu.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "弹层投影色必须是纯黑阴影，RN shadowColor 不参与主题翻面，无对应 token 档",
-      "evidence": "CategoryMenu.tsx:403 shadowColor"
-    },
-    {
-      "component": "AppTopupScreen",
-      "value": "#edf5fd",
-      "file": "packages/app/src/features/app-topup/AppTopupScreen.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "充值弹层的冷蓝底属品牌插画材质；tokens 无同值档，替换会改变弹层冷调层次",
-      "evidence": "AppTopupScreen.tsx:383 backgroundColor"
-    },
-    {
-      "component": "AppTopupScreen",
-      "value": "#000000",
-      "file": "packages/app/src/features/app-topup/AppTopupScreen.tsx",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "弹层投影色必须是纯黑阴影，RN shadowColor 不参与主题翻面，无对应 token 档",
-      "evidence": "AppTopupScreen.tsx:387 shadowColor"
-    },
-    {
       "component": "master-approvals-card",
       "value": "#fff",
       "file": "packages/app/src/features/master/master-approvals-card.tsx",
@@ -344,15 +281,6 @@
       "evidence": "master-approvals-card.tsx:111 Check icon"
     },
     {
-      "component": "master-approvals-styles",
-      "value": "#fff",
-      "file": "packages/app/src/features/master/master-approvals-styles.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "画在彩色底上的文字/图标恒白；取 tokens.brand.foreground 会随主题翻黑，语义直接变错",
-      "evidence": "master-approvals-styles.ts:110 dangerText"
-    },
-    {
       "component": "master-screen-chrome",
       "value": "#d9534f",
       "file": "packages/app/src/features/master/master-screen-chrome.tsx",
@@ -360,168 +288,6 @@
       "expires": "2027-06-30",
       "reason": "代理删除操作的危险红沿用既有操作语义色，tokens.danger 无同值档，替色会削弱危险提示",
       "evidence": "master-screen-chrome.tsx:14 AGENT_DELETE_COLOR"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#141419",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏 v2 品牌插画的品牌紫/墨黑档,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:70 modeDark.field"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#6a58c8",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏 v2 品牌插画的品牌紫/墨黑档,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:71 modeDark.seam"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#5b4bc4",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏 v2 品牌插画的品牌紫/墨黑档,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:80 modeLight.bar"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#08080b",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏 v2 品牌插画的品牌紫/墨黑档,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:79 modeLight.field"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#0c0c0f",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:54 dark.paperTop"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#08080a",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:55 dark.paperBottom"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#17171b",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:58 dark.field"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#1f1c27",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:59 dark.fieldEdge"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#232329",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:60 dark.foldBack"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#000000",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:61 dark.foldShadow"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#f7f7f8",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:67 light.paperTop"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#efeff2",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:68 light.paperBottom"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#14121c",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:72 light.fieldEdge"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#1c1c21",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:73 light.foldBack"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#bce2ec",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:RIBBON_GRADIENT[0]"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#dfd2f1",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:RIBBON_GRADIENT[1]"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#e7dbf9",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-ui",
-      "expires": "2027-06-30",
-      "reason": "启动屏九版折页品牌插画色,必须与原生开屏图逐值同色;design-tokens 无同值档且会被水墨皮肤重映射,换 token 即闪色差",
-      "evidence": "launch-palette.ts:RIBBON_GRADIENT[2]"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#111114",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-launch",
-      "expires": "2027-06-30",
-      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
-      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
     },
     {
       "component": "launch-palette",
@@ -544,15 +310,6 @@
     {
       "component": "launch-palette",
       "value": "#a99bff",
-      "file": "apps/mobile-rn/src/theme/launch-palette.ts",
-      "owner": "rn-launch",
-      "expires": "2027-06-30",
-      "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
-      "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
-    },
-    {
-      "component": "launch-palette",
-      "value": "#efece5",
       "file": "apps/mobile-rn/src/theme/launch-palette.ts",
       "owner": "rn-launch",
       "expires": "2027-06-30",
@@ -585,6 +342,15 @@
       "expires": "2027-06-30",
       "reason": "启动屏品牌渐变与底色为设计稿固定取值,令牌化前逐版显式登记",
       "evidence": "2026-12-12 启动屏十版改动后门218实测新增"
+    },
+    {
+      "component": "Carousel",
+      "value": "#ffffff",
+      "file": "apps/mobile-rn/src/components/Carousel.tsx",
+      "owner": "rn-ui",
+      "expires": "2027-03-27",
+      "reason": "轮播数字角标恒纯白:压在 black50 遮罩上,亮暗两档都必须白;取 surface.onBrand/brand.foreground 暗档会翻黑糊进遮罩",
+      "evidence": "Carousel.tsx:167 白色角标文字 color"
     }
   ]
 }
