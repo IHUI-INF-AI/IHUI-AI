@@ -430,6 +430,18 @@ const RULES = [
     count: countButtonLabelWithoutTone,
     fix: 'packages/ui-native/src/button.tsx 的 renderButtonLabel 必须用 BUTTON_LABEL_TONE 按变体给 Text 上色(default→text-cta-foreground / destructive→text-destructive-foreground / outline·ghost→text-foreground);改 buttonVariants 的字色档时两处同改',
   },
+  // R31:手搓空态(2026-12-15 立)。空态唯一出口 = ScreenStates.EmptyState ——
+  // 整屏用完整档(图标砖 64+2xl / 标题 16·500 / 描述 14 / 动作间距 8,几何见 empty-state-spec),
+  // 列表与表格行内紧凑文案用 `bare` 档(可配 bareSize/bareTone/barePadding)。
+  // 本档只认"自绘空态"的指纹:样式键里另起一套 emptyText / emptyWrap / emptyItem / emptyBox /
+  // emptyTip / emptyContainer。文件已消费 EmptyState 的不算(端内 Empty 适配壳内部即转共享实现)。
+  // 存量按棘轮只报数(见 scripts/data/rn-ui-single-source-baseline.json),只拦本次新增。
+  {
+    id: 'R31',
+    label: '手搓空态(自绘 emptyText/emptyWrap 等样式键,未走 ScreenStates.EmptyState)',
+    count: countHandRolledEmpty,
+    fix: '空态一律走共享层 ScreenStates.EmptyState:整屏用完整档(icon/title/desc/actionLabel+onAction),列表行内紧凑文案用 bare 档(bareSize 取 caption|bodySm|body|label,barePadding 按外层留白选 none|lg|xl|2xl…);禁在屏内自绘 emptyWrap/emptyText/emptyItem 一套',
+  },
 ]
 
 /**
@@ -619,6 +631,33 @@ function countButtonLabelWithoutTone(text, rel) {
   const mask = stripAllCommentsKeepLen(text)
   if (!/function renderButtonLabel/.test(mask)) return 0
   return /BUTTON_LABEL_TONE/.test(mask) ? 0 : 1
+}
+
+/**
+ * R31 专用计数:自绘空态的样式键指纹。
+ *
+ * 空态唯一出口 = ScreenStates.EmptyState(2026-12-15 立,几何见 empty-state-spec)。
+ * 屏内另起一套 `emptyText` / `emptyWrap` / `emptyItem` / `emptyBox` / `emptyTip` /
+ * `emptyContainer` 样式键,就是「同一件事的第二条出口」——字号、色调、内边距各写一遍,
+ * 真机上同一屏的空态与别处不同高、不同灰。
+ *
+ * 计数口径:命中任一键即该文件记 1 处(空态一组样式是成套的,不按行累加);
+ * 已消费 `EmptyState` 的文件不计(端内 common/Empty.tsx 只是历史 props 适配壳,内部转共享实现)。
+ * 行内豁免:样式键所在行或上方 6 行写 `empty-exempt: 原因` 即整文件放行(用于确实不是空态的
+ * 同名键,如"空草稿"占位)。
+ */
+const R31_EMPTY_KEYS = /\b(?:emptyText|emptyWrap|emptyItem|emptyBox|emptyTip|emptyContainer|emptyStateText|emptyStateWrap)\s*:/
+const R31_EXEMPT = /empty-exempt:\s*\S/
+function countHandRolledEmpty(text, rel, raw) {
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
+  const mask = stripAllCommentsKeepLen(text)
+  if (!R31_EMPTY_KEYS.test(mask)) return 0
+  if (/\bEmptyState\b/.test(mask)) return 0
+  const rawLines = (raw ?? text).split('\n')
+  for (let i = 0; i < rawLines.length; i++) {
+    if (R31_EXEMPT.test(rawLines[i])) return 0
+  }
+  return 1
 }
 
 function countHandRolledSearchField(text, rel, raw) {
@@ -2412,6 +2451,33 @@ function selfTest() {
       rel: 'packages/ui-native/src/button.tsx',
     },
     { text: 'function renderButtonLabel() {}', id: 'R30', want: 0, rel: 'apps/mobile-rn/src/x.tsx' },
+    // R31:手搓空态 —— 自绘 emptyText/emptyWrap 一套即红;已消费 EmptyState 的文件与豁免留痕放行
+    {
+      text: 'const s = StyleSheet.create({ emptyWrap: { flex: 1 }, emptyText: { color: c } })',
+      id: 'R31',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    {
+      text: 'const s = StyleSheet.create({ emptyWrap: { flex: 1 } })\n<EmptyState bare title={t} colorScheme={cs} />',
+      id: 'R31',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    { text: 'const s = { emptyText: {} }', id: 'R31', want: 1, rel: 'apps/mobile-rn/src/x.tsx' },
+    {
+      text: 'const s = StyleSheet.create({ emptyBoxStyle: {} })',
+      id: 'R31',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
+    { text: '// 注释里的 emptyText: 不算\nconst s = {}', id: 'R31', want: 0, rel: 'apps/mobile-rn/src/x.tsx' },
+    {
+      text: '// empty-exempt: 这是空草稿占位不是空态\nconst s = { emptyText: {} }',
+      id: 'R31',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/XScreen.tsx',
+    },
     // 豁免通道统一:行注释与块注释都认(2026-12-15 修 —— rawLines 曾取剥过注释的 clean 文本,
     // 行注释留痕到计数函数时已被抹空,整族 `// xxx-exempt:` 静默失效)
     { text: '// alert-exempt: 系统级权限引导用原生弹窗\nAlert.alert(t, m)', id: 'R25', want: 0 },
