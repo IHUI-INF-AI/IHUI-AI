@@ -43,7 +43,14 @@ const require = createRequire(import.meta.url)
 import { readAesKeyFromLocalState } from './codearts-auth-extract.mjs'
 /** 上游账号信息(手机号)读取(2026-11-17);默认定名不联网,须显式 fetchPhone:true */
 import { fetchDoubaoAccountPhone } from './doubao-account-info.mjs'
-import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
+import {
+  cstr,
+  fingerprintOf,
+  pickImportableEntries,
+  summarizeEntry,
+} from './auth-entry-fields.mjs'
+
+export { pickImportableEntries, summarizeEntry }
 
 /**
  * 会话族 cookie 键名探测清单(2026-10-27 本机实证的字节 passport 族在前,
@@ -260,32 +267,6 @@ export function candidateUserDataDirs(env) {
   return [...new Set(bases)].filter((d) => fs.existsSync(d))
 }
 
-/** 单条 stderr 摘要(零凭据明文;只打指纹/长度/来源) */
-export function summarizeEntry(e) {
-  const rec = e ?? {}
-  return {
-    source: cstr(rec.source) || '(未知源)',
-    key: cstr(rec.key) || '(未知键)',
-    host: cstr(rec.host) || '-',
-    valueLength: cstr(rec.value).length,
-    valueFingerprint: rec.value ? fingerprintOf(rec.value) : '-',
-  }
-}
-
-/** 可导入判据:值非空即算(值 = raw 直通;形状判读全交服务端,本模块零映射) */
-export function pickImportableEntries(entries) {
-  const valid = []
-  let skipped = 0
-  for (const e of Array.isArray(entries) ? entries : []) {
-    const rec = e ?? {}
-    if (cstr(rec.value) === '') {
-      skipped++
-      continue
-    }
-    valid.push(rec)
-  }
-  return { valid, skipped }
-}
 
 /**
  * 账号级稳定 uid 派生(2026-11-12 Y-25 收口):只从**登录期内不变**的字节 UID 族 cookie

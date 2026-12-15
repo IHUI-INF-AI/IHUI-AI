@@ -16,17 +16,27 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { cstr, fingerprintOf } from '../lib/auth-entry-fields.mjs'
+import {
+  cstr,
+  fingerprintOf,
+  pickImportableEntries,
+  summarizeEntry,
+} from '../lib/auth-entry-fields.mjs'
 
 const LIB_DIR = fileURLToPath(new URL('../lib/', import.meta.url))
 const FILES = readdirSync(LIB_DIR).filter((f) => f.endsWith('-auth-extract.mjs'))
 
-test('A1 任何提取器都不再自带 cstr / fingerprintOf 定义', () => {
+test('A1 任何提取器都不再自带 cstr / fingerprintOf / 摘要函数定义', () => {
   assert.ok(FILES.length >= 10, `扫描面异常，只找到 ${FILES.length} 个提取器`)
   for (const f of FILES) {
     const src = readFileSync(join(LIB_DIR, f), 'utf8')
     assert.ok(!/function cstr\(/.test(src), `${f} 仍在本地定义 cstr`)
     assert.ok(!/function fingerprintOf\(/.test(src), `${f} 仍在本地定义 fingerprintOf`)
+    assert.ok(!/function summarizeEntry\(/.test(src), `${f} 仍在本地定义 summarizeEntry`)
+    assert.ok(
+      !/function pickImportableEntries\(/.test(src),
+      `${f} 仍在本地定义 pickImportableEntries`,
+    )
   }
 })
 
@@ -61,4 +71,33 @@ test('A4 fingerprintOf 固定 12 位十六进制且同值同指纹', () => {
 test('A5 指纹不回显原值', () => {
   const secret = 'super-secret-token-value'
   assert.ok(!fingerprintOf(secret).includes(secret))
+})
+
+test('A6 summarizeEntry 空条目走占位符且零明文', () => {
+  const s = summarizeEntry(undefined)
+  assert.equal(s.source, '(未知源)')
+  assert.equal(s.key, '(未知键)')
+  assert.equal(s.host, '-')
+  assert.equal(s.valueLength, 0)
+  assert.equal(s.valueFingerprint, '-')
+
+  const real = summarizeEntry({ source: 'chrome', key: 'sid', host: 'a.b', value: 'secret' })
+  assert.equal(real.valueLength, 6)
+  assert.match(real.valueFingerprint, /^[0-9a-f]{12}$/)
+  assert.ok(!JSON.stringify(real).includes('secret'), '摘要不得出现明文')
+})
+
+test('A7 pickImportableEntries 只按值是否为空分流并如实计数', () => {
+  const valid = { source: 'x', key: 'k', value: 'v' }
+  const r = pickImportableEntries([valid, { value: '' }, { value: null }, { value: '   ' }])
+  assert.equal(r.valid.length, 1, '只有真值可导入；空串/null/纯空白都不算')
+  assert.equal(r.skipped, 3)
+  assert.equal(pickImportableEntries(null).valid.length, 0)
+  assert.equal(pickImportableEntries(null).skipped, 0)
+})
+
+test('A8 doubao 提取器仍以命名导出提供摘要函数（continuity-face 依赖）', async () => {
+  const m = await import('../lib/doubao-auth-extract.mjs')
+  assert.equal(typeof m.summarizeEntry, 'function')
+  assert.equal(typeof m.pickImportableEntries, 'function')
 })

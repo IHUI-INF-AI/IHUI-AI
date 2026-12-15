@@ -22,3 +22,30 @@ export function cstr(v) {
 export function fingerprintOf(token) {
   return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
 }
+
+/** 单条凭据条目摘要：零明文，只出源/键/主机/值长度/值指纹。 */
+export function summarizeEntry(e) {
+  const rec = e ?? {}
+  return {
+    source: cstr(rec.source) || '(未知源)',
+    key: cstr(rec.key) || '(未知键)',
+    host: cstr(rec.host) || '-',
+    valueLength: cstr(rec.value).length,
+    valueFingerprint: rec.value ? fingerprintOf(rec.value) : '-',
+  }
+}
+
+/** 可导入判据：值非空即算（值 = raw 直通，形状判读全交服务端，本模块零映射）。 */
+export function pickImportableEntries(entries) {
+  const valid = []
+  let skipped = 0
+  for (const e of Array.isArray(entries) ? entries : []) {
+    const rec = e ?? {}
+    if (cstr(rec.value) === '') {
+      skipped++
+      continue
+    }
+    valid.push(rec)
+  }
+  return { valid, skipped }
+}
