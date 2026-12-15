@@ -123,7 +123,7 @@ describe('公司能力库原生导航映射', () => {
     expect(deepPages.filter(([, k]) => keys.has(k)).length).toBeGreaterThan(5)
   })
 
-  it('浏览器豁免只剩两类共 11 条（定额，防止再往里塞）', () => {
+  it('浏览器豁免只剩三类共 12 条（定额，防止再往里塞）', () => {
     expect(Object.keys(COMPANY_BROWSER_ONLY).sort()).toEqual([
       // 台账判 excluded（桌面配置台）：App 明确不提供该管理入口
       'admin/edu/answer/card',
@@ -136,17 +136,18 @@ describe('公司能力库原生导航映射', () => {
       'developer/relay/subscriptions',
       'developer/sandbox',
       'developer/versions',
+      // Web 营销长页（RN 无等价屏）
+      'enterprise',
       'self-media/koubo',
       'self-media/wechat',
     ])
   })
 
-  it('底部 tab 目标走 Main 嵌套导航（news → NewsMain、enterprise → CompanyMain）', () => {
+  it('底部 tab 目标走 Main 嵌套导航；营销长页不硬塞原生', () => {
     expect(companyNativeTargetOf('/news')).toEqual({ route: 'Main', params: { screen: 'NewsMain' } })
-    expect(companyNativeTargetOf('/enterprise')).toEqual({
-      route: 'Main',
-      params: { screen: 'CompanyMain' },
-    })
+    // /enterprise 是企业服务营销长页，公司 tab 不是它的等价屏 —— 必须留在浏览器，不许错页
+    expect(companyNativeTargetOf('/enterprise')).toBeNull()
+    expect(COMPANY_BROWSER_ONLY.enterprise).toBeTruthy()
     // admin 深页一律进管理台并带 route 参数（页面自己决定取数还是渲染未适配卡）
     expect(companyNativeTargetOf('/admin/live')).toEqual({
       route: 'AdminConsole',

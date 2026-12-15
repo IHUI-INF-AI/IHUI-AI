@@ -7,7 +7,7 @@
  * 背景：门户清零后，公司能力库 223 处 href（去重 220 条）在台账里绝大多数已是 aligned
  * （App 有原生屏），但点击仍一律交给系统浏览器 —— 用户明明在 App 里，却被带出去。本表把这些
  * href 接到原生路由；表外的继续走系统浏览器，行为是「能原生就原生，不能才出去」，绝不白屏。
- * 现状（2026-12-15 覆盖扫描现读）：NATIVE 177 条 + BROWSER_ONLY 44 条，覆盖全部 220 条去重
+ * 现状（2026-12-15 覆盖扫描现读）：NATIVE 207 条 + BROWSER_ONLY 12 条，覆盖全部 218 条去重
  * href，孤儿 0、腐烂豁免 0（单测④钉住）。
  *
  * 单一真相源：本表不复制台账的 aligned/excluded 判定，只登记台账没有表达的
@@ -18,13 +18,15 @@
  *   ③ admin 深页的 route 参数要么在 ADMIN_PAGES 命中，要么由管理台的「未适配」降级卡兜底；
  *   ④ departments.ts 的每条 href 都有去向（接入本表或进 BROWSER_ONLY 带原因），不许漏。
  *
- * 只剩两类不接（COMPANY_BROWSER_ONLY 逐条原因，共 5 条）：
+ * 剩下不接的三类（COMPANY_BROWSER_ONLY 逐条原因，共 12 条）：
  *   - SelfMedia 屏没有公众号 / 口播子页（self-media/wechat|koubo）；
  *   - DeveloperConsole 没有订阅子页 / 沙箱 / 版本三档
- *     （developer/relay/subscriptions|sandbox|versions）。
- * 注：admin 深页 15 条已于第六批全部接原生 —— 管理台对未登记路由渲染的是
+ *     （developer/relay/subscriptions|sandbox|versions）；
+ *   - 台账判 excluded 的六张桌面配置台（宽表 / 图表 / 批量处置，App 不提供该管理入口）；
+ *   - Web /enterprise 企业服务营销长页（RN 无等价屏）。
+ * 注：admin 深页已于第六批全部接原生 —— 管理台对未登记路由渲染的是
  * 「该页手机端未适配 + 用浏览器打开这一页」的降级卡（见 AdminConsoleScreen），
- * 不是概览错页；news / enterprise 两条接 MainTabs 对应底部 tab。
+ * 不是概览错页；news 接 MainTabs 的资讯 tab。
  */
 
 export interface CompanyNativeTarget {
@@ -289,7 +291,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   // 底部 tab 目标：用户点「资讯与公告 / 企业中心」本来就是要那张页，
   // 旧理由「会切走当前栈」站不住 —— 切过去才是对，留在原地看浏览器才是错。
   news: { route: 'Main', params: { screen: 'NewsMain' } },
-  enterprise: { route: 'Main', params: { screen: 'CompanyMain' } },
 }
 
 /**
@@ -321,6 +322,11 @@ export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
   'admin/edu/teacher/review': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
   'admin/security/ip-reputation':
     '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
+
+  // 企业服务介绍页（web 营销页）：/enterprise 是介绍 + 咨询入口的长页，带 SEO 与询价表单，
+  // RN 没有等价屏；公司 tab 是「我的公司」能力库，跳过去语义不对（用户找企业服务却看到自己公司）。
+  // 咨询本身已原生：/enterprise/inquiry → CustomerService 屏（contact 路径 alias）。
+  enterprise: 'Web /enterprise 是企业服务营销长页（介绍 + 询价表单），RN 无等价屏，跳公司 tab 会错页；咨询走 CustomerService 已原生',
 }
 
 /** 归一：去 query/hash 与首尾斜杠（与台账 web 键同口径） */

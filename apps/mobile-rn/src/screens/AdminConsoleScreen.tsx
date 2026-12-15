@@ -22,6 +22,7 @@ import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable, openExternal } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { subPathOfDeepLink, useDeepLinkPath } from '../lib/deep-link-path'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
@@ -160,6 +161,16 @@ export function AdminConsoleScreen() {
     // 旧写法在未命中时回落 overview，用户点的是「直播管理」却看到驾驶舱 = 悄悄错页。
     initialKey ? 'page' : section,
   )
+
+  // 深链 `ihui://admin/live` 在 linking 里命中的是静态别名，不产生路由参数，光靠
+  // route.params 拿不到具体页。这里补读原始 URL：params 优先，没有才回落深链，
+  // 否则用户从分享/通知点进来看到的是驾驶舱（与真正打开的页不符 = 悄悄错页）。
+  const deepLinkAdminPath = subPathOfDeepLink(useDeepLinkPath(), 'admin')
+  useEffect(() => {
+    if (webRoute || !deepLinkAdminPath) return
+    setPageKey(deepLinkAdminPath)
+    setActive('page')
+  }, [webRoute, deepLinkAdminPath])
   const [keyword, setKeyword] = useState('')
   const [stats, setStats] = useState<DetailedStats | null>(null)
   const [mobileStats, setMobileStats] = useState<MobileStats | null>(null)
