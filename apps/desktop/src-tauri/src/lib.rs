@@ -6965,6 +6965,45 @@ fn system_memory_pressure(requested_bytes: Option<u64>) -> system_memory::Memory
     system_memory::probe_pressure(requested_bytes.unwrap_or(0))
 }
 
+/// 首帧全局容错（2026-12-15 立，首屏 global-error 的最后一层兜底）。
+///
+/// 站点在 hydration 阶段会调用一批**可选**的桌面能力（停靠测量、窗控主题上报…），
+/// 其中 IPC 通道在 Windows 上是 `http://ipc.localhost`。主窗是 https 页面，这一次
+/// 请求一旦被浏览器拦掉，异常会一路冒到站点根部错误边界，把整个主界面替换成
+/// 「应用发生严重错误」—— 为一条可选能力的探测失败赔掉整页。
+/// 只吞 fetch/IPC 失败，其他错误照常冒泡，不掩盖真实缺陷。
+const FIRST_PAINT_GUARD_JS: &str = r#"
+(function () {
+  if (window.__ihuiFirstPaintGuard) return;
+  window.__ihuiFirstPaintGuard = 1;
+  var isIpcish = function (s) {
+    s = String(s || '');
+    return s.indexOf('ipc.localhost') >= 0
+      || s.indexOf('sendIpcMessage') >= 0
+      || s.indexOf('IPC custom protocol') >= 0
+      || (s.indexOf('Failed to fetch') >= 0 && s.indexOf('ihui') >= 0);
+  };
+  window.addEventListener('unhandledrejection', function (e) {
+    try {
+      var r = e && e.reason;
+      var s = r && (r.stack || r.message || r);
+      if (isIpcish(s)) {
+        e.preventDefault();
+        console.log('[ihui] 已吞掉 IPC 探测失败(不影响界面)');
+      }
+    } catch (_) {}
+  }, true);
+  window.addEventListener('error', function (e) {
+    try {
+      if (isIpcish(e && e.message)) {
+        e.preventDefault();
+        console.log('[ihui] 已吞掉 IPC 资源错误(不影响界面)');
+      }
+    } catch (_) {}
+  }, true);
+})();
+"#;
+
 /// 首页营销区装饰动画停表（2026-12-13 静置降耗）。
 /// 由桌面端在主文档加载完成后注入：同一份 CSS 在 Web 仓也提交，但生产 CDN 对同名
 /// CSS chunk 使用 `immutable` 一年缓存，单靠重新构建无法让老客户端换到新样式；
@@ -7119,6 +7158,17 @@ pub fn run() {
         // on_page_load 是 app 级 Builder API(2.11 实例侧无此方法),须按 label 过滤主窗。
         .on_page_load(|wv, payload| {
             let label = wv.label().to_string();
+            // 2026-12-15(首屏 global-error 根治·最后一层):在文档**开始**解析时就装全局容错。
+            // 桌面壳的 IPC 通道在 Windows 上是 `http://ipc.localhost`,主窗是 https 页面,
+            // 首帧那一次 fetch 即便被混合内容拦掉,也不该让整页掉进站点错误边界 ——
+            // 这类"可选能力失败"必须被吞掉,而不是把主界面一起带走。
+            // 只过滤 fetch/ipc 失败,其他错误照常冒泡(不掩盖真实 bug)。
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                if label == "main" {
+                    let _ = wv.eval(FIRST_PAINT_GUARD_JS);
+                }
+                return;
+            }
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                 // 2026-10-21 立(票 L7220 P3):主文档加载完成 ⇒ 置位"这一轮界面真的渲染过"。
                 // 置位点必须在下面那条 `STARTUP_START_HIDDEN` 早退**之前**:先进托盘的启动
