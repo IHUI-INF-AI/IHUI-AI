@@ -25,7 +25,9 @@ export function PageSkeleton({ hasHeader = true, className }: PageSkeletonProps)
           </div>
         </div>
       )}
-      <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 tablet-lg:grid-cols-4">
+      {/* 骨架列数必须跟容器宽度走:面板内 ≈440px 时排 1 列,宽屏 1280px 仍是 4 列(320px 阈值),
+          原 min-[640px]:grid-cols-2 tablet-lg:grid-cols-4 按视口判会在面板里排 4 列、加载完跳成 1 列 */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={`skel-${i}`} className="rounded-xl border p-3 shadow-elevation-md">
             <div className="mb-3 h-10 w-10 animate-pulse rounded-lg bg-muted" />

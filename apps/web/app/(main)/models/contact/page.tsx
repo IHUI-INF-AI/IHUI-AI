@@ -55,12 +55,12 @@ export default async function ContactPage() {
       </header>
 
       {/* 联系方式 */}
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
         {channels.map((c) => {
           const Icon = c.icon
           return (
             <Card key={c.label}>
-              <CardContent className="min-[640px]:p-3 p-3">
+              <CardContent className="p-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-4 w-4" />
                 </div>
@@ -80,7 +80,7 @@ export default async function ContactPage() {
         </CardHeader>
         <CardContent>
           <form className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
               <div className="space-y-1.5">
                 <Label className="text-label">{t('contact.form.name')}</Label>
                 <Input placeholder={t('contact.form.namePlaceholder')} className="h-9 text-body" />
@@ -116,7 +116,7 @@ export default async function ContactPage() {
 
       {/* 工作时间 */}
       <Card>
-        <CardContent className="min-[640px]:p-3 p-3">
+        <CardContent className="p-3">
           <h3 className="section-title-sm">{t('contact.hours.title')}</h3>
           <div className="mt-2 space-y-1 text-label text-muted-foreground">
             <div className="flex justify-between">

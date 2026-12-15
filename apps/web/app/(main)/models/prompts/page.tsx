@@ -324,7 +324,7 @@ export default function PromptsPage() {
         </div>
 
         <Card>
-          <CardContent className="min-[640px]:p-3 flex items-center gap-2 p-3">
+          <CardContent className="flex items-center gap-2 p-3">
             <Search className="h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t('prompts.searchPlaceholder')}
@@ -568,7 +568,7 @@ export default function PromptsPage() {
 
       {/* Version History Sheet */}
       <Sheet open={historyOpen} onOpenChange={(o: boolean) => !o && setHistoryOpen(false)}>
-        <SheetContent className="w-[90vw] max-w-md sm:max-w-md">
+        <SheetContent className="w-[90vw] max-w-md">
           <SheetHeader>
             <SheetTitle className="flex items-center gap-2">
               <History className="h-4 w-4" />
@@ -590,7 +590,7 @@ export default function PromptsPage() {
                 const isCurrent = v.version === historyLatest
                 return (
                   <Card key={v.version} className={isCurrent ? 'border-stroke-selected' : ''}>
-                    <CardContent className="min-[640px]:p-3 p-3">
+                    <CardContent className="p-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
