@@ -65,6 +65,7 @@
  *   skipLanded=<跳过数>[ledger=unjudged][landingError=<原因>]。
  */
 import { execFileSync } from 'node:child_process'
+import { makeLandingKeys } from './lib/landing-keys.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -651,14 +652,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 }
 
 /** 结论行机读尾段(三枚 lander 逐字同形,同形锁见 scripts/tests/land-*.test.mjs)。 */
-export function landingKeys({ landing = 0, deduped = 0, rejected = 0, skipLanded = 0, ledgerUnjudged = false, landingErr = '' } = {}) {
-  const parts = [`landing=${landing}`, `landingPath=${LEDGER_REL}`, `skipLanded=${skipLanded}`]
-  if (deduped) parts.push(`landingDedup=${deduped}`)
-  if (rejected) parts.push(`landingRejected=${rejected}`)
-  if (ledgerUnjudged) parts.push('ledger=unjudged')
-  if (landingErr) parts.push(`landingError=${landingErr.replace(/\s+/g, '_').slice(0, 100)}`)
-  return ` ${parts.join(' ')}`
-}
+export const landingKeys = makeLandingKeys(LEDGER_REL)
 
 function listCandidates() {
   if (onlyFiles.length) return onlyFiles

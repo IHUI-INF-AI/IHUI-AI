@@ -185,17 +185,19 @@ test('形状锁:登记调用点被 --apply 守卫,且实测 oid 排在写盘 + �
   assert.ok(leg.LEDGER_REL === join('.ihui-agent', 'state', 'cross-end-landing.jsonl').replace(/\\/g, '/'), 'landingPath 读数必须与库的 ledgerPathFor 同源')
 })
 
-test('同形锁:leg 短名 = guardian-runner 现读派发名,landingKeys 与三枚 lander 逐字同文', () => {
+test('同形锁:leg 短名 = guardian-runner 现读派发名,landingKeys 只许来自 lib 单源', () => {
   const runner = readFileSync(RUNNER, 'utf8')
   const m = /script:\s*'fix-rn-color-literals\.mjs'/.exec(runner)
   assert.ok(m, '守门 255 的登记条目必须以 script: 自报名(腿短名的出处)')
   assert.equal(LEG_NAME, 'fix-rn-color-literals', '腿短名 = 派发的那枚文件名去掉 .mjs,不得自立新名')
-  for (const n of ['land-web-style-tiers', 'land-rn-style-tiers', 'land-miniapp-style-tiers']) {
+  // 2026-12-15 收口:四腿不再各写一份逐字同文的 landingKeys,统一走 lib/landing-keys.mjs 的工厂。
+  // 锁的形状随之反过来 —— 判「每一腿都只准接线,不准自带第二份函数体」。
+  const LIB = readFileSync(join(SCRIPTS, 'lib', 'landing-keys.mjs'), 'utf8')
+  assert.match(LIB, /export function makeLandingKeys\(ledgerRel\)/, 'lib 必须持有唯一一份 landingKeys 实现')
+  for (const n of ['fix-rn-color-literals', 'land-web-style-tiers', 'land-rn-style-tiers', 'land-miniapp-style-tiers']) {
     const text = readFileSync(join(SCRIPTS, `${n}.mjs`), 'utf8')
-    const mine = /export function landingKeys\([\s\S]*?\n\}/.exec(SRC)?.[0]
-    const theirs = /export function landingKeys\([\s\S]*?\n\}/.exec(text)?.[0]
-    assert.ok(mine && theirs, `${n}: 缺 landingKeys`)
-    assert.equal(mine, theirs, `${n} 的 landingKeys 必须与本腿逐字同文(八条腿一个机读形态)`)
+    assert.match(text, /export const landingKeys = makeLandingKeys\(LEDGER_REL\)/, `${n}: 必须改走 lib 工厂`)
+    assert.ok(!/export function landingKeys\(/.test(text), `${n}: 不得再自带第二份 landingKeys 函数体`)
   }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
