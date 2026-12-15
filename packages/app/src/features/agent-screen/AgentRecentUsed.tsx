@@ -38,6 +38,17 @@ export function AgentRecentUsed({
    */
   const horizontal = Platform.OS !== 'web' && width > height
   const styles = useMemo(() => createStyles(colorScheme), [colorScheme])
+  /**
+   * 2026-12-15 真机 v157-apps:卡定宽 112 × 3 张 + 8×2 间隙 = 352dp,而屏宽 360 −
+   * 左右页边 16×2 = 328dp ⇒ 第三张固定被右缘裁掉 24dp(「[音乐]万能音乐…」只露一半)。
+   * 定宽只解决"三张参差",没解决"放不下"。改为按可用宽三等分:卡宽 = (屏宽 − 页边×2 − 间隙×2)/3,
+   * 三张恰好铺满一屏、不需要横滑;2× 字号仍走 itemLarge 定宽 176 并保留横滑(字号放大后三等分装不下)。
+   */
+  const recentGap = rnSpacing['sm-loose']
+  const recentCardWidth = Math.max(
+    96,
+    Math.floor((width - rnSpacingFor.pagePadX * 2 - recentGap * 2) / 3),
+  )
   /** 头像加载失败的卡片键集合 —— 失败后落回首字母,不留纯色块 */
   const [failedKeys, setFailedKeys] = useState<Record<string, boolean>>({})
   if (!items || items.length === 0) return null
@@ -51,7 +62,8 @@ export function AgentRecentUsed({
         contentContainerStyle={styles.scroll}
       >
         {items.map((item, index) => {
-          const name = item.agentName || item.name || ''
+          const rawName = item.agentName || item.name || ''
+          const name = stripTypePrefix(rawName)
           const avatar = item.agentAvatar || item.avatar || defaultAvatar || undefined
           const key = item.agentId ?? item.id ?? `${index}-${name}`
           return (
@@ -59,12 +71,13 @@ export function AgentRecentUsed({
               key={key}
               style={[
                 styles.item,
+                horizontal ? null : { width: recentCardWidth },
                 largeText && styles.itemLarge,
                 horizontal && styles.itemHorizontal,
               ]}
               onPress={() => onItemClick(item, index)}
               accessibilityRole="button"
-              accessibilityLabel={name}
+              accessibilityLabel={rawName}
             >
               {/*
                 首字母**恒画在底层**:头像图能出来就整块盖住它,出不来也不会只剩一块空白色块。
@@ -73,7 +86,7 @@ export function AgentRecentUsed({
                 于是原来的「有图就不画字」分支把兜底也一起丢了。分层后两种情况都读得出是谁。
               */}
               <View style={[styles.avatar, styles.avatarFallback]}>
-                <Text style={styles.avatarText}>{avatarInitial(name)}</Text>
+                <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
                 {avatar && !failedKeys[key] ? (
                   <AppImage
                     source={{ uri: avatar }}
@@ -100,6 +113,14 @@ export function AgentRecentUsed({
   )
 }
 
+// 任务标题会带「[视频]/[图]/[音乐]」这类类型前缀,而头像方块已经用首字表达类型;
+// 标题里再重复一遍等于同一信息画两次,横滑卡只有一行宽,前缀会先吃掉可读字。
+// 方块取原名(保住类型字),标题取剥后名,读屏标签仍给完整原名。
+function stripTypePrefix(raw: string): string {
+  const stripped = raw.replace(/^[[【][^\]】]{1,6}[\]】]\s*/, '').trim()
+  return stripped || raw
+}
+
 function createStyles(colorScheme: AppThemeMode) {
   const tokens = getTokens(colorScheme)
   return StyleSheet.create({
@@ -113,6 +134,7 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
       marginBottom: rnSpacing.md,
@@ -122,9 +144,9 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     item: {
       alignItems: 'center',
-      // 2026-12-15 真机 v127-apps:此前只给 minWidth,卡宽由名字长度撑开 —— 三张卡一张 120dp、
-      // 一张 155dp,横滑过去参差不齐,名字还顶到卡边。定宽 112 + 名字两行截断,三张同形。
-      width: 112,
+      // 2026-12-15:固定 112 会三张 352dp 超出可用 328dp(第三张被裁),宽度改由组件按屏宽
+      // 三等分内联注入(见 recentCardWidth 头注);此处只留最小宽兜底,防止极端窄屏压成 0。
+      minWidth: 96,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,
@@ -163,6 +185,7 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     avatarText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
