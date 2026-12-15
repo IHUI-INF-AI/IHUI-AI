@@ -272,7 +272,8 @@ export function WorkspaceSelector() {
     <>
       <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenu.Trigger asChild>
-          <Button size="icon"
+          <Button
+            size="icon"
             aria-label={triggerLabel}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
@@ -282,7 +283,8 @@ export function WorkspaceSelector() {
               const ws = useAiPanelStore.getState().activeWorkspace
               if (ws) ensureHandlePermission(ws.path)
             }}
-           variant="icon-muted">
+            variant="icon-muted"
+          >
             {hasActive ? (
               <Folder className="shrink-0 text-amber-500" />
             ) : (
@@ -292,7 +294,7 @@ export function WorkspaceSelector() {
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
-            align="start"
+            align="center"
             sideOffset={6}
             // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
             collisionPadding={FLOATING_VIEWPORT_PADDING_PX}

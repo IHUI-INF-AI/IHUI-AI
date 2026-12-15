@@ -496,7 +496,7 @@ export function PermissionModePopover({
         anchorRef={triggerRef}
         onClose={() => setIsOpen(false)}
         side="top"
-        align="end"
+        align="center"
         gap={8}
         // 触发器嵌在 + 菜单(z-[2200])第一层,PortalPanel 默认 z-popover(2001)
         // 会被外层盖住;层级走 floating-layer 唯一源。

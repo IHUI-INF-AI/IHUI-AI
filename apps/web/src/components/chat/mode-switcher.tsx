@@ -131,7 +131,7 @@ export function ModeSwitcher({
       </DropdownMenuTrigger>
       {/* 触发器现嵌在 + 菜单(z-[2200])第一层,默认 z-popover 会被外层盖住;
           层级走 floating-layer 唯一源。 */}
-      <DropdownMenuContent align="start" className={cn('w-56', NESTED_FLOATING_Z_CLASS)}>
+      <DropdownMenuContent align="center" className={cn('w-56', NESTED_FLOATING_Z_CLASS)}>
         {/* 工具面板入口(2026-09-14 合并收口):AiSidePanelTools 的唯一开关。
             ai-side-panel.tsx 挂载的 <AiSidePanelTools />(承载 Plan/Memory/Checkpoints/
             Best-of/Hooks/RepoWiki 等 W21–W29 面板)依赖本入口,缺失则永远无法打开。 */}

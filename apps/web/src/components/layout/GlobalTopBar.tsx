@@ -777,7 +777,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                 setPlusQuery('')
               }}
               side="bottom"
-              align="end"
+              align="center"
               gap={4}
               role="menu"
               testId="global-topbar-plus-menu"
@@ -1161,7 +1161,7 @@ function TopBarEcosystemMenu() {
         anchorRef={anchorRef}
         onClose={() => setOpen(false)}
         side="bottom"
-        align="end"
+        align="center"
         gap={4}
         role="menu"
         overlayId={ECOSYSTEM_POPOVER_OVERLAY_ID}

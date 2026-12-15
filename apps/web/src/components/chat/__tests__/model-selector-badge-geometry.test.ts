@@ -38,4 +38,9 @@ describe('模型行徽章单一出口', () => {
     expect(opens).toBeGreaterThanOrEqual(8)
     expect(closes).toBe(opens)
   })
+
+  it('弹层在按钮正上方居中,不再左右贴边', () => {
+    const menu = SOURCE.slice(SOURCE.indexOf('<DropdownMenu.Content'))
+    expect(menu.slice(0, 200)).toContain('align="center"')
+  })
 })

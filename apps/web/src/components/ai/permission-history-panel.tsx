@@ -403,7 +403,8 @@ export function PermissionHistoryPanel({
 
   return (
     <>
-      <Button size="icon"
+      <Button
+        size="icon"
         ref={triggerRef}
         aria-label={t('historyOpenExternal')}
         data-testid="permission-history-trigger"
@@ -414,7 +415,8 @@ export function PermissionHistoryPanel({
         data-state={open ? 'open' : 'closed'}
         className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         onClick={() => setOpen(!open)}
-       variant="icon-muted">
+        variant="icon-muted"
+      >
         <Clock4 aria-hidden="true" />
       </Button>
       <PortalPanel
@@ -422,7 +424,7 @@ export function PermissionHistoryPanel({
         anchorRef={triggerRef}
         onClose={() => setOpen(false)}
         side="top"
-        align="end"
+        align="center"
         gap={8}
         testId="permission-history-panel"
         panelRef={panelRef}

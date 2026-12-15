@@ -51,11 +51,13 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
   return (
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')}>
-        <Button size="icon-3xs"
+        <Button
+          size="icon-3xs"
           onClick={() => setOpen((v) => !v)}
           aria-label={t('canvasVersions')}
           aria-expanded={open}
-         variant="icon-muted">
+          variant="icon-muted"
+        >
           <History />
         </Button>
       </Tooltip>
@@ -64,7 +66,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
         anchorRef={rootRef}
         onClose={() => setOpen(false)}
         side="bottom"
-        align="end"
+        align="center"
         gap={4}
         className="max-h-48 w-64 overflow-y-auto rounded-xl border border-stroke-strong bg-popover p-1 shadow-elevation-lg"
       >

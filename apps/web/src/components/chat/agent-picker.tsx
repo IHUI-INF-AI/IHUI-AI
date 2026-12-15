@@ -123,7 +123,7 @@ export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) 
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align="center"
         sideOffset={6}
         className={cn(
           // 触发器嵌在 + 菜单(z-[2200])第一层,默认 z-popover 会被外层盖住。

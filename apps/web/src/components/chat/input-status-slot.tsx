@@ -228,7 +228,7 @@ export function InputStatusSlot({
         anchorRef={badgeRef}
         onClose={() => setPanelOpen(false)}
         side="bottom"
-        align="end"
+        align="center"
         gap={6}
         testId="input-status-slot-panel"
         className="flex w-56 flex-col overflow-hidden rounded-xl border border-stroke-strong bg-popover shadow-elevation-md"

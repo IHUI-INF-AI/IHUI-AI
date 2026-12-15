@@ -118,11 +118,13 @@ export function AiInputBar({
               {/* 缩略图是用户刚刚上传的受控资源:next/image 需要域名白名单,此处用原生 img 更稳 */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.name ?? ''} className="h-full w-full object-cover" />
-              <Button size="icon-3xs"
+              <Button
+                size="icon-3xs"
                 aria-label={removeLabel}
                 onClick={() => onRemoveImage(index)}
                 className="absolute right-1 top-1 rounded-full bg-black/60 text-white hover:bg-black/70 hover:text-white"
-               variant="icon-muted">
+                variant="icon-muted"
+              >
                 <X />
               </Button>
             </div>
@@ -223,7 +225,7 @@ export function AiInputBar({
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content
-              align="end"
+              align="center"
               sideOffset={6}
               className="z-popover max-h-80 w-64 overflow-y-auto rounded-md border border-stroke-default bg-popover p-1 shadow-elevation-md"
             >

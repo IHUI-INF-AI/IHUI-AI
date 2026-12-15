@@ -39,8 +39,12 @@ export interface PortalPanelAnchor {
   /** 与该侧的间距 px(默认 8) */
   gap?: number
   /**
-   * 水平对齐:面板哪条边对齐 trigger(默认 'end' = 右缘对齐右缘,适配输入框右侧工具栏;
-   * 'start' = 左缘对齐左缘;'center' = 居中)
+   * 水平对齐:面板哪条边对齐 trigger(默认 'center' = 面板中心对齐 trigger 中心;
+   * 'start' = 左缘对齐左缘;'end' = 右缘对齐右缘)。
+   *
+   * 2026-12-15 起默认改为 center:按钮触发的浮层应当在按钮正上方居中,
+   * 只有靠近视口左右边缘时才让 clamp 自动平移。输入框/光标锚点等确实需要
+   * 贴边的场景,调用方显式传 'start' / 'end'。
    */
   align?: 'start' | 'center' | 'end'
 }
@@ -88,8 +92,8 @@ export function computePortalPanelCoords(
   // ── 水平:按 align 对齐 trigger,再 clamp 进视口 ──────────────────────────
   let left: number
   if (anchor.align === 'start') left = triggerRect.left
-  else if (anchor.align === 'center') left = triggerRect.left + triggerRect.width / 2 - panelW / 2
-  else left = triggerRect.right - panelW // 'end'(默认)
+  else if (anchor.align === 'end') left = triggerRect.right - panelW
+  else left = triggerRect.left + triggerRect.width / 2 - panelW / 2 // 默认 center
   left = Math.max(pad, Math.min(left, VW - panelW - pad))
 
   // ── 垂直:首选侧 → 翻转 → 大侧收敛 ──────────────────────────────────────
