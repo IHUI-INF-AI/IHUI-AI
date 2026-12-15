@@ -15,6 +15,7 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error, parseOrThrow } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
 import { isUuidString } from '../../utils/uuid.js'
+import { userAgentOf } from '../../utils/audit-context.js'
 import { logAction } from '../../services/audit-service.js'
 // F-465:后台改单的状态迁移必须复用主链路状态机,不得裸写 status。
 import { completeOrder, cancelOrder, refundOrder } from '../../services/order-service.js'
@@ -139,7 +140,6 @@ export const orderRoutes: FastifyPluginAsync = async (server) => {
     // Phase 3: 同步删除统一 orders 表
     await db.delete(orders).where(eq(orders.id, id))
     // F-130:物理删除是资金凭证的终点,必须留痕(谁、删了哪条、删除前状态)。
-    const ua = request.headers['user-agent']
     await logAction({
       userId: request.userId,
       action: 'order.delete',
@@ -147,7 +147,7 @@ export const orderRoutes: FastifyPluginAsync = async (server) => {
       resourceId: id,
       details: { status: existing.status },
       ip: request.ip,
-      userAgent: typeof ua === 'string' ? ua.slice(0, 512) : undefined,
+      userAgent: userAgentOf(request),
     })
     return reply.send(success({ id, deleted: Boolean(row) }))
   })

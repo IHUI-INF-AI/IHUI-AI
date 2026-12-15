@@ -22,7 +22,7 @@
  *       审计字段通过 audit_logs 表的 logAction 记录操作者 userId / action / resource / details,
  *       状态机无 status 字段可流转(跳过)。
  */
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { eq, and, desc, count, sql, gte, inArray, ilike, or } from 'drizzle-orm'
 import { success, error } from '../../utils/response.js'
@@ -31,6 +31,7 @@ import { businessCards, businessCardFavorites, users } from '@ihui/database'
 import { parseIdParam, parsePagination } from './_shared.js'
 import { logAction } from '../../services/audit-service.js'
 import { batchWriteOutcome } from '../../utils/batch-outcome.js'
+import { auditCtxOf } from '../../utils/audit-context.js'
 import { businessCardCreateSchema } from './business-card-schema.js'
 
 const batchDeleteSchema = z.object({
@@ -46,15 +47,8 @@ function startOfToday(): Date {
   return d
 }
 
-// ===== 审计日志辅助:从 request 提取操作者上下文 =====
-function auditCtx(request: FastifyRequest) {
-  const ua = request.headers['user-agent']
-  return {
-    userId: request.userId,
-    ip: request.ip,
-    userAgent: typeof ua === 'string' ? ua.slice(0, 512) : undefined,
-  }
-}
+// ===== 审计日志辅助:从 request 提取操作者上下文(实现见 utils/audit-context) =====
+const auditCtx = auditCtxOf
 
 // 收藏数子查询(联表展示,标量子查询避免 N+1)
 const favoriteCountSql = sql<number>`(

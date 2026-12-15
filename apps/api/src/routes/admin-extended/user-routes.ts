@@ -22,6 +22,7 @@ import { success, error, parseOrThrow } from '../../utils/response.js'
 import { idParamSchema } from './_shared.js'
 import { logAction } from '../../services/audit-service.js'
 import { isUuidString } from '../../utils/uuid.js'
+import { auditCtxOf } from '../../utils/audit-context.js'
 import { revokeAllUserRefreshTokens } from '../../db/queries.js'
 
 const updateUserSchema = z.strictObject({
@@ -66,14 +67,7 @@ function daysAgo(n: number): Date {
   return d
 }
 
-function auditCtx(request: FastifyRequest) {
-  const ua = request.headers['user-agent']
-  return {
-    userId: request.userId,
-    ip: request.ip,
-    userAgent: typeof ua === 'string' ? ua.slice(0, 512) : undefined,
-  }
-}
+const auditCtx = auditCtxOf
 
 /**
  * 单条审核的共用实现(`POST /admin/users/:id/review` 与 `/audit` 语义相同:待审核 0 → 正常 1)。
