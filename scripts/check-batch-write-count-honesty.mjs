@@ -338,6 +338,7 @@ import { dirname, join, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitBinary, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { findWriteChains } from './lib/batch-write-lexer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..') // ROOT 由脚本自身位置推导(§15,不写死盘符)
@@ -605,49 +606,6 @@ const closeBrace = (s, i) => closePair(s, i, '{', '}')
  * Map/Set 的 .delete 上百处,远多于 `db.delete(` 242 处 —— 不认接收者就等于把路由注册当违规数。
  * 链上必须有 `.where(`(裸 `db.delete(table)` 全表删除不属本型);`opaque` 那支承认自己分不清。
  */
-export function findWriteChains(code) {
-  const out = []
-  const re = /\.(delete|update)\s*\(/g
-  let m
-  while ((m = re.exec(code)) !== null) {
-    const rec = /([A-Za-z_$][\w$]*)\s*$/.exec(code.slice(0, m.index))
-    if (!rec || !WRITE_RECEIVERS.has(rec[1])) continue
-    const end0 = closeParen(code, code.indexOf('(', m.index))
-    if (end0 < 0) continue
-    const links = [{ name: m[1], text: code.slice(m.index + m[0].length, end0 - 1) }]
-    let cur = end0
-    for (;;) {
-      const cm = /^\s*\.\s*([A-Za-z_$][\w$]*)\s*\(/.exec(code.slice(cur, cur + 80))
-      if (!cm) break
-      const open = cur + cm[0].length - 1
-      const cend = closeParen(code, open)
-      if (cend < 0) break
-      links.push({ name: cm[1], text: code.slice(open + 1, cend - 1) })
-      cur = cend
-    }
-    const whereLink = links.find((l) => l.name === 'where')
-    const setLink = links.find((l) => l.name === 'set')
-    // B7(G-815984)的取材:returning 实参原文 —— 与 whereText/setText 同源同批(links 只此一份,
-    // B7 不二次扫描,§22c)。
-    const returningLink = links.find((l) => l.name === 'returning')
-    out.push({
-      start: m.index,
-      end: cur,
-      receiver: rec[1],
-      names: links.map((l) => l.name),
-      hasWhere: links.some((l) => l.name === 'where'),
-      hasInArray: links.some((l) => /\binArray\s*\(/.test(l.text)),
-      hasReturning: links.some((l) => l.name === 'returning'),
-      opaque: links.some((l) => /=>|\bfunction\b/.test(l.text)),
-      // B3/B4(G-815953/G-815956)的取材:where/set 各自的实参原文(遮蔽面上的)。
-      // 与 hasWhere/hasReturning 同源 —— links 只此一份,不存在第二份链扫描(§22c)。
-      whereText: whereLink ? whereLink.text : '',
-      setText: setLink ? setLink.text : '',
-      returningText: returningLink ? returningLink.text : '',
-    })
-  }
-  return out
-}
 
 /**
  * 函数体 = `=>` 后紧跟 `{`,或 `function` 头部之后的第一个顶层 `{`。
@@ -5873,6 +5831,9 @@ if (isDirectRun) {
     process.exitCode = 2
   }
 }
+
+// 实现只有一份(batch-write-lexer.findWriteChains);这里只做再导出,供其它门与测试共用(§22c)。
+export { findWriteChains }
 
 export const __test__ = {
   // 判据只此一份实现:镜像测试与自检都从这里取,不得在测试里再抄一份(§22c)。
