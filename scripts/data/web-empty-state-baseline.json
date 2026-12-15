@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-empty-state-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T05:57:24.847Z",
+  "generatedAt": "2026-12-15T05:58:38.045Z",
   "fileCount": 3005,
   "rules": [
     {
@@ -22,17 +22,12 @@
   ],
   "totals": {
     "W1": 0,
-    "W2": 15,
+    "W2": 10,
     "W3": 0
   },
   "files": {
     "W1": {},
     "W2": {
-      "apps/web/app/(main)/admin/skill-market/components/payout-manifest-panel.tsx": 1,
-      "apps/web/app/(main)/admin/skill-market/components/seller-accounts-panel.tsx": 1,
-      "apps/web/app/(main)/admin/skill-market/components/settlement-panel.tsx": 1,
-      "apps/web/app/(main)/admin/task-developer/TaskDeveloperTable.tsx": 1,
-      "apps/web/app/(main)/admin/user-margin/UserMarginTable.tsx": 1,
       "apps/web/app/(main)/agent-workbench/page.tsx": 1,
       "apps/web/app/(main)/agents/categories/page.tsx": 1,
       "apps/web/app/(main)/agents/featured/page.tsx": 1,

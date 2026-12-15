@@ -325,11 +325,16 @@ function main() {
     process.exit(2)
   }
 
-  const face = selectFace({
+  const picked = selectFace({
     staged: argv.includes('--staged'),
     worktree: argv.includes('--worktree'),
     def: 'head',
   })
+  if (picked.error) {
+    console.error(`❌ 未判定:${picked.error}`)
+    process.exit(2)
+  }
+  const face = picked.face
   const texts = loadFaceTexts(root, face)
   const cur = tally(texts)
   const added = judge(cur, baseline)
