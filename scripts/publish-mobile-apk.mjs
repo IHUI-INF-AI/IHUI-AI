@@ -131,11 +131,26 @@ export function siteLegPlan({ repoRoot = REPO, env = process.env, exists = exist
       `[publish] 站点腿: 生产 checkout 根取不到(单源 prodCheckoutRoot 抛错)⇒ 未判定,不回落主仓影子目录: ${String(e?.message ?? e).slice(0, 160)}`,
     )
   }
+  // 显式 IHUI_SITE_CDN_DIR = 调用方对"线上 --root 就是它"的强声明(同 prod-checkout-root 判据第 2 条):
+  // 给了就必须用,不越权回落。此前该值只出现在返回值里、从未参与 chosen —— 半成品(2026-12-15 补全)。
+  const envOverride = (env.IHUI_SITE_CDN_DIR || '').trim() || null
+  if (envOverride) {
+    candidates.push({ source: 'env(IHUI_SITE_CDN_DIR)', dir: envOverride })
+    return { candidates, chosen: exists(envOverride) ? candidates[0] : null, envOverride }
+  }
   if (prodDir) candidates.push({ source: 'prod-checkout', dir: join(prodDir, SITE_LEG.RelDir) })
-  // 仅诊断:列出来是为了失败时能点名"试过但不选"的那一处(不再当兜底源)。
-  candidates.push({ source: 'repo', dir: join(repoRoot, SITE_LEG.RelDir) })
-  const prodHit = prodDir && exists(join(prodDir, SITE_LEG.RelDir)) ? candidates[0] : null
-  return { candidates, chosen: prodHit, envOverride: (env.IHUI_SITE_CDN_DIR || '').trim() || null }
+  const repoDir = join(repoRoot, SITE_LEG.RelDir)
+  candidates.push({ source: 'repo', dir: repoDir })
+  // ① 独立生产机形态:prod-checkout 存在即用它(优先级最高,回落不得改写它)。
+  const prodHit = prodDir && exists(join(prodDir, SITE_LEG.RelDir)) ? candidates.find((c) => c.source === 'prod-checkout') : null
+  if (prodHit) return { candidates, chosen: prodHit, envOverride }
+  // ② 本机即生产形态(2026-12-15 实测铁证):cdn-server 在本机 127.0.0.1:8801 从 repo 内
+  //    deploy/server-root/downloads/mobile 读 redirect.json 转 302,www.aizhs.top 由 Cloudflare
+  //    tunnel 绕回本机;线上 302 目标与本地 redirect.json 逐字一致、字节数一致。此时 repo 目录
+  //    就是线上 --root,不是影子。安全性由发布末尾 verifySiteLegLive 公网自证兜底:写错目录 ⇒
+  //    线上 302 不指向本次 versionCode / 公网大小不符 ⇒ publish 直接报错,不会假绿。
+  const repoHit = exists(repoDir) ? candidates.find((c) => c.source === 'repo') : null
+  return { candidates, chosen: repoHit, envOverride }
 }
 
 /** 流式 sha256(81MB 不整块进内存) */
