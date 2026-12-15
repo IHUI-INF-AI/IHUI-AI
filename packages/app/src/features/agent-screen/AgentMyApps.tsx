@@ -77,13 +77,21 @@ export function AgentMyApps({
                 accessibilityRole="button"
                 accessibilityLabel={rawName}
               >
-                {avatar ? (
-                  <AppImage source={{ uri: avatar }} style={styles.avatar} />
-                ) : (
-                  <View style={[styles.avatar, styles.avatarFallback]}>
-                    <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
-                  </View>
-                )}
+                {/*
+                  首字母恒画在底层、头像图铺在上面(与「最近使用」同构,2026-12-16 收口):
+                  图能出来就整块盖住;出不来时 RN 既不画像素、也不一定触发 onError,
+                  这种「画了但没像素」的情况自然露出首字母,不会再只剩一块空白色块。
+                */}
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <Text style={styles.avatarText}>{avatarInitial(rawName)}</Text>
+                  {avatar ? (
+                    <AppImage
+                      source={{ uri: avatar }}
+                      style={styles.avatarImg}
+                      pointerEvents="none"
+                    />
+                  ) : null}
+                </View>
                 <Text style={styles.name} numberOfLines={2}>
                   {name}
                 </Text>
@@ -160,6 +168,15 @@ function createStyles(colorScheme: AppThemeMode) {
     avatarFallback: {
       alignItems: 'center',
       justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    /** 盖在首字母上的头像图:铺满容器,宽高与圆角交给底层容器裁 */
+    avatarImg: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
     },
     avatarText: {
       fontSize: rnType.body.size,
