@@ -137,6 +137,46 @@ _ACTION_SPECS: Final[tuple[ActionSpec, ...]] = (
         ("list the", "list files", "list directory", "列出", "目录内容", "ls "),
         frozenset({"ls", "list", "list_dir"}),
     ),
+    # 2026-12-15 补:golden 015 实测原话「先读取内容,再分派给三个智能体并行总结」
+    # ——模型调了搜索/读文件,却只把「要分派」写在正文里,没发派活调用。
+    # 旧表 14 族里没有「派活」这一族,覆盖守卫因此判不出这个缺口。
+    # 关键词一律用组合词(「并行总结」而非「并行」),避免命中普通语境的并行描述。
+    ActionSpec(
+        "delegate",
+        "分派/派活",
+        (
+            "分派给",
+            "分派",
+            "派给",
+            "派活",
+            "分别总结",
+            "各自总结",
+            "并行总结",
+            "并行处理",
+            "并行执行",
+            "并行完成",
+            "交给智能体",
+            "交给子智能体",
+            "让三个智能体",
+            "让多个智能体",
+            "多智能体",
+            "delegate to",
+            "dispatch to",
+            "hand off to",
+        ),
+        frozenset(
+            {
+                "agent_ops",
+                "orchestrate_agents",
+                "workspace_agents",
+                "subagent_job",
+                "subagent_roles",
+                "team_task",
+                "send_team_message",
+                "agent_teams",
+            }
+        ),
+    ),
 )
 
 

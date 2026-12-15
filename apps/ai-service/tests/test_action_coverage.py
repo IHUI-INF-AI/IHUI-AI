@@ -93,4 +93,29 @@ def test_nudge_never_names_unavailable_tools() -> None:
     assert "diff" in text
     assert "compare_files" not in text
     assert "可用：compare" not in text
+
+
+def test_delegate_family_detected() -> None:
+    """2026-12-15 实测原话(golden 015):找到三份周报后该派活,却只写在正文里。"""
+    goal = (
+        "把这三份周报分别总结成一篇通稿,先读取内容,再分派给三个智能体并行总结。"
+    )
+    assert "delegate" in _kinds(goal)
+
+
+def test_delegate_missing_when_only_read_done() -> None:
+    goal = "读取这三份周报的内容,然后分派给三个智能体并行总结。"
+    missing = missing_actions(goal, {"read_file"})
+    assert "delegate" in [spec.kind for spec in missing]
+
+
+def test_delegate_satisfied_by_agent_ops() -> None:
+    goal = "读取这三份周报的内容,然后分派给三个智能体并行总结。"
+    assert missing_actions(goal, {"read_file", "agent_ops"}) == []
+
+
+def test_plain_parallel_phrase_is_not_delegate() -> None:
+    """普通语境的“并行”不能算派活:关键词只认组合词。"""
+    assert "delegate" not in _kinds("这两个任务可以并行下载,注意带宽。")
+    assert "delegate" not in _kinds("Use parallel tool calls to read two files.")
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

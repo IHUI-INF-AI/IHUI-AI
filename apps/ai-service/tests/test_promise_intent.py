@@ -5,14 +5,17 @@
 """promise_intent 判据单测(2026-12-14)。"""
 
 from app.core.promise_intent import (
+    DELEGATION_TOOL_NAMES,
     MAX_HANDBACK_NUDGES,
     MAX_PROMISE_NUDGES,
+    build_delegation_nudge,
     build_handback_nudge,
     build_permission_nudge,
     build_promise_nudge,
     detect_action_promise,
     detect_handback,
     detect_permission_seeking,
+    detect_unfulfilled_delegation,
 )
 
 
@@ -141,4 +144,33 @@ def test_permission_nudge_keeps_exit_for_risk() -> None:
     text = build_permission_nudge("需要我继续读吗")
     assert "需要我继续读吗" in text
     assert "不可逆" in text and "指代不明" in text
+
+
+def test_unfulfilled_delegation_detected() -> None:
+    """2026-12-15 实测原句(golden 015):检索到 orchestrate_agents 却不调。"""
+    hit = detect_unfulfilled_delegation("再分派给三个智能体并行总结。")
+    assert hit is not None
+    assert detect_unfulfilled_delegation("把这三份周报分别交给三个智能体并行总结") is not None
+
+
+def test_delegation_not_flagged_when_already_done() -> None:
+    """已派过活的叙述不能被误催:完成标记优先级最高。"""
+    assert (
+        detect_unfulfilled_delegation("已分派给三个智能体并行总结,结果如下。")
+        is None
+    )
+
+
+def test_plain_text_is_not_delegation() -> None:
+    assert detect_unfulfilled_delegation("这三份周报的要点分别是成本、进度、风险。") is None
+    assert detect_unfulfilled_delegation("你可以并行下载这两个文件。") is None
+
+
+def test_delegation_tool_names_are_registry_names() -> None:
+    """派活工具名必须与 182 枚注册表一致(改名后这里会当场红)。"""
+    from app.services.mcp_server import _TOOLS
+
+    names = {t.name.lower() for t in _TOOLS}
+    missing = sorted(DELEGATION_TOOL_NAMES - names)
+    assert not missing, f"派活工具名不在注册表里: {missing}"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -39,7 +39,8 @@ MAX_HANDBACK_NUDGES: Final = 1
 #: 这种过去式叙述 —— 前者是"做完了",后者是"读过了",都不该再催动作。
 _COMPLETION_RE: Final = re.compile(
     r"已完成|已经完成|已成功|成功完成|已全部|已经全部|已处理|已经处理|"
-    r"(?:读|看|查|试|跑|执行|确认|检查|处理|生成|写|改|删|建|发)[了过]|"
+    r"已(?:经)?(?:分派|派给|派活|委派|交给|指派)|"
+    r"(?:读|看|查|试|跑|执行|确认|检查|处理|生成|写|改|删|建|发|派)[了过]|"
     r"done|completed|success(?:fully)?|finished",
     re.IGNORECASE,
 )
@@ -92,6 +93,36 @@ _PERMISSION_SEEK_RE: Final = re.compile(
     r"|would\s+you\s+like\s+me\s+to\s+(?:continue|proceed|read|run|check)"
     r")",
     re.IGNORECASE,
+)
+
+#: 派活声明(2026-12-15 立):golden 015 原话「把这三份周报分别交给三个智能体
+#: 并行总结」——模型检索到了 orchestrate_agents(top1)却不调,只在正文写「再分派
+#: 给三个智能体并行总结」。这型句子的特点:①没有「我+情态」主语,承诺句判据漏;
+#: ②目标只有 1 个动作族,动作覆盖守卫的「≥2 族」门槛也够不着。
+#: 但语义极强——「交给…智能体」「并行总结」只会出现在派活语境,误伤面很小。
+#: 调用方必须先确认「本轮已执行过派活工具」为假,才判这一档。
+_DELEGATION_RE: Final = re.compile(
+    r"(?:"
+    r"(?:分派|派给|交给|委派|指派)[^。！？\n]{0,12}(?:智能体|子智能体|agent)"
+    r"|(?:让|叫|安排)[^。！？\n]{0,8}(?:智能体|子智能体)"
+    r"|(?:并行|分别|各自)(?:总结|处理|执行|完成|分析|撰写)"
+    r"|delegate\s+(?:this|it|to)|dispatch\s+(?:this|it|to)|hand\s+(?:it\s+)?off\s+to"
+    r")",
+    re.IGNORECASE,
+)
+
+#: 派活类工具的注册名(182 枚注册表实测名,小写)。执行过任意一个就不再判派活声明。
+DELEGATION_TOOL_NAMES: Final[frozenset[str]] = frozenset(
+    {
+        "agent_ops",
+        "orchestrate_agents",
+        "workspace_agents",
+        "subagent_job",
+        "subagent_roles",
+        "team_task",
+        "send_team_message",
+        "agent_teams",
+    }
 )
 
 #: 请示型里的合法例外:破坏性/不可逆动作、明确指代不明、需要人工授权的场景,
@@ -198,6 +229,35 @@ def build_permission_nudge(hit: str) -> str:
     )
 
 
+def detect_unfulfilled_delegation(text: str) -> str | None:
+    """返回"正文说要派活、却没有派活调用"的片段;没命中返回 None。
+
+    调用方负责判定「本轮已执行过派活工具」——本层只读文本,不碰工具面。
+    """
+    if not text:
+        return None
+    for sentence in _SENTENCE_SPLIT_RE.split(text):
+        piece = sentence.strip()
+        if not piece or len(piece) > 160:
+            continue
+        if _COMPLETION_RE.search(piece):
+            continue
+        match = _DELEGATION_RE.search(piece)
+        if match:
+            return match.group(0)[:40]
+    return None
+
+
+def build_delegation_nudge(hit: str) -> str:
+    """派活声明补步提示:说了要派就把活真派出去,不要只写在正文里。"""
+    return (
+        f"你上一条写了“{hit}”，但本轮没有发起任何派活调用（agent_ops / "
+        "orchestrate_agents / team_task / workspace_agents）。"
+        "如果用户就是要把任务分派给多个智能体，请现在直接调用派活工具执行；"
+        "若你自己就能完成、不需要分派，请直接做完再给结果，不要停留在计划描述。"
+    )
+
+
 def detect_handback(text: str) -> str | None:
     """返回"承认没做完并把命令交回用户"的片段;没命中返回 None。"""
     if not text:
@@ -215,12 +275,15 @@ def build_handback_nudge(hit: str) -> str:
 
 
 __all__ = [
+    "DELEGATION_TOOL_NAMES",
     "MAX_PROMISE_NUDGES",
+    "build_delegation_nudge",
     "build_handback_nudge",
     "build_permission_nudge",
     "build_promise_nudge",
     "detect_action_promise",
     "detect_handback",
     "detect_permission_seeking",
+    "detect_unfulfilled_delegation",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

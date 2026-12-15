@@ -374,6 +374,10 @@ from ..core.promise_intent import (
 from ..core.promise_intent import (
     MAX_PROMISE_NUDGES as _MAX_PROMISE_NUDGES,
 )
+from ..core.promise_intent import (
+    DELEGATION_TOOL_NAMES,
+    build_delegation_nudge as _build_delegation_nudge,
+)
 from ..core.promise_intent import build_handback_nudge as _build_handback_nudge
 from ..core.promise_intent import build_permission_nudge as _build_permission_nudge
 from ..core.promise_intent import build_promise_nudge as _build_promise_nudge
@@ -381,6 +385,9 @@ from ..core.promise_intent import detect_action_promise as _detect_action_promis
 from ..core.promise_intent import detect_handback as _detect_handback
 from ..core.promise_intent import (
     detect_permission_seeking as _detect_permission_seeking,
+)
+from ..core.promise_intent import (
+    detect_unfulfilled_delegation as _detect_unfulfilled_delegation,
 )
 
 # Qoder 行为对齐(2026-11-08):轮次预算提示层。默认档不变(AGENT_MAX_ITERATIONS
@@ -4651,6 +4658,16 @@ class AgentLoopV2:
         seek = _detect_permission_seeking(content)
         if seek:
             return _build_permission_nudge(seek)
+        # 第三档「派活声明」:无主语,承诺句判据够不着;动作覆盖守卫又卡在
+        # 「≥2 个动作族」门槛上。只在**本轮一个派活工具都没执行过**时判,
+        # 已派过就不再催(避免"派了还让再派"的重复调用)。
+        executed_names = {
+            name.lower() for name, _fingerprint in self._executed_tool_signatures
+        }
+        if not (executed_names & DELEGATION_TOOL_NAMES):
+            delegation = _detect_unfulfilled_delegation(content)
+            if delegation:
+                return _build_delegation_nudge(delegation)
         return None
 
     def _maybe_action_coverage_nudge(
