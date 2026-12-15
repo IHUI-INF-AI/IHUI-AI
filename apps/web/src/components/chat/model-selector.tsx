@@ -754,10 +754,6 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       typeof m.points_multiplier === 'number'
         ? m.points_multiplier
         : inferPointsMultiplierFromRules(m.id)
-    const label = formatModelDisplayLabel(m.name, m.id)
-    // 号池同步偶尔把上游的占位行(0/3/5/9)当成模型名带进来;纯数字不是可读模型名,
-    // 不进入选择器,避免用户看到一排没有品牌也没有语义的“空壳”。
-    if (/^\d{1,3}$/.test(label.trim())) continue
     const routes =
       m.routes && m.routes.length > 0
         ? m.routes
@@ -777,6 +773,19 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
     for (const route of routes) {
       const channel = route.channel ?? m.channel ?? 'platform'
       const poolScope = route.pool_scope
+      // 2026-12-15 李总定档:代号/档位/平台前缀按「通道 · 中文名」显示,
+      // 所以展示名必须按 route 算(同一裸模型挂在不同通道,名字可能不同)。
+      const label = formatModelDisplayLabel(
+        m.name,
+        route.id,
+        route.provider || m.provider || undefined,
+      )
+      // 号池同步偶尔把上游的占位行(0/3/5/9)当成模型名带进来;纯数字不是可读模型名,
+      // 不进入选择器,避免用户看到一排没有品牌也没有语义的“空壳”。
+      if (/^\d{1,3}$/.test(label.trim())) continue
+      // 2026-12-15 李总定档「测试失败的通道默认隐藏」:探活已判死(down)的通道路由
+      // 不再进列表;未探测(unknown)保留,因为本机不做满额验证,不能把没测的当坏的。
+      if ((route.health_status ?? m.health_status) === 'down') continue
       const routeTier = typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
       // 2026-12-03:provider 进键 —— 同一裸模型名会同时挂在多个反代端口,
       // 只按 id 去重会把其余端口吃掉,后台跨端口切换就无从选起。
@@ -837,7 +846,24 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       })
     }
   }
-  return Array.from(merged.values())
+  // 2026-12-15 李总定档「同名的重复行要清掉」:不同上游同步过来的同一个模型
+  // (如 swiftapi 的 `deepseek-v4-flash-0731` 与 opencode 的 `deepseek-v4-flash`)
+  // 剥掉日期戳后都是同一个展示名,用户看到两行一模一样的名字就是"重复"。
+  // 同展示名只留一条,优先保留已探活通过的,其次保留幂等值更低的那条。
+  const byLabel = new Map<string, ModelOption>()
+  for (const opt of merged.values()) {
+    const key = opt.label.trim().toLowerCase()
+    const prev = byLabel.get(key)
+    if (!prev) {
+      byLabel.set(key, opt)
+      continue
+    }
+    const better =
+      (opt.verified && !prev.verified) ||
+      (opt.verified === prev.verified && (opt.pointsMultiplier ?? 99) < (prev.pointsMultiplier ?? 99))
+    if (better) byLabel.set(key, opt)
+  }
+  return Array.from(byLabel.values())
 }
 
 /**

@@ -148,6 +148,14 @@
 - **例外**:锚点是输入框/搜索框且面板宽度跟随输入框、光标位置的 @ / / 补全、行尾 `...` 操作菜单、图上拓扑节点,可保留 `start` / `end`;按钮触发的模型、智能体、模式、工作区、权限、状态、画布、顶栏加号/生态菜单一律 center。
 - **回归锁**:`apps/web/src/lib/__tests__/portal-panel-position.test.ts` 钉住不传 align 时 center,以及 start/end 显式覆盖和左右边缘 clamp。
 
+### 模型行展示名单一源(强制,2026-12-15 立)
+- **三种名字必须拼通道**(李总定档):①账号池内部代号 `dmodel`/`dfmodel`/`gmodel`/`gfmodel`/`jmodel`/`kmodel_latest`/`mmodel`/`qmodel_latest`/`qfmodel` → 「通道 · D 模型」;②路由档位 `auto`/`default`/`fast`/`speed`/`balanced-model`/`deep-model`/`fast-model`/`auto-model` → 「通道 · 自动选择/默认/快速/均衡模式/深度模式」;③平台前缀包装 `person-*`/`sn-*` → 「通道 · 官方模型名」。代号反推不出真实模型就老实显示代号,**禁止编造模型名**。
+- **真实模型名不加通道前缀**;原名不是汉字的,一律保留官方英文写法,禁止擅自翻成中文(`Hunyuan 4 Flash` 不许写成「混元 4 Flash」)。
+- **裸代码一律美化**:品牌大小写混写也算裸代码(`MiniMax-M2.7`→`MiniMax M2.7`、`Doubao-Seed-Code`→`Doubao Seed Code`、`Qwen/Qwen3.5-27B`→去命名空间后美化);同步器挂的尾部日期戳(`-261017`)不是模型名,展示时剥掉。
+- **测试失败的通道默认隐藏**:探活判死(`health_status==='down'`)的路由不进选择器;未探测(`unknown`)保留,不许把没测过的当坏的(本机不做满额验证)。
+- **单一源**:`packages/shared/src/model-vendor.ts` 的 `modelRowLabelOf`/`internalCodenameLabelOf`/`routeModeLabelOf`/`providerDisplayLabelOf`/`stripProviderCodePrefix`;web 只做美化包装 `formatModelDisplayLabel(name,id,provider)`。选择器必须按 route 计算展示名并传 provider,禁止回退成 `formatModelDisplayLabel(m.name, m.id)`。
+- **守门**:`scripts/check-model-row-display-name.mjs`(R1–R4,9 判据,`--self-test` 3 例);回归锁 `apps/web/src/components/chat/__tests__/model-row-display-name.test.ts` 与 `packages/shared/src/__tests__/model-vendor.test.ts`。
+
 ### 页头返回键 / 「更多」入口单一源头(强制)
 - 三端唯一实现(S0 机制清单,摘线或无人 import 即红,守门 102 S0):小程序返回键 `apps/miniapp-taro/src/components/BackChevron.tsx`、RN/共享屏返回键 `packages/app/src/components/BackChevron.tsx`(`colorScheme` 必填 prop)、RN 更多 `packages/app/src/components/MoreLink.tsx`、web 更多 `apps/web/src/components/common/view-more-link.tsx`、小程序更多/返回箭头复用 `apps/miniapp-taro/src/components/LineIcon/icons.ts` 素材、共享输入框 `packages/app/src/components/TextField.tsx`。web 返回键唯一实现 = `GlobalTopBar.tsx` 的 `TopBarBackButton`(守门 46 拦私接 `router.back()`)。
 - 箭头必须矢量图标,禁止字符 `› » → ‹ ←` 当图标(GA1)、「返回」两字当返回箭头(GA4)、混写(GA5)、双返回(GA6 原生导航栏)、导航锚点内字形+带宾语文案(GA8)。豁免通道:`glyph-arrow-exempt` / `back-label-exempt` / `nav-chrome-exempt`(各带原因、互不串门、进守门 108 存活期表)。守门:`check-glyph-arrow-icon.mjs`(102)。

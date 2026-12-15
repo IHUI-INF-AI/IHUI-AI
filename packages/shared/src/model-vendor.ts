@@ -537,8 +537,8 @@ const KNOWN_MODEL_ALIAS_LABELS: Readonly<Record<string, string>> = {
   'hy4flash-free': 'Hunyuan 4 Flash Free',
   'hy4-preview': 'Hunyuan 4 Preview',
   'hy4-preview-x': 'Hunyuan 4 Preview',
-  'qmodel-38max': 'Qwen3.8-Max (Qoder)',
-  kmodel: 'Kimi-K2.7-Code (Qoder)',
+  'qmodel-38max': 'Qoder · Qwen3.8 Max',
+  kmodel: 'Qoder · Kimi K2.7 Code',
 }
 
 function canonicalModelAliasKey(value: string): string {
@@ -605,6 +605,15 @@ export function publicModelLabel(label: string): string {
     // 同步器曾把内部 id 以「(原: openai/gpt-6.2)」的形式挂在展示名后面,
     // 那是溯源信息不是模型名,展示侧一律去掉。
     .replace(/[（(]\s*原\s*[:：][^）)]*[）)]/g, '')
+    // 运维告警也被拼进过展示名(「GPT-OSS 20B (⚠️ 上游 500/D150 实证,默认链不可用)」)。
+    // 模型行只放模型名,上游故障交给健康徽章/详情面板,不能写进名字里。
+    .replace(/[（(][^）)]*(?:⚠|不可用|实证|上游\s*\d{3})[^）)]*[）)]/g, '')
+    // 同步器把接入平台名以括号形式挂在模型名后面(`Kimi-K2.7-Code (Qoder)`)。
+    // 平台归属由「通道 · 名字」的通道段表达,不再重复在括号里。
+    .replace(
+      /[（(]\s*(?:Qoder|WorkBuddy|Trae|CodeArts|Cursor|OpenCode|Zcode|Loomy|SwiftAPI)\s*[）)]/gi,
+      '',
+    )
     .replace(/^智汇AI[ ·\-]*/, '')
     .replace(/[ ·\-]*智汇AI$/, '')
     .trim()
@@ -635,4 +644,120 @@ export function modelChipLabel(label: string | null | undefined): string | null 
   if (!label) return null
   const normalized = publicModelLabel(label)
   return isAutoModelLabel(normalized) ? null : normalized || null
+}
+
+/* ───────────────────── 模型行展示名（2026-12-15 李总定档） ─────────────────────
+ * 只有三种"用户读不懂的名字"才拼通道前缀，真实模型名一律不加，避免每行拖一串平台名：
+ *  1) 账号池内部代号 dmodel / jmodel / kmodel_latest → 「Qoder · D 模型」
+ *  2) 路由档位 auto / default / balanced-model → 「Qoder · 自动选择」
+ *  3) 平台前缀包装 person-* / sn-* → 「豆包 · GLM 5.3」
+ * 代号无法反推真实模型，就老老实实显示"通道 + 代号"，绝不编造模型名。
+ */
+
+/** 接入平台 code → 用户可见通道名（只登记会出现在代号/档位/前缀行上的平台）。 */
+const PROVIDER_DISPLAY_LABELS: Readonly<Record<string, string>> = {
+  qoder: 'Qoder',
+  raccoon: '小浣熊',
+  workbuddy: 'WorkBuddy',
+  trae: 'Trae',
+  codearts: 'CodeArts',
+  cursor: 'Cursor',
+  opencode: 'OpenCode',
+  opencode_zen: 'OpenCode Zen',
+  zcode: 'Zcode',
+  loomy: 'Loomy',
+  swiftapi: 'SwiftAPI',
+  swiftapi_foreign: 'SwiftAPI 外模',
+  swiftapi_gpt: 'SwiftAPI GPT',
+  swiftapi_image: 'SwiftAPI 生图',
+  doubao: '豆包',
+  gemini: 'Gemini',
+  minimax: 'MiniMax',
+  zhipu: '智谱',
+  siliconflow: '硅基流动',
+  openrouter: 'OpenRouter',
+  groq: 'Groq',
+  nvidia_nim: 'NVIDIA NIM',
+  github_models: 'GitHub Models',
+  sambanova: 'SambaNova',
+}
+
+export function providerDisplayLabelOf(provider: string | undefined | null): string {
+  const raw = (provider ?? '').trim()
+  if (!raw) return ''
+  return PROVIDER_DISPLAY_LABELS[raw.toLowerCase()] ?? raw
+}
+
+/** 账号池内部代号：`dmodel` / `dfmodel` / `kmodel_latest`，名字里不含真实模型信息。 */
+const INTERNAL_CODENAME_RE = /^([a-z]{1,2})model(?:_latest)?$/i
+const INTERNAL_CODENAME_NAMES: Readonly<Record<string, string>> = {
+  d: 'D 模型',
+  df: 'DF 模型',
+  g: 'G 模型',
+  gf: 'GF 模型',
+  j: 'J 模型',
+  k: 'K 模型',
+  m: 'M 模型',
+  q: 'Q 模型',
+  qf: 'QF 模型',
+}
+
+export function internalCodenameLabelOf(id: string | undefined | null): string | undefined {
+  const raw = (id ?? '').trim()
+  const hit = INTERNAL_CODENAME_RE.exec(raw)
+  const prefix = hit?.[1]?.toLowerCase()
+  if (!prefix) return undefined
+  const name = INTERNAL_CODENAME_NAMES[prefix]
+  if (!name) return undefined
+  return /_latest$/i.test(raw) ? `${name}（最新）` : name
+}
+
+/** 路由档位不是模型，是"走哪条通道"的策略档，直接给中文语义。 */
+const ROUTE_MODE_LABELS: Readonly<Record<string, string>> = {
+  auto: '自动选择',
+  default: '默认',
+  fast: '快速',
+  speed: '极速',
+  'balanced-model': '均衡模式',
+  'deep-model': '深度模式',
+  'fast-model': '快速模式',
+  'auto-model': '自动模式',
+}
+
+export function routeModeLabelOf(id: string | undefined | null): string | undefined {
+  return ROUTE_MODE_LABELS[(id ?? '').trim().toLowerCase()]
+}
+
+/** 平台给官方模型名套了自己的前缀：`person-glm-5-3` / `sn-qwen4-max`。 */
+const PROVIDER_CODE_PREFIX_RE = /^(?:person|sn)-/i
+
+export function stripProviderCodePrefix(id: string | undefined | null): string {
+  return (id ?? '').trim().replace(PROVIDER_CODE_PREFIX_RE, '')
+}
+
+/**
+ * 模型行展示名：代号/档位/平台前缀三种形态拼「通道 · 中文名」，其余原样返回。
+ * 不做大小写美化（那是各端 prettify 的职责），保证共享层只有一条判定源。
+ */
+export function modelRowLabelOf(input: {
+  id: string
+  name?: string | null
+  provider?: string | null
+}): string {
+  const id = (input.id ?? '').trim()
+  const channel = providerDisplayLabelOf(input.provider)
+  const withChannel = (body: string) => (channel ? `${channel} · ${body}` : body)
+
+  const codename = internalCodenameLabelOf(id)
+  if (codename) return withChannel(codename)
+
+  const mode = routeModeLabelOf(id)
+  if (mode) return withChannel(mode)
+
+  const name = publicModelLabel((input.name ?? '').trim())
+  const stripped = stripProviderCodePrefix(id)
+  // 带平台前缀的 id 必须有通道名，否则用户看到的就是 `sn-xxx` 这种内部串。
+  if (stripped !== id) return withChannel(name || stripped)
+
+  return name || id
 }

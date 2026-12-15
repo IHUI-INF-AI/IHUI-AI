@@ -25,7 +25,14 @@ import {
   type ModelTier,
   type ModelUsageCategory,
 } from '@ihui/shared'
-import { publicModelLabel, resolveModelVendor } from '@ihui/shared/model-vendor'
+import {
+  internalCodenameLabelOf,
+  modelRowLabelOf,
+  publicModelLabel,
+  resolveModelVendor,
+  routeModeLabelOf,
+  stripProviderCodePrefix,
+} from '@ihui/shared/model-vendor'
 
 export interface ModelRouteOption {
   id: string
@@ -291,18 +298,29 @@ const MODEL_BRAND_TOKENS: Record<string, string> = {
   flashx: 'FlashX',
 }
 
-/** 裸代码形名称:全小写 ASCII、带分隔符(如 `deepseek-v4.1-flash` / `gpt-5.4-mini`) */
-const RAW_MODEL_CODE_RE = /^[a-z0-9@][a-z0-9@._:/+-]*$/
+/** 裸代码形名称:无空格、无中文、带分隔符或全小写 ASCII
+ *  (`deepseek-v4.1-flash` / `MiniMax-M2.7` / `Doubao-Seed-Code` / `Qwen/Qwen3.5-27B`)。
+ *  2026-12-15 扩过一轮:旧判据只认全小写,导致品牌大小写混写的裸 id 整片漏美化。 */
+const RAW_MODEL_CODE_RE = /^[A-Za-z0-9@][A-Za-z0-9@._:/+-]*$/
 
 function isRawModelCode(value: string): boolean {
-  return !!value && RAW_MODEL_CODE_RE.test(value) && /[a-z]/.test(value)
+  if (!value || !RAW_MODEL_CODE_RE.test(value)) return false
+  if (/[\u4e00-\u9fa5]/.test(value)) return false
+  // 至少带一个分隔符，或本身就是小写代码形 —— 纯单词(`Kuka`)不算裸代码，保留原写法。
+  return /[-_/]/.test(value) || /[a-z]/.test(value)
 }
+
+/** 上游同步常把日期戳挂在 id 尾巴(`person-deepseek-v4-1-flash-261017`、`deepseek-v4-flash-0731`)，那不是模型名。
+ *  4 位那种必须是合法 MMDD(`0731` 剥、`2508` 不剥，避免误伤版本号)。 */
+const TRAILING_DATE_STAMP_RE =
+  /[-_](?:\d{8}|\d{6}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$/
 
 /** 把裸模型代码整理成人类可读名:`deepseek-v4.1-flash` → `DeepSeek V4.1 Flash`。
  *  只在名称本身是裸代码时才用,已带大写/中文的展示名一律原样保留(不乱改品牌写法)。 */
 function prettifyModelCode(code: string): string {
-  // 去掉上游命名空间(openrouter/、@cf/zai-org/…),只留最后一段模型本体
-  const raw = code.trim()
+  // 去掉上游命名空间(openrouter/、@cf/zai-org/…),只留最后一段模型本体；
+  // 再剥掉同步器挂在尾巴上的日期戳(那是版本溯源信息，不是模型名)。
+  const raw = code.trim().replace(TRAILING_DATE_STAMP_RE, '')
   const body = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw
   const parts = body
     .split(/[/\-_:\s]+/)
@@ -359,11 +377,26 @@ export function modelIconVendorOf(
  * 后端 `name` 有两种形态:人工整理的展示名(`DeepSeek V4.1 Flash`)与从 id 抄来的
  * 裸代码(`deepseek-v4.1-flash` / `gpt-5.4-mini`)。同一列表里混着两种,看起来就像
  * 「大小写没区分好」。这里只把**裸代码形**整理成统一词形,其余原样返回:
+ *  - 代号/档位/平台前缀三类先由共享层拼成「通道 · 中文名」(2026-12-15 李总定档)
  *  - `name` 有内容且不是裸代码 → 原样用 `name`
  *  - `name` 缺失或是裸代码 → 优先整理 `name`,再退回整理 `id`
  *  - 都为空 → 返回 `id` 原值(不吞掉条目)
  */
-export function formatModelDisplayLabel(name: string | undefined, id: string): string {
+export function formatModelDisplayLabel(
+  name: string | undefined,
+  id: string,
+  provider?: string,
+): string {
+  const special =
+    !!internalCodenameLabelOf(id) || !!routeModeLabelOf(id) || stripProviderCodePrefix(id) !== id
+  if (special) {
+    // 共享层只拼「通道 · 正文」，正文若是裸代码（如 `sn-glm-5-3` 的 `glm-5-3`）在这里美化。
+    const scoped = modelRowLabelOf({ id, name, provider })
+    const sep = scoped.indexOf(' · ')
+    const body = sep > 0 ? scoped.slice(sep + 3) : scoped
+    const prettyBody = isRawModelCode(body) ? prettifyModelCode(body) : body
+    return sep > 0 ? `${scoped.slice(0, sep)} · ${prettyBody}` : prettyBody
+  }
   const shown = publicModelLabel((name ?? '').trim())
   if (shown && !isRawModelCode(shown)) return shown
   const pretty = prettifyModelCode(shown || (id ?? '').trim())

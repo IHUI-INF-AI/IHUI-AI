@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isAutoModelLabel,
   modelChipLabel,
+  modelRowLabelOf,
   publicModelLabel,
   resolveModelVendor,
 } from '../model-vendor'
@@ -77,14 +78,70 @@ describe('模型展示名的单一口径', () => {
     expect(publicModelLabel('hy3')).toBe('Hunyuan 3')
     expect(resolveModelVendor({ id: 'hy4flash', name: 'hy4flash' })).toBe('hunyuan')
     expect(resolveModelVendor({ id: 'Hy4-Flash', name: 'Hy4-Flash' })).toBe('hunyuan')
-    expect(publicModelLabel('qmodel_38max')).toBe('Qwen3.8-Max (Qoder)')
-    expect(publicModelLabel('kmodel')).toBe('Kimi-K2.7-Code (Qoder)')
+    expect(publicModelLabel('qmodel_38max')).toBe('Qoder · Qwen3.8 Max')
+    expect(publicModelLabel('kmodel')).toBe('Qoder · Kimi K2.7 Code')
+  })
+
+  it('运维告警不该写进模型名', () => {
+    expect(
+      publicModelLabel('GPT-OSS 20B (⚠️ 上游 500/D150 实证,默认链不可用)'),
+    ).toBe('GPT-OSS 20B')
+    expect(publicModelLabel('GPT-OSS 20B（上游 503 不可用）')).toBe('GPT-OSS 20B')
   })
 
   it('自动路由与具体模型的边界:不能把「智能路由」误当真实模型名', () => {
     expect(isAutoModelLabel('智能路由')).toBe(true)
     expect(modelChipLabel('智能路由')).toBeNull()
     expect(modelChipLabel('Cursor/智能路由')).toBe('Cursor/智能路由')
+  })
+})
+
+describe('模型行展示名(2026-12-15 李总定档:代号/档位/前缀拼通道)', () => {
+  it('账号池内部代号 → 通道 · 中文代号,不编造模型名', () => {
+    expect(modelRowLabelOf({ id: 'dmodel', provider: 'qoder' })).toBe('Qoder · D 模型')
+    expect(modelRowLabelOf({ id: 'dfmodel', provider: 'qoder' })).toBe('Qoder · DF 模型')
+    expect(modelRowLabelOf({ id: 'kmodel_latest', provider: 'qoder' })).toBe(
+      'Qoder · K 模型（最新）',
+    )
+    expect(modelRowLabelOf({ id: 'qfmodel', provider: 'qoder' })).toBe('Qoder · QF 模型')
+    // 没有通道信息时也不能退化成裸代号
+    expect(modelRowLabelOf({ id: 'jmodel' })).toBe('J 模型')
+  })
+
+  it('路由档位 → 通道 · 中文语义', () => {
+    expect(modelRowLabelOf({ id: 'auto', provider: 'qoder' })).toBe('Qoder · 自动选择')
+    expect(modelRowLabelOf({ id: 'default', provider: 'cursor' })).toBe('Cursor · 默认')
+    expect(modelRowLabelOf({ id: 'balanced-model', provider: 'workbuddy' })).toBe(
+      'WorkBuddy · 均衡模式',
+    )
+    expect(modelRowLabelOf({ id: 'deep-model', provider: 'workbuddy' })).toBe('WorkBuddy · 深度模式')
+    expect(modelRowLabelOf({ id: 'Auto-Model', provider: 'swiftapi' })).toBe('SwiftAPI · 自动模式')
+  })
+
+  it('平台前缀包装 → 通道 · 官方模型名', () => {
+    expect(modelRowLabelOf({ id: 'sn-glm-5-3', provider: 'raccoon' })).toBe('小浣熊 · glm-5-3')
+    expect(modelRowLabelOf({ id: 'person-qwen4-max', provider: 'doubao' })).toBe(
+      '豆包 · qwen4-max',
+    )
+    // 带人工展示名时以展示名为准
+    expect(
+      modelRowLabelOf({ id: 'sn-glm-5-3', name: 'GLM 5.3', provider: 'raccoon' }),
+    ).toBe('小浣熊 · GLM 5.3')
+  })
+
+  it('普通真实模型名不加通道前缀', () => {
+    expect(modelRowLabelOf({ id: 'claude-opus-5', name: 'Claude Opus 5', provider: 'llm7' })).toBe(
+      'Claude Opus 5',
+    )
+    expect(modelRowLabelOf({ id: 'gpt-5.6-luna', provider: 'llm7' })).toBe('gpt-5.6-luna')
+  })
+
+  it('同步器挂在名字后面的接入平台括号要剥掉', () => {
+    // DB 里就是 `Kimi-K2.7-Code (Qoder)` 这种形态,平台归属已由通道段表达
+    expect(publicModelLabel('Kimi-K2.7-Code (Qoder)')).toBe('Kimi-K2.7-Code')
+    expect(publicModelLabel('Qwen3.8-Max （Qoder）')).toBe('Qwen3.8-Max')
+    // 不是平台名的括号不能被误剥
+    expect(publicModelLabel('Gemma 4 27B IT')).toBe('Gemma 4 27B IT')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
