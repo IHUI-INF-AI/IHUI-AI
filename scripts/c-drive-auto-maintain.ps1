@@ -12,6 +12,8 @@ param(
 #       ③ 清理本项目落在 C 盘的产物 ④ 报告 C 盘状态
 #       ⑤ 清系统自产残骸(卡死打印队列 / 内核转储 / 孤儿浏览器构建)
 #       ⑥ 封禁回潮源(Chrome 设备端模型下载策略)—— 让它根本不再长回来,而不是天天删
+#       2026-12-15 补:第 3 段新增两处删除面 —— 仓库的 stale-worktrees 停车区(未登记且超 1 天)
+#       与 用户目录 ihui-tmp(超 1 天)。这两处当时合计吃掉 36GB,而脚本此前从未扫到。
 # 删除面总原则:按名字,不整片。宽口径整片清扫只在 IHUI_TEMP_WIDE_SWEEP=1 时启用。
 # 用法:由计划任务自动调用,也可手动 pwsh -File 此脚本(强烈建议先加 -DryRun)
 
@@ -314,6 +316,35 @@ foreach ($t in @("C:\tmp", "C:\temp")) {
 # 若套同一张表等于给 probe-* / next-backup-* 去掉年龄限制 —— 那是放宽,不做。
 $cCandidates += Get-ChildItem "$env:LOCALAPPDATA\Temp" -Force -ErrorAction SilentlyContinue |
   Where-Object { $_.Name -like 'ihui-*' }
+
+# 仓库自带的"过期工作树停车区"(2026-12-15 立)
+# 事故:这里躺着一棵 .git 指针已断、worktree list 也没登记的整仓副本,实占 26.26GB(含 apps 26.23GB),
+# 而上面三段从来没扫过它 ⇒ C 盘一天天见底,每天 3 点的维护却一路"成功"。
+# 判据:① 超过 1 天才算停车区遗留 ② 仍在 worktree 注册表里的不碰 ③ meta 是停车区索引,不删。
+$staleWtRoot = 'C:\ProgramData\ihui-recover.git\stale-worktrees'
+$gitExe = (Get-Command git -ErrorAction SilentlyContinue).Source
+if (-not $gitExe) { $gitExe = 'C:\Program Files\Git\cmd\git.exe' }
+if (Test-Path $staleWtRoot) {
+  if (Test-Path $gitExe) {
+    $wtRegistered = @(& $gitExe --git-dir='C:\ProgramData\ihui-recover.git' worktree list --porcelain 2>$null |
+      Where-Object { $_ -like 'worktree *' } | ForEach-Object { $_.Substring(9).Trim() })
+    foreach ($d in (Get-ChildItem $staleWtRoot -Directory -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne 'meta' -and $_.LastWriteTime -lt (Get-Date).AddDays(-1) })) {
+      $hit = $wtRegistered | Where-Object { $_ -and ($_ -like "*$($d.Name)*") }
+      if ($hit) { Log ("  [SKIP] 仍在 worktree 注册表,不清理: {0}" -f $d.FullName) "WARN"; continue }
+      $cCandidates += $d
+    }
+  } else {
+    Log "  [WARN] 找不到 git,停车区整体跳过(不敢在无法核对注册表时删树)" "WARN"
+  }
+}
+
+# 用户目录 ihui-tmp:一次性构建的落盘地(2026-12-15 实攒 9.8GB,构建完没人收)
+# 只认整个目录、且 1 天没被动过 —— 构建在跑时目录 mtime 一直在变,不会误删。
+$userIhuiTmp = Join-Path $env:USERPROFILE 'ihui-tmp'
+if ((Test-Path $userIhuiTmp) -and ((Get-Item $userIhuiTmp -Force).LastWriteTime -lt (Get-Date).AddDays(-1))) {
+  $cCandidates += Get-Item $userIhuiTmp -Force
+}
 
 [double]$projFreed = 0
 [int]$projTargets = 0
