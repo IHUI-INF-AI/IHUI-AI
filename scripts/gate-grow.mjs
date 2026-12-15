@@ -44,6 +44,7 @@
  *   node scripts/gate-grow.mjs --self-test
  *   (可选 --root <path> 指向夹具仓,只影响读取/写入落点)
  */
+import { parseDashArgs } from './lib/dash-args.mjs'
 import {
   copyFileSync,
   existsSync,
@@ -508,30 +509,8 @@ export function applyLibs({ root = ROOT, libs, io = {} }) {
   return { changed: true, added, file, backupFile }
 }
 
-export function parseArgs(argv) {
-  const out = { _: [] }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) {
-      out._.push(a)
-      continue
-    }
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 const STATUS_LABEL = { covered: '已有', missing: '缺失', undetermined: '未判定' }
 const STATUS_ICON = { covered: '✅', missing: '⚠️', undetermined: '❓' }

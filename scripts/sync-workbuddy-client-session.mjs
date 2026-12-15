@@ -18,6 +18,7 @@
  * 退出码透传落库脚本:0 写了(或 dry-run 判可写)/ 1 落库失败 / 2 未判定(客户端没在跑、
  * 取不到模板、池内没有该 uid)。stdout 恒为一行 JSON,stderr 原样带出;任何输出零凭据。
  */
+import { parseSyncSessionArgs } from './lib/dash-args.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -28,17 +29,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 const SYNC_TS = path.join(ROOT, 'apps', 'api', 'scripts', 'relay-workbuddy-session-sync.ts')
 
-export function parseArgs(argv) {
-  const options = { dryRun: false, json: false, help: false, error: null }
-  for (const a of argv) {
-    if (a === '--dry-run') options.dryRun = true
-    else if (a === '--json') options.json = true
-    else if (a === '--help' || a === '-h') options.help = true
-    else if (a === '--') continue // pnpm 透传的裸分隔符,不是参数
-    else options.error = `未知参数: ${a}`
-  }
-  return options
-}
+export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseSyncSessionArgs(argv)
 
 /**
  * 落库脚本的 summary 用布尔 applied,而 worker 的日志面读的是计数

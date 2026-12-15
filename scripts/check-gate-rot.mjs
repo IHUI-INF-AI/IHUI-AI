@@ -34,6 +34,7 @@
  * 空基线放行,而是把当下每条都算新增(失效方向 = 多喊一次,§0.10),并点名 `baseline=missing`;
  * 基线只能由人看读数后 `--write-baseline` 显式认账(不自动追认,否则新增腐烂第一次就被吞掉)。
  */
+import { parseDashArgs } from './lib/dash-args.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -213,30 +214,8 @@ export function writeBaseline(file, keys, { now = new Date() } = {}) {
   return { written: uniq.length, file }
 }
 
-function parseArgs(argv) {
-  const out = { _: [] }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) {
-      out._.push(a)
-      continue
-    }
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function selfTest() {
   const checks = []

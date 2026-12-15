@@ -35,6 +35,7 @@
  *   node deploy/win/ihui-canary-split.mjs --contract <ramp.json> --listen <port> [--stats <split-stats.json>]
  */
 
+import { parseDashArgs } from '../../scripts/lib/dash-args.mjs'
 import http from 'node:http'
 import net from 'node:net'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -266,27 +267,8 @@ export function createLaneStatsWriter({
   }
 }
 
-function parseArgs(argv) {
-  const out = {}
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) continue
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv)
 
 function loadContract(path) {
   try {
