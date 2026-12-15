@@ -22,23 +22,15 @@
  */
 import { readFileSync } from 'node:fs'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
+import { redactDiagnosticText } from './lib/diagnostic-redaction.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 // ───────────────────────── 参照脱敏器(与生产同判据) ─────────────────────────
 
-export function redactDiagnosticText(text) {
-  let out = String(text ?? '')
-  // 顺序即判据:Bearer/Basic 必须先于赋值式(否则 'Bearer' 被当值吃掉,真凭据裸奔)
-  out = out.replace(/\b(bearer|basic)\s+(\S+)/gi, (_m, scheme) => `${scheme} [REDACTED]`)
-  out = out.replace(
-    /\b(api[-_]?key|authorization|cookie|credential|password|secret|token)\b["']?(\s*[=:]\s*)(\S+)/gi,
-    (_m, key, sep) => `${key}${sep}[REDACTED]`,
-  )
-  out = out.replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[REDACTED]')
-  return out
-}
+// 脚本层唯一实现见 scripts/lib/diagnostic-redaction.mjs；保留本命名导出兼容既有测试与调用。
+export { redactDiagnosticText }
 
 /** 先脱敏再限长(顺序即判据):cap 后每行 ≤ cap,占位符完整。 */
 export function redactThenBound(text, cap) {

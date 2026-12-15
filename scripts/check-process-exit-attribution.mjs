@@ -25,6 +25,7 @@
  */
 import { spawn } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
+import { redactDiagnosticText } from './lib/diagnostic-redaction.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,17 +36,8 @@ const TAIL_MAX_LINE_CHARS = 1000
 
 // ───────────────────────── 参照实现(与生产同判据) ─────────────────────────
 
-/** 三类凭据形状先脱敏(赋值式 / Bearer·Basic 式 / 裸 sk- 式);Bearer 先于赋值式。 */
-export function redactDiagnosticText(text) {
-  let out = String(text ?? '')
-  out = out.replace(/\b(bearer|basic)\s+(\S+)/gi, (_m, scheme) => `${scheme} [REDACTED]`)
-  out = out.replace(
-    /\b(api[-_]?key|authorization|cookie|credential|password|secret|token)\b["']?(\s*[=:]\s*)(\S+)/gi,
-    (_m, key, sep) => `${key}${sep}[REDACTED]`,
-  )
-  out = out.replace(/\bsk-[A-Za-z0-9_-]{8,}/g, '[REDACTED]')
-  return out
-}
+// 脱敏判据收口到 scripts/lib/diagnostic-redaction.mjs；保留命名导出兼容既有调用。
+export { redactDiagnosticText }
 
 /** 尾巴采集:先脱敏、再取末 20 行、单行限 1000。 */
 export function boundedRedactedTail(stderr) {
