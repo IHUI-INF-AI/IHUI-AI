@@ -11,7 +11,7 @@
     1. apps\web\.next-*  保留最近 3 个，.next 与 .next-dev 永不动
     2. DevEnv\ihui-prod\tmp\build-artifacts-*  每个目录内保留最近 3 个 + 名称含 bak/rollback 的回滚点
     3. DevEnv\Temp  保留 7 天
-    4. Doubao sdk_storage\log  保留 2 天
+    4. Doubao sdk_storage\log  保留 6 小时（2026-12-15 收紧：单个日志 150MB、一天能堆 2GB+）
 
   用法：
     powershell -NoProfile -ExecutionPolicy Bypass -File disk-rolling-cleanup.ps1 -DryRun
@@ -21,7 +21,8 @@ param(
     [switch]$DryRun,
     [int]$KeepNext = 3,
     [int]$TempDays = 7,
-    [int]$LogDays = 2
+    [int]$LogDays = 2,
+    [int]$LogHours = 6
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
@@ -111,13 +112,13 @@ if (Test-Path $tempRoot) {
 # 4. 豆包 SDK 日志
 $sdkLog = 'C:\Users\Administrator\AppData\Local\Doubao\User Data\sdk_storage\log'
 if (Test-Path $sdkLog) {
-    $cut = $now.AddDays(-$LogDays)
+    $cut = $now.AddHours(-$LogHours)
     Get-ChildItem -LiteralPath $sdkLog -Recurse -File -Force | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
         $sz = $_.Length
         if (-not $DryRun) { Remove-Item -LiteralPath $_.FullName -Force }
         $totalFreed += $sz
     }
-    Write-Log ("豆包 SDK 日志：清理超过 {0} 天的文件" -f $LogDays)
+    Write-Log ("豆包 SDK 日志：清理超过 {0} 小时的文件" -f $LogHours)
 }
 
 $tail = if ($DryRun) { "预演完成，预计可释放 {0:N2} GB" } else { "清理完成，共释放 {0:N2} GB" }
