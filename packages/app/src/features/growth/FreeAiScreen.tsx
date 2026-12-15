@@ -4,7 +4,14 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  rnType,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import {
   Cloud,
   Cpu,
@@ -272,7 +279,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: 44,
+      minHeight: rnControlHeight.touch,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },

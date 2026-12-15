@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import { Boxes, ChevronRight, Library, Rocket, Store, Wrench } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 
@@ -221,7 +221,7 @@ function createStyles(tk: AppThemeTokens) {
 
     links: { gap: rnSpacing.xs, marginTop: rnSpacing.sm },
     ghostBtn: {
-      minHeight: 44,
+      minHeight: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadiusFor.control,
