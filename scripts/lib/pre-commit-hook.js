@@ -411,6 +411,29 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+  // 0e3. Web 端空态单源(2026-12-15 立)──────────────────────────────
+  // 立因:apps/web 带「暂无/还没有」文案的 200+ 文件里,精确判据下 15 个是手搓空态;
+  // Empty 组件全仓此前只有 1 个调用点 —— 不是不想复用,是它长期只有 64 图标砖一档,
+  // 后台表格要的「图标 + 一行灰字」根本表达不出来。三档补齐后设闸,只拦本次新增。
+  // 判据单源 scripts/check-web-empty-state-single-source.mjs(差值棘轮,基线 web-empty-state-baseline.json)。
+  if (!process.env.HUSKY_SKIP_WEB_EMPTY_STATE) {
+    try {
+      execSync('node scripts/check-web-empty-state-single-source.mjs --staged', {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+        windowsHide: true,
+      })
+    } catch {
+      console.error(
+        '❌ Pre-commit Web 空态单源守门失败:本次改动在 Web 端手搓了一套空态。' +
+          '整屏用 <Empty icon title description action />;表格/列表行内用 <Empty variant="bare" icon title />;' +
+          '卡片内紧凑档用 variant="dense"。特化布局行内写 empty-exempt: <原因>。' +
+          '存量迁移请对齐基线(node scripts/check-web-empty-state-single-source.mjs --update-baseline)并在提交信息写明意图。',
+      )
+      process.exit(1)
+    }
+  }
+
 // 0e2. 收编屏行数回涨(2026-12-13 立)──────────────────────────────
 // 立因(真实事故):`41bf6dfc5` 基于早于 `a38587ae0` 的旧基线合并,把设备屏整块盖回
 // 916 行自包含屏、删掉共享屏的 renderTopSlot 插槽、削掉端内 7 例测试与 5 语言词条;

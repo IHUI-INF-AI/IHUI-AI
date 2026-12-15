@@ -7341,6 +7341,27 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 352 Web 端空态单源(2026-12-15):apps/web 下带「暂无/还没有」文案的文件 200+,精确判据下
+  // 真正手搓整屏/行内空态的 15 个。Empty 已补 dense / bare / bare+icon 三档(与 RN EmptyState 同源),
+  // 存量该逐批迁走;不设闸就会「迁一批的同时长出两批」。基线 web-empty-state-baseline.json 现 W2=6。
+  {
+    id: '352',
+    label: '🧹 Web 端空态单源(空态必须走 Empty,手搓即红)',
+    script: 'check-web-empty-state-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/web/'],
+    skipEnv: 'HUSKY_SKIP_WEB_EMPTY_STATE',
+    onFailHint: [
+      '',
+      '  💡 红 = Web 端又手搓了一套空态(图标 + 文案各写各的)。',
+      '     整屏空态:Empty icon+title+description+action;表格/列表行内:variant=bare;卡片内紧凑档:variant=dense。',
+      '     特化布局(营销块 / 带自定义交互)行内写 empty-exempt: <原因>。',
+      '     单独复验:node scripts/check-web-empty-state-single-source.mjs --worktree',
+      '     紧急跳过(不推荐):HUSKY_SKIP_WEB_EMPTY_STATE=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===
