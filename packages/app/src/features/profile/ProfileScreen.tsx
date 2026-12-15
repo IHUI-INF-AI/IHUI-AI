@@ -35,6 +35,24 @@ import { avatarInitial } from '@ihui/shared'
  * (守门 102 GA7 / 守门 145 DH2 判定型)。onBack 仍留在 ProfileScreenProps 契约中
  * (packages/types,本轮不可改),运行时不再消费。
  */
+/**
+ * 统计加载失败时是否要渲染常驻可操作提示条。
+ *
+ * 抽成纯函数而不是留在 JSX 里，只为把判据钉进单测（渲染与测试共用同一份，不抄第二遍）：
+ * 2026-12-15 真机取证——登录态过期后统计接口 401 被会话层隔离，共享屏的错误提示走
+ * 4 秒即消的 ErrorToast，4 秒后屏上只剩一排 '--'，没有任何可点的恢复入口。
+ *
+ * 三个条件缺一不可：`onRetryStats`（宿主愿意接动作；web 端不传即零影响）、
+ * `stats === null`（从没拿到过统计，不是"有旧值只是这次刷新失败"）、`error`（有话说）。
+ */
+export function shouldShowStatsErrorBar(args: {
+  onRetryStats?: () => void
+  stats: unknown
+  error?: string
+}): boolean {
+  return Boolean(args.onRetryStats) && args.stats === null && Boolean(args.error)
+}
+
 export function ProfileScreen({
   t,
   user,
@@ -77,6 +95,7 @@ export function ProfileScreen({
   }
 
   const statsCells = buildStatsCells(t, stats, orderCount)
+  const showStatsError = shouldShowStatsErrorBar({ onRetryStats, stats, error })
 
   return (
     <View style={styles.container}>
@@ -169,14 +188,14 @@ export function ProfileScreen({
         {/* 统计取不到时不能只留一排 '--':错误提示走的是 4 秒即消的 toast,页面本身没有任何
             可点的恢复入口(2026-12-15 真机取证:登录态过期后统计接口 401 被会话层隔离,
             屏上长期只剩横杠)。只在宿主给了 onRetryStats 时渲染,web 端不传即保持既有行为。 */}
-        {onRetryStats && stats === null && error ? (
+        {showStatsError ? (
           <View style={styles.errorBar} accessibilityRole="alert">
             <Text style={styles.errorText} numberOfLines={2}>
               {error}
             </Text>
             <Tappable
               style={styles.errorRetry}
-              onPress={onRetryStats}
+              onPress={() => onRetryStats?.()}
               accessibilityRole="button"
               accessibilityLabel={retryLabel ?? t('profile.clickRetry')}
             >
