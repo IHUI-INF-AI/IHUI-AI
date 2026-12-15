@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T08:03:33.165Z",
+  "generatedAt": "2026-12-15T08:05:59.734Z",
   "fileCount": 3005,
   "rules": [
     {
@@ -16,7 +16,7 @@
     }
   ],
   "totals": {
-    "F1": 231,
+    "F1": 227,
     "F2": 135
   },
   "files": {
@@ -47,8 +47,6 @@
       "apps/web/app/(main)/admin/edu/organization/EduOrganizationDialog.tsx": 1,
       "apps/web/app/(main)/admin/edu/platform/PlatformDialog.tsx": 1,
       "apps/web/app/(main)/admin/edu/zhs-identity/ZhsIdentityDialog.tsx": 1,
-      "apps/web/app/(main)/admin/events/EventDialog.tsx": 1,
-      "apps/web/app/(main)/admin/feedbacks/FeedbackDialog.tsx": 1,
       "apps/web/app/(main)/admin/fin-accounting/docs-tab.tsx": 1,
       "apps/web/app/(main)/admin/fin-accounting/ledger-tab.tsx": 1,
       "apps/web/app/(main)/admin/gen-ui/ai/page.tsx": 1,
@@ -58,7 +56,6 @@
       "apps/web/app/(main)/admin/hr-data/todos-tab.tsx": 1,
       "apps/web/app/(main)/admin/integrations/IntegrationDialog.tsx": 1,
       "apps/web/app/(main)/admin/knowledge-rag/page.tsx": 1,
-      "apps/web/app/(main)/admin/member-groups/MemberGroupDialog.tsx": 1,
       "apps/web/app/(main)/admin/news/NewsArticleDialog.tsx": 1,
       "apps/web/app/(main)/admin/notification-channels/ChannelDialog.tsx": 1,
       "apps/web/app/(main)/admin/notification-dispatch/DispatchFormView.tsx": 1,
@@ -66,7 +63,6 @@
       "apps/web/app/(main)/admin/org-governance/page.tsx": 1,
       "apps/web/app/(main)/admin/oss/OssConfigDialog.tsx": 1,
       "apps/web/app/(main)/admin/post/PostDialog.tsx": 1,
-      "apps/web/app/(main)/admin/projects/ProjectDialog.tsx": 1,
       "apps/web/app/(main)/admin/refund/RefundDialog.tsx": 1,
       "apps/web/app/(main)/admin/refund/[id]/RefundDetailDialog.tsx": 1,
       "apps/web/app/(main)/admin/relay-param-ops/page.tsx": 1,
