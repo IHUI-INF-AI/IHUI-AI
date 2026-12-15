@@ -23,6 +23,7 @@
  *   node scripts/check-llm-provider-schema.mjs [--env-file <path>] [--strict] [--json] [-h|--help]
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { selectFace } from './lib/face-reader.mjs'
 import { dirname, join, resolve, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -613,6 +614,16 @@ async function main() {
 // ── §22d 入口守卫:被 import 时零副作用,CLI 直跑才执行 main() ───────────────
 // 用 pathToFileURL 归一(本机 Windows argv[1] 是反斜杠盘符路径,手写 'file:///'+ 永不匹配)
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+
+// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+if (isDirectRun) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
+
 
 if (isDirectRun) {
   main()

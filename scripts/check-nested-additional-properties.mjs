@@ -33,6 +33,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { selectFace } from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url';
 
 const VALIDATOR_PATH = 'apps/cli/src/tools/argument-validator.ts';
@@ -152,6 +153,16 @@ function selfTest(validatorSrc, typesSrc) {
 // 测试一 import 就会去读两份 src 并按结论 process.exit,直接把 node --test 进程打死。
 // main() 是同步函数(本票禁止改成 async,那属行为变化),同步抛错接不进 `.catch` ⇒ 用 try/catch 形。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+if (isDirectRun) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
+
 
 if (isDirectRun) {
   try {

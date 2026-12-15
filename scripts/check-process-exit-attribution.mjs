@@ -24,6 +24,7 @@
  * 已过期(门早已装车);§12f 的分寸保留,接线事实按上条现读改写。
  */
 import { spawn } from 'node:child_process'
+import { selectFace } from './lib/face-reader.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -225,6 +226,16 @@ function sourceChecks() {
 // ───────────────────────── CLI ─────────────────────────
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+
+// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+if (isMain) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
+
 if (isMain) {
   const isSelfTest = process.argv.includes('--self-test')
   const run = async () => {

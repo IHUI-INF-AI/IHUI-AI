@@ -62,6 +62,7 @@
  *   node scripts/check-staged-typecheck-mirror-sync.mjs --help
  */
 import { spawnSync } from 'node:child_process'
+import { selectFace } from './lib/face-reader.mjs'
 import { readFileSync, existsSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -97,6 +98,16 @@ const SHOW_HELP = argv.includes('--help') || argv.includes('-h')
 // §22d(G-239)双形态入口:此前顶层直接点火 main(),任何 import 都会真的去读源/测文件并 process.exit。
 // 守卫只决定何时点火,不改判什么;须经 pathToFileURL():Windows 下 argv[1] 带反斜杠,手拼永不相等。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+
+// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+if (isDirectRun) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
+
 
 if (isDirectRun && SHOW_HELP) {
   console.log(`

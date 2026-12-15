@@ -89,6 +89,7 @@
  *   2 = 未判定到给不出任何结论(非 win32 / 任一枚举通道没跑到 / 没有任何可判对象 / --self-test 失败)。
  */
 import { spawnSync } from 'node:child_process'
+import { selectFace } from './lib/face-reader.mjs'
 import net from 'node:net'
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -3627,6 +3628,16 @@ function depsFileKind(p) {
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+
+// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+if (isDirectRun) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
+
 if (isDirectRun) {
   // 应急出口只作用于 CLI 档:被 import 时不得改变宿主进程的行为(§22d)
   if (process.env.HUSKY_SKIP_SERVICE_BINARY_PATHS === '1') {

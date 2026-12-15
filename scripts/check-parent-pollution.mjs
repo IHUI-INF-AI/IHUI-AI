@@ -45,6 +45,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync, unlinkSync, statSync } from 'node:fs'
+import { selectFace } from './lib/face-reader.mjs'
 import * as os from 'node:os'
 import { execSync } from 'node:child_process'
 import { join, resolve, relative, dirname, basename, extname } from 'node:path'
@@ -569,6 +570,16 @@ function main() {
 
 // §22d:CLI 直接执行才跑主流程(主流程要扫盘,有副作用);被镜像测试 import 时不得触发扫描。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+
+// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+if (isDirectRun) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
+
 if (isDirectRun) main()
 
 // §22c:镜像测试经此导出口裁定判据 —— 清单与判定在本门体只写一份(守门 191 命中项收口)。

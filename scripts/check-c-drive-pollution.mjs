@@ -9,6 +9,7 @@
 // 自己的脚本对全链失明),故对按名字认不出的 TEMP 文件改按**内容**认(仓库根路径/@ihui/ 包名/水印横幅)。
 
 import { execFileSync } from 'node:child_process'
+import { selectFace } from './lib/face-reader.mjs'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -1088,6 +1089,12 @@ function selfTest() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
   try {
     process.exitCode = main(process.argv.slice(2))
   } catch (e) {
