@@ -106,10 +106,23 @@ try {
   $head = Invoke-Git @('rev-parse', 'HEAD')
   Write-ReleaseLog "worktree HEAD: $head"
 
+  # 2026-12-16: 构建号 = 发版登记值，两端必须逐字一致。
+  # web 端 check-update 把 NEXT_PUBLIC_APP_BUILD_NUMBER 上报为 buildNumber，服务端拿它与
+  # app_versions 里 platform='web' 的 latest 行比较；不登记 ⇒ 该端点对 web 永远 hasUpdate=false
+  # （本轮「桌面端移动端不弹更新」的根因就在这）。
+  $appVersion = ''
+  $verFile = Join-Path $Root 'app-version.json'
+  if (Test-Path -LiteralPath $verFile) {
+    try { $appVersion = [string](Get-Content -LiteralPath $verFile -Raw | ConvertFrom-Json).version } catch { }
+  }
+  $buildNumber = (Get-Date).ToUniversalTime().ToString('yyyyMMddHH')
+
   if (-not $SkipBuild) {
     $distMain = Join-Path $Web '.next-main'
     if (Test-Path -LiteralPath $distMain) { Remove-Item -LiteralPath $distMain -Recurse -Force }
     $env:IHUI_BUILD_DIST = '.next-main'
+    # 与下面登记用的是同一枚；next.config.ts 优先读它，读不到才按构建时刻现生成。
+    $env:NEXT_PUBLIC_APP_BUILD_NUMBER = $buildNumber
     $env:NODE_ENV = 'production'
     # 2026-12-12: 构建期 tsc 在大仓上即使 24GB 堆也会 OOM（实测三次）。类型门禁由独立
     # `pnpm turbo typecheck` 负责，构建期不再重复全量 tsc；开关本体见 apps/web/next.config.ts L103。
@@ -155,6 +168,8 @@ try {
   # 构建期的 IHUI_BUILD_DIST=.next-main 会被 Start-Process 继承；启动前必须清掉。
   Remove-Item Env:\IHUI_BUILD_DIST -ErrorAction SilentlyContinue
   Remove-Item Env:\IHUI_SKIP_TS_CHECK -ErrorAction SilentlyContinue
+  # 构建号只属于本次构建；不清理会被下层启动器继承，下次构建可能读到旧值。
+  Remove-Item Env:\NEXT_PUBLIC_APP_BUILD_NUMBER -ErrorAction SilentlyContinue
   $pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
   $proc = Start-Process -FilePath $pwsh -ArgumentList @('-NoLogo','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',$auth) -WindowStyle Hidden -RedirectStandardOutput $webOut -RedirectStandardError $webErr -PassThru
   Write-ReleaseLog "web launcher pid=$($proc.Id)"
@@ -200,6 +215,31 @@ try {
   # 只保留最近两份回滚构建，防磁盘无限增长。
   Get-ChildItem -LiteralPath $Web -Directory -Filter '.next-prod-prev-*' |
     Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | Remove-Item -Recurse -Force
+
+  # 2026-12-16: 登记 web 平台 latest 行 —— 不登记则 check-update 无从比较，更新提示永不出现。
+  # 失败只 warn 不阻塞发布（站点已经切好了，登记可事后补跑），但必须留痕。
+  if ($appVersion -and $buildNumber) {
+    try {
+      $regArgs = @('scripts/register-app-version-latest.mjs','--platform','web','--version',$appVersion,'--build-number',$buildNumber,'--download-url','https://www.aizhs.top','--via','db','--apply')
+      $dbUrl = ''
+      $apiEnv = Join-Path $Root 'apps\api\.env'
+      if (Test-Path -LiteralPath $apiEnv) {
+        $line = Get-Content -LiteralPath $apiEnv | Where-Object { $_ -match '^\s*DATABASE_URL\s*=' } | Select-Object -First 1
+        if ($line) { $dbUrl = ($line -replace '^\s*DATABASE_URL\s*=\s*','').Trim().Trim('"') }
+      }
+      if ($dbUrl) {
+        $regArgs += @('--db-url', $dbUrl)
+        Push-Location $Root
+        try { $regOut = & node @regArgs 2>&1; $regCode = $LASTEXITCODE } finally { Pop-Location }
+        Write-ReleaseLog "register web version exit=$regCode out=$($regOut | Out-String)"
+        if ($regCode -ne 0) { Write-ReleaseLog 'WARN: web 版本登记失败（站点不受影响，可事后补跑）' }
+      } else {
+        Write-ReleaseLog 'WARN: 未取到 DATABASE_URL，跳过 web 版本登记'
+      }
+    } catch {
+      Write-ReleaseLog "WARN: web 版本登记异常 $($_.Exception.Message)（站点不受影响）"
+    }
+  }
 
   Write-ReleaseLog "===== release done: $newBuild ====="
   Write-Output "RELEASE_OK build=$newBuild backup=$prevDir"

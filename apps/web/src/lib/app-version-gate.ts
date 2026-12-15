@@ -281,8 +281,22 @@ function publishAppVersionGate(decision: AppVersionGateDecision): void {
 const WEB_APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0'
 
 /**
- * 版本号是否可信:'0.0.0' 是"没注入"的哨兵,不是真实版本(全仓只有这一处读 NEXT_PUBLIC_APP_VERSION,
- * 构建脚本目前并不注入它)。不可信时整条版本策略 fail-open,见 appVersionGate 的 versionTrusted 分支。
+ * web 当前构建号:构建时经 NEXT_PUBLIC_APP_BUILD_NUMBER 注入(YYYYMMDDHH);0 = 未注入。
+ *
+ * 为什么必须报它(2026-12-16 李总实报「桌面端移动端不弹更新」的 web 侧根因):
+ * 服务端 /check-update 的判据是
+ * `latest.buildNumber > (clientBuildNumber ?? 当前版本行的 buildNumber ?? null)`,
+ * 且「当前版本行未登记 ⇒ clientBuild=null ⇒ 一律无更新」(2026-11-11 防误报事故的保守方向)。
+ * web 平台从不登记版本行 ⇒ 不报构建号时该端点对 web 永远回答 hasUpdate=false,
+ * 更新提示结构上不可达。构建号是唯一能绕开「必须先登记当前版本」的判据入口。
+ */
+const WEB_APP_BUILD_NUMBER = Number(process.env.NEXT_PUBLIC_APP_BUILD_NUMBER ?? '0') || 0
+
+/**
+ * 版本号是否可信:'0.0.0' 是"没注入"的哨兵,不是真实版本。
+ * 注入方 = apps/web/next.config.ts 的 env.NEXT_PUBLIC_APP_VERSION(真源:仓库根 app-version.json);
+ * 注入失败(如静态导出档读不到文件)时保持 0.0.0 ⇒ 整条策略 fail-open,
+ * 见 appVersionGate 的 versionTrusted 分支。
  */
 export function isTrustedAppVersion(version: string): boolean {
   return version !== '0.0.0' && isValidVersion(version)
@@ -316,6 +330,8 @@ export async function appVersionGateCheck(
     const res = await checkAppVersion({
       version: currentVersion,
       platform: opts.platform ?? 'web',
+      // 构建号只在注入过的生产构建里带;0/未注入 ⇒ 不传,维持旧语义
+      ...(WEB_APP_BUILD_NUMBER > 0 ? { buildNumber: WEB_APP_BUILD_NUMBER } : {}),
     })
     if (!res.success || !res.data) {
       decision = failOpen(

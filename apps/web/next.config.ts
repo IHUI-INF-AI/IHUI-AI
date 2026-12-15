@@ -44,6 +44,28 @@ const appVersionMarketing = (() => {
   return ''
 })()
 
+/**
+ * 构建号(2026-12-16):check-update 上报的 buildNumber,与 app_versions.buildNumber 同序比较。
+ *
+ * 病灶:客户端此前只报 version 字符串,而服务端在「当前版本行未登记」时把 clientBuild
+ * 记 null ⇒ 任何 latest 行都判无更新(2026-11-11 事故后的保守方向)。web 平台从未登记过
+ * 版本行,于是 web 与桌面壳永远「没有更新可弹」—— 与本轮李总实报的现象一致。
+ *
+ * 取值 YYYYMMDDHH(10 位整数,2038 年前不溢出 int32;UTC 口径,避免跨时区构建号回退),
+ * 只在生产构建注入;dev 不注入 ⇒ 客户端不带该参数 ⇒ 维持旧语义(不打扰开发)。
+ */
+const appBuildNumber = (() => {
+  // 发版脚本可注入同一枚构建号（与 app_versions.buildNumber 的登记值必须逐字一致，
+  // 否则服务端比较的两端不是同一把尺）；未注入时按构建时刻生成：
+  // YYYYMMDDHH（UTC，10 位，2038 年前不溢出 int32）。
+  const injected = (process.env.NEXT_PUBLIC_APP_BUILD_NUMBER ?? '').trim()
+  if (/^\d{6,10}$/.test(injected)) return injected
+  if (process.env.NODE_ENV !== 'production') return ''
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}`
+})()
+
 // 2026-07-28 修复:Next.js 16 dev server 启动校验更严,`output: 'export'` + middleware.ts
 // 共存直接报错 "Middleware cannot be used with output: export" 并死锁 8801 端口
 // (HTTP 接收但永不响应,前端表现为"页面打不开")。dev 模式不设 output。
@@ -133,6 +155,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_STATIC_EXPORT: isStaticExport ? 'true' : 'false',
     // 对外版本号(2026-11-28):真源 app-version.json,读不到时不注入 ⇒ gate 维持旧 fail-open
     ...(appVersionMarketing ? { NEXT_PUBLIC_APP_VERSION: appVersionMarketing } : {}),
+    // 构建号(2026-12-16):check-update 的 buildNumber 上报值;仅生产构建注入
+    ...(appBuildNumber ? { NEXT_PUBLIC_APP_BUILD_NUMBER: appBuildNumber } : {}),
   },
   // 2026-09-04 性能优化(用户授权"本地开发版最快速度"):关闭 StrictMode。
   // 实测:React 19 StrictMode 在 dev 模式双重渲染,使按钮点击延迟 +35%
