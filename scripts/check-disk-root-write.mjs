@@ -1784,15 +1784,6 @@ export function selfTest() {
 
 // ───────────────────────────── CLI ─────────────────────────────
 
-function argValue(argv, flag) {
-  // G-322:取值一律走 scripts/lib/flag-value.mjs 单源;`value:null` = 没给该旗标(走默认根),
-  // 给了旗标却没拿到值 ⇒ 返回 error,由调用方 exit 2 点名实得 token(不得折回默认根)。
-  // 旧副本只挡 `--` 前缀 ⇒ 单划线 token(`-x`)被当成合法目录收下,扫的是另一棵树还照出结论。
-  const f = requireFlagValue(argv, flag, { noun: '目录参数' })
-  if (!f.present) return { value: null, error: null }
-  return { value: f.value, error: f.error }
-}
-
 export function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) {
     const r = selfTest()
@@ -1811,7 +1802,7 @@ export function main(argv = process.argv.slice(2)) {
     console.error(`${C.red}❌ ${sel.error}${C.reset}`)
     return 2
   }
-  const rootArg = argValue(argv, '--root')
+  const rootArg = requireFlagValue(argv, '--root', { noun: '目录参数' })
   if (rootArg.error) {
     console.error(`${C.red}❌ ${rootArg.error}${C.reset}`)
     return 2
