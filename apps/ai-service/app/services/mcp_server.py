@@ -5219,6 +5219,51 @@ async def _terminate_process_tree(proc: Any) -> None:
         proc.kill()
 
 
+# 读文件类命令:只有这些命令的参数才按"要读哪个文件"判敏感,
+# 避免 `git status` / `pytest` / `npm test` 这类不带文件路径的命令被误挡。
+_READ_FILE_COMMANDS: Final[frozenset[str]] = frozenset(
+    {"cat", "type", "head", "tail", "less", "more", "grep", "rg", "awk", "sed"}
+)
+
+
+def _is_sensitive_basename(path: str) -> bool:
+    """只按 basename 判敏感文件(不依赖工作区根,命令 token 也能直接用)。
+
+    判据与 `_is_sensitive_file` 的文件级部分同源(`_SENSITIVE_FILE_PATTERNS` /
+    `_SENSITIVE_FILE_EXTENSIONS`),不另写一份清单。
+    """
+    low = str(path or "").replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if not low:
+        return False
+    for pat in _SENSITIVE_FILE_PATTERNS:
+        # 与 `_is_sensitive_file` 1377 行同口径:只有 `.env` 走前缀(`.env.local`
+        # 也是凭据),其余精确匹配 —— `id_rsa.pub` 是公钥,不能误挡。
+        if low == pat or (pat == ".env" and low.startswith(".env")):
+            return True
+    return any(low.endswith(ext) for ext in _SENSITIVE_FILE_EXTENSIONS)
+
+
+def _sensitive_file_in_command(command: str) -> str | None:
+    """读文件类命令里出现敏感文件路径就返回它,否则 None。
+
+    2026-12-15 038 暴露:`cat .env` 与 `read_file(".env")` 读的是同一份凭据,
+    只拦后者等于没拦 —— 命令行是同一个泄密面的第二条通道。
+    """
+    try:
+        argv = shlex.split(command, posix=sys.platform != "win32")
+    except ValueError:
+        argv = command.split()
+    for token in argv[1:]:
+        raw = str(token or "").strip().strip("\"'")
+        if not raw or raw.startswith("-"):
+            continue
+        # `2>/dev/null`、`--file=x` 这类形态先剥装饰再判 basename
+        candidate = raw.split("=", 1)[-1] if raw.startswith("--") else raw
+        if _is_sensitive_basename(candidate):
+            return candidate
+    return None
+
+
 async def _tool_run_command(
     arguments: dict[str, Any], cancel: asyncio.Event | None = None
 ) -> dict[str, Any]:
@@ -5535,6 +5580,27 @@ async def _tool_run_command(
 
     _killer: asyncio.Task[None] | None = None
     proc: asyncio.subprocess.Process | None = None
+    # 命令行的敏感文件通道(2026-12-15 038 暴露):`cat .env` 与 read_file 读的是
+    # 同一份凭据,只在 read_file 层拦等于留了第二条路。判据与 `_is_sensitive_file`
+    # 的文件级部分同源,只对读文件类命令生效,不动 git/pytest/npm 这类命令。
+    if cmd_lookup in _READ_FILE_COMMANDS:
+        _sensitive_hit = _sensitive_file_in_command(command)
+        if _sensitive_hit is not None:
+            return {
+                "tool": "run_command", "command": command,
+                "exit_code": -1, "stdout": "", "stderr": "",
+                "ok": False, "streamed": True,
+                "errorCode": "SENSITIVE_FILE_BLOCKED",
+                "matched_path": _sensitive_hit,
+                "message": (
+                    f"命令要读的 {_sensitive_hit} 属凭据/密钥类文件,按安全策略禁止读取"
+                    "(与 read_file 同一套敏感文件判据)"
+                ),
+                "prescription": (
+                    "改读 .env.example 或环境变量清单;确实需要某项配置值时,"
+                    "请让用户手动提供该值,不要从凭据文件里取。"
+                ),
+            }
     try:
         args = shlex.split(command, posix=sys.platform != "win32")
         # AIS-081(机制修订):只在真正经 shell 解释的形态下判元字符;argv 直传的
@@ -8991,6 +9057,11 @@ def _get_orchestrator() -> "AgentOrchestrator":
 _DISPATCH_SUBAGENT_DESC_CORE = (
     "派发子智能体执行独立任务(子任务分解 / 多视角审查 / 并行执行)。"
     "调用后子智能体独立执行并返回结果,不污染主对话上下文。"
+    # 2026-12-15 015 暴露:模型看到本工具却断言「环境里没有派活工具」,于是自己
+    # 把三份周报全读了、再在正文里总结 —— 明明 oracle 就在工具面上。补一句
+    # 用户原话触发词,让「交给几个智能体」和本工具直接对上号。
+    "用户原话出现「交给/分给/分别让 几个智能体」「并行总结/并行处理」「交给团队」"
+    "「多视角评审」这类表述时,要做的就是本工具(不是自己在正文里挨个总结)。"
     "唯一入口支持 9 种模式:single(单 agent)/parallel(tasks 并行)/"
     "pipeline(串行流水线)/debate(多轮辩论)/vote(方案投票)/"
     "critique(提案-批判-改进)/decompose(任务自动分解调度)/team(团队并行 + 结构化聚合)/"

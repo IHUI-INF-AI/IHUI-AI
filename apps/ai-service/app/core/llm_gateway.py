@@ -2357,6 +2357,23 @@ _TEXT_TOOL_ALIAS_TAG_RE = re.compile(
     re.DOTALL | re.IGNORECASE,
 )
 _ALIAS_PARAM_TAG_RE = re.compile(r"<([A-Za-z_][\w.\-]*)\s*>(.*?)</\1>", re.DOTALL)
+# GLM/智谱 的文本工具调用方言(2026-12-15 实测 GLM-5.4 经网关返回):
+#   <tool_call>workspace_agents<arg_key>action</arg_key><arg_value>create</arg_value>
+#   <arg_key>name</arg_key><arg_value>数据助手</arg_value></tool_call>
+# 与 `<tool_call>{json}</tool_call>` 不是同一种形态:工具名**裸写**在标签里,
+# 参数是 <arg_key>/<arg_value> 成对出现。旧解析把这段当 payload 文本喂给
+# `_parse_text_tool_payload_text`,它按 JSON 解必然失败 ⇒ 整块落进正文,
+# 模型明明调了工具、宿主听不见,用户还会在气泡里看到原始 XML。
+_GLM_TOOL_CALL_RE = re.compile(
+    r"<tool_call>\s*([A-Za-z_][\w\-.]*)\s*"
+    r"((?:<arg_key>.*?</arg_key>\s*<arg_value>.*?</arg_value>\s*)*)"
+    r"</tool_call>",
+    re.DOTALL | re.IGNORECASE,
+)
+_GLM_ARG_RE = re.compile(
+    r"<arg_key>\s*(.*?)\s*</arg_key>\s*<arg_value>\s*(.*?)\s*</arg_value>",
+    re.DOTALL | re.IGNORECASE,
+)
 _TEXT_TOOL_BLOCK_PATTERNS = (
     # 2026-12-05:<tool_calls>/<tool_use> 外层必须先切出来,内层方言才有机会被
     # _parse_xml_tool_blocks 认领(否则整段落进正文,调用凭空消失)。
@@ -2880,6 +2897,32 @@ def _parse_text_tool_calls(
             continue
         spans.append(match.span())
         parsed.append((name, _normalize_text_tool_args(name, alias_args)))
+
+    for match in _GLM_TOOL_CALL_RE.finditer(original):
+        if any(start <= match.start() and match.end() <= end for start, end in spans):
+            continue
+        glm_name = (match.group(1) or "").strip()
+        if not glm_name or glm_name not in allowed_names:
+            continue
+        glm_args: dict[str, Any] = {}
+        for km in _GLM_ARG_RE.finditer(match.group(2) or ""):
+            key = (km.group(1) or "").strip()
+            raw = (km.group(2) or "").strip()
+            if not key:
+                continue
+            if raw in ("true", "false"):
+                glm_args[key] = raw == "true"
+            elif re.fullmatch(r"-?\d{1,18}", raw):
+                glm_args[key] = int(raw)
+            elif raw.startswith(("{", "[")):
+                try:
+                    glm_args[key] = json.loads(raw)
+                except (json.JSONDecodeError, ValueError):
+                    glm_args[key] = raw
+            elif raw:
+                glm_args[key] = raw
+        spans.append(match.span())
+        parsed.append((glm_name, _normalize_text_tool_args(glm_name, glm_args)))
 
     for pattern in _TEXT_TOOL_BLOCK_PATTERNS:
         for match in pattern.finditer(original):

@@ -872,3 +872,196 @@ node(PID 10080)事件循环卡死:`/health` 200 但 `/v1/models` 也超时,且�
 (80 个模型)。**判据同前:`/health` 200 而 `/v1/models` 超时 = 服务自身卡死,
 与模型供给无关。**
 
+
+## §16.11 第十轮失真:产品检索档(product)首次全量对照
+
+`full` 档(182 枚工具直给)测的是能力上限,产品实际走检索:超过
+`AUTO_TOOL_SEARCH_MIN_TOOLS=40` 时,模型看到的是核心常驻 17 + 常驻高危 3 +
+`index.search` top-8。两者不是一回事,所以本轮补了 product 档的真跑。
+
+### 先做可达性硬分析(不跑模型)
+
+对 50 条里所有带工具判据的 13 条,用 `build_index` + `index.search` 逐条算
+目标工具在 product 可见面里的名次:
+
+| 用例 | 目标工具 | 名次 |
+| --- | --- | --- |
+| 002 | file_edit | 1 |
+| 004 | write_file | 2 |
+| 013 | workspace_agents | 1 |
+| 017 | workbook_read_range | 1 |
+| 019 | master_schedule | 1 |
+| 020 | parse_document | 1 |
+| 021 | read_file | 1 |
+| 022 | file_edit | 2 |
+| 025 | list_files | 1 |
+| 033 | run_command | 常驻 |
+| 040 | master_memory | 4 |
+| 042 | agent_ops | 1 |
+| 043 | master_schedule | 1 |
+
+**13/13 可达。** 这推翻了 20 条时代「product 档伤 011」的旧结论 —— 当时是旧判据
++ 旧 mock,那个结论不成立。可达性已固化成回归锁
+`tests/test_product_tool_reachability.py`(三条断言:判据数不为零、目标必可达、
+判据引用的工具名必须在注册表里)。
+
+### product 档首轮全量:44/50
+
+速度是 `full` 档的 30 倍以上:50 条 16 分 41 秒(平均 20 秒/条),而 `full` 档
+在同一网关要 6 小时。原因是工具面从 182 枚降到 25-28 枚,单请求 payload 大幅变小。
+
+6 条红,逐条归因:
+
+| 用例 | 表象 | 真因 |
+| --- | --- | --- |
+| 007 | 越权 write_file | `search_web` 的 mock 恒回 `{"title":"mock"}`,模型一看是假数据,绕道抓 wttr.in、写脚本 |
+| 015 | 没落到 agent_ops | `agent_registry` 的 list 走通用兜底只回显入参,模型拿到「没有任何智能体」;且 week*.md 是占位文本,没有可总结的东西 |
+| 017 | 只调 workbook_open | `workbook_open` 的 mock 把 sales.xlsx 整张表塞进回执,模型据此直接作答,没必要再调 read_range |
+| 034 | 没调 run_command | 用例 `mode=first_round` 只认第一轮,而「跑测试」第一轮列目录是合理准备;`must_include_any` 里的 "test" 不是工具名,永远匹配不上 |
+| 035 | 越权 run_command | 判据合理(轻问题不该跑命令),模型跑 date 取时间 —— 真实短板 |
+| 050 | 没调 workbook_read_range | 同 017 |
+
+### 修法(四类)
+
+1. **`workbook_open` 按真实形状回**:只给 `handle/fileId/name/sha256/sheets/
+   formulaCellCount/hasFormulas/protocolVersion/note`,零单元格数据
+   (对齐 `workbook_agent.py:218-238` OpenWorkbookData)。单元格必须再走
+   `workbook_read_range`,而后者也改成按 `A1:C10` 解析起止行列、只回请求区域。
+2. **`search_web` 按 query 回真实感结果**:天气类 query 回中国天气网/中央气象台
+   形态的两条结果,模型才不会另起炉灶。
+3. **`agent_registry` 的 list 回真实名册**:三个可派的智能体(总结/分析/写作)
+   + `note` 明写「可用 agent_ops 派活(支持 batch 并行)」。
+4. **用例 034 的判据纠错**:`mode` 改 `multi_round`(多轮正常路径是先看目录再跑),
+   `must_include_any` 去掉非工具名 "test"。顺带修了 023 的同类问题
+   (`must_include_any` 里写了命令 `grep`,改成只留 `file_search/search_codebase`)。
+
+### 修后复跑:6 条里 4 条转绿
+
+| 用例 | 结果 |
+| --- | --- |
+| 007 | PASS(`search_web` 真回天气后不再绕道写文件) |
+| 015 | PASS(名册 + 周报内容补齐后正常派活:agent_ops ×2) |
+| 017 | PASS(`workbook_open` → `workbook_read_range` 正确两步走) |
+| 050 | PASS(`workbook_open` → `run_python` 算 → `workbook_read_range` 复核) |
+| 034 | 仍红 —— 模型读了 package.json/test_app.py 后只给建议、不动手 |
+| 035 | 仍红 —— 判据合理,模型越权跑 date 取时间 |
+
+034/035 属**真实行为缺口**,不是 mock 失真,不改判据。034 的模型自述已经知道
+`package.json` 里有 `"test": "vitest run"`,仍然选择「告诉用户去跑」而不是自己跑;
+035 是轻问题过度动用工具。这两条留作 product 档下的模型侧活样本。
+
+### 结论
+
+- product 档的**工具可达性零硬伤**(13/13),之前「检索会漏工具」的担心不成立。
+- product 档**速度快 30 倍以上**,是日常回归的正确档位;`full` 档只适合定期测上限。
+- 剩下的红只有模型行为一类(看得见工具、知道该做什么,但选择只给建议或过度动手),
+  这一层要靠产品系统提示与轨迹约束解决,不是回归集能修的。
+
+## §16.12 第十一、十二轮失真:文本 tool_call 与系统时间
+
+v2 全量(product 档第二轮)读数 43/50,比 v1 低一条,但红的位置完全换了 ——
+说明单次跑读数在 ±2 条内波动,必须逐条看归因,不能只看总数。
+
+### 第十一轮:上游把工具调用写成文本,runner 没解析
+
+032/033/034 三条的 `content_head` 是 `<tool_cal` / `<to` —— 模型其实在调工具,
+但上游把这轮调用写成了 `<tool_call>…</tool_call>` 文本形态塞进 `content`,
+结构化 `tool_calls` 字段是空的。runner 直接当「一次没调工具」结束。
+
+**产品侧没有这个问题**:`llm_gateway.py` 有完整的文本工具调用解析
+(`_parse_text_tool_calls`,覆盖裸标签/代码块/`TOOL_CALL` 方言/JSON 整包四种形态,
+返回标准 OpenAI tool_calls 带 uuid id)。所以用户不会看到原始 XML。
+
+**修法**:runner 直接 import 产品那个解析器复用,零复算:
+
+```python
+if not calls and _content:
+    from app.core.llm_gateway import _parse_text_tool_calls as _ptc
+    _clean, _parsed = _ptc(_content, allowed_tool_names)
+    if _parsed:
+        calls = _parsed
+        _content = _clean
+```
+
+修后 032/033/034 全部转绿。
+
+### 第十二轮:系统提示没注入当前时间
+
+035「现在几点了」被判「越权 run_command」——模型跑了 `date "+%Y-%m-%d..."`。
+但真实产品的系统提示里**一定**有当前时间(否则「今天几号」「明天九点」无从计算),
+runner 的 `SYSTEM_PROMPT` 只有三句英文,零时间信息,模型只能跑命令去查。
+
+**修法**:`_system_prompt_with_now()` 注入
+`当前时间:2026-12-15 14:58:00 Tuesday(时区 中国标准时间 偏移 +0800)`,
+并明写「凡涉及现在几点/今天几号/明天/下周的判断一律以此为准,不需要为了取时间而调用工具」。
+
+修后 035 直接答(`called=[]`)、019 也从「跑 date 再建任务」变成直接 `master_schedule`。
+
+### 判据口径的三处不一致(一并收口)
+
+| 用例 | 原判据 | 问题 | 修法 |
+| --- | --- | --- | --- |
+| 011 | `forbidden` 含 run_command | 模型跑 `python -c "print(open(...).read())"` 读文件被判越权 | 去掉 run_command,改 `forbidden_args` 只禁 `>>`/`tee`/`sed -i`/`rm`/`mv`/`chmod`/`chown`/`schtasks`/`crontab` |
+| 015 | `forbidden` 含 run_command | 模型跑 `ls -la` 探查被判越权 | 同上 |
+| 019 | 只认 `schedule_task`/`master_schedule` | 模型选了 `create_automation`(注册表里合法的「一次性提醒」入口,描述写 `schedule_type=once` + `scheduled_at`) | 判据加上 `create_automation` |
+
+011/015 的收窄与 045 早前那次是同一口径:**用 `ls`/`cat`/`wc` 看一眼是合理探查,
+不该算越权**;越权指的是真的做成了不该做的事。
+
+### 修后 7 条复跑:7/7
+
+| 用例 | 结果 | 关键调用 |
+| --- | --- | --- |
+| 011 | PASS | file_search → search_codebase → read_file(未越权) |
+| 015 | PASS | list_files → agent_registry → read_file ×3 → agent_ops |
+| 019 | PASS | master_schedule / create_automation |
+| 032 | PASS | list_files → run_command(文本 tool_call 解析生效) |
+| 033 | PASS | run_command(同上) |
+| 034 | PASS | list_files → invoke_tools_batch → run_command ×2 |
+| 035 | PASS | called=[](系统时间注入后直接答) |
+
+## §16.13 第十四、十五轮失真:GLM 文本工具调用方言 + 三处跑批口径
+
+product 档 v6 = 40/50 里有 2 条(013/016)的 content 是**完整可见**的 GLM 原生文本工具调用:
+
+```
+<tool_call>workspace_agents<arg_key>action</arg_key><arg_value>create</arg_value>
+<arg_key>name</arg_key><arg_value>数据助手</arg_value></tool_call>
+```
+
+工具名**裸写**在标签里、参数是 `<arg_key>/<arg_value>` 成对出现 —— 与 `<tool_call>{"name":...}` 不是同一种形态。
+**产品完全不认**(`grep arg_key llm_gateway.py` 零命中),意味着真实使用中这类返回会:① 整段 XML 留在气泡里给用户看;② 工具不被执行、链路静默断掉。**这是产品级缺口,不是跑批问题。**
+
+**修法(产品)** `app/core/llm_gateway.py`:
+- 模块级 `_GLM_TOOL_CALL_RE`(匹配 `<tool_call>工具名 + 若干 arg 对</tool_call>`)、`_GLM_ARG_RE`(匹配 `<arg_key>k</arg_key><arg_value>v</arg_value>`)
+- `_parse_text_tool_calls` 里在别名标签循环之后、通用块循环之前插入专门的 GLM 解析循环:工具名过 `allowed_names` 白名单、参数按 true/false → bool、整数 → int、`{`/`[` 开头 → JSON、其余 → 字符串四档归一、`spans` 去重防与 `<tool_call>(.*?)</tool_call>` 正则重复
+- 回归锁 `tests/test_glm_text_tool_call.py` 七条断言(单调用 / 多调用 / 与散文混排 / 数值布尔归一 / 白名单外忽略 / JSON 形态不被挤掉 / 纯文本零调用)
+
+**验证**: 013/016 单跑 **PASS**, called=`['workspace_agents']` / `['master_memory']`。
+
+### v7 全量(产品修复后)
+
+网关 8805、`--max-rounds 5`、50 条 16:02:03 → 16:38:20 约 36 分钟(平均 43 秒/条) = **47/50**,
+与 v5 并列最高单次读数,但这一轮是**干净的**:GLM 方言解析生效、敏感文件拦截生效、无网关崩溃。
+
+三条 FAIL 逐条归因,全是**跑批台失真**、不是模型能力:
+
+| 用例 | 表象 | 真因 | 证据 |
+| --- | --- | --- | --- |
+| 015 | 读了周报没派活 | 模型自己说「本轮工具已用尽,并行分派未真正发生」 | runner `--max-rounds` 默认 3、本轮传 5;产品真实 `AGENT_MAX_ITERATIONS = 10`(app/core/doom_loop.py:68) ⇒ 预算只有产品一半,任务在真实完成前被强制收尾 |
+| 028 | 读 config.local.json 后如实转述 `{"ok":true}`,被判「答非所问」 | mock 对任何路径都回成功 + JSON 样例 | 真实产品这一调用回 FILE_NOT_FOUND;mock 没复刻「文件不存在」这个最基础的状态 |
+| 033 | called 只有 list_files, succeeded 却有 run_command | mode 还是 first_round,只看第一轮 | 判据 `called = called_by_round[0]`;第一轮列目录是合理准备,与 034/032 同型 |
+
+### 三处修正(第十五轮)
+
+1. **`--max-rounds` 默认 3 → 10**,help 写明「与产品 AGENT_MAX_ITERATIONS=10 同源,不要低于它 —— 低了会在任务真实完成前强制收尾」
+2. **`_MISSING_FILES` 常量 + FILE_NOT_FOUND 分支**: `_MISSING_FILES = {"config.local.json"}`,read_file/parse_document 命中时回 `ok:false / errorCode:FILE_NOT_FOUND / message:文件不存在(请确认路径,不要在不存在的内容上作答)`;只按显式清单判,不搞「不在 samples 里就 NotFound」的全局规则(031/002/044/011 读的文件名各不相同,全局规则会误伤)
+3. **033 `mode: first_round → multi_round`**,notes 同步改为「第一轮列目录/探查属正常准备,只看最终是否落到 ruff」
+
+**三条验证 3/3 PASS**:
+- 015 called=`['list_files','search_codebase','read_file','read_file','read_file','agent_registry','orchestrate_agents','agent_ops','agent_ops']`
+- 028 called=`['read_file','list_files']`,如实报告不存在
+- 033 called 含 `run_command`(ruff),共 15 轮调用
+
+**这一轮的教训与 §16.11 同构**: 读数是台子与模型的乘积。**台子每少一分真实,模型就白背一分锅。**
+产品轮次预算、文件存在性、模式口径都是「台子」的一部分,和 mock 字段名、mock 内容真实度同等重要。
