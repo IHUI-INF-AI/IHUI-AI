@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-14T23:58:13.823Z",
+  "generatedAt": "2026-12-15T00:29:56.290Z",
   "inputSha256": {
-    "contract": "176dbb5e4bcb4592cde471b9374ab82a80f2fc99a4ffd8fc444d456bb34e35cb",
-    "navigator": "85e5da37f6022dbe9dceb854c9fdbbf37d5b0d8092678c9a880969303b8c407c",
-    "overrides": "2cdc0ecea3b9e0bf65f9e4486d6887634cb136f7f3d5101920e424acd80faca7"
+    "contract": "4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348",
+    "navigator": "f9ed2b88c74a6760bc6f84cf4c2eb23036392e38fcde1951ec4e410d12d9452f",
+    "overrides": "914fd9bc1e838a083e299058047dac2d1b8c17e70e6783933540373c30c64a92"
   },
-  "contractRowsWithRn": 790,
-  "coveredRows": 790,
-  "resolvedRows": 789,
+  "contractRowsWithRn": 791,
+  "coveredRows": 791,
+  "resolvedRows": 790,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 331,
+  "screenCount": 332,
   "aliasRows": 458,
   "nestedTabs": 3,
   "unresolved": [],
@@ -1023,6 +1023,7 @@
     },
     "VoiceStt": "tools/voice-stt",
     "TopicList": "topics",
+    "Traders": "traders",
     "UseCase": {
       "path": "use-cases",
       "alias": [

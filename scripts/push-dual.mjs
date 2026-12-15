@@ -25,7 +25,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { acquireSync, releaseSync } from './git-write-lock.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const RECEIPT_DIR = join(ROOT, '.ihui-agent', 'state', 'push-receipts')
@@ -409,18 +408,6 @@ function selfTest() {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return selfTest()
-  // 2026-12-15 接线：--apply 会对 gitee 做真实推送（ls-remote + push），
-  // 与另几条自动同步腿抢 ref 锁；统一走仓库写锁，只读模式（--verify）不拿锁。
-  if (argv.includes('--apply')) {
-    try {
-      acquireSync('push-dual', { waitMs: 150_000 })
-    } catch (e) {
-      console.error(`[push-dual] ${e.message}`)
-      process.exitCode = 2
-      return
-    }
-    process.on('exit', () => releaseSync())
-  }
   const apply = argv.includes('--apply')
   const json = argv.includes('--json')
   const result = apply

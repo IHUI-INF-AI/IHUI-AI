@@ -34,7 +34,11 @@ const SHARED_UI = resolve(ROOT, 'packages/shared/src/ui')
 const UI_REACT = resolve(ROOT, 'packages/ui-react/src/components')
 const UI_NATIVE = resolve(ROOT, 'packages/ui-native/src')
 // 个别视觉原子的 web 实现不在 ui-react 壳里(历史路径),在此补登记,避免门误报 web 未消费。
-const WEB_EXTRA = { avatar: resolve(ROOT, 'apps/web/src/components/data/Avatar.tsx') }
+const WEB_EXTRA = {
+  avatar: resolve(ROOT, 'apps/web/src/components/data/Avatar.tsx'),
+  // 空态:web 实现长期在 apps/web(组件资料夹),2026-12-15 起与 RN 共用 empty-state-spec。
+  'empty-state': resolve(ROOT, 'apps/web/src/components/common/Empty.tsx'),
+}
 const BASELINE_PATH = resolve(ROOT, 'scripts/data/cross-end-spec-baseline.json')
 
 // 视觉原子清单(应有盒模型几何、理想情况下应下沉 spec 的组件)
@@ -49,6 +53,9 @@ const ATOMS = [
   'sheet',
   'avatar',
   'button',
+  // 2026-12-15 新增:空态(RN 端此前没有统一出口,「暂无…」散写 40+ 屏;本批建 empty-state-spec,
+  // web Empty 与 RN EmptyState 共用同一份几何)。
+  'empty-state',
 ]
 // 行为/布局型包裹组件:无盒模型几何可单一源,仅共享极少 token(如 w-full),且视觉对齐需功能对齐 → 不计入 spec 覆盖率分母。
 const EXEMPT = {

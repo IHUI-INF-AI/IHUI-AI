@@ -88,5 +88,9 @@
     "screen": "KnowledgeDoc",
     "aliasOf": "/knowledge-rag/[id]",
     "reason": "同一屏的分块视图，作为上一条 alias。"
+  },
+  "/traders": {
+    "screen": "Traders",
+    "reason": "basename TradersScreen，RootStack 路由名 Traders（2026-12-15 由桌面专属转原生屏）。"
   }
 }

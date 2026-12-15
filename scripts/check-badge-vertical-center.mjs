@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * 徽章文字垂直居中守门(门 350,2026-12-15 立)
+ * 徽章 / 小文字盒垂直居中守门(门 350,2026-12-15 立;同日扩为全项目文字盒)
  *
- * 背景(用户连续两次报「徽章文字偏上」):
+ * 背景(用户连续两次报「徽章文字偏上」,随后升级为「整个项目都不能有类似问题」):
  *   `flex items-center` 居中的是**文字行盒**,不是中文字形的墨迹中心。
  *   旧徽章用 `py-0.5 + leading-tight`(或 `leading-4`)时,行盒比 10–12px 字形高,
  *   中文墨迹中心天然比行盒中心高约 1px;放大字号/行高后肉眼就能看出偏上。
  *   2026-09-15 的全局 translate 补偿因为「整盒下推会把徽章压得偏下」把 flex 徽章豁免了,
  *   但豁免后各组件仍各写一套相对行高,于是同类问题在不同页面反复出现。
  *
- * 本门只判**可机械判定**的旧几何,不评判颜色/圆角/业务语义:
+ * 本门判**可机械判定**的四型:
  *   R1 横排徽章( flex + items-center + rounded + px + py + 小字号 )出现非 none 行高 ⇒ 红;
- *   R2 任意小字号圆角块( rounded + px + py + 小字号 )出现 `leading-tight` ⇒ 红。
+ *   R2 任意小字号圆角块( rounded + px + py + 小字号 )出现 `leading-tight` ⇒ 红;
+ *   R3 文字 span 同时写 `transform: translateY(...)` ⇒ 红(会与全局 translate 叠加成 1px 偏移);
+ *   R4 手写 `[&>span]:translate-y-[<数字>px]` ⇒ 红(位移量必须取 CSS 变量单一源)。
  *
- * 正确写法(二选一):
+ * 正确写法(三选一):
  *   - 直接用 @ihui/ui-react 的 `<Badge size="md">`(模型行/菜单行);
- *   - 或 `h-* + items-center + justify-center + leading-none + pt-px`(固定高度 + 顶部光学补偿)。
+ *   - 或 `h-* + items-center + justify-center + leading-none + pt-px`(固定高度 + 顶部光学补偿);
+ *   - 文字居中统一用 `<CenteredText>`(只输出 `data-text-vcenter`,位移由 tokens.css 单源提供)。
  *
  * 用法:
  *   node scripts/check-badge-vertical-center.mjs              # 判 HEAD 面(guardian 全量档)
@@ -43,21 +46,28 @@ const BADGE_FLEX_RE = /inline-flex|\bflex\b/
 const LEADING_RE = /(?:^|\s)leading-(?!none(?:\s|$|['"`]))[^\s'"`]+/
 
 /**
- * 纯判据:一行源码是否命中旧徽章几何。
+ * 纯判据:一行源码是否命中文字盒居中问题。
  * @param {string} line
- * @returns {Array<'R1'|'R2'>}
+ * @returns {Array<'R1'|'R2'|'R3'|'R4'>}
  */
 export function badgeGeometryProblems(line) {
   const text = String(line)
-  if (!BADGE_TEXT_RE.test(text)) return []
-  if (!BADGE_BOX_RE.test(text) || !BADGE_PAD_X_RE.test(text) || !BADGE_PAD_Y_RE.test(text)) {
-    return []
-  }
   const problems = []
-  if (BADGE_FLEX_RE.test(text) && /\bitems-center\b/.test(text) && LEADING_RE.test(text)) {
-    problems.push('R1')
+
+  // R1/R2:旧徽章几何(仅在同时具备小字号 + 圆角 + 横内距 + 纵内距时判)
+  if (BADGE_TEXT_RE.test(text) && BADGE_BOX_RE.test(text) && BADGE_PAD_X_RE.test(text) && BADGE_PAD_Y_RE.test(text)) {
+    if (BADGE_FLEX_RE.test(text) && /\bitems-center\b/.test(text) && LEADING_RE.test(text)) {
+      problems.push('R1')
+    }
+    if (/leading-tight/.test(text)) problems.push('R2')
   }
-  if (/leading-tight/.test(text)) problems.push('R2')
+
+  // R3:文字 span 再写 transform 位移,会与全局 translate 几何叠加(1.0px 双重补偿)。
+  if (/<span\b/.test(text) && /transform:\s*['"]translateY\(/.test(text)) problems.push('R3')
+
+  // R4:child-span 位移写成字面量,必须取 tokens.css 的 --text-vcenter-offset* 变量。
+  if (/\[&>span\]:translate-y-\[[0-9.]+px\]/.test(text)) problems.push('R4')
+
   return [...new Set(problems)]
 }
 
@@ -94,11 +104,21 @@ function parseGrep(stdout, hasRevisionPrefix) {
 }
 
 /**
- * 用 git grep 取材,避免整仓 readFile;取含行高或小字号档的行。
+ * 用 git grep 取材,避免整仓 readFile;取含行高、行内位移或 transform 位移的行。
  * @param {'head'|'staged'|'worktree'} mode
  */
 function loadCandidates(mode) {
-  const args = ['grep', '-n', '-E', '-e', 'leading-']
+  const args = [
+    'grep',
+    '-n',
+    '-E',
+    '-e',
+    'leading-',
+    '-e',
+    'transform:.*translateY',
+    '-e',
+    '\\[&>span\\]:translate-y-\\[',
+  ]
   if (mode === 'staged') args.push('--cached')
   if (mode === 'head') args.push('HEAD')
   args.push('--', ...TARGET_PATHS)
@@ -139,8 +159,9 @@ function run(mode) {
   console.error(
     '      或 h-* + items-center + justify-center + leading-none + pt-px(固定高度 + 顶部光学补偿)。',
   )
+  console.error('      文字居中统一用 <CenteredText>;不要写 transform: translateY,会与全局 translate 叠加。')
   console.error(
-    '根因:flex 只居中行盒,中文字形墨迹比行盒高约 1px;不要再用 py-0.5 + leading-tight/leading-4。',
+    '根因:flex 只居中行盒,中文字形墨迹比行盒高约 1px;位移量必须取 tokens.css 的单一变量。',
   )
   console.error('自检:node scripts/check-badge-vertical-center.mjs --self-test')
   console.error('紧急跳过:HUSKY_SKIP_BADGE_VERTICAL_CENTER=1 git commit ...')
@@ -183,6 +204,21 @@ function selfTest() {
     ['text-xs no leading passes', 'inline-flex items-center rounded px-2 py-0.5 text-xs', []],
     ['text panel not badge', 'rounded-md px-2 py-2 text-size-caption leading-relaxed', []],
     ['no padding', 'inline-flex items-center rounded px-2 text-size-badge leading-4', []],
+    [
+      'R3 transform double',
+      "<span style={{ transform: 'translateY(0.3px)' }}>文字</span>",
+      ['R3'],
+    ],
+    [
+      'R4 hardcoded child offset',
+      '<div className="flex [&>span]:translate-y-[0.5px]">文字</div>',
+      ['R4'],
+    ],
+    [
+      'R4 variable passes',
+      '<div className="flex [&>span]:translate-y-[var(--text-vcenter-offset)]">文字</div>',
+      [],
+    ],
   ]
   let failed = 0
   for (const [name, line, expected] of cases) {
