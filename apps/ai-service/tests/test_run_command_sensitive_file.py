@@ -28,7 +28,6 @@ from app.services.mcp_server import (  # noqa: E402
     _sensitive_file_in_command,
 )
 
-
 # --- 必须命中:凭据/密钥类文件的所有常见读法 ---
 
 

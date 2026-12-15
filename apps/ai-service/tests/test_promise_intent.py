@@ -8,7 +8,6 @@ from app.core.promise_intent import (
     DELEGATION_TOOL_NAMES,
     MAX_HANDBACK_NUDGES,
     MAX_PROMISE_NUDGES,
-    build_delegation_nudge,
     build_handback_nudge,
     build_permission_nudge,
     build_promise_nudge,

@@ -31,11 +31,11 @@ from typing import Any
 
 import httpx
 
-from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from ...core.internal_ticket import (
     InternalServiceCredentialError,
     internal_service_headers,
 )
+from ...core.tool_argument_hygiene import is_blank_tool_value as _is_blank_tool_value
 from .registry import MasterToolError, _api_base_url, _legacy_secret
 
 TOOL_NAME = "agent_teams"

@@ -16087,7 +16087,7 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "required": ["action"],
             "properties": {
-                "action": {"description": "动作名:create/get/pause/resume/kill/snapshot/rollback/clone/write_file/read_file/exec 等", 
+                "action": {"description": "动作名:create/get/pause/resume/kill/snapshot/rollback/clone/write_file/read_file/exec 等",
                     "type": "string",
                     "enum": [
                         "create",

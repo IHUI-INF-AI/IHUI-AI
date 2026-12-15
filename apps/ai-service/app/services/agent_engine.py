@@ -89,8 +89,6 @@ from app.core.agents_md_state import AgentsMdState  # 批58:AGENTS.md 状态机(
 # 裸 create_task 的返回值一丢,任务可能被 GC 静默回收且零报错。
 from app.core.background_tasks import spawn
 from app.core.command_safety import dangerous_command_match as _dangerous_command_match
-from app.core.default_model import default_chat_model_for
-from app.services.master_model_tier import agent_model_for_tier, current_tier
 from app.core.feature_flags import FeatureRegistry, FeatureSpec
 
 # 批58 接线:5 个已写但零生产引用的模块(假覆盖 → 真接线)。
@@ -136,6 +134,7 @@ from app.core.turn_metadata import (
     CodexResponsesMetadata,
     CodexResponsesRequestKind,
 )
+from app.services.master_model_tier import agent_model_for_tier, current_tier
 
 from .engine_tool_bridge import capability_equivalent, execution_mode
 from .output_ring import OutputRing

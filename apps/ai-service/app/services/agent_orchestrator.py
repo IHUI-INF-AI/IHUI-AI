@@ -35,7 +35,6 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .agent_definition import RuntimeAgentDefinition
 
-from .master_model_tier import agent_model_for_tier, current_tier
 from ..core.executor_switch import guard_loop_v2_pilot, take_loop_v2_handoff
 from ..core.llm_gateway import llm_gateway
 from ..core.multi_agent_config_gate import clip_messages_to_token_budget
@@ -55,6 +54,7 @@ from ..core.permission_mode import (
     tool_allowed_by_policy as _tool_allowed_by_policy,
 )
 from .agent_resolver import AgentResolveError
+from .master_model_tier import agent_model_for_tier, current_tier
 from .mcp_server import mcp_server
 from .memory import memory_store
 from .prompt_registry import prompt_registry

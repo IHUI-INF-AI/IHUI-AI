@@ -13,7 +13,7 @@ from typing import Any, Literal, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from app.core.default_model import default_chat_model, default_chat_model_for
+from app.core.default_model import default_chat_model
 from app.core.llm_gateway import llm_gateway
 from app.services.master_model_tier import agent_model_for_tier, current_tier
 from app.services.work_admission import evaluate_host_view, note_worker_finished

@@ -11,8 +11,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from app.services.agent_loop_v2 import AgentLoopV2
 
 

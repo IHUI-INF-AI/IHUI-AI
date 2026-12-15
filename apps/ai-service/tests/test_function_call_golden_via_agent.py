@@ -40,13 +40,13 @@ runner = _load_runner()
 
 
 def _args(**over: object) -> SimpleNamespace:
-    base = dict(
-        max_rounds=6,
-        model="glm-5.4",
-        agent_url="http://127.0.0.1:8803/api/agents/execute",
-        agent_token="t",
-        http_timeout=120,
-    )
+    base = {
+        "max_rounds": 6,
+        "model": "glm-5.4",
+        "agent_url": "http://127.0.0.1:8803/api/agents/execute",
+        "agent_token": "t",
+        "http_timeout": 120,
+    }
     base.update(over)
     return SimpleNamespace(**base)
 

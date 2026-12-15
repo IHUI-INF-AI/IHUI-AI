@@ -324,24 +324,36 @@ from ..core.action_coverage import (
     extract_requested_actions as _extract_requested_actions,
 )
 from ..core.action_coverage import missing_actions as _missing_actions
+from ..core.explicit_plan import _filenames as _plan_filenames
+from ..core.explicit_plan import build_move_rename_plan as _build_move_rename_plan
 
 # 显式指令补步(2026-12-14):把"导航/比较/复制后改名"这类高置信动作直接编译成
 # 工具调用,近预算或定位首轮时补执行;判据单源在 core/explicit_plan.py。
 from ..core.explicit_plan import build_navigate_plan as _build_navigate_plan
-from ..core.explicit_plan import build_move_rename_plan as _build_move_rename_plan
 from ..core.explicit_plan import build_plan as _build_explicit_plan
 from ..core.explicit_plan import copy_rename_parts as _copy_rename_parts
-from ..core.explicit_plan import _filenames as _plan_filenames
 from ..core.state_fidelity import (
     normalize_file_path_args as _normalize_file_path_args,
+)
+from ..core.state_fidelity import (
     normalize_tool_args as _normalize_tool_args,
+)
+from ..core.state_fidelity import (
     trim_unrequested_calls as _trim_unrequested_calls,
 )
 from ..core.vehicle_plan import (
     already_locked as _vehicle_already_locked,
+)
+from ..core.vehicle_plan import (
     already_parking as _vehicle_already_parking,
+)
+from ..core.vehicle_plan import (
     build_tire_plan as _build_tire_plan,
+)
+from ..core.vehicle_plan import (
     build_vehicle_plan as _build_vehicle_plan,
+)
+from ..core.vehicle_plan import (
     has_parking_intent as _vehicle_has_parking_intent,
 )
 
@@ -369,13 +381,15 @@ def _plan_calls_as_raw(calls: list[Any]) -> list[dict[str, Any]]:
 # 动作承诺句守卫(2026-12-14):模型只写"我将/接下来/Let me"却不发工具调用时补一轮。
 # 判据单源在 core/promise_intent.py;本层只决定注不注入、何时注入。
 from ..core.promise_intent import (
+    DELEGATION_TOOL_NAMES,
+)
+from ..core.promise_intent import (
     MAX_HANDBACK_NUDGES as _MAX_HANDBACK_NUDGES,
 )
 from ..core.promise_intent import (
     MAX_PROMISE_NUDGES as _MAX_PROMISE_NUDGES,
 )
 from ..core.promise_intent import (
-    DELEGATION_TOOL_NAMES,
     build_delegation_nudge as _build_delegation_nudge,
 )
 from ..core.promise_intent import build_handback_nudge as _build_handback_nudge
