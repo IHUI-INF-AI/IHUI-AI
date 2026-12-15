@@ -17,6 +17,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -25,7 +26,7 @@ import {
   SelectValue,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
-import { STATUS_OPTIONS, PRIORITY_OPTIONS, selectClass, textareaClass, inputSm } from './helpers'
+import { STATUS_OPTIONS, PRIORITY_OPTIONS, selectClass, inputSm } from './helpers'
 import { STATUS_KEY, PRIORITY_KEY } from '@/lib/feedback'
 import type { AdminFeedbackItem, EditForm, CreateForm } from './types'
 
@@ -113,13 +114,12 @@ export function FeedbackEditDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="fb-reply">{t('fieldReply')}</Label>
-            <textarea
+            <Textarea
               id="fb-reply"
               value={form.adminReply}
               onChange={(e) => onFormChange({ ...form, adminReply: e.target.value })}
               placeholder={t('replyPlaceholder')}
               rows={4}
-              className={textareaClass}
             />
           </div>
           <DialogFooter>
@@ -183,12 +183,11 @@ export function FeedbackCreateDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('fieldContent')}</Label>
-            <textarea
+            <Textarea
               value={form.context}
               onChange={(e) => onFormChange({ ...form, context: e.target.value })}
               placeholder={t('contentPlaceholder')}
               rows={3}
-              className={textareaClass}
             />
           </div>
           <div className="space-y-2">
@@ -214,12 +213,11 @@ export function FeedbackCreateDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('fieldFeedback')}</Label>
-            <textarea
+            <Textarea
               value={form.feedback}
               onChange={(e) => onFormChange({ ...form, feedback: e.target.value })}
               placeholder={t('feedbackPlaceholder')}
               rows={3}
-              className={textareaClass}
             />
           </div>
           <div className="space-y-2">
