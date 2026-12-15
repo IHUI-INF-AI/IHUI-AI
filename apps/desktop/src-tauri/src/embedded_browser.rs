@@ -233,7 +233,16 @@ pub const CHROME_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebK
 /// ⚠️ **必须全 App 一致**:WebView2 同一 user-data-folder 下,各 webview 的 options
 /// 一旦不一致就 `0x8007139F` 拒建(2026-10-13 白屏事故根因)。所以主窗(配置)、
 /// admin(lib.rs)、内嵌浏览器(本文件两处)**同用这一份常量**,一处漏传就开窗炸。
+/// 2026-12-15(李总实报·冷启动落站点 global-error,CDP 实证):
+/// 主窗加载的是 `https://www.aizhs.top`,而 Tauri 2 的 IPC 自定义协议在 Windows 上是
+/// `http://ipc.localhost` —— https 页面请求 http 源属**混合内容**,浏览器在 CSP 之前
+/// 就拦掉,`sendIpcMessage` 的 fetch 直接 reject;站点侧 `__ihuiDockMeasure`
+/// (桌面端注入的停靠测量)虽然自身 try/catch 了,但首帧一次 rejection 仍会把
+/// 站点 global-error 分支点着,表现为「应用发生严重错误」,而同进程第二次加载
+/// (Tauri 已降级到 postMessage)就恢复 —— 这就是"每次冷启动必崩一次"的全部成因。
+/// 只把 `http://ipc.localhost` 这一个**本地假源**按安全源对待,不放开其他混合内容。
 pub const WEBVIEW2_BROWSER_ARGS: &str = "--renderer-process-limit=8 \
+--unsafely-treat-insecure-origin-as-secure=http://ipc.localhost \
 --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,MediaRouter \
 --js-flags=--max-old-space-size=1024 --scavenger_max_new_space_capacity_mb=32 \
 --disk-cache-size=268435456 \
