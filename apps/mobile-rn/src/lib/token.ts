@@ -117,15 +117,16 @@ function serializeCredentialWrite<T>(fn: () => Promise<T>): Promise<T> {
  *   `tokenStore.clearAll()` → 本文件 `clearToken()` → SecureStore 两个 key 删除
  *   (`src/lib/auth/secure-store.ts:103`)。这条链已由 `auth-single-credential-source.test.ts`
  *   第 3 例钉住(登出 → 冷启动 hydrate → token 为空)。
- * - 但冷启动落回登录页之后,`src/screens/LoginScreen.tsx:413-420` 的挂载 effect 会读
- *   `credentialStorage.loadAutoLogin()` 与 `loadRemembered()`(`src/lib/credential-storage.ts:25-27`,
- *   AsyncStorage 里的 `ihui-auto-login` + `ihui-remember-credentials` = 账号+密码明文),
- *   两者都在就 `form.login()` **静默重新登录** → 写回新 token → 回到已登录分支。
- *   全仓没有任何登出路径清这两个 key(`packages/shared/src/hooks/use-login-form.ts:226-240`
- *   只在"取消记住密码"时清),所以"显式登出"对自动登录**没有任何效力**。
- * - 上面那条链的**判据**住在 `LoginScreen`,本票的受影响文件清单不含该屏(见交付报告),
- *   所以本文件只交付"标记 + 生命周期 + 唯一判据出口"这一半;消费点接上之前,
- *   `tests/auth-cold-start-after-logout.test.ts` 末例会如实点名"标记尚未被咨询"。
+ * - 冷启动落回登录页之后,**当前没有任何静默重登链路**:`src/screens/LoginScreen.tsx` 只读
+ *   `credentialStorage.loadLoginHistory()`(账号历史下拉),不读 `loadAutoLogin()` /
+ *   `loadRemembered()` 去静默调 `form.login()`。2026-11-30 起
+ *   `packages/shared/src/hooks/use-login-form.ts` 明确「口令框永不预填」,
+ *   `saveRemembered(account, '')` 落盘的密码是空串 —— 静默重登在密码这一环就不成立。
+ *   (旧版本这段注释描述的「两者都在就静默重新登录」在该次改动后已不存在,2026-12-15 复核更正。)
+ * - 因此本文件的持久标记当前处于**空转**状态:用户显式登出后本来就不存在被重新登回的路径,
+ *   标记只是把「这一轮会话已被用户主动结束」这一事实留在盘上,供 `isSessionLoggedOut()`
+ *   在将来若接上静默重登时直接判。`tests/auth-cold-start-after-logout.test.ts` 末例会如实
+ *   点名"标记尚未被咨询"。
  *
  * 为什么必须是**持久**标记而不是内存位:要防的正是"进程重启后"的行为,内存状态在冷启动时
  * 一定是空的(与 `sessionEpoch` 同一条局限 —— 代次只在同一进程内能否决在途写入)。
