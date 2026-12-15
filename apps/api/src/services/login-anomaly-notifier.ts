@@ -206,6 +206,10 @@ export async function notifyLoginAnomaly(rawInput: LoginAnomalyInput): Promise<v
 /**
  * 记录登录尝试到 Redis。失败 ≥5 次(5 分钟内)触发 notifyLoginAnomaly。
  *
+ * 这是**告警阈值**(提前示警),与账号锁定是两个独立机制:锁定阈值在
+ * account-lockout.ts 的 MAX_FAILURES(2026-12-15 机主定档 20 次,不许调小)。
+ * 这里只发通知,不锁账号。
+ *
  * key: login:attempt:{userId}:{ip},TTL 5 分钟,INCR。
  * 成功登录时重置计数。
  */

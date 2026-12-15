@@ -701,7 +701,7 @@ function spawnPackageManager(plan, args, opts) {
 
 /**
  * 登录腿探测:对**在跑的 API** 发一次 POST /api/auth/login,只报状态码与业务码,不回显任何凭据。
- * 一次即止 —— 连错会进账号锁定窗口(5 次/锁定),把探测变成事故就不是探测了。
+ * 一次即止 —— 连错会进账号锁定窗口(2026-12-15 起 20 次/锁定),把探测变成事故就不是探测了。
  */
 async function probeLogin(apiBase, account, password) {
   try {
