@@ -203,12 +203,26 @@ try {
   $originMain = Get-GitText @('rev-parse', 'origin/main')
   Write-Host "[auto-clean] HEAD=$head origin/main=$originMain"
 
-  # 2) HEAD 必须就是 origin/main。落后/分叉一律不发 —— 绝不 reset 主仓，绝不把别人未推的
-  #    提交当构建面。
-  if ($head -ne $originMain) {
-    Write-Host '[auto-clean] HEAD 不是 origin/main（落后或分叉），本轮跳过：等人工收敛后再发。' -ForegroundColor Yellow
+  # 2) HEAD 必须是**已推送**的提交：HEAD 是 origin/main 的祖先即可（2026-12-15 放宽）。
+  #    旧判据要求 HEAD == origin/main，但多会话并行时并发提交每 30–60 秒推一次，
+  #    从守望器确认同源到本脚本 fetch 之间的几秒里 origin 又前进了 ⇒ 实测连续 17 轮
+  #    全部 skipped-not-on-tip，自动发版永远开不了车。
+  #    发版真正需要的不是"最新最新"，而是"一个已经推送、可被追溯的干净快照"：
+  #    HEAD 在 origin 历史里 ⇒ 这个提交别人拉得到、不会丢；落后的几个提交由下一轮
+  #    自动补发（触发改动按 lastBuiltSha..HEAD 计算，不会漏）。分叉（HEAD 有 origin
+  #    没有的本地提交）仍一律不发——那才是真会让别人拿到不一致代码的情形。
+  $isPushed = $false
+  try {
+    & git -C $RepoRoot merge-base --is-ancestor $head $originMain 2>$null
+    $isPushed = ($LASTEXITCODE -eq 0)
+  } catch { $isPushed = $false }
+  if (-not $isPushed) {
+    Write-Host '[auto-clean] HEAD 不是已推送提交（分叉：本地有 origin 没有的提交），本轮跳过：等人工收敛后再发。' -ForegroundColor Yellow
     Write-State @{ lastResult = 'skipped-not-on-tip'; lastCheckedSha = $head }
     exit 0
+  }
+  if ($head -ne $originMain) {
+    Write-Host "[auto-clean] HEAD=$($head.Substring(0,9)) 已推送但落后 origin/main $(( $originMain.Substring(0,9) )) —— 按可发布快照继续（落后的新提交由下一轮补发）。" -ForegroundColor DarkGray
   }
 
   # 3) 已跟踪文件不许有未提交改动 —— 判面只取**移动端构建面**（2026-12-15 收窄）：
@@ -258,7 +272,9 @@ try {
   }
 
   $changed = @()
-  if ($prevValid) { $changed = @(& git -C $RepoRoot diff --name-only "$prevSha..$originMain" 2>&1) }
+  # 触发改动按**实际构建的这棵树**（$head）算，不按 origin/main 算：HEAD 落后 origin 时
+  # 构建产物对应 HEAD，把 origin 上的新改动算进来会误报"已包含"（2026-12-15 放宽判据同批）。
+  if ($prevValid) { $changed = @(& git -C $RepoRoot diff --name-only "$prevSha..$head" 2>&1) }
   else { $changed = @('apps/mobile-rn/__baseline-lost__') }
   $relevant = @($changed | Where-Object {
       $p = $_
