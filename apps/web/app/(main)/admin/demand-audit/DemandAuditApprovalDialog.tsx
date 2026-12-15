@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import {
   Button,
   Input,
+  Textarea,
   Label,
   Dialog,
   DialogContent,
@@ -19,7 +20,7 @@ import {
   DialogTitle,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { useChatWs, AGENT_INFO, textareaClass } from './helpers'
+import { useChatWs, AGENT_INFO } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import { useApprovalMachine } from '@/lib/workflows'
 import type { DemandRow, ChatMsg } from './types'
@@ -161,8 +162,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
             </div>
             <div className="space-y-2">
               <Label className="text-label">{t('opinionLabel')}</Label>
-              <textarea
-                className={textareaClass}
+              <Textarea
                 rows={2}
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}

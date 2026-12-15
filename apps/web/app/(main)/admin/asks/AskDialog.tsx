@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -23,7 +24,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-import { selectClass, textareaClass } from './helpers'
+import { selectClass } from './helpers'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { askSchema, type AskFormValues } from '@/lib/form-schemas/ask'
 import type { AskItem } from './types'
@@ -64,12 +65,11 @@ export function AskDialog({ open, editing, defaultValues, savePending, onValid, 
           </div>
           <div className="space-y-2">
             <Label htmlFor="ask-content">{t('fieldContent')}</Label>
-            <textarea
+            <Textarea
               id="ask-content"
               {...form.register('content')}
               placeholder={t('contentPlaceholder')}
               rows={5}
-              className={textareaClass}
             />
           </div>
           <div className="space-y-2">

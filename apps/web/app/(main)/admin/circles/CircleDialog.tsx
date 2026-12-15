@@ -16,10 +16,10 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Switch,
 } from '@ihui/ui-react'
-import { textareaClass } from './helpers'
 import type { Circle, CircleForm } from './types'
 
 interface Props {
@@ -79,13 +79,12 @@ export function CircleDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="c-desc">{t('fieldDescription')}</Label>
-            <textarea
+            <Textarea
               id="c-desc"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               placeholder={t('descriptionPlaceholder')}
               rows={3}
-              className={textareaClass}
             />
           </div>
           <div className="space-y-2">
