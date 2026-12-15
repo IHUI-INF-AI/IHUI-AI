@@ -56,6 +56,7 @@ import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { claimMarkOf, claimMarksOf } from './lib/plan-task-index.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
+import { localDayKey } from './lib/today.mjs'
 import { __test__ as claims } from './check-task-claims.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -316,9 +317,7 @@ export function planSweep(
  * 留痕的 `at` 字段仍是 ISO 时刻(可排序、可比年龄),两者各有各的用途。
  */
 export function localDay(ms) {
-  const d = new Date(ms)
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return localDayKey(ms)
 }
 
 const LEDGER_FILE = () => path.join(ROOT, '.ihui-agent', 'state', 'stale-claim-strip.jsonl')

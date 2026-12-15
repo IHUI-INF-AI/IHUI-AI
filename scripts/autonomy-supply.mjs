@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { maskComments } from './lib/code-mask.mjs'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
+import { todayStr as todayLocal } from './lib/today.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const PLAN = 'PROJECT_PLAN.md'
@@ -58,12 +59,6 @@ const GIT_BIN =
   process.platform === 'win32' && existsSync('C:\\Program Files\\Git\\cmd\\git.exe')
     ? 'C:\\Program Files\\Git\\cmd\\git.exe'
     : 'git'
-
-function todayLocal() {
-  const d = new Date()
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 function git(args) {
   const r = spawnSync(GIT_BIN, ['-C', ROOT, ...args], {

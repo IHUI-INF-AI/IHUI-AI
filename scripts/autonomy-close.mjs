@@ -29,15 +29,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { landedCommitOfTicket } from './auto-evolve.mjs'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
+import { todayStr as todayLocal } from './lib/today.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const PLAN = 'PROJECT_PLAN.md'
-
-function todayLocal() {
-  const d = new Date()
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 function git(args) {
   const r = spawnSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout: 60_000, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })

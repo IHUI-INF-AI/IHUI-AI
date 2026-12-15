@@ -47,6 +47,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { git } from './lib/bypass-git.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { localDayKey as localDay } from './lib/today.mjs'
 import { readLedgerRecords } from './lib/commit-attestation.mjs'
 import { listHookLogFamily } from './lib/hook-log-read.mjs'
 import {
@@ -456,13 +457,6 @@ export function triageUnknown({
 
 const fmtTs = (d) => (d instanceof Date ? d.toLocaleString('sv-SE', { hour12: false }) : String(d))
 const fmtTs2 = (ms) => (Number.isFinite(ms) ? new Date(ms).toLocaleString('sv-SE', { hour12: false }) : '?')
-
-/** 本机本地日(与统计器 resolveWindow 的 localDay 同一量纲;dayKey(iso) 切的是作者本地日,勿混用 UTC)。 */
-function localDay(ms) {
-  const d = new Date(ms)
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 
 async function run({ argv }) {
   // G-322(本器五处带值旗标):旧写法 `argv[indexOf(flag)+1]` / 本地 get() 一律把"紧邻下一枚旗标"当值。

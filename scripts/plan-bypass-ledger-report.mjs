@@ -58,6 +58,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { git } from './lib/bypass-git.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { localDayKey as localDay } from './lib/today.mjs'
 import { BYPASS_KIND, COMMITTED_KIND, readLedgerRecords } from './lib/commit-attestation.mjs'
 // G-1059139:批次留痕(kind=gate-batch-run)的读侧与同一份 treeDigest 归一出口。
 // 刻意不复用 readLedgerRecords —— 它有字段白名单,会整块丢掉本 kind 的 treeDigest/selfSkipped;
@@ -693,13 +694,6 @@ export function countMerges({
   } catch (e) {
     return { ok: false, count: 0, byDay: new Map(), why: String(e?.message ?? e).slice(0, 120) }
   }
-}
-
-/** 机器本地日(与 git `%aI` 的**作者本地日**同一量纲;混用 UTC 会让"今天"漏掉当天早晨的提交)。 */
-function localDay(ms) {
-  const d = new Date(ms)
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 /**

@@ -43,6 +43,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { requireFlagValue, pathFlag } from './lib/flag-value.mjs'
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const DEFAULT_CONFIG = join(ROOT, 'scripts', 'data', 'triage-sources.json')
@@ -188,9 +189,7 @@ export function readDailyStateText(text) {
 }
 
 /** 本地日切(auto-triage 同口径:不用 UTC 串直接比本地日)。 */
-export function localDay(d = new Date()) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
+export const localDay = localDayKey
 
 /**
  * 登记行(新鲜日期交代三选一之「登记@日」档)。
