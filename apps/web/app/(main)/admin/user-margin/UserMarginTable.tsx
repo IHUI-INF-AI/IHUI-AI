@@ -5,6 +5,7 @@
 'use client'
 
 import { Wallet } from 'lucide-react'
+import { Empty } from '@/components/common/Empty'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { ALL_KEYS, LABELS, PERM } from './helpers'
 import type { Item } from './types'
@@ -54,10 +55,7 @@ export function UserMarginTable({ list, isLoading, onEdit, onDelete }: Props) {
       rowKey={(item) => String(item.id)}
       loading={isLoading}
       emptyState={
-        <span className="inline-flex flex-col items-center gap-2">
-          <Wallet className="h-6 w-6 opacity-40" />
-          暂无数据
-        </span>
+        <Empty variant="bare" icon={Wallet} title="暂无数据" />
       }
     />
   )

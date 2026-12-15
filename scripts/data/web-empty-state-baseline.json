@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-empty-state-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-15T05:57:24.847Z",
+  "fileCount": 3005,
+  "rules": [
+    {
+      "id": "W1",
+      "label": "手搓完整档空态(64 图标砖 + 文案)",
+      "fix": "用 apps/web/src/components/common/Empty.tsx 的 <Empty icon={X} title=\"…\" description=\"…\" />"
+    },
+    {
+      "id": "W2",
+      "label": "手搓行内/表格空态(图标 + 一行文案竖排)",
+      "fix": "用 <Empty variant=\"bare\" icon={X} title=\"…\" />"
+    },
+    {
+      "id": "W3",
+      "label": "手搓紧凑档空态(44 圆底 + 文案)",
+      "fix": "用 <Empty variant=\"dense\" icon={X} title=\"…\" />"
+    }
+  ],
+  "totals": {
+    "W1": 0,
+    "W2": 15,
+    "W3": 0
+  },
+  "files": {
+    "W1": {},
+    "W2": {
+      "apps/web/app/(main)/admin/skill-market/components/payout-manifest-panel.tsx": 1,
+      "apps/web/app/(main)/admin/skill-market/components/seller-accounts-panel.tsx": 1,
+      "apps/web/app/(main)/admin/skill-market/components/settlement-panel.tsx": 1,
+      "apps/web/app/(main)/admin/task-developer/TaskDeveloperTable.tsx": 1,
+      "apps/web/app/(main)/admin/user-margin/UserMarginTable.tsx": 1,
+      "apps/web/app/(main)/agent-workbench/page.tsx": 1,
+      "apps/web/app/(main)/agents/categories/page.tsx": 1,
+      "apps/web/app/(main)/agents/featured/page.tsx": 1,
+      "apps/web/app/(main)/image-gen/favorites/page.tsx": 1,
+      "apps/web/app/(main)/image-gen/gallery/page.tsx": 1,
+      "apps/web/app/(main)/member/addresses/AddressesList.tsx": 1,
+      "apps/web/app/(main)/member/benefits/page.tsx": 1,
+      "apps/web/src/components/docs/document-annotations-panel.tsx": 1,
+      "apps/web/src/components/templates/template-gallery-page.tsx": 1,
+      "apps/web/src/components/work-panel/web-work-panel.tsx": 1
+    },
+    "W3": {}
+  }
+}

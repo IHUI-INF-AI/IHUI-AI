@@ -10,6 +10,7 @@
 // GET .../settlement/payout-manifest（只读参考，不发起转账）。
 
 import { BarChart3 } from 'lucide-react'
+import { Empty } from '@/components/common/Empty'
 
 import { formatPrice } from '@ihui/shared/utils'
 import { type SkillMarketSettlementResponse } from '@ihui/shared/skills/market'
@@ -168,10 +169,7 @@ export function SettlementPanel({
         loading={isLoading}
         errorState={error ? error.message : undefined}
         emptyState={
-          <span className="inline-flex flex-col items-center gap-2">
-            <BarChart3 className="h-6 w-6 opacity-40" />
-            暂无可结算的交易
-          </span>
+          <Empty variant="bare" icon={BarChart3} title="暂无可结算的交易" />
         }
       />
     </div>

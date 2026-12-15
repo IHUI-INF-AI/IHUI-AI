@@ -5,6 +5,7 @@
 'use client'
 
 import { Edit, Trash2, Terminal } from 'lucide-react'
+import { Empty } from '@/components/common/Empty'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { STATUS_MAP, fmtDate } from './helpers'
 import { PERMS } from './helpers'
@@ -105,10 +106,7 @@ export function TaskDeveloperTable({
       selectedKeys={selectedKeys}
       onSelectionChange={(keys) => onSelectionChange(keys.map(String))}
       emptyState={
-        <span className="inline-flex flex-col items-center gap-2">
-          <Terminal className="h-6 w-6 opacity-40" />
-          暂无数据
-        </span>
+        <Empty variant="bare" icon={Terminal} title="暂无数据" />
       }
     />
   )

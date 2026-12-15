@@ -7,6 +7,7 @@
 // 技能市场交易后台（2026-11-28 立）。运营内部页面，文案走中文常量，不占多语言包。
 
 import { Users } from 'lucide-react'
+import { Empty } from '@/components/common/Empty'
 
 import { formatPrice } from '@ihui/shared/utils'
 import { type SkillSellerAccountsResponse } from '@ihui/shared/skills/market'
@@ -188,10 +189,7 @@ export function SellerAccountsPanel({
         loading={isLoading}
         errorState={error ? error.message : undefined}
         emptyState={
-          <span className="inline-flex flex-col items-center gap-2">
-            <Users className="h-6 w-6 opacity-40" />
-            暂无可对账的卖家
-          </span>
+          <Empty variant="bare" icon={Users} title="暂无可对账的卖家" />
         }
       />
     </div>
