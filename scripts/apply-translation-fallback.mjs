@@ -27,6 +27,7 @@
  *   node scripts/apply-translation-fallback.mjs --dry-run   # 仅打印,不动文件
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { setNested } from './lib/i18n-tree.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -521,18 +522,6 @@ function collectLeaves(obj, prefix = '', result = new Map()) {
     }
   }
   return result
-}
-
-function setNested(obj, dotPath, value) {
-  const keys = dotPath.split('.')
-  let cur = obj
-  for (let i = 0; i < keys.length - 1; i++) {
-    if (!(keys[i] in cur) || typeof cur[keys[i]] !== 'object') {
-      cur[keys[i]] = {}
-    }
-    cur = cur[keys[i]]
-  }
-  cur[keys[keys.length - 1]] = value
 }
 
 const args = process.argv.slice(2)

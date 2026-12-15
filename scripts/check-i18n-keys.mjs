@@ -41,6 +41,7 @@
  *   无参数:        全量检查(CI 用, 历史遗留问题标 warning, exit 0)
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { collectLeafValues } from './lib/i18n-tree.mjs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
@@ -747,21 +748,6 @@ function collectLeafKeys(obj, prefix = '') {
     }
   }
   return keys
-}
-
-function collectLeafValues(obj, prefix = '') {
-  const map = new Map()
-  for (const [k, v] of Object.entries(obj)) {
-    const path = prefix ? `${prefix}.${k}` : k
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      for (const [p, val] of collectLeafValues(v, path)) {
-        map.set(p, val)
-      }
-    } else {
-      map.set(path, v)
-    }
-  }
-  return map
 }
 
 // G-167 ②(2026-10-19):命名空间枚举与 reader 消费判据的**唯一实现**已迁到

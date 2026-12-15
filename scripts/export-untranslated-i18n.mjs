@@ -9,6 +9,7 @@
  * 供后续批量翻译使用
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { collectLeafValues, setNested } from './lib/i18n-tree.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -21,33 +22,6 @@ function readJSONStripBOM(filePath) {
   let text = readFileSync(filePath, 'utf8')
   if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1)
   return JSON.parse(text)
-}
-
-function collectLeafValues(obj, prefix = '') {
-  const map = new Map()
-  for (const [k, v] of Object.entries(obj)) {
-    const path = prefix ? `${prefix}.${k}` : k
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      for (const [p, val] of collectLeafValues(v, path)) {
-        map.set(p, val)
-      }
-    } else {
-      map.set(path, v)
-    }
-  }
-  return map
-}
-
-function setNestedValue(obj, dotPath, value) {
-  const keys = dotPath.split('.')
-  let cur = obj
-  for (let i = 0; i < keys.length - 1; i++) {
-    if (!(keys[i] in cur) || typeof cur[keys[i]] !== 'object') {
-      cur[keys[i]] = {}
-    }
-    cur = cur[keys[i]]
-  }
-  cur[keys[keys.length - 1]] = value
 }
 
 const enMessages = readJSONStripBOM(join(MESSAGES_DIR, 'en.json'))
@@ -70,7 +44,7 @@ for (const lang of TRANSLATABLE_LANGS) {
     if (!ASCII_RE.test(enValue)) continue
     const langValue = langValues.get(key)
     if (langValue === enValue) {
-      setNestedValue(untranslated, key, enValue)
+      setNested(untranslated, key, enValue)
       count++
     }
   }

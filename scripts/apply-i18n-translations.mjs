@@ -9,6 +9,7 @@
  * 读取翻译映射(英文值 → 翻译值),将语言文件中值 === 英文原值的键替换为翻译值
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { setNested } from './lib/i18n-tree.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -42,18 +43,6 @@ function getNested(obj, dotPath) {
     if (acc && typeof acc === 'object' && k in acc) return acc[k]
     return undefined
   }, obj)
-}
-
-function setNested(obj, dotPath, value) {
-  const keys = dotPath.split('.')
-  let cur = obj
-  for (let i = 0; i < keys.length - 1; i++) {
-    if (!(keys[i] in cur) || typeof cur[keys[i]] !== 'object') {
-      cur[keys[i]] = {}
-    }
-    cur = cur[keys[i]]
-  }
-  cur[keys[keys.length - 1]] = value
 }
 
 let totalReplaced = 0

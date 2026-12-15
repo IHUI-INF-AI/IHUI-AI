@@ -9,6 +9,7 @@
  * 读取 4 语言未翻译键,收集唯一英文值,批量调用 StepFun API 翻译,写回翻译映射文件
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { collectLeafValues } from './lib/i18n-tree.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -30,21 +31,6 @@ function readJSONStripBOM(filePath) {
   let text = readFileSync(filePath, 'utf8')
   if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1)
   return JSON.parse(text)
-}
-
-function collectLeafValues(obj, prefix = '') {
-  const map = new Map()
-  for (const [k, v] of Object.entries(obj)) {
-    const path = prefix ? `${prefix}.${k}` : k
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      for (const [p, val] of collectLeafValues(v, path)) {
-        map.set(p, val)
-      }
-    } else {
-      map.set(path, v)
-    }
-  }
-  return map
 }
 
 const ASCII_RE = /^[-A-Za-z0-9 ._!?'",:;()&+@#$%^*=]+$/

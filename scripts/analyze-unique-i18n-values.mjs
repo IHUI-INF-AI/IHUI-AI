@@ -8,25 +8,11 @@
  * 统计未翻译键中的唯一英文值,输出到 .ihui-agent/goal-runtime/i18n-unique-values.json
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { collectLeafValues } from './lib/i18n-tree.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
 const OUTPUT_DIR = join(ROOT, '.ihui-agent/goal-runtime')
-
-function collectLeafValues(obj, prefix = '') {
-  const map = new Map()
-  for (const [k, v] of Object.entries(obj)) {
-    const path = prefix ? `${prefix}.${k}` : k
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      for (const [p, val] of collectLeafValues(v, path)) {
-        map.set(p, val)
-      }
-    } else {
-      map.set(path, v)
-    }
-  }
-  return map
-}
 
 const langs = ['ja', 'ko', 'zh-CN', 'zh-TW']
 const valueToKeys = new Map()
