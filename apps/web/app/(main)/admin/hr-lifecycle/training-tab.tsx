@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, BookOpen, CalendarPlus, Trophy, UserMinus, RotateCcw } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -355,15 +355,19 @@ export function TrainingTab() {
         <>
           <Card title={t('trEnrollTitle')}>
             <div className="mb-2 flex flex-wrap items-end gap-2">
-              <select className={field} value={empId} onChange={(e) => setEmpId(e.target.value)}>
+              <NativeSelect
+                className={field}
+                value={empId}
+                onChange={(e) => setEmpId(e.target.value)}
+              >
                 <option value="">{t('pickEmployee')}</option>
                 {employees.map((emp) => (
                   <option key={String(emp.id)} value={String(emp.id)}>
                     {String(emp.name ?? emp.id)}
                   </option>
                 ))}
-              </select>
-              <select
+              </NativeSelect>
+              <NativeSelect
                 className={field}
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
@@ -374,7 +378,7 @@ export function TrainingTab() {
                     {String(c.name)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <Button
                 size="sm"
                 disabled={!empId || !courseId || enroll.isPending}

@@ -14,7 +14,7 @@ import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Blocks, Loader2, RefreshCw } from 'lucide-react'
 
-import { Button, Input, Textarea } from '@ihui/ui-react'
+import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { cn } from '@/lib/utils'
@@ -154,7 +154,7 @@ export default function RelayPluginsPage() {
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
-          <select
+          <NativeSelect
             className="rounded-md border bg-background px-3 py-2 text-body"
             value={form.pluginType}
             onChange={(e) => setForm({ ...form, pluginType: e.target.value, config: '' })}
@@ -162,7 +162,7 @@ export default function RelayPluginsPage() {
           >
             <option value="request_block">request_block(请求拦截)</option>
             <option value="upstream_header_inject">upstream_header_inject(上游头注入)</option>
-          </select>
+          </NativeSelect>
         </div>
         <Textarea
           className="min-h-[72px] w-full rounded-md border bg-background px-3 py-2 font-mono text-label"

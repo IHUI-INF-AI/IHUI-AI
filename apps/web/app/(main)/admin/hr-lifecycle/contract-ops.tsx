@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { FileClock, RefreshCw, SquareX } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, todayStr, type HrContract } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
@@ -235,21 +235,25 @@ export function ContractOps() {
           <Empty text={t('newContractHint')} />
         ) : (
           <div className="flex flex-wrap items-end gap-2">
-            <select className={field} value={empId} onChange={(e) => setEmpId(e.target.value)}>
+            <NativeSelect
+              className={field}
+              value={empId}
+              onChange={(e) => setEmpId(e.target.value)}
+            >
               <option value="">{t('selectEmployee')}</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.employeeNo} {e.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <input
               className={`${field} w-32`}
               placeholder={t('contractNo')}
               value={contractNo}
               onChange={(e) => setContractNo(e.target.value)}
             />
-            <select
+            <NativeSelect
               className={field}
               value={contractType}
               onChange={(e) => setContractType(e.target.value)}
@@ -259,7 +263,7 @@ export function ContractOps() {
                   {t(CT_LABEL[c])}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <input
               type="date"
               className={field}

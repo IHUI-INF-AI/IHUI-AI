@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { Upload, Calculator, Wallet, FileSpreadsheet, ClipboardCheck } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 
 import { IMPORT_RESOURCE, IMPORT_PERM, currentMonth } from './helpers'
@@ -212,13 +212,13 @@ function ImportTab({
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-body">
           {t('importKind')}
-          <select className={inputCls} value={kind} onChange={(e) => setKind(e.target.value)}>
+          <NativeSelect className={inputCls} value={kind} onChange={(e) => setKind(e.target.value)}>
             {Object.keys(KIND_LABEL_KEY).map((k) => (
               <option key={k} value={k}>
                 {t(KIND_LABEL_KEY[k] as 'kindAttendance')}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" />
         <HasPermi code={IMPORT_PERM}>

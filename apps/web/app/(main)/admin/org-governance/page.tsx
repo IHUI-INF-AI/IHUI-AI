@@ -30,7 +30,16 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Building2, Coins, Database, Layers, ScrollText, ShieldCheck } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Textarea } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
 import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -277,7 +286,7 @@ function PolicyEditor({
           />
           <div className="flex items-center gap-2">
             <span className="text-label text-muted-foreground">{t('allowlistMode')}</span>
-            <select
+            <NativeSelect
               data-testid={`policy-${policyKey}-mode`}
               value={mode}
               onChange={(e) => setMode(e.target.value === 'block' ? 'block' : 'allow')}
@@ -285,7 +294,7 @@ function PolicyEditor({
             >
               <option value="allow">{t('modeAllow')}</option>
               <option value="block">{t('modeBlock')}</option>
-            </select>
+            </NativeSelect>
           </div>
         </div>
       ) : null}

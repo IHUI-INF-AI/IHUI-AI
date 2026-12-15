@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CreditCard, Save } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api } from './types'
 import { Card, Empty, field } from './ui'
@@ -90,7 +90,7 @@ export function BankCard() {
   return (
     <Card title={t('bankCardTitle')}>
       <div className="flex flex-wrap items-end gap-2">
-        <select
+        <NativeSelect
           className={field}
           value={employeeId}
           onChange={(e) => setEmployeeId(e.target.value)}
@@ -101,7 +101,7 @@ export function BankCard() {
               {e.employeeNo} {e.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <input
           className={`${field} w-40`}
           placeholder={t('bankName')}

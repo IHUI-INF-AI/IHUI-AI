@@ -7,7 +7,15 @@
 import { useTranslations } from 'next-intl'
 import { Loader2, Send } from 'lucide-react'
 
-import { Button, Input, Label, Checkbox, SelectableChip, Textarea } from '@ihui/ui-react'
+import {
+  Button,
+  Input,
+  Label,
+  Checkbox,
+  SelectableChip,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 
 import {
   ROLES,
@@ -137,7 +145,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
 
       <div className="space-y-2">
         <Label htmlFor="nd-msgtype">{t('nd.fieldMsgType')}</Label>
-        <select
+        <NativeSelect
           id="nd-msgtype"
           value={form.msgType}
           onChange={(e) =>
@@ -150,7 +158,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
               {t(MSG_TYPE_KEY[m] ?? 'nd.msgType_unknown')}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       <div className="flex justify-end">

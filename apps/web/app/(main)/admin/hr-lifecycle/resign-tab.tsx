@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, FileDown } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import {
   api,
@@ -190,7 +190,7 @@ export function ResignTab() {
             value={lastWorkDate}
             onChange={(e) => setLastWorkDate(e.target.value)}
           />
-          <select
+          <NativeSelect
             className={field}
             value={reasonType}
             onChange={(e) => setReasonType(e.target.value)}
@@ -200,7 +200,7 @@ export function ResignTab() {
                 {r}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <input
             className={field}
             placeholder={t('resignReason')}

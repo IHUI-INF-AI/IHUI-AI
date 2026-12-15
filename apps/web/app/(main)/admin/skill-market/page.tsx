@@ -23,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import {
   type AdminSkillRefundRequestItem,
@@ -458,7 +458,7 @@ export default function AdminSkillMarketPage() {
       ) : view === 'refundRequests' ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <NativeSelect
               className="h-9 rounded-md border bg-background px-3 text-body"
               value={requestStatus}
               onChange={(e) => {
@@ -470,7 +470,7 @@ export default function AdminSkillMarketPage() {
               <option value="pending">待审核</option>
               <option value="approved">已退款</option>
               <option value="rejected">已拒绝</option>
-            </select>
+            </NativeSelect>
             <span className="text-body text-muted-foreground">共 {requestTotal} 条</span>
           </div>
 
@@ -500,7 +500,7 @@ export default function AdminSkillMarketPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <NativeSelect
               className="h-9 rounded-md border bg-background px-3 text-body"
               value={status}
               onChange={(e) => {
@@ -511,7 +511,7 @@ export default function AdminSkillMarketPage() {
               <option value="all">全部状态</option>
               <option value="paid">在购</option>
               <option value="refunded">已退款</option>
-            </select>
+            </NativeSelect>
             <form className="flex items-center gap-2" onSubmit={submitSearch}>
               <input
                 className="h-9 w-64 rounded-md border bg-background px-3 text-body"
