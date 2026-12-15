@@ -4,8 +4,8 @@
 
 import { useEffect, useState } from 'react'
 
-import { linking } from '../navigation/linking'
 import { Linking } from '../platform/linking'
+import { DEEP_LINK_PREFIXES } from './deep-link-prefixes'
 
 /**
  * 深链路径读取。
@@ -14,11 +14,14 @@ import { Linking } from '../platform/linking'
  * 静态别名(alias),静态别名只决定"打开哪块屏幕",不产生路由参数 —— 深链进来后
  * 屏幕拿不到具体是哪一页,只能落到默认段。这里把原始 URL 的路由段读出来交给屏幕
  * 自己判断,与 params 传参互不冲突(params 优先,取不到才回落深链)。
+ *
+ * 前缀在 ./deep-link-prefixes,**本文件不 import navigation/linking**
+ * (反向引用会循环依赖,2026-12-15 实测导致冷启动黑屏)。
  */
 
-/** 前缀唯一源 = navigation/linking 的 prefixes(按长度降序,避免短前缀先命中)。 */
+/** 前缀按长度降序,避免短前缀先命中。 */
 function prefixesByLength(): readonly string[] {
-  return [...linking.prefixes].sort((a, b) => b.length - a.length)
+  return [...DEEP_LINK_PREFIXES].sort((a, b) => b.length - a.length)
 }
 
 /**

@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { LinkingOptions } from '@react-navigation/native'
+import { DEEP_LINK_PREFIXES } from '../lib/deep-link-prefixes'
 import type { RootStackParamList } from './RootNavigator'
 import { LINKING_SCREENS } from './linking.screens.generated'
 
@@ -12,14 +13,11 @@ import { LINKING_SCREENS } from './linking.screens.generated'
  * 只配置关键路由,其他路由走 navigation.navigate 不受影响。
  */
 export const linking: LinkingOptions<RootStackParamList> = {
-  prefixes: [
-    'ihui://',
-    'https://aizhs.top',
-    // 2026-12-04 QA: Expo web 本地开发时浏览器地址是 localhost，不在生产前缀里；
-    // 补两条 loopback 前缀，十旅程截图运行可直接按 URL 深链，不改变生产/原生匹配。
-    'http://localhost:8081',
-    'http://127.0.0.1:8081',
-  ],
+  // 前缀唯一源在 lib/deep-link-prefixes（屏幕侧要按同一组前缀剥路由段）。
+  // 那个文件只放常量、零依赖：若改成从 lib/deep-link-path 取，会把 expo-linking
+  // 的运行时依赖带进 linking 配置的加载路径；若反过来由 lib import linking，
+  // 则 linking 会在初始化阶段被先拉起、prefixes 为 undefined，整图崩掉（真机黑屏）。
+  prefixes: [...DEEP_LINK_PREFIXES],
   config: {
     screens: {
       // 首页容器(Main 是 Bottom Tabs,嵌套 5 个 *Main 子路由;登录跳转 navigate('Main',{screen:'HomeMain'})

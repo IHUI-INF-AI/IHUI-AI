@@ -23,7 +23,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as prettier from 'prettier'
@@ -284,8 +284,18 @@ async function main() {
     return
   }
 
-  writeFileSync(OUTPUT, formatted)
-  writeFileSync(COVERAGE, coverageJson)
+  // 原子写：先落同目录临时文件再 rename 覆盖。
+  // 直接 writeFileSync 覆盖时，正在跑的 Metro / gradle bundle 任务可能读到
+  // 写了一半的 linking 表（791 行），生成出坏 bundle —— 真机上表现为冷启动黑屏、
+  // JS 一行日志都没有。临时文件 + rename 在同一分区是原子的，读方要么看旧文件、
+  // 要么看新文件，不会看到半份。
+  const writeAtomic = (target, content) => {
+    const tmp = `${target}.tmp-${process.pid}`
+    writeFileSync(tmp, content)
+    renameSync(tmp, target)
+  }
+  writeAtomic(OUTPUT, formatted)
+  writeAtomic(COVERAGE, coverageJson)
   console.log(
     `[rn-linking] wrote ${relative(ROOT, OUTPUT)}: ${coveredRows}/${rows.length} 行 → ${screenCount} 屏 + ${coverage.aliasRows} alias`,
   )
