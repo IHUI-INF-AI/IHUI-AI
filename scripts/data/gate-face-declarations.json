@@ -202,8 +202,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-config-table-existence.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-control-height-tokens.mjs": {
       "face": "head",
@@ -306,12 +306,12 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-dev-db-rotation-window.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-diagnostic-redaction.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-digest-name-reality.mjs": {
       "face": "auto",
@@ -382,8 +382,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-error-message-bounded.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-event-closure-leak.mjs": {
       "face": "auto",
@@ -506,8 +506,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-icu-locale-support.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-identity-principal-source.mjs": {
       "face": "auto",
@@ -546,8 +546,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-installer-assets.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/配置(nsi、语言包、TS 源码),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 2 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-killer-parity-ends.mjs": {
       "face": "auto",

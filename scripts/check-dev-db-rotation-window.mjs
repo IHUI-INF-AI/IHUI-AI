@@ -39,6 +39,7 @@
  * 退出码:**恒 0**(本器不是判据门,是巡检读数;`undetermined` 也不拦)。
  */
 import { spawnSync } from 'node:child_process'
+import { selectFace } from './lib/face-reader.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
@@ -274,6 +275,17 @@ function parseCli(argv) {
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+
+// 判面统一入口(守门 312 R1,2026-12-15 补):本门判的是磁盘上的源码/配置,声明面 = worktree。
+// 走 selectFace 而不是自己读 argv —— 它同时触发「门体 = 被判面那一代」的自检;
+// 取不到面就 exit 2 未判定,绝不以默认值放行。
+if (isDirectRun) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
 if (isDirectRun) {
   const argv = process.argv.slice(2)
   if (argv.includes('--help') || argv.includes('-h')) {

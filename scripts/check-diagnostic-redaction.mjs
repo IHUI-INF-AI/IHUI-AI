@@ -21,6 +21,7 @@
  * 已过期(门早已装车);§12f 的分寸保留,接线事实按上条现读改写。
  */
 import { readFileSync } from 'node:fs'
+import { selectFace } from './lib/face-reader.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -140,6 +141,17 @@ function sourceChecks() {
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+
+// 判面统一入口(守门 312 R1,2026-12-15 补):本门判的是磁盘上的源码/配置,声明面 = worktree。
+// 走 selectFace 而不是自己读 argv —— 它同时触发「门体 = 被判面那一代」的自检;
+// 取不到面就 exit 2 未判定,绝不以默认值放行。
+if (isMain) {
+  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
+  if (faceError) {
+    console.error(`[UNDETERMINED] ${faceError}`)
+    process.exit(2)
+  }
+}
 if (isMain) {
   const isSelfTest = process.argv.includes('--self-test')
   const failures = isSelfTest ? [...selfTest(), ...sourceChecks()] : sourceChecks()
