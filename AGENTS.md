@@ -129,13 +129,16 @@
 - **射程含基座包本身(2026-12-13 起)**:`TARGETS` = `apps/web/app` + `apps/web/src` + **`packages/ui-react/src`** —— 基座包自己先乱、下游每一处引用都跟着乱,所以复合组件里的裸 `<button>` 与 `apps/web` 同判据(原「只扩焦点、不扩形状」只对族根文件成立,对复合组件不成立,已证伪)。`SELF_FILES` 是族根白名单(`button`/`icon-button`/`tap-target`/`close-button`/`selectable-card`/`selectable-chip`/`tabs`),只免「自搓」判据、不免裸 `outline`;新增族根必须同批登记,否则会被当成自搓。
 - **焦点判据的空射程守卫**:`FOCUS_EXTRA_TARGETS` 为空时**不得**退化成 `git ls-files` 全仓枚举(实测会卷进 15109 个 ts/tsx 含 `rescue/` 历史快照,造出假红);`rescue/` 一律排除(§14 归档件不是当次源码面)。
 ### 中文字体 + 图标垂直对齐(强制)
-- web `globals.css` 已有 vcenter 补偿(0.3px,text-xs 0.7px);button/a 内 icon + 文字必须包 `<span>`(`<Button>` 已内置 `wrapRawTextChildren`;手写原生元素须自包);**严禁** `-mt-px` 反向 hack;flex/inline-flex span 豁免补偿。守门 `apps/web/e2e/icon-text-alignment.spec.ts`(|delta| ≤ 0.15px)。
+- web 的位移量只有一个来源:`tokens.css` 的 `--text-vcenter-offset`(0.3px)/ `--text-vcenter-offset-caption`(0.5px)/ `--text-vcenter-offset-xs`(0.7px);button/a 内 icon + 文字必须包 `<span>`(`<Button>` 已内置 `wrapRawTextChildren`;手写原生元素须自包);**严禁** `-mt-px` 反向 hack;flex/inline-flex span 豁免补偿。守门 `apps/web/e2e/icon-text-alignment.spec.ts`(|delta| ≤ 0.15px)。
 - **数字计数徽章模板(强制)**:`inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-*/… px-1 text-[10px] font-semibold leading-none tabular-nums`,禁止裸 span 手搓。
-### 徽章文字垂直居中(强制,2026-12-15 立)
-- **统一出口**:模型行/菜单行徽章一律用 `@ihui/ui-react` 的 `<Badge size="md">`(固定 24px 高 + `leading-none` + 顶部光学补偿);其他小徽章用 `h-* + items-center + justify-center + leading-none + pt-px`,禁止再写 `py-0.5 + leading-tight`/`leading-4` 这套相对行高。共享 `Badge` 的 `default` 档也已固定 22px 高并用 `pt-[3px] pb-[1px]` 做光学补偿,全站 `<Badge>` 消费者自动居中,不得再回退到 `py-0.5` 对称内距。
-- **根因**:flex `items-center` 居中的是文字行盒,不是中文字形墨迹;中文字形墨迹中心比行盒中心高约 1px,字号/行高放大后肉眼可见偏上。全局 `translate` 补偿已明确豁免 flex 徽章(整盒下推会偏下),所以徽章必须靠固定高度 + `leading-none` 自己居中。
-- **守门 350**:`node scripts/check-badge-vertical-center.mjs`(`--staged` 索引面 / 默认 HEAD 面 / `--worktree` 仅人工);pre-commit 与 guardian 均 blocking,应急 `HUSKY_SKIP_BADGE_VERTICAL_CENTER=1`(须在提交信息写定向说明)。
-- **回归锁**:`packages/ui-react/src/components/__tests__/badge-geometry.test.ts` 钉住 default/md 两档几何与 `py-0.5` 覆盖;`apps/web/src/components/chat/__tests__/model-selector-badge-geometry.test.ts` 钉住模型行只走共享 Badge、不再本地手写几何。
+### 文字盒光学居中(强制,2026-12-15 立,全项目)
+- **射程不止徽章**:所有 10–14px 的圆角小文字盒——按钮、状态标签、计数徽章、筛选 chip、菜单行徽章、表头标签——都适用本节。任何“文字在盒里偏上/偏下”的回报都按本节处理,不得只修当前页面。
+- **单一出口**:徽章/菜单行一律用 `@ihui/ui-react` 的 `<Badge size="md">`(24px 高 + `leading-none` + `pt-0.5`);其他小盒用 `h-* + items-center + justify-center + leading-none + pt-px`,禁止 `py-0.5 + leading-tight`/`leading-4` 这套相对行高。共享 `Badge` 的 `default` 档固定 22px 高并用 `pt-[3px] pb-[1px]` 做光学补偿。
+- **位移只走 translate**:文字居中统一用 `<CenteredText>`(只输出 `data-text-vcenter`,位移由 `tokens.css` 单源提供);**禁止**再写 `transform: translateY(...)`——`transform` 与全局 `translate` 是两个属性,会叠加成 1px(2026-12-15 实测 `新建用户` 按钮 0.7+0.3=1.0px)。手写 `[&>span]:translate-y-[...]` 只能引用上面三个变量,禁止写死数字。
+- **根因**:flex `items-center` 居中的是文字行盒,不是中文字形墨迹;中文字形墨迹中心与行盒中心天然有 0.3–1px 偏差。全局 `translate` 补偿已豁免 flex 徽章(整盒下推会偏下),所以徽章必须靠固定高度 + `leading-none` 自己居中;非徽章文字盒则必须用同一 `translate` 机制,不能另起 transform。
+- **守门 350**:`node scripts/check-badge-vertical-center.mjs`(`--staged` 索引面 / 默认 HEAD 面 / `--worktree` 仅人工);R1/R2 拦旧徽章几何,R3 拦 transform 叠加,R4 拦硬编码位移量。pre-commit 与 guardian 均 blocking,应急 `HUSKY_SKIP_BADGE_VERTICAL_CENTER=1`(须在提交信息写定向说明)。
+- **渲染面守门**:`apps/web/e2e/text-box-optical-center.spec.ts` 用真实 Chromium 逐页量 TextRange 中心 vs 盒内容中心(>0.9px 判红),并检查同一 span 的 translate/transform 双补偿;页面池 = 固定高价值页 + 侧边栏/后台导航实际链接(最多 24 个),新增导航页自动入池。
+- **回归锁**:`packages/ui-react/src/components/__tests__/badge-geometry.test.ts` 钉住 default/md 两档几何与 `py-0.5` 覆盖;`apps/web/src/components/chat/__tests__/model-selector-badge-geometry.test.ts` 钉住模型行只走共享 Badge;`apps/web/src/components/common/__tests__/centered-text.test.tsx` 钉住 `CenteredText` 只出标记、不再写 transform。
 ### 页头返回键 / 「更多」入口单一源头(强制)
 - 三端唯一实现(S0 机制清单,摘线或无人 import 即红,守门 102 S0):小程序返回键 `apps/miniapp-taro/src/components/BackChevron.tsx`、RN/共享屏返回键 `packages/app/src/components/BackChevron.tsx`(`colorScheme` 必填 prop)、RN 更多 `packages/app/src/components/MoreLink.tsx`、web 更多 `apps/web/src/components/common/view-more-link.tsx`、小程序更多/返回箭头复用 `apps/miniapp-taro/src/components/LineIcon/icons.ts` 素材、共享输入框 `packages/app/src/components/TextField.tsx`。web 返回键唯一实现 = `GlobalTopBar.tsx` 的 `TopBarBackButton`(守门 46 拦私接 `router.back()`)。
 - 箭头必须矢量图标,禁止字符 `› » → ‹ ←` 当图标(GA1)、「返回」两字当返回箭头(GA4)、混写(GA5)、双返回(GA6 原生导航栏)、导航锚点内字形+带宾语文案(GA8)。豁免通道:`glyph-arrow-exempt` / `back-label-exempt` / `nav-chrome-exempt`(各带原因、互不串门、进守门 108 存活期表)。守门:`check-glyph-arrow-icon.mjs`(102)。
