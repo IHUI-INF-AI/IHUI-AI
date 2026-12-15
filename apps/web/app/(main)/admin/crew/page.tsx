@@ -37,6 +37,7 @@ import {
   listCrewModels,
   createCrewSession,
 } from '@ihui/api-client'
+import { Empty } from '@/components/common/Empty'
 import { EMPTY_FORM, fmtTime, statusBadgeClass } from './helpers'
 import type { CreateSessionForm, HealthState } from './types'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -246,9 +247,7 @@ export default function CrewPage() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
           </div>
         ) : sessions.length === 0 ? (
-          <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
-            暂无会话,点击右上角「新建会话」开始
-          </div>
+            <Empty variant="bare" className="py-10" title="暂无会话,点击右上角「新建会话」开始" />
         ) : (
           <div className="space-y-2">
             {sessions.map((s) => (
