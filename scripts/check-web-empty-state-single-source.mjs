@@ -52,11 +52,10 @@ import {
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
+import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-source-face.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
 const BASELINE_PATH = 'scripts/data/web-empty-state-baseline.json'
-const CODE_RE = /\.tsx$/
 
 /** 空态文案词族:命中其一才认为这块是空态,避免把「暂无权限」之类错误文案算进来。 */
 const EMPTY_COPY_RE = /暂无|还没有|暂时没有|空空如也|还没有添加|还没有创建/
@@ -153,61 +152,6 @@ function tally(texts) {
   return { totals, files, hitFiles }
 }
 
-function repoRoot() {
-  return String(gitRaw(['rev-parse', '--show-toplevel'], process.cwd(), { timeout: 30_000 })).trim()
-}
-
-function faceRelPaths(root, face) {
-  const all = listFaceFiles(root, face, { paths: SCAN_ROOTS })
-  return all
-    .filter((p) => CODE_RE.test(p))
-    .filter((p) => SCAN_ROOTS.some((r) => p === r || p.startsWith(r + '/')))
-    .filter(
-      (p) => !p.includes('/__tests__/') && !p.includes('/tests/') && !p.includes('/node_modules/'),
-    )
-}
-
-function loadFaceTexts(root, face) {
-  const rels = faceRelPaths(root, face)
-  if (rels.length === 0) {
-    throw new Undetermined(`面 ${face} 在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个 tsx`)
-  }
-  const texts = {}
-  let missing = 0
-  if (face === 'worktree') {
-    for (const rel of rels) {
-      const t = readWorktreeFile(root, rel)
-      if (t === null || t === undefined) missing += 1
-      else texts[rel] = t
-    }
-  } else {
-    const specs = rels.map((rel) => (face === 'head' ? `HEAD:${rel}` : `:${rel}`))
-    const got = catBatch(root, specs)
-    rels.forEach((rel, i) => {
-      const v = got.get(specs[i])
-      if (typeof v === 'string') texts[rel] = v
-      else missing += 1
-    })
-  }
-  if (missing > 0) {
-    console.error(`⚠️  面 ${face}:${missing} 个文件取不到正文,按缺省不计入(不当作 0 违规)`)
-  }
-  if (Object.keys(texts).length === 0) {
-    throw new Undetermined(`面 ${face} 一个文件都没读到`)
-  }
-  return texts
-}
-
-function readBaseline(root) {
-  const p = join(root, BASELINE_PATH)
-  if (!existsSync(p)) return null
-  try {
-    return JSON.parse(readFileSync(p, 'utf8'))
-  } catch {
-    return null
-  }
-}
-
 function buildBaselineFromHead(root) {
   const texts = loadFaceTexts(root, 'head')
   const t = tally(texts)
@@ -222,18 +166,6 @@ function buildBaselineFromHead(root) {
   }
 }
 
-function judge(current, baseline) {
-  const added = []
-  for (const r of RULES) {
-    const baseFiles = baseline.files?.[r.id] ?? {}
-    const curFiles = current.files[r.id] ?? {}
-    for (const [file, n] of Object.entries(curFiles)) {
-      const before = baseFiles[file] ?? 0
-      if (n > before) added.push({ rule: r, file, before, now: n })
-    }
-  }
-  return added
-}
 
 function selfTest() {
   const cases = [
@@ -320,7 +252,7 @@ function main() {
     return
   }
 
-  const baseline = readBaseline(root)
+  const baseline = readBaseline(root, BASELINE_PATH)
   if (!baseline) {
     console.error(`❌ 未判定:缺基线 ${BASELINE_PATH}(先跑 --update-baseline)`)
     process.exit(2)
@@ -338,7 +270,7 @@ function main() {
   const face = picked.face
   const texts = loadFaceTexts(root, face)
   const cur = tally(texts)
-  const added = judge(cur, baseline)
+  const added = judge(cur, baseline, RULES)
 
   const head = RULES.map((r) => {
     const base = baseline.totals?.[r.id] ?? 0
