@@ -1,9 +1,9 @@
 {
   "face": "worktree",
   "webRoutes": 848,
-  "rnScreens": 456,
-  "miniPages": 350,
-  "registryEntries": 264,
+  "rnScreens": 457,
+  "miniPages": 348,
+  "registryEntries": 261,
   "carrierLedgerRows": 303,
   "categories": {
     "web-only": 57,
@@ -40,7 +40,7 @@
     "miniNativeDirect": 10,
     "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 139/139 屏已完成逐屏裁决（129 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348",
+  "contractHash": "5e327ad39548b4ef97b2ca17ef254fbe434455c0f67fe1e4f988f3c8490976d2",
   "contractRows": 848,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",
