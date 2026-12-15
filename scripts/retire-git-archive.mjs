@@ -141,6 +141,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { gitArchiveDir, resolveBackupDir, siblingGitdir } from './lib/gitdir.mjs'
+import { isPathInside as isInsideRoot } from './lib/path-containment.mjs'
+
+export { isInsideRoot }
 
 // ── 档位(keepGenerations 是用户拍板值;maxTotalBytes 是本文顶部声明的替定默认值)──
 export const DEFAULT_KEEP_GENERATIONS = Number(process.env.IHUI_GIT_ARCHIVE_KEEP || 10)
@@ -182,13 +185,6 @@ const fmtAge = (ms) =>
       : ms < 3600000
         ? `${(ms / 60000).toFixed(0)}m`
         : `${(ms / 3600000).toFixed(1)}h`
-
-/** 严格"在归档根之内"(Windows 路径大小写不敏感 ⇒ 两侧同转小写)。 */
-export function isInsideRoot(root, p) {
-  const r = norm(resolve(root)).toLowerCase().replace(/\/+$/, '')
-  const q = norm(resolve(p)).toLowerCase().replace(/\/+$/, '')
-  return q.length > r.length && q.startsWith(`${r}/`)
-}
 
 /** 剥掉 `.broken-<...>` / `.stale-<...>` 现场后缀 ⇒ "这个归档是谁的现场"。 */
 export function stemOf(name) {

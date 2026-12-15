@@ -132,6 +132,9 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { gitArchiveRootFor } from './lib/gitdir.mjs'
+import { isPathInside as isInsideRoot } from './lib/path-containment.mjs'
+
+export { isInsideRoot }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -235,13 +238,6 @@ export function fmtBytes(b) {
   if (b >= MB) return `${(b / MB).toFixed(2)}MB`
   if (b >= 1024) return `${(b / 1024).toFixed(1)}KB`
   return `${b}B`
-}
-
-/** 严格"在归档根之内"(Windows 路径大小写不敏感 ⇒ 两侧同转小写)。 */
-export function isInsideRoot(root, p) {
-  const r = norm(resolve(root)).toLowerCase().replace(/\/+$/, '')
-  const q = norm(resolve(p)).toLowerCase().replace(/\/+$/, '')
-  return q.length > r.length && q.startsWith(`${r}/`)
 }
 
 /** 目标是否落在 `.ihui-agent/state`(含 state 本身)之内。 */
