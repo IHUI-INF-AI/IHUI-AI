@@ -21,6 +21,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { selectClass, inputSm, textareaClass, FLOW_STATUS } from './types'
@@ -45,11 +46,7 @@ export function WithdrawalFlowDialog(props: Props) {
                 : t('withdrawals.flow.dialog.createTitle')}
             </DialogTitle>
           </DialogHeader>
-          {fErr && (
-            <div className="form-error">
-              {fErr}
-            </div>
-          )}
+          {fErr && <div className="form-error">{fErr}</div>}
           <div className="space-y-2">
             <Label>{t('withdrawals.flow.dialog.userId')} *</Label>
             <Input
@@ -92,7 +89,7 @@ export function WithdrawalFlowDialog(props: Props) {
           </div>
           <div className="space-y-2">
             <Label>{t('withdrawals.flow.dialog.transferDetail')}</Label>
-            <textarea
+            <Textarea
               className={textareaClass}
               rows={3}
               value={fForm.transferDetail}

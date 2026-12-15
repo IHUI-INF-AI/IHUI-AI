@@ -5,6 +5,8 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Textarea } from '@ihui/ui-react'
+
 import { Tooltip } from '@/components/feedback'
 
 interface HtmlSourceEditorProps {
@@ -32,7 +34,7 @@ export function HtmlSourceEditor({
       <label style={{ fontSize: 'var(--text-label)', color: 'var(--muted)' }}>
         {t('design.htmlLabel')}
       </label>
-      <textarea
+      <Textarea
         value={html}
         onChange={(e) => onHtmlChange(e.target.value)}
         spellCheck={false}

@@ -14,7 +14,7 @@ import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Blocks, Loader2, RefreshCw } from 'lucide-react'
 
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { cn } from '@/lib/utils'
@@ -164,7 +164,7 @@ export default function RelayPluginsPage() {
             <option value="upstream_header_inject">upstream_header_inject(上游头注入)</option>
           </select>
         </div>
-        <textarea
+        <Textarea
           className="min-h-[72px] w-full rounded-md border bg-background px-3 py-2 font-mono text-label"
           placeholder={`JSON 配置,如 ${TYPE_PLACEHOLDER[form.pluginType]}`}
           value={form.config}

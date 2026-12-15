@@ -15,7 +15,7 @@ import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FALLBACK_MODELS } from '@ihui/shared'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, Textarea } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -172,7 +172,7 @@ export default function ChatSettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="cs-prompt">{t('systemPrompt')}</Label>
-                <textarea
+                <Textarea
                   id="cs-prompt"
                   value={form.systemPrompt}
                   onChange={(e) => update('systemPrompt', e.target.value)}

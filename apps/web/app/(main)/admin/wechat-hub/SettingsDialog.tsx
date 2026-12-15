@@ -17,6 +17,7 @@ import {
   Input,
   Label,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 
 import type { WechatAccountView } from '@ihui/types'
@@ -134,7 +135,7 @@ export default function SettingsDialog({
           </div>
           <div className="space-y-1">
             <Label htmlFor="wechat-settings-targets">允许的接收方（一行一个）</Label>
-            <textarea
+            <Textarea
               id="wechat-settings-targets"
               value={allowedTargets}
               onChange={(e) => setAllowedTargets(e.target.value)}
@@ -148,7 +149,7 @@ export default function SettingsDialog({
           </div>
           <div className="space-y-1">
             <Label htmlFor="wechat-settings-blocked">敏感词（一行一个）</Label>
-            <textarea
+            <Textarea
               id="wechat-settings-blocked"
               value={blockedWords}
               onChange={(e) => setBlockedWords(e.target.value)}

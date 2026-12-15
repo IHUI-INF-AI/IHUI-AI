@@ -18,6 +18,7 @@ import {
   DialogDescription,
   DialogFooter,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import type { Product, ProductForm } from './types'
@@ -59,11 +60,7 @@ export function ProductDialog({
             </DialogTitle>
             <DialogDescription>{t('products.dialog.description')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="pr-name">{t('products.dialog.name')} *</Label>
@@ -158,7 +155,7 @@ export function ProductDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="pr-desc">{t('products.dialog.desc')}</Label>
-            <textarea
+            <Textarea
               id="pr-desc"
               value={form.desc}
               onChange={(e) => setForm({ ...form, desc: e.target.value })}

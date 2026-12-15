@@ -17,6 +17,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { createCheckinAccount } from '@ihui/api-client'
 import {
@@ -412,7 +413,7 @@ export function AddAccountDialog({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="checkin-jwt">{t('jwt')}</Label>
-                  <textarea
+                  <Textarea
                     id="checkin-jwt"
                     value={jwt}
                     onChange={(e) => setJwt(e.target.value)}
@@ -423,7 +424,7 @@ export function AddAccountDialog({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="checkin-device-map">{t('deviceMap')}</Label>
-                  <textarea
+                  <Textarea
                     id="checkin-device-map"
                     value={deviceMapText}
                     onChange={(e) => setDeviceMapText(e.target.value)}

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Badge, Input, Label } from '@ihui/ui-react'
+import { Badge, Input, Label, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { droppedNotice } from '@/lib/bounded-append'
 import { NODE_TYPE_META, type CanvasLogEntry, type CanvasNodeData } from '../types'
@@ -117,7 +117,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="canvas-node-input-agent">输入 (input)</Label>
-              <textarea
+              <Textarea
                 id="canvas-node-input-agent"
                 value={params.input ?? ''}
                 placeholder="传给该 Agent 的文本输入"
@@ -141,7 +141,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="canvas-node-input-tool">{t('toolInputLabel')}</Label>
-              <textarea
+              <Textarea
                 id="canvas-node-input-tool"
                 value={params.input ?? ''}
                 placeholder={t('toolInputPlaceholder')}
@@ -155,7 +155,7 @@ export function InspectorPanel({ node, nodeId, onUpdateParams, onRename }: Inspe
         {node.nodeType === 'human-review' && (
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="canvas-node-prompt">{t('promptLabel')}</Label>
-            <textarea
+            <Textarea
               id="canvas-node-prompt"
               value={params.prompt ?? ''}
               placeholder={t('promptPlaceholder')}

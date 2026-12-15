@@ -20,6 +20,7 @@ import {
   CardTitle,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatActionResult, WechatMomentFetchResult } from '@ihui/types'
@@ -125,7 +126,7 @@ export default function MomentCard({
           <>
             <div className="space-y-1">
               <Label htmlFor="wechat-moment-text">正文</Label>
-              <textarea
+              <Textarea
                 id="wechat-moment-text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}

@@ -19,6 +19,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
@@ -185,7 +186,7 @@ export function MatchPhoneDialog({
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="a-match-phones">候选手机号(每行一个 11 位全号,1~200 个)</Label>
-            <textarea
+            <Textarea
               id="a-match-phones"
               rows={10}
               value={text}

@@ -12,7 +12,7 @@ import { toast } from 'sonner'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, Textarea } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -112,7 +112,7 @@ export default function AiWorldCreatePage() {
 
             <div className="space-y-2">
               <Label htmlFor="aw-desc">{t('descLabel')}</Label>
-              <textarea
+              <Textarea
                 id="aw-desc"
                 value={form.description}
                 onChange={(e) => update('description', e.target.value)}
@@ -151,7 +151,7 @@ export default function AiWorldCreatePage() {
 
             <div className="space-y-2">
               <Label htmlFor="aw-config">{t('configLabel')}</Label>
-              <textarea
+              <Textarea
                 id="aw-config"
                 value={form.config}
                 onChange={(e) => update('config', e.target.value)}

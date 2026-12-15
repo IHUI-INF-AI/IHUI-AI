@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -245,7 +245,7 @@ export function AppsClient() {
             <span className="font-[weight:inherit] text-label text-muted-foreground">
               {t('specLabel')}
             </span>
-            <textarea
+            <Textarea
               value={json}
               onChange={(event) => setJson(event.target.value)}
               spellCheck={false}

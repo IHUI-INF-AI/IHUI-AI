@@ -23,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import {
   type AdminSkillRefundRequestItem,
@@ -562,7 +562,7 @@ export default function AdminSkillMarketPage() {
             <p className="mt-2 text-label text-muted-foreground">
               买家 {target.buyerNickname ?? shortId(target.buyerUserId)} · 购买 {shortId(target.id)}
             </p>
-            <textarea
+            <Textarea
               className="mt-3 min-h-20 w-full rounded-md border bg-background px-3 py-2 text-body"
               placeholder="退款原因（可选，最多 255 字）"
               maxLength={255}
@@ -615,7 +615,7 @@ export default function AdminSkillMarketPage() {
             <div className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
               申请原因：{reviewTarget.reason}
             </div>
-            <textarea
+            <Textarea
               className="mt-3 min-h-20 w-full rounded-md border bg-background px-3 py-2 text-body"
               placeholder="审核说明（可选，最多 500 字，会展示给买家）"
               maxLength={500}
