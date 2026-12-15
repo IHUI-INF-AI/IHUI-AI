@@ -39,6 +39,24 @@ describe('模型展示名的单一口径', () => {
     expect(modelChipLabel('Qwen Plus（永久免费）')).toBe('Qwen Plus')
   })
 
+  it('上游路由前缀不是模型名:@cf / openrouter / workbuddy 必须剥掉', () => {
+    expect(publicModelLabel('@cf Qwen Qwen2.5 Coder 32B Instruct')).toBe(
+      'Qwen Qwen2.5 Coder 32B Instruct',
+    )
+    expect(publicModelLabel('@cf/qwen/qwen2.5-coder-32b-instruct')).toBe(
+      'qwen2.5-coder-32b-instruct',
+    )
+    expect(publicModelLabel('openrouter/anthropic/claude-sonnet-5')).toBe('claude-sonnet-5')
+    expect(publicModelLabel('workbuddy/glm-5.4')).toBe('glm-5.4')
+    // 双层平台前缀也要一次剥净（号池会再套一层 `cf/`）
+    expect(publicModelLabel('cf/@cf/qwen/qwen2.5-coder-32b-instruct')).toBe(
+      'qwen2.5-coder-32b-instruct',
+    )
+    // 不能被当成前缀误伤：没有分隔符或不是已知路由名
+    expect(publicModelLabel('@cfx-model')).toBe('@cfx-model')
+    expect(publicModelLabel('cf-model')).toBe('cf-model')
+  })
+
   it('自动路由与具体模型的边界:不能把「智能路由」误当真实模型名', () => {
     expect(isAutoModelLabel('智能路由')).toBe(true)
     expect(modelChipLabel('智能路由')).toBeNull()

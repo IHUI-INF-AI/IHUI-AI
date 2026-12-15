@@ -506,10 +506,32 @@ export function resolveModelVendorAsset(input: ModelVendorInput): ModelVendorAss
   return MODEL_VENDOR_ASSET_SET.has(key) ? (key as ModelVendorAssetCode) : 'platform'
 }
 
-/** 普通用户可见的统一模型名：剥掉接入平台品牌词，不改变真实模型名与 id。 */
+/**
+ * 上游路由前缀（不是模型名的一部分）。
+ *
+ * Cloudflare 的 `/v1/models` 会把 name 直接写成 `@cf Qwen Qwen2.5 Coder 32B Instruct`，
+ * 号池/中转也可能带 `openrouter/`、`workbuddy/`、`swiftapi/` 等路由层。展示名必须
+ * 剥掉这些“从哪条通道来”的信息，只保留模型本体；模型 id 不能动，路由仍靠 id。
+ *
+ * 正则只锚在字符串开头，且必须带分隔符，避免把真实模型名 `@cfx` 或 `cf-model` 误伤。
+ * 允许 `@cf/qwen/qwen2.5-...` 这类多段路径：只留最后一段模型本体。
+ */
+const UPSTREAM_ROUTE_PREFIX_RE =
+  /^(?:@cf(?=[\s/])|cf(?=[/:])|openrouter(?=[/:])|workbuddy(?=[/:_])|trae(?=[/:])|qoder(?=[/:])|codearts(?=[/:])|zcode(?=[/:])|loomy(?=[/:])|swiftapi(?:_gpt|_foreign|_claude|_image)?(?=[/:])|pollinations(?=[/:]))[\s/:_-]+(?:[a-z0-9._-]+\/)*/i
+
+/** 普通用户可见的统一模型名：剥掉接入平台品牌词/路由前缀，不改变真实模型名与 id。 */
 export function publicModelLabel(label: string): string {
+  const raw = (label ?? '').trim()
+  if (!raw) return ''
+  // 号池偶尔给上游名再套一层平台前缀（如 `cf/@cf/qwen/...`），连续剥到稳定为止。
+  let withoutRoute = raw
+  for (let i = 0; i < 3; i += 1) {
+    const next = withoutRoute.replace(UPSTREAM_ROUTE_PREFIX_RE, '').trim()
+    if (!next || next === withoutRoute) break
+    withoutRoute = next
+  }
   return (
-    label
+    withoutRoute
       .replace(/（智汇AI）/g, '')
       .replace(/\(智汇AI\)/g, '')
       // 平台接入备注常被拼进 label(如「OpenAI Fast (Pollinations 永久免费)」),
