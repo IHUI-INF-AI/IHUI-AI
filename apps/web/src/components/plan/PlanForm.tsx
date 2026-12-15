@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanStepStatus, PlanPriority } from '@ihui/shared/plan/index'
 import { PLAN_STEP_STATUS_OPTIONS, PLAN_PRIORITY_OPTIONS } from '@ihui/shared/plan/index'
@@ -125,7 +125,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
 
       <div className="space-y-1.5">
         <Label htmlFor="plan-goal">计划目标 *</Label>
-        <textarea
+        <Textarea
           id="plan-goal"
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
@@ -137,7 +137,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
 
       <div className="space-y-1.5">
         <Label htmlFor="plan-scope">修改范围</Label>
-        <textarea
+        <Textarea
           id="plan-scope"
           value={scope}
           onChange={(e) => setScope(e.target.value)}
@@ -149,7 +149,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
 
       <div className="space-y-1.5">
         <Label htmlFor="plan-constraints">约束边界</Label>
-        <textarea
+        <Textarea
           id="plan-constraints"
           value={constraints}
           onChange={(e) => setConstraints(e.target.value)}
@@ -223,7 +223,7 @@ export function PlanForm({ initial, submitLabel = '保存', onSubmit, onCancel }
                   </Button>
                 </div>
               </div>
-              <textarea
+              <Textarea
                 value={step.description}
                 onChange={(e) => updateStep(i, { description: e.target.value })}
                 placeholder="步骤描述(可选)"

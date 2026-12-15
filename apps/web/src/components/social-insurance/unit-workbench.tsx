@@ -16,7 +16,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -36,12 +36,7 @@ import {
   money,
   thisMonth,
 } from './unit-workbench-shared'
-import type {
-  EmployeeRow,
-  Overview,
-  WageDeclarationRow,
-  WageItem,
-} from './unit-workbench-shared'
+import type { EmployeeRow, Overview, WageDeclarationRow, WageItem } from './unit-workbench-shared'
 import type { TabKey } from './unit-workbench-shared'
 import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
@@ -242,7 +237,9 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         `${BASE}/employees/import`,
         { method: 'POST', body: JSON.stringify({ rows: rowsPayload }) },
       )
-      toast.success(`导入完成：新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`)
+      toast.success(
+        `导入完成：新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`,
+      )
       setImportText('')
       setImportOpen(false)
       await load()
@@ -271,7 +268,11 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
     { key: 'name', title: '姓名', render: (row) => row.name },
     { key: 'employeeNo', title: '人员编号', render: (row) => row.employeeNo || '—' },
     { key: 'groupName', title: '分组', render: (row) => row.groupName || '—' },
-    { key: 'insuranceLabels', title: '险种', render: (row) => row.insuranceLabels.join('、') || '—' },
+    {
+      key: 'insuranceLabels',
+      title: '险种',
+      render: (row) => row.insuranceLabels.join('、') || '—',
+    },
     { key: 'wageBase', title: '缴费工资', render: (row) => `¥ ${money(row.wageBase)}` },
     { key: 'status', title: '状态', render: (row) => <Badge status={row.statusLabel} /> },
     { key: 'joinedMonth', title: '参保月份', render: (row) => row.joinedMonth ?? '—' },
@@ -326,9 +327,10 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       {importOpen ? (
         <div className="rounded-md bg-surface-muted p-2">
           <p className="text-label text-muted-foreground">
-            每行一名职工，列顺序：姓名、人员编号、分组、手机号、缴费工资、险种（pension/medical 等，可用顿号连接）。人员编号相同视为更新。
+            每行一名职工，列顺序：姓名、人员编号、分组、手机号、缴费工资、险种（pension/medical
+            等，可用顿号连接）。人员编号相同视为更新。
           </p>
-          <textarea
+          <Textarea
             className={`font-[weight:inherit] ${field} mt-1 h-24 w-full font-mono text-label`}
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
@@ -520,9 +522,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
     {
       key: 'status',
       title: '状态',
-      render: (row) => (
-        <Badge status={row.status === 'submitted' ? '已提交' : '草稿'} />
-      ),
+      render: (row) => <Badge status={row.status === 'submitted' ? '已提交' : '草稿'} />,
     },
     { key: 'officialRef', title: '官方受理编号', render: (row) => row.officialRef || '—' },
     {

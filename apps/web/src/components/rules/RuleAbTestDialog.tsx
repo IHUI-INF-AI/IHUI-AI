@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import type { RuleAbTestResult } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton, Textarea } from '@ihui/ui-react'
 
 interface RuleAbTestDialogProps {
   rules: Rule[]
@@ -138,7 +138,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
           <label htmlFor="rule-cmp-msg" className="text-size-badge text-muted-foreground">
             {t('testMessage')}
           </label>
-          <textarea
+          <Textarea
             id="rule-cmp-msg"
             value={message}
             onChange={(e) => setMessage(e.target.value)}

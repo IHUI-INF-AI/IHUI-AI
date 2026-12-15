@@ -21,7 +21,7 @@ import {
   type RuleStats,
 } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, TapTarget, Textarea } from '@ihui/ui-react'
 import { HitsBarChart, SatisfactionPie, StatCard } from './RuleDetailCharts'
 
 interface RuleDetailDialogProps {
@@ -166,9 +166,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
     >
       <div className="flex max-h-[85vh] w-full max-w-2xl flex-col space-y-3 rounded-lg border border-border bg-card p-3 shadow-elevation-lg">
         <div className="flex items-center justify-between">
-          <span className="section-title-sm">
-            {t('ruleDetailTitle', { name: rule.name })}
-          </span>
+          <span className="section-title-sm">{t('ruleDetailTitle', { name: rule.name })}</span>
           <CloseButton aria-label={tCommon('close')} onClick={onClose} />
         </div>
 
@@ -326,7 +324,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
         ) : (
           <div className="thin-scroll space-y-3 overflow-y-auto">
             <p className="text-size-badge text-muted-foreground">{t('predictHint')}</p>
-            <textarea
+            <Textarea
               value={predictPrompt}
               onChange={(e) => setPredictPrompt(e.target.value)}
               placeholder={t('predictPromptPlaceholder')}

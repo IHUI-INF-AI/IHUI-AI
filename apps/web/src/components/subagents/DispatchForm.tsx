@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, Trash2, ChevronDown } from 'lucide-react'
-import { Button, Input, Card, CardContent } from '@ihui/ui-react'
+import { Button, Input, Card, CardContent, Textarea } from '@ihui/ui-react'
 import type {
   SubagentDispatchInput,
   AgentRole,
@@ -115,7 +115,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         <label htmlFor={`${fid}-goal`} className={labelClass}>
           {t('fields.goal')} *
         </label>
-        <textarea
+        <Textarea
           id={`${fid}-goal`}
           className={textareaClass}
           value={goal}
@@ -130,7 +130,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-affected`} className={labelClass}>
             {t('fields.affectedFilesPerLine')}*
           </label>
-          <textarea
+          <Textarea
             id={`${fid}-affected`}
             className={textareaClass}
             value={affectedFiles}
@@ -143,7 +143,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-forbidden`} className={labelClass}>
             {t('fields.forbiddenPerLine')}
           </label>
-          <textarea
+          <Textarea
             id={`${fid}-forbidden`}
             className={textareaClass}
             value={forbidden}
@@ -155,7 +155,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-verify`} className={labelClass}>
             {t('fields.verifyCommands')}
           </label>
-          <textarea
+          <Textarea
             id={`${fid}-verify`}
             className={textareaClass}
             value={verifyCommands}
@@ -167,7 +167,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-constraints`} className={labelClass}>
             {t('fields.constraints')} *
           </label>
-          <textarea
+          <Textarea
             id={`${fid}-constraints`}
             className={textareaClass}
             value={constraints}
@@ -182,7 +182,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         <label htmlFor={`${fid}-deliverables`} className={labelClass}>
           {t('fields.deliverables')} *
         </label>
-        <textarea
+        <Textarea
           id={`${fid}-deliverables`}
           className={textareaClass}
           value={deliverables}

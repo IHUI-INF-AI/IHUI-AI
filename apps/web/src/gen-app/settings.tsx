@@ -65,7 +65,7 @@ import {
   updateGenApp,
 } from './client'
 import { cn } from '@/lib/utils'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Textarea } from '@ihui/ui-react'
 
 type TabKey =
   | 'basic'
@@ -424,7 +424,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 <Sparkles className="h-4 w-4 text-[var(--gen-primary,#0f766e)]" />
                 AI 继续生成
               </div>
-              <textarea
+              <Textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 placeholder="例如：增加一个“课程安排”页面，字段有课程名、日期、老师；再加一个报名表单，手机号必填。"
@@ -468,7 +468,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 </Field>
               </div>
               <Field label="简介">
-                <textarea
+                <Textarea
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   className="font-[weight:inherit] min-h-24 w-full rounded-md border border-slate-200 px-3 py-2.5 text-body"
@@ -501,9 +501,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
           {tab === 'pages' && (
             <Card>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="section-title-sm text-slate-900">
-                  页面（{app.spec.pages.length}）
-                </h2>
+                <h2 className="section-title-sm text-slate-900">页面（{app.spec.pages.length}）</h2>
                 <span className="font-[weight:inherit] text-label text-slate-400">
                   页面路径可在 AppSpec 里由 AI 修改
                 </span>
@@ -1150,7 +1148,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   </Field>
                 </div>
                 <Field label="源码">
-                  <textarea
+                  <Textarea
                     value={codeSource}
                     onChange={(event) => setCodeSource(event.target.value)}
                     spellCheck={false}
@@ -1158,7 +1156,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   />
                 </Field>
                 <Field label="权限清单（JSON）">
-                  <textarea
+                  <Textarea
                     value={codeManifest}
                     onChange={(event) => setCodeManifest(event.target.value)}
                     spellCheck={false}

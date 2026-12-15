@@ -20,7 +20,18 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Switch, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Switch,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 
 import {
   SAMPLING_LIMITS,
@@ -216,7 +227,7 @@ export function SamplingParamsCard() {
               {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
             </span>
           </div>
-          <textarea
+          <Textarea
             id="sampling-system-prompt"
             data-testid="sampling-system-prompt"
             value={systemPrompt}

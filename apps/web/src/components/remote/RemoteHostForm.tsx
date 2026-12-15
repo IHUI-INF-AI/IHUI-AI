@@ -17,7 +17,7 @@ import * as React from 'react'
 import { Loader2, Server, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RemoteAuthMethod, RemoteHost } from './remote-hosts'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 export const INPUT_CLS =
   'h-9 w-full rounded-md border border-stroke-field bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none'
@@ -187,7 +187,7 @@ export function RemoteHostForm({
       ) : (
         <>
           <Field label="私钥(OpenSSH / PEM 原文,只存本机浏览器)">
-            <textarea
+            <Textarea
               className="font-[weight:inherit] min-h-[96px] w-full resize-y rounded-md border border-stroke-field bg-background p-2 font-mono text-label text-foreground placeholder:text-muted-foreground focus:border-stroke-focus focus:outline-none"
               value={draft.privateKey ?? ''}
               onChange={(e) => onPatch({ privateKey: e.target.value })}

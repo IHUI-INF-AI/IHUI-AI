@@ -42,7 +42,7 @@ import {
   statusLabel,
   statusTone,
 } from './spec'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Textarea } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -859,7 +859,7 @@ function FieldInput({
     'w-full rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-[var(--gen-primary)] focus:ring-2 focus:ring-[var(--gen-primary)]/15'
   if (field.type === 'long_text' || field.type === 'json') {
     return (
-      <textarea
+      <Textarea
         className={cn(base, 'min-h-24')}
         value={typeof value === 'string' ? value : ''}
         placeholder={field.placeholder || (field.type === 'json' ? '{ }' : undefined)}

@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import type { RuleConflict, RuleConflictsResponse, RuleResolveConflictsResult } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton, Textarea } from '@ihui/ui-react'
 
 interface RuleConflictDialogProps {
   rules: Rule[]
@@ -144,7 +144,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
               <label htmlFor="rule-arb-ctx" className="text-size-badge text-muted-foreground">
                 {t('arbitrationContextLabel')}
               </label>
-              <textarea
+              <Textarea
                 id="rule-arb-ctx"
                 value={arbitrationContext}
                 onChange={(e) => setArbitrationContext(e.target.value)}

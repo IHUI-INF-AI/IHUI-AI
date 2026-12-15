@@ -30,7 +30,7 @@ import {
   ListOrdered,
   Table as TableIcon,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 // CSP img-src 收窄后,所有外部 http(s) 图片必须走同源代理 /api/media/image,否则被 CSP 拦
@@ -52,14 +52,19 @@ const AUTO_SAVE_DEBOUNCE_MS = 1_500
 
 /** 粘贴净化:去除危险标签(<script>/<iframe>/<style>/<object>/<embed>),保留结构 */
 function sanitizeHtml(html: string): string {
-  return html
-    .replace(/<\s*(script|iframe|style|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
-    .replace(/<\s*(script|iframe|style|object|embed|link|meta)[^>]*\/?>/gi, '')
-    // §4 禁止 <hr>:粘贴/回填的 HTML 直接剔除水平线,不靠 CSS 隐藏
-    .replace(/<\s*hr[^>]*\/?>/gi, '')
-    .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
-    .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
-    .replace(/javascript:/gi, '')
+  return (
+    html
+      .replace(
+        /<\s*(script|iframe|style|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+        '',
+      )
+      .replace(/<\s*(script|iframe|style|object|embed|link|meta)[^>]*\/?>/gi, '')
+      // §4 禁止 <hr>:粘贴/回填的 HTML 直接剔除水平线,不靠 CSS 隐藏
+      .replace(/<\s*hr[^>]*\/?>/gi, '')
+      .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
+      .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
+      .replace(/javascript:/gi, '')
+  )
 }
 
 /** 把简易 HTML 转回 Markdown(覆盖 contentEditable 常见输出) */
@@ -530,7 +535,7 @@ export function RichTextEditor({
 
       {/* 编辑区 */}
       {mode === 'markdown' ? (
-        <textarea
+        <Textarea
           ref={taRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}

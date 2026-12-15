@@ -5,7 +5,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, Textarea } from '@ihui/ui-react'
 import { Loader2 } from 'lucide-react'
 import { MEMORY_SCOPE_OPTIONS, MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryCreateInput } from '@/lib/memory-api'
@@ -117,7 +117,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
         <label htmlFor={`${fid}-text`} className={cn(labelCls, 'flex items-center gap-1')}>
           记忆内容 <span className="text-destructive">*</span>
         </label>
-        <textarea
+        <Textarea
           id={`${fid}-text`}
           value={text}
           onChange={(e) => setText(e.target.value)}

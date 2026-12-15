@@ -22,7 +22,7 @@
  */
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import {
@@ -897,7 +897,7 @@ export function CdpBrowserView({
             <div className="mb-1 mt-2 text-size-badge font-medium text-muted-foreground">
               {t('runJs')}
             </div>
-            <textarea
+            <Textarea
               value={jsCode}
               onChange={(e) => setJsCode(e.target.value)}
               placeholder={t('runJsPlaceholder')}

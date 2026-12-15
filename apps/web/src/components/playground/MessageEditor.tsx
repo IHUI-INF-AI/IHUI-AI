@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import type { PlaygroundMessage, PlaygroundRole } from './PlaygroundTypes'
 
@@ -141,7 +142,7 @@ export function MessageEditor({ messages, onChange, disabled }: MessageEditorPro
               </div>
             </div>
 
-            <textarea
+            <Textarea
               value={msg.content}
               onChange={(e) => updateMessage(msg.id, { content: e.target.value })}
               disabled={disabled}

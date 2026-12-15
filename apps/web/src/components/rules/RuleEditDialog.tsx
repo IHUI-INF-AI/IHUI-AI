@@ -11,7 +11,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { useRules } from '@/hooks/use-rules'
 import { useRulesStore } from '@/stores/rules'
 import type { RuleInput, RuleMatchType, RuleScope } from '@ihui/types'
-import { Button, CloseButton, Input } from '@ihui/ui-react'
+import { Button, CloseButton, Input, Textarea } from '@ihui/ui-react'
 
 const SCOPE_OPTIONS = [
   { value: 'global', labelKey: 'scopeGlobal' },
@@ -212,7 +212,7 @@ function RuleEditDialog() {
           >
             {t('fieldLabelContent')}
           </label>
-          <textarea
+          <Textarea
             id="rule-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
