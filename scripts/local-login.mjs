@@ -51,6 +51,7 @@ import {
   listProductPids,
   resolveProductExe,
 } from './lib/trae-client-process.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const require = createRequire(import.meta.url)
@@ -1426,8 +1427,7 @@ function toEpochMs(v) {
 function probeWorkbuddyHotApply(env, uid) {
   const home = asText(env.USERPROFILE) || asText(env.HOME)
   if (!home) return { observed: false, reason: 'no-home' }
-  const d = new Date()
-  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const ymd = localDayKey()
   const chunks = []
   for (const root of ['.workbuddy', '.workbuddy-ai']) {
     const dir = path.join(home, root, 'logs', ymd)

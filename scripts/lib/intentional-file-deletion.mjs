@@ -36,6 +36,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { localDayKey } from './today.mjs'
 
 /** 通知书台账(入版本库:换机/换克隆后同一路径的删除仍有证据)。 */
 export const INTENTIONAL_FILE_DELETION_FILE = 'scripts/data/intentional-file-deletions.jsonl'
@@ -112,10 +113,7 @@ export function readFileDeletionNotices(repoRoot) {
 
 /** 今天的 ISO 日期(`YYYY-MM-DD`),时区取本地 —— 与台账 `until` 同口径。 */
 export function todayIso(now = new Date()) {
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return localDayKey(now)
 }
 
 /**

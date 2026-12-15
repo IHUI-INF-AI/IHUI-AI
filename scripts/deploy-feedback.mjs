@@ -44,6 +44,7 @@ import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
 import { clusterSignals, identityOf, loadContract, minCountForSource, sameIncidentIdentity, validateSignal } from './lib/incident-cluster.mjs'
 import { keyOfRow, nextTaskIdLabel, usedIdsOfPrefix } from './lib/plan-task-index.mjs'
 import { ticketKeyOf } from './lib/ticket-key.mjs'
+import { localDayKey as ymd } from './lib/today.mjs'
 // 取号族「可发性」判据与第一发号出口同一份(§0.6):auto-triage 已把它收口成
 // `pickRegistrationFamily`(内部 = live-doc-edit.resolveIdTokens 现跑),本器只调用不复制。
 // 为什么必须问它:现判据(usedIdsOfPrefix/nextTaskIdLabel)只说明"族在册且有余号",说明不了
@@ -446,10 +447,6 @@ export function recentlyRegistered(ledger, identity, nowMs = Date.now()) {
     const ts = Date.parse(String(e.ts ?? ''))
     return Number.isFinite(ts) && nowMs - ts < DEDUPE_MS
   })
-}
-
-function ymd(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /**

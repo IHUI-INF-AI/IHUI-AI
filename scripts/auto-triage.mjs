@@ -71,6 +71,7 @@ import { loadRetiredIdSets } from './lib/plan-id-retire-io.mjs'
 import { collectIdFace } from './lib/plan-id-face.mjs'
 import { machineIdentity, describeExhaustion } from './lib/plan-id-lease.mjs'
 import { TASK_ID_PATTERN } from './check-plan-line-loss.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CONFIG_JSON = join(ROOT, 'scripts', 'data', 'auto-triage-config.json')
@@ -669,13 +670,11 @@ export function triageLedgerRowOf(action, { dryRun = false } = {}) {
 
 /** 今日已登记数(本器台账现读,配额判据;两面都按本地日切,不用 UTC 串直接比本地串) */
 export function registeredToday(ledger, now = new Date()) {
-  const ymd = (d) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  const key = ymd(now)
+  const key = localDayKey(now)
   return ledger.filter((e) => {
     if (e.action !== 'registered') return false
     const ts = Date.parse(String(e.ts ?? ''))
-    return Number.isFinite(ts) && ymd(new Date(ts)) === key
+    return Number.isFinite(ts) && localDayKey(new Date(ts)) === key
   }).length
 }
 

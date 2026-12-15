@@ -16,6 +16,7 @@
  * 本文件只做纯文本判定,不碰 git/磁盘;仓面读取在 CLI 侧。
  */
 import { maskCommentsStringsAndRegex, scanLiterals } from './code-mask.mjs'
+import { localDayKey } from './today.mjs'
 
 export const SKIP_ID_RE = /^SKIP-\d{4,}$/
 export const TIMING_ID_RE = /^TIMING-\d{4,}$/
@@ -46,10 +47,7 @@ export const ORPHAN_RULES = Object.freeze(['orphan-skip', 'orphan-timing', 'orph
 
 /** 本地日期(Asia/Shanghai 或宿主本地)——复审日期比较用,避免 UTC 跨日误判。 */
 export function localIsoDate(now = new Date()) {
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return localDayKey(now)
 }
 
 export function isIsoDate(v) {
