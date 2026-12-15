@@ -51,8 +51,9 @@
  *   node scripts/deploy-outcome-intake.mjs [--in <jsonl>] [--out <jsonl>] [--minutes 1440] [--json]
  *   node scripts/deploy-outcome-intake.mjs --self-test
  */
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { appendJsonLines } from './lib/jsonl-append.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
@@ -334,10 +335,7 @@ export function planIntake({ decisions, contract, minutes, existing = [] }) {
 
 /** 追加写(仅追加不改写,与既有台账同形)。0 条时不建目录、不落空文件。 */
 export function appendSignals(outPath, signals) {
-  if (!Array.isArray(signals) || signals.length === 0) return outPath
-  mkdirSync(dirname(resolve(outPath)), { recursive: true })
-  appendFileSync(outPath, signals.map((s) => `${JSON.stringify(s)}\n`).join(''), 'utf8')
-  return outPath
+  return appendJsonLines(outPath, signals)
 }
 
 const KNOWN_FLAGS = new Set(['--in', '--out', '--minutes', '--json', '--self-test'])
