@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LiveListItem, LiveListScreenProps, LiveListTab, LiveStatus } from '../../types'
 import { LiveQuickActions } from './LiveQuickActions'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens';
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import {
@@ -181,10 +181,11 @@ function createStyles(tk: AppThemeTokens) {
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     tabsSwitch: {
       marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.sm,
@@ -193,12 +194,13 @@ function createStyles(tk: AppThemeTokens) {
     separator: { height: 12 },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
@@ -206,10 +208,10 @@ function createStyles(tk: AppThemeTokens) {
     statusBadge: {
       ...badgeBox,
     },
-    statusText: { fontSize: rnType.caption.size, color: tk.surface.light },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    statusText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
+    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     cardMetaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: rnSpacing.sm },
-    cardMetaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    cardMetaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     footer: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -217,7 +219,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.md,
     },
-    footerText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    footerText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

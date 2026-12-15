@@ -18,7 +18,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens';
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
@@ -236,6 +236,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -256,6 +257,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     progressNum: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       marginBottom: rnSpacing.sm,
@@ -266,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
 
     section: {
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
 
@@ -294,6 +296,7 @@ function createStyles(tk: AppThemeTokens) {
     pathTitle: {
       padding: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -314,6 +317,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     categoryName: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     } as TextStyle,
 
@@ -345,6 +349,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     courseTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -366,6 +371,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     levelText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     } as TextStyle,

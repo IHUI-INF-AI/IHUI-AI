@@ -7,7 +7,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -127,13 +127,14 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     card: {
       ...cardSurface(tk),
       marginHorizontal: rnSpacing.lg,
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardHeader: { flexDirection: 'row', alignItems: 'center' },
     avatar: {
@@ -146,6 +147,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
@@ -155,8 +157,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    position: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
-    company: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    position: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
+    company: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     bio: {
       marginTop: rnSpacing.md,
       fontSize: rnType.body.size,
@@ -169,8 +171,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
     },
     contactRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: rnSpacing.xs },
-    contactLabel: { width: 40, fontSize: rnType.caption.size, color: tk.text.secondary },
-    contactValue: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
+    contactLabel: { width: 40, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    contactValue: { flex: 1, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     qrWrap: { marginTop: rnSpacing.lg, alignItems: 'center' },
     qrBox: {
       width: 140,
@@ -182,11 +184,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     qrPlaceholder: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       letterSpacing: 2,
       color: tk.text.medium,
     },
-    qrTip: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
+    qrTip: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     actionRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
@@ -194,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.lg,
     },
     actionBtn: { flex: 1 },
-    actionBtnText: { fontSize: rnType.body.size, color: tk.text.medium },
+    actionBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     actionPrimary: { flex: 1 },
     actionPrimaryText: {
       fontSize: rnType.body.size,
@@ -215,6 +218,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     customizeBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.DEFAULT,
     },

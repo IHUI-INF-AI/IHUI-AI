@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens';
 import { isPermanentVipDuration } from '@ihui/shared'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
@@ -141,13 +141,14 @@ function createStyles(tk: AppThemeTokens) {
     levelsTitle: {
       marginBottom: rnSpacing.md,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     cardSpacing: { marginBottom: rnSpacing.md },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardHead: {
       flexDirection: 'row',
@@ -156,6 +157,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardLevelName: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -173,8 +175,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    durationText: { fontSize: rnType.label.size, color: tk.text.secondary },
-    priceText: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: VIP_GOLD },
+    durationText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
+    priceText: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: VIP_GOLD },
     benefitsText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.label.size,
@@ -187,6 +189,7 @@ function createStyles(tk: AppThemeTokens) {
     purchaseBtnDisabled: { opacity: 0.6 },
     purchaseBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: VIP_GOLD_TEXT,
     },
@@ -198,6 +201,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     balanceBtnText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },

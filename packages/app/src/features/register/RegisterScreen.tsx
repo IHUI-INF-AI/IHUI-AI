@@ -12,6 +12,7 @@ import {
   rnGeometry,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
@@ -284,10 +285,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['3xl'],
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     label: {
       fontSize: rnType.body.size,
@@ -304,10 +305,11 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.touch,
       backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     phoneRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    phonePrefixText: { fontSize: rnType.title.size, color: tk.text.primary },
+    phonePrefixText: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     labelRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -331,9 +333,10 @@ function createStyles(tk: AppThemeTokens) {
     codeBtnText: {
       color: tk.brand.DEFAULT,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.md },
+    error: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.md },
     // ===== 协议同意行(对齐 LoginScreen AgreementRow 样式) =====
     agreementRow: { marginTop: rnSpacing.lg },
     agreementRowMain: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
@@ -377,6 +380,7 @@ function createStyles(tk: AppThemeTokens) {
     submitText: {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
   })

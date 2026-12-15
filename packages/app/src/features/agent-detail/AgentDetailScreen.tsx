@@ -8,7 +8,7 @@ import { Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -210,16 +210,16 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    editBtnText: { fontSize: rnType.body.size, color: buttonForeground(tk, 'secondary') },
-    name: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    category: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.brand.DEFAULT },
+    editBtnText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: buttonForeground(tk, 'secondary') },
+    name: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    category: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     capabilitiesCard: {
       marginTop: rnSpacing.md,
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       borderRadius: rnRadiusFor.card,
       borderWidth: 1,
       borderColor: tk.stroke.strong,
@@ -228,6 +228,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     capabilitiesTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -239,6 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     capabilitiesValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
     chipRow: { marginTop: rnSpacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
@@ -249,9 +251,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
     },
-    chipText: { fontSize: rnType.caption.size, color: tk.text.primary },
-    label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
-    value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
+    chipText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
+    label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
+    value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     price: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

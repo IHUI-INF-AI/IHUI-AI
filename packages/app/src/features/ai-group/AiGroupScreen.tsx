@@ -20,6 +20,7 @@ import {
   FONT_WEIGHTS,
   rnRadiusFor,
   rnSpacing,
+  rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 
@@ -236,15 +237,16 @@ function createStyles(tk: AppThemeTokens) {
     },
     headerTitle: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     tabSwitch: { marginHorizontal: rnSpacing.lg },
     searchRow: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing['sm-loose'] },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardHead: { flexDirection: 'row' },
     cardIcon: {
@@ -258,6 +260,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardIconText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -273,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.caption.size, color: tk.text.primary },
+    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
     desc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
@@ -299,11 +302,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     miniAvatarText: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    moreText: { marginLeft: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    footMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    moreText: { marginLeft: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    footMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     enterMiniBtn: {
       ...buttonAppearance(tk, 'primary', 'compact'),
       marginLeft: 'auto',
@@ -334,7 +338,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     metaRow: { flexDirection: 'row', gap: rnSpacing.lg, marginTop: rnSpacing.sm },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     sectionTitle: {
       marginTop: rnSpacing.xl,
       marginBottom: rnSpacing['sm-loose'],
@@ -361,6 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     memberAvatarText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -370,12 +375,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    memberRole: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    memberRole: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     roleBadge: {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    roleBadgeText: { fontSize: rnType.caption.size, color: tk.text.primary },
+    roleBadgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.primary },
     previewBubble: {
       padding: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.bubble,

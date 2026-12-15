@@ -8,6 +8,7 @@ import {
   rnHue,
   rnHueTintOnly,
   rnSpacing,
+  rnSpacingFor,
   rnType, rnRadiusFor
 } from '@ihui/design-tokens'
 
@@ -154,7 +155,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing['sm-loose'],
     },
     pressed: { opacity: 0.6 },
@@ -173,10 +174,11 @@ function createStyles(tk: AppThemeTokens) {
     meta: { flex: 1, gap: rnSpacing.xs },
     name: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    description: { fontSize: rnType.body.size, color: tk.text.secondary },
+    description: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
     tag: {
       backgroundColor: tk.surface.card,
@@ -184,9 +186,9 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 3,
     },
-    tagText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    tagText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     footerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md, flexWrap: 'wrap' },
-    footerText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    footerText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     ratingText: {
       fontSize: rnType.caption.size,
       color: tk.warning.amberText,
@@ -206,6 +208,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     freeTagText: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },

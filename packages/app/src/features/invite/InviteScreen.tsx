@@ -7,7 +7,7 @@ import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -129,6 +129,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -148,7 +149,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-    codeLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    codeLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     codeValue: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -162,10 +163,11 @@ function createStyles(tk: AppThemeTokens) {
     statItem: { flex: 1, alignItems: 'center', minWidth: 96 },
     statValue: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.success.deepText,
     },
-    statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
+    statLabel: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     shareBtn: {
       marginTop: rnSpacing.md,
     },
@@ -178,12 +180,13 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.lg,
       marginBottom: rnSpacing.sm,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     titleRow: {
       flexDirection: 'row',
@@ -193,11 +196,12 @@ function createStyles(tk: AppThemeTokens) {
     cardName: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginRight: rnSpacing.sm,
     },
-    cardStatus: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    cardStatus: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     statusDone: { color: tk.success.deepText },
     statusPending: { color: tk.warning.amberText },
     metaRow: {
@@ -206,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    cardTime: { fontSize: rnType.caption.size, color: tk.text.medium },
+    cardTime: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     cardReward: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

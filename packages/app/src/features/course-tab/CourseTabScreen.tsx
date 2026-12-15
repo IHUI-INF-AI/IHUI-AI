@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 
 import { useMemo } from 'react'
@@ -361,6 +361,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     progressNum: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
       marginBottom: rnSpacing.xs,
@@ -372,7 +373,7 @@ function createStyles(tk: AppThemeTokens) {
 
     // 区块
     section: {
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
 
@@ -404,6 +405,7 @@ function createStyles(tk: AppThemeTokens) {
     pathTitle: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       textAlign: 'center',
     } as TextStyle,
@@ -427,6 +429,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     categoryName: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     } as TextStyle,
 
@@ -469,6 +472,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     popularTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -484,6 +488,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     popularPrice: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.success.deepText,
     } as TextStyle,
@@ -501,6 +506,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       marginBottom: rnSpacing.md,
     } as TextStyle,
@@ -545,6 +551,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     courseTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -565,6 +572,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     levelText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -579,6 +587,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     pricePaid: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     } as TextStyle,
@@ -590,6 +599,7 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     pageBtn: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     } as TextStyle,
     pageBtnDisabled: {

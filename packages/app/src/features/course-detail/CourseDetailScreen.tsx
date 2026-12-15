@@ -180,7 +180,7 @@ function createStyles(tk: AppThemeTokens) {
     body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacingFor.pagePadX },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardTitle: {
       fontSize: rnType.subtitle.size,

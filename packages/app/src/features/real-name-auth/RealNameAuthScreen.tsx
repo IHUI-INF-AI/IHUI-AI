@@ -11,6 +11,7 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
@@ -125,14 +126,14 @@ export function RealNameAuthScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.md,
     },
-    statusLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
+    statusLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     statusValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.subtitle.size,
@@ -140,8 +141,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     statusVerified: { color: tk.success.deepText },
-    hint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.medium },
-    label: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    hint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
     input: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -153,7 +154,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     submitBtn: {
       marginTop: rnSpacing.md,
     },

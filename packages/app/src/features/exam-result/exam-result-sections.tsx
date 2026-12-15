@@ -13,7 +13,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
@@ -244,10 +244,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     statsValue: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    statsLabel: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, color: tk.text.medium },
+    statsLabel: { marginTop: rnSpacing.xs, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     sectionTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -256,19 +257,20 @@ function createStyles(tk: AppThemeTokens) {
     },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacing.sm,
     },
     reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
     question: {
       flex: 1,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    reviewRight: { fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
-    reviewWrong: { fontSize: rnType.caption.size, color: tk.danger.deepText },
-    yourAnswer: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    reviewRight: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
+    reviewWrong: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
+    yourAnswer: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     correctAnswer: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.body.size,
@@ -279,8 +281,8 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       borderRadius: rnRadius.md,
     },
-    analysisLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    analysisText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, color: tk.text.primary },
+    analysisLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    analysisText: { marginTop: rnSpacing.xs, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     reviewScore: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
@@ -312,10 +314,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionPrimaryText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    actionGhostText: { fontSize: rnType.body.size, color: tk.text.primary },
+    actionGhostText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

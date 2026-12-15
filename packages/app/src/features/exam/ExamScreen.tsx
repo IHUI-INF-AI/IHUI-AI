@@ -7,7 +7,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
-import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens';
+import { rnSpacing, rnSpacingFor, rnType, FONT_WEIGHTS } from '@ihui/design-tokens';
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -194,10 +194,11 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     toastText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -222,7 +223,7 @@ function createStyles(tk: AppThemeTokens) {
     gridCard: { width: '32%' },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardHead: {
       flexDirection: 'row',
@@ -233,6 +234,7 @@ function createStyles(tk: AppThemeTokens) {
     cardTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -241,14 +243,14 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     statusText: { fontSize: rnType.caption.size },
-    cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     metaWrap: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: rnSpacing.md,
       marginTop: rnSpacing.sm,
     },
-    metaText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    metaText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     actionRow: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

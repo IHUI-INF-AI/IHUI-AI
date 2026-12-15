@@ -23,6 +23,7 @@ import {
   rnCssLight,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnRadiusFor
 } from '@ihui/design-tokens'
@@ -668,10 +669,10 @@ function TreeNodeRow({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
     backBtn: { marginBottom: rnSpacing.sm },
-    title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    title: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     statsCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing['md-loose'],
@@ -688,6 +689,7 @@ function createStyles(tk: AppThemeTokens) {
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       color: tk.success.deepText,
       textAlign: 'center',
     },
@@ -698,7 +700,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       alignItems: 'center',
     },
-    contributionLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    contributionLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     contributionValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
@@ -723,12 +725,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     sortPillActive: { backgroundColor: tk.brand.DEFAULT },
-    sortPillText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    sortPillText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     sortPillTextActive: { color: tk.brand.foreground, fontWeight: FONT_WEIGHTS.semibold },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     listTitleRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
-    listTitleText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    listTitleText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     footerText: {
       paddingVertical: rnSpacing.lg,
       textAlign: 'center',
@@ -741,7 +743,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     avatarBox: {
       position: 'relative',
@@ -755,6 +757,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarImg: { width: '100%', height: '100%', borderRadius: rnRadius['2xl'] }, // 跟随见方父容器:相对式即几何真圆(不需要标记)
     avatarInitial: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -770,7 +773,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       zIndex: 10,
     },
-    rankBadgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold },
+    rankBadgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.bold },
     metricRow: {
       flexDirection: 'row',
       alignItems: 'baseline',
@@ -778,14 +781,14 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     metricPair: { flexDirection: 'row', alignItems: 'baseline', gap: rnSpacing.xs },
-    metricLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metricLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     metricValue: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     metricFooterRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.xs },
-    metricJoinText: { flex: 1, fontSize: rnType.caption.size, color: tk.text.medium },
+    metricJoinText: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     viewSubordinatesBtn: {
       marginLeft: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
@@ -793,7 +796,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.DEFAULT,
     },
-    viewSubordinatesText: { fontSize: rnType.badge.size, color: tk.brand.foreground },
+    viewSubordinatesText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.brand.foreground },
     memberInfo: { flex: 1, marginLeft: rnSpacing['sm-loose'], marginRight: rnSpacing.sm },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     memberName: {
@@ -807,8 +810,8 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     relationDirect: { backgroundColor: tk.success.light },
-    relationText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    memberMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
+    relationText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    memberMeta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     memberRight: { alignItems: 'flex-end' },
     contributionText: {
       fontSize: rnType.body.size,
@@ -821,7 +824,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statusActive: { backgroundColor: tk.success.light },
     statusInactive: { backgroundColor: tk.surface.card },
-    statusText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    statusText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     treeSection: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.lg,
@@ -835,13 +838,14 @@ function createStyles(tk: AppThemeTokens) {
     },
     treeTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    treeMeta: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    treeMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     treeStateRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    treeEmpty: { fontSize: rnType.caption.size, color: tk.text.medium },
-    treeError: { flex: 1, fontSize: rnType.caption.size, color: tk.danger.deepText },
+    treeEmpty: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
+    treeError: { flex: 1, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.danger.deepText },
     treeRetryBtn: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
@@ -869,6 +873,7 @@ function createStyles(tk: AppThemeTokens) {
     treeAvatarImg: { width: '100%', height: '100%', borderRadius: rnRadius.md },
     treeAvatarInitial: {
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -878,22 +883,22 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    treeUsername: { marginTop: 1, fontSize: rnType.badge.size, color: tk.text.medium },
+    treeUsername: { marginTop: 1, fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
     treeLevelBadge: {
       ...badgeBox,
       backgroundColor: tk.surface.bg,
     },
-    treeLevelText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    treeLevelText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
     modalItem: {
       paddingVertical: rnSpacing.md,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
     },
     modalItemActive: { backgroundColor: tk.surface.muted },
-    modalItemText: { fontSize: rnType.body.size, color: tk.text.primary },
+    modalItemText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     modalItemTextActive: { fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
-    modalClearText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    modalClearText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

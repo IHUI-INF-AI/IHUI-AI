@@ -7,7 +7,7 @@ import { FlatList, Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseFilterScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -212,10 +212,11 @@ function createStyles(tk: AppThemeTokens) {
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     filterSection: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -230,6 +231,7 @@ function createStyles(tk: AppThemeTokens) {
     // 某一轴在服务端当前没有可选值时的如实提示(不是错误态,故用 tertiary 而非 danger)
     axisNotice: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
       marginBottom: rnSpacing['xs-loose'],
     },
@@ -241,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     resetBtn: { backgroundColor: tk.surface.card },
-    resetText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    resetText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
@@ -249,20 +251,20 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    retryText: { fontSize: rnType.body.size, color: tk.brand.DEFAULT },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
+    retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.brand.DEFAULT },
     center: { alignItems: 'center', paddingVertical: rnSpacing['3xl'] },
-    emptyText: { fontSize: rnType.body.size, color: tk.text.medium, marginTop: rnSpacing.sm },
+    emptyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium, marginTop: rnSpacing.sm },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     cardTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     cardMetaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

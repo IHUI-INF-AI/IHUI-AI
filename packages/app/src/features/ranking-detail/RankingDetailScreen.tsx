@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RankingDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { cardSurface, AppImage } from '@ihui/ui-native'
 /** RankingDetailScreen props re-export(单一来源 @ihui/types) */
@@ -90,7 +90,7 @@ function createStyles(tk: AppThemeTokens) {
     scrollContent: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing['md-loose'], paddingBottom: rnSpacing['md-loose'] },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.md,
     },
     row1: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },

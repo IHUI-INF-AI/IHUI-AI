@@ -38,7 +38,7 @@ import {
   TRADER_PLAN_PROMO_KEYS, TRADER_PLAN_SEGMENTS, type TraderPlanImageSlot, type TraderPlanSegment, } from '@ihui/shared/constants/trader-plan-promo'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadius } from '@ihui/design-tokens'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
@@ -180,6 +180,7 @@ function createStyles(tk: AppThemeTokens) {
     heroWrap: { position: 'absolute', top: 10, left: 15, right: 15 },
     heroTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       textAlign: 'center',
       color: tk.gray[50],
@@ -190,13 +191,13 @@ function createStyles(tk: AppThemeTokens) {
       left: 15,
       right: 15,
       bottom: 30,
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
     segmentBlock: { marginTop: rnSpacing.md },
     founderRow: { flexDirection: 'row', alignItems: 'center' },
     avatar: { width: 50, height: 50, borderRadius: rnRadius['2xl'] },
     founderText: { flex: 1, marginLeft: rnSpacing.md },
-    founder: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    founder: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     recommend: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,
@@ -223,6 +224,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     buyText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },

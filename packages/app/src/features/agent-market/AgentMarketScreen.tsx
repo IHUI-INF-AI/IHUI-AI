@@ -10,6 +10,7 @@ import type { AgentMarketScreenProps } from '../../types'
 
 import {
   rnSpacing,
+  rnSpacingFor,
   rnType,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
@@ -144,6 +145,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -156,19 +158,20 @@ function createStyles(tk: AppThemeTokens) {
     searchGrow: { flex: 1 },
     card: {
       ...cardSurfaceRaised(tk, 'subtle'),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       // 卡片面取 surface.card:暗档比页面底深约 10 级,轮廓立得起来;light 档与 bg 同为纯白,靠 stroke.subtle 立轮廓
       marginBottom: rnSpacing.sm,
     },
     cardTitle: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    cardDesc: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: rnSpacing.sm },
-    category: { marginRight: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.brand.DEFAULT },
-    meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    category: { marginRight: rnSpacing.sm, fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.brand.DEFAULT },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     price: {
       marginLeft: 'auto',
       fontSize: rnType.body.size,

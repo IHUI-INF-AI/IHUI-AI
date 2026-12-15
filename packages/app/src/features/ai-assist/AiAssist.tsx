@@ -11,7 +11,7 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnType, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnSpacing, rnSpacingFor, rnRadiusFor } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -271,7 +271,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.card,
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },
     loadingRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
@@ -281,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    sourceText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    sourceText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     fieldLabel: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,
@@ -298,7 +298,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     hintText: { fontSize: rnType.label.size, lineHeight: 18, color: tk.text.secondary },
-    mutedText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    mutedText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     actionRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -312,15 +312,16 @@ function createStyles(tk: AppThemeTokens) {
     },
     buttonText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: buttonForeground(tk, 'outline'),
     },
     ghostBtn: {
       paddingHorizontal: rnSpacing.md,
     },
-    ghostBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline') },
+    ghostBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'outline') },
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    settledText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    settledText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     srOnly: { height: 0, opacity: 0 },
   })
 }

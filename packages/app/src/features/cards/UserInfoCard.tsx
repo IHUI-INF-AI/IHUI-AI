@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 
 import { cardSurface, AppImage, Button } from '@ihui/ui-native'
 import { avatarInitial } from '@ihui/shared'
@@ -148,7 +148,7 @@ function createStyles(tk: AppThemeTokens) {
       // 角色档 card → lg(8)。用户定档"卡片类一律 lg,不得在任一端单独取 xl/2xl"。
       // 同名元素在 apps/mobile-rn 那一份里本就是 lg(8)、小程序端根容器是 rounded-lg(8),
       // 这一份写 2xl(16) 会让同一个 UserInfoCard 在两个屏上长成两张脸。
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
       gap: rnSpacing.md,
     },
     pressed: { opacity: 0.6 },
@@ -165,6 +165,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarImg: { width: 48, height: 48, borderRadius: rnRadius['2xl'] },
     avatarText: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.ctaForeground,
     },
@@ -174,11 +175,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    bio: { fontSize: rnType.body.size, color: tk.text.secondary },
+    bio: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     contactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.lg },
     contactItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    contactLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
-    contactValue: { fontSize: rnType.body.size, color: tk.text.primary },
+    contactLabel: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    contactValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     statsRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xl'] },
     statCell: { gap: rnSpacing.xs },
     statValue: {
@@ -186,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    statLabel: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    statLabel: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     statSpacer: { flex: 1 },
     followBtn: {
       backgroundColor: tk.brand.cta,
@@ -206,6 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     followBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },

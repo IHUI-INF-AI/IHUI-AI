@@ -11,6 +11,7 @@ import {
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -242,14 +243,14 @@ export function FeedbackScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     topSlot: { paddingBottom: rnSpacing.md },
     card: {
       ...cardSurface(tk),
-      padding: rnSpacing['md-loose'],
+      padding: rnSpacingFor.cardPad,
     },
-    label: { fontSize: rnType.body.size, color: tk.text.secondary, marginTop: rnSpacing.sm },
+    label: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
     typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
     typeBtn: {
       paddingHorizontal: rnSpacing.md,
@@ -258,7 +259,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     typeBtnActive: { backgroundColor: tk.brand.cta },
-    typeText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    typeText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     typeTextActive: { color: tk.brand.ctaForeground },
     textarea: {
       marginTop: rnSpacing.sm,
@@ -277,6 +278,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
     },
     imageSection: { marginTop: rnSpacing.md },
     imageRow: {
@@ -313,8 +315,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    imageAddText: { fontSize: rnType.display.size, color: tk.text.medium },
-    errorText: { fontSize: rnType.body.size, color: tk.danger.deepText, marginTop: rnSpacing.sm },
+    imageAddText: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, color: tk.text.medium },
+    errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText, marginTop: rnSpacing.sm },
     successText: {
       fontSize: rnType.body.size,
       color: tk.success.deepText,
@@ -326,6 +328,7 @@ function createStyles(tk: AppThemeTokens) {
     submitBtnDisabled: { opacity: 0.6 },
     submitText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
