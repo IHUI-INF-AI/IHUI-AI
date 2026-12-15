@@ -17,7 +17,8 @@
  * 手机端保留「查 + 增删 Webhook」两件最常用的事，其余编辑回桌面端。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useRoute, useNavigation } from '@react-navigation/native'
+import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -175,7 +176,14 @@ interface UsageSummary {
 
 const STATUS_FILTERS = ['all', '2xx', '4xx', '5xx'] as const
 
-export function DeveloperConsoleScreen({ section = 'overview' }: { section?: DeveloperSection }) {
+/**
+ * 2026-12-15：此前签名是 `({ section = 'overview' }: { section?: DeveloperSection })`，
+ * 但 `component={}` 挂载时传入的是 React Navigation 的 route/navigation，没有顶层 section，
+ * 等于永远落概览；公司能力库改接原生后必须真正读到 route.params.section。改法同 AdminConsoleScreen。
+ */
+export function DeveloperConsoleScreen() {
+  const route = useRoute<RouteProp<Record<'DeveloperConsole', { section?: DeveloperSection }>, 'DeveloperConsole'>>()
+  const section: DeveloperSection = route.params?.section ?? 'overview'
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
@@ -309,6 +317,7 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
                   style={{
                     color: on ? tk.brand.ctaForeground : tk.text.secondary,
                     fontSize: rnType.caption.size,
+                    lineHeight: rnType.caption.lineHeight,
                   }}
                 >
                   {item.label}
@@ -405,6 +414,7 @@ export function DeveloperConsoleScreen({ section = 'overview' }: { section?: Dev
                       style={{
                         color: on ? tk.brand.ctaForeground : tk.text.secondary,
                         fontSize: rnType.caption.size,
+                        lineHeight: rnType.caption.lineHeight,
                       }}
                     >
                       {item === 'all' ? '全部' : item}
@@ -591,6 +601,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
