@@ -8,6 +8,7 @@ import { BackChevron } from './BackChevron'
 import { PageFrame, type PageFrameProps } from './PageFrame'
 import { PageHeader, HeaderSurface } from './PageHeader'
 import { useAppColorScheme } from '../theme/color-scheme'
+import { getTokens } from '../theme/tokens'
 import type { AppThemeMode } from '../theme/tokens'
 
 /**
@@ -79,7 +80,12 @@ function PageShellRoot({
   ) : null
 
   return (
-    <PageFrame {...screenProps} header={effectiveHeader}>
+    <PageFrame
+      {...screenProps}
+      header={effectiveHeader}
+      // 默认按当前色档铺页面底色(挡住滚动穿出的正文);调用方显式传值(含 'transparent')时不覆盖。
+      headerLayerBackground={screenProps.headerLayerBackground ?? getTokens(scheme).surface.bg}
+    >
       {children}
     </PageFrame>
   )

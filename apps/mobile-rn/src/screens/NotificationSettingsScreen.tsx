@@ -276,7 +276,7 @@ export function NotificationSettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { padding: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
   centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
   errorText: { ...rnType.body, color: tokens.danger.deepText },
   retryText: { ...rnType.body, color: tokens.brandAccent.deep, marginTop: rnSpacing.sm },

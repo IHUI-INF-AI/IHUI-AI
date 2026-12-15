@@ -259,7 +259,7 @@ function makeStyles() {
       flexShrink: 1,
     },
     formBody: {
-      padding: rnSpacing.lg,
+      paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.lg,
       gap: rnSpacing['xs-loose'],
     },
     label: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },

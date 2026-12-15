@@ -301,7 +301,7 @@ export default function InvoicesScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { padding: rnSpacing.md, gap: rnSpacing.sm, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.sm, paddingBottom: rnSpacing['3xl'] },
     headerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     subtitle: {
       flex: 1,

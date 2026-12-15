@@ -123,5 +123,30 @@ describe('PageShell 统一入口', () => {
     expect(PageShell.Header).toBe(PageHeader)
     expect(PageShell.Surface).toBe(HeaderSurface)
   })
+
+  /**
+   * 2026-12-15 李总真机实证:页头图层是绝对定位的透明容器,页头卡下方/左右留白能漏出
+   * 正在滚动的正文(设置页分组标题从卡片下沿半截露出来)。修法是给整层铺页面底色。
+   * 这条用例钉住:默认铺上不透明底色;显式传 'transparent' 才允许关掉。
+   */
+  it('页头图层默认铺不透明底色,传 transparent 才关', () => {
+    render(
+      <PageShell title="遮罩">
+        <ScrollView testID="body-mask" />
+      </PageShell>,
+    )
+    const layer = screen.getByTestId('page-header-layer') as unknown as HTMLElement
+    // React DOM 会把 style 对象落成 inline style;颜色一律归一成 rgb(),所以只看是否非空。
+    expect(layer.style.backgroundColor).not.toBe('')
+
+    cleanup()
+    render(
+      <PageShell title="透明" headerLayerBackground="transparent">
+        <ScrollView testID="body-clear" />
+      </PageShell>,
+    )
+    const clear = screen.getByTestId('page-header-layer') as unknown as HTMLElement
+    expect(clear.style.backgroundColor).toBe('')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -21,6 +21,8 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { useAppColorScheme } from '../theme/color-scheme'
+import { getTokens } from '../theme/tokens'
 
 /**
  * PageFrame —— 共享屏页头悬浮布局(2026-12-06)。
@@ -30,8 +32,14 @@ import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
  * 才能滚到页头后方;页头高度由 onLayout 实测,不写死 44/56。
  *
  * 2026-12-14 李总「本项目彻底不用液态玻璃了」:取样源 / BlurTargetView /
- * 模糊 ref 注入全部摘除。页头现在是不透明的纯色面,正文不再从它背后穿过,
- * 因此滚动内容不会再透出 —— 悬浮布局保留,只负责"页头钉在顶部 + 正文让位"。
+ * 模糊 ref 注入全部摘除。页头现在是不透明的纯色面 —— 悬浮布局保留,只负责
+ * "页头钉在顶部 + 正文让位"。
+ *
+ * 2026-12-15 修正上一段的过度承诺:上一版写的是「正文不再从它背后穿过,滚动内容
+ * 不会再透出」,那只在**页头卡自身**的矩形内成立。图层本身是透明容器,卡片上方留白、
+ * 左右 pagePadX 留白、圆角外沿都能漏出正文(真机实证:设置页分组标题从卡片下沿
+ * 半截露出来、白卡与白卡连成一片)。现在由 `headerLayerBackground` 给整层铺页面
+ * 底色,滚动内容才真正被遮住。
  *
  * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
  * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
@@ -60,6 +68,18 @@ export interface PageFrameProps {
    * 传其他值需在交付说明里写明理由,守门只放行 0 与默认值。
    */
   gutter?: number
+  /**
+   * 页头悬浮层的底色(2026-12-15,李总真机实证「滚动时列表从页头卡四周缝隙里穿出来」)。
+   *
+   * 立因:页头图层是 `position:'absolute'` + `pointerEvents:'box-none'` 的透明容器,页头卡本身
+   * 不透明,但卡片上方留白、左右 16dp 留白、圆角外沿都是透明的。正文一滚,白卡与白卡直接连成
+   * 一片,分组标题还会从页头卡下沿半截露出来 —— 看着就像「卡片贴上了标题栏」。
+   * 现在给整层盖一层页面底色,正文滚到页头区域就被彻底遮住,不再漏边。
+   *
+   * 默认由 PageShell 按当前色档传 `surface.bg`;直接使用 PageFrame 的屏不传时,本组件
+   * 会自己按系统色档取同一档底色兜底。传 'transparent' 可显式关掉(沉浸页)。
+   */
+  headerLayerBackground?: string
   testID?: string
 }
 
@@ -99,8 +119,15 @@ export function PageFrame({
   style,
   headerStyle,
   gutter,
+  headerLayerBackground,
   testID,
 }: PageFrameProps) {
+  // 页头悬浮层的底色:不传就按系统色档取页面底色兜底(见 headerLayerBackground 注释)。
+  const systemScheme = useAppColorScheme()
+  const layerBg =
+    headerLayerBackground === 'transparent'
+      ? undefined
+      : (headerLayerBackground ?? getTokens(systemScheme === 'dark' ? 'dark' : 'light').surface.bg)
   // 页面水平留白:默认走唯一角色,页面不再各写一份(见 gutter 注释)。
   const gut = gutter ?? rnSpacingFor.pagePadX
   // 允许显式不显示页头:此时正文不预留 56,沉浸页/宿主自带导航栏的页不会被顶出一条空白。
@@ -192,7 +219,8 @@ export function PageFrame({
       {headerNode ? (
         <View
           pointerEvents="box-none"
-          style={[styles.headerLayer, headerStyle]}
+          testID="page-header-layer"
+          style={[styles.headerLayer, layerBg ? { backgroundColor: layerBg } : null, headerStyle]}
           onLayout={onHeaderLayout}
         >
           {headerNode}
