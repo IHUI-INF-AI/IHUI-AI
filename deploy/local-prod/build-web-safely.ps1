@@ -192,6 +192,13 @@ if (-not $SkipBuild) {
 # 二、校验
 if (-not (Test-DistComplete $Cand)) { throw '候选产物不完整（缺 BUILD_ID / routes-manifest / required-server-files / build-manifest）' }
 if (-not (Test-VoiceRewrite $Cand)) { throw '候选产物的 routes-manifest 缺 /ws/voice/:path* 或排在 /ws/:path* 之后' }
+# 产物自洽（2026-12-15 立）：标志文件 + 静态块数量 + 每个有客户端组件的路由都有 page-*.js。
+# 事故背景：半成品候选看着完整，上线后页面全部停在骨架屏，接口却仍是 200。
+$nodeCheck = 'C:\Users\Administrator\.workbuddy\binaries\node\versions\22.22.2-6\node.exe'
+if (-not (Test-Path -LiteralPath $nodeCheck)) { $nodeCheck = 'C:\Program Files\nodejs\node.exe' }
+& $nodeCheck (Join-Path $Root 'scripts\check-next-build-integrity.mjs') --dist '.next-candidate' *>> $BuildLog
+if ($LASTEXITCODE -ne 0) { throw "候选产物自洽校验未通过（码 $LASTEXITCODE），见 $BuildLog" }
+Write-Step '候选产物自洽校验通过'
 $bid = (Get-Content -LiteralPath (Join-Path $Cand 'BUILD_ID') -Raw).Trim()
 Write-Step "候选校验通过：BUILD_ID=$bid"
 
@@ -199,9 +206,26 @@ Write-Step "候选校验通过：BUILD_ID=$bid"
 $prev = Join-Path $Web (".next-prod-prev-{0}" -f $Stamp)
 try {
   Stop-Web8801
-  if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (Split-Path -Leaf $prev) -ErrorAction Stop; Write-Step "旧产物改名 $(Split-Path -Leaf $prev)" }
-  Rename-Item -LiteralPath $Cand -NewName '.next-prod' -ErrorAction Stop
-  Write-Step '候选产物已换名为 .next-prod'
+  $renamed = $false
+  if (Test-Path -LiteralPath $Live) {
+    try {
+      Rename-Item -LiteralPath $Live -NewName (Split-Path -Leaf $prev) -ErrorAction Stop
+      $renamed = $true
+      Write-Step "旧产物改名 $(Split-Path -Leaf $prev)"
+    } catch {
+      # 有别的 next 实例(dev/其他端口)持有文件句柄时，目录改名必报 Access to the path is denied。
+      # 退化路径(2026-12-15 实测可用)：直接 robocopy /MIR 覆盖，不整体改名。
+      Write-Step "旧产物改名被占用（$($_.Exception.Message)），改用 robocopy /MIR 覆盖"
+    }
+  }
+  if ($renamed) {
+    Rename-Item -LiteralPath $Cand -NewName '.next-prod' -ErrorAction Stop
+    Write-Step '候选产物已换名为 .next-prod'
+  } else {
+    & robocopy $Cand $Live /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if (-not (Test-Path -LiteralPath (Join-Path $Live 'BUILD_ID'))) { throw 'robocopy 覆盖后 .next-prod 缺 BUILD_ID' }
+    Write-Step '候选产物已覆盖 .next-prod（未改名）'
+  }
 } catch {
   Write-Step "切换失败：$($_.Exception.Message)（回滚）"
   if ((Test-Path -LiteralPath $prev) -and -not (Test-Path -LiteralPath $Live)) {
@@ -224,6 +248,27 @@ if (-not (Wait-Web8801 180)) {
 }
 
 Write-Step '新产物上线成功（8801 /login 200）'
+
+# 三·五、路由冒烟（2026-12-15 立）
+# 只判 200 抓不到「SSR 抛错 + 骨架屏兜住」这类故障：必须读服务端 err 日志增量。
+$errLog = Get-ChildItem -LiteralPath $LogDir -Filter 'web-prod-*.err.log' -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($errLog) {
+  & $nodeCheck (Join-Path $Root 'scripts\check-web-routes-smoke.mjs') --errlog $errLog.FullName *>> $BuildLog
+  $smokeCode = $LASTEXITCODE
+} else {
+  Write-Step '未找到本次 web-prod 错误日志，路由冒烟跳过（未判定，不记绿）'
+  $smokeCode = 2
+}
+if ($smokeCode -ne 0) {
+  Write-Step "路由冒烟未通过（码 $smokeCode），回滚到上一份产物，详见 $BuildLog"
+  Stop-Web8801
+  if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (".next-failed-{0}" -f $Stamp) -ErrorAction SilentlyContinue }
+  if (Test-Path -LiteralPath $prev) { Rename-Item -LiteralPath $prev -NewName '.next-prod' -ErrorAction SilentlyContinue }
+  Start-Web8801
+  throw '路由冒烟发现页面不可用，已回滚'
+}
+Write-Step '路由冒烟通过'
 
 # 四、清旧产物，保留最近 KeepCount 份
 if ($KeepPrevious) {
