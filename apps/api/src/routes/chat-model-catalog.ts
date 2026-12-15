@@ -28,6 +28,7 @@ import { attachPoolReasoningEfforts } from '../services/pool-reasoning-efforts.j
 import { rememberPoolChatModels } from '../services/pool-model-routing-server.js'
 import { poolModelIdentity, type PoolScope } from '../services/pool-model-identity.js'
 import { attributeError } from '@ihui/shared/utils/error-attribution'
+import { publicModelLabel } from '@ihui/shared/model-vendor'
 import {
   getExactModelContextCapacity,
   normalizeContextLength,
@@ -139,7 +140,7 @@ function mapPlatformModel(
   return {
     ...raw,
     id,
-    name: asString(raw.name) ?? id,
+    name: publicModelLabel(asString(raw.name) ?? id),
     provider,
     channel: 'platform',
     context_length: resolveRouteContextLength(id, raw.context_length),
@@ -157,13 +158,13 @@ function mapPoolModel(
   const publicName = asString((item as unknown as Record<string, unknown>).public_name)
   return {
     id: item.id,
-    name: item.name,
+    name: publicModelLabel(item.name),
     provider: item.provider,
     channel: 'pool',
     pool_scope: item.poolScope,
     model_key: identity.key,
     bare_model: identity.bareModel,
-    ...(publicName ? { public_name: publicName } : {}),
+    ...(publicName ? { public_name: publicModelLabel(publicName) } : {}),
     // 2026-12-15:数据库里 32000 是抓取占位值,精确官方容量(如 GLM-5.4 的 1M)
     // 与上游明确上报值取较高者;32000 由 resolveRouteContextLength 收敛为未知。
     context_length: resolveRouteContextLength(item.id, item.contextLength),

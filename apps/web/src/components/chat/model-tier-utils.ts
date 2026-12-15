@@ -25,7 +25,7 @@ import {
   type ModelTier,
   type ModelUsageCategory,
 } from '@ihui/shared'
-import { resolveModelVendor } from '@ihui/shared/model-vendor'
+import { publicModelLabel, resolveModelVendor } from '@ihui/shared/model-vendor'
 
 export interface ModelRouteOption {
   id: string
@@ -364,10 +364,10 @@ export function modelIconVendorOf(
  *  - 都为空 → 返回 `id` 原值(不吞掉条目)
  */
 export function formatModelDisplayLabel(name: string | undefined, id: string): string {
-  const shown = (name ?? '').trim()
+  const shown = publicModelLabel((name ?? '').trim())
   if (shown && !isRawModelCode(shown)) return shown
   const pretty = prettifyModelCode(shown || (id ?? '').trim())
-  return pretty || shown || (id ?? '')
+  return publicModelLabel(pretty) || shown || (id ?? '')
 }
 
 /**

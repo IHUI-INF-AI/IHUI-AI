@@ -209,6 +209,7 @@ from ..services.mcp_server import (
 
 # D01(2026-10-25):对话内 Agent 选择器 —— persona 提示词与工具白名单的运行时并入,
 # 数据面仍是 services/persona_registry.py 的唯一注册表。
+from ..services.model_catalog import public_model_label
 from ..services.persona_registry import build_persona_chat_hint as _persona_chat_hint
 from ..services.persona_registry import merge_persona_tools as _merge_persona_tools
 from ..services.project_memory import build_system_prompt
@@ -4367,13 +4368,13 @@ async def build_model_catalog() -> list[dict[str, Any]]:
                 "tags": list(r["tags"] or []),
             }
             if r["display_name"]:
-                _entry["name"] = r["display_name"]
+                _entry["name"] = public_model_label(r["display_name"])
             else:
-                _entry["name"] = mid
+                _entry["name"] = public_model_label(mid)
             # 2026-12-14:普通用户品牌名(relay_display_name)。admin 侧仍用真实
             # display_name/provider;API 层按角色选择 name,未配置时回落真实名。
             if r["relay_display_name"]:
-                _entry["public_name"] = r["relay_display_name"]
+                _entry["public_name"] = public_model_label(r["relay_display_name"])
             _resolved_context = resolve_catalog_context_length(mid, r["context_length"])
             if _resolved_context:
                 _entry["context_length"] = _resolved_context
@@ -4425,6 +4426,14 @@ async def build_model_catalog() -> list[dict[str, Any]]:
     # 2026-12-15:目录出口统一收口 —— 官方窗口优先;32000 历史占位值一律当未知,
     # 直接删字段而不是回落到 4096/其他默认值。前端看到缺字段就不展示上下文。
     for _m in default_models:
+        # 展示名出口统一清洗：DB 里历史存下的 `@cf ...` / `openrouter/...` 不再透给前端。
+        # id / provider / 路由值保持原样，发送与计费仍按真值走。
+        _name = _m.get("name")
+        if isinstance(_name, str):
+            _m["name"] = public_model_label(_name)
+        _public_name = _m.get("public_name")
+        if isinstance(_public_name, str):
+            _m["public_name"] = public_model_label(_public_name)
         _ctx = resolve_catalog_context_length(
             str(_m.get("id") or ""), _m.get("context_length")
         )

@@ -282,6 +282,18 @@ describe('formatModelDisplayLabel — 统一模型名大小写形态(2026-11-21 
     expect(formatModelDisplayLabel('GPT-6.2 Astra Pro', 'x')).toBe('GPT-6.2 Astra Pro')
   })
 
+  it('人工展示名带 @cf 路由前缀时也要剥掉,不能直接透给用户', () => {
+    expect(
+      formatModelDisplayLabel(
+        '@cf Qwen Qwen2.5 Coder 32B Instruct',
+        '@cf/qwen/qwen2.5-coder-32b-instruct',
+      ),
+    ).toBe('Qwen Qwen2.5 Coder 32B Instruct')
+    expect(formatModelDisplayLabel('openrouter/anthropic/claude-sonnet-5', 'x')).toBe(
+      'Claude Sonnet 5',
+    )
+  })
+
   it('name 缺失时退回整理 id;都为空时返回空串而不是崩', () => {
     expect(formatModelDisplayLabel(undefined, 'qwen3.8-max')).toBe('Qwen3.8 Max')
     // 带上游命名空间的 id 只留最后一段,不能把 zai-org 当模型名一起拼进去

@@ -52,7 +52,8 @@ import {
 // 根 layout 全是静态边,于是纯展示的营销页(/、/en、/pricing)也被迫下载整包
 // @lobehub/icons(现读单 chunk 1,541KB / gzip 258KB)。图标改走 React.lazy 边界。
 import type { BrandIconProps } from '@/components/ai/brand-icon'
-import { inferVendor, publicModelLabel } from '@/components/ai/vendor-infer'
+import { publicModelLabel } from '@ihui/shared/model-vendor'
+import { inferVendor } from '@/components/ai/vendor-infer'
 import {
   VENDOR_LABEL,
   resolveVendorDisplayName,
@@ -389,7 +390,7 @@ function ModelOptionRow({
         />
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span className="min-w-0 flex-1 truncate text-lg font-medium">
-            {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
+            {publicModelLabel(opt.label)}
           </span>
           {active && (
             <ModelRowBadge className="bg-primary/10 text-primary">
@@ -674,7 +675,7 @@ function createSeedOptions(): ModelOption[] {
     const tier = m.pointsMultiplier ?? inferPointsMultiplierFromRules(m.value)
     return {
       value: m.value,
-      label: m.label,
+      label: publicModelLabel(m.label),
       vendor: m.vendor,
       descriptionKey: m.descriptionKey,
       pointsMultiplier: tier,

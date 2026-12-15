@@ -458,6 +458,25 @@ describe('GET /api/chat/models', () => {
     expect(row?.capabilities).toEqual({ vision: true, reasoning: true, tools: true, fim: false })
   })
 
+  it('普通用户看到的模型名剥掉 @cf 路由前缀，但 id 保持不变', async () => {
+    hoisted.upstreamModels = [
+      {
+        id: '@cf/qwen/qwen2.5-coder-32b-instruct',
+        name: '@cf Qwen Qwen2.5 Coder 32B Instruct',
+        provider: 'cloudflare_workers_ai',
+      },
+    ]
+    const res = await app.inject({ method: 'GET', url: '/api/chat/models' })
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { data: { models: Array<Record<string, unknown>> } }
+    const row = body.data.models[0]!
+    expect(row.id).toBe('@cf/qwen/qwen2.5-coder-32b-instruct')
+    expect(row.name).toBe('Qwen Qwen2.5 Coder 32B Instruct')
+    expect((row.routes as Array<Record<string, unknown>>)[0]?.name).toBe(
+      'Qwen Qwen2.5 Coder 32B Instruct',
+    )
+  })
+
   it('普通用户保留原始模型名，只隐藏上游供应商字段', async () => {
     hoisted.upstreamModels = [
       { id: 'auto', name: 'Auto', provider: 'ihui' },

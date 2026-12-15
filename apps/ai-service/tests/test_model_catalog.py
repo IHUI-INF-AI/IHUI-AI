@@ -34,6 +34,7 @@ from app.services.model_catalog import (
     derive_reasoning_efforts,
     is_fim_model,
     pick_fim_model,
+    public_model_label,
 )
 
 NOW = datetime(2026, 8, 29, tzinfo=UTC)
@@ -51,6 +52,26 @@ def _tier_of(model_id: str, provider: str = "openrouter", **extra) -> str:
 
 def _cat_of(model_id: str, provider: str = "openrouter", **extra) -> str:
     return classify_model(model_id, provider, now=NOW, **extra).category.value
+
+
+def test_public_model_label_strips_upstream_route_prefix() -> None:
+    assert (
+        public_model_label("@cf Qwen Qwen2.5 Coder 32B Instruct")
+        == "Qwen Qwen2.5 Coder 32B Instruct"
+    )
+    assert (
+        public_model_label("@cf/qwen/qwen2.5-coder-32b-instruct")
+        == "qwen2.5-coder-32b-instruct"
+    )
+    assert public_model_label("openrouter/anthropic/claude-sonnet-5") == "claude-sonnet-5"
+    assert public_model_label("workbuddy/glm-5.4") == "glm-5.4"
+    assert (
+        public_model_label("cf/@cf/qwen/qwen2.5-coder-32b-instruct")
+        == "qwen2.5-coder-32b-instruct"
+    )
+    # 没带分隔符的不是路由前缀，不能误伤真实模型名。
+    assert public_model_label("@cfx-model") == "@cfx-model"
+    assert public_model_label("cf-model") == "cf-model"
 
 
 # ---------------------------------------------------------------------------

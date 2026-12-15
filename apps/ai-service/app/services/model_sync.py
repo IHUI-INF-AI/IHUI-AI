@@ -76,6 +76,7 @@ from .free_provider_registry import (
     free_provider_registry,
     infer_points_multiplier,
 )
+from .model_catalog import public_model_label
 
 logger = logging.getLogger(__name__)
 
@@ -2688,14 +2689,24 @@ class ModelSyncService:
     def _extract_display_name(model_id: str, raw_name: Any) -> str:
         """F3.1 display_name 智能派生。
 
-        优先用上游返回的 raw_name;否则从 model_id 派生:
+        优先用上游返回的 raw_name，但必须先剥掉路由前缀：Cloudflare 的
+        raw_name 就是 `@cf Qwen Qwen2.5 Coder 32B Instruct`，这条前缀不是模型名。
+        剥完若只剩裸代码（如 `qwen2.5-coder-32b-instruct`），再走下面的可读化；
+        已是人类可读名（含大写/空格）则原样返回。
+
+        从 model_id 派生时：
         - gpt-4o-mini → GPT-4o Mini
         - claude-3-5-sonnet → Claude 3.5 Sonnet
         - llama-3.3-70b-instruct → Llama 3.3 70B Instruct
         - qwen2.5-7b-instruct → Qwen2.5 7B Instruct
         """
+        model_id = public_model_label(model_id) or model_id
         if raw_name and isinstance(raw_name, str) and raw_name.strip():
-            return raw_name.strip()
+            cleaned = public_model_label(raw_name)
+            # 路由前缀被剥掉且剩下裸代码 → 继续走可读化；否则 raw_name 就是展示名。
+            if cleaned == raw_name.strip() or re.search(r"[A-Z]|\s", cleaned):
+                return cleaned or raw_name.strip()
+            model_id = cleaned or model_id
 
         # split by - / _ /
         parts: list[str] = []

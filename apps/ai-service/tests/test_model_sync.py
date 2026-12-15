@@ -255,9 +255,8 @@ class TestExtractDisplayName:
     """测试 display_name 智能派生(F3 元数据增强)。
 
     - 优先用 raw_name(若上游提供 name 字段)
+    - raw_name 的路由前缀(@cf / openrouter / workbuddy …)必须先剥掉，再判断是否裸代码
     - 否则从 model_id 派生:按 -/_// 分割后用空格连接、首字母大写、品牌词归一化
-    - 注意:_extract_display_name 不剥离 provider 前缀(那是 _apply_alias 职责),
-      调用方传入的是已剥离前缀的 aliased_id(见 model_sync.py 第 601 行)
     """
 
     @pytest.mark.parametrize(
@@ -269,6 +268,19 @@ class TestExtractDisplayName:
             ("llama-3.3-70b-instruct", None, "Llama 3.3 70B Instruct"),
             ("gpt-4o", None, "GPT 4o"),
             ("step-router-v1", "Step Router v1", "Step Router v1"),
+            # Cloudflare 的 raw_name 自带平台前缀：展示名必须去掉，但模型本体保留。
+            (
+                "@cf/qwen/qwen2.5-coder-32b-instruct",
+                "@cf Qwen Qwen2.5 Coder 32B Instruct",
+                "Qwen Qwen2.5 Coder 32B Instruct",
+            ),
+            # 只有路径、没有人类可读名时，剥前缀后继续可读化。
+            (
+                "@cf/qwen/qwen2.5-coder-32b-instruct",
+                None,
+                "Qwen2.5 Coder 32B Instruct",
+            ),
+            ("openrouter/anthropic/claude-sonnet-5", None, "Claude Sonnet 5"),
         ],
     )
     def test_extract_display_name(

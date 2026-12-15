@@ -97,7 +97,43 @@ __all__ = [
     "is_fim_model",
     "pick_fim_model",
     "derive_capabilities",
+    "public_model_label",
 ]
+
+# ---------------------------------------------------------------------------
+# 展示名清洗
+# ---------------------------------------------------------------------------
+
+#: 上游路由前缀，不是模型名的一部分。
+#:
+#: Cloudflare `/v1/models` 的 name 是 `@cf Qwen Qwen2.5 Coder 32B Instruct`，
+#: 号池/中转还可能带 `openrouter/`、`workbuddy/`、`swiftapi/` 等通道前缀。
+#: 只剥开头的路由段，模型 id / 路由值保持原样；正则必须带分隔符，避免误伤
+#: `@cfx-model`、`cf-model` 这类真实名字。
+_UPSTREAM_ROUTE_PREFIX_RE = re.compile(
+    r"^(?:@cf(?=[\s/])|cf(?=[/:])|openrouter(?=[/:])|workbuddy(?=[/:_])|"
+    r"trae(?=[/:])|qoder(?=[/:])|codearts(?=[/:])|zcode(?=[/:])|loomy(?=[/:])|"
+    r"swiftapi(?:_gpt|_foreign|_claude|_image)?(?=[/:])|pollinations(?=[/:]))"
+    r"[\s/:_-]+(?:[a-z0-9._-]+/)*",
+    re.IGNORECASE,
+)
+
+
+def public_model_label(label: str | None) -> str:
+    """模型展示名单一口径：去掉“从哪条通道来”的路由前缀，保留模型本体。
+
+    模型 id、provider、路由值都不经过本函数；它只用于给人看的 name。
+    号池偶尔会套两层前缀（`cf/@cf/qwen/...`），连续剥到稳定为止。
+    """
+    text = (label or "").strip()
+    if not text:
+        return ""
+    for _ in range(3):
+        stripped = _UPSTREAM_ROUTE_PREFIX_RE.sub("", text, count=1).strip()
+        if not stripped or stripped == text:
+            break
+        text = stripped
+    return text
 
 # ---------------------------------------------------------------------------
 # 枚举
