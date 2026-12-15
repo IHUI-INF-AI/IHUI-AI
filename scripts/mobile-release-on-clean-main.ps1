@@ -22,8 +22,19 @@
   「什么时候该发、发什么版本号、发完记基线」，不复制任何发布判据。
 
   版本号口径与 `mobile-auto-release.ps1` 同一套：取 max(package.json 三段, 线上 latest 三段)
-  的 patch+1；versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)；线上号超前本机时钟 +1 容差
-  即拒绝，绝不发未来号。
+  的 patch+1；versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)。
+
+  号段口径（2026-12-15 修）：线上 buildNumber 才是唯一权威 —— 它就是用户真机可能装着的
+  versionCode 上限，Android 安装器只认单调递增，号一旦写进真机 APK 就回不去。历史实践证明
+  日期码（yyMMddHH）会被脏记录顶死：2026-12-10 上传的 1.31.7 登记成 buildNumber=26160176
+  （不是合法日期码，26年16月01日76时），此后 max(本机时钟, 线上+1) 永远取"线上+1"，而旧判据
+  「超前本机时钟 +1 即拒绝」让发版在数学上永不可能通过（26160177 > 26121502）。
+  因此本脚本放弃「绝不发未来号」，改为：
+    - 线上号在本机时钟号段内 ⇒ versionCode = 本机 yyMMddHH（正常日期语义）；
+    - 线上号已超前本机时钟 ⇒ versionCode = 线上+1 单调递增（号段退化为计数器，每次 +1，
+      直到真实日期码追平；全程打印显著警告，绝不静默）。
+  安全性由「HEAD==origin/main + 构建面干净 + 严格大于线上最新」三判据保证，号段线性递增
+  本身不会造成降级安装（降级闸在 API POST /api/app-version 侧还有一道独立校验）。
 
   首轮只建基线不出包（避免刚注册就白跑一轮十分钟构建）；之后只有「新提交里含移动端相关路径」
   才出包。
@@ -280,7 +291,16 @@ try {
 
   $nowCode = [int64]((Get-Date).ToUniversalTime().ToString('yyMMddHH'))
   $versionCode = [int64][Math]::Max($nowCode, ($latestBuild + 1))
-  if ($versionCode -gt ($nowCode + 1)) { throw "线上 buildNumber=$latestBuild 超前本机 UTC 号段 $nowCode(+1)，拒绝发未来号。" }
+  # 号段双形态（2026-12-15 修，详见头注 .DESCRIPTION）：
+  #   线上号在本机时钟号段内 ⇒ 日期码语义（nowCode）；
+  #   线上号已超前本机时钟 ⇒ 历史脏号既成事实（已写进真机 APK，versionCode 无法回退），
+  #   只能按「线上 +1」单调递增，号段退化为计数器，直到真实日期码追平。
+  # 旧判据「超前本机时钟 +1 即拒绝」在 latestBuild=26160176 下永远恒真，发版被彻底锁死，
+  # 故移除硬拒绝，改为显著告警 + 单调递增；降级安装风险由「严格大于线上最新」保证（下方 cmp 检查）。
+  $counterMode = $versionCode -gt ($nowCode + 1)
+  if ($counterMode) {
+    Write-Host "[auto-clean] ⚠ 线上 buildNumber=$latestBuild 已超前本机 UTC 号段 $nowCode —— 历史脏号既成事实（26160176 已写进真机 APK，无法回退），本次按「线上+1」发 $versionCode（计数器模式）。" -ForegroundColor Yellow
+  }
   if ($versionCode -gt 2100000000) { throw "versionCode=$versionCode 超过 Android 上限。" }
 
   Write-Host "[auto-clean] 本次发版 version=$version versionCode=$versionCode（线上 latest=$latestVersion/$latestBuild）" -ForegroundColor Green
@@ -311,6 +331,7 @@ try {
     lastBuiltSha    = $head
     lastVersion     = $version
     lastVersionCode = $versionCode
+    lastVersionCodeMode = $(if ($counterMode) { 'counter' } else { 'datecode' })
     lastBuiltUtc    = (Get-Date).ToUniversalTime().ToString('o')
     lastResult      = 'success'
   }
