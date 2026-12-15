@@ -49,6 +49,7 @@ import {
   testCoreOf,
   testCoversModule,
 } from './lib/e2e-coverage-gap.mjs'
+import { utcDayKey } from './lib/today.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = resolve(HERE, '..')
@@ -57,7 +58,7 @@ const TAG = '[E2E 缺口]'
 const LIST_LIMIT = 20
 
 export function todayIso(now = new Date()) {
-  return now.toISOString().slice(0, 10)
+  return utcDayKey(now)
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/

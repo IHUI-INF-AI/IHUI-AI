@@ -84,6 +84,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 const GIT_TIMEOUT = 180_000
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -427,7 +428,7 @@ function loadLedger(face) {
 }
 
 function todayIso(now = new Date()) {
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+  return localDayKey(now)
 }
 
 function listFacePaths(face) {

@@ -25,6 +25,8 @@
  *   本模块不复制它的判据,也不替它做 id 级判定。
  */
 
+import { localDayKey } from './today.mjs'
+
 export const BUCKETS = Object.freeze({
   SELF_SERVE: 'self-serve',
   STOP_FOR_HUMAN: 'stop-for-human',
@@ -239,11 +241,7 @@ export function normalizeActionText(text) {
 
 export function todayIso(now = new Date()) {
   const dt = now instanceof Date ? now : new Date(now)
-  return new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(dt)
+  return localDayKey(dt)
 }
 
 export function hasMatcher(ruleId) {

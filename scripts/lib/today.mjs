@@ -15,6 +15,15 @@ export function localDayKey(value = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/**
+ * UTC 日期串(YYYY-MM-DD)—— 只用于机器契约、过期计算和生成文件时间;
+ * 面向人的本地日历日请用 localDayKey。
+ */
+export function utcDayKey(value = new Date()) {
+  const d = value instanceof Date ? value : new Date(value)
+  return d.toISOString().slice(0, 10)
+}
+
 export function todayStr(now) {
   return localDayKey(now)
 }

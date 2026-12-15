@@ -24,6 +24,8 @@
  * (门读 HEAD blob,派生器读工作树),清单与内容同面同轮 —— 绝不在判 HEAD 时回落磁盘。
  */
 
+import { utcDayKey } from './today.mjs'
+
 export const WAIVER_LEDGER_REL = 'scripts/data/ui-mirror-waivers.json'
 
 /** 台账文本解析。两种"拿不到"必须分开,方向不同:
@@ -48,7 +50,7 @@ export function parseWaivers(text) {
 
 /** 本日被判定用哪个时刻(可注入,自检要钉日期)。 */
 export function todayIso(date = new Date()) {
-  return date.toISOString().slice(0, 10)
+  return utcDayKey(date)
 }
 
 /** 一条豁免行是否形态合格(有名字、有 ≥10 字定向说明、日期是 YYYY-MM-DD)。 */
