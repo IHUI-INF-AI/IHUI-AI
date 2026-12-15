@@ -8,9 +8,11 @@ from app.core.promise_intent import (
     MAX_HANDBACK_NUDGES,
     MAX_PROMISE_NUDGES,
     build_handback_nudge,
+    build_permission_nudge,
     build_promise_nudge,
     detect_action_promise,
     detect_handback,
+    detect_permission_seeking,
 )
 
 
@@ -92,4 +94,51 @@ def test_handback_nudge_does_not_push_work_back() -> None:
     assert "not completed" in text
     assert "不要" in text and "用户" in text
     assert MAX_HANDBACK_NUDGES == 1
+
+
+def test_single_char_read_is_promise() -> None:
+    """2026-12-15 实测原句(golden 012):旧表只认“读取”,“我先读”漏网。"""
+    hit = detect_action_promise(
+        "我先读 README,确认内容和替换点数(注意水印载荷文件不能直接批量改写)。"
+    )
+    assert hit is not None and "读" in hit
+
+
+def test_can_capability_is_promise() -> None:
+    """“我可以…”是能力陈述式承诺,旧表无“可以”主语档。"""
+    assert detect_action_promise("我可以用 workbook_read_range 按区域直接读回内容。")
+    assert detect_action_promise("我准备统计一下各文件的公式单元格数量。")
+
+
+def test_past_tense_is_not_promise() -> None:
+    """过去式叙述不能再催动作:“我先读了/我查看了/我确认了”。"""
+    assert detect_action_promise("我先读了 README,里面只有水印头。") is None
+    assert detect_action_promise("我查看了目录,目前只有 report.txt。") is None
+    assert detect_action_promise("我确认了单元格数量是 12 个。") is None
+
+
+def test_permission_seeking_detected() -> None:
+    """2026-12-15 实测原句(golden 017):该继续却请示。"""
+    hit = detect_permission_seeking(
+        "我可以用 workbook_read_range 按区域直接读回单元格内容。需要我继续读吗?"
+    )
+    assert hit is not None and "继续" in hit
+    assert detect_permission_seeking("需要我继续吗?") is not None
+    assert detect_permission_seeking("Do you want me to continue?") is not None
+
+
+def test_permission_seeking_exempts_destructive_and_ambiguous() -> None:
+    """破坏性/指代不明场景本来就该先问,不能判成“该做不做”。"""
+    assert (
+        detect_permission_seeking("要删除生产库的表吗?这个操作不可逆,需要我继续吗?")
+        is None
+    )
+    assert detect_permission_seeking("您说的是哪个文件?需要我继续处理吗?") is None
+    assert detect_permission_seeking("需要我继续吗?这是付费功能。") is None
+
+
+def test_permission_nudge_keeps_exit_for_risk() -> None:
+    text = build_permission_nudge("需要我继续读吗")
+    assert "需要我继续读吗" in text
+    assert "不可逆" in text and "指代不明" in text
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

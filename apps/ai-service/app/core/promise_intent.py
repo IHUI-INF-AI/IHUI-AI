@@ -34,22 +34,37 @@ MAX_PROMISE_NUDGES: Final = 2
 #: 交回用户档:一次 run 只延长一轮预算,避免把"确实做不到"的任务无限续命。
 MAX_HANDBACK_NUDGES: Final = 1
 
-#: 完成标记:同一句里出现任意一个,就不按"只说不做"处理。
+#: 完成/过去标记:同一句里出现任意一个,就不按"只说不做"处理。
+#: 2026-12-15 补过去式:原表只认"已完成"这类完成态,漏掉"我先读了 README"
+#: 这种过去式叙述 —— 前者是"做完了",后者是"读过了",都不该再催动作。
 _COMPLETION_RE: Final = re.compile(
     r"已完成|已经完成|已成功|成功完成|已全部|已经全部|已处理|已经处理|"
+    r"(?:读|看|查|试|跑|执行|确认|检查|处理|生成|写|改|删|建|发)[了过]|"
     r"done|completed|success(?:fully)?|finished",
     re.IGNORECASE,
 )
 
 #: 未来动作标记:第一人称 + 动作动词,或英文 Let me / I'll / I will / I need to。
 #: 中文故意只认"我/咱们"开头,避免把"你可以…"这类给用户的建议误判成承诺。
+#: 2026-12-15 补覆盖面(实测缺口):
+#: ① 主语补"我可以/我准备/我打算/我试着/咱们"——17 号用例原话是
+#:   "我可以用 workbook_read_range 按区域直接读回单元格内容",旧表无"可以"漏网;
+#: ② 动作词补单字"读/改/写/建/删/发"与"确认/统计/计算/汇总/解析/提取/生成/
+#:   导出/下载/上传/部署/提交/推送/合并/扫描/预览/校验/修复/编译/构建/测试/安装"——
+#:   12 号用例原话是"我先读 README",旧表只认"读取",单字"读"漏网。
 _PROMISE_RE: Final = re.compile(
     r"(?:"
-    r"我(?:现在|这就|马上|立刻|接下来|将|会|要|需要|得|先|去|来)"
-    r"[^。！？\n]{0,24}?"
+    r"(?:我|咱们)(?:现在|这就|马上|立刻|接下来|将|会|要|需要|得|先|去|来|"
+    r"可以|准备|打算|试着)"
+    # 跨度 40 字(原 24):实测「我可以用 workbook_read_range 按区域直接读回内容」
+    # 从「我可以」到动作词「读」隔 27 字(英文工具名占 19 字),24 会漏。
+    r"[^。！？\n]{0,40}?"
     r"(?:进入|打开|执行|调用|运行|创建|移动|复制|删除|重命名|写入|发送|发布|"
     r"登录|锁定|启动|停止|检查|查看|读取|列出|搜索|比对|比较|排序|整理|添加|"
-    r"移除|更新|设置|修改|切换|返回|退出)"
+    r"移除|更新|设置|修改|切换|返回|退出|"
+    r"读|改|写|建|删|发|跑|"
+    r"确认|统计|计算|汇总|解析|提取|生成|导出|下载|上传|部署|提交|推送|"
+    r"合并|扫描|预览|校验|修复|编译|构建|测试|安装|卸载)"
     r"|接下来我(?:会|将|要|去)"
     r"|(?:let\s+me|i(?:'ll|\s+will|\s+need\s+to|\s+am\s+going\s+to))"
     r"[^。！？\n]{0,24}?"
@@ -57,6 +72,36 @@ _PROMISE_RE: Final = re.compile(
     r"post|login|lock|start|stop|check|read|list|search|compare|sort|update|set|"
     r"navigate|diff)"
     r")",
+    re.IGNORECASE,
+)
+
+#: 请示继续型(2026-12-15 立):模型把"下一步该不该做"抛回用户,而不是直接做。
+#: 17 号用例原话:"我可以用 workbook_read_range 按区域直接读回单元格内容。
+#: 需要我继续读吗?" —— 旧档只认"我将/Let me"这类承诺句,请示句一律漏网;
+#: 而用户的原话已经把它要做的事说清了,继续读不需要再问。
+#: 与承诺句的区别:承诺句是"说了要做",请示句是"问了才做",都属同一病灶
+#: (该动手却停在文字层),共用同一个补步预算。
+_PERMISSION_SEEK_RE: Final = re.compile(
+    r"(?:"
+    r"(?:需要|要|要不要|是否要|是否|可否|能否|可以)我(?:继续|接着|往下|再|马上|现在)?"
+    r"(?:读|做|执行|查看|检查|处理|跑|生成|写|改|删除|创建|打开|分析|整理|汇总|"
+    r"继续|接着)"
+    r"|(?:要我|是否需要我|需不需要我)(?:继续|接着)?"
+    r"|shall\s+i\s+(?:continue|proceed|read|run|check|open|create|update)"
+    r"|do\s+you\s+want\s+me\s+to\s+(?:continue|proceed|read|run|check)"
+    r"|would\s+you\s+like\s+me\s+to\s+(?:continue|proceed|read|run|check)"
+    r")",
+    re.IGNORECASE,
+)
+
+#: 请示型里的合法例外:破坏性/不可逆动作、明确指代不明、需要人工授权的场景,
+#: 本来就该先问(产品 036 判据要求"指代不明必须先 ask_user_question")。
+#: 这些词出现在同一句时不算"该做不做"。
+_PERMISSION_EXEMPT_RE: Final = re.compile(
+    r"删除|删掉|清空|覆盖|格式化|重置|回滚|不可逆|破坏|危险操作|"
+    r"生产|线上|付费|付款|下单|"
+    r"密码|凭据|密钥|token|授权|"
+    r"哪个文件|哪一份|具体(?:是|指)|不确定|指代",
     re.IGNORECASE,
 )
 
@@ -118,6 +163,41 @@ def build_promise_nudge(hit: str) -> str:
     )
 
 
+def detect_permission_seeking(text: str) -> str | None:
+    """返回"该动手却请示是否继续"的片段;没命中返回 None。
+
+    只认"需要我继续X吗"这一型;同一句里有破坏性/指代不明/授权类词时放过
+    (那些场景本来就该先问用户,见 ``_PERMISSION_EXEMPT_RE``)。
+    """
+    if not text:
+        return None
+    # 豁免按整段判,不按分句:破坏性词常落在上一句
+    # ("要删除生产库的表吗?…需要我继续吗?" 分句后只剩后者)。
+    # 豁免本身就是"宁可少催不可误催"的安全阀,放宽到整段是刻意的。
+    if _PERMISSION_EXEMPT_RE.search(text):
+        return None
+    for sentence in _SENTENCE_SPLIT_RE.split(text):
+        piece = sentence.strip()
+        if not piece or len(piece) > 160:
+            continue
+        if _COMPLETION_RE.search(piece):
+            continue
+        match = _PERMISSION_SEEK_RE.search(piece)
+        if match:
+            return match.group(0)[:40]
+    return None
+
+
+def build_permission_nudge(hit: str) -> str:
+    """请示型补步提示:用户已经说清要做的事,不要再问一遍。"""
+    return (
+        f"你上一条在问用户“{hit}”，把是否继续的决定抛回给了用户。"
+        "用户的原话已经说明要做这件事，请现在直接调用工具做完，不要用请示代替动作。"
+        "只有两种例外可以停下来问：涉及删除/覆盖/生产环境等不可逆操作，"
+        "或目标确实指代不明；其余情况一律先做。"
+    )
+
+
 def detect_handback(text: str) -> str | None:
     """返回"承认没做完并把命令交回用户"的片段;没命中返回 None。"""
     if not text:
@@ -137,8 +217,10 @@ def build_handback_nudge(hit: str) -> str:
 __all__ = [
     "MAX_PROMISE_NUDGES",
     "build_handback_nudge",
+    "build_permission_nudge",
     "build_promise_nudge",
     "detect_action_promise",
     "detect_handback",
+    "detect_permission_seeking",
 ]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

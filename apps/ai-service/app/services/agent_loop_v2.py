@@ -375,9 +375,13 @@ from ..core.promise_intent import (
     MAX_PROMISE_NUDGES as _MAX_PROMISE_NUDGES,
 )
 from ..core.promise_intent import build_handback_nudge as _build_handback_nudge
+from ..core.promise_intent import build_permission_nudge as _build_permission_nudge
 from ..core.promise_intent import build_promise_nudge as _build_promise_nudge
 from ..core.promise_intent import detect_action_promise as _detect_action_promise
 from ..core.promise_intent import detect_handback as _detect_handback
+from ..core.promise_intent import (
+    detect_permission_seeking as _detect_permission_seeking,
+)
 
 # Qoder 行为对齐(2026-11-08):轮次预算提示层。默认档不变(AGENT_MAX_ITERATIONS
 # 仍是 check-doom-loop-parity 的登记基准);部署侧可用 IHUI_AGENT_MAX_ITERATIONS
@@ -4624,6 +4628,10 @@ class AgentLoopV2:
 
         判据单源在 ``core/promise_intent.py``;本层只决定注不注入。
         ``AGENT_PROMISE_GUARD=off`` 可整体关闭。
+
+        2026-12-15 补第二档「请示继续型」:模型问“需要我继续读吗”而不是直接做
+        (golden 017 实测原话)。与承诺句同一病灶(该动手却停在文字层),
+        共用 ``_promise_nudges`` 预算,不另造计数器。
         """
         if self._promise_nudges >= _MAX_PROMISE_NUDGES:
             return None
@@ -4638,9 +4646,12 @@ class AgentLoopV2:
         }:
             return None
         hit = _detect_action_promise(content)
-        if not hit:
-            return None
-        return _build_promise_nudge(hit)
+        if hit:
+            return _build_promise_nudge(hit)
+        seek = _detect_permission_seeking(content)
+        if seek:
+            return _build_permission_nudge(seek)
+        return None
 
     def _maybe_action_coverage_nudge(
         self, iteration: int, tools_schema: list[dict[str, Any]] | None
