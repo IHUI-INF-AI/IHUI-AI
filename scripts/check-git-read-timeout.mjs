@@ -30,6 +30,7 @@
  *   node scripts/check-git-read-timeout.mjs            # 全量判定(HOT 集)
  *   node scripts/check-git-read-timeout.mjs --self-test
  */
+import { readCallSpan } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -182,25 +183,7 @@ const GIT_INLINE = /\b(execFileSync|execSync|execFile|spawnSync|spawn)\s*\(\s*(?
 const TIMEOUT_OK = /\btimeout\s*:/
 
 /** 从 `(` 起做括号配平(跳过字符串内的括号),返回整个调用文本 */
-export function callSpan(src, openIdx) {
-  let depth = 0
-  let str = null
-  for (let i = openIdx; i < src.length; i++) {
-    const c = src[i]
-    if (str) {
-      if (c === '\\') i++
-      else if (c === str) str = null
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') str = c
-    else if (c === '(') depth++
-    else if (c === ')') {
-      depth--
-      if (depth === 0) return src.slice(openIdx, i + 1)
-    }
-  }
-  return src.slice(openIdx)
-}
+export const callSpan = readCallSpan
 
 const lineOf = (src, idx) => src.slice(0, idx).split('\n').length
 

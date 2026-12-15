@@ -139,3 +139,31 @@ export function readJsxTag(src, start) {
   }
   return null
 }
+
+/**
+ * **调用括号跨度**:从 `openIdx` 处的 `(` 起,按「跳过字符串字面量 + 括号配平」读回整段调用原文。
+ * 未配平(源码被截断 / 正在编辑)时返回剩余全文而**不抛** —— 抛了会把"这一份源码不完整"
+ * 升级成整门 exit 2,而截断文件里那句调用多半仍带着它的参数,交给判据逐处判即可。
+ *
+ * 立因(2026-12-15,§0.6):check-git-read-timeout 与 check-git-stdio-discipline 各写一份,
+ * 两份唯一差别是这行注释(实测函数体除注释外逐字相同)。
+ */
+export function readCallSpan(src, openIdx) {
+  let depth = 0
+  let str = null
+  for (let i = openIdx; i < src.length; i++) {
+    const c = src[i]
+    if (str) {
+      if (c === '\\') i++
+      else if (c === str) str = null
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') str = c
+    else if (c === '(') depth++
+    else if (c === ')') {
+      depth--
+      if (depth === 0) return src.slice(openIdx, i + 1)
+    }
+  }
+  return src.slice(openIdx)
+}

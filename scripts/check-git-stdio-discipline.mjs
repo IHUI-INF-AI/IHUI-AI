@@ -111,6 +111,7 @@
  *   node scripts/check-git-stdio-discipline.mjs --strict     # 第 3b 条那一维的存量问责档
  *   node scripts/check-git-stdio-discipline.mjs --self-test
  */
+import { readCallSpan } from './lib/scan-utils.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -243,28 +244,7 @@ const norm = (p) => String(p).replace(/\\/g, '/')
  * 引号配对会错位;② 花括号不参与深度计数(JS 里 `{`/`}` 不改变调用实参的边界,计了反而会在
  * 对象字面量里数错 —— 而 prettier 折行恰恰最爱在对象字面量处折行)。
  */
-export function callSpan(src, openIdx) {
-  let depth = 0
-  let str = null
-  for (let i = openIdx; i < src.length; i++) {
-    const c = src[i]
-    if (str) {
-      if (c === '\\') i++
-      else if (c === str) str = null
-      continue
-    }
-    if (c === "'" || c === '"' || c === '`') str = c
-    else if (c === '(') depth++
-    else if (c === ')') {
-      depth--
-      if (depth === 0) return src.slice(openIdx, i + 1)
-    }
-  }
-  // 未配平(源码被截断/ 语法正在编辑中)⇒ 返回剩余全文。**不抛**:
-  // 抛了就把"这一份源码不完整"变成整门 exit 2;而截断文件里那句调用多半仍带着它的 options,
-  // 交给下方 STDIO_PROP 判 —— 判红或判绿都只影响这一处,不影响其余文件的读数。
-  return src.slice(openIdx)
-}
+export const callSpan = readCallSpan
 
 /**
  * 判 `src[slashIdx]` 这个 `/` 是**正则字面量起点**还是除号。
