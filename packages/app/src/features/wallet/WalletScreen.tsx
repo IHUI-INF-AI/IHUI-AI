@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, StyleSheet, TextInput } from 'react-native'
 import { formatPrice } from '@ihui/shared/utils'
 import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -49,6 +49,7 @@ export function WalletScreen({
   loginRequiredText,
   onFlowsPageChange,
   onRetry,
+  convert,
 }: WalletScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -134,6 +135,40 @@ export function WalletScreen({
                 </View>
               ))}
             </View>
+          </View>
+        ) : null}
+
+        {convert ? (
+          <View style={styles.convertSection}>
+            <View style={styles.convertHead}>
+              <Text style={styles.convertTitle}>{t('wallet.convertTitle')}</Text>
+              <Text style={styles.convertRule}>{t('wallet.convertRule')}</Text>
+            </View>
+            <View style={styles.convertRow}>
+              <TextInput
+                style={styles.convertInput}
+                value={convert.amount}
+                onChangeText={convert.onAmountChange}
+                keyboardType="number-pad"
+                placeholder="100"
+                accessibilityLabel={t('wallet.convertTitle')}
+                editable={!convert.busy}
+              />
+              <Button
+                variant="default"
+                onPress={convert.onSubmit}
+                disabled={convert.busy}
+                accessibilityLabel={t('wallet.convertAction')}
+              >
+                <Text style={styles.convertBtnText}>
+                  {convert.busy ? t('wallet.converting') : t('wallet.convertAction')}
+                </Text>
+              </Button>
+            </View>
+            <Text style={styles.convertHint}>{t('wallet.convertMinHint')}</Text>
+            {convert.message ? (
+              <Text style={styles.convertMessage}>{convert.message}</Text>
+            ) : null}
           </View>
         ) : null}
 
@@ -321,6 +356,38 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     overviewValuePrimary: { color: tk.brandAccent.deep },
+    convertSection: {
+      ...cardSurfaceRaised(tk, 'subtle'),
+      marginBottom: rnSpacing.md,
+      padding: rnSpacing.md,
+      gap: rnSpacing.sm,
+    },
+    convertHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    convertTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    convertRule: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    convertRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    convertInput: {
+      flex: 1,
+      minHeight: 44,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      borderRadius: 8,
+      paddingHorizontal: rnSpacing.sm,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.card,
+      fontSize: rnType.body.size,
+    },
+    convertBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
+    convertHint: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    convertMessage: { fontSize: rnType.label.size, color: tk.brandAccent.deep },
     actions: {
       flexDirection: 'row',
       gap: rnSpacing.md,
