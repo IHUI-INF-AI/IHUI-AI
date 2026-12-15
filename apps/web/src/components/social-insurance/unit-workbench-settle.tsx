@@ -20,7 +20,7 @@ import { Badge, btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/u
 
 import { InlineRefInput } from './inline-ref-input'
 
-import { BASE, money, thisMonth } from './unit-workbench-shared'
+import { BASE, money } from './unit-workbench-shared'
 import type {
   AgreementRow,
   CertificateRow,

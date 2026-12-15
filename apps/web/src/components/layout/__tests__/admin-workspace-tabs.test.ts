@@ -24,7 +24,7 @@ describe('后台工作台标签解析', () => {
   it('所有标签 href 都有对应 page.tsx', () => {
     const src = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
     const hrefs = [...src.matchAll(/href:\s*'([^']+)'/g)]
-      .map((m) => m[1].split('?')[0] ?? m[1])
+      .map((m) => String(m[1] ?? '').split('?')[0] ?? '')
       .filter((href) => href.startsWith('/'))
 
     const missing = [...new Set(hrefs)].filter((href) => {

@@ -44,7 +44,7 @@ describe('画中画收进工作区', () => {
   it('已有同会话 CDP 页时优先聚焦,不重复开监看', () => {
     useWorkPanelStore.getState().openCdpSession('https://aizhs.top/', 'sess-1', '示例站点')
     const cdpId = tabs()[0]?.id
-    useWorkPanelStore.getState().setActiveTab(null)
+    useWorkPanelStore.getState().setActiveTab('')
 
     const landing = openSessionInWorkPanel({ sessionId: 'sess-1' })
 

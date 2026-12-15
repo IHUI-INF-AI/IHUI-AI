@@ -37,14 +37,12 @@ import {
   thisMonth,
 } from './unit-workbench-shared'
 import type {
-  CertificateRow,
-  DeclarationRow,
   EmployeeRow,
   Overview,
-  PaymentRow,
   WageDeclarationRow,
   WageItem,
 } from './unit-workbench-shared'
+import type { TabKey } from './unit-workbench-shared'
 import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
 
