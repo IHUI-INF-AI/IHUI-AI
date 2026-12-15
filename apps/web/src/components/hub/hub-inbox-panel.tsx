@@ -18,7 +18,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import type { HubTurnResult, HubWorkItem } from '@ihui/api-client'
 
 import {
@@ -134,7 +134,7 @@ export function HubInboxPanel(): React.ReactElement {
       </div>
 
       <div className="mt-3 space-y-2">
-        <textarea
+        <Textarea
           className="min-h-[72px] w-full rounded-md border bg-background px-3 py-2 text-body outline-none focus-visible:ring-2"
           placeholder={t('placeholder')}
           value={text}

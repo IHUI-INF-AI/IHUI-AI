@@ -9,6 +9,7 @@
 'use client'
 
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
+import { Textarea } from '@ihui/ui-react'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
 import { masterRoleLabel } from './master-utils'
@@ -212,7 +213,7 @@ export function AgentEditorEditForm({
       />
 
       <Field label="提示词">
-        <textarea
+        <Textarea
           value={systemPrompt}
           onChange={(event) => setSystemPrompt(event.target.value)}
           rows={9}

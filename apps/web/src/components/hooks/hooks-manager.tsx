@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Loader2, Pencil, Play, Plus, ScrollText, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, Card, CloseButton, Input, Switch } from '@ihui/ui-react'
+import { Button, Card, CloseButton, Input, Switch, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common/Empty'
 import { formatDate } from '@/lib/date-utils'
@@ -449,7 +449,7 @@ function HookEditor({
 
             {/* 条件表达式 */}
             <Field label={t('fieldCondition')} hint={t.raw('conditionHint') as string}>
-              <textarea
+              <Textarea
                 className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.condition}
                 onChange={(e) => onChange({ condition: e.target.value })}
@@ -568,7 +568,7 @@ function HookActionConfigForm({
           />
         </Field>
         <Field label={t('fieldHeaders')}>
-          <textarea
+          <Textarea
             className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookHeaders}
             onChange={(e) => onChange({ webhookHeaders: e.target.value })}
@@ -576,7 +576,7 @@ function HookActionConfigForm({
           />
         </Field>
         <Field label={t('fieldBodyTemplate')} hint={t.raw('bodyTemplateHint') as string}>
-          <textarea
+          <Textarea
             className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookBody}
             onChange={(e) => onChange({ webhookBody: e.target.value })}
@@ -590,7 +590,7 @@ function HookActionConfigForm({
     return (
       <div className="flex flex-col gap-3 rounded-md border border-border p-3">
         <Field label={t('fieldShellCommand')} required hint={t('shellCommandHint')}>
-          <textarea
+          <Textarea
             className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.scriptCommand}
             onChange={(e) => onChange({ scriptCommand: e.target.value })}
@@ -643,7 +643,7 @@ function HookActionConfigForm({
               />
             </Field>
             <Field label={t('fieldHeaders')}>
-              <textarea
+              <Textarea
                 className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.webhookHeaders}
                 onChange={(e) => onChange({ webhookHeaders: e.target.value })}

@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { CAPABILITY_LABEL_KEY, requiredParamNames } from './connector-utils'
@@ -155,7 +156,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
 
             <div className="space-y-1.5">
               <Label className="text-label text-muted-foreground">{t('paramsLabel')}</Label>
-              <textarea
+              <Textarea
                 value={paramsText}
                 onChange={(e) => setParamsText(e.target.value)}
                 spellCheck={false}

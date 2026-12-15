@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, CloseButton, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, SearchInput, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -1012,7 +1012,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           <option value="tool">{t('scenarioTool')}</option>
         </select>
       </div>
-      <textarea
+      <Textarea
         value={prompt}
         onChange={(e) => setPrompt(e.target.value.slice(0, 10000))}
         placeholder={t('promptPlaceholder')}
@@ -1246,7 +1246,7 @@ export function AiSkillInvokeDialog({
               )}
             </label>
             {long ? (
-              <textarea
+              <Textarea
                 id={`inv-var-${key}`}
                 value={val}
                 onChange={(e) => {

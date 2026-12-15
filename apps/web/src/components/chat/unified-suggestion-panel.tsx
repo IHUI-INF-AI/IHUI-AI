@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Bot, Cable, FileText, ListTodo, Loader2, Puzzle, X } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-import { Button, SearchInput, TapTarget } from '@ihui/ui-react'
+import { Button, SearchInput, TapTarget, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { isTopOverlay } from '@/lib/overlay-stack'
@@ -440,7 +440,7 @@ export function UnifiedPasteReferencePreview({
             </span>
           ))}
         </div>
-        <textarea
+        <Textarea
           data-testid="unified-paste-editor-input"
           aria-label={tc('referencePreview.editor')}
           value={draft}

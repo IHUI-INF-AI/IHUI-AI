@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { CAPABILITY_LABEL_KEY, countCapabilities, toSlug } from './connector-utils'
@@ -705,7 +706,7 @@ export function ConnectorConfigDialog({
             <div className="grid grid-cols-1 gap-2">
               <div className="space-y-1.5">
                 <Label className="text-label text-muted-foreground">{t('operationQuery')}</Label>
-                <textarea
+                <Textarea
                   value={opQuery}
                   onChange={(e) => setOpQuery(e.target.value)}
                   spellCheck={false}
@@ -714,7 +715,7 @@ export function ConnectorConfigDialog({
               </div>
               <div className="space-y-1.5">
                 <Label className="text-label text-muted-foreground">{t('operationBody')}</Label>
-                <textarea
+                <Textarea
                   value={opBody}
                   onChange={(e) => setOpBody(e.target.value)}
                   spellCheck={false}
@@ -762,7 +763,7 @@ export function ConnectorConfigDialog({
                 }}
               />
             </label>
-            <textarea
+            <Textarea
               value={openapiRaw}
               onChange={(e) => setOpenapiRaw(e.target.value)}
               placeholder={t('openapiPaste')}

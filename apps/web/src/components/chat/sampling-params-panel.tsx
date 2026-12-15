@@ -32,7 +32,19 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, Switch, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Switch,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -301,7 +313,7 @@ export function SamplingParamsPanel({
                 </option>
               ))}
             </select>
-            <textarea
+            <Textarea
               id="sampling-system-prompt"
               data-testid="sampling-system-prompt"
               value={systemPrompt}
@@ -368,7 +380,8 @@ export function SamplingParamsButton({
       side="top"
     >
       <span className="inline-flex">
-        <Button size="icon"
+        <Button
+          size="icon"
           data-testid="sampling-params-trigger"
           data-active={activeCount > 0 ? 'true' : 'false'}
           aria-label={t('triggerAria')}
@@ -379,7 +392,8 @@ export function SamplingParamsButton({
             'relative bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
             activeCount > 0 && 'text-primary ring-1 ring-stroke-selected/40',
           )}
-         variant="icon-muted">
+          variant="icon-muted"
+        >
           <SlidersHorizontal aria-hidden="true" />
           {activeCount > 0 && (
             <span

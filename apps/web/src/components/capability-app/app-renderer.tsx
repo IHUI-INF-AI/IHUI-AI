@@ -37,7 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, Textarea } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -748,7 +748,7 @@ function FieldControl({
     'w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus'
   if (field.kind === 'textarea') {
     return (
-      <textarea
+      <Textarea
         id={field.name}
         className={cn(inputClass, 'min-h-20')}
         placeholder={field.placeholder}

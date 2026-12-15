@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Check, Code2, Eye, History } from 'lucide-react'
-import { Button, CloseButton, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Button, CloseButton, SelectableChip, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { Tooltip } from '@/components/feedback'
@@ -225,7 +225,7 @@ export function CanvasOverlay() {
           className="min-h-0 w-full flex-1 bg-white"
         />
       ) : (
-        <textarea
+        <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           spellCheck={false}

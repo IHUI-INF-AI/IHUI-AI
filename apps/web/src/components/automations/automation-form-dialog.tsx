@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 import {
   createAutomation,
@@ -212,11 +213,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
             <DialogDescription>{t('form.desc')}</DialogDescription>
           </DialogHeader>
 
-          {formErr && (
-            <div className="form-error">
-              {formErr}
-            </div>
-          )}
+          {formErr && <div className="form-error">{formErr}</div>}
 
           <div className="space-y-2">
             <Label htmlFor="auto-name">{t('form.name')}</Label>
@@ -231,7 +228,7 @@ export function AutomationFormDialog({ open, onOpenChange, editing, onSaved }: P
 
           <div className="space-y-2">
             <Label htmlFor="auto-prompt">{t('form.prompt')}</Label>
-            <textarea
+            <Textarea
               id="auto-prompt"
               value={form.prompt}
               onChange={(e) => patch({ prompt: e.target.value })}

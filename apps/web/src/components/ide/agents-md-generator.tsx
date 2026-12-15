@@ -16,7 +16,7 @@
  */
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { FilePlus2, Loader2 } from 'lucide-react'
 import { confirmDialog } from '@/components/feedback'
@@ -135,7 +135,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
           >
             {t('agentsMd.draftTitle')}
           </label>
-          <textarea
+          <Textarea
             id="agents-md-draft"
             aria-label={t('agentsMd.draftTitle')}
             value={draft}

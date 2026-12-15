@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
@@ -50,7 +50,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           <span>{p.genLoading ? '生成中' : '生成 spec 草稿'}</span>
         </Button>
       </div>
-      <textarea
+      <Textarea
         value={p.requirementInput}
         onChange={(e) => p.setRequirementInput(e.target.value)}
         placeholder={
