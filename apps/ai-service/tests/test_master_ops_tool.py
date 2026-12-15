@@ -71,6 +71,37 @@ async def test_ops_gives_up_after_second_timeout() -> None:
 
 
 @pytest.mark.asyncio
+async def test_ops_rate_limited_is_its_own_code() -> None:
+    """429 必须单列 RATE_LIMITED，不能混进「服务不可用」（2026-12-15 实测）。
+
+    病灶：API 全局限流是 IP 维度的 100/分钟，浏览器面板 5 秒一轮轮询就能打满，
+    服务间调用被连带挤成 429。旧代码把它归到 AGENT_API_ERROR，模型于是对用户说
+    「运行记录服务暂时不可用（后端存储连不上）」—— 账本完全正常，这句是假故障，
+    还会把排查方向一路带偏。
+    """
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            429,
+            headers={"x-ratelimit-reset": "37"},
+            json={"code": 42900, "message": "操作失败,请稍后重试"},
+        )
+
+    envelope = await _tool(handler).handle({"action": "run_list", "limit": 5}, user_id="user-1")
+
+    assert envelope["ok"] is False
+    error = envelope["error"]
+    assert error["code"] == "RATE_LIMITED"
+    assert error["retryable"] is True
+    assert error["details"]["httpStatus"] == 429
+    assert error["details"]["retryAfterSec"] == 37
+    assert "限流" in error["message"]
+    assert "37 秒后恢复" in error["message"]
+    # 不许再出现「存储连不上」这类会误导排查的措辞
+    assert "存储" not in error["message"]
+
+
+@pytest.mark.asyncio
 async def test_run_list_empty_carries_next_steps() -> None:
     """空账本必须把下一步递到模型手边（2026-12-15 实测两次）。
 

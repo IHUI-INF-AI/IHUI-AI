@@ -2807,11 +2807,29 @@ class AgentOpsTool:
                 retryable=response.status_code >= 500,
             ) from error
         if response.status_code >= 400 or body.get("code") != 0:
+            status = response.status_code
+            # 429 单列一档(2026-12-15):API 的全局限流是「IP 维度」的,浏览器面板 5 秒一轮
+            # 轮询就能把它打满,服务间调用会被连带挤成 429。旧代码把它归到 AGENT_API_ERROR,
+            # 模型于是对用户说「运行记录服务暂时不可用(后端存储连不上)」—— 账本根本没事,
+            # 这句是假故障。限流要说「太频繁、等一会」,不是「服务挂了」。
+            if status == 429:
+                reset_raw = response.headers.get("x-ratelimit-reset") or ""
+                retry_after = reset_raw.strip() if reset_raw.strip().isdigit() else ""
+                hint = f"，约 {retry_after} 秒后恢复" if retry_after else "，稍等十几秒"
+                raise OpsToolError(
+                    "RATE_LIMITED",
+                    f"接口请求太频繁被限流了{hint}再问我一次",
+                    retryable=True,
+                    details={
+                        "httpStatus": status,
+                        "retryAfterSec": int(retry_after) if retry_after else None,
+                    },
+                )
             raise OpsToolError(
                 str(body.get("errorCode") or "AGENT_API_ERROR"),
-                str(body.get("message") or f"运行请求失败 HTTP {response.status_code}"),
-                retryable=response.status_code >= 500,
-                details={"httpStatus": response.status_code},
+                str(body.get("message") or f"运行请求失败 HTTP {status}"),
+                retryable=status >= 500,
+                details={"httpStatus": status},
             )
         data = body.get("data")
         if not isinstance(data, dict) or "result" not in data:

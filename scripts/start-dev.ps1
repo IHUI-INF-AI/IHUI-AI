@@ -342,6 +342,25 @@ function Start-ServiceProcess {
     return $true
   }
 
+  # 1a. 端口转发感知(2026-12-15 立)。
+  #     本机 8802 上挂着一条 netsh portproxy 规则(8802 → 8805),真正的 api 只能跑在 8805。
+  #     旧行为是拿 8802 判冲突 → 报 EADDRINUSE 中止,于是 api 长期以"没人管"的游离进程
+  #     跑在 8805 上:改代码不重载、限流被打满也没人看得见。删转发规则要管理员,不是每次
+  #     都能做;能自动落位就别让人肉记着。落位时把 PORT 注入子进程,健康探测仍打注册端口
+  #     (经转发照常通),对外行为不变。
+  $launchPort = $Port
+  if (-not $ReusePortOf) {
+    $forwardMap = Get-PortForwardMap
+    if ($forwardMap.ContainsKey([int]$Port)) {
+      $forwardHostPort = [string]$forwardMap[[int]$Port]
+      $forwardTarget = [int]($forwardHostPort.Split(':')[-1])
+      if ($forwardTarget -gt 0 -and $forwardTarget -ne [int]$Port) {
+        $launchPort = $forwardTarget
+        Write-Ok "端口 $Port 被端口转发规则占用(→ $launchPort)⇒ $Name 实际起在 $launchPort,对外仍走 $Port"
+      }
+    }
+  }
+
   # 1. 端口冲突检测
   # 共享端口(reusePortOf):desktop 的 8801 不是它自己的端口 —— tauri 不自占端口,
   # devUrl 指向共享 web(registry: reusePortOf="web")。共享方已 UP ⇒ 复用,不判冲突、
@@ -354,25 +373,25 @@ function Start-ServiceProcess {
   }
   if ($ReusePortOf -and $reusePort -gt 0 -and $reusePort -eq $Port -and (Test-PortInUse $reusePort)) {
     Write-Ok "端口 $Port 已由 $ReusePortOf 占用 ⇒ $Name 复用之(不再重复拉起该端口上的服务)"
-  } elseif (Test-PortInUse $port) {
+  } elseif (Test-PortInUse $launchPort) {
     # 端口上可能有多个监听者（Windows 允许重复绑定）。旧实现只 kill 第一个，
     # 剩下的那个继续吃请求，于是"重启了但页面还是旧的"。这里逐个清，清不掉就中止启动。
-    $owners = @(Get-ListeningOwners $port)
-    $ownerLabel = if ($owners.Count -gt 0) { $owners -join ',' } else { [string](Get-PortOwner $port) }
+    $owners = @(Get-ListeningOwners $launchPort)
+    $ownerLabel = if ($owners.Count -gt 0) { $owners -join ',' } else { [string](Get-PortOwner $launchPort) }
     if ($Force) {
-      Write-Warn "端口 $port 被 $($owners.Count) 个进程占用(PID=$ownerLabel),-Force 模式逐个 kill"
+      Write-Warn "端口 $launchPort 被 $($owners.Count) 个进程占用(PID=$ownerLabel),-Force 模式逐个 kill"
       foreach ($one in $owners) {
         if ($one -gt 0) { Stop-ProcessTree $one "$Name 旧进程" | Out-Null }
       }
       Start-Sleep -Seconds 2
-      if (Test-PortInUse $port) {
-        $still = (@(Get-ListeningOwners $port)) -join ','
-        Write-Err "端口 $port 仍被占用(PID=$still),启动已中止 —— 再起一个只会让两个实例抢同一端口。"
+      if (Test-PortInUse $launchPort) {
+        $still = (@(Get-ListeningOwners $launchPort)) -join ','
+        Write-Err "端口 $launchPort 仍被占用(PID=$still),启动已中止 —— 再起一个只会让两个实例抢同一端口。"
         Write-Host "       系统会话(SessionId=0)里的进程需要管理员权限:以管理员身份执行 Stop-Process -Id <pid> -Force" -ForegroundColor DarkGray
         return $false
       }
     } else {
-      Write-Err "端口 $port 已被占用(PID=$ownerLabel)。"
+      Write-Err "端口 $launchPort 已被占用(PID=$ownerLabel)。"
       Write-Host "       选项:" -ForegroundColor DarkGray
       Write-Host "       1) 重新运行带 -Force 自动 kill 占用进程" -ForegroundColor DarkGray
       Write-Host "       2) 手动跑:pwsh -File scripts/start-dev.ps1 -Clean" -ForegroundColor DarkGray
@@ -412,7 +431,10 @@ function Start-ServiceProcess {
   # 背景(当日实证):tsx watch 在 stdin 无绑定的隐藏窗口 / 管道 stdio 环境下
   # 会静默挂起(零日志、不监听);本仓另有「Node 子进程 stdin 管道 EBUSY」病灶族。
   # < NUL 让整条 pnpm→node 子进程链的 stdin 落到设备空端,斩断该族病根。
-  $cmdLine = "$Cmd " + ($argList -join ' ') + ' < NUL'
+  # 端口转发落位时子进程必须知道真实监听端口(api 读 process.env.PORT),否则它还会去抢注册端口。
+  $envPrefix = ''
+  if ($launchPort -ne $Port) { $envPrefix = "set PORT=$launchPort && " }
+  $cmdLine = $envPrefix + "$Cmd " + ($argList -join ' ') + ' < NUL'
 
   # 3. 准备日志
   if (-not (Test-Path $LogDir)) {

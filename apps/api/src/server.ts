@@ -92,6 +92,7 @@ import { scheduler } from './plugins/scheduler.js'
 import { preloadRawRetentionOptOuts } from './services/raw-retention-optout.js'
 import { isPrivateIp } from './services/ip-reputation.js'
 import { isAdminRequest } from './plugins/require-permission.js'
+import { isRateLimitExempt } from './plugins/internal-service-channel.js'
 import { preloadCodeIndexEgressOptOuts } from './services/code-index-egress-consent.js'
 import { distributedRateLimit } from './plugins/distributed-rate-limit.js'
 import { paymentIdempotency } from './plugins/payment-idempotency.js'
@@ -775,6 +776,10 @@ async function registerPlugins(server: FastifyInstance) {
       : isDev
         ? 1000
         : 100
+  /**
+   * 内部服务通道豁免全局限流(2026-12-15 立)。
+   * 判据与理由见 plugins/internal-service-channel.ts 头注;这里只做接线。
+   */
   // 2026-10-28 修复(安全审计 P1):限流计数必须是**跨实例共享**的。
   // 原实现未传 store ⇒ @fastify/rate-limit 落到 LocalStore(进程内存),后果有两个:
   //   ① 多副本部署时额度按副本数放大(登录 5/min 实际 = 5×N),爆破成本被摊薄;
@@ -815,7 +820,9 @@ async function registerPlugins(server: FastifyInstance) {
     // 且只豁免私有地址 —— 公网来源在开发档也照常限流。
     // 管理员(JWT roleId>=1)在任何档位都不限流(2026-11-15):管理面联调/公网调试不该被自己的额度挡住。
     allowList: async (req: FastifyRequest) =>
-      (isDev && isPrivateIp(req.ip)) || (await isAdminRequest(req)),
+      (isDev && isPrivateIp(req.ip)) ||
+      isRateLimitExempt(req) ||
+      (await isAdminRequest(req)),
     // 失稳安全存储:Redis 故障 → 进程内保守兜底计数,而非 fail-open 放行
     store: createFailSafeRateLimitStore(
       rateLimitRedis,
