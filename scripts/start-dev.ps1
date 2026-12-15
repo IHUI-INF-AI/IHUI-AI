@@ -493,7 +493,24 @@ function Start-ServiceProcess {
       }
     } else {
       Stop-Job $job
-      Write-Warn "WMI 通道 20s 超时(沙箱/受限会话),降级 Start-Process"
+      # WMI 通道超时了,但它可能**已经**把进程建出来 —— job 只是没来得及回传结果。
+      # 直接降级会在同一端口再起一条链:Windows 允许重复绑定,两个实例同时 LISTEN,
+      # 请求随机落到其中一个,于是"改了代码只生效一半、限流时有时无"(2026-12-15 实测:
+      # 那个 Session 0 的幽灵监听者就是这么来的,排查被它带偏了两轮)。
+      # 先给端口 6×500ms,若已监听就认定 WMI 其实成功,反查 pid 收编,不再降级。
+      $latePid = 0
+      for ($i = 0; $i -lt 6; $i++) {
+        Start-Sleep -Milliseconds 500
+        $latePid = [int](Get-PortOwner $launchPort)
+        if ($latePid -gt 0) { break }
+      }
+      if ($latePid -gt 0) {
+        $procId = $latePid
+        $spawnTier = 'wmi-late'
+        Write-Ok "WMI 迟到的进程已在端口 $launchPort 监听(PID=$latePid),不再降级起第二条链"
+      } else {
+        Write-Warn "WMI 通道 20s 超时(沙箱/受限会话),降级 Start-Process"
+      }
     }
     Remove-Job $job -Force -ErrorAction SilentlyContinue
   } catch {
@@ -521,6 +538,18 @@ function Start-ServiceProcess {
   }
 
   Write-Ok "$Name 启动成功 PID=$procId (通道:$spawnTier)"
+
+  # 4b. 双监听自检(2026-12-15):Windows 允许重复绑定,历史上因此积下过多套幽灵实例,
+  # 请求随机落到旧代码上 —— 表现是"改了代码只生效一半""限流时有时无",极难自查。
+  # 这里当场点名,不等事后排查。
+  try {
+    $listenerOwners = @(Get-ListeningOwners $launchPort)
+    if ($listenerOwners.Count -gt 1) {
+      Write-Warn "⚠ 端口 $launchPort 上有 $($listenerOwners.Count) 个监听者(PID=$($listenerOwners -join ',')) —— 请求会随机落到旧实例上,请用 -Force 重跑或逐个 Stop-Process 清掉多余的"
+    }
+  } catch {
+    # 取不到监听者不影响启动
+  }
 
   # 5. 写 PID 注册表
   $map = Get-PidMap
