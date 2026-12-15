@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348 navigator=c49e1cd793313668061345f038d36952268ed2401429a24ff7d32945ca3ca168 overrides=914fd9bc1e838a083e299058047dac2d1b8c17e70e6783933540373c30c64a92
+// inputSha256: contract=4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348 navigator=c49e1cd793313668061345f038d36952268ed2401429a24ff7d32945ca3ca168 overrides=004011fb55198f29c24c108016e3dd6a329f684e81056537d27317034d29af65
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -335,7 +335,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ApiKeys: 'settings/api-keys',
   AppPermission: 'app-permissions',
   AppSquare: 'app-square',
-  ArticleDetail: { path: 'blog/:slug', alias: ['articles/:id'] },
+  ArticleDetail: { path: 'blog/:id', alias: ['articles/:id'] },
   ArticleEdit: 'articles/edit',
   ArticleHot: 'articles/hot',
   ArticleList: { path: 'blog', alias: ['articles'] },
@@ -352,7 +352,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   BusinessCard: { path: 'business-card', alias: ['business-card/share/:id'] },
   BusinessCardEdit: 'business-card/edit',
   BusinessLicense: 'business-license',
-  CapabilityAppView: 'capability-apps/:id',
+  CapabilityAppView: 'capability-apps/:appId',
   CapabilityMarket: 'capability-market',
   Carte: 'carte',
   CertDetail: 'certificate/:id',
@@ -372,7 +372,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   CloudRun: 'cloud-run',
   Community: 'community',
   CompanyCapabilities: 'company/capabilities',
-  CompanyDepartment: 'company/departments/:dept',
+  CompanyDepartment: 'company/departments/:deptId',
   Compare: {
     path: 'compare',
     alias: [

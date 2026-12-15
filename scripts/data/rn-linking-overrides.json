@@ -84,6 +84,18 @@
     "screen": "KnowledgeDoc",
     "reason": "KnowledgeDoc 还要求 title，路径无法提供；打开后由屏内取详情补标题，深链只保证 id 到达。"
   },
+  "/blog/[slug]": {
+    "paramMap": { "slug": "id" },
+    "reason": "ArticleDetail 的参数键是 id（RootStackParamList 与屏内 route.params.id），不是 slug；URL 段改名不影响 Web 路径形状。旧值是 blog/:slug，深链进来 params 里只有 slug，屏读 id 得到空 = 文章页打不开。"
+  },
+  "/capability-apps/[id]": {
+    "paramMap": { "id": "appId" },
+    "reason": "CapabilityAppView 的参数键是 appId；旧 pattern 给 id，屏内 route.params.appId 为空直接进「缺少 appId」分支 = 空屏。"
+  },
+  "/company/departments/[dept]": {
+    "paramMap": { "dept": "deptId" },
+    "reason": "CompanyDepartmentScreen 的参数键是 deptId（App 内跳转也传 deptId）；旧 pattern 给 dept，屏读 deptId 为空回落 'gm' —— 点销售部链接会看到总经办，是明确的错页。"
+  },
   "/knowledge-rag/[id]/chunks": {
     "screen": "KnowledgeDoc",
     "aliasOf": "/knowledge-rag/[id]",
