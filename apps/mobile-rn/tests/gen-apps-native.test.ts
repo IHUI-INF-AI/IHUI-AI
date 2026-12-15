@@ -609,7 +609,7 @@ describe('运营后台与开发者控制台原生化（侧栏可点豁免清零�
     expect(s).toContain('manual/knowledge-base')
     expect(s).toContain('self-host')
     expect(s).not.toContain('WEB_BASE_URL')
-    expect(NAV).toContain('Docs: undefined')
+    expect(NAV).toContain('Docs: { slug?: string } | undefined')
     expect(NAV).toContain('name="Docs" component={DocsScreen}')
   })
 })

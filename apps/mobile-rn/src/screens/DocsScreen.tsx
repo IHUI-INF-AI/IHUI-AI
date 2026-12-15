@@ -14,7 +14,8 @@
  * 明确说未发布，不拿占位文案冒充。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -85,6 +86,7 @@ interface DocRow {
 
 export function DocsScreen() {
   const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<RouteProp<Record<'Docs', { slug?: string }>, 'Docs'>>()
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
@@ -135,6 +137,14 @@ export function DocsScreen() {
         e.title.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.key.includes(q),
     )
   }, [keyword])
+
+  // 深链 docs/:slug 带的是「要看哪一篇」。进来直接把正文拉起来，
+  // 停在文档目录上等于让人再点一次——带 slug 却落列表就是深链失效。
+  const deepDocSlug = route.params?.slug
+  useEffect(() => {
+    if (!deepDocSlug || openKey) return
+    void open(deepDocSlug)
+  }, [deepDocSlug, openKey, open])
 
   const card = { backgroundColor: tk.surface.card, borderColor: tk.stroke.default }
 
@@ -243,6 +253,7 @@ export function DocsScreen() {
                       style={{
                         color: tk.text.primary,
                         fontSize: rnType.bodySm.size,
+                        lineHeight: rnType.bodySm.lineHeight,
                         fontWeight: FONT_WEIGHTS.semibold,
                       }}
                     >
