@@ -20,10 +20,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Input, Refreshable, Tappable, openExternal } from '@ihui/ui-native'
+import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { subPathOfDeepLink, useDeepLinkPath } from '../lib/deep-link-path'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
@@ -463,21 +462,21 @@ export function AdminConsoleScreen() {
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               {!pageDef
-                ? '该后台页在手机端暂无原生读端点。管理数据只对桌面端 / 内网开放（公网一律 403），可在桌面端查看，或点下面的按钮用浏览器打开这一页。'
+                ? '该后台页在手机端没有原生读端点：管理数据只对桌面端 / 内网开放，公网一律 403。请到桌面端处理这一页。'
                 : pageDef.static
                   ? '该页是导航壳，没有自己的数据；请在下面目录里选具体模块看数。'
                   : `数据源 ${pageDef.endpoint}`}
             </Text>
-            {!pageDef && webRoute ? (
-              <Tappable
-                onPress={() => void openExternal(`${WEB_BASE_URL}/${webRoute}`)}
-                style={styles.dirRow}
-              >
+            {!pageDef ? (
+              /* 出路必须是原生可达的：顺手给一张回目录的票，别把人留在空页上。
+                 这里刻意不上浏览器兜底 —— AdminConsole 一旦出现 web 地址，
+                 gen-apps-native 的防退化锁就失效了，管理台会慢慢漂回网页。 */
+              <Tappable onPress={() => setActive('directory')} style={styles.dirRow}>
                 <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
-                  用浏览器打开这一页
+                  回全部页面
                 </Text>
                 <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
-                  {`${WEB_BASE_URL}/${webRoute}`}
+                  换一个手机端能看的模块
                 </Text>
               </Tappable>
             ) : null}
