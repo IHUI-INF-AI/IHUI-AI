@@ -24,7 +24,10 @@ import * as safeIcons from '../lucide-safe'
 afterEach(cleanup)
 
 const baseline = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, '../../../../../../scripts/data/lucide-safe-icons-baseline.json'), 'utf8'),
+  readFileSync(
+    resolve(import.meta.dirname, '../../../../../../scripts/data/lucide-safe-icons-baseline.json'),
+    'utf8',
+  ),
 ) as { dangerousIcons: string[] }
 
 /** lucide-react 的导出表：每行形如 export { default as X, default as Y } from './icons/<kebab>.mjs' */
@@ -45,7 +48,9 @@ function upstreamKebabOf(name: string): string | null {
   return null
 }
 
-const exported = Object.entries(safeIcons) as Array<[string, React.ComponentType<{ className?: string }>]>
+const exported = Object.entries(safeIcons) as Array<
+  [string, React.ComponentType<{ className?: string }>]
+>
 
 describe('lucide-safe 内联图标', () => {
   it('导出集合与守门基线 dangerousIcons 完全一致（两边不许漂移）', () => {
@@ -71,7 +76,9 @@ describe('lucide-safe 内联图标', () => {
 
   it('className 透传，且不覆盖 lucide 类名', () => {
     const { container } = render(<safeIcons.ListTree className="h-4 w-4 shrink-0" />)
-    expect(container.querySelector('svg')!.getAttribute('class')).toBe('lucide lucide-list-tree h-4 w-4 shrink-0')
+    expect(container.querySelector('svg')!.getAttribute('class')).toBe(
+      'lucide lucide-list-tree h-4 w-4 shrink-0',
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
