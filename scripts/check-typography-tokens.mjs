@@ -40,13 +40,7 @@
  */
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-} from './lib/face-reader.mjs'
+import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 
@@ -525,16 +519,6 @@ if (process.argv.includes('--self-test')) {
   process.exit(0)
 }
 
-function faceTexts(face, paths) {
-  if (face === 'worktree') {
-    const map = new Map()
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  const specs = paths.map((p) => (face === 'staged' ? `:${p}` : `HEAD:${p}`))
-  return catBatch(ROOT, specs)
-}
-
 function hasFlag(name) {
   return process.argv.includes(name)
 }
@@ -589,7 +573,7 @@ function main() {
     process.exit(2)
   }
 
-  const texts = faceTexts(face, files)
+  const texts = faceTextMap(face, files)
   const judged = []
   const unjudged = []
   for (const rel of files) {

@@ -43,13 +43,7 @@
  */
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-} from './lib/face-reader.mjs'
+import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
 
@@ -1086,18 +1080,6 @@ function hasFlag(name) {
   return process.argv.includes(name)
 }
 
-function faceTexts(face, paths) {
-  if (face === 'worktree') {
-    const map = new Map()
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  return catBatch(
-    ROOT,
-    paths.map((p) => (face === 'staged' ? `:${p}` : `HEAD:${p}`)),
-  )
-}
-
 function specOf(face, rel) {
   return face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`
 }
@@ -1139,7 +1121,7 @@ function main() {
     process.exit(2)
   }
 
-  const texts = faceTexts(face, files)
+  const texts = faceTextMap(face, files)
   const judged = []
   const outlined = []
   const outlineSuspects = []
@@ -1177,7 +1159,7 @@ function main() {
     }
   }
   if (focusExtraFiles.length > 0) {
-    const extraTexts = faceTexts(face, focusExtraFiles)
+    const extraTexts = faceTextMap(face, focusExtraFiles)
     for (const rel of focusExtraFiles) {
       const text = extraTexts.get(specOf(face, rel))
       if (text === null || text === undefined) {
@@ -1196,7 +1178,7 @@ function main() {
     const entries = []
     const srcAll = list.filter((p) => /\.(tsx?|mts)$/.test(p) && !EXCLUDE_RE.test(p))
     try {
-      const srcTexts = faceTexts(face, srcAll)
+      const srcTexts = faceTextMap(face, srcAll)
       for (const rel of srcAll) entries.push([rel, srcTexts.get(specOf(face, rel))])
       // 同上:空射程不得退化成全仓枚举(见 focusExtraFiles 处的守卫注释)
       const extraAll =
@@ -1206,7 +1188,7 @@ function main() {
             )
           : []
       if (extraAll.length > 0) {
-        const extraAllTexts = faceTexts(face, extraAll)
+        const extraAllTexts = faceTextMap(face, extraAll)
         for (const rel of extraAll) entries.push([rel, extraAllTexts.get(specOf(face, rel))])
       }
     } catch (e) {

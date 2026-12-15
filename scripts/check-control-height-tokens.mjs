@@ -14,13 +14,7 @@
  */
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-} from './lib/face-reader.mjs'
+import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = [
@@ -94,16 +88,6 @@ function scanText(rel, text) {
 }
 
 /** 一次批量读一组规格(同面同轮),取不到由调用方折「未判定」。 */
-function faceTexts(face, paths) {
-  if (face === 'worktree') {
-    const map = new Map()
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  const specs = paths.map((p) => (face === 'staged' ? `:${p}` : `HEAD:${p}`))
-  return catBatch(ROOT, specs)
-}
-
 function hasFlag(name) {
   return process.argv.includes(name)
 }
@@ -135,7 +119,7 @@ function main() {
     process.exit(2)
   }
 
-  const texts = faceTexts(face, files)
+  const texts = faceTextMap(face, files)
   const unjudged = []
   for (const rel of files) {
     const spec = face === 'worktree' ? rel : face === 'staged' ? `:${rel}` : `HEAD:${rel}`

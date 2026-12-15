@@ -1757,6 +1757,23 @@ export function requireWorktreeFace(face = 'worktree') {
   return resolved
 }
 
+/**
+ * 面 → 「路径 → 全文」表,worktree 读盘、staged 读索引、head 读 HEAD blob。
+ *
+ * 立因(2026-12-15,§0.6):check-bare-decode-uri / check-control-height-tokens /
+ * check-typography-tokens / check-web-button-single-source 四门各写一份 faceTexts(唯一差别是
+ * 第四份换行排版),语义逐字相同 —— 收成这一份,四门只留调用。
+ */
+export function faceTextMap(face, paths, { root = ROOT } = {}) {
+  if (face === 'worktree') {
+    const map = new Map()
+    for (const p of paths) map.set(p, readWorktreeFile(root, p))
+    return map
+  }
+  const specs = paths.map((p) => (face === 'staged' ? `:${p}` : `HEAD:${p}`))
+  return catBatch(root, specs)
+}
+
 let gateBodyChecked = null
 
 function enforceGateBodyForFace(face) {

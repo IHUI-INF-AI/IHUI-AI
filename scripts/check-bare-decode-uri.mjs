@@ -38,7 +38,7 @@
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
+import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -119,16 +119,6 @@ function countFor(text) {
 }
 
 /** 一次批量读一组规格(同面同轮),失败向上抛 Undetermined 由调用方折未判定。 */
-function faceTexts(face, paths) {
-  if (face === 'worktree') {
-    const map = new Map()
-    for (const p of paths) map.set(p, readWorktreeFile(ROOT, p))
-    return map
-  }
-  const specs = paths.map((p) => (face === 'staged' ? `:${p}` : `HEAD:${p}`))
-  return catBatch(ROOT, specs)
-}
-
 export function runAudit({ face = 'head', files: only = null } = {}) {
   let list
   if (only && only.length) {
@@ -142,7 +132,7 @@ export function runAudit({ face = 'head', files: only = null } = {}) {
   }
 
   const unjudgedEarly = []
-  const cur = faceTexts(face, files)
+  const cur = faceTextMap(face, files)
   // 三面统一:被审面取不到的路径先点名进 unjudged(不视为"无违规");取到且含关键字才成为候选
   const candidates = []
   for (const p of files) {
@@ -156,7 +146,7 @@ export function runAudit({ face = 'head', files: only = null } = {}) {
   }
   const cand = candidates
   const headMap =
-    cand.length && face !== 'worktree' ? faceTexts('head', cand) : new Map()
+    cand.length && face !== 'worktree' ? faceTextMap('head', cand) : new Map()
 
   const fails = []
   const stocks = []
