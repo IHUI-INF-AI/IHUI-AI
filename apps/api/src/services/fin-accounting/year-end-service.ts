@@ -14,24 +14,16 @@
  * 需要的"年初数"以 openingSnapshot 冻结在本表,供导出/备查。
  */
 
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
-import { finAccount, finLedger, finPeriodClose, finYearEnd } from '@ihui/database'
+import { finAccount, finPeriodClose, finYearEnd } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
+import { loadLedger } from './ledger-loader.js'
 import { fromCents, toCents } from './money.js'
 import { assertPeriod, nextPeriod } from './period.js'
 import { computeTrialBalance } from './balance-service.js'
 import { createVoucher } from './voucher-service.js'
-
-async function loadLedger(ledgerId: string) {
-  const [ledger] = await db
-    .select()
-    .from(finLedger)
-    .where(and(eq(finLedger.id, ledgerId), isNull(finLedger.deletedAt)))
-  if (!ledger) throw new AppError('账套不存在或已删除', 404, 'FIN_LEDGER_NOT_FOUND')
-  return ledger
-}
 
 /** 年度参数必须是 2000~2100 的整数(防止把期间字符串直接塞进来) */
 function assertYear(year: number) {

@@ -16,8 +16,9 @@
 import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
-import { finAccount, finLedger, finVoucher, finVoucherLine } from '@ihui/database'
+import { finAccount, finVoucher, finVoucherLine } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
+import { loadLedger } from './ledger-loader.js'
 import { fromCents, toCents } from './money.js'
 import { assertPeriod } from './period.js'
 import { computeTrialBalance } from './balance-service.js'
@@ -25,15 +26,6 @@ import { computeTrialBalance } from './balance-service.js'
 const CASH_CODES = ['1001', '1002', '1012']
 const INVESTING_CODES = ['1511', '1601', '1602', '1604', '1606', '1701', '1702', '1801', '5111']
 const FINANCING_CODES = ['2001', '2501', '2701', '3001', '3002', '3101', '3104']
-
-async function loadLedger(ledgerId: string) {
-  const [ledger] = await db
-    .select()
-    .from(finLedger)
-    .where(and(eq(finLedger.id, ledgerId), isNull(finLedger.deletedAt)))
-  if (!ledger) throw new AppError('账套不存在或已删除', 404, 'FIN_LEDGER_NOT_FOUND')
-  return ledger
-}
 
 async function loadAccount(ledgerId: string, code: string) {
   const [row] = await db
