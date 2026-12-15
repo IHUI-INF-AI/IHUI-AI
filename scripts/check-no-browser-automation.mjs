@@ -14,7 +14,7 @@
  * 读 Cookie 库（只读 SQLite/DPAPI）不算自起浏览器，放行。
  *
  * 用法：
- *   node scripts/check-no-browser-automation.mjs             # 检查（CI/pre-commit 用）
+ *   node scripts/check-no-browser-automation.mjs             # 检查(本机人工核查;全仓扫描约 60s,未接入日常提交链)
  *   node scripts/check-no-browser-automation.mjs --update-baseline  # 把存量记进基线
  *
  * 基线只为锁住“已经在仓里的存量”，不给出新增放行：基线外的任何命中都会失败。
