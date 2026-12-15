@@ -232,12 +232,18 @@ try {
   #    全仓判据会让本脚本永远 skipped-dirty-worktree（README 的 RECENT UPDATES 更是
   #    post-commit 钩子每次提交后必刷的派生内容，天然常脏）。真正要防的是"把别人没写完
   #    的移动端代码打进包"，所以判面收窄到构建面路径，其余脏项照旧打印备查、不拦。
-  #    2026-12-15 二次精确化：packages/i18n 按端分目录，RN 包只读 messages/shared/ 与
-  #    messages/mobile-rn/（源码 loader 在 src/），messages/{web,api,cli,extension,miniapp-taro}
-  #    是别端专属文案 —— 实测 5 份 messages/web/*.json 被某会话长期半提交，把构建面
-  #    永久顶脏、发版全被 skipped。这里按 RN 真实消费面放行别端文案；若哪天 RN 开始直接
-  #    import 别端 messages，必须同批复验本正则。
-  $buildFacePattern = '^(apps/mobile-rn/|packages/(app|ui-native|shared|design-tokens)/|packages/i18n/(src/|messages/(shared|mobile-rn)/)|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'
+  #    2026-12-15 三次精确化：apps/mobile-rn/android/ 是 expo prebuild 的**生成目录**
+  #    （发版 [2.7] 自己会 prebuild 重建整个目录 + patch 重打定制），不该当作
+  #    「别人未提交的源码」拦截发版。实测：并发会话反复跑 prebuild 把 build.gradle
+  #    minify/versionCode、proguard、colors/styles 冲回默认值，5 个生成文件把构建面
+  #    永久顶脏。手改生成物不是正确工作流（定制应进 app.json/config plugin），发版
+  #    prebuild 本来就会覆盖它 —— 故排除 android/ 子树，其余 mobile-rn 源码/配置照旧严判。
+  #    文件被冲时的现场已按惯例备份到 .ihui-agent/tmp/prebuild-overwrites-<ts>/。
+  #    i18n 口径（同批二次精确化）：RN 包只读 messages/shared/ 与 messages/mobile-rn/
+  #    （源码 loader 在 src/），messages/{web,api,cli,extension,miniapp-taro} 是别端专属
+  #    文案 —— 实测 5 份 messages/web/*.json 被某会话长期半提交把构建面顶脏。若哪天 RN
+  #    开始直接 import 别端 messages，必须同批复验本正则。
+  $buildFacePattern = '^(apps/mobile-rn/(?!android/)|packages/(app|ui-native|shared|design-tokens)/|packages/i18n/(src/|messages/(shared|mobile-rn)/)|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'
   $dirtyAll = @((& git -C $RepoRoot status --porcelain --untracked-files=no 2>&1) | Where-Object { $_ -ne '' })
   $dirty = @($dirtyAll | Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -match $buildFacePattern) })
   if ($dirtyAll.Count -gt $dirty.Count) {
