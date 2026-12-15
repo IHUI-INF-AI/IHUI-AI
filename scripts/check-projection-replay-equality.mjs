@@ -33,6 +33,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments, maskCommentsAndStrings } from './lib/code-mask.mjs'
+import { readFacePairs } from './lib/face-reader.mjs'
+export const readFace = (root, face, files) => readFacePairs(root, face, files, GIT_TIMEOUT)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** 站点清单的打印截断(`--all` 解开;`--json` 面永远是全量)。 */
@@ -430,13 +432,6 @@ export function listFace(root, face) {
     else files.push(rel)
   }
   return { files: files.sort(), excluded }
-}
-
-export function readFace(root, face, files) {
-  if (face === 'worktree') return files.map((rel) => ({ rel, src: readWorktreeFile(root, rel) }))
-  const pre = face === 'staged' ? ':' : 'HEAD:'
-  const got = catBatch(root, files.map((p) => `${pre}${p}`), { timeout: GIT_TIMEOUT, maxBuffer: 1 << 28 })
-  return files.map((rel) => ({ rel, src: got.get(`${pre}${rel}`) ?? null }))
 }
 
 function tally(a) {

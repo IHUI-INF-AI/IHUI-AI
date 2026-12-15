@@ -122,20 +122,6 @@ const mode = dryRun ? 'dry-run' : checkMode ? 'check' : 'sync'
  * @param {number} bytes
  * @returns {string}
  */
-function formatBytes(bytes) {
-  if (bytes <= 0) return '-'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let value = bytes
-  let unitIndex = 0
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024
-    unitIndex++
-  }
-  return unitIndex === 0
-    ? `${Math.round(value)} ${units[unitIndex]}`
-    : `${value.toFixed(1)} ${units[unitIndex]}`
-}
-
 /**
  * 安全读取 JSON 文件,解析失败返回 null。
  * @param {string} filePath
@@ -839,6 +825,7 @@ ${C.bold}路径映射:${C.reset}
 }
 
 import { pathToFileURL } from 'node:url'
+import { formatBytes } from './lib/format-bytes.mjs'
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

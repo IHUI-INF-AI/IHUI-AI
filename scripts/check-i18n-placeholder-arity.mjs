@@ -59,6 +59,7 @@ import {
 } from './lib/i18n-placeholder-arity.mjs'
 // 判面层单一源(守门 312:注册门必须接 face-reader,面名不得各写一份)
 import { FACES, FACE_LABEL } from './lib/face-reader.mjs'
+import { stagedFilesOf } from './lib/staged-files.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -179,25 +180,7 @@ if (!allFiles.length) {
   process.exit(2)
 }
 
-function stagedFiles() {
-  try {
-    const out = execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      windowsHide: true,
-    })
-    return out
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((f) => path.join(REPO_ROOT, f))
-  } catch (e) {
-    console.error(`❌ 未判定:读不到暂存区文件清单 — ${e.message}`)
-    process.exit(2)
-  }
-}
-
-const files = isStaged ? stagedFiles() : allFiles
+const files = isStaged ? stagedFilesOf(REPO_ROOT) : allFiles
 const findings = []
 let callCount = 0
 let dynamicCount = 0

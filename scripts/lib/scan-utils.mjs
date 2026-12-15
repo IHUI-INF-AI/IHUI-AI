@@ -170,6 +170,27 @@ export function readCallSpan(src, openIdx) {
 }
 
 /**
+ * 递归收集目录下的源码文件(`.tsx/.ts/.jsx/.js`),跳过 `node_modules`/`__tests__`/`__snapshots__`。
+ *
+ * 立因(2026-12-15,§0.6):check-shared-screen-raw-colors 与 check-shared-screen-static-theme-colors
+ * 各写一份 collectSourceFiles,逐字同体。
+ */
+export function collectSourceFiles(root) {
+  const out = []
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      if (name === 'node_modules' || name === '__tests__' || name === '__snapshots__') continue
+      const abs = join(dir, name)
+      const stat = statSync(abs)
+      if (stat.isDirectory()) walk(abs)
+      else if (/\.(tsx?|jsx?)$/.test(name)) out.push(abs)
+    }
+  }
+  walk(root)
+  return out
+}
+
+/**
  * 按取材面列一组目录下的 `.tsx/.ts/.css`(跳过测试文件),返回 `{ files, reason }`。
  *
  * 立因(2026-12-15,§0.6):check-miniapp-style-tiers 与 check-web-rn-style-tiers

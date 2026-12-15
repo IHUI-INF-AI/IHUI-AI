@@ -235,9 +235,14 @@ test('T7 取材面形状锁(守门 118 的半接线型):引层且不自己派生
   // 遮噪只引那一份实现,判据面 = 剥注释、保留字符串(门体头注本来就要逐字写出被禁的词)
   const face = maskComments(raw)
   assert.match(raw, /from '\.\/lib\/face-reader\.mjs'/, '必须引 face-reader 那层')
-  assert.match(face, /catBatch\s*\(/, '正文必须经层的 catBatch(引了层却自己取 = half-wired,守门 118 那一型)')
-  assert.match(face, /readWorktreeFile\s*\(/, 'worktree 逃生舱也必须走层出口')
-  assert.match(face, /gitRaw\s*\(/, '枚举走层的派生出口(带 timeout 与显式 stdio)')
+  // 2026-12-15 改判(§0.6):readFace 连实体已收进 lib/face-reader.readFacePairs(单源),
+  // 门体只许留一行薄委托;所以「引层且真用层」判到 readFacePairs,catBatch/readWorktreeFile/gitRaw
+  // 这三件应在 lib 里各恰好一份 —— 不再要求门体自己出现。
+  assert.match(face, /readFacePairs\s*\(/, '正文必须经层的 readFacePairs(引了层却自己取 = half-wired)')
+  const faceReaderSrc = readFileSync(join(HERE, '..', 'lib', 'face-reader.mjs'), 'utf8')
+  assert.match(faceReaderSrc, /catBatch\s*\(/, '层里必须有 catBatch 取数出口')
+  assert.match(faceReaderSrc, /readWorktreeFile\s*\(/, '层里必须有 worktree 逃生舱出口')
+  assert.match(faceReaderSrc, /gitRaw\s*\(/, '层里必须有 gitRaw 枚举出口')
   // 禁令按**形态**判而不是按词判:`show` 只认它作为 git 动词出现的那一档( `'show'` ),
   // 否则任何叫 showAll / setShow 的合法标识符都会把这条锁变成误红(假阳比漏报更贵)。
   const BANNED = [

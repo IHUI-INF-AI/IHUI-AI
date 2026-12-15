@@ -44,6 +44,8 @@ import { maskCommentsAndStrings, scanSpans } from './lib/code-mask.mjs'
 import { extractSqlLiterals } from './check-authorization-column-isolation.mjs'
 // 带值旗标取值判死单源(G-322):本站不再自写 argValue 副本。
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { readFacePairs } from './lib/face-reader.mjs'
+export const readFace = (root, face, files) => readFacePairs(root, face, files, GIT_TIMEOUT)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120_000 // 守门 80:热路径 git 只读调用不得无界
@@ -575,13 +577,6 @@ export function listProbeBearing(root, face) {
     throw new Undetermined(`覆盖面枚举失败:${String((e && (e.stderr || e.message)) || '').slice(0, 200)}`)
   }
   return String(out).split(/\r?\n/).map((p) => p.trim().replace(/^HEAD:/, '')).filter(Boolean)
-}
-
-export function readFace(root, face, files) {
-  if (face === 'worktree') return files.map((rel) => ({ rel, src: readWorktreeFile(root, rel) }))
-  const pre = face === 'staged' ? ':' : 'HEAD:'
-  const got = catBatch(root, files.map((p) => `${pre}${p}`), { timeout: GIT_TIMEOUT, maxBuffer: 1 << 28 })
-  return files.map((rel) => ({ rel, src: got.get(`${pre}${rel}`) ?? null }))
 }
 
 export function analyze(arg = {}) {

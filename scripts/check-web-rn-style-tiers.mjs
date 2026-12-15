@@ -80,6 +80,8 @@ import { maskComments } from './lib/code-mask.mjs'
 // 取材面一律经统一层(§0.4 / 守门 118):自己派生 git 取 blob 正文 = 第二份取材实现,必然漂移。
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { listTierFiles } from './lib/scan-utils.mjs'
+import { fetchTextsFace } from './lib/face-reader.mjs'
+export const fetchTexts = (paths) => fetchTextsFace(ROOT, FACE, paths, SPEC_PREFIX)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -125,24 +127,6 @@ const TW_TEXT = { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '3xl': 30
  * 正文:一次批量取。逐条 `git show` 实测 888+3674 文件要 26s;
  * `catBatch` 先把路径规格折成 oid(同 blob 只读一次),清单与内容同面同轮(§0.4)。
  */
-export function fetchTexts(paths) {
-  const m = new Map()
-  if (FACE === 'worktree') {
-    for (const p of paths) {
-      try {
-        m.set(p, readWorktreeFile(ROOT, p))
-      } catch {
-        m.set(p, null)
-      }
-    }
-    return m
-  }
-  const specs = paths.map((p) => SPEC_PREFIX + p)
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 28 })
-  for (const p of paths) m.set(p, got.get(SPEC_PREFIX + p) ?? null)
-  return m
-}
-
 /** 档表:从被审面读 TS 源,交派生器同一把尺解析 ⇒ 零复算。取不到 ⇒ 抛错由 main 落 exit 2。 */
 function loadTierTable() {
   const rels = [SPACING_REL, TYPOGRAPHY_REL, ELEVATION_REL, RADIUS_REL]

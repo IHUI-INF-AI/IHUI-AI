@@ -45,6 +45,8 @@ import { buildEntries, cssStepName, parseTokenTables } from './sync-css-tokens.m
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { listTierFiles } from './lib/scan-utils.mjs'
+import { fetchTextsFace } from './lib/face-reader.mjs'
+const fetchTexts = (paths) => fetchTextsFace(ROOT, FACE, paths, SPEC_PREFIX)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -255,24 +257,6 @@ export function reduceCounts(list) {
     literalPct: all ? Number(((literal / all) * 100).toFixed(1)) : 0,
     samples,
   }
-}
-
-function fetchTexts(paths) {
-  const m = new Map()
-  if (FACE === 'worktree') {
-    for (const p of paths) {
-      try {
-        m.set(p, readWorktreeFile(ROOT, p))
-      } catch {
-        m.set(p, null)
-      }
-    }
-    return m
-  }
-  const specs = paths.map((p) => SPEC_PREFIX + p)
-  const got = catBatch(ROOT, specs, { maxBuffer: 1 << 28 })
-  for (const p of paths) m.set(p, got.get(SPEC_PREFIX + p) ?? null)
-  return m
 }
 
 function loadTierTable() {

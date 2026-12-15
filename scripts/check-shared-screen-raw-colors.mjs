@@ -23,6 +23,7 @@ import { parseJsonRootArgs } from './lib/dash-args.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { collectSourceFiles } from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -50,21 +51,6 @@ function stripBlockComments(text) {
 function stripLineComment(line) {
   const idx = line.indexOf('//')
   return idx >= 0 ? line.slice(0, idx) : line
-}
-
-function collectSourceFiles(root) {
-  const out = []
-  const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
-      if (name === 'node_modules' || name === '__tests__' || name === '__snapshots__') continue
-      const abs = join(dir, name)
-      const stat = statSync(abs)
-      if (stat.isDirectory()) walk(abs)
-      else if (/\.(tsx?|jsx?)$/.test(name)) out.push(abs)
-    }
-  }
-  walk(root)
-  return out
 }
 
 /**

@@ -1825,6 +1825,51 @@ function enforceGateBodyForFace(face) {
  * 读失败**原样抛** —— 一个编码/权限错误不得伪装成"该文件不存在"的业务结论。
  */
 /**
+ * 按取材面把一组相对路径读成 `{ rel, src }` 数组(取不到记 null,不抛)。
+ *
+ * 立因(2026-12-15,§0.6):check-projection-replay-equality 与
+ * check-redundant-discriminator-predicate 各写一份 readFace,逐字同体。
+ * @param {string} root
+ * @param {'head'|'staged'|'worktree'} face
+ * @param {string[]} files
+ * @param {number} [timeout] catBatch 超时(毫秒)
+ */
+export function readFacePairs(root, face, files, timeout) {
+  if (face === 'worktree') return files.map((rel) => ({ rel, src: readWorktreeFile(root, rel) }))
+  const pre = face === 'staged' ? ':' : 'HEAD:'
+  const got = catBatch(root, files.map((p) => `${pre}${p}`), { timeout, maxBuffer: 1 << 28 })
+  return files.map((rel) => ({ rel, src: got.get(`${pre}${rel}`) ?? null }))
+}
+
+/**
+ * 按取材面把一组相对路径读成 Map(worktree 面读不到记 null)。
+ *
+ * 立因(2026-12-15,§0.6):check-miniapp-style-tiers 与 check-web-rn-style-tiers
+ * 各写一份 fetchTexts,逐字同体(差别只是在场的 ROOT/FACE/SPEC_PREFIX)。
+ * @param {string} root
+ * @param {'head'|'staged'|'worktree'} face
+ * @param {string[]} paths
+ * @param {string} prefix 非 worktree 面的修订前缀(例 `HEAD:` / `:`)
+ */
+export function fetchTextsFace(root, face, paths, prefix) {
+  const m = new Map()
+  if (face === 'worktree') {
+    for (const p of paths) {
+      try {
+        m.set(p, readWorktreeFile(root, p))
+      } catch {
+        m.set(p, null)
+      }
+    }
+    return m
+  }
+  const specs = paths.map((p) => prefix + p)
+  const got = catBatch(root, specs, { maxBuffer: 1 << 28 })
+  for (const p of paths) m.set(p, got.get(prefix + p) ?? null)
+  return m
+}
+
+/**
  * 按取材面批量读一组相对路径(取不到的记 null,不抛)。
  *
  * 立因(2026-12-15,§0.6):check-registry-layer-drift 与 cross-end-pipeline-inventory

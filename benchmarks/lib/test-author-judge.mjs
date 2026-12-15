@@ -3,31 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { stripComments } from './dry-judge.mjs';
+import { readBalanced } from '../../scripts/lib/js-balanced.mjs'
 
 const FUNCS = ['capitalize', 'isBlank', 'countVowels'];
 const COMPARE = new Set(['equal', 'strictEqual', 'deepEqual', 'deepStrictEqual']);
-
-function readBalanced(code, openIdx, openCh, closeCh) {
-  let depth = 0;
-  for (let i = openIdx; i < code.length; i += 1) {
-    const c = code[i];
-    if (c === "'" || c === '"' || c === '`') {
-      const q = c;
-      i += 1;
-      while (i < code.length && code[i] !== q) {
-        if (code[i] === '\\') i += 1;
-        i += 1;
-      }
-      continue;
-    }
-    if (c === openCh) depth += 1;
-    else if (c === closeCh) {
-      depth -= 1;
-      if (depth === 0) return { end: i, inner: code.slice(openIdx + 1, i) };
-    }
-  }
-  return null;
-}
 
 function splitTopArgs(inner) {
   const args = [];

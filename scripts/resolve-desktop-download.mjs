@@ -51,6 +51,7 @@ import {
   buildUpdaterPlatforms,
   findPlatformAmbiguity,
 } from './lib/tauri-updater-platforms.mjs'
+import { formatBytes } from './lib/format-bytes.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -90,20 +91,6 @@ function log(level, msg) {
 }
 
 /** 格式化字节数 */
-function formatBytes(bytes) {
-  if (bytes <= 0) return '-'
-  const units = ['B', 'KB', 'MB', 'GB']
-  let value = bytes
-  let unitIndex = 0
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024
-    unitIndex++
-  }
-  return unitIndex === 0
-    ? `${Math.round(value)} ${units[unitIndex]}`
-    : `${value.toFixed(1)} ${units[unitIndex]}`
-}
-
 /**
  * 比较两个 SemVer 版本号(a>b 返回正数)。Gitee/GitHub 两条解析路径共用。
  * 两处都必须"取版本最大者"而非依赖 API 返回顺序 —— GitHub /releases 会把 draft
