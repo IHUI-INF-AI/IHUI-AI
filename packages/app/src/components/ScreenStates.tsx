@@ -7,6 +7,14 @@ import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
+import {
+  EMPTY_DESC_TIER,
+  EMPTY_GAP_PX,
+  EMPTY_ICON_BOX_PX,
+  EMPTY_ICON_PX,
+  EMPTY_ICON_RADIUS_TIER,
+  EMPTY_TITLE_TIER,
+} from '@ihui/shared/ui/empty-state-spec'
 
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -283,8 +291,9 @@ export function EmptyState({
             <Text style={styles.stateGlyph}>{glyph}</Text>
           ) : (
             /* 默认图标走真图标库(AGENTS §4:图标一律图标库,不许用字符当图标)。
-               2026-12-15 真机:智汇值空态是一个 `◍` 字符缩在 64 圆底里,像一颗脏点。 */
-            <Inbox size={dense ? 22 : 28} color={tk.text.medium} strokeWidth={1.75} />
+               2026-12-15 真机:智汇值空态是一个 `◍` 字符缩在 64 圆底里,像一颗脏点。
+               尺寸与 web Empty(h-8 w-8 = 32)同一档(empty-state-spec),dense 紧凑档保留 22。 */
+            <Inbox size={dense ? 22 : EMPTY_ICON_PX} color={tk.text.medium} strokeWidth={1.75} />
           ))}
       </View>
       <Text style={[styles.stateTitle, dense && styles.stateTitleDense]}>{title}</Text>

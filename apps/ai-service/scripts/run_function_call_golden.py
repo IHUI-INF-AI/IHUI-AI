@@ -226,11 +226,23 @@ def _mock_result(
     if name == "run_command":
         return _run_command_mock(arguments)
     if files and name == "list_files":
-        items = [{"name": f, "type": "file"} for f in files]
+        # file_id 必须给:workbook_open 这类工具描述明写「只按 file_id 开已登记的
+        # 本人文件」,只回 name 的话模型拿不到 id,只能绕去 run_command —— 又是
+        # mock 骗人,不是模型选错。
+        items = [
+            {"name": f, "type": "file", "file_id": f"mock-file-{i}"}
+            for i, f in enumerate(files, 1)
+        ]
         return json.dumps({"ok": True, "items": items}, ensure_ascii=False)
     if files and name == "file_search":
         return json.dumps(
-            {"ok": True, "matches": [{"path": f, "line": 1, "text": "(mock)"} for f in files]},
+            {
+                "ok": True,
+                "matches": [
+                    {"path": f, "line": 1, "text": "(mock)", "file_id": f"mock-file-{i}"}
+                    for i, f in enumerate(files, 1)
+                ],
+            },
             ensure_ascii=False,
         )
     if files and name in ("read_file", "parse_document", "workbook_open"):

@@ -39,6 +39,12 @@ const WEB_EXTRA = {
   // 空态:web 实现长期在 apps/web(组件资料夹),2026-12-15 起与 RN 共用 empty-state-spec。
   'empty-state': resolve(ROOT, 'apps/web/src/components/common/Empty.tsx'),
 }
+// RN 侧的对称登记:个别原子的唯一实现不在 ui-native 包,而在共享屏层(历史路径)。
+const RN_EXTRA = {
+  // 空态 RN 唯一实现 = 共享屏层 ScreenStates.tsx 的 EmptyState(2026-12-10 收口;端内
+  // mobile-rn/components/common/Empty.tsx 只是历史 props 适配壳)。2026-12-15 起消费 empty-state-spec。
+  'empty-state': resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
+}
 const BASELINE_PATH = resolve(ROOT, 'scripts/data/cross-end-spec-baseline.json')
 
 // 视觉原子清单(应有盒模型几何、理想情况下应下沉 spec 的组件)
@@ -99,7 +105,9 @@ export function computeCoverage() {
     const react =
       consumes(atom, UI_REACT) ||
       (WEB_EXTRA[atom] && has(WEB_EXTRA[atom]) && read(WEB_EXTRA[atom]).includes(specModule(atom)))
-    const native = consumes(atom, UI_NATIVE)
+    const native =
+      consumes(atom, UI_NATIVE) ||
+      (RN_EXTRA[atom] && has(RN_EXTRA[atom]) && read(RN_EXTRA[atom]).includes(specModule(atom)))
     let status = 'OK'
     if (!hasSpec) status = 'NO-SPEC'
     else if (!react || !native) {

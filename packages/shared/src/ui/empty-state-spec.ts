@@ -6,14 +6,16 @@
  *
  * 两端真实实现坐标:
  *  - web 端 = apps/web/src/components/common/Empty.tsx(图标砖 + 标题 + 描述 + 动作)
- *  - RN 端  = packages/ui-native/src/empty-state.tsx(同形态,2026-12-15 新建)
+ *  - RN 端  = packages/app/src/components/ScreenStates.tsx 的 EmptyState
+ *    (2026-12-10 起 RN 唯一实现;端内 apps/mobile-rn/src/components/common/Empty.tsx
+ *    只是历史 props 适配壳,不是第二套几何)
  *
  * 立因(2026-12-15 「多端同步一致」批次):
- *  Web 端早就有统一 Empty,RN 端却没有对应物 —— 「暂无…」文案散在 40+ 个屏里各写一套
- *  (有的只有一行灰字、有的图标大小不一、有的间距 8/12/16 混用),同一份"空态"在两端
- *  是两个长相。这是李总「整个项目不允许乱七八糟」里最高频的一种不一致。
+ *  两端虽各有统一出口,但几何口径漂了:图标 32 vs 28、标题 16/500 vs 15/600、
+ *  描述 14 vs 13、纵向 gap 12 vs 10 —— 同一份"没数据"在两端差 1-4px,肉眼并排即可辨。
+ *  本表把 Web 定稿收成唯一档,RN 跟齐(AGENTS:跨端 UI 以 Web 桌面形态为基准)。
  *
- * 取值以 Web 端定稿为基准(AGENTS:跨端 UI 以 Web 桌面形态为基准,RN 向 Web 看齐):
+ * 取值以 Web 端定稿为基准:
  *  图标底座 64×64 + 2xl 圆角(16) + 图标 32 + 纵向 gap 12 + 上下 padding 32
  *  标题 title 档(16/24 medium) + 描述 body 档(14/20 muted) + 动作间距 8
  *

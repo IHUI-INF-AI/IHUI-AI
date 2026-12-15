@@ -368,6 +368,11 @@ export * from './endpoints/agent-chat-stream.js'
 export * from './endpoints/agent-usage.js'
 // AI 模型定价查询(W4 成本真网计价,2026-09-12)
 export * from './endpoints/ai-pricing.js'
+// 用户侧 LLM 供应商/模型/分组管理(V2 端点,2026-12-15 补):web 的
+// settings/llm/helpers-v2.ts 已改为 `export * from '@ihui/api-client'` 的再导出,
+// 但公开面漏了这一份 —— QuickKeyDialog 取 createModelV2/CREATE 常量全落空,
+// dev 直接 Build Error("Export createModelV2 doesn't exist in target module")。
+export * from './endpoints/llm-settings.js'
 // 实时汇率(2026-11-14 立):USD/CNY/USDT 展示换算
 export * from './endpoints/exchange-rate.js'
 // Deep Research 深度研究(2026-09-07 工作线 B)
