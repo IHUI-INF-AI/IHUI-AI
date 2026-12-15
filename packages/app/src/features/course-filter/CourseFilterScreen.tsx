@@ -155,8 +155,9 @@ export function CourseFilterScreen({
           data={items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
-            padding: rnSpacing['sm-loose'],
-            paddingBottom: rnSpacing['3xl'],
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingBottom: rnSpacingFor.pageBottom,
           }}
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}

@@ -9,7 +9,7 @@ import { ChevronRight } from 'lucide-react-native'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -178,7 +178,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     listContent: {
-      paddingBottom: rnSpacing.xl, // rpx(40)
+      paddingBottom: rnSpacingFor.pageBottom, // rpx(40)
     },
     pressed: {
       opacity: 0.6,

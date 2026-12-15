@@ -263,7 +263,11 @@ export function AgentScreen({
       <FlatList
         data={visibleItems}
         keyExtractor={(item, index) => item.id ?? `idx-${index}`}
-        contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={

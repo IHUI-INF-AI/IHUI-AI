@@ -183,7 +183,12 @@ export default function PlazaNewScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.xs, paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacing.lg,
+      gap: rnSpacing.xs,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     hint: {
       fontSize: rnType.bodySm.size,
       color: tokens.text.secondary,

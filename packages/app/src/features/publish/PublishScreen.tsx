@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 
@@ -376,7 +376,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 列表 */
     listContent: {
-      padding: rnSpacing.lg,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     /* 任务卡 */
     card: {

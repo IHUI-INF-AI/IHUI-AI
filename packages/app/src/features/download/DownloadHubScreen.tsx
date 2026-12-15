@@ -192,7 +192,11 @@ function fileNameOf(href: string): string {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
-    scroll: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm, paddingBottom: rnSpacingFor.pageBottom },
+    scroll: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      gap: rnSpacing.sm,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     subtitle: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.size * 1.6,

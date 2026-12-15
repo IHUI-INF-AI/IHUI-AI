@@ -223,7 +223,12 @@ export default function ArticleEditScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing['xs-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacing.lg,
+      gap: rnSpacing['xs-loose'],
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     label: {
       fontSize: rnType.body.size,
       color: tokens.text.secondary,

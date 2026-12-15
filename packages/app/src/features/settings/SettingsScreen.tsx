@@ -505,7 +505,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingHorizontal: rnSpacingFor.pagePadX,
       // 首块距自绘页头卡 16:与左右 pagePadX 同档(2026-12-15 李总「数值全都不统一」)。
       // 旧值 md(12) 让同一页出现 12/16/8 三种间距,页头下沿看上去比左右留白窄一截。
-      paddingTop: rnSpacing.lg,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.lg,
     },

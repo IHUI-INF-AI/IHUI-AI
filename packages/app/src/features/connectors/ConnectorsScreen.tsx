@@ -299,7 +299,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { flex: 1 },
-    bodyContent: { paddingVertical: rnSpacing.md },
+    bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     quickBox: {
       ...cardSurfaceRaised(tk),
       marginBottom: rnSpacing.md,

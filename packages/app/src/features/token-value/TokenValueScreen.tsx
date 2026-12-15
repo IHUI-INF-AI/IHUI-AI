@@ -14,7 +14,7 @@ import type {
   TokenValueScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -164,7 +164,7 @@ export function TokenValueScreen({
         }
         contentContainerStyle={{
           paddingHorizontal: rnSpacing['sm-loose'],
-          paddingBottom: rnSpacing['3xl'],
+          paddingBottom: rnSpacingFor.pageBottom,
         }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={

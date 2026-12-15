@@ -201,7 +201,12 @@ export function ForgeScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   statCard: {
     borderRadius: rnRadiusFor.card,

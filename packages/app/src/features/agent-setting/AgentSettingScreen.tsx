@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentSettingScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -100,7 +100,11 @@ export function AgentSettingScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    body: { padding: rnSpacing['md-loose'] },
+    body: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     input: {

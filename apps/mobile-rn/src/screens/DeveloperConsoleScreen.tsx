@@ -767,7 +767,12 @@ export function DeveloperConsoleScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {
     borderRadius: rnRadiusFor.chip,

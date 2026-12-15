@@ -8,7 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePhoneScreenProps } from '../../types'
 import { ChevronDown } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Button, Tappable } from '@ihui/ui-native'
 
@@ -193,7 +193,11 @@ export function ChangePhoneScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    content: { padding: rnSpacing['2xl'] },
+    content: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,

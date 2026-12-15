@@ -197,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scroll: { flex: 1 },
     scrollContent: {
-      paddingVertical: rnSpacing['md-loose'],
+      paddingTop: rnSpacingFor.pagePadTop,
       gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,
     },

@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, Dimensions, Text, View } from 'react-native'
 import { Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -260,7 +260,12 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+    body: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing['sm-loose'],
+    },
     column: { gap: rnSpacing['sm-loose'] },
     listHeader: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
     subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },

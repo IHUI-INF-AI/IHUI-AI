@@ -177,7 +177,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     retryText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
-    list: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    list: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

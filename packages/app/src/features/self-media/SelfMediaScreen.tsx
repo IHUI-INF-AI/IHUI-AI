@@ -9,7 +9,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
@@ -364,7 +364,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 滚动区 */
     scrollContent: {
-      paddingVertical: rnSpacing.lg,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     stackGapLg: {
       gap: rnSpacing.md, // gap-3

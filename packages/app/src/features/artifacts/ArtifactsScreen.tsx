@@ -19,7 +19,7 @@ import {
   rnHue,
   rnHueTintOnly,
   rnTokens,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -104,7 +104,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
+    scroll: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.md,
+    },
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
       ...cardSurface(tk),

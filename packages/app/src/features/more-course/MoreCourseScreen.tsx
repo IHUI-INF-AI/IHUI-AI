@@ -19,7 +19,7 @@ import { BookOpen } from 'lucide-react-native'
 import type { MoreCourseScreenProps } from '../../types'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -235,7 +235,8 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     listContent: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     } as ViewStyle,
     card: {

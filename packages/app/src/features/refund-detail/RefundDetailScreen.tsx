@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RefundDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 /**
@@ -94,7 +94,11 @@ export function RefundDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    body: { padding: rnSpacing['md-loose'] },
+    body: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

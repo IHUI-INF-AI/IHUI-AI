@@ -190,7 +190,11 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginVertical: rnSpacing.sm,
     },
-    listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    listBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     separator: { height: 12 },
     card: {
       ...cardSurface(tk),

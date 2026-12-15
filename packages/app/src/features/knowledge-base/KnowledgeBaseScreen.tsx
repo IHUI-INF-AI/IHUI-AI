@@ -290,7 +290,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 文档列表 */
     listContent: {
-      padding: rnSpacing.lg,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     toolbar: {
       flexDirection: 'row',

@@ -105,7 +105,7 @@ export function SiteCoverageScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     content: {
-      paddingTop: rnSpacing.sm,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },

@@ -362,7 +362,12 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     generatorSlot: { marginTop: rnSpacing.md },
     detailActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacing.md,
+      gap: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
     error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },

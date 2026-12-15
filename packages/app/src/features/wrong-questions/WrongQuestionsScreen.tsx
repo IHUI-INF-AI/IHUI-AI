@@ -367,7 +367,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     listBody: {
-      padding: rnSpacing.md,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
       gap: rnSpacing['sm-loose'],
       paddingBottom: rnSpacingFor.pageBottom,
     },

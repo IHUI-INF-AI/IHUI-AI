@@ -372,7 +372,12 @@ export default function PublishCalendarScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacing.md,
+      gap: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     group: { gap: rnSpacing.sm },
     groupTitle: {

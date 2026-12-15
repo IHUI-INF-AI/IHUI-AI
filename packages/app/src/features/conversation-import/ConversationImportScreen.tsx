@@ -567,7 +567,12 @@ function toMessage(e: unknown): string {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    body: { padding: rnSpacing.md, gap: rnSpacing.sm },
+    body: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.sm,
+    },
     desc: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,

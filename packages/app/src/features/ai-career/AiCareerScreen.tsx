@@ -11,7 +11,7 @@ import type { AiCareerScreenProps } from '../../types'
 import {
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -202,7 +202,7 @@ export function AiCareerScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    content: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+    content: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     backBtn: { paddingBottom: rnSpacing.xs },
     questionCard: {
       ...cardSurface(tk),

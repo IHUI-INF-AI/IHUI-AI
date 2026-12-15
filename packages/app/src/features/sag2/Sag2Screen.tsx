@@ -23,7 +23,7 @@ import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     body: { flex: 1 } as ViewStyle,
-    bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.md } as ViewStyle,
+    bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md } as ViewStyle,
     notice: {
       paddingVertical: rnSpacing.sm,
     } as ViewStyle,

@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { BackChevron, CategoryMenu, SearchInput, PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -210,7 +210,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
   },
-  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  list: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
   card: {
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,

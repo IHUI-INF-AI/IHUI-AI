@@ -89,7 +89,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     contentWrap: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     badgeRow: {
       flexDirection: 'row',

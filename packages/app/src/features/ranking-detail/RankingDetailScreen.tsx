@@ -87,7 +87,11 @@ export function RankingDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     scroll: { flex: 1 },
-    scrollContent: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing['md-loose'], paddingBottom: rnSpacing['md-loose'] },
+    scrollContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacing['md-loose'],
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

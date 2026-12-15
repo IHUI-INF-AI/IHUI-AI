@@ -245,7 +245,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
-    contentWrap: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    contentWrap: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     title: {
       flex: 1,
       fontSize: rnType.title.size,

@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Loading } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -197,7 +197,12 @@ const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
-  list: { padding: rnSpacing.lg, gap: rnSpacing['sm-loose'] },
+  list: {
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
   summaryRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingBottom: rnSpacing['xs-loose'] },
   summaryCard: { flex: 1, borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['sm-loose'], gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },

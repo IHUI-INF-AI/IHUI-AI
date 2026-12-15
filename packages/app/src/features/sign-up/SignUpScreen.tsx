@@ -156,7 +156,11 @@ export function SignUpScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    scroll: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
+    scroll: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.sm,
+    },
     list: { gap: rnSpacing.sm },
     centerBlock: {
       alignItems: 'center',

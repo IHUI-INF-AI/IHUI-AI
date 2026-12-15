@@ -48,7 +48,7 @@ import {
   withAlpha,
   rnRadius,
   rnRadiusFor,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
@@ -1456,7 +1456,7 @@ const styles = StyleSheet.create({
     // 落进验证码框,偏差约 150-170dp)。根因是内容居中时 ScrollView 仍按「内容从 0 起」
     // 换算触点,而内容实际起点在 (视口-内容高)/2。故彻底不居中,内容从顶部排序,
     // 顶部呼吸由 paddingTop 提供(数值取 section 档,与页面横向留白 md-loose 同族)。
-    paddingTop: rnSpacing['2xl'],
+    paddingTop: rnSpacingFor.pagePadTop,
   },
   // 页头纯图标:53dp,与 packages/app imageStyles.logoImage 同档;
   // 官方 PNG 自带黑底圆角,不再叠加 borderRadius 裁剪。

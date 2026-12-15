@@ -8,7 +8,7 @@ import { Check, Clock, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -161,7 +161,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: {
       alignItems: 'center',
-      paddingVertical: rnSpacing['6xl'], // rpx(120)
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom, // rpx(120)
     },
     statusIcon: {
       width: 80, // rpx(160)

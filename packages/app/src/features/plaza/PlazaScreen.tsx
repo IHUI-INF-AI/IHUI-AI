@@ -401,7 +401,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     } as TextStyle,
     listContent: {
-      padding: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: 80,
     } as ViewStyle,
     columnsRow: {

@@ -23,7 +23,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -218,7 +218,12 @@ export function RemoteScreen() {
     >
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: rnSpacing.lg, gap: rnSpacing.md }}
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+          gap: rnSpacing.md,
+        }}
         refreshControl={
           <Refreshable refreshing={refreshing} onRefresh={() => void onRefresh()} />
         }

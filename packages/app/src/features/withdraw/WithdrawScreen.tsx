@@ -11,7 +11,7 @@ import {
   FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -241,7 +241,11 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
-    body: { padding: rnSpacing.lg },
+    body: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     balanceCard: {
       ...cardSurface(tk),
       paddingHorizontal: rnSpacing.lg,

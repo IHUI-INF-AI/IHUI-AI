@@ -139,7 +139,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       flexDirection: 'row',
       alignItems: 'center',

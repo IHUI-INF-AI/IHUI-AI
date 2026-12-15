@@ -240,7 +240,7 @@ export function GenUiAuditVerifyScreen({
 const createStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
     content: {
-      paddingTop: rnSpacing.md,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },

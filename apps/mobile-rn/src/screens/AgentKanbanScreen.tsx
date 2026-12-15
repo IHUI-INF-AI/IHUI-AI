@@ -232,7 +232,12 @@ export function AgentKanbanScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   chip: {

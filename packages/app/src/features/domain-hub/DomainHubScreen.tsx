@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -102,7 +102,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { flex: 1 },
-    bodyContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
+    bodyContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.sm,
+    },
     row: {
       ...cardSurface(tk),
       flexDirection: 'row',

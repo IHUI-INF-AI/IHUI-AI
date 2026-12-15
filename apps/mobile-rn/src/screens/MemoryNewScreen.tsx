@@ -225,7 +225,12 @@ export default function MemoryNewScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   card: {
     ...cardSurface(tokens),

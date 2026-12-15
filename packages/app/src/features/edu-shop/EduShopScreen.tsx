@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import {
   cardSurface,
@@ -318,7 +318,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { ...rnType.heading, color: tk.text.primary },
     // 切换条外观交给唯一分段页签,这里只留外边距
     tabSwitch: { marginHorizontal: rnSpacing.lg, marginBottom: rnSpacing.md },
-    body: { paddingVertical: rnSpacing.lg },
+    body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     list: { gap: rnSpacing.md },
     listGrid: {
       flexDirection: 'row',

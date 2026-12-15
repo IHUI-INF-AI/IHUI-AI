@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
@@ -286,7 +286,8 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { width: '100%', flex: 1 },
     // 横向内边距必须保留:卡片自身没有 marginHorizontal,只留 paddingVertical 会让卡片贴到屏幕左右沿
     listBody: {
-      paddingVertical: rnSpacing['sm-loose'],
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
       width: '100%',
     },
     segment: {

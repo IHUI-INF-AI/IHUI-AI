@@ -282,7 +282,12 @@ function Metric({
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   card: { borderRadius: rnRadius.lg, borderWidth: 1, gap: rnSpacing.xs, padding: rnSpacing.md },
   cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },

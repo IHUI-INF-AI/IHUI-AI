@@ -556,7 +556,9 @@ function createStyles(tk: AppThemeTokens) {
     /** 两套记忆的切换条:横向等宽,选中项用品牌色下划线 —— 与 web 的 tab 形态对齐 */
     tabSwitch: { marginHorizontal: rnSpacing.lg, marginTop: rnSpacing.md },
     listContent: {
-      padding: rnSpacing.lg,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     filterHeader: {
       marginBottom: rnSpacing.md,

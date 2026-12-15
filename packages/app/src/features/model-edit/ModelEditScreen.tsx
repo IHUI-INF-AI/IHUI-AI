@@ -18,7 +18,7 @@ import type {
 import {
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -354,7 +354,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     backText: { fontSize: rnType.title.size, color: tk.text.secondary },
     headerSpacer: { width: 40 },
-    body: { paddingVertical: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },
     avatar: {
       width: 48,

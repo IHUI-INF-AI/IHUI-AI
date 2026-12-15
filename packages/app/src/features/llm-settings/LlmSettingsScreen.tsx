@@ -43,7 +43,7 @@ import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
@@ -888,7 +888,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    body: { paddingVertical: rnSpacing.lg, gap: rnSpacing.md },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.md,
+    },
     toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     emptyWrap: { gap: rnSpacing.md },
@@ -1076,7 +1080,11 @@ function createStyles(tk: AppThemeTokens) {
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
     stepDot: { flex: 1, height: 4, borderRadius: rnRadiusFor.tiny, backgroundColor: tk.surface.muted },
     stepDotOn: { backgroundColor: tk.brandAccent.deep },
-    wizardBody: { padding: rnSpacing.lg },
+    wizardBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     stepTitle: { ...rnType.title, color: tk.text.primary, marginBottom: rnSpacing.md },
     formCard: { gap: rnSpacing.md },
     label: { ...rnType.body, color: tk.text.secondary },

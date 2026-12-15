@@ -104,7 +104,12 @@ export function OauthPlatformScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing.sm, padding: rnSpacing.md },
   item: { gap: rnSpacing['2xs'] },
   primary: {

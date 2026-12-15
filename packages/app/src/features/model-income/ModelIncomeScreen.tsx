@@ -141,7 +141,11 @@ export function ModelIncomeScreen({
       <FlatList
         data={filteredItems}
         keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: rnSpacing['sm-loose'] }}
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
         ListEmptyComponent={<EmptyState title={t('modelIncome.empty')} colorScheme={colorScheme} />}

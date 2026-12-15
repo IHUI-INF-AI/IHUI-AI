@@ -155,7 +155,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
     error: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.danger.deepText },
-    listContent: { paddingTop: rnSpacing.sm, paddingBottom: rnSpacingFor.pageBottom },
+    listContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

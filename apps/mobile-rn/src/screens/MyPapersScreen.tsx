@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -259,7 +259,7 @@ function makeStyles() {
       flexShrink: 1,
     },
     formBody: {
-      paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.lg,
+      paddingTop: rnSpacingFor.pagePadTop, paddingHorizontal: rnSpacingFor.pagePadX, paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing['xs-loose'],
     },
     label: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
@@ -287,7 +287,12 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
-    listBody: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    listBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      gap: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing.lg,

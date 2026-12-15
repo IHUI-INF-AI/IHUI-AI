@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurfaceRaised, Loading, AppImage, Tappable } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -277,7 +277,11 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.bodySm.size },
-  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
   heading: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold },
   bodyText: { fontSize: rnType.body.size, lineHeight: 20 },
   itemTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },

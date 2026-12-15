@@ -235,7 +235,7 @@ function createStyles(tk: RnThemeTokens) {
         flex: 1,
         backgroundColor: tk.surface.bg,
         paddingHorizontal: rnSpacingFor.pagePadX,
-        paddingTop: rnSpacing.lg,
+        paddingTop: rnSpacingFor.pagePadTop,
       },
       body: { gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
       card: {

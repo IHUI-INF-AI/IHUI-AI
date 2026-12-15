@@ -18,6 +18,7 @@ import {
   rnRadius,
   rnRadiusFor,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnControlHeight,
   FONT_WEIGHTS,
@@ -431,8 +432,8 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     chatListContent: {
-      paddingVertical: rnSpacing['sm-loose'], // 历史 .chat-messages padding 20rpx
-      paddingBottom: rnSpacing['3xl'], // rpx(60)
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom, // rpx(60)
     },
     messageRow: {
       flexDirection: 'row',

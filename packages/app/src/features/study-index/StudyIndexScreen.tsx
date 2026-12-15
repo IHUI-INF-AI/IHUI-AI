@@ -37,7 +37,7 @@ import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
 import {
   ELEVATION_STEPS,
   rnGeometry,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight,
   FONT_WEIGHTS, rnRadiusFor
@@ -477,8 +477,9 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     } as ViewStyle,
     indexContent: {
-      padding: rnSpacing['md-loose'],
-      paddingBottom: 96,
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: 96, // TabBar 遮挡预留(非留白语义)
     } as ViewStyle,
     // 预览区块
     previewSection: {
@@ -564,7 +565,8 @@ function createStyles(tk: AppThemeTokens) {
     } as ViewStyle,
     // 视频列表(双列网格)
     listContent: {
-      padding: rnSpacing['md-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: 96,
     } as ViewStyle,
     gridRow: {

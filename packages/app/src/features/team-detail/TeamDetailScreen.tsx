@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { cardSurface, Button } from '@ihui/ui-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -158,7 +158,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: { flex: 1 },
-    scrollContent: { paddingVertical: rnSpacing['md-loose'], gap: rnSpacing.md },
+    scrollContent: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.md,
+    },
     memberCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

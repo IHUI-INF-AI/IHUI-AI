@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { MessageSquare, Trash2 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listContent: { paddingHorizontal: rnSpacing.md, paddingTop: rnSpacing.md },
+    listContent: { paddingHorizontal: rnSpacing.md, paddingTop: rnSpacingFor.pagePadTop },
     rowMine: {
       flexDirection: 'row',
       justifyContent: 'flex-end',

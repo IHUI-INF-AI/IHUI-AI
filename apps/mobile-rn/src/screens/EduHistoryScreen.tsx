@@ -766,7 +766,12 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   pageHint: { fontSize: rnType.bodySm.size, paddingVertical: rnSpacing.md, textAlign: 'center' },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
   card: {

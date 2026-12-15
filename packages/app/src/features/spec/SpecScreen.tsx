@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } fr
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
-import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnGeometry, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -191,7 +191,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 滚动区 */
     scrollContent: {
-      paddingVertical: rnSpacing.lg,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     stackGapLg: {
       gap: rnSpacing.md, // gap-3

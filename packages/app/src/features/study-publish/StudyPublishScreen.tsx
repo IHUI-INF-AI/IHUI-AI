@@ -582,7 +582,8 @@ function createStyles(tk: AppThemeTokens) {
 const formStyles = StyleSheet.create({
   scroll: { flex: 1 },
   content: {
-    padding: rnSpacing['md-loose'],
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
     gap: rnSpacing['md-loose'],
     paddingBottom: rnSpacingFor.pageBottom,
   },

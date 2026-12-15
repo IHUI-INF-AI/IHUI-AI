@@ -321,7 +321,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 聚焦态只换颜色(§4 唯一例外位),不改宽度 —— 固定高度下加粗会顶起文字
     searchInputFocused: { borderColor: tk.brand.DEFAULT },
-    listBody: { padding: rnSpacing['md-loose'] },
+    listBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     separator: { height: 12 },
     card: {
       ...cardSurface(tk),
@@ -366,8 +370,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     articleBody: {
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing['5xl'],
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     articleTitle: {
       fontSize: rnType.heading.size,

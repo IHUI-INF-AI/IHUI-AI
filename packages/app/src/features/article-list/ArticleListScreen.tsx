@@ -329,7 +329,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     separator: { height: 12 },
     searchWrap: {
       paddingHorizontal: rnSpacing['sm-loose'],

@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ListTodo } from 'lucide-react-native'
 import { listPendingDecisions, type PendingDecisionItem } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -182,7 +182,12 @@ export default function PendingDecisionsScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingHorizontal: rnSpacing.md,
+      gap: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing.lg,

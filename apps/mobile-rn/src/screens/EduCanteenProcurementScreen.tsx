@@ -833,7 +833,12 @@ function Action({
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   center: { alignItems: 'center', paddingVertical: rnSpacing.sm },
   card: {
     // 2026-12-14 收编:卡面(卡底 + 卡片圆角 + stroke.default 描边)统一取 cardSurfaceRaised,

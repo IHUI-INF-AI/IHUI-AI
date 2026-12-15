@@ -18,7 +18,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import {
   HOME_CARD_PADDING_PX,
   HOME_PAGE_GUTTER_X_PX,
@@ -323,7 +323,7 @@ export function HomeScreen({
     <ScrollView
       style={styles.container}
       refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-      contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}
+      contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}
     >
       {content}
     </ScrollView>

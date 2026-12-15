@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Calendar, CheckCircle2 } from 'lucide-react-native'
 import { getDueReviews, getReviewStats, submitReview } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -326,7 +326,12 @@ export default function LearnReviewScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing['sm-loose'],
+  },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: {
     alignItems: 'center',

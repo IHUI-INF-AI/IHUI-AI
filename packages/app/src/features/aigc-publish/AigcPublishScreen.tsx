@@ -9,7 +9,7 @@ import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } fro
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -274,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.lg,
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     title: {
       marginTop: rnSpacing.sm,

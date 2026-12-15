@@ -125,8 +125,9 @@ export function OrderRefundScreen({
         keyExtractor={(item) => item.id}
         contentContainerStyle={{
           gap: rnSpacing['sm-loose'],
-          padding: rnSpacing['sm-loose'],
-          paddingBottom: rnSpacing['3xl'],
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={

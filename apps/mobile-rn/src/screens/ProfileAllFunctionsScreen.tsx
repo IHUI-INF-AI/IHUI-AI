@@ -8,7 +8,7 @@ import { cardSurface, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PageShell, SearchInput } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import {
   BadgeCheck,
   BookOpen,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingTop: rnSpacing.xs,
+    paddingTop: rnSpacingFor.pagePadTop,
     gap: rnSpacing.md,
   },
   section: {

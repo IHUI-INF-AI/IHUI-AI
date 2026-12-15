@@ -21,6 +21,7 @@ import {
   rnControlHeight,
   rnRadius,
   rnSpacing,
+  rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
@@ -494,7 +495,7 @@ function createStyles(tk: AppThemeTokens) {
     bgTransparent: { backgroundColor: 'transparent' },
     scroll: { flex: 1 },
     scrollBody: {
-      paddingBottom: rnSpacing.xl,
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
     errorBar: {

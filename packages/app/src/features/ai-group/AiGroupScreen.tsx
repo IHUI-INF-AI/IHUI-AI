@@ -86,7 +86,11 @@ export function AiGroupScreen({
       >
         <ScrollView
           style={styles.detailBody}
-          contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
+          contentContainerStyle={{
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingBottom: rnSpacingFor.pageBottom,
+          }}
         >
           <Text style={styles.detailDesc}>{selectedItem.desc}</Text>
           <View style={styles.metaRow}>
@@ -218,7 +222,11 @@ export function AiGroupScreen({
         data={list}
         keyExtractor={(i) => i.id}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+        }}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         ListEmptyComponent={<EmptyState title={t('aiGroup.empty')} colorScheme={colorScheme} />}
         renderItem={renderItem}

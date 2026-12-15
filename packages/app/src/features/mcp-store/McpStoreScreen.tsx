@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
     filterChipOnText: { fontSize: rnType.caption.size, color: tk.brand.foreground },
     filterChipOffText: { fontSize: rnType.caption.size, color: tk.text.medium },
     body: { flex: 1 },
-    bodyContent: { paddingVertical: rnSpacing.md },
+    bodyContent: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
       marginBottom: rnSpacing.md,

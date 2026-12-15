@@ -377,7 +377,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingTop: rnSpacing.md,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     separator: { height: 12 },

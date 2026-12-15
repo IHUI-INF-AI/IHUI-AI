@@ -228,7 +228,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { paddingVertical: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     summaryCard: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.md,

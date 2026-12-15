@@ -613,7 +613,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
     body: {
-      paddingTop: rnSpacing.xl,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.md,
       paddingBottom: rnSpacingFor.pageBottom,

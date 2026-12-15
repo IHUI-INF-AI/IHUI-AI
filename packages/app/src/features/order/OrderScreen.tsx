@@ -238,7 +238,11 @@ function createStyles(tk: AppThemeTokens) {
     muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary, marginTop: rnSpacing.sm },
     // 上拉分页 footer:对齐 Uniapp loadMore 底部加载提示
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    listBody: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

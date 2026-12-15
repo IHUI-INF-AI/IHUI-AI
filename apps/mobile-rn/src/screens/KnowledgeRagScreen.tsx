@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
 import { Button, KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
@@ -260,7 +260,11 @@ export function KnowledgeRagScreen() {
                 <Text className="text-sm text-gray-500">{t('knowledgeDoc.noChunks')}</Text>
               </View>
             }
-            contentContainerStyle={{ padding: rnSpacing.lg }}
+            contentContainerStyle={{
+              paddingHorizontal: rnSpacingFor.pagePadX,
+              paddingTop: rnSpacingFor.pagePadTop,
+              paddingBottom: rnSpacingFor.pageBottom,
+            }}
             renderItem={({ item }) => {
               const expanded = expandedChunkIds.has(item.id)
               return (
@@ -328,7 +332,11 @@ export function KnowledgeRagScreen() {
                   <Text className="mt-1 text-xs text-gray-400">{t('knowledgeBase.emptyHint')}</Text>
                 </View>
               }
-              contentContainerStyle={{ padding: rnSpacing.lg }}
+              contentContainerStyle={{
+                paddingHorizontal: rnSpacingFor.pagePadX,
+                paddingTop: rnSpacingFor.pagePadTop,
+                paddingBottom: rnSpacingFor.pageBottom,
+              }}
               renderItem={({ item }) => (
                 <View className={`mb-3 ui-card rounded-lg border p-4 ${cardCls}`}>
                   <Tappable onPress={() => void openDetail(item.id, 'docs')}>
@@ -368,7 +376,11 @@ export function KnowledgeRagScreen() {
                 <Text className="text-sm text-gray-500">{t('knowledgeRag.searchEmpty')}</Text>
               </View>
             }
-            contentContainerStyle={{ padding: rnSpacing.lg }}
+            contentContainerStyle={{
+              paddingHorizontal: rnSpacingFor.pagePadX,
+              paddingTop: rnSpacingFor.pagePadTop,
+              paddingBottom: rnSpacingFor.pageBottom,
+            }}
             renderItem={({ item }) => (
               <Tappable
                 onPress={() => void openDetail(item.docId, 'search')}

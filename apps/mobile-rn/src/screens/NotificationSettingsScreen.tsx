@@ -9,7 +9,7 @@ import { Loading, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { NotificationSettingsScreen as SharedNotificationSettingsScreen } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -276,7 +276,12 @@ export function NotificationSettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacing.lg,
+    gap: rnSpacing.md,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   centerBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
   errorText: { ...rnType.body, color: tokens.danger.deepText },
   retryText: { ...rnType.body, color: tokens.brandAccent.deep, marginTop: rnSpacing.sm },

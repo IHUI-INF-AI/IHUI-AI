@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Award, Gift, ListChecks, Stamp } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -402,7 +402,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { paddingVertical: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      gap: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
     retry: {

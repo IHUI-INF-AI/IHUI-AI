@@ -286,7 +286,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       backgroundColor: tk.surface.card,
     },
-    listContent: { paddingHorizontal: rnSpacingFor.pagePadX, paddingVertical: rnSpacing.md },
+    listContent: {
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     groupWrap: { marginBottom: rnSpacing.lg },
     groupLabel: {
       fontSize: rnType.label.size,

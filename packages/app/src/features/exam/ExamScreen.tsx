@@ -211,7 +211,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacingFor.pageBottom },
+    listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     listWrap: { gap: rnSpacing['sm-loose'] },
     gridWrap: {
       flexDirection: 'row',

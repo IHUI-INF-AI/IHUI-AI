@@ -176,7 +176,11 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
     // 页根容器:水平留白由 PageFrame.gutter 统一给,这里只管上下
-    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing.sm,
+    },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

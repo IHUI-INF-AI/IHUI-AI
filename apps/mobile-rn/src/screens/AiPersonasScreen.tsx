@@ -229,7 +229,12 @@ function SchemaView({
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.md, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    gap: rnSpacing.md,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   lead: { fontSize: rnType.bodySm.size, lineHeight: 20 },
   search: { borderRadius: rnRadiusFor.control, borderWidth: 1, fontSize: rnType.bodySm.size, padding: rnSpacing.sm },
   section: { gap: rnSpacing.xs },

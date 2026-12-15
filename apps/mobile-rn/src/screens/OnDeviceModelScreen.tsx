@@ -238,7 +238,12 @@ export default function OnDeviceModelScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingHorizontal: rnSpacing.lg,
+    gap: rnSpacing.md,
+    paddingBottom: rnSpacingFor.pageBottom,
+  },
   card: {
     ...cardSurfaceRaised(tokens),
     padding: rnSpacing.lg,

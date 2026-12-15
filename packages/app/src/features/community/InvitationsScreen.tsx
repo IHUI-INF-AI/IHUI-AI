@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
-    scroll: { paddingTop: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    scroll: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     generateBtn: {
       flexDirection: 'row',
       alignItems: 'center',

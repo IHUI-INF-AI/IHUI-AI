@@ -8,7 +8,7 @@ import { Link2, Link2Off } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
@@ -249,7 +249,11 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { paddingVertical: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      gap: rnSpacing.md,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing.lg,

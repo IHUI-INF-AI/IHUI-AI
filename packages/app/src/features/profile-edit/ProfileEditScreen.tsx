@@ -12,7 +12,7 @@ import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../ty
 import {
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight,
   rnRadiusFor,
@@ -276,7 +276,12 @@ export function ProfileEditScreen({
     >
       <ScrollView
         style={styles.container}
-        contentContainerStyle={{ padding: rnSpacing['md-loose'], gap: rnSpacing.md }}
+        contentContainerStyle={{
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+          gap: rnSpacing.md,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {avatarEditor}

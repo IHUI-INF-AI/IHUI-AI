@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { Loading } from '@ihui/ui-native'
 import { BackChevron , PageShell } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -164,7 +164,11 @@ export function RecruitmentDetailScreen() {
 const styles = StyleSheet.create({
   shell: { flex: 1 },
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.xs },
-  body: { paddingVertical: rnSpacing.lg, paddingBottom: 36, gap: rnSpacing['sm-loose'] },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: 36,
+    gap: rnSpacing['sm-loose'],
+  },
   title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.body.size },
   bodyText: { ...rnType.body },

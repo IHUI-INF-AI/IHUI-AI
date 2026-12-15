@@ -272,7 +272,11 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.sm },
+  body: {
+    paddingTop: rnSpacingFor.pagePadTop,
+    paddingBottom: rnSpacingFor.pageBottom,
+    gap: rnSpacing.sm,
+  },
   label: { fontSize: rnType.label.size, marginTop: rnSpacing['xs-loose'] },
   input: {
     borderWidth: 1,

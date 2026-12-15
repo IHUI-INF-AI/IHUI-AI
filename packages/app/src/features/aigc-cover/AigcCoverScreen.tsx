@@ -10,7 +10,7 @@ import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -146,7 +146,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     scroll: { flex: 1 },
-    scrollContent: { paddingBottom: rnSpacing.lg },
+    scrollContent: { paddingBottom: rnSpacingFor.pageBottom },
     previewWrap: {
       position: 'relative',
       borderRadius: rnRadius['2xl'],

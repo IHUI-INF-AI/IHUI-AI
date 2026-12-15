@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -97,7 +97,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { ...rnType.heading, color: tk.text.primary },
-    body: { paddingVertical: rnSpacing.lg },
+    body: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),

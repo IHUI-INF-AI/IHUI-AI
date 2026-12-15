@@ -171,7 +171,8 @@ function createStyles(tk: AppThemeTokens) {
     retryText: { fontSize: rnType.body.size, color: tk.success.deepText },
     listBody: {
       gap: rnSpacing['sm-loose'],
-      padding: rnSpacing['sm-loose'],
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {

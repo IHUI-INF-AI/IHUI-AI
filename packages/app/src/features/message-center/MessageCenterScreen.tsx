@@ -16,7 +16,7 @@ import type {
   MessageTab,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -379,7 +379,7 @@ function createStyles(tk: AppThemeTokens) {
     // 停在列表顶部可见位置,压住首条通知的时间戳且五秒不退。显式 flex:1 占满剩余高度后,
     // 圆盘回到屏外隐藏位(与全站其它列表屏一致)。
     scroll: { flex: 1 },
-    listBody: { paddingVertical: rnSpacing['sm-loose'] },
+    listBody: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     // ── 会话列表区块(对齐 Uniapp message 页聊天列表) ──
     convSection: { marginBottom: rnSpacing['xs-loose'] },
     convTitle: {

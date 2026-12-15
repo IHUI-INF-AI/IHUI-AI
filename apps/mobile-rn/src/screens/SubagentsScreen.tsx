@@ -14,7 +14,7 @@
  * - 样式与 KnowledgeBaseScreen 一致:Tailwind className + resolvedTheme 暗色适配 + NavBar。
  * - 端点失败时整页错误态 + 重试;支持下拉刷新。
  */
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
@@ -242,7 +242,11 @@ export function SubagentsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.lg }}
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacing.lg,
+            paddingBottom: rnSpacingFor.pageBottom,
+          }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <Tappable

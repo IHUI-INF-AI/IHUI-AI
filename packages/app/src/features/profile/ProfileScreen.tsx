@@ -387,7 +387,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     body: {
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingVertical: rnSpacing.lg,
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     userCard: {

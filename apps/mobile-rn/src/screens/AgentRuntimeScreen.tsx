@@ -22,7 +22,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
-import { rnSpacing } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
   cancelAgentRuntime,
@@ -222,7 +222,7 @@ export function AgentRuntimeScreen() {
         keyboardShouldPersistTaps="handled"
         className="flex-1"
         // 2026-12-15:此前首块卡片直接贴 NavChrome 下沿(顶部 0),与其余屏 20dp 基准不一致。
-        contentContainerStyle={{ paddingTop: rnSpacing.xl }}
+        contentContainerStyle={{ paddingTop: rnSpacingFor.pagePadTop }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-3 dark:border-neutral-800">

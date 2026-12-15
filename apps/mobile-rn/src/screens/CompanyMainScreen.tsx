@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底。
   // 2026-12-15 起不再写死 108 —— 由调用处用 tabBarScrollReserve(insets.bottom) 现算,
   // 与 AgentScreen / CommunityMainScreen 同源;写死值在大安全区机型上会压住末行。
-  content: { paddingTop: rnSpacing.lg },
+  content: { paddingTop: rnSpacingFor.pagePadTop },
   hero: {
     borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,

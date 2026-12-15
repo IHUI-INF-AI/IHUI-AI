@@ -9,7 +9,7 @@ import { Globe2, Save } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   rnRadius,
-  rnSpacing,
+  rnSpacing, rnSpacingFor,
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
@@ -226,7 +226,11 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
+    scroll: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+      gap: rnSpacing['sm-loose'],
+    },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },
     muted: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {

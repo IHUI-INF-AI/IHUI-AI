@@ -416,7 +416,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     scrollContent: {
-      paddingTop: rnSpacing.sm, // pt-2
+      paddingTop: rnSpacingFor.pagePadTop, // pt-2
       paddingBottom: rnSpacingFor.pageBottom,
     },
     /* 详情内容 */
