@@ -41,6 +41,7 @@ import {
   LayoutGrid,
   Server,
   Gauge,
+  Globe,
   Database,
   GitBranch,
   Terminal,
@@ -794,6 +795,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         labelKey: 'dashboard',
         icon: Newspaper,
         dynamicLabel: 'AI 资讯采集',
+      },
+      {
+        href: '/admin/ai-world/sites',
+        labelKey: 'dashboard',
+        icon: Globe,
+        dynamicLabel: 'AI 世界站点',
       },
       // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
       // P0-5 模型 API 中转站(2026-07-29 立,5 个入口)

@@ -151,6 +151,8 @@ export type {
   RankingRange,
   RankingItem,
   RankingScreenProps,
+  PointsMallItem,
+  PointsMallScreenProps,
   ExamStatus,
   ExamItem,
   ExamScreenProps,
