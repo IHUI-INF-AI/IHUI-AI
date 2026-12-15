@@ -472,11 +472,6 @@
       "miniapp": "pkg-mirror2/edu-ai-video-compose/index"
     },
     {
-      "shared": "packages/app/src/features/edu-dashboard/EduDashboardScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/EduDashboardScreen.tsx",
-      "miniapp": "pkg-user/edu-dashboard/index"
-    },
-    {
       "shared": "packages/app/src/features/edu-grade-trend/EduGradeTrendScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/EduGradeTrendScreen.tsx",
       "miniapp": "pkg-user/edu-grade-trend/index"
@@ -897,11 +892,6 @@
       "miniapp": "pkg-mirror3/point-rule/index"
     },
     {
-      "shared": "packages/app/src/features/points-mall/PointsMallScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/PointsMallScreen.tsx",
-      "miniapp": "pkg-mirror3/points-mall/index"
-    },
-    {
       "shared": "packages/app/src/features/points-record/PointsRecordScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/PointsRecordScreen.tsx",
       "miniapp": "pkg-mirror3/points-record/index"
@@ -1005,11 +995,6 @@
       "shared": "packages/app/src/features/search/SearchScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/SearchScreen.tsx",
       "miniapp": "pkg-content/search/index"
-    },
-    {
-      "shared": "packages/app/src/features/security-audit/SecurityAuditScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/SecurityAuditScreen.tsx",
-      "miniapp": "pkg-user/security-audit/index"
     },
     {
       "shared": "packages/app/src/features/security-settings/SecuritySettingsScreen.tsx",
@@ -1322,5 +1307,5 @@
       "miniapp": "pkg-user/referral-center/index"
     }
   ],
-  "dropNote": "2026-12-09 摘除:以下条目的共享屏文件已不存在(功能整份下线 n8n 集成后残留),R1 恒判红 —— packages/app/src/features/n8n-model/N8nModelScreen.tsx ↔ pkg-ai/dev-enter/n8n-model/index。按 README「只登记标记链完整的三元组」口径摘除,不补假声明。"
+  "dropNote": "2026-12-09 摘除:以下条目的共享屏文件已不存在(功能整份下线 n8n 集成后残留),R1 恒判红 —— packages/app/src/features/n8n-model/N8nModelScreen.tsx ↔ pkg-ai/dev-enter/n8n-model/index。按 README「只登记标记链完整的三元组」口径摘除,不补假声明。 2026-12-16 摘除:提交 f95960959「七张孤儿屏随 web 页同批删除」后,以下三条三元组的 shared 与 rn 两侧文件均已不存在(全仓 grep 仅数据库 schema 与类型定义命中,无屏引用),R1 判红 3 处 —— edu-dashboard/EduDashboardScreen.tsx ↔ pkg-user/edu-dashboard/index、points-mall/PointsMallScreen.tsx ↔ pkg-mirror3/points-mall/index、security-audit/SecurityAuditScreen.tsx ↔ pkg-user/security-audit/index。同口径摘除;小程序侧页面文件保留但不维护(李总 2026-12-15 定档:小程序端不再使用、不做回归),不为其补假声明。"
 }
