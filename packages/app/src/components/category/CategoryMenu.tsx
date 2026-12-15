@@ -151,7 +151,7 @@ export function CategoryMenu({
   const displayItem = selected ?? items[0] ?? null
   const displayLabel = displayItem?.label ?? placeholder
   // 已激活 = 选中了非首项(首项约定为「全部」),触发器描边取强调回显
-  const activated = selected != null && items.length > 0 && selected.id !== items[0]?.id
+  const activated = selected !== null && items.length > 0 && selected.id !== items[0]?.id
 
   const openPanel = useCallback(() => {
     if (disabled) return
@@ -415,6 +415,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
+    // empty-exempt: 分类面板收起时的等高占位撑块(高度 48),不承载任何空态文案
     emptyBox: { height: 48, width: '100%' },
     chip: {
       flexDirection: 'row',

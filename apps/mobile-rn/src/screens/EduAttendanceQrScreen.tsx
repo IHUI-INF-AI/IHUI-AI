@@ -27,7 +27,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
-import { getTokens, BackChevron, CategoryMenu, PageShell } from '@ihui/rn-app'
+import { getTokens, BackChevron, CategoryMenu, EmptyState, PageShell } from '@ihui/rn-app'
 import { Button, Loading, Tappable, openAppSettings } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
@@ -211,8 +211,15 @@ export function EduAttendanceQrScreen() {
           <Loading size={20} color={tk.text.secondary} />
         </View>
       ) : classes.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <Text style={styles.emptyText}>{t('eduAttendanceQr.noClass')}</Text>
+        // 2026-12-15:空态收编到共享 EmptyState 极简档(键名 emptyBox→emptyPad 说明它只是留白壳)。
+        <View style={styles.emptyPad}>
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={resolvedTheme}
+            title={t('eduAttendanceQr.noClass')}
+          />
         </View>
       ) : (
         <View style={styles.section}>
@@ -482,8 +489,7 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    emptyBox: { padding: rnSpacing.xl, alignItems: 'center' },
-    emptyText: { color: tk.text.secondary, fontSize: rnType.body.size },
+    emptyPad: { padding: rnSpacing.xl, alignItems: 'center' },
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.xl },
     errorText: { color: tk.error.onBg, fontSize: rnType.body.size, textAlign: 'center' },
     errorNext: {

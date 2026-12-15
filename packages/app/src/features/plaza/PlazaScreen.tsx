@@ -417,6 +417,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
     } as TextStyle,
+    // empty-exempt: 赛道「当前赛道 / 千万级空白市场」营销文案块,不是列表空态
     emptyWrap: {
       alignItems: 'center',
       paddingVertical: rnSpacing['5xl'],

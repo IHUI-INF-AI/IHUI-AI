@@ -10,6 +10,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createToolsStyles } from './tools-styles'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable, Refreshable } from '@ihui/ui-native'
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
@@ -164,9 +165,9 @@ export function ToolsScreen({
                 <Text style={styles.sectionTitle}>{t(labelKey)}</Text>
               </View>
               {items.length === 0 ? (
-                <View style={styles.emptyBox}>
-                  <Text style={styles.emptyText}>{t('toolsPage.empty')}</Text>
-                </View>
+                /* 2026-12-15:原「虚线框 + 一行字」自绘空态收编到 EmptyState 紧凑完整档
+                   (44 图标砖 + 13 标题),与全站空态同源;虚线框属另一套空态语言,不再保留。 */
+                <EmptyState dense colorScheme={colorScheme} title={t('toolsPage.empty')} />
               ) : (
                 <View style={styles.cardGrid}>
                   {chunkRows(items, numColumns).map((row, rowIndex) => (

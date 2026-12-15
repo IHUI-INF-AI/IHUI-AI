@@ -25,7 +25,7 @@ import type {
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, cardSurface, buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
@@ -177,7 +177,7 @@ export function AiWorkspaceProjectScreen({
             <Text style={styles.sectionCount}>({members.length})</Text>
           </View>
           {members.length === 0 ? (
-            <Text style={styles.emptyText}>{t('aiWorkspace.emptyMembers')}</Text>
+            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('aiWorkspace.emptyMembers')} />
           ) : (
             members.map((member: AiWorkspaceMember) => (
               <View key={member.id} style={styles.row}>
@@ -198,7 +198,7 @@ export function AiWorkspaceProjectScreen({
             <Text style={styles.sectionCount}>({tasks.length})</Text>
           </View>
           {tasks.length === 0 ? (
-            <Text style={styles.emptyText}>{t('aiWorkspace.emptyTasks')}</Text>
+            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('aiWorkspace.emptyTasks')} />
           ) : (
             tasks.map((task: AiWorkspaceTask) => (
               <View key={task.id} style={styles.row}>
@@ -251,9 +251,9 @@ export function AiWorkspaceProjectScreen({
               ) : null}
             </View>
           ) : filesLoading ? (
-            <Text style={styles.emptyText}>{t('common.loading')}</Text>
+            <Text style={styles.loadingText}>{t('common.loading')}</Text>
           ) : files.length === 0 ? (
-            <Text style={styles.emptyText}>{t('aiWorkspace.emptyFiles')}</Text>
+            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('aiWorkspace.emptyFiles')} />
           ) : (
             files.map((file: AiWorkspaceFile) => {
               const converting = convertingFileId === file.id
@@ -413,10 +413,10 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
-    emptyText: {
-      fontSize: rnType.label.size,
-      color: tk.text.medium,
-    },
+    loadingText: {
+        fontSize: rnType.label.size,
+        color: tk.text.medium,
+      },
     row: {
       gap: rnSpacing.xs,
       /* 行间分隔靠间距,不用单边描边(AGENTS §4 禁分割线) */

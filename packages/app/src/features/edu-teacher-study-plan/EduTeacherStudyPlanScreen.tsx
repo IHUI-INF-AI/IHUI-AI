@@ -23,7 +23,7 @@ import type {
 } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
@@ -292,11 +292,13 @@ export function EduTeacherStudyPlanScreen({
         </View>
 
         {parentPlans.length === 0 ? (
-          <Text style={styles.emptyText}>
-            {selectedClassId
-              ? t('eduTeacherStudyPlan.noPlans')
-              : t('eduTeacherStudyPlan.selectClassFirst')}
-          </Text>
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={selectedClassId ? t('eduTeacherStudyPlan.noPlans') : t('eduTeacherStudyPlan.selectClassFirst')}
+          />
         ) : (
           parentPlans.map((plan) => {
             const tone = badgeTone(tk, plan.status)
@@ -503,7 +505,7 @@ export function EduTeacherStudyPlanScreen({
             {itemsLoading ? (
               <Loading size={20} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
             ) : parentItems.length === 0 ? (
-              <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noItems')}</Text>
+              <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('eduTeacherStudyPlan.noItems')} />
             ) : (
               parentItems.map((item) => {
                 const children = items.filter((child) => child.parentItemId === item.id)
@@ -578,7 +580,7 @@ export function EduTeacherStudyPlanScreen({
             )}
           </View>
         ) : (
-          <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.selectPlanHint')}</Text>
+          <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('eduTeacherStudyPlan.selectPlanHint')} />
         )}
       </ScrollView>
 
@@ -594,7 +596,7 @@ export function EduTeacherStudyPlanScreen({
         contentGap={false}
       >
         {terms.length === 0 ? (
-          <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noTerms')}</Text>
+          <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('eduTeacherStudyPlan.noTerms')} />
         ) : (
           terms.map((term) => (
             <Tappable
@@ -641,7 +643,7 @@ export function EduTeacherStudyPlanScreen({
         {classesLoading ? (
           <Loading size={20} color={tk.brand.DEFAULT} style={styles.itemsLoading} />
         ) : classes.length === 0 ? (
-          <Text style={styles.emptyText}>{t('eduTeacherStudyPlan.noClasses')}</Text>
+          <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('eduTeacherStudyPlan.noClasses')} />
         ) : (
           classes.map((item) => (
             <Tappable
@@ -920,13 +922,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sectionCount: { fontSize: rnType.caption.size, color: tk.text.medium },
-    emptyText: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.medium,
-      textAlign: 'center',
-      paddingVertical: rnSpacing.lg,
-    },
+    /* 空态 2026-12-15 迁 EmptyState bare(原 emptyText 的 body/medium + 上下留白由 barePadding 承担) */
     planBlock: { marginTop: rnSpacing.sm },
     planCard: {
       ...cardSurface(tk),

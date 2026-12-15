@@ -43,16 +43,8 @@ export function createToolsStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    emptyBox: {
-      borderWidth: StyleSheet.hairlineWidth,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.default,
-      borderRadius: rnRadiusFor.card,
-      paddingVertical: rnSpacing['3xl'],
-      alignItems: 'center',
-    },
-    /* 空态正文:对齐 web 原版 text-body(14px/20px,2026-12-07 逐像素收尾) */
-    emptyText: { fontSize: rnType.body.size, lineHeight: 20, color: tk.text.medium },
+    /* 空态 2026-12-15 迁 EmptyState dense(虚线框 emptyBox + emptyText 一并删除),
+       空态语言全站统一到「图标砖 + 标题」,虚线占位框不再使用 */
     cardGrid: { gap: rnSpacing['sm-loose'] },
     cardRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
     cardInRow: { flex: 1 },
