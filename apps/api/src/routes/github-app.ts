@@ -367,6 +367,19 @@ function withDiagnosableFailure(
   }
 }
 
+/**
+ * 503 分支日志限流(2026-12-15 立)。
+ *
+ * 现场:GitHub 对 5xx **无限重投**,11:2x 事故里该路径被以 ≈1.1 次/秒持续轰炸数小时;
+ * 每请求一条 warn ⇒ API 日志 3 小时涨到 228MB,写盘压力把事件循环压死,除 /api/health
+ * 之外的接口(含 APK 检查更新)全部排队超时。
+ *
+ * 处置口径:状态码与 fail-closed 语义**一个都不动**(没配密钥仍然 503,绝不放行),
+ * 只把日志压成「每条路径每 60 秒最多一条 warn + 抑制计数」—— 运维仍能立刻看见配置缺失,
+ * 但洪水不会再把日志写爆。
+ */
+const missingSecretLogState = { lastAtMs: 0, suppressed: 0 }
+
 export const githubAppRoutes: FastifyPluginAsync<GithubAppRouteOptions> = async (
   server,
   options,
@@ -454,7 +467,19 @@ export const githubAppRoutes: FastifyPluginAsync<GithubAppRouteOptions> = async 
 
       // 1) secret 未配置 => 503。绝不因为"没配密钥"放行(fail-open 是本路由的第一号禁令)
       if (!secret) {
-        request.log.warn('[github-app] webhook secret 未配置,拒绝接收')
+        // 日志限流:洪水期每 60 秒只落一条 warn,其余只累加计数(状态码仍是 503,语义不变)
+        const nowMs = Date.now()
+        if (nowMs - missingSecretLogState.lastAtMs >= 60_000) {
+          const suppressed = missingSecretLogState.suppressed
+          missingSecretLogState.lastAtMs = nowMs
+          missingSecretLogState.suppressed = 0
+          request.log.warn(
+            `[github-app] webhook secret 未配置,拒绝接收` +
+              (suppressed > 0 ? `(上一分钟另抑制 ${suppressed} 条同源告警)` : ''),
+          )
+        } else {
+          missingSecretLogState.suppressed += 1
+        }
         return reply.status(503).send(fail(503, 'webhook secret 未配置'))
       }
 
