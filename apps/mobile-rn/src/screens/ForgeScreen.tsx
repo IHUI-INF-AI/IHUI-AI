@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -201,7 +201,7 @@ export function ForgeScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
+  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
   statCard: {
     borderRadius: rnRadiusFor.card,

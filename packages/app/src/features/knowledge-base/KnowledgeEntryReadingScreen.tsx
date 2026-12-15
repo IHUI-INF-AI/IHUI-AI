@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { Calendar, ChevronLeft, ChevronRight, Eye } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import type {
   KnowledgeEntryArticle,
   KnowledgeEntryNavItem,
@@ -262,7 +262,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 正文区 */
     scroll: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     title: {
       fontSize: rnType.heading.size,

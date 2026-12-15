@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
@@ -172,7 +172,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     sectionHead: {

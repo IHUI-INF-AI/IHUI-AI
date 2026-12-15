@@ -15,7 +15,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -138,7 +138,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacing.md,
     },
-    listContent: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'] },
+    listContent: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     itemCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

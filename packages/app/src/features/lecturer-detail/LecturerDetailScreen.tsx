@@ -23,7 +23,7 @@ import type {
   LecturerDetailScreenProps,
 } from '../../types'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -328,7 +328,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     scrollContent: {
       paddingVertical: rnSpacing.md, // rpx(24)
-      paddingBottom: rnSpacing['2xl'], // rpx(48)
+      paddingBottom: rnSpacingFor.pageBottom, // rpx(48)
       gap: rnSpacing.md, // rpx(24)
     },
     pressed: {

@@ -349,7 +349,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 32,
     },
     scroll: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     subtitle: {
       marginTop: rnSpacing.xs,

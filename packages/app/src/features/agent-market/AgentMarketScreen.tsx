@@ -179,7 +179,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.DEFAULT,
     },
     listBody: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
   })
 }

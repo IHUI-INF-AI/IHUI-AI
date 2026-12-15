@@ -334,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       padding: rnSpacing['md-loose'],
       paddingTop: rnSpacing.none,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     /* 宿主已提供四周内衬时归零(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾) */
     listBodyFlush: {

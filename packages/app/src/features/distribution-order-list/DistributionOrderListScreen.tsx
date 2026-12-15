@@ -10,14 +10,12 @@ import { ClipboardList } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { DistributionOrderListScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnControlHeight,
   rnRadius,
   rnSpacing,
   rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+  rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
@@ -196,7 +194,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listContent: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['2xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     orderCard: {

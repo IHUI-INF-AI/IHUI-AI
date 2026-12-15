@@ -163,7 +163,7 @@ export function DashboardScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['2xl'], gap: rnSpacing.lg },
+    content: { padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.lg },
     statusText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     errorWrap: { gap: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },

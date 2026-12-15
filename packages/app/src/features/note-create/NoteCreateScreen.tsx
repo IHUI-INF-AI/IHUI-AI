@@ -7,14 +7,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { NoteCreateScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+  rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -123,7 +121,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     center: {
       flex: 1,

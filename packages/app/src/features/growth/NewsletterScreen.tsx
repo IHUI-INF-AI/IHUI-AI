@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: {
       paddingVertical: rnSpacing.md,
-      paddingBottom: rnSpacing['4xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
 

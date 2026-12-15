@@ -7,14 +7,12 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AccountCancelScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnCssLight,
-  rnControlHeight, rnRadiusFor
-} from '@ihui/design-tokens'
+  rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
@@ -189,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
     title: { ...rnType.heading, color: tk.text.primary },
     scrollContent: {
       paddingVertical: rnSpacing.lg,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.lg,
     },
     desc: {

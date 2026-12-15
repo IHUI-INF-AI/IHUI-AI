@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Clock, Gift, Users } from 'lucide-react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     loginHint: { marginTop: rnSpacing.xl, fontSize: rnType.body.size, color: tk.text.secondary },
-    scroll: { paddingTop: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
+    scroll: { paddingTop: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     generateBtn: {
       flexDirection: 'row',
       alignItems: 'center',

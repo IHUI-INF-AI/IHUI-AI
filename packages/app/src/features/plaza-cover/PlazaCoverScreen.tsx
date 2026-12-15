@@ -9,7 +9,7 @@ import type { PlazaCoverScreenProps } from '../../types'
 import type { AppIcon } from '@ihui/types'
 import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurfaceRaised, Button } from '@ihui/ui-native'
@@ -93,7 +93,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
     scrollContent: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.xl,
     } as ViewStyle,
     hero: {

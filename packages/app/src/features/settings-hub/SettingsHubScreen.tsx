@@ -50,7 +50,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    scroll: { paddingBottom: rnSpacing['2xl'], gap: rnSpacing.md },
+    scroll: { paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
       ...cardSurfaceRaised(tk),

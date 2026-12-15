@@ -20,7 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
@@ -275,7 +275,7 @@ export function DocsScreen() {
 }
 
 const styles = StyleSheet.create({
-  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacing['4xl'] },
+  body: { gap: rnSpacing.sm, padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, gap: rnSpacing['2xs'], padding: rnSpacing.md },
   row: {
     alignItems: 'center',

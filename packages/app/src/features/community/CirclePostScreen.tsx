@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -203,7 +203,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginTop: rnSpacing.lg,
     },
-    scroll: { paddingBottom: rnSpacing['2xl'] },
+    scroll: { paddingBottom: rnSpacingFor.pageBottom },
     section: { marginTop: rnSpacing.md },
     label: {
       fontSize: rnType.body.size,

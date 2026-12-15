@@ -174,7 +174,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    body: { paddingVertical: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['4xl'] },
+    body: { paddingVertical: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,

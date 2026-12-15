@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -302,7 +302,7 @@ export default function CheckinAssistantScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['4xl'] },
+  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
   card: {
     ...cardSurface(tokens),
     padding: rnSpacing.md,

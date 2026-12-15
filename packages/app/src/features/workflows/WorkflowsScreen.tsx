@@ -148,7 +148,7 @@ export function WorkflowsScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    listBody: { padding: rnSpacing.lg, paddingBottom: rnSpacing['2xl'], gap: rnSpacing.md },
+    listBody: { padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     card: {
       ...cardSurface(tk),

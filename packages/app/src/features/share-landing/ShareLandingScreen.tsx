@@ -327,7 +327,7 @@ function createStyles(tk: AppThemeTokens) {
     content: {
       gap: rnSpacing.md,
       paddingTop: rnSpacing.sm,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {
       ...cardSurfaceRaised(tk),

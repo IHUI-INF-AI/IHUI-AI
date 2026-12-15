@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -369,7 +369,7 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       padding: rnSpacing.md,
       gap: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {
       ...cardSurface(tk),

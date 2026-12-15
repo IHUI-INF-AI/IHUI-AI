@@ -241,7 +241,7 @@ const createStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
     content: {
       paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     kicker: {

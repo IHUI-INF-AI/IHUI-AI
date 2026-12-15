@@ -257,7 +257,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 32,
     },
     scroll: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     /* 空态 */

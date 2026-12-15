@@ -13,7 +13,7 @@ import {
   publishArticle,
   updateArticle,
 } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -223,7 +223,7 @@ export default function ArticleEditScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing['xs-loose'], paddingBottom: rnSpacing['4xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing['xs-loose'], paddingBottom: rnSpacingFor.pageBottom },
     label: {
       fontSize: rnType.body.size,
       color: tokens.text.secondary,

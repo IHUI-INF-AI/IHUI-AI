@@ -17,13 +17,11 @@ import { cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   GLYPH_BOX_SIZES,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
-} from '@ihui/design-tokens'
+  rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
@@ -201,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     scrollContent: {
       paddingVertical: rnSpacing.md,
-      paddingBottom: rnSpacing['2xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     } as ViewStyle,
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md } as ViewStyle,
     // 外层 = "两列一排"的槽位档(守门 131:按压态不得写在 Pressable 的 style 上);

@@ -283,7 +283,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     // nestedInScrollView 模式:对齐 FlatList 模式的 contentContainerStyle
-    // (padding:rnSpacing.lg/paddingBottom:rnSpacing['3xl'])+ ItemSeparator 高度 12(用 gap 实现)
+    // (padding:rnSpacing.lg/paddingBottom: rnSpacingFor.pageBottom)+ ItemSeparator 高度 12(用 gap 实现)
     // 水平留白由宿主页面(viewport/sectionWrap)统一承担,本层归零避免 16+16 叠成 32
     nestedList: {
       gap: rnSpacing.md,

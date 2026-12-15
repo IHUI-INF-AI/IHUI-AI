@@ -79,23 +79,50 @@ function walk(dirAbs, out = []) {
   return out
 }
 
-/** R3:在给定源码里找页面级 3xl 违规行号。 */
+/** R3:在给定源码里找页面级留白违规行号。
+ * 2026-12-16 扩档:原只判 3xl;李总定案「一个数管全站」后 4xl(40)/2xl(24) 一并清零,
+ * 只保留 96(6xl+3xl 相加,TabBar 遮挡预留)与局部卡片间距。
+ * 判据两层:① 同行出现页面级容器名;② 容器名在上一行时向上回溯最近一层容器定义。 */
+const DRIFT_STEPS = /paddingBottom:\s*rnSpacing\[['"](3xl|4xl|2xl)['"]\]/
+const PAGE_NAME_EXACT = /^(body|content|scroll|container|scrollContent|listContent|listBody|bodyContent|list|bodyScroll)$/
+const CONTAINER_DEF = /^\s*([A-Za-z_$][\w$]*)\s*:\s*\{/
+
 export function pageLevel3xlViolations(source) {
   const hits = []
   const lines = source.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
-    if (/paddingBottom:\s*rnSpacing\['3xl'\]/.test(lines[i]) && PAGE_KEYS.test(lines[i])) {
+    if (!DRIFT_STEPS.test(lines[i])) continue
+    if (PAGE_KEYS.test(lines[i])) {
       hits.push(i + 1)
+      continue
     }
+    let owner = null
+    for (let j = i - 1; j >= Math.max(0, i - 12); j--) {
+      const m = lines[j].match(CONTAINER_DEF)
+      if (m) {
+        owner = m[1]
+        break
+      }
+      if (/^\s*\},?\s*$/.test(lines[j])) break
+    }
+    if (owner && PAGE_NAME_EXACT.test(owner)) hits.push(i + 1)
   }
   return hits
 }
 
 function runSelfTest() {
   const bad = "  body: { paddingBottom: rnSpacing['3xl'] },\n"
+  const bad4 = "  scroll: {\n    paddingBottom: rnSpacing['4xl'],\n  },\n"
+  const bad2 = "  body: { paddingBottom: rnSpacing['2xl'] },\n"
+  const local = "  card: {\n    paddingBottom: rnSpacing['2xl'],\n  },\n"
   const good = '  body: { paddingBottom: rnSpacingFor.pageBottom },\n'
-  const ok = pageLevel3xlViolations(bad).length === 1 && pageLevel3xlViolations(good).length === 0
-  console.log(`[self-test] ${ok ? 'PASS' : 'FAIL'} 页面级 3xl 判据`)
+  const ok =
+    pageLevel3xlViolations(bad).length === 1 &&
+    pageLevel3xlViolations(bad4).length === 1 &&
+    pageLevel3xlViolations(bad2).length === 1 &&
+    pageLevel3xlViolations(local).length === 0 &&
+    pageLevel3xlViolations(good).length === 0
+  console.log(`[self-test] ${ok ? 'PASS' : 'FAIL'} 页面级留白判据(3xl/4xl/2xl 拦、局部豁免、角色放行)`)
   process.exit(ok ? 0 : 2)
 }
 
@@ -153,7 +180,7 @@ for (const root of ['apps/mobile-rn/src', 'packages/app/src']) {
     if (!src) continue
     const hits = pageLevel3xlViolations(src)
     for (const line of hits) {
-      errors.push(`R3 ${rel}:${line} 页面级 paddingBottom 仍写 rnSpacing['3xl'],应引用 rnSpacingFor.pageBottom`)
+      errors.push(`R3 ${rel}:${line} 页面级 paddingBottom 仍写 rnSpacing['3xl'/'4xl'/'2xl'],应引用 rnSpacingFor.pageBottom`)
     }
   }
 }

@@ -237,7 +237,7 @@ function createStyles(tk: RnThemeTokens) {
         paddingHorizontal: rnSpacingFor.pagePadX,
         paddingTop: rnSpacing.lg,
       },
-      body: { gap: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
+      body: { gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
       card: {
         ...cardSurface(tk),
         padding: rnSpacingFor.cardPad,

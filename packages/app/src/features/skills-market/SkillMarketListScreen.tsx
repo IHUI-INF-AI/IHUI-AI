@@ -6,13 +6,11 @@ import { useMemo } from 'react'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Download, ShoppingBag, Star } from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
   rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+  rnType, rnSpacingFor } from '@ihui/design-tokens'
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -378,7 +376,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     listContent: {
       paddingHorizontal: rnSpacing.lg,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     gridRow: {
       gap: rnSpacing.md,

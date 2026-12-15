@@ -13,15 +13,13 @@ import type {
   ModelPlazaTypeFilter,
 } from '../../types'
 
-import {
-  ELEVATION_STEPS,
+import { ELEVATION_STEPS,
   rnRadius,
   rnCssLight,
   rnSpacing,
   rnType,
   rnControlHeight,
-  FONT_WEIGHTS,
-} from '@ihui/design-tokens'
+  FONT_WEIGHTS, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
@@ -380,7 +378,7 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     separator: { height: 12 },
     modelCard: {

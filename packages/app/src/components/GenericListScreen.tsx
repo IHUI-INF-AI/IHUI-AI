@@ -18,7 +18,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from './ScreenStates'
 import { SearchInput } from './SearchInput'
@@ -422,7 +422,7 @@ function createStyles(tk: AppThemeTokens) {
     filterSlot: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
     listBody: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['2xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     columnWrapper: { gap: rnSpacing.md },

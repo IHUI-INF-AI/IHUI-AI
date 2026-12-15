@@ -341,7 +341,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     } as ViewStyle,
     scrollContent: {
-      paddingBottom: rnSpacing['2xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     } as ViewStyle,
     popularWrap: {
       paddingTop: rnSpacing.xs,

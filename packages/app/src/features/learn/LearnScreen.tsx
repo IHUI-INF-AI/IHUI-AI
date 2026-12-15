@@ -242,7 +242,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     scroll: { flex: 1 } as ViewStyle,
     scrollContent: {
-      paddingBottom: rnSpacing['2xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     } as ViewStyle,
 
     progressOverview: {

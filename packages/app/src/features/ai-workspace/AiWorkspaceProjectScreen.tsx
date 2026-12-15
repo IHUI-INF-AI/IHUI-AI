@@ -14,7 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens';
 import type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,
@@ -357,7 +357,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 32,
     },
     scroll: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     /* 项目头 */
     projectCard: {

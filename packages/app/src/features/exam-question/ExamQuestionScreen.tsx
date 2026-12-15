@@ -12,14 +12,12 @@ import type {
   TFunction,
 } from '../../types'
 
-import {
-  FONT_WEIGHTS,
+import { FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+  rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, buttonAppearance, Input, Tappable } from '@ihui/ui-native'
@@ -254,7 +252,7 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     title: {
       flex: 1,

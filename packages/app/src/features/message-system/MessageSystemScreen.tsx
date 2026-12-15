@@ -100,7 +100,7 @@ function createStyles(tk: AppThemeTokens) {
     listBody: {
       gap: rnSpacing['sm-loose'],
       padding: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {
       ...cardSurface(tk),

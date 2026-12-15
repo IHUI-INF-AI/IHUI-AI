@@ -4,7 +4,7 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnControlHeight, rnSpacingFor } from '@ihui/design-tokens'
 import { Boxes, ChevronRight, Library, Rocket, Store, Wrench } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 
@@ -150,7 +150,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: {
       paddingVertical: rnSpacing.md,
-      paddingBottom: rnSpacing['4xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.sm,
     },
 

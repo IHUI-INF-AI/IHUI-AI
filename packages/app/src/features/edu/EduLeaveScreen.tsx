@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     body: {
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     card: {

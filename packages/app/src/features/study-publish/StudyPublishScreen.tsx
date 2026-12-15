@@ -9,7 +9,7 @@ import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../them
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnControlHeight, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
@@ -584,7 +584,7 @@ const formStyles = StyleSheet.create({
   content: {
     padding: rnSpacing['md-loose'],
     gap: rnSpacing['md-loose'],
-    paddingBottom: rnSpacing['3xl'],
+    paddingBottom: rnSpacingFor.pageBottom,
   },
 })
 

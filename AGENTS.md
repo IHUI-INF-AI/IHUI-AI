@@ -125,7 +125,7 @@
 - 唯一真相源 `packages/design-tokens/src/spacing.ts`:`SPACING_STEPS` 档位 + `SPACING_ROLES` 角色;RN 取 `rnSpacing.<step>` / `rnSpacingFor.<角色>`,小程序取 `taroSpacing*`;禁止端内再写 `const PADDING=16` 第二份真相。
 - **页面容器垂直留白只走角色**(2026-12-16 实测收口):顶部呼吸 = `rnSpacingFor.pagePadTop`(PageFrame 唯一落点,不得回潮成 `rnSpacing.xl` 硬编码);底部留白 = `rnSpacingFor.pageBottom`(PageFrame 对主滚动体取 `max(屏内值, 角色)`,屏内 TabBar 遮挡预留 96 等保留);水平 = `pagePadX`。**改 spacing.ts 一处,全站页面留白同步** —— 这就是李总要的「改一个数全局都变」。
 - 立因(2026-12-16 现读):垂直方向此前无归属 —— 顶部硬编码 `rnSpacing.xl`、底部各屏自写 24/32/40/48/96 五派、`pageBottom` 角色定义了却 0 消费(注释指向的 page-spec 文件不存在,属"造好没装车")。
-- 迁移口径:82 个 Screen 的页面级 `paddingBottom: rnSpacing['3xl']` 已换角色(视觉零变化);页面级 `4xl`(40)/`2xl`(24)/96 尚未统一(改会变视觉,按"UI 改动先截图预览"排队)。
+- 迁移口径(2026-12-16 全量清零):全部 Screen 的页面级 `paddingBottom: rnSpacing['3xl'|'4xl'|'2xl']` 已换角色 —— 3xl(32) 视觉零变化,4xl(40)→32 紧 8px、2xl(24)→32 松 8px;`6xl`(96) 保留(TabBar 遮挡预留,不是留白语义)。守门 R3 同步扩档为三档全拦,并支持「容器名在上一行」的跨行回溯(此前单行判据漏掉 49 处);局部卡片间距(如 camOverlay/overlay 的 2xl)按容器名精确豁免。
 - 守门 `scripts/check-rn-page-spacing-roles.mjs`(R1 骨架消费角色 / R2 三角色有消费 / R3 页面级 3xl 清零 / R4 档位存在;`--self-test`;已接 pre-commit `--staged`);回归锁 `packages/app/tests/page-frame-spacing-roles.test.tsx`(5 例,断言写角色不写死数字)。应急 `HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1`(须在提交信息写定向说明)。
 ### Button 高度档位守门(强制)
 - `@ihui/ui-react` 的 `<Button>` 禁止 className `h-*`/`w-*` 覆盖,必须用 `size` 档(**2xs 24** / xs 28 / sm 32 / default 36 / lg 40 / icon-2xs 28 / icon-xs·icon-sm·icon 32);新高度先在 `button.tsx` size 表立档。守门 `check-button-height.mjs`(档位清单动态解析)。

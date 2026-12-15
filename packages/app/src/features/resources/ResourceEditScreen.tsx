@@ -18,7 +18,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 
@@ -414,7 +414,7 @@ const createStyles = (tk: AppThemeTokens) =>
   StyleSheet.create({
     content: {
       paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     block: { gap: rnSpacing.xs },

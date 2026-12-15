@@ -268,7 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     /* 列表头(搜索 + 分类横排) */
     listBody: {
       paddingHorizontal: rnSpacing.md,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
     },
     listHeader: {
       paddingTop: rnSpacing.xs,

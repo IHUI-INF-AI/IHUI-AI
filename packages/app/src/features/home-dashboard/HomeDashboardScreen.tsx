@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BookOpen, Megaphone, X } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
@@ -48,7 +48,7 @@ const PROGRESS_BAR_HEIGHT = 6
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
-    scroll: { gap: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
+    scroll: { gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     greeting: { gap: rnSpacing['2xs'] },
     greetingTitle: {
       fontSize: rnType.heading.size,

@@ -106,7 +106,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     content: {
       paddingTop: rnSpacing.sm,
-      paddingBottom: rnSpacing['3xl'],
+      paddingBottom: rnSpacingFor.pageBottom,
       gap: rnSpacing.md,
     },
     intro: {
