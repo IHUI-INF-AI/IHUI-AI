@@ -287,7 +287,7 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.brand.ctaForeground,
     },
-    listBody: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    listBody: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing.lg,

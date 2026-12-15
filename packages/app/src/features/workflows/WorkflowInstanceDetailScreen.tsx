@@ -303,7 +303,7 @@ export function WorkflowInstanceDetailScreen({
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     card: {
       ...cardSurface(tk),
       borderWidth: StyleSheet.hairlineWidth,

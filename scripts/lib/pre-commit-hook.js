@@ -411,7 +411,30 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
-  // 0e4. Web 端表单控件单源(2026-12-15 立)──────────────────────────────
+  // 0e3. RN 页面容器间距唯一角色(2026-12-16 立)───────────────────────────
+// 立因(李总原话):「rn端为什么所有页面的容器上下间距数值乱七八糟各种数值呢?
+// 不能直接引用同一个 token 改一个数全局都变吗」——垂直方向此前无归属:
+// 顶部呼吸硬编码 rnSpacing.xl、底部各屏自写 24/32/40/48/96,pageBottom 角色 0 消费。
+// 判据单源 scripts/check-rn-page-spacing-roles.mjs:全部天然为绿、无需基线,红即回潮。
+// 应急:HUSKY_SKIP_RN_PAGE_SPACING_ROLES=1(判据误报时用,须在提交信息写定向说明)。
+if (!process.env.HUSKY_SKIP_RN_PAGE_SPACING_ROLES) {
+  try {
+    execSync('node scripts/check-rn-page-spacing-roles.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 页面间距角色守门失败:页面容器垂直留白回潮成硬编码档位或角色断线。' +
+        '顶部呼吸用 rnSpacingFor.pagePadTop、底部留白用 rnSpacingFor.pageBottom,' +
+        '档位值只在 packages/design-tokens/src/spacing.ts 改一处。',
+    )
+    process.exit(1)
+  }
+}
+
+// 0e4. Web 端表单控件单源(2026-12-15 立)──────────────────────────────
   // 立因:裸 <textarea> 242 文件 / 裸 <select> 135 文件,而 form/ 族早就在,Textarea 只有 17 个文件在用。
   // 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍;设闸只拦新增。
   // 判据单源 scripts/check-web-form-controls-single-source.mjs(差值棘轮,基线 web-form-controls-baseline.json)。

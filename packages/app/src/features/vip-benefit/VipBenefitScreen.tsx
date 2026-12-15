@@ -238,7 +238,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
-    scrollBody: { paddingBottom: rnSpacing['3xl'] },
+    scrollBody: { paddingBottom: rnSpacingFor.pageBottom },
     body: { padding: rnSpacing.lg },
     title: { ...rnType.heading, color: tk.text.primary },
     levelHeader: {

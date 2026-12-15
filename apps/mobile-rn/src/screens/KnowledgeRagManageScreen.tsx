@@ -365,7 +365,7 @@ export default function KnowledgeRagManageScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
   subtitle: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
   feedbackBox: {

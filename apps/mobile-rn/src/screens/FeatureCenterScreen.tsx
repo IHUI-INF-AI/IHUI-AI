@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { ...rnType.bodySm },
-  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   card: { borderRadius: rnRadiusFor.card, borderWidth: 1, padding: rnSpacing['md-loose'], flexDirection: 'row', gap: rnSpacing.md, alignItems: 'center' },
   iconBox: { width: 40, height: 40, borderRadius: rnRadiusFor.card, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, gap: rnSpacing['2xs'] },

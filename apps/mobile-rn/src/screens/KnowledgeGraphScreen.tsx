@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm, gap: rnSpacing.xs },
   title: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.bold },
   subtitle: { fontSize: rnType.label.size },
-  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
+  body: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.sm },
   textarea: {
     borderWidth: 1,
     borderRadius: rnRadiusFor.card,

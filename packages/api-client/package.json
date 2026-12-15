@@ -55,7 +55,7 @@
     "directory": "packages/api-client"
   },
   "scripts": {
-    "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.build.json",
+    "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.json",
     "lint": "eslint src/",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

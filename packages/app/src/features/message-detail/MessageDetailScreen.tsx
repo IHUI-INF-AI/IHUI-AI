@@ -96,7 +96,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    body: { paddingVertical: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingVertical: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     subject: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -573,7 +573,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    body: { paddingBottom: rnSpacing['3xl'] },
+    body: { paddingBottom: rnSpacingFor.pageBottom },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

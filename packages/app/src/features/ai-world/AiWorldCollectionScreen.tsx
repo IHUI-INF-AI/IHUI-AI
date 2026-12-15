@@ -194,7 +194,7 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       flexShrink: 1,
     },
-    listContent: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
+    listContent: { padding: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.sm },
     hero: { gap: rnSpacing.xs, paddingBottom: rnSpacing.md },
     heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     heroTitle: {

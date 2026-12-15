@@ -332,7 +332,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
+    scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,

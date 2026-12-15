@@ -100,6 +100,14 @@ export const SPACING_ROLES = {
    * 10(31 处)/12(11)/16(6)/14(4) 四派,页头又是 16 ⇒ 每个页面标题与正文都差 6dp。
    * 改本值即整条横线全动;页面内卡片内距、列表项内距仍走各自角色,不受影响。 */
   pagePadX: 'lg',
+  /** 页面正文顶部呼吸 = 页头下沿到首块的唯一间距(2026-12-16 接线)。
+   *
+   * 立因(2026-12-16 现读):PageFrame 原来把这个位置硬编码成 `rnSpacing.xl`(引档),
+   * 屏里又各写 paddingTop(12/16/24),骨架取 max(屏值, 20) ⇒ 同一套骨架在不同屏上
+   * 给出 20/24 两种呼吸;底部更是完全没有归属(pageBottom 角色 0 消费)。
+   * 现在顶部只认本角色:PageFrame 写 `rnSpacingFor.pagePadTop`,改这一处全站页面顶部呼吸同步。
+   * 屏内自己的 paddingTop 只作为「屏内额外上边距」,不再决定页头呼吸。 */
+  pagePadTop: 'xl',
   /** 卡片内边距(2026-11-25 收口):与 packages/shared/src/ui/card-spec.ts 的
    *  CARD_PADDING_PX=12(2026-11-23 用户定档 compact 较小档)同值。此前本角色是 lg(16),
    *  与 card-spec 的 12 构成两份真相源;`rnSpacingFor.cardPad` 全仓无生产消费方,故直接落定 12。 */
@@ -112,8 +120,14 @@ export const SPACING_ROLES = {
   listItemPadX: 'lg',
   /** 列表项垂直内边距 */
   listItemPadY: 'md',
-  /** 页面底部留白(2026-11-25 补,唯一源收口):压过悬浮 TabBar 的页面骨架底部预留,
-   *  页面骨架 page-spec 的 PAGE_BOTTOM_PADDING_PX 取本角色(32 与 TabBar 62 叠加后仍留呼吸区) */
+  /** 页面底部留白(2026-11-25 补角色,2026-12-16 真正装车):滚动内容最后一卡到
+   *  页面底/TabBar 的唯一间距。
+   *
+   *  立因:此前本角色定义了却 0 消费(注释指向的 page-spec 文件根本不存在),各屏自写
+   *  paddingBottom —— 实测同一位置出现 32(HomeScreen)/96(CommunityHomeScreen,64+32)/
+   *  32+14(ApiSettingsScreen) 等多派值。现在 PageFrame 给主滚动体统一兜底
+   *  `max(屏内 paddingBottom, rnSpacingFor.pageBottom)`:屏内更大值保留(TabBar 遮挡预留
+   *  仍由屏负责),没有自己写的一律取本角色。改这一处即全站页面底部留白同步。 */
   pageBottom: '3xl',
 } as const
 

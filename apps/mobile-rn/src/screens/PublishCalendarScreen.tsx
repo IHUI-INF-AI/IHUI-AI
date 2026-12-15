@@ -21,6 +21,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
   rnRadiusFor,
@@ -371,7 +372,7 @@ export default function PublishCalendarScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     group: { gap: rnSpacing.sm },
     groupTitle: {

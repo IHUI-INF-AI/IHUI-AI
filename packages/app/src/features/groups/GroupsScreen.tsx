@@ -462,7 +462,7 @@ export function GroupsScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,

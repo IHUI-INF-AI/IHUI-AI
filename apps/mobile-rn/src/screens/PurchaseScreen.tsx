@@ -12,6 +12,7 @@ import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi } from '@ihui/api-client'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnLightTokens,
   rnRadius,
@@ -422,7 +423,7 @@ export default function PurchaseScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     tabsSwitch: {},
     stateBox: {

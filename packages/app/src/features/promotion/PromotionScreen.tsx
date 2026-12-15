@@ -121,7 +121,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.danger.deepText },
-    listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
+    listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacingFor.pageBottom },
     separator: { height: 12 },
     card: {
       ...cardSurface(tk),

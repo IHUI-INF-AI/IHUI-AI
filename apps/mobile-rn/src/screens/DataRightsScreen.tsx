@@ -26,6 +26,7 @@ import {
   type GdprPortabilityData as PortabilityData,
 } from '@ihui/api-client'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -484,7 +485,7 @@ export default function DataRightsScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing.lg,

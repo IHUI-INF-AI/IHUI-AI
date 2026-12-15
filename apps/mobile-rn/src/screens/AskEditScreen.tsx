@@ -11,6 +11,7 @@ import { Check, HelpCircle } from 'lucide-react-native'
 import { createAsk, getAskById, updateAsk } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -261,7 +262,7 @@ export default function AskEditScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
   stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },

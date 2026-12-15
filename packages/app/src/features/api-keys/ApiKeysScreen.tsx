@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnRadius,
@@ -451,7 +452,7 @@ export function ApiKeysScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     headerTitle: {
       fontSize: rnType.heading.size,

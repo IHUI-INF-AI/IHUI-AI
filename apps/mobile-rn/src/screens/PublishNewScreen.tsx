@@ -24,6 +24,7 @@ import * as DocumentPicker from '@/platform/document-picker'
 import { Check, Paperclip, Send, Upload } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -417,7 +418,7 @@ export default function PublishNewScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     subtitle: { fontSize: rnType.label.size, color: tokens.text.medium },
     stateBox: {
       alignItems: 'center',

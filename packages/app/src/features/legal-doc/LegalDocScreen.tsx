@@ -141,7 +141,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    body: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tk),
       paddingVertical: rnSpacing['md-loose'],

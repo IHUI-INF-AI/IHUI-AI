@@ -8,6 +8,7 @@ import { cardSurfaceRaised, Button, buttonAppearance, Tappable } from '@ihui/ui-
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
+  rnSpacingFor,
   rnControlHeight,
   rnSpacing,
   rnType,
@@ -237,7 +238,7 @@ export default function OnDeviceModelScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+  body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
   card: {
     ...cardSurfaceRaised(tokens),
     padding: rnSpacing.lg,

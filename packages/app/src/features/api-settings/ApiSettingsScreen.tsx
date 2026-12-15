@@ -176,7 +176,7 @@ export function ApiSettingsScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    content: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
+    content: { paddingVertical: rnSpacing['md-loose'], paddingBottom: rnSpacingFor.pageBottom },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     card: {
       ...cardSurface(tk),

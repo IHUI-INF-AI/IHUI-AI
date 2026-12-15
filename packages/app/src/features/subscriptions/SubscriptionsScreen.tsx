@@ -243,7 +243,7 @@ function createStyles(tk: AppThemeTokens) {
       marginHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.xs,
     },
-    listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacingFor.pageBottom },
     separator: { height: 12 },
     muted: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     footer: { alignItems: 'center', paddingVertical: rnSpacing.lg },

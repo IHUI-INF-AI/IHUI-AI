@@ -20,7 +20,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
+import { rnSpacingFor } from '@ihui/design-tokens'
 import { useAppColorScheme } from '../theme/color-scheme'
 import { getTokens } from '../theme/tokens'
 
@@ -113,6 +113,26 @@ function topPaddingOf(style: StyleProp<ViewStyle>): number {
   return 0
 }
 
+/**
+ * 取原 contentContainerStyle 的底部内边距(2026-12-16,与 topPaddingOf 对称)。
+ *
+ * 用于"屏内更大值保留":TabBar 遮挡预留这类屏级大留白(96 等)不能被骨架兜底值冲掉,
+ * 但没自己写的屏一律取 `rnSpacingFor.pageBottom`,页面底部不再出现 32 / 96 多派值。
+ */
+function bottomPaddingOf(style: StyleProp<ViewStyle>): number {
+  const flatten = (
+    StyleSheet as typeof StyleSheet & {
+      flatten?: (value: StyleProp<ViewStyle>) => ViewStyle
+    }
+  ).flatten
+  const flat = flatten ? flatten(style) : undefined
+  if (!flat) return 0
+  if (typeof flat.paddingBottom === 'number') return flat.paddingBottom
+  if (typeof flat.paddingVertical === 'number') return flat.paddingVertical
+  if (typeof flat.padding === 'number') return flat.padding
+  return 0
+}
+
 export function PageFrame({
   header,
   children,
@@ -144,13 +164,12 @@ export function PageFrame({
   // 页头与正文之间的呼吸:让位 = 实测页头高度 + 至少 headerGap(2026-12-15 李总实测
   // 「余额卡贴上标题栏」、同日第二次实测「设置页页头底到首卡只剩 2dp」)。
   //
-  // 口径(2026-12-15 第二版):页头下沿到首块**至少** headerGap,不是「屏自己写了
-  // paddingTop 就归零」。旧写法 `baseTop > 0 ? 0 : headerGap` 把 12dp 的 paddingTop
-  // 当成已经承担了呼吸,可那 12dp 在悬浮页头下本来就被页头吃掉,于是设置页这类
-  // 屏只剩 2dp —— 同一套骨架在不同屏上给出三种呼吸(2/12/20),这才是"数值不统一"。
-  // 现在统一成:paddingTop = 页头高 + max(baseTop, headerGap),屏写多少都不低于 20。
-  // 改这里必须同批改 page-frame-before / page-shell-render / page-frame-layout 三例。
-  const headerGap = rnSpacing.xl
+  // 口径(2026-12-16 第三版):顶部呼吸不再硬编码档位,改由唯一角色
+  // `rnSpacingFor.pagePadTop` 提供 —— 改 spacing.ts 一处,所有页面顶部呼吸同步。
+  // 让位仍取 max(baseTop, headerGap):屏内写了更大的 paddingTop 时保留(那是屏内
+  // 额外上边距),没写的屏统一不低于角色值。
+  // 回归锁:packages/app/tests/page-frame-spacing-roles.test.tsx。
+  const headerGap = rnSpacingFor.pagePadTop
   const items = Children.toArray(children)
   const scrollIndex = items.findIndex(isScrollable)
   const hasScrollable = scrollIndex >= 0
@@ -162,6 +181,9 @@ export function PageFrame({
   const content = items.map((child, index) => {
     if (!isScrollable(child)) return child
     const baseTop = topPaddingOf(child.props.contentContainerStyle)
+    // 底部留白统一归角色(2026-12-16):屏内写了更大值(TabBar 遮挡预留 96 等)保留,
+    // 没写的屏取 pageBottom —— 页面底部不再出现 32/96 多派值。
+    const baseBottom = bottomPaddingOf(child.props.contentContainerStyle)
     // 有固定顶部区时,让位量已经由外层 paddingTop 提供,不能再给滚动内容重复补,
     // 否则正文会多空出一条页头高度。
     // 无页头时也不补呼吸:header=null / hideHeader 的屏正文必须贴到 0
@@ -176,7 +198,11 @@ export function PageFrame({
         child.props.contentContainerStyle,
         // paddingHorizontal 放在最后:水平留白由骨架统一,页面旧值不再生效(过渡期兜底),
         // 避免「骨架 16 + 页面 10」叠成 26 这类二次错位。
-        { paddingTop: baseTop + extraTop, paddingHorizontal: gut },
+        {
+          paddingTop: baseTop + extraTop,
+          paddingHorizontal: gut,
+          paddingBottom: Math.max(baseBottom, rnSpacingFor.pageBottom),
+        },
       ],
     })
   })
@@ -201,7 +227,12 @@ export function PageFrame({
         // 非直接滚动体(children 不是 ScrollView/FlatList 本身,例如共享屏外面还包了一层)
         // 走这条整块下移的兜底分支,同样要带页头下沿呼吸 —— 否则「余额卡贴上标题栏」在
         // 这类屏上照旧复现(2026-12-15 真机 30000118 实证:只补滚动体分支不见效)。
-        { paddingTop: effectiveHeaderHeight + (hasHeader ? headerGap : 0), paddingHorizontal: gut },
+        // 底部同样取唯一角色 pageBottom(2026-12-16),非滚动页也不贴底。
+        {
+          paddingTop: effectiveHeaderHeight + (hasHeader ? headerGap : 0),
+          paddingHorizontal: gut,
+          paddingBottom: rnSpacingFor.pageBottom,
+        },
       ]}
     >
       {content}

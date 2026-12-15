@@ -334,7 +334,7 @@ function createStyles(tk: AppThemeTokens) {
     noticeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     noticeTextSuccess: { color: tk.success.deepText },
     noticeTextError: { color: tk.danger.deepText },
-    listContent: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
+    listContent: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
     summaryRow: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -202,7 +202,7 @@ export function AiCareerScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    content: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
+    content: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom },
     backBtn: { paddingBottom: rnSpacing.xs },
     questionCard: {
       ...cardSurface(tk),

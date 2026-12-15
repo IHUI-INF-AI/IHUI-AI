@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing['xs-loose'],
   },
-  list: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing['sm-loose'] },
+  list: { paddingVertical: rnSpacing.lg, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
   card: {
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,

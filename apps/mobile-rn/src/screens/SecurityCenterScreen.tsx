@@ -33,6 +33,7 @@ import {
   type TwoFactorStatus,
 } from '@ihui/api-client'
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
   rnLightTokens,
@@ -525,7 +526,7 @@ export default function SecurityCenterScreen() {
 function makeStyles() {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tokens.surface.bg },
-    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom },
     card: {
       ...cardSurface(tokens),
       padding: rnSpacing.lg,
