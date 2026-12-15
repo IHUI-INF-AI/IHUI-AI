@@ -80,16 +80,15 @@ import {
 // 的语义由 helpers 承担;守门 118 只认"真的调用层读取入口"的文件为 face,故读取写在这里。
 import { Undetermined, catBatch, catBatchOids, selectFace, FACE_LABEL } from './lib/face-reader.mjs'
 import { deltaParents } from './lib/merge-delta.mjs'
+import { flagValue } from './lib/flag-value.mjs'
 
 // ROOT 由脚本自身位置推导(§15 / 守门 70 同口径):不再以 process.cwd() 定根,
 // 免得"扫哪棵树"跟着调用者站哪儿走。`--root <dir>` 是显式测试/夹具通道(生产不带)。
-const rootArgValue = (() => {
-  const i = process.argv.indexOf('--root')
-  const v = i >= 0 ? process.argv[i + 1] : null
-  return v && !v.startsWith('-') ? v : null
-})()
-const ROOT = rootArgValue
-  ? path.resolve(rootArgValue)
+// 旗标取值走 scripts/lib/flag-value.mjs 的单一源(原先本文件自带一份三行 IIFE,
+// 与 scan-hardcoded-zh.mjs 逐字相同)。
+const rootArg = flagValue(process.argv.slice(2), '--root')
+const ROOT = rootArg.value
+  ? path.resolve(rootArg.value)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 import { TARGETS } from './lib/i18n-scan-targets.mjs'

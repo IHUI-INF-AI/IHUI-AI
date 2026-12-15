@@ -67,11 +67,7 @@ import { describeFlagToken, flagValue as libFlagValue } from './lib/flag-value.m
     process.exit(2)
   }
 }
-const rootArgValue = (() => {
-  const i = process.argv.indexOf('--root')
-  const v = i >= 0 ? process.argv[i + 1] : null
-  return v && !v.startsWith('-') ? v : null
-})()
+const rootArgValue = libFlagValue(process.argv.slice(2), '--root').value
 const ROOT = rootArgValue
   ? path.resolve(rootArgValue)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
