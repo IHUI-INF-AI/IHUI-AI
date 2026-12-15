@@ -10,18 +10,27 @@
  * 点一下刷新按钮立刻就好（同一份 load，只是重来一次）。
  *
  * 钉住两件事：
- *  ① 这次请求显式带 6 秒超时（不是吃默认 30 秒）；
+ *  ① 这次请求显式带 10 秒超时（不是吃默认 30 秒）；
  *  ② 失败后 3 秒自动补一次，成功即恢复 —— 不靠用户手点。
  */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as PulseModule from '../use-master-run-pulse'
 
 const fetchApiMock = vi.fn()
 vi.mock('@ihui/api-client', () => ({
   fetchApi: (...args: unknown[]) => fetchApiMock(...args),
 }))
 
-type PulseMod = typeof import('../use-master-run-pulse')
+// 2026-12-15：auth-poll-guard 改为依赖 auth store 后会连带加载 lib/api 的令牌注册，
+// 与本用例要验证的轮询退避无关；直接把登录守卫固定为「已登录」，切断整条鉴权运行时。
+vi.mock('@/lib/auth-poll-guard', () => ({
+  isPollingLoggedIn: () => true,
+  onPollingAuthChange: () => () => {},
+}))
+
+type PulseMod = typeof PulseModule
 let mod: PulseMod
 
 function Probe() {
