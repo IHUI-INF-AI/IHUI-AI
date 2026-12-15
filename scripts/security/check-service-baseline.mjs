@@ -24,9 +24,11 @@
  * 退出码: 0 一致 | 1 有新增/变更 | 2 未判定
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { readBaselineFile } from './baseline-file.mjs'
 
 import {
   judgeServiceDrift,
@@ -136,14 +138,7 @@ function collect() {
   }
 }
 
-function readBaseline() {
-  if (!existsSync(BASELINE)) return null
-  try {
-    return JSON.parse(readFileSync(BASELINE, 'utf8'))
-  } catch {
-    return null
-  }
-}
+const readBaseline = () => readBaselineFile(BASELINE)
 
 function writeBaseline(current) {
   mkdirSync(STATE_DIR, { recursive: true })

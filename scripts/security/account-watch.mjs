@@ -28,8 +28,10 @@
  * 退出码: 0 与基线一致 | 1 有新增 | 2 未判定(无基线或采集失败)
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { readBaselineFile } from './baseline-file.mjs'
 
 import {
   judgeAccountDrift,
@@ -99,14 +101,7 @@ function collect() {
   return parsed
 }
 
-function readBaseline() {
-  if (!existsSync(BASELINE)) return null
-  try {
-    return JSON.parse(readFileSync(BASELINE, 'utf8'))
-  } catch {
-    return null
-  }
-}
+const readBaseline = () => readBaselineFile(BASELINE)
 
 function writeBaseline(current) {
   mkdirSync(STATE_DIR, { recursive: true })
