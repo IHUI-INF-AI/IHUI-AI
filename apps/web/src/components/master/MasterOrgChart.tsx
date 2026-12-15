@@ -15,11 +15,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Bot, Network } from 'lucide-react'
+import { Bot, Eye, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
 import { agentAvatarStatus } from '@ihui/shared'
+import { Button } from '@ihui/ui-react'
 import { AgentAvatar } from './agent-avatar'
+import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
+import type { CreatedAgentsCtx } from './created-agents-data'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { unifiedRowLabel, isMasterAgent } from './created-agents-unified-label'
 
@@ -48,7 +51,8 @@ function orgStatusText(status: string): string {
 }
 
 /** 一条下属：名字 + 角色 + 战绩。没跑过就不画数字，别把「没跑过」写成「0% 失败」。 */
-function OrgRow({ item }: { item: UnifiedAgentItem }) {
+function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }) {
+  const [briefOpen, setBriefOpen] = useState(false)
   const stats = item.stats
   const label = unifiedRowLabel(item)
   const runs = stats?.runsTotal ?? 0
@@ -76,7 +80,7 @@ function OrgRow({ item }: { item: UnifiedAgentItem }) {
         size="sm"
         className="mt-0.5"
       />
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="truncate text-size-label font-medium text-master-ink">
             {label.title}
@@ -98,15 +102,30 @@ function OrgRow({ item }: { item: UnifiedAgentItem }) {
           {detail.join(' · ')}
         </p>
       </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-3xs"
+        aria-label={`查看${label.title}的履历与最近运行`}
+        onClick={() => setBriefOpen(true)}
+        className="ml-auto shrink-0 [&_svg]:size-3.5"
+      >
+        <Eye aria-hidden />
+      </Button>
+      {briefOpen && (
+        <MasterAgentBriefDrawer item={item} ctx={ctx} onClose={() => setBriefOpen(false)} />
+      )}
     </li>
   )
 }
 
 export function MasterOrgChart({
   items,
+  ctx,
   masterName = '总管',
 }: {
   items: UnifiedAgentItem[]
+  ctx: CreatedAgentsCtx
   masterName?: string
 }) {
   // 总管本人也在统一清单里，但它不可被派发；把它算进「下属」会让页头
@@ -188,7 +207,7 @@ export function MasterOrgChart({
                     </p>
                     <ul>
                       {shown.map((item) => (
-                        <OrgRow key={`${item.source}:${item.id}`} item={item} />
+                        <OrgRow key={`${item.source}:${item.id}`} item={item} ctx={ctx} />
                       ))}
                     </ul>
                     {list.length > ORG_PAGE_SIZE && (

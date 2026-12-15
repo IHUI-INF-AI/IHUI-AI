@@ -499,6 +499,17 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(await screen.findByText('组织12')).toBeTruthy()
   })
 
+  it('组织视图每行都能直接打开履历，不用切回清单', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    await screen.findByText(/共 \d+ 个/)
+    fireEvent.click(screen.getByRole('button', { name: '组织' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: '查看内容策划助手的履历与最近运行' }))
+    expect(await screen.findByRole('dialog', { name: '内容策划助手的履历' })).toBeTruthy()
+  })
+
   /**
    * 组织视图看的是编制，不按状态筛（2026-12-14）。
    * 档位条若留在组织视图里，点了画面不变 —— 那是骗点击，所以整条收起。

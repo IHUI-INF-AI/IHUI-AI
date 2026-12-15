@@ -255,7 +255,7 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
               />
             )
           ) : ctx.layout === 'org' ? (
-            <MasterOrgChart items={unified.items} />
+            <MasterOrgChart items={unified.items} ctx={ctx} />
           ) : shownItems.length === 0 ? (
             <p className="py-10 text-center text-size-label leading-5 text-master-ink-faint">
               {keywordLc
