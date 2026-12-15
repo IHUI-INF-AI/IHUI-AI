@@ -139,7 +139,7 @@ export async function putTaxSession(creds: TaxCredentials, opts: PutOptions = {}
       .update(taxSessionVault)
       .set({
         credentialsEnc: cipher,
-        displayName: opts.displayName ?? existing[0].displayName,
+        displayName: opts.displayName ?? existing[0]?.displayName ?? null,
         probeIntervalMinutes: interval,
         sessionState: 'healthy',
         lastOkAt: now,
@@ -192,7 +192,9 @@ export async function markTaxSessionState(
 export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
   const rows = await db.select().from(taxSessionVault).where(eq(taxSessionVault.accountKey, accountKey)).limit(1)
   if (!rows.length) return { row: null, creds: null as TaxCredentials | null }
-  return { row: rows[0], creds: readCreds(rows[0].credentialsEnc) }
+  const row = rows[0]
+  if (!row) return { row: null, creds: null as TaxCredentials | null }
+  return { row, creds: readCreds(row.credentialsEnc) }
 }
 
 function httpsGet(url: string, headers: Record<string, string>): Promise<{ status: number; body: string; location?: string }> {
@@ -225,6 +227,11 @@ export interface ProbeResult {
 }
 
 export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY): Promise<ProbeResult> {
+  // 时间基准在函数入口取一次：下面的 WAF 分支（412/403）要算「距上次成功多少小时」，
+  // 原先 now 声明在函数末尾，走到那条分支就是 TDZ 崩溃（TS2448/TS2454 早点点出，
+  // 只是此前没人跑到这条路径）。提到开头后，同一次探针内 lastProbeAt 与 ageHours
+  // 也共享同一个时间点，不会因探针耗时产生偏差。
+  const now = new Date()
   const { row, creds } = await readTaxSession(accountKey)
   if (!row || !creds) return { ok: false, state: 'reauth_required', reason: '未托管任何税局会话' }
   const cookies = creds.cookies ?? []
@@ -263,7 +270,7 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
   // 此时退回「最近一次成功时间」本地判断，避免把 WAF 拦截误报成需要重新登录。
   if (result.status === 412 || result.status === 403) {
     const lastOk = row.lastOkAt ? new Date(row.lastOkAt).getTime() : 0
-    const ageHours = lastOk ? (now - lastOk) / 3_600_000 : Number.POSITIVE_INFINITY
+    const ageHours = lastOk ? (now.getTime() - lastOk) / 3_600_000 : Number.POSITIVE_INFINITY
     if (ageHours <= 6) {
       result = {
         ok: true,
@@ -281,7 +288,6 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
     }
   }
 
-  const now = new Date()
   const interval = row.probeIntervalMinutes || 15
   const next = new Date(now.getTime() + (result.ok ? interval : 3) * 60_000)
   await db

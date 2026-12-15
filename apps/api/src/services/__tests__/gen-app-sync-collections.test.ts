@@ -12,8 +12,10 @@ import { syncCollections } from '../gen-app-helpers.js'
 type Tx = Parameters<typeof syncCollections>[0]
 
 function makeTx() {
-  const onConflictDoUpdate = vi.fn(async () => undefined)
-  const values = vi.fn(() => ({ onConflictDoUpdate }))
+  // 两个 vi.fn 必须带上参数类型：不带参数的拟函数，mock.calls 会被推成空元组 []，
+  // 于是 calls[0]?.[0] 既越界(TS2493)又无法断言(TS2352)。
+  const onConflictDoUpdate = vi.fn(async (_arg: { set: Record<string, unknown> }) => undefined)
+  const values = vi.fn((_rows: Array<Record<string, unknown>>) => ({ onConflictDoUpdate }))
   const insert = vi.fn(() => ({ values }))
   return { tx: { insert } as unknown as Tx, insert, values, onConflictDoUpdate }
 }
@@ -38,7 +40,7 @@ describe('syncCollections 单一实现', () => {
 
     expect(insert).toHaveBeenCalledTimes(1)
     expect(insert).toHaveBeenCalledWith(expect.anything())
-    const rows = values.mock.calls[0]?.[0] as Array<Record<string, unknown>>
+    const rows = values.mock.calls[0]?.[0] ?? []
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
       tenantId: 'tenant-1',
@@ -50,9 +52,7 @@ describe('syncCollections 单一实现', () => {
     })
     expect(rows[0]?.indexes).toEqual([{ field: 'no' }])
     expect(onConflictDoUpdate).toHaveBeenCalledTimes(1)
-    const conflict = onConflictDoUpdate.mock.calls[0]?.[0] as {
-      set: Record<string, unknown>
-    }
+    const conflict = onConflictDoUpdate.mock.calls[0]?.[0] ?? { set: {} }
     expect(Object.keys(conflict.set)).toEqual([
       'name',
       'description',

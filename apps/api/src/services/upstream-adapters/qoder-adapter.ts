@@ -191,7 +191,7 @@ export function buildBridgeBody(req: NormalizedChatRequest): Record<string, unkn
           return { role: m.role, content: m.content }
         })
     : []
-  if (messages.length > 0 && messages[messages.length - 1].role !== 'user') {
+  if (messages.length > 0 && messages[messages.length - 1]?.role !== 'user') {
     messages.push({ role: 'user', content: '请基于以上工具结果继续完成任务;若已完成,直接给出最终答复。' })
   }
   // 文本工具桥(2026-12-12):qoder 桥的 options.tools 是 SDK 内置工具白名单,

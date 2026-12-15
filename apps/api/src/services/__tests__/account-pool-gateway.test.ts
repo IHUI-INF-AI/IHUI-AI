@@ -56,10 +56,14 @@ describe('内部票放行运营号池', () => {
         return this
       },
     }
-    return acceptAccountPoolServiceTicket(
-      request as never,
-      reply as never,
-    ).then(() => ({ request, reply }))
+    // preHandlerAsyncHookHandler 的签名带 this: FastifyInstance，直接调用会被判
+    // 「this context of type 'void'」(TS2684)；这里把它还原成普通函数形态再调，
+    // 断言的仍是函数本身的行为，没有为测试改生产签名。
+    const run = acceptAccountPoolServiceTicket as unknown as (
+      req: typeof request,
+      rep: typeof reply,
+    ) => Promise<void>
+    return run(request, reply).then(() => ({ request, reply }))
   }
 
   it('没有只走账号池的头时不验票', async () => {
