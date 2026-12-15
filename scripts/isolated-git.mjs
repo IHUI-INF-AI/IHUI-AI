@@ -69,6 +69,9 @@ import { gitBinary } from './lib/face-reader.mjs'
 import { assertLockDirInsideRepoTree } from './lib/git-dir-boundary.mjs'
 import derivedArtifacts from './lib/derived-artifacts.js'
 import { parseLsFilesZ } from './lib/ls-files-z.js'
+import { commitParagraphSubject as subjectFromMessage } from './lib/commit-message-subject.mjs'
+
+export { subjectFromMessage }
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()` 定根(AGENTS §15)。 */
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -560,21 +563,6 @@ export function extractCommitMessage(commitOpts, { baseCwd = process.cwd(), gitD
   }
   if (!text.trim()) throw new Error('提交消息为空')
   return { rest, text, sourceFile: file }
-}
-
-/** `%s` 语义:第一段逐行 trim 后以单空格连接(git format_subject 同形;跳过注释行)。 */
-export function subjectFromMessage(text) {
-  const out = []
-  for (const line of String(text).replace(/\r\n/g, '\n').split('\n')) {
-    const t = line.trim()
-    if (!t) {
-      if (out.length) break
-      continue
-    }
-    if (t.startsWith('#')) continue
-    out.push(t)
-  }
-  return out.join(' ')
 }
 
 /**

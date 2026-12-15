@@ -22,6 +22,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { batchExecFileSync, gitBinary } from './face-reader.mjs'
 import { advanceSharedIndexPaths, treeSignatures } from './shared-index-advance.mjs'
+import { commitParagraphSubject as subjectOf } from './commit-message-subject.mjs'
 
 /**
  * DBG-95:仓根由脚本位置推导(scripts/lib → 仓根),不得写死盘符 ——
@@ -95,21 +96,6 @@ function gitTry(args, env = process.env) {
   } catch (e) {
     return { err: ((e?.stderr ?? e?.message ?? String(e)) + '').trim() }
   }
-}
-
-/** `%s` 语义:第一段逐行 trim、跳过 `#` 注释行、以单空格连接(与 git format_subject 同形)。 */
-function subjectOf(text) {
-  const out = []
-  for (const line of String(text).replace(/\r\n/g, '\n').split('\n')) {
-    const t = line.trim()
-    if (!t) {
-      if (out.length) break
-      continue
-    }
-    if (t.startsWith('#')) continue
-    out.push(t)
-  }
-  return out.join(' ')
 }
 
 /**
