@@ -50,6 +50,7 @@ import {
 } from '../services/social-insurance-receipts.js'
 import { socialInsuranceUnitReceipt } from '../services/social-insurance-tables.js'
 import {
+  EVIDENCE_NOT_FOUND_CODE,
   OFFICIAL_JOB_TYPES,
   ensureOfficialJob,
   isOfficialJobType,
@@ -639,7 +640,8 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
           .header('X-Evidence-Sha256', file.sha256)
           .send(file.bytes)
       } catch (err) {
-        if (err instanceof Error && err.message.includes('还没有官方证据')) {
+        // 按服务层抛出的稳定错误码判档（门 204：不在路由层拿 message 文本自判归因）
+        if (err instanceof Error && (err as Error & { code?: string }).code === EVIDENCE_NOT_FOUND_CODE) {
           reply.status(404).send(error(404, err.message, 'EVIDENCE_NOT_FOUND'))
           return
         }

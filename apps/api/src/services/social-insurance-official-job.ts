@@ -393,6 +393,12 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   }
 }
 
+/**
+ * 「该任务还没有官方证据文件」的稳定错误码（门 204 修：路由层按 `code` 判档，不再拿
+ * `err.message.includes('还没有官方证据')` 自判归因 —— 那是在别处重算一遍文本判据）。
+ */
+export const EVIDENCE_NOT_FOUND_CODE = 'EVIDENCE_NOT_FOUND'
+
 export async function readOfficialEvidence(jobId: string) {
   const rows = await db
     .select({
@@ -405,7 +411,11 @@ export async function readOfficialEvidence(jobId: string) {
     .where(eq(socialInsuranceOfficialJob.id, jobId))
     .limit(1)
   const row = rows[0]
-  if (!row?.evidencePath || !row.evidenceSha256) throw new Error('该代办任务还没有官方证据文件')
+  if (!row?.evidencePath || !row.evidenceSha256) {
+    const err = new Error('该代办任务还没有官方证据文件') as Error & { code?: string }
+    err.code = EVIDENCE_NOT_FOUND_CODE
+    throw err
+  }
   const bytes = await readFile(row.evidencePath)
   const label = JOB_TYPE_LABELS[row.jobType] ?? row.jobType
   return {
