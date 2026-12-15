@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 26daba36940d4e9de24930be0afdc72c6032300a
-// inputsSha256: d051b9b96cd9be6e4abdfcadd5a3eec450766515084bd2a3863a392d601a9469
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx c49e1cd793313668061345f038d36952268ed2401429a24ff7d32945ca3ca168
-// input: apps/mobile-rn/src/navigation/linking.ts 4bf23ec61eb06452d46a73e70a1e49cf1bed5dcf3e579d48e1f7bca4444aed00
+// sourceCommit: 3342d3d728d4c62fa1feade9271392cec5835bf5
+// inputsSha256: 56c04b970b0ad6c60148c69d6b481ebe020a5eb7189fb2bbfe6243efe9a5771d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 0d5d3affc6f4b316ee55433144c6c0b3c923ad4a63add1abbe03d9d71c117a61
+// input: apps/mobile-rn/src/navigation/linking.ts 2d0f941098cc0a2d1d1e94dc801eb39aeeedc4d8b33e1dbbdbbcea76dd9a4f82
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-15T00:33:07.489Z
+// generatedAt: 2026-12-15T15:41:46.667Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 439 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -282,6 +282,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Help', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Feedback', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CustomerService', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'Enterprise', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Announcement', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Activity', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Promotion', tab: false, requiresParams: false, requiredParams: [] },

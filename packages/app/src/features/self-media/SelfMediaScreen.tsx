@@ -27,7 +27,7 @@ import { PageShell } from '../../components/PageShell'
  * - i18n:全部复用 selfMedia 与 spec.empty 既有 key
  */
 
-export type SelfMediaTab = 'skills' | 'records'
+export type SelfMediaTab = 'skills' | 'records' | 'wechat' | 'koubo'
 
 /** 技能展示项(结构对齐 @ihui/api-client SelfMediaSkill,wrapper 直接传入) */
 export interface SelfMediaSkillItem {
@@ -64,6 +64,19 @@ export interface SelfMediaResultItem {
   error?: string | null
 }
 
+/**
+ * 渠道历史项：公众号 / 口播共用展示子集
+ * （结构对齐 /api/self-media/wechat/history 与 /api/self-media/koubo/history 的 items）。
+ * 生成 / 校验 / 发布是长文本 + 凭据操作，留在桌面端；手机端只做「看进度、看状态」。
+ */
+export interface SelfMediaChannelItem {
+  id: string
+  title: string
+  status: string
+  topicKeyword?: string | null
+  createdAt?: string
+}
+
 export interface SelfMediaScreenProps {
   t: TFunction
   tab: SelfMediaTab
@@ -87,6 +100,12 @@ export interface SelfMediaScreenProps {
   onShare: () => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 公众号历史(仅 tab='wechat' 时消费;不传按空列表渲染) */
+  wechatHistory?: SelfMediaChannelItem[]
+  /** 口播历史(仅 tab='koubo' 时消费;不传按空列表渲染) */
+  kouboHistory?: SelfMediaChannelItem[]
+  /** 渠道历史加载态(与技能列表 loading 分开,wrapper 各自维护) */
+  channelLoading?: boolean
 }
 
 /** SelfMediaScreen 自媒体助手(props 注入式跨端组件) */
@@ -107,6 +126,9 @@ export function SelfMediaScreen({
   onShare,
   onBack,
   colorScheme = 'light',
+  wechatHistory = [],
+  kouboHistory = [],
+  channelLoading = false,
 }: SelfMediaScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -119,14 +141,16 @@ export function SelfMediaScreen({
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      {/* 页签:技能 / 记录 两个互斥视图 —— 走唯一分段页签组件,外观由组件自带 */}
+      {/* 页签:技能 / 记录 / 公众号 / 口播 —— 走唯一分段页签组件,外观由组件自带 */}
       <SegmentedTabs
         items={[
           { id: 'skills', label: t('selfMedia.tabSkills') },
           { id: 'records', label: t('selfMedia.tabRecords') },
+          { id: 'wechat', label: '公众号' },
+          { id: 'koubo', label: '口播' },
         ]}
         value={tab}
-        onChange={(id) => onTabChange(id as 'skills' | 'records')}
+        onChange={(id) => onTabChange(id as SelfMediaTab)}
         colorScheme={colorScheme}
         style={styles.tabSwitch}
         testID="self-media-tab-switch"
@@ -219,6 +243,45 @@ export function SelfMediaScreen({
                   </View>
                 )
               })
+            )}
+          </View>
+        ) : tab === 'wechat' || tab === 'koubo' ? (
+          <View style={styles.stackGapLg}>
+            <View style={styles.card}>
+              <Text style={styles.skillName}>
+                {tab === 'wechat' ? '公众号助手' : '口播助手'}
+              </Text>
+              <Text style={styles.skillDesc}>
+                {tab === 'wechat'
+                  ? '生成、校验、发布在桌面端完成；这里看最近处理的稿件与发布状态。'
+                  : '口播稿生成与校验在桌面端完成；这里看最近处理的项目与结果。'}
+              </Text>
+            </View>
+            {channelLoading ? (
+              <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+            ) : (tab === 'wechat' ? wechatHistory : kouboHistory).length === 0 ? (
+              <EmptyState title={t('selfMedia.empty')} colorScheme={colorScheme} />
+            ) : (
+              <View style={styles.stackGapMd}>
+                {(tab === 'wechat' ? wechatHistory : kouboHistory).map((item) => (
+                  <View key={item.id} style={styles.card}>
+                    <View style={styles.recordHeadRow}>
+                      <Text style={styles.recordTitle} numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                      <View style={[styles.categoryBadge, { backgroundColor: tk.surface.muted }]}>
+                        <Text style={[styles.categoryBadgeText, { color: tk.text.secondary }]}>
+                          {item.status}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.recordMeta}>
+                      {item.topicKeyword ? `${item.topicKeyword} · ` : ''}
+                      {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}
+                    </Text>
+                  </View>
+                ))}
+              </View>
             )}
           </View>
         ) : records.length === 0 ? (

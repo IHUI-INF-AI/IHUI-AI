@@ -1196,6 +1196,7 @@ export type {
   SelfMediaSkillItem,
   SelfMediaRecordItem,
   SelfMediaResultItem,
+  SelfMediaChannelItem,
   SelfMediaScreenProps,
 } from './features/self-media/SelfMediaScreen'
 export { SpecScreen } from './features/spec/SpecScreen'

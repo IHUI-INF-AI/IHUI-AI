@@ -32,8 +32,8 @@
     "reason": "CompanyMainScreen 是 MainTabs 的 CompanyMain 子路由，不是 RootStack 屏；深链走手写段 Main.screens.CompanyMain='company'，生成器这里只做归属核对，不重复发顶层键。"
   },
   "/enterprise": {
-    "screen": "__NESTED_MAIN_COMPANY__",
-    "reason": "web /enterprise 与 /company 同屏（企业内容页），RN 由 MainTabs 的 CompanyMain 承载；同上走手写段深链。"
+    "screen": "Enterprise",
+    "reason": "2026-12-15 起 /enterprise 有独立原生屏 EnterpriseScreen（企业服务介绍 + 咨询入口），不再借道 CompanyMain：那张是企业内容页，语义不同。"
   },
   "/cloud-run": {
     "screen": "CloudRun",

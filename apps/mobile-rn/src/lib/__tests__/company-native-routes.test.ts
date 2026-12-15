@@ -34,6 +34,15 @@ const DEPARTMENTS = resolve(ROOT, '../../packages/shared/src/data/company/depart
 const DEV_CONSOLE = resolve(ROOT, 'src/screens/DeveloperConsoleScreen.tsx')
 const ADMIN_CONSOLE = resolve(ROOT, 'src/screens/AdminConsoleScreen.tsx')
 const EDU_HUB = resolve(ROOT, 'src/screens/EduAiHubScreen.tsx')
+const SELF_MEDIA = resolve(ROOT, '../../packages/app/src/features/self-media/SelfMediaScreen.tsx')
+
+/** 屏内真实枚举：SelfMediaTab 的联合成员（写错 tab 立刻红，而不是悄悄落技能页） */
+function selfMediaTabs(): Set<string> {
+  const src = readFileSync(SELF_MEDIA, 'utf8')
+  const m = src.match(/export type SelfMediaTab =([^\n]+)/)
+  if (!m) return new Set()
+  return new Set(Array.from((m[1] ?? '').matchAll(/'([^']+)'/g)).map((x) => x[1] ?? ''))
+}
 
 /** 屏内真实枚举：SECTIONS 表的 key 值（写错 section 立刻红，而不是悄悄落概览） */
 function devSections(): Set<string> {
@@ -128,31 +137,25 @@ describe('公司能力库原生导航映射', () => {
     expect(deepPages.filter(([, k]) => keys.has(k)).length).toBeGreaterThan(5)
   })
 
-  it('浏览器豁免只剩三类共 12 条（定额，防止再往里塞）', () => {
+  it('浏览器豁免只剩桌面配置台 6 条（定额，防止再往里塞）', () => {
     expect(Object.keys(COMPANY_BROWSER_ONLY).sort()).toEqual([
-      // 台账判 excluded（桌面配置台）：App 明确不提供该管理入口
+      // 台账判 excluded（桌面配置台）：App 明确不提供该管理入口。
+      // 2026-12-15 第三批：developer 三页、self-media 两页、enterprise 全部接上原生，
+      // 豁免从 12 条降到 6 条 —— 只剩这几张宽表/批量处置页确实没有手机形态。
       'admin/edu/answer/card',
       'admin/edu/answer/online',
       'admin/edu/answer/programming',
       'admin/edu/class/members',
       'admin/edu/teacher/review',
       'admin/security/ip-reputation',
-      // 屏内没有对应子页
-      'developer/relay/subscriptions',
-      'developer/sandbox',
-      'developer/versions',
-      // Web 营销长页（RN 无等价屏）
-      'enterprise',
-      'self-media/koubo',
-      'self-media/wechat',
     ])
   })
 
-  it('底部 tab 目标走 Main 嵌套导航；营销长页不硬塞原生', () => {
+  it('底部 tab 目标走 Main 嵌套导航；企业服务走独立原生屏', () => {
     expect(companyNativeTargetOf('/news')).toEqual({ route: 'Main', params: { screen: 'NewsMain' } })
-    // /enterprise 是企业服务营销长页，公司 tab 不是它的等价屏 —— 必须留在浏览器，不许错页
-    expect(companyNativeTargetOf('/enterprise')).toBeNull()
-    expect(COMPANY_BROWSER_ONLY.enterprise).toBeTruthy()
+    // /enterprise 2026-12-15 起有独立原生屏：介绍 + 咨询入口，不再借道 CompanyMain
+    expect(companyNativeTargetOf('/enterprise')).toEqual({ route: 'Enterprise' })
+    expect(COMPANY_BROWSER_ONLY.enterprise).toBeUndefined()
     // admin 深页一律进管理台并带 route 参数（页面自己决定取数还是渲染未适配卡）
     expect(companyNativeTargetOf('/admin/live')).toEqual({
       route: 'AdminConsole',
@@ -174,12 +177,14 @@ describe('公司能力库原生导航映射', () => {
     expect(thin).toEqual([])
   })
 
-  it('DeveloperConsole / EduAi 的 params 取值都在屏内真实枚举里（写错 section 会落错页）', () => {
+  it('DeveloperConsole / EduAi / SelfMedia 的 params 取值都在屏内真实枚举里（写错会落错页）', () => {
     const sections = devSections()
     const tabs = eduTabs()
+    const mediaTabs = selfMediaTabs()
     // 枚举本身抓不到就说明源码形态变了，先红再说，避免「两边都空」的假绿
     expect(sections.size).toBeGreaterThan(5)
     expect(tabs.size).toBe(4)
+    expect(mediaTabs.size).toBe(4)
     const bad = [
       ...Object.entries(COMPANY_NATIVE_ROUTES)
         .filter(([, target]) => target.route === 'DeveloperConsole' && target.params?.section)
@@ -188,6 +193,10 @@ describe('公司能力库原生导航映射', () => {
       ...Object.entries(COMPANY_NATIVE_ROUTES)
         .filter(([, target]) => target.route === 'EduAi' && target.params?.tab)
         .filter(([, target]) => !tabs.has(String(target.params?.tab)))
+        .map(([web, target]) => `${web} -> tab=${String(target.params?.tab)}`),
+      ...Object.entries(COMPANY_NATIVE_ROUTES)
+        .filter(([, target]) => target.route === 'SelfMedia' && target.params?.tab)
+        .filter(([, target]) => !mediaTabs.has(String(target.params?.tab)))
         .map(([web, target]) => `${web} -> tab=${String(target.params?.tab)}`),
     ]
     expect(bad).toEqual([])

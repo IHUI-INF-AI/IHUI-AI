@@ -14,9 +14,11 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
+  fetchApi,
   invokeSelfMediaSkill,
   listSelfMediaRecords,
   listSelfMediaSkills,
@@ -24,7 +26,10 @@ import {
   type SelfMediaRecord,
   type SelfMediaSkill,
 } from '@ihui/api-client'
-import { SelfMediaScreen as SelfMediaScreenView } from '@ihui/rn-app'
+import {
+  SelfMediaScreen as SelfMediaScreenView,
+  type SelfMediaChannelItem,
+} from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -42,17 +47,47 @@ export function SelfMediaScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [tab, setTab] = useState<'skills' | 'records'>('skills')
+  // 2026-12-15：公司能力库的「公众号 / 口播」两卡要能一键落到对应页签。
+  // 此前本屏固定从技能页起，深链进来只能再手点一次 —— 参数读不到就是错页。
+  const route = useRoute<RouteProp<Record<'SelfMedia', { tab?: string }>, 'SelfMedia'>>()
+  const requestedTab = route.params?.tab
+  const [tab, setTab] = useState<'skills' | 'records' | 'wechat' | 'koubo'>(
+    requestedTab === 'records' || requestedTab === 'wechat' || requestedTab === 'koubo'
+      ? requestedTab
+      : 'skills',
+  )
   const [skills, setSkills] = useState<SelfMediaSkill[]>([])
   const [records, setRecords] = useState<SelfMediaRecord[]>([])
   const [loading, setLoading] = useState(false)
+  const [wechatHistory, setWechatHistory] = useState<SelfMediaChannelItem[]>([])
+  const [kouboHistory, setKouboHistory] = useState<SelfMediaChannelItem[]>([])
+  const [channelLoading, setChannelLoading] = useState(false)
   const [activeSkillId, setActiveSkillId] = useState<string | null>(null)
   const [prompt, setPrompt] = useState('')
   const [invoking, setInvoking] = useState(false)
   const [result, setResult] = useState<SelfMediaInvokeResult | null>(null)
 
   const load = useCallback(
-    async (which: 'skills' | 'records') => {
+    async (which: 'skills' | 'records' | 'wechat' | 'koubo') => {
+      // 2026-12-15：公众号 / 口播在手机端只读历史。生成、校验、发布要长文本编辑与发布凭据，
+      // 留在桌面端；这里只回答「最近处理到哪一步」，故单独一套加载态，不挤占技能列表骨架屏。
+      if (which === 'wechat' || which === 'koubo') {
+        setChannelLoading(true)
+        try {
+          const res = await fetchApi<{ items?: SelfMediaChannelItem[] }>(
+            `/api/self-media/${which}/history?limit=20`,
+          )
+          if (!res.success) throw new Error(res.error)
+          const items = res.data?.items ?? []
+          if (which === 'wechat') setWechatHistory(items)
+          else setKouboHistory(items)
+        } catch {
+          appAlert(t('selfMedia.loadFailed'))
+        } finally {
+          setChannelLoading(false)
+        }
+        return
+      }
       setLoading(true)
       try {
         if (which === 'skills') {
@@ -119,6 +154,9 @@ export function SelfMediaScreen() {
       onShare={onShare}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
+      wechatHistory={wechatHistory}
+      kouboHistory={kouboHistory}
+      channelLoading={channelLoading}
     />
   )
 }

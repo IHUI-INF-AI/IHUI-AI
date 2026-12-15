@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 公司能力库 / 部门详情「页面 chip」→ App 原生屏的导航映射（2026-12-15 立）。
@@ -291,6 +292,23 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   // 底部 tab 目标：用户点「资讯与公告 / 企业中心」本来就是要那张页，
   // 旧理由「会切走当前栈」站不住 —— 切过去才是对，留在原地看浏览器才是错。
   news: { route: 'Main', params: { screen: 'NewsMain' } },
+  // 开发者后台三页（2026-12-15 接原生）：
+  //   relay/subscriptions → DeveloperConsole 新增「订阅方案」分节（状态 + 方案卡，支付仍回桌面端）
+  //   sandbox → DeveloperConsole 新增「沙箱」分节（后端环境快照：密钥/订阅/Webhook 真实计数）
+  //   versions → 后端 /api/developer/versions 现为空占位，不造空列表，投 API 文档分节
+  'developer/relay/subscriptions': {
+    route: 'DeveloperConsole',
+    params: { section: 'relay-subscriptions' },
+  },
+  'developer/sandbox': { route: 'DeveloperConsole', params: { section: 'sandbox' } },
+  'developer/versions': { route: 'DeveloperConsole', params: { section: 'api-docs' } },
+  // 自媒体两页（2026-12-15 接原生）：SelfMedia 屏补了「公众号 / 口播」两个页签，
+  // 手机端只读历史进度；生成 / 校验 / 发布要长文本与发布凭据，留在桌面端。
+  'self-media/wechat': { route: 'SelfMedia', params: { tab: 'wechat' } },
+  'self-media/koubo': { route: 'SelfMedia', params: { tab: 'koubo' } },
+  // 企业服务介绍（2026-12-15 接原生）：独立 Enterprise 屏做介绍 + 咨询入口，
+  // 价格与服务范围不写死在屏里，报价以顾问确认为准。
+  enterprise: { route: 'Enterprise' },
 }
 
 /**
@@ -298,18 +316,12 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
  * 归一口径与 COMPANY_NATIVE_ROUTES 相同（不带前导斜杠、query 与 hash）。
  */
 export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
-  // self-media：SelfMedia 屏只有 skills / records 两个 tab，没有公众号 / 口播子页，
-  // 跳过去会落到默认 tab = 错页。真接要新写两个子页（属新功能，不在本轮范围）。
-  'self-media/wechat': 'SelfMedia 屏只有 skills/records 两个 tab，没有公众号子页，跳过去会错页',
-  'self-media/koubo': 'SelfMedia 屏只有 skills/records 两个 tab，没有口播子页，跳过去会错页',
+  // self-media：2026-12-15 起 SelfMedia 屏有 skills / records / 公众号 / 口播 四个页签，
+  // wechat 与 koubo 两条已进 NATIVE（手机端只读历史）；本段不再有项。
 
-  // 开发者控制台：api-docs / logs / relay / keys / usage / webhooks / error-codes / subscription
-  // 八条均已接原生；下列三页在 DeveloperConsole 的 8 个 section 里确实没有对应档，
-  // 跳过去会落概览 = 错页（这三条是本表唯一「屏里真的没有」的一类）。
-  'developer/relay/subscriptions':
-    '开发控制台 relay 段只展示密钥与用量，没有订阅子页，跳过去看不到订阅内容',
-  'developer/sandbox': '开发控制台没有沙箱这一节（沙箱只在 web 开发者后台承载），跳过去会落概览',
-  'developer/versions': '开发控制台没有版本这一节，跳过去会落概览',
+  // 开发者控制台：八条基础路径与 relay/sandbox/versions 三页均已接原生
+  // （relay-subscriptions / sandbox 两个分节 2026-12-15 补，versions 投 API 文档分节），
+  // 本段不再有 BROWSER_ONLY 项。
 
   // 桌面配置台（台账判 excluded，App 明确不提供该管理入口）：
   // 这六页是宽表 / 图表 / 批量处置形态，手机端形态承载不了 —— 台账已登记「App 不提供」，
@@ -323,10 +335,8 @@ export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
   'admin/security/ip-reputation':
     '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
 
-  // 企业服务介绍页（web 营销页）：/enterprise 是介绍 + 咨询入口的长页，带 SEO 与询价表单，
-  // RN 没有等价屏；公司 tab 是「我的公司」能力库，跳过去语义不对（用户找企业服务却看到自己公司）。
-  // 咨询本身已原生：/enterprise/inquiry → CustomerService 屏（contact 路径 alias）。
-  enterprise: 'Web /enterprise 是企业服务营销长页（介绍 + 询价表单），RN 无等价屏，跳公司 tab 会错页；咨询走 CustomerService 已原生',
+  // 企业服务介绍页：2026-12-15 起有独立原生屏 EnterpriseScreen（介绍 + 咨询入口），
+  // 咨询仍走 CustomerService；本段不再有项。
 }
 
 /** 归一：去 query/hash 与首尾斜杠（与台账 web 键同口径） */
@@ -342,3 +352,4 @@ export function companyNativeTargetOf(href: string): CompanyNativeTarget | null 
   if (!key) return null
   return COMPANY_NATIVE_ROUTES[key] ?? null
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

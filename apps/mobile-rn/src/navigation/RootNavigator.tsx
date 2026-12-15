@@ -265,6 +265,7 @@ import { WorkflowInstanceDetailScreen } from '../screens/WorkflowInstanceDetailS
 import { HelpScreen } from '../screens/HelpScreen'
 import { FeedbackScreen } from '../screens/FeedbackScreen'
 import { CustomerServiceScreen } from '../screens/CustomerServiceScreen'
+import { EnterpriseScreen } from '../screens/EnterpriseScreen'
 import { AnnouncementScreen } from '../screens/AnnouncementScreen'
 import { ActivityScreen } from '../screens/ActivityScreen'
 import { PromotionScreen } from '../screens/PromotionScreen'
@@ -851,6 +852,7 @@ export type RootStackParamList = {
   Help: undefined
   Feedback: undefined
   CustomerService: undefined
+  Enterprise: undefined
   Announcement: undefined
   Activity: undefined
   Promotion: undefined
@@ -1043,7 +1045,7 @@ export type RootStackParamList = {
   ImageGenCreate: undefined
   // M3 第三批(2026-09-05):规范/自媒体/上下文/文档转 Markdown
   Spec: undefined
-  SelfMedia: undefined
+  SelfMedia: { tab?: string } | undefined
   Context: undefined
   PdfTools: undefined
   // 手机→电脑远控画面：只此一屏，通用 WebView 路由已摘除（禁止内嵌自有业务页）
@@ -1632,6 +1634,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Help" component={HelpScreen} />
             <RootStack.Screen name="Feedback" component={FeedbackScreen} />
             <RootStack.Screen name="CustomerService" component={CustomerServiceScreen} />
+        <RootStack.Screen name="Enterprise" component={EnterpriseScreen} />
             <RootStack.Screen name="Announcement" component={AnnouncementScreen} />
             <RootStack.Screen name="Activity" component={ActivityScreen} />
             <RootStack.Screen name="Promotion" component={PromotionScreen} />

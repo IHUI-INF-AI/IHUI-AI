@@ -34,7 +34,16 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 export type DeveloperSection =
-  'overview' | 'logs' | 'billing' | 'api-docs' | 'webhooks' | 'relay' | 'guides' | 'account'
+  | 'overview'
+  | 'logs'
+  | 'billing'
+  | 'api-docs'
+  | 'webhooks'
+  | 'relay'
+  | 'relay-subscriptions'
+  | 'sandbox'
+  | 'guides'
+  | 'account'
 
 const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'overview', label: '概览' },
@@ -43,6 +52,8 @@ const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'api-docs', label: 'API 文档' },
   { key: 'webhooks', label: 'Webhook' },
   { key: 'relay', label: '中转密钥' },
+  { key: 'relay-subscriptions', label: '订阅方案' },
+  { key: 'sandbox', label: '沙箱' },
   { key: 'guides', label: '指南' },
   { key: 'account', label: '账号' },
 ]
@@ -175,6 +186,45 @@ interface UsageSummary {
   summary?: { totalCalls?: number; totalTokens?: number; totalCostCents?: number }
 }
 
+/** GET /api/developer/sandbox — 沙箱环境快照(密钥/订阅/Webhook 真实计数,只读) */
+interface SandboxSnapshot {
+  environment?: string
+  generatedAt?: string
+  keys?: { total?: number; active?: number; firstActiveKey?: string | null }
+  developerSubscription?: { pricingId?: string; period?: string; endTime?: string } | null
+  apiSubscription?: {
+    planName?: string
+    status?: string
+    endAt?: string
+    dailyTokenLimit?: number
+    weeklyTokenLimit?: number
+    monthlyTokenLimit?: number
+  } | null
+  webhookCount?: number
+}
+
+/** GET /api/developer/relay/subscriptions 里的方案卡(与 web 同源字段子集) */
+interface RelayPlanRow {
+  id: string
+  name?: string
+  description?: string | null
+  price?: number
+  originalPrice?: number
+  validityDays?: number
+  dailyTokenLimit?: number
+  features?: string[]
+}
+
+/** GET /api/developer/relay/subscriptions — 当前订阅状态 + 可订阅方案 */
+interface RelaySubsView {
+  status?: {
+    activePlan?: RelayPlanRow | null
+    remainingTokens?: number
+    subscription?: { endTime?: string; planName?: string } | null
+  }
+  plans?: RelayPlanRow[]
+}
+
 const STATUS_FILTERS = ['all', '2xx', '4xx', '5xx'] as const
 
 /**
@@ -208,6 +258,8 @@ export function DeveloperConsoleScreen() {
   const [hooks, setHooks] = useState<HookRow[]>([])
   const [keys, setKeys] = useState<RelayKeyRow[]>([])
   const [usage, setUsage] = useState<UsageSummary | null>(null)
+  const [sandbox, setSandbox] = useState<SandboxSnapshot | null>(null)
+  const [subs, setSubs] = useState<RelaySubsView | null>(null)
   const [newHookUrl, setNewHookUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -239,6 +291,14 @@ export function DeveloperConsoleScreen() {
         if (!keysRes.success) throw new Error(keysRes.error || '密钥接口返回失败')
         setKeys(keysRes.data?.list ?? [])
         setUsage(usageRes.success ? (usageRes.data ?? null) : null)
+      } else if (active === 'relay-subscriptions') {
+        const res = await fetchApi<RelaySubsView>('/api/developer/relay/subscriptions')
+        if (!res.success) throw new Error(res.error || '订阅接口返回失败')
+        setSubs(res.data ?? null)
+      } else if (active === 'sandbox') {
+        const res = await fetchApi<SandboxSnapshot>('/api/developer/sandbox')
+        if (!res.success) throw new Error(res.error || '沙箱接口返回失败')
+        setSandbox(res.data ?? null)
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : '加载失败')
@@ -250,6 +310,8 @@ export function DeveloperConsoleScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  const relayPlans = subs?.plans ?? []
 
   const addHook = useCallback(async () => {
     const url = newHookUrl.trim()
@@ -582,10 +644,99 @@ export function DeveloperConsoleScreen() {
                 </View>
               ))}
             </View>
+            <Text style={caption}>
+              密钥明文只在创建时显示一次；轮换与大额配置请在桌面端完成。
+            </Text>
           </>
         ) : null}
 
-        <Text style={caption}>密钥明文只在创建时显示一次；轮换与大额配置请在桌面端完成。</Text>
+        {active === 'sandbox' ? (
+          <>
+            <View style={[styles.card, card]}>
+              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>沙箱环境快照</Text>
+              <Text style={caption}>
+                环境 {sandbox?.environment ?? '—'} · 生成于{' '}
+                {sandbox?.generatedAt
+                  ? new Date(sandbox.generatedAt).toLocaleString('zh-CN')
+                  : '—'}
+              </Text>
+              <Text style={caption}>
+                密钥 {sandbox?.keys?.active ?? 0} / {sandbox?.keys?.total ?? 0} 启用 · Webhook{' '}
+                {sandbox?.webhookCount ?? 0} 条
+              </Text>
+            </View>
+            <View style={[styles.card, card]}>
+              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>订阅实况</Text>
+              <Text style={caption}>
+                API 订阅：{sandbox?.apiSubscription?.planName ?? '未订阅'}
+                {sandbox?.apiSubscription?.status ? ' · ' + sandbox.apiSubscription.status : ''}
+                {sandbox?.apiSubscription?.endAt
+                  ? ' · 到期 ' + new Date(sandbox.apiSubscription.endAt).toLocaleDateString('zh-CN')
+                  : ''}
+              </Text>
+              <Text style={caption}>
+                开发者订阅：
+                {sandbox?.developerSubscription
+                  ? (sandbox.developerSubscription.period ?? '—') +
+                    ' · 到期 ' +
+                    new Date(sandbox.developerSubscription.endTime ?? '').toLocaleDateString('zh-CN')
+                  : '未订阅'}
+              </Text>
+              <Text style={caption}>
+                限额 日 {sandbox?.apiSubscription?.dailyTokenLimit ?? '—'} · 周{' '}
+                {sandbox?.apiSubscription?.weeklyTokenLimit ?? '—'} · 月{' '}
+                {sandbox?.apiSubscription?.monthlyTokenLimit ?? '—'}
+              </Text>
+            </View>
+            <Text style={caption}>
+              沙箱只读展示后端真实状态；改密钥、改 Webhook 请回对应分节，批量配置在桌面端做。
+            </Text>
+          </>
+        ) : null}
+
+        {active === 'relay-subscriptions' ? (
+          <>
+            <View style={[styles.card, card]}>
+              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>我的订阅</Text>
+              <Text style={caption}>
+                {subs?.status?.activePlan?.name
+                  ? subs.status.activePlan.name +
+                    ' · 剩余 ' +
+                    (subs.status.remainingTokens ?? 0) +
+                    ' token'
+                  : '当前没有生效中的中转订阅'}
+              </Text>
+              {subs?.status?.subscription?.endTime ? (
+                <Text style={caption}>
+                  到期 {new Date(subs.status.subscription.endTime).toLocaleDateString('zh-CN')}
+                </Text>
+              ) : null}
+            </View>
+            <View style={[styles.card, card]}>
+              <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>可选方案</Text>
+              {relayPlans.length === 0 && !loading ? (
+                <Text style={caption}>暂时没有开放中的方案。</Text>
+              ) : null}
+              {relayPlans.map((plan) => (
+                <View key={plan.id} style={[styles.line, { borderColor: tk.stroke.subtle }]}>
+                  <Text style={body}>{plan.name ?? plan.id}</Text>
+                  <Text style={caption}>
+                    {plan.price !== undefined ? formatPriceCny(plan.price) : '—'}
+                    {plan.originalPrice ? '（原价 ' + formatPriceCny(plan.originalPrice) + '）' : ''}
+                    {' · '}
+                    {plan.validityDays ? plan.validityDays + ' 天' : '不过期'}
+                    {' · 日限额 '}
+                    {plan.dailyTokenLimit === -1 ? '不限' : (plan.dailyTokenLimit ?? '—')}
+                  </Text>
+                  {plan.description ? <Text style={caption}>{plan.description}</Text> : null}
+                </View>
+              ))}
+            </View>
+            <Text style={caption}>
+              下单与支付在桌面端或官网完成；手机端只做状态查询与方案对比，不在小屏上走支付。
+            </Text>
+          </>
+        ) : null}
       </ScrollView>
     </PageShell>
   )

@@ -285,6 +285,13 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     keywords: '客服 support',
   },
   {
+    // 2026-12-15：企业服务介绍屏此前只从公司能力库的卡片进，属于「屏在但目录里点不到」。
+    route: 'Enterprise',
+    labelKey: 'functionCatalog.enterprise',
+    group: 'account',
+    keywords: '企业服务 私有化 定制 enterprise b2b',
+  },
+  {
     route: 'LegalDoc',
     labelKey: 'functionCatalog.legalDoc',
     group: 'account',
