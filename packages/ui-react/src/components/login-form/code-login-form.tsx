@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, AlertTriangle } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { Button } from '../button'
 import { Input } from '../input'
@@ -13,6 +13,7 @@ import { Label } from '../label'
 import { cn } from '../../lib/utils'
 import { AgreementCheckbox } from './agreement-checkbox'
 import { AccountHistoryInput } from './account-history-input'
+import { LoginErrorAlert as ErrorAlert } from './login-error-alert'
 import { isValidEmail, isValidPhone } from './types'
 import { saveLoginHistory } from '../../lib/remember-credentials'
 import type { ApiResult, LoginApiClient, LoginResult } from './types'
@@ -367,16 +368,5 @@ export function CodeLoginForm({
   )
 }
 
-/** 错误提示(共享 Alert 样式) */
-function ErrorAlert({ message }: { message: string }) {
-  return (
-    <div
-      role="alert"
-      className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-500"
-    >
-      <AlertTriangle size={16} className="shrink-0 leading-none" />
-      <span className="flex-1">{message}</span>
-    </div>
-  )
-}
+/** 错误提示由 login-error-alert.tsx 统一实现（原此处第二份实现已收口）。 */
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
