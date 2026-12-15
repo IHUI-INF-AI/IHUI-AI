@@ -335,6 +335,20 @@ function Invoke-Cycle {
                 return
             }
         }
+        # 2026-12-15：助手指令文件分工门 —— 防 agent.md 把 AGENTS.md 正文复写回去，或独有条款被删。
+        $docGuard = Join-Path $Repo 'scripts\ops\agent-docs-guard.mjs'
+        if ((Test-Path $docGuard) -and (Test-Path $Node)) {
+            $dj = (& $Node $docGuard --repo $Repo --json 2>$null) -join ''
+            if ($LASTEXITCODE -eq 1) {
+                $firstD = ''
+                try {
+                    $dob = $dj | ConvertFrom-Json
+                    if ($dob.problems -and @($dob.problems).Count -gt 0) { $firstD = '' + @($dob.problems)[0] }
+                } catch { }
+                W ('BUILD_BLOCKED_AGENT_DOCS ' + $firstD)
+                return
+            }
+        }
         W ("构建 " + $head)
         if (-not (Invoke-Build $head)) {
             # 2026-12-15：失败自诊断。把日志交给 triage 出结构化根因（MISSING_EXPORT/ENOTEMPTY/OOM…），
