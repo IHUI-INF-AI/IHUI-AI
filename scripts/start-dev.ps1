@@ -212,12 +212,36 @@ function Get-DevStackManagedPid([string]$name, [int]$port) {
 # ("模型连接失败/任务列表加载失败"排查链中的自检误报根因)。
 # ============================================================
 function Test-HealthUrl([string]$url, [int]$timeoutSec = 10) {
+  # 2026-12-15：本机 8801/8802 前面挂着端口转发（见 Get-PortForwardMap），偶发一次
+  # ECONNRESET 就足以让单次探测判成「服务挂了」—— 实测同一条 api 在 -Status 里
+  # 报 NO-RESP，紧接着手工探 200（几十毫秒内交替）。结论性读数必须探两次：
+  # 第一次失败隔 400ms 再探一次，只有连续失败才判不健康。
+  for ($attempt = 1; $attempt -le 2; $attempt++) {
+    try {
+      $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
+      return ($resp.StatusCode -ge 200 -and $resp.StatusCode -lt 500)
+    } catch {
+      if ($attempt -eq 2) { return $false }
+      Start-Sleep -Milliseconds 400
+    }
+  }
+  return $false
+}
+
+# 读健康响应里的 service 标识（2026-12-15 立）。
+# 为什么要它：端口"UP + HTTP 200"不代表**跑的是这个服务**。本机实测 mobile-rn 的
+# 8805 上返回的是 `{"service":"@ihui/api"}` —— api 被起在了 mobile-rn 的端口上，
+# mobile-rn 自己根本没起，但旧读数只报 UP，看起来一切正常。把服务标识打在行尾，
+# 一眼就能看出"这个端口上的不是它"。
+function Get-HealthServiceTag([string]$url, [int]$timeoutSec = 5) {
   try {
     $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec $timeoutSec -ErrorAction Stop
-    return ($resp.StatusCode -ge 200 -and $resp.StatusCode -lt 500)
+    $m = [regex]::Match([string]$resp.Content, '"service"\s*:\s*"([^"]+)"')
+    if ($m.Success) { return $m.Groups[1].Value }
   } catch {
-    return $false
+    return ''
   }
+  return ''
 }
 
 # ============================================================
@@ -572,6 +596,11 @@ function Show-Status {
     if ($portInUse -and -not [string]::IsNullOrEmpty($health)) {
       $ok = Test-HealthUrl $health 10
       $httpText = if ($ok) { ' / HTTP 200' } else { ' / HTTP NO-RESP' }
+      # 端口上的服务可能不是注册表里那个（见 Get-HealthServiceTag 注释）。
+      if ($ok) {
+        $tag = Get-HealthServiceTag $health
+        if ($tag) { $httpText += " ($tag)" }
+      }
     }
     if ($reuseOf) { $httpText += " (port 共享自 $reuseOf)" }
     $pidText = if ($pidInfo) { "  [$pidInfo]" } else { '' }
