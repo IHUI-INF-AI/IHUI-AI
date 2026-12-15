@@ -4,6 +4,8 @@
 
 import fs from 'node:fs'
 import 'dotenv/config'
+// 浏览器禁令（机主铁律）：进程内硬闸，禁自起 Chromium；见 lib/browser-ban.ts
+import { installBrowserBan } from './lib/browser-ban.js'
 import {
   isProductionGuard,
   // Google 回调地址 / 出站代理启动自检(2026-11-21 线上"回调有问题"根治;判据本体可单测)
@@ -527,6 +529,9 @@ async function start() {
 
   // Google 回调地址 / 出站代理自检(只告警不阻塞,见函数头注)
   checkOAuthEgressConfig()
+
+// 机主铁律：先装浏览器禁令，再起服务（任何自起 Chromium 的路径在此被掐断）
+installBrowserBan()
 
   const server = await buildServer()
 

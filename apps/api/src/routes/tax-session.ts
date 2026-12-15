@@ -1,6 +1,4 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 税局会话号池路由（2026-12-15）。
@@ -27,6 +25,10 @@ import {
   readTaxSession,
   toView,
 } from '../services/tax-session-vault.js'
+import {
+  browserChannelAvailable,
+  importFromBuiltinBrowser,
+} from '../services/tax-session-browser.js'
 
 const cookieSchema = z.object({
   name: z.string().min(1).max(120),
@@ -59,6 +61,21 @@ const probeSchema = z.object({ accountKey: z.string().min(1).max(64).optional() 
 const taxSessionRoutes: FastifyPluginAsync = async (app) => {
   app.get('/', { preHandler: requireAdmin }, async () => success(await listTaxSessions()))
 
+  /** 浏览器通道是否可用（脚本与解释器在位），供后台按需点亮「真确认」按钮。 */
+  app.get('/browser-channel', { preHandler: requireAdmin }, async () =>
+    success({ available: browserChannelAvailable() }),
+  )
+
+  /**
+   * 从桌面端内置浏览器同步会话（只读它的 Cookie 库，不起任何浏览器进程）。
+   */
+  app.post('/sync-builtin', { preHandler: requireAdmin }, async (req, reply) => {
+    const parsed = probeSchema.safeParse(req.body ?? {})
+    if (!parsed.success) return reply.code(400).send(error(400, '账号标识不合法'))
+    const result = await importFromBuiltinBrowser(parsed.data.accountKey ?? DEFAULT_ACCOUNT_KEY)
+    return success(result)
+  })
+
   app.post('/', { preHandler: requireAdmin }, async (req, reply) => {
     const parsed = putSchema.safeParse(req.body)
     if (!parsed.success) return reply.code(400).send(error(400, '登录参数不完整或格式不正确'))
@@ -83,4 +100,3 @@ const taxSessionRoutes: FastifyPluginAsync = async (app) => {
 }
 
 export default taxSessionRoutes
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
