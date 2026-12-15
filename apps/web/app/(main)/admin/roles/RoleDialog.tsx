@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -23,7 +24,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-import { inputClass, selectClass, SCOPES, SCOPES_KEY } from './helpers'
+import { selectClass, SCOPES, SCOPES_KEY } from './helpers'
 import type { Role, RoleForm } from './types'
 
 interface Props {
@@ -95,13 +96,12 @@ export function RoleDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="r-desc">{t('description')}</Label>
-              <textarea
+              <Textarea
                 id="r-desc"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder={t('descPlaceholder')}
                 rows={2}
-                className={inputClass}
               />
             </div>
             <div className="space-y-2">
