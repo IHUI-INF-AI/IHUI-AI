@@ -7362,6 +7362,29 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 353 Web 端表单控件单源(2026-12-15):裸 <textarea> 242 文件 / 裸 <select> 135 文件,
+  // 而 apps/web/src/components/form/ 的 Textarea/Select/Input/Checkbox/Radio/DatePicker 一整族早就在。
+  // form/Textarea 只有 17 个文件在用 ⇒ 93% 的表单控件各页自己搓(内距/圆角/聚焦环/灰度全各写各的)。
+  // 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍。基线 web-form-controls-baseline.json 现 F1 242 / F2 135。
+  {
+    id: '353',
+    label: '🧹 Web 端表单控件单源(textarea/select 必须走 form 族)',
+    script: 'check-web-form-controls-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['apps/web/'],
+    skipEnv: 'HUSKY_SKIP_WEB_FORM_CONTROLS',
+    onFailHint: [
+      '',
+      '  💡 红 = Web 端又手搓了一个表单控件(textarea / select)。',
+      '     出口只有一族:apps/web/src/components/form/ 的 Textarea / Select / Input / Checkbox / Radio / DatePicker。',
+      '     它统一了内距、圆角、聚焦环、placeholder 灰度、字数计数 —— 自己写一套这五项必然漂。',
+      '     确需自定义几何(聊天输入核心 / 富文本内嵌)行内写 form-exempt: <原因>。',
+      '     单独复验:node scripts/check-web-form-controls-single-source.mjs --worktree',
+      '     紧急跳过(不推荐):HUSKY_SKIP_WEB_FORM_CONTROLS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

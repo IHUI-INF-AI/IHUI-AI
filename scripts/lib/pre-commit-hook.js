@@ -411,6 +411,27 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
   }
 }
 
+  // 0e4. Web 端表单控件单源(2026-12-15 立)──────────────────────────────
+  // 立因:裸 <textarea> 242 文件 / 裸 <select> 135 文件,而 form/ 族早就在,Textarea 只有 17 个文件在用。
+  // 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍;设闸只拦新增。
+  // 判据单源 scripts/check-web-form-controls-single-source.mjs(差值棘轮,基线 web-form-controls-baseline.json)。
+  if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
+    try {
+      execSync('node scripts/check-web-form-controls-single-source.mjs --staged', {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+        windowsHide: true,
+      })
+    } catch {
+      console.error(
+        '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了 textarea 或 select。' +
+          '改走 @/components/form 的 Textarea / Select;确需自定义几何行内写 form-exempt: <原因>。' +
+          '存量迁移请对齐基线(node scripts/check-web-form-controls-single-source.mjs --update-baseline)。',
+      )
+      process.exit(1)
+    }
+  }
+
   // 0e3. Web 端空态单源(2026-12-15 立)──────────────────────────────
   // 立因:apps/web 带「暂无/还没有」文案的 200+ 文件里,精确判据下 15 个是手搓空态;
   // Empty 组件全仓此前只有 1 个调用点 —— 不是不想复用,是它长期只有 64 图标砖一档,
