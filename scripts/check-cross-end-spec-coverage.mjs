@@ -41,6 +41,12 @@ const WEB_EXTRA = {
   'empty-state': resolve(ROOT, 'apps/web/src/components/common/Empty.tsx'),
   // 骨架屏:web 实现在 apps/web/src/components/ui(ui-react 无第二份),2026-12-15 起消费 skeleton-spec。
   skeleton: resolve(ROOT, 'apps/web/src/components/ui/skeleton.tsx'),
+  // 边缘渐变遮罩:web 唯一实现在 apps/web/src/components/common(ui-react 无对应组件),
+  // 2026-12-15 起与 RN 共用 bottom-fade-spec(此前两端各写一套档位:24px/90px 散落两处)。
+  'bottom-fade': resolve(ROOT, 'apps/web/src/components/common/ScrollEdgeFades.tsx'),
+  // 错误态:不另立规格,复用空态几何(AGENTS §4「错误态同一份几何」)。web 唯一实现
+  // apps/web/src/components/common/ErrorState.tsx,2026-12-15 起显式消费 empty-state-spec。
+  'error-state': resolve(ROOT, 'apps/web/src/components/common/ErrorState.tsx'),
 }
 // RN 侧的对称登记:个别原子的唯一实现不在 ui-native 包,而在共享屏层(历史路径)。
 const RN_EXTRA = {
@@ -49,6 +55,12 @@ const RN_EXTRA = {
   'empty-state': resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
   // 骨架屏 RN 唯一实现 = 共享屏层的 ScreenSkeleton(无 ui-native 第二份),2026-12-15 起消费 skeleton-spec。
   skeleton: resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
+  // 边缘渐变遮罩 RN 唯一承接 = mobile-rn 的 TabBar(底部停靠档 + ChatScrollFades 共用同一份档位),
+  // 2026-12-15 起消费 bottom-fade-spec —— 此前 TabBar 在「占位式停靠」改造时把遮罩整条置空,正是两端没有共同源的后果。
+  'bottom-fade': resolve(ROOT, 'apps/mobile-rn/src/components/TabBar.tsx'),
+  // 错误态 RN 唯一实现 = ScreenStates.tsx 的 ErrorState(复用 stateWrap/stateGlyphCircle/stateTitle,
+  // 与空态同一份几何),2026-12-15 起显式消费 empty-state-spec。
+  'error-state': resolve(ROOT, 'packages/app/src/components/ScreenStates.tsx'),
 }
 const BASELINE_PATH = resolve(ROOT, 'scripts/data/cross-end-spec-baseline.json')
 
@@ -70,6 +82,12 @@ const ATOMS = [
   // 2026-12-15 新增:骨架屏(加载占位)。web Skeleton 与 RN ScreenSkeleton 此前各用一套底色
   // (web bg-muted #EBEBEB vs RN text.secondary 叠低透明度),本批建 skeleton-spec 统一底色与 list 档几何。
   'skeleton',
+  // 2026-12-15 新增:边缘渐变遮罩。web ScrollEdgeFades 与 RN TabBar/ChatScrollFades 此前各存一份
+  // 24px/90px 档位;本批建 bottom-fade-spec 收成一处(用户最初反馈的「RN 底部菜单后面没有柔和渐变」即此)。
+  'bottom-fade',
+  // 2026-12-15 新增:错误态。不另立规格,复用空态几何(AGENTS §4 已定「错误态同一份几何」);
+  // 本原子只把「两端都必须真消费 empty-state-spec」这一条变成可判据,防第二套错误态回潮。
+  'error-state',
 ]
 // 行为/布局型包裹组件:无盒模型几何可单一源,仅共享极少 token(如 w-full),且视觉对齐需功能对齐 → 不计入 spec 覆盖率分母。
 const EXEMPT = {
@@ -83,9 +101,12 @@ const EXEMPT = {
 // 在此登记其模块名与物理文件,computeCoverage 据此判定"该原子是否已下沉单一源且双端消费"。
 const SPEC_MODULE = {
   button: '@ihui/design-tokens',
+  // 错误态不另立 *-spec:AGENTS §4 定它复用空态几何,所以单一源就是 empty-state-spec。
+  'error-state': '@ihui/shared/ui/empty-state-spec',
 }
 const SPEC_PHYSICAL = {
   button: resolve(ROOT, 'packages/design-tokens/src/button-variants.ts'),
+  'error-state': resolve(SHARED_UI, 'empty-state-spec.ts'),
 }
 function specModule(atom) {
   return SPEC_MODULE[atom] ?? `@ihui/shared/ui/${atom}-spec`

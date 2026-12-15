@@ -1,6 +1,6 @@
 {
-  "okAtoms": 12,
-  "totalAtoms": 12,
+  "okAtoms": 14,
+  "totalAtoms": 14,
   "setAt": "2026-12-15",
-  "note": "2026-12-15 扩展:新增 empty-state 与 skeleton 两个原子。empty-state = web Empty ↔ RN EmptyState(共用 @ihui/shared/ui/empty-state-spec,RN 此前无统一空态出口);skeleton = web Skeleton ↔ RN ScreenSkeleton(共用 @ihui/shared/ui/skeleton-spec,此前 web 走 bg-muted #EBEBEB、RN 走 text.secondary 叠低透明度,两端骨架不同色;本批统一底色与 list 档几何)。此前 10 个原子(card/input/badge/dialog/tooltip/vip-badge/switch/sheet/avatar/button)维持双端 OK。collapsible 与 tabs 仍 EXEMPT(口径见脚本头注)。棘轮只拦退化、不拦存量。"
+  "note": "2026-12-15 扩展(第三次):新增 bottom-fade 与 error-state 两个原子。bottom-fade = web ScrollEdgeFades ↔ RN TabBar/ChatScrollFades(共用 @ihui/shared/ui/bottom-fade-spec;此前两端各存一份 24px/90px 档位,RN 在「占位式停靠」改造时把遮罩整条置空——李总本轮最初反馈的问题就是它);error-state 不另立规格,复用空态几何(AGENTS §4「错误态同一份几何」),单一源 = empty-state-spec,web ErrorState 与 RN ScreenStates.ErrorState 双端消费。上一批同日新增 empty-state 与 skeleton;此前 10 个原子(card/input/badge/dialog/tooltip/vip-badge/switch/sheet/avatar/button)维持双端 OK。collapsible 与 tabs 仍 EXEMPT(口径见脚本头注)。棘轮只拦退化、不拦存量。"
 }
