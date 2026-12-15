@@ -23,44 +23,14 @@
 //   - 旧密钥解密失败的,不做任何「用明文回填」动作 —— 仅标记为 needs_plaintext_key。
 //   - 密钥可从「文件」读取(CREDENTIALS_ENCRYPTION_KEY_FILE / OLD_*_FILE),避免明文落屏。
 
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolveKeyDirDetailed } from './lib/key-dir.mjs'
 import { requireEnv } from './lib/env-required.mjs'
-
-const ALGORITHM = 'aes-256-gcm'
-const KEY_LENGTH = 32
-
-/**
- * 必填环境变量:缺失即 exit 2。
- * 2026-11-01:此前 `process.env.DATABASE_URL || '<内置开发库连接串>'` —— 内置串带真实口令,
- * 随仓库分发即是口令外泄,且脚本在缺配时静默连开发库更容易被误用。
- */
-function keyFromEnv(keyStr, label) {
-  if (!keyStr || typeof keyStr !== 'string') throw new Error(`${label} 未提供或为空`)
-  if (keyStr.length < KEY_LENGTH) throw new Error(`${label} 必须至少 ${KEY_LENGTH} 字符(实际 ${keyStr.length})`)
-  return Buffer.from(keyStr.slice(0, KEY_LENGTH))
-}
-
-function encryptJSON(data, key) {
-  const iv = randomBytes(12)
-  const cipher = createCipheriv(ALGORITHM, key, iv)
-  const plaintext = Buffer.from(JSON.stringify(data), 'utf8')
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()])
-  const tag = cipher.getAuthTag()
-  return { iv: iv.toString('base64'), ciphertext: ciphertext.toString('base64'), tag: tag.toString('base64') }
-}
-
-function decryptJSON(payload, key) {
-  const iv = Buffer.from(payload.iv, 'base64')
-  const ciphertext = Buffer.from(payload.ciphertext, 'base64')
-  const tag = Buffer.from(payload.tag, 'base64')
-  const decipher = createDecipheriv(ALGORITHM, key, iv)
-  decipher.setAuthTag(tag)
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()])
-  const text = plaintext.toString('utf8')
-  try { return JSON.parse(text) } catch { return text }
-}
+import {
+  credentialEncryptionKey,
+  decryptJsonLikePayload,
+  encryptJsonEnvelope,
+} from './lib/aes-gcm-json.mjs'
 
 function tryDecrypt(stored, key) {
   if (key === null || key === undefined) return { ok: false, malformed: false, reason: 'OLD key 未提供' }
@@ -71,7 +41,7 @@ function tryDecrypt(stored, key) {
       typeof payload.iv !== 'string' || typeof payload.ciphertext !== 'string' || typeof payload.tag !== 'string') {
     return { ok: false, malformed: true, reason: '非加密 payload 形态(缺 iv/ciphertext/tag)' }
   }
-  try { return { ok: true, plaintext: decryptJSON(payload, key) } }
+  try { return { ok: true, plaintext: decryptJsonLikePayload(payload, key) } }
   catch (e) { return { ok: false, malformed: false, reason: String(e?.message || e) } }
 }
 
@@ -204,9 +174,9 @@ async function main() {
 
   if (!currentKeyEnv) { console.error('❌ 必须提供 CREDENTIALS_ENCRYPTION_KEY 或其 _FILE。'); process.exit(2) }
   let currentKey
-  try { currentKey = keyFromEnv(currentKeyEnv, 'CREDENTIALS_ENCRYPTION_KEY') } catch (e) { console.error('❌ ' + e.message); process.exit(2) }
+  try { currentKey = credentialEncryptionKey(currentKeyEnv, 'CREDENTIALS_ENCRYPTION_KEY') } catch (e) { console.error('❌ ' + e.message); process.exit(2) }
   let oldKey = null
-  if (oldKeyEnv) { try { oldKey = keyFromEnv(oldKeyEnv, 'OLD_CREDENTIALS_ENCRYPTION_KEY') } catch (e) { console.error('❌ ' + e.message); process.exit(2) } }
+  if (oldKeyEnv) { try { oldKey = credentialEncryptionKey(oldKeyEnv, 'OLD_CREDENTIALS_ENCRYPTION_KEY') } catch (e) { console.error('❌ ' + e.message); process.exit(2) } }
   else console.warn('⚠️  未提供 OLD 密钥:任何「非当前密钥加密」的行将被标记为 needs_plaintext_key。')
 
   if (opts.enableOnSuccess && !opts.apply) console.warn('⚠️  --enable-on-success 仅在 --apply 时生效(dry-run 忽略)。')
@@ -299,7 +269,7 @@ async function main() {
         if (badCols.length) reason += `; 其余: ${badCols.join('; ')}`
         if (opts.apply) {
           const sets = {}
-          for (const col of reencryptCols) { sets[col] = JSON.stringify(encryptJSON(colStatus[col].plaintext, currentKey)); colsReencrypted++ }
+          for (const col of reencryptCols) { sets[col] = encryptJsonEnvelope(colStatus[col].plaintext, currentKey); colsReencrypted++ }
           pendingWrites.push({ id, sets, enable: rowEnable, provider, oldEnc: row.api_key_enc })
         } else { colsReencrypted += reencryptCols.length }
       } else if (anyAlreadyCurrent && badCols.length === 0) { reason = 'already-current (skip)'; rowsAlreadyCurrent++ }

@@ -26,10 +26,14 @@
  * 幂等可重复执行。
  */
 import { createRequire } from 'node:module'
-import { createCipheriv, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { normalizeModelId } from './lib/model-names.mjs'
+import {
+  credentialEncryptionKey,
+  encryptJsonEnvelope,
+  encryptJsonPayload,
+} from './lib/aes-gcm-json.mjs'
 
 const require = createRequire(import.meta.url)
 const postgres = require('postgres')
@@ -61,32 +65,12 @@ const sql = postgres(databaseUrl, { max: 4, prepare: false })
 // ============================================================================
 // 加密(AES-256-GCM,与 apps/api/src/utils/crypto.ts 的 encryptJSON 兼容)
 // ============================================================================
-const ALGORITHM = 'aes-256-gcm'
-const KEY_LENGTH = 32
-
 function getEncKey() {
-  if (credentialsKey.length < KEY_LENGTH) {
-    throw new Error('CREDENTIALS_ENCRYPTION_KEY 必须至少 32 字符')
-  }
-  return Buffer.from(credentialsKey.slice(0, KEY_LENGTH))
+  return credentialEncryptionKey(credentialsKey)
 }
 
-/**
- * 加密任意值,返回 { iv, ciphertext, tag }(全 base64)。
- * 与 crypto.ts 的 encryptJSON 行为一致:plaintext = JSON.stringify(data)。
- */
 function encryptJSON(data) {
-  const key = getEncKey()
-  const iv = randomBytes(12)
-  const cipher = createCipheriv(ALGORITHM, key, iv)
-  const plaintext = Buffer.from(JSON.stringify(data), 'utf8')
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()])
-  const tag = cipher.getAuthTag()
-  return {
-    iv: iv.toString('base64'),
-    ciphertext: ciphertext.toString('base64'),
-    tag: tag.toString('base64'),
-  }
+  return encryptJsonPayload(data, getEncKey())
 }
 
 /**
@@ -95,7 +79,7 @@ function encryptJSON(data) {
  * decryptApiKey 解密流程:JSON.parse → decryptJSON → JSON.parse('"xxx"') → "xxx"。
  */
 function encryptApiKey(plainKey) {
-  return JSON.stringify(encryptJSON(plainKey))
+  return encryptJsonEnvelope(plainKey, getEncKey())
 }
 
 // ============================================================================
