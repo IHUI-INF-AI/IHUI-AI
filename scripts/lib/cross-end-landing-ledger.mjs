@@ -195,6 +195,117 @@ export function readLanding({ face = 'worktree', root = ROOT } = {}) {
   return { ok: true, lines, unreadable }
 }
 
+/**
+ * 本 leg 在册且行完整的 `path → blobOid` 映射 —— 唯一的「已落地 oid 表」读法。
+ *
+ * 为什么收在这里:五个跨端生成/修复器(`auto-register-cross-end` / `gen-rn-host-shell` /
+ * `gen-ui-mirror` / `repair-cross-end-mirror` / `upgrade-miniapp-shell-pages`)各抄了一份
+ * 逐字相同的实现,差异只有各自的 `CROSS_END_LEG` 默认值。副本一漂,"这一批到底落过没有"
+ * 就会在一个生成器里成立、在另一个生成器里不成立 ⇒ 同一文件被反复重写或永远跳过。
+ * 每个生成器只保留一行默认值绑定(见各自文件),判据逻辑全在本函数里。
+ *
+ * 账本取不到 ⇒ `{ ok:false, reason }`,**绝不冒充空集**:空集会静默把所有路径判成"未落地"
+ * 并触发整批重写(§0.3 取不到不记绿)。
+ *
+ * @param {string} root 仓库根
+ * @param {string} leg 批次自称名(生成器各自的 CROSS_END_LEG)
+ * @returns {{ok:boolean, reason:string|null, map:Map<string,string>}}
+ */
+export function landedOidMapFor(root, leg) {
+  const rd = readLanding({ root })
+  if (!rd.ok) return { ok: false, reason: rd.reason, map: new Map() }
+  const map = new Map()
+  for (const row of rd.lines) {
+    if (String(row?.leg ?? '') !== leg || !isRowComplete(row)) continue
+    map.set(String(row.path), String(row.blobOid).trim().toLowerCase())
+  }
+  return { ok: true, reason: null, map }
+}
+
+/** 与 collectiblePaths(worktree 面)同一把尺取当前 blob oid;取不到 ⇒ null(点名不猜)。 */
+export function worktreeBlobOidFor(rel, root = ROOT) {
+  try {
+    return String(gitRaw(['hash-object', '--', rel], root)).trim().toLowerCase()
+  } catch {
+    return null
+  }
+}
+
+/** 「本 leg 已登记 ∧ 工作树 blob 仍等于登记 oid」的路径 ⇒ 本轮视为已完成。 */
+export function landedSkipsFor(paths, root, leg) {
+  const rd = landedOidMapFor(root, leg)
+  if (!rd.ok) return { skip: [], ledger: 'unjudged', reason: rd.reason }
+  const skip = []
+  for (const p of paths || []) {
+    const oid = rd.map.get(p)
+    if (oid && worktreeBlobOidFor(p, root) === oid) skip.push(p)
+  }
+  return { skip, ledger: null, reason: null }
+}
+
+/** 批末申报:写了盘的文件逐枚实测 oid 进账本。写了盘没登记上 ⇒ landingError 点名,不冒成功。 */
+export function registerLandingsFor(paths, root, leg, at) {
+  const list = [...new Set(paths || [])]
+  if (list.length === 0) return { landing: 0, appended: 0, deduped: 0, rejected: [] }
+  const entries = []
+  const unhashable = []
+  for (const p of list) {
+    const oid = worktreeBlobOidFor(p, root)
+    if (!oid) {
+      unhashable.push(p)
+      continue
+    }
+    entries.push({ at, leg, path: p, blobOid: oid })
+  }
+  try {
+    const ap = appendLanding(entries, { root })
+    const out = {
+      landing: ap.appended + ap.deduped,
+      appended: ap.appended,
+      deduped: ap.deduped,
+      rejected: ap.rejected,
+    }
+    const errs = []
+    if (ap.rejected.length)
+      errs.push(`账本拒收:${ap.rejected.map((r) => `${r.path}(${r.reason})`).join(' ')}`)
+    if (unhashable.length) errs.push(`落点 blob 取不到:${unhashable.join(' ')}`)
+    if (errs.length) out.landingError = errs.join(' | ')
+    return out
+  } catch (e) {
+    return {
+      landing: 0,
+      appended: 0,
+      deduped: 0,
+      rejected: [],
+      landingError: `账本写盘失败:${String(e?.message ?? e).split('\n')[0]}`,
+    }
+  }
+}
+
+/**
+ * 一枚跨端写盘腿需要的那四个出口 —— 唯一的取用形态。
+ *
+ * 五个生成/修复器(`auto-register-cross-end` / `gen-rn-host-shell` / `gen-ui-mirror` /
+ * `repair-cross-end-mirror` / `upgrade-miniapp-shell-pages`)此前各抄一份
+ * `worktreeBlobOid` + `landedOidMap` + `landedSkips` + `registerLandings`,四份函数逐字
+ * 相同、只有各自的 leg 名不同。副本一漂,"这一批到底落过没有"就在一个生成器里成立、
+ * 在另一个里不成立 —— 同一文件被反复重写或永远跳过。
+ *
+ * **调用形态一字不改**:四个出口仍接受原来那几种调用方式(带不带 `{root}`/`{leg}` 都行),
+ * 只是缺省值由这里的闭包补上 —— 调用点一个都不需要动。
+ *
+ * @param {{leg:string, root?:string}} opts `leg` = 该腿自称名(必填)
+ */
+export function crossEndLandingFor({ leg, root = ROOT }) {
+  return {
+    worktreeBlobOid: (rel, r = root) => worktreeBlobOidFor(rel, r),
+    landedOidMap: ({ root: r = root, leg: l = leg } = {}) => landedOidMapFor(r, l),
+    landedSkips: (paths, { root: r = root, leg: l = leg } = {}) => landedSkipsFor(paths, r, l),
+    registerLandings: (paths, { root: r = root, leg: l = leg, at = new Date().toISOString() } = {}) =>
+      registerLandingsFor(paths, r, l, at),
+  }
+}
+
 // ─── 写账本 ──────────────────────────────────────────────────────────────────
 
 /**

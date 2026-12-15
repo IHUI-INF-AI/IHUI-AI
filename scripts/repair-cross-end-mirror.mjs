@@ -46,7 +46,7 @@ import { insertConfigPage, parseMiniappRoutes } from './gen-miniapp-mirror.mjs'
 // 判定台账(单源 lib):本器物顺带把「已造页但台账仍写缺页」这一族对平(§0.6 路径与口径单源)。
 import { readVerdicts, writeVerdictRows, VERDICTS_PATH } from './lib/cross-end-verdicts.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import { appendLanding, isRowComplete, readLanding } from './lib/cross-end-landing-ledger.mjs'
+import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
 import { gitRaw } from './lib/face-reader.mjs'
@@ -73,83 +73,16 @@ const TODAY = new Date().toISOString().slice(0, 10)
  */
 export const CROSS_END_LEG = 'mirror-heal'
 
+// ─── 写盘申报账本层(判据全在 lib/cross-end-landing-ledger.mjs,本文件只声明本腿自称名)
+const { worktreeBlobOid, landedOidMap, landedSkips, registerLandings } = crossEndLandingFor({
+  leg: CROSS_END_LEG,
+})
+
 // ─── 写盘申报账本层(2026-11-03 立)─────────────────────────────────────────
 // 立因:本腿每 30 分钟真写工作树,注释承诺「落库交给 auto-commit-quiet」,但收编侧此前
 // 只认白名单不收业务件 ⇒ 写盘件永久悬挂。正解 = 写完盘自己往 cross-end-landing-ledger
 // 追写申报行;收编侧只认「账本在册 ∧ 工作树 blob 逐字节等于登记 oid ∧ 超静默期 ∧ 非 ignored」。
 // 失效方向:账本读不到 ⇒ 照旧全量尝试 + ledger=unjudged(多要一次,不少做一次,§0.3)。
-/** 与 collectiblePaths(worktree 面)同一把尺取当前 blob oid;取不到 ⇒ null(点名不猜)。 */
-export function worktreeBlobOid(rel, root = ROOT) {
-  try {
-    return String(gitRaw(['hash-object', '--', rel], root)).trim().toLowerCase()
-  } catch {
-    return null
-  }
-}
-
-/** 本 leg 在册且行完整的 path→oid 映射;账本取不到 ⇒ {ok:false, reason}(不冒充空集)。 */
-export function landedOidMap({ root = ROOT, leg = CROSS_END_LEG } = {}) {
-  const rd = readLanding({ root })
-  if (!rd.ok) return { ok: false, reason: rd.reason, map: new Map() }
-  const map = new Map()
-  for (const row of rd.lines) {
-    if (String(row?.leg ?? '') !== leg || !isRowComplete(row)) continue
-    map.set(String(row.path), String(row.blobOid).trim().toLowerCase())
-  }
-  return { ok: true, reason: null, map }
-}
-
-/** 「本 leg 已登记 ∧ 工作树 blob 仍等于登记 oid」的路径 ⇒ 本轮视为已完成。 */
-export function landedSkips(paths, { root = ROOT, leg = CROSS_END_LEG } = {}) {
-  const rd = landedOidMap({ root, leg })
-  if (!rd.ok) return { skip: [], ledger: 'unjudged', reason: rd.reason }
-  const skip = []
-  for (const p of paths || []) {
-    const oid = rd.map.get(p)
-    if (oid && worktreeBlobOid(p, root) === oid) skip.push(p)
-  }
-  return { skip, ledger: null, reason: null }
-}
-
-/** 批末申报:逐路径实测 oid → appendLanding。写了盘没登记上 ⇒ landingError 点名,不冒成功。 */
-export function registerLandings(paths, { root = ROOT, leg = CROSS_END_LEG, at = new Date().toISOString() } = {}) {
-  const list = [...new Set(paths || [])]
-  if (list.length === 0) return { landing: 0, appended: 0, deduped: 0, rejected: [] }
-  const entries = []
-  const unhashable = []
-  for (const p of list) {
-    const oid = worktreeBlobOid(p, root)
-    if (!oid) {
-      unhashable.push(p)
-      continue
-    }
-    entries.push({ at, leg, path: p, blobOid: oid })
-  }
-  try {
-    const ap = appendLanding(entries, { root })
-    const out = {
-      landing: ap.appended + ap.deduped,
-      appended: ap.appended,
-      deduped: ap.deduped,
-      rejected: ap.rejected,
-    }
-    const errs = []
-    if (ap.rejected.length)
-      errs.push(`账本拒收:${ap.rejected.map((r) => `${r.path}(${r.reason})`).join(' ')}`)
-    if (unhashable.length) errs.push(`落点 blob 取不到:${unhashable.join(' ')}`)
-    if (errs.length) out.landingError = errs.join(' | ')
-    return out
-  } catch (e) {
-    return {
-      landing: 0,
-      appended: 0,
-      deduped: 0,
-      rejected: [],
-      landingError: `账本写盘失败:${String(e?.message ?? e).split('\n')[0]}`,
-    }
-  }
-}
-
 /** 读工作树副本;取不到 = null(该面没有这份件)。 */
 function safeRead(rel) {
   try {

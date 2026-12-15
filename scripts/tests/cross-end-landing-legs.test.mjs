@@ -41,6 +41,7 @@ const read = (f) => readFileSync(join(SCRIPTS, f), 'utf8')
 const REPAIR_SRC = read('repair-cross-end-mirror.mjs')
 const AUTOREG_SRC = read('auto-register-cross-end.mjs')
 const GUARDIAN_SRC = read('git-guardian.mjs')
+const LEDGER_LIB_SRC = read('lib/cross-end-landing-ledger.mjs')
 
 /** 同形锁①:leg 名必须来自具名常量 `export const CROSS_END_LEG = '<kebab>'`,四枚同式。 */
 const LEG_CONST_RE = /export const CROSS_END_LEG = '([a-z0-9-]+)'/
@@ -215,11 +216,16 @@ for (const leg of LEGS) {
         /writtenPaths|register-landing|registerLandings\(paths,/.test(l),
         `调用点未挂在写盘集之后:${l.trim()}`,
       )
-    // ② 取 oid 的形态四枚逐字一致,且与库内 collectiblePaths(worktree 面)同一把尺
-    //    (两侧算法不一致的后果是"永远 contested")。
+    // ② 取 oid 的形态只有一份(库内 worktreeBlobOidFor),四枚腿一律经 crossEndLandingFor 取用 ——
+    //    与库内 collectiblePaths(worktree 面)同一把尺(两侧算法不一致的后果是"永远 contested")。
+    //    2026-12-15:四份逐字副本已收进库,断言随之从"每条腿各含"改成"库含一次 ∧ 腿只取用"。
     assert.ok(
-      leg.src.includes("gitRaw(['hash-object', '--', rel], root)"),
-      `${leg.key} 必须经 face-reader.gitRaw 的 hash-object 取 oid(禁自拼裸 git / 换参)`,
+      LEDGER_LIB_SRC.includes("gitRaw(['hash-object', '--', rel], root)"),
+      '账本库必须经 face-reader.gitRaw 的 hash-object 取 oid(禁自拼裸 git / 换参)',
+    )
+    assert.ok(
+      leg.src.includes('crossEndLandingFor('),
+      `${leg.key} 必须经 crossEndLandingFor 取四个账本出口(禁在腿里重写第二份)`,
     )
     // ③ 判据只 import,不复制:落账/读账都走库出口。
     assert.match(leg.src, /from '\.\/lib\/cross-end-landing-ledger\.mjs'/)

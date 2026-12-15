@@ -293,10 +293,13 @@ test('同形锁:leg 名/取 oid 形态/写盘批调用点/机读键/判据未放
     '本腿必须仍在 parity-auto 的可自修集合里(否则写档档无人放行)',
   )
   // ② 取 oid 与库内 collectiblePaths(worktree 面)同一把尺(逐字同形,禁自拼裸 git/换参)。
+  //    2026-12-15:四份逐字副本已收进 lib/cross-end-landing-ledger.mjs,
+  //    断言随之从"腿内含"改成"库含一次 ∧ 腿只经 crossEndLandingFor 取用"。
   assert.ok(
-    src.includes("gitRaw(['hash-object', '--', rel], root)"),
-    '必须经 face-reader.gitRaw 的 hash-object 取 oid',
+    read('lib/cross-end-landing-ledger.mjs').includes("gitRaw(['hash-object', '--', rel], root)"),
+    '账本库必须经 face-reader.gitRaw 的 hash-object 取 oid',
   )
+  assert.ok(src.includes('crossEndLandingFor('), '腿必须经 crossEndLandingFor 取四个账本出口')
   // ③ 判据只 import,不复制(§0.6 / 门 191)。
   assert.match(src, /from '\.\/lib\/cross-end-landing-ledger\.mjs'/)
   assert.doesNotMatch(src, /function appendLanding|function readLanding/, '不得在腿里重写库判据')
