@@ -30,6 +30,13 @@ interface TaskItem {
 
 const TABS: TaskType[] = ['daily', 'weekly', 'newbie']
 
+/** 标签文案键按字面量登记:模板拼接键(t(`tab.${key}`))过不了门 2i,且拼错时界面会直接回显键名。 */
+const TAB_LABEL_KEY: Record<TaskType, 'tab.daily' | 'tab.weekly' | 'tab.newbie'> = {
+  daily: 'tab.daily',
+  weekly: 'tab.weekly',
+  newbie: 'tab.newbie',
+}
+
 /** 积分中心「任务」标签：每日/每周/新手任务与领取。 */
 export function PointsTasksTab({ active }: { active: boolean }) {
   const t = useTranslations('points.tasks')
@@ -66,7 +73,7 @@ export function PointsTasksTab({ active }: { active: boolean }) {
             onClick={() => setTab(key)}
             className="shrink-0 whitespace-nowrap"
           >
-            {t(`tab.${key}`)}
+            {t(TAB_LABEL_KEY[key])}
           </Button>
         ))}
       </div>

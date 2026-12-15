@@ -2336,6 +2336,7 @@
     "lifetime": "평생 유효"
   },
   "vip": {
+    "viewEnterprise": "엔터프라이즈 요금제 보기",
     "benefitList": {
       "unlimitedChat": "무제한 대화",
       "exclusiveModel": "전용 모델",

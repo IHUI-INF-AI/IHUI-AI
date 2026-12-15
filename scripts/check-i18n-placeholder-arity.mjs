@@ -54,9 +54,10 @@ import {
   extractTemplateCalls,
   judgeCalls,
   placeholdersOf,
-  mergeMessages,
   walkSources,
 } from './lib/i18n-placeholder-arity.mjs'
+// 深合并单一源:5c7043cb0 起 mergeMessages 归 scripts/lib/i18n-tree.mjs(此处曾从上一文件 import 而该处已不再导出)
+import { mergeMessages } from './lib/i18n-tree.mjs'
 // 判面层单一源(守门 312:注册门必须接 face-reader,面名不得各写一份)
 import { FACES, FACE_LABEL } from './lib/face-reader.mjs'
 import { stagedFilesOf } from './lib/staged-files.mjs'
