@@ -58,7 +58,7 @@ export function MasterAgentAvatar({
           height: SIZES[size] - 4,
           borderRadius: rnRadiusFor.control,
           borderWidth: 1,
-          borderColor: tk.border.light,
+          borderColor: tk.stroke.default,
           backgroundColor: tone,
           alignItems: 'center',
           justifyContent: 'center',

@@ -12,7 +12,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { Image, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -48,7 +48,8 @@ import {
   withAlpha,
   rnRadius,
   rnRadiusFor,
-  rnSpacing, rnSpacingFor,
+  rnSpacing,
+  rnSpacingFor,
   rnType,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
@@ -1278,7 +1279,8 @@ export function LoginScreen() {
             </Text>
             {tokenPanelOpen ? (
               <View style={styles.tokenLoginPanel}>
-                <TextInput
+                <TextField
+                  colorScheme={currentRnTheme()}
                   style={styles.tokenLoginInput}
                   value={tokenInput}
                   onChangeText={setTokenInput}
@@ -1519,11 +1521,7 @@ const styles = StyleSheet.create({
     color: tokens.danger.DEFAULT,
   },
   tokenLoginBtn: {
-    height: 40,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brand.cta,
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...buttonAppearance(tokens, 'primary', 'medium'),
   },
   tokenLoginBtnText: {
     fontSize: rnType.body.size,
