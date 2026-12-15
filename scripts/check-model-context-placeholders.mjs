@@ -17,6 +17,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { selectFace } from './lib/face-reader.mjs'
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DRIZZLE_DIR = path.join(ROOT, 'packages/database/drizzle')
 const HISTORICAL_DEFAULT_MIGRATION = '20260722180000_llm_config_models_and_groups.sql'
@@ -149,6 +151,16 @@ const args = new Set(process.argv.slice(2))
 if (args.has('--self-test')) {
   runSelfTest()
   process.exit(0)
+}
+
+// 判面统一走 face-reader 的入口(守门 312 R1):本门判的是磁盘上的生产源码与迁移文件,
+// 声明面 = worktree(src 内的 readFileSync 就是工作区内容);手写判定会绕过门体同代自检。
+{
+  const { error } = selectFace({ staged: false, worktree: true, def: 'worktree' })
+  if (error) {
+    console.error(`[model-context] 未判定:${error}`)
+    process.exit(2)
+  }
 }
 
 const hits = []

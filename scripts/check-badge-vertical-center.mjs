@@ -32,6 +32,8 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { selectFace } from './lib/face-reader.mjs'
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(SCRIPT_DIR, '..')
 const TARGET_PATHS = ['apps/web/src', 'apps/web/app', 'packages/ui-react/src']
@@ -240,10 +242,15 @@ function selfTest() {
 }
 
 function parseMode(argv) {
-  const staged = argv.includes('--staged')
-  const worktree = argv.includes('--worktree')
-  if (staged && worktree) throw new Error('--staged 与 --worktree 互斥')
-  return staged ? 'staged' : worktree ? 'worktree' : 'head'
+  // 判面统一走 face-reader 的入口(守门 312 R1):手写 --staged/--worktree 判定会绕过
+  // 门体同代自检,直跑时那道自检就整条消失。互斥关系与默认面由 selectFace 一处裁定。
+  const { face, error } = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
+  if (error) throw new Error(error)
+  return face
 }
 
 function main() {
