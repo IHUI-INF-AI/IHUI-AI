@@ -646,7 +646,8 @@ function countButtonLabelWithoutTone(text, rel) {
  * 行内豁免:样式键所在行或上方 6 行写 `empty-exempt: 原因` 即整文件放行(用于确实不是空态的
  * 同名键,如"空草稿"占位)。
  */
-const R31_EMPTY_KEYS = /\b(?:emptyText|emptyWrap|emptyItem|emptyBox|emptyTip|emptyContainer|emptyStateText|emptyStateWrap)\s*:/
+const R31_EMPTY_KEYS =
+  /\b(?:emptyText|emptyWrap|emptyItem|emptyBox|emptyTip|emptyContainer|emptyStateText|emptyStateWrap)\s*:\s*\{/
 const R31_EXEMPT = /empty-exempt:\s*\S/
 function countHandRolledEmpty(text, rel, raw) {
   if (/\/__tests__\/|\/tests\/|\.test\./.test(rel || '')) return 0
