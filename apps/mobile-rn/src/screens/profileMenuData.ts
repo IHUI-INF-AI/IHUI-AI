@@ -178,6 +178,7 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [
       { key: 'Promote', labelKey: 'menu.promote', icon: Megaphone, viaParent: true },
       { key: 'Distribution', labelKey: 'menu.distribution', icon: Handshake, viaParent: true },
+      { key: 'Traders', labelKey: 'trader.menuLabel', icon: TrendingUp, viaParent: true },
       { key: 'Team', labelKey: 'menu.team', icon: Users, viaParent: true },
       { key: 'Referrer', labelKey: 'menu.referrer', icon: User, viaParent: true },
       { key: 'Invite', labelKey: 'menu.invite', icon: Mail, viaParent: true },

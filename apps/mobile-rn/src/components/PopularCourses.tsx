@@ -36,7 +36,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurfaceRaised, Tappable } from '@ihui/ui-native'
 import { BookOpen } from 'lucide-react-native'
 // 卡宽按应用框架实际宽(430 壳)取而非视口宽(2026-10-15 修溢出):web 预览 #root 被壳约束
 // 430,useWindowDimensions 返回整窗 ~586 → 双卡行按 562 算总宽超壳被 #root 裁掉右侧一张;
@@ -297,8 +297,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brand.cta,
   },
   vipBadgeText: {
-    fontSize: rnType.badge.size,
-    fontWeight: FONT_WEIGHTS.semibold,
+    ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
   },
   info: {

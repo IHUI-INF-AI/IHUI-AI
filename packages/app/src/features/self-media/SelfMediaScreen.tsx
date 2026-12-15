@@ -11,7 +11,7 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, Button, Tappable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 
 /**
@@ -331,7 +331,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     categoryBadgeText: {
-      fontSize: rnType.badge.size, // text-badge
+      ...badgeTextStyle,
     },
     skillDesc: {
       fontSize: rnType.label.size, // text-xs

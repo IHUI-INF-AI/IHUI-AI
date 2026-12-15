@@ -13,7 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { badgeBox, cardSurface } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface } from '@ihui/ui-native'
 
 export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
 
@@ -266,8 +266,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     badgePrimaryText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.brandAccent.deep,
     },
     badge: {
@@ -275,7 +274,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     metaCard: {

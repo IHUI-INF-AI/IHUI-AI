@@ -230,7 +230,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headText: { flex: 1, gap: 2 },
+    headText: { flex: 1, gap: rnSpacing['2xs'] },
     cardTitle: {
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
     cardDesc: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
       paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: 2,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
     },
     badgeOn: { backgroundColor: tk.surface.muted },

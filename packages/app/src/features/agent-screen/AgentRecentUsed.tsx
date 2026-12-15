@@ -106,20 +106,25 @@ function createStyles(colorScheme: AppThemeMode) {
     container: {
       // 与页头/主列表同一条横向边线
       paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingVertical: rnSpacing.sm,
+      // 2026-12-15 真机 v123-apps:上方卡片到「最近使用」标题只有 10dp,与其它区段 20-30dp
+      // 的节奏不成比例。上留 16 / 下留 8,标题自身再压 12 到卡片,层级才立起来。
+      paddingTop: rnSpacing.lg,
+      paddingBottom: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
-      marginBottom: rnSpacing.sm,
+      marginBottom: rnSpacing.md,
     },
     scroll: {
       gap: rnSpacing['sm-loose'],
     },
     item: {
       alignItems: 'center',
-      minWidth: 60,
+      // 2026-12-15 真机 v127-apps:此前只给 minWidth,卡宽由名字长度撑开 —— 三张卡一张 120dp、
+      // 一张 155dp,横滑过去参差不齐,名字还顶到卡边。定宽 112 + 名字两行截断,三张同形。
+      width: 112,
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.xs,
       borderRadius: rnRadiusFor.panel,

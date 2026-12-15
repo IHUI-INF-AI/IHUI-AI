@@ -26,7 +26,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
 import { formatCompactCount } from '@ihui/shared/utils/format'
-import { badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
@@ -382,8 +382,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.vip.gold,
     },
     goldBadgeText: {
-      fontSize: rnType.caption.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.text.primary,
     },
     title: {

@@ -74,10 +74,11 @@ vi.mock('react-native', async () => {
   }
 })
 
-vi.mock('lucide-react-native', () => {
-  const h = React.createElement
-  const Icon = () => h('i')
-  return { Brain: Icon, RefreshCw: Icon, Search: Icon, X: Icon }
+// 图标走通用替身（任意图标名都放行），不再维护白名单：
+// 实现里每新增一个图标都不该让整屏在 render 阶段抛「No "Xxx" export is defined on the mock」。
+vi.mock('lucide-react-native', async () => {
+  const { lucideMock } = await import('../../../../tests/helpers/lucide-mock')
+  return lucideMock()
 })
 
 // 抽屉的搜索框走共享 Input(ui-native)，jsdom 下同样映射成可输入的 input。

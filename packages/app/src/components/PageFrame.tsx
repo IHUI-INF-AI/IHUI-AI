@@ -164,7 +164,15 @@ export function PageFrame({
       {content.slice(scrollIndex + 1)}
     </>
   ) : (
-    <View style={[styles.content, { paddingTop: effectiveHeaderHeight, paddingHorizontal: gut }]}>
+    <View
+      style={[
+        styles.content,
+        // 非直接滚动体(children 不是 ScrollView/FlatList 本身,例如共享屏外面还包了一层)
+        // 走这条整块下移的兜底分支,同样要带页头下沿呼吸 —— 否则「余额卡贴上标题栏」在
+        // 这类屏上照旧复现(2026-12-15 真机 30000118 实证:只补滚动体分支不见效)。
+        { paddingTop: effectiveHeaderHeight + (hasHeader ? headerGap : 0), paddingHorizontal: gut },
+      ]}
+    >
       {content}
     </View>
   )

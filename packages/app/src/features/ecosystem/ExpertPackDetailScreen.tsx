@@ -201,7 +201,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    stepText: { flex: 1, gap: 2 },
+    stepText: { flex: 1, gap: rnSpacing['2xs'] },
     stepTitleRow: {
       flexDirection: 'row',
       alignItems: 'center',

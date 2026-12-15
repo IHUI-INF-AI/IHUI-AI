@@ -240,7 +240,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    marketText: { flex: 1, gap: 2 },
+    marketText: { flex: 1, gap: rnSpacing['2xs'] },
     marketTitle: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.medium,

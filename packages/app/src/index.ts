@@ -1674,6 +1674,13 @@ export type {
 // 数据在 @ihui/shared/data/site-coverage(镜像台账 excluded 行),单测两侧比对。
 export { SiteCoverageScreen, webPathOf } from './features/site-coverage/SiteCoverageScreen'
 export type { SiteCoverageScreenProps } from './features/site-coverage/SiteCoverageScreen'
+// 交易员(2026-12-15):申请表单 + 已审核交易员列表 + 详情,对齐 web /traders。
+export { TraderScreen } from './features/traders/TraderScreen'
+export type {
+  TraderApplyForm,
+  TraderItem,
+  TraderScreenProps,
+} from './features/traders/TraderScreen'
 // 全部功能目录(2026-12-14):把「有原生屏但没入口」的功能统一挂到可见列表,数据在 @ihui/shared/data/function-catalog。
 export { FunctionCatalogScreen } from './features/function-catalog/FunctionCatalogScreen'
 export type { FunctionCatalogScreenProps } from './features/function-catalog/FunctionCatalogScreen'

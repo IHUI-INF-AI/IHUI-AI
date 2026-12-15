@@ -303,6 +303,7 @@ import AccountPoolScreen from '../screens/AccountPoolScreen'
 import { RankingScreen } from '../screens/RankingScreen'
 import { PromoteScreen } from '../screens/PromoteScreen'
 import { DistributionScreen } from '../screens/DistributionScreen'
+import { TradersScreen } from '../screens/TradersScreen'
 import { TeamScreen } from '../screens/TeamScreen'
 import { AgentReviewListScreen } from '../screens/AgentReviewListScreen'
 import { AgentReviewDetailScreen } from '../screens/AgentReviewDetailScreen'
@@ -609,6 +610,7 @@ export type RootStackParamList = {
   Ranking: undefined
   Promote: undefined
   Distribution: undefined
+  Traders: undefined
   Team: undefined
   // Finance(2026-09-04 收敛):仅 /wallet/balance 余额概览,与 Wallet 重叠,路由删除,入口并入 Wallet
   Withdraw: undefined
@@ -1384,6 +1386,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Ranking" component={RankingScreen} />
             <RootStack.Screen name="Promote" component={PromoteScreen} />
             <RootStack.Screen name="Distribution" component={DistributionScreen} />
+            <RootStack.Screen name="Traders" component={TradersScreen} />
             <RootStack.Screen name="Team" component={TeamScreen} />
             <RootStack.Screen name="Withdraw" component={WithdrawScreen} />
             <RootStack.Screen name="BankCard" component={BankCardScreen} />

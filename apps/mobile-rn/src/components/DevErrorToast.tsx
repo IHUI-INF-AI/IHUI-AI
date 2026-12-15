@@ -30,7 +30,7 @@ import {
   rnType,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, Tappable } from '@ihui/ui-native'
 import { t as tStatic } from '../i18n'
 
 interface DevErrorEntry {
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.xs,
   },
   badgeText: {
-    fontSize: rnType.caption.size,
+    ...badgeTextStyle,
     lineHeight: 13,
     color: TEXT_COLOR,
   },

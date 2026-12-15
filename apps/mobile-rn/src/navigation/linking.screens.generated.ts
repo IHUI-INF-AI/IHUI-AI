@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=176dbb5e4bcb4592cde471b9374ab82a80f2fc99a4ffd8fc444d456bb34e35cb navigator=85e5da37f6022dbe9dceb854c9fdbbf37d5b0d8092678c9a880969303b8c407c overrides=2cdc0ecea3b9e0bf65f9e4486d6887634cb136f7f3d5101920e424acd80faca7
+// inputSha256: contract=4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348 navigator=f9ed2b88c74a6760bc6f84cf4c2eb23036392e38fcde1951ec4e410d12d9452f overrides=914fd9bc1e838a083e299058047dac2d1b8c17e70e6783933540373c30c64a92
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -719,6 +719,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   TopicList: 'topics',
   TopupFail: 'wallet/recharge/fail',
   TopupSuccess: 'wallet/recharge/success',
+  Traders: 'traders',
   Usage: { path: 'models/usage', alias: ['settings/usage'] },
   UsageRules: 'rules',
   UseCase: {

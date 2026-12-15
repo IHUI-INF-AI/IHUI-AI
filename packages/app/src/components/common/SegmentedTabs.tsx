@@ -12,7 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, Tappable } from '@ihui/ui-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ColorSchemeName } from '../category/types'
@@ -197,8 +197,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     countBadgeText: {
-      fontSize: rnType.badge.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
       fontVariant: ['tabular-nums'],

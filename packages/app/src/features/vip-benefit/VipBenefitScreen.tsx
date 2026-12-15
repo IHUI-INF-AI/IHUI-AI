@@ -16,6 +16,7 @@ import { TIERS } from './vip-benefit-tier-catalog'
 import { PageShell } from '../../components/PageShell'
 
 import {
+  badgeTextStyle,
   badgeBox,
   cardSurface,
   AppImage,
@@ -253,8 +254,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     levelBadgeClosed: { backgroundColor: tk.surface.muted },
     levelBadgeText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.text.primary,
     },
     levelHint: {

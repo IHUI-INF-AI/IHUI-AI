@@ -148,6 +148,7 @@ import {
 import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
 import {
+  badgeTextStyle,
   cardSurfaceRaised,
   Button,
   buttonAppearance,
@@ -2858,9 +2859,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   editProfileAvatarBadgeText: {
-    fontSize: rnType.body.size,
+    ...badgeTextStyle,
     color: tokens.brand.foreground,
-    fontWeight: FONT_WEIGHTS.bold,
     lineHeight: 14,
   },
   editProfileAvatarHint: {

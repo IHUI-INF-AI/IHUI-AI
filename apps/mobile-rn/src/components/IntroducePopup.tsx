@@ -31,7 +31,7 @@ import { tokens } from '../theme/active-tokens'
 
 import { rnType, FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { badgeBox, AppImage, Tappable } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, AppImage, Tappable } from '@ihui/ui-native'
 
 // 装饰图(拷贝自原 uniapp static/images,require 内联避免类型声明问题)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -470,10 +470,9 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing['sm-loose'],
   } as ViewStyle,
   levelBadgeText: {
-    fontSize: LEVEL_BADGE_FONT_SIZE,
+    ...badgeTextStyle,
     lineHeight: LEVEL_BADGE_FONT_SIZE + 2,
     color: tokens.brandAccent.deep,
-    fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   buttonRow: {
     flexDirection: 'row',

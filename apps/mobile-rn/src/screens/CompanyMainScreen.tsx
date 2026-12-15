@@ -155,11 +155,14 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: 'transparent' },
   // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底,
   // 24 只够露半行脚注(实拍 v51-02 脚注最后一行被压住)。108 = 胶囊高 + 安全间距。
-  content: { paddingTop: rnSpacing.md, paddingBottom: 108 },
+  content: { paddingTop: rnSpacing.lg, paddingBottom: 108 },
   hero: {
     borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: rnSpacing.lg,
+    // 2026-12-15 真机 v125-company 实证:此前只有纵向内边距,大数字/标题/正文全部
+    // 直接贴着卡片左右边缘(左缘与卡片边框重合),肉眼看像文字从卡里溢出来。
+    paddingHorizontal: rnSpacing.lg,
   },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
   heroNumber: {
