@@ -18,8 +18,8 @@
       "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=head(见该脚本 selectFace 调用);未声明导致派发层拒绝判定"
     },
     "scripts/check-adapter-style-parity.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/文档(不解析 HEAD blob、也没有 --staged 档),判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-adapter-wiring.mjs": {
       "face": "auto",
@@ -190,8 +190,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-cli-i18n-parity.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/文档(不解析 HEAD blob、也没有 --staged 档),判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-commit-loss-guard.mjs": {
       "face": "auto",
@@ -238,8 +238,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-cross-end-spec-coverage.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/文档(不解析 HEAD blob、也没有 --staged 档),判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-cross-end-tokens.mjs": {
       "face": "auto",
@@ -330,8 +330,8 @@
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-dist-encoding.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "门读的是磁盘上的源码/文档(不解析 HEAD blob、也没有 --staged 档),判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债时经 selectFace 接线并登记 worktree。"
     },
     "scripts/check-dockerfile-copy-paths.mjs": {
       "face": "auto",
