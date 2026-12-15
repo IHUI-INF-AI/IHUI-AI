@@ -22,6 +22,9 @@ import { apiOrThrow as api } from '@/lib/api'
 
 const BASE = '/api/admin/tax-session'
 
+/** 税局业务登录页（吉林省电子税务局）。只在内置浏览器里打开。 */
+const TAX_LOGIN_URL = 'https://etax.jilin.chinatax.gov.cn:8443/loginb/'
+
 interface TaxSessionView {
   accountKey: string
   platform: string
@@ -75,6 +78,7 @@ export default function TaxSessionPage() {
   const [loading, setLoading] = React.useState(true)
   const [probing, setProbing] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
+  const [syncing, setSyncing] = React.useState(false)
   const [formOpen, setFormOpen] = React.useState(false)
 
   const [loginName, setLoginName] = React.useState('')
@@ -115,6 +119,44 @@ export default function TaxSessionPage() {
       toast.error(`检查失败：${(e as Error).message}`)
     } finally {
       setProbing(false)
+    }
+  }
+
+  /**
+   * 在项目桌面端的内置浏览器里直接打开税局登录页（2026-12-15 立）。
+   *
+   * 铁律：不新开 Chrome、不起测试窗口。唯一合法载体是项目内置浏览器，
+   * 所以这里只调桌面端宿主的 embedded_browser_open，浏览器内核由项目自己提供。
+   * 登录完成后回到本页点「同步会话」，把 Cookie 收进号池。
+   */
+  const openBuiltinLogin = async () => {
+    try {
+      const { invoke } = await import('@tauri-apps/api/core')
+      await invoke('embedded_browser_open', {
+        url: TAX_LOGIN_URL,
+        title: '电子税务局登录',
+      })
+      toast.success('已在项目内置浏览器打开，登录完成后回来点「同步会话」')
+    } catch (e) {
+      toast.error(`需要在项目桌面端里使用：${(e as Error).message}`)
+    }
+  }
+
+  /** 只读内置浏览器的 Cookie 库，把税局会话收进号池（不起任何浏览器进程）。 */
+  const syncBuiltin = async () => {
+    setSyncing(true)
+    try {
+      const r = await api<{ ok: boolean; reason: string; cookieCount: number }>(
+        `${BASE}/sync-builtin`,
+        { method: 'POST', body: JSON.stringify({ accountKey: rows[0]?.accountKey ?? 'admin' }) },
+      )
+      if (r.ok) toast.success(`已同步 ${r.cookieCount} 条会话凭据`)
+      else toast.warning(r.reason)
+      await load()
+    } catch (e) {
+      toast.error(`同步失败：${(e as Error).message}`)
+    } finally {
+      setSyncing(false)
     }
   }
 
@@ -161,7 +203,24 @@ export default function TaxSessionPage() {
             一次接入，长期复用。办税代办直接用这里的会话去申报、缴款、开证明，不再每次重走验证码与短信。
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void openBuiltinLogin()}
+            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent"
+          >
+            <ShieldCheck className="mr-2 h-4 w-4" />
+            在内置浏览器登录税局
+          </button>
+          <button
+            type="button"
+            onClick={() => void syncBuiltin()}
+            disabled={syncing}
+            className="font-[weight:inherit] inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-body hover:bg-accent disabled:opacity-50"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+            同步会话
+          </button>
           <button
             type="button"
             onClick={() => void load()}
