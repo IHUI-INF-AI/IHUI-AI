@@ -925,10 +925,10 @@ if ($env:JAVA_HOME) {
 
 Push-Location $AndroidDir
 try {
-  # 先停 daemon:打包期的 `EXPO_PUBLIC_*` 内联读的是 **gradle daemon 进程**的环境,而 daemon 复用旧环境
-  # ⇒ 本脚本刚设的值到不了打包器(2026-10-21 实测:参数是 api.aizhs.top,包里却是 env 里的 apex)。
-  # --stop 后新 daemon 继承本进程 env,回读臂仍会兜底核对。
-  & .\gradlew.bat --stop | Out-Null
+  # 2026-12-15:这里原来无条件 `--stop`。它会把**所有** gradle daemon 杀掉,本机多会话并发时
+  # 别人的构建直接以 `Gradle build daemon has been stopped` 失败(本会话自己也连挂三次)。
+  # 改为构建走 `--no-daemon` 的一次性进程:新 JVM 天然继承本脚本刚设好的 env,
+  # 「EXPO_PUBLIC_* 必须新鲜」这条 P0 照旧成立,且不再互相踩。回读臂仍会兜底核对。
   $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
   Sync-GradleUserHomeProperties -GradleUserHomePath $gradleHome -CredentialSource $GradleProps
   Repair-GradleTransformWorkspaces -GradleUserHomePath $gradleHome | Out-Null
@@ -953,7 +953,7 @@ try {
     # package.json 只做缺省。不传的话系统设置里永远显示原生基座(0.0.12),与站点/DB 登记脱节。
     # lint 只产出报告、不进 APK/AAB,却会额外派生一批 lint model transform(Gradle 8.14.3 在
     # Windows 上正是这类 transform 的 rename 缺陷高发区),发布链上直接跳过,不让它挡出包。
-    & .\gradlew.bat :app:assembleRelease :app:bundleRelease "-PversionCode=$VersionCode" "-PversionName=$VersionName" --console=plain `
+    & .\gradlew.bat :app:assembleRelease :app:bundleRelease "-PversionCode=$VersionCode" "-PversionName=$VersionName" --console=plain --no-daemon `
       -x ":app:lintVitalRelease" -x ":app:lintVitalAnalyzeRelease"
     if ($LASTEXITCODE -ne 0) { throw "gradle assembleRelease/bundleRelease 失败 (exit=$LASTEXITCODE)" }
   } finally {
