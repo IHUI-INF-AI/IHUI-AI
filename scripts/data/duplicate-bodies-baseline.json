@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 91,
+  "groups": 89,
   "keys": [
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
     "apps/api/scripts/workflow-todo-e2e.mjs::caller | packages/database/scripts/tmp-hr-compensation-e2e.mjs::caller",
@@ -87,8 +87,6 @@
     "scripts/lib/api-route-registration-expand.mjs::resolveGateKeys | scripts/lib/route-registration-extract.mjs::resolveGateKeys",
     "scripts/lib/api-route-registration-expand.mjs::skipCommentLiteral | scripts/lib/route-registration-extract.mjs::skipComment",
     "scripts/lib/plan-task-index.mjs::f9GroupLine | scripts/plan-tasks.mjs::f9GroupLine",
-    "scripts/prune-lost-commit-tags.mjs::gitOut | scripts/prune-repo-bloat.mjs::gitOut",
-    "scripts/prune-lost-commit-tags.mjs::gitTry | scripts/prune-repo-bloat.mjs::gitTry",
     "scripts/security/check-account-lockout.mjs::run | scripts/security/check-scheduler-health.mjs::run",
     "scripts/switch-trae-client-account.mjs::main | scripts/switch-trae-client-with-chat.mjs::main",
     "scripts/verify-github-login.mjs::check | scripts/verify-oidc-self-idp.mjs::check",

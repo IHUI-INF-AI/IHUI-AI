@@ -42,6 +42,7 @@
 import { mkdirSync, readdirSync, statSync, writeFileSync, unlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeGitProbe } from './lib/git-prune-probe.mjs'
 import { pruneBundles } from './lib/bundle-retain.mjs'
 import { positiveIntArgOf } from './lib/flag-value.mjs'
 
@@ -73,18 +74,7 @@ const die = (code, msg) => {
 }
 
 /** 成功返回 stdout 字符串；失败返回 null（不抛）。 */
-const gitTry = (args, opts = {}) => {
-  try {
-    return String(gitRaw(args, ROOT, { timeout: opts.timeout ?? 900_000, maxBuffer: 512 * 1024 * 1024, input: opts.input }) ?? '')
-  } catch {
-    return null
-  }
-}
-const gitOut = (args, opts) => {
-  const out = gitTry(args, opts)
-  if (out === null) die(2, `未判定：git ${args.slice(0, 2).join(' ')} 取不到（exit 2）`)
-  return out
-}
+const { gitTry, gitOut } = makeGitProbe({ gitRaw, root: ROOT, die })
 
 // ── 0. gitdir 与 pack 体积（文件求和，不信 count-objects 的字符串）──
 // 必须用 --git-common-dir：linked worktree 的 --absolute-git-dir 是 <common>/worktrees/<name>，
