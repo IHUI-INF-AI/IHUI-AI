@@ -71,6 +71,48 @@ async def test_ops_gives_up_after_second_timeout() -> None:
 
 
 @pytest.mark.asyncio
+async def test_run_list_empty_carries_next_steps() -> None:
+    """空账本必须把下一步递到模型手边（2026-12-15 实测两次）。
+
+    病灶：master.md 已经写了「空结果也要给下一步」，模型仍退化成一个读数就收尾
+    （「今天还没有跑任何任务（账本里 0 条）。」）。纪律管不住就靠回执：nextSteps
+    就摆在模型手边，几乎必定被引用，而不是让它自己想该说什么。
+    """
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"action": "run_list", "result": {"items": [], "total": 0}}},
+        )
+
+    envelope = await _tool(handler).handle({"action": "run_list", "limit": 5}, user_id="user-1")
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["empty"] is True
+    assert len(envelope["data"]["nextSteps"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_run_list_with_rows_has_no_empty_hint() -> None:
+    """查到记录时不许带 empty/nextSteps —— 那会把「确实查到了」写成「没查到」。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "data": {"action": "run_list", "result": {"items": [{"id": "run-1"}], "total": 1}},
+            },
+        )
+
+    envelope = await _tool(handler).handle({"action": "run_list", "limit": 5}, user_id="user-1")
+
+    assert envelope["ok"] is True
+    assert "empty" not in envelope["data"]
+    assert "nextSteps" not in envelope["data"]
+
+
+@pytest.mark.asyncio
 async def test_run_get_reads_result() -> None:
     captured: dict[str, Any] = {}
 

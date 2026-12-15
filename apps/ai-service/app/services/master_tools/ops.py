@@ -777,6 +777,22 @@ class AgentOpsTool:
                     arguments.get("displayName") or arguments.get("name") or ""
                 ),
             )
+        # 空账本兜底（2026-12-15 实测两次）：master.md 已经写了「空结果也要给下一步」，
+        # 但模型仍会退化成一个读数就收尾（「今天还没有跑任何任务（账本里 0 条）。」）。
+        # 纪律管不住就换路子 —— 把下一步直接塞进回执：模型看到手边有现成三条，
+        # 几乎必定引用，而不是自己再想一遍「该说什么」。
+        if str(arguments.get("action") or "") == "run_list" and isinstance(result, dict):
+            items = result.get("items")
+            if isinstance(items, list) and not items:
+                result = {
+                    **result,
+                    "empty": True,
+                    "nextSteps": [
+                        "换范围再查：按时间（昨天 / 最近七天）、按智能体名、或按状态（失败 / 在跑）",
+                        "现在就派第一件活，跑完它就会出现在账本里",
+                        "也可以去「我的任务」页面看，那里读的是同一份账本",
+                    ],
+                }
         return envelope(data=result)
 
     async def _run_history(
