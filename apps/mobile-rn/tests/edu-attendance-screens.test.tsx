@@ -305,6 +305,10 @@ vi.mock('@ihui/rn-app', () => ({
     error: { text: '#cc0000', onBg: '#cc0000' },
     gray: { black: '#000000' },
   }),
+  // 2026-12-15:出码屏从 barrel 具名取 EmptyState(第五个名字),内联工厂不经过别名替身,
+  // 少这枚整屏 render 就抛 "No EmptyState export is defined on the mock"。
+  EmptyState: ({ title }: { title?: string }) =>
+    createElement('div', { 'data-testid': 'empty-state' }, title ?? ''),
   ConsoleTableScreen: (props: Record<string, unknown>) => {
     h.tables.push(props)
     const rows = (props.rows as LocalRowView[] | undefined) ?? []
