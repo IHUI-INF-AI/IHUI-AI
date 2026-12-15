@@ -52,13 +52,61 @@ const ROLE_STEPS = { pagePadTop: 'xl', pageBottom: '3xl', pagePadX: 'lg' }
 /** RN 三包生产代码根(角色消费统计面)。 */
 const RN_ROOTS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
 
+/** 索引面批量读正文:`git ls-files -s` 拿 blob sha + 一次 `git cat-file --batch` 取全部正文
+ *  (逐文件 spawn `git show` 在 500+ Screen 上要跑 1 分钟,pre-commit 等不起)。 */
+let stagedBlob = null
+function ensureStaged(paths) {
+  if (stagedBlob === null) stagedBlob = new Map()
+  const missing = [...new Set(paths)].filter((p) => !stagedBlob.has(p))
+  if (missing.length === 0) return
+  let ls = ''
+  try {
+    ls = execFileSync('git', ['ls-files', '-s', '--', ...missing], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+  } catch {
+    ls = ''
+  }
+  const entries = []
+  for (const line of ls.split('\n')) {
+    const m = line.match(/^\d+ ([0-9a-f]+) \d\t(.+)$/)
+    if (m) entries.push([m[1], m[2]])
+  }
+  if (entries.length > 0) {
+    try {
+      const out = execFileSync('git', ['cat-file', '--batch'], {
+        cwd: ROOT,
+        input: entries.map(([sha]) => sha).join('\n') + '\n',
+        maxBuffer: 512 * 1024 * 1024,
+      })
+      let pos = 0
+      for (const [, rel] of entries) {
+        const nl = out.indexOf(10, pos)
+        if (nl < 0) break
+        const header = out.slice(pos, nl).toString('utf8')
+        pos = nl + 1
+        const m = header.match(/^([0-9a-f]+) \S+ (\d+)$/)
+        if (!m) {
+          stagedBlob.set(rel, null)
+          continue
+        }
+        const size = Number(m[2])
+        stagedBlob.set(rel, out.slice(pos, pos + size).toString('utf8'))
+        pos += size + 1
+      }
+    } catch {
+      /* 取不到就按 null 处理(下游按未判定/缺省) */
+    }
+  }
+  for (const p of missing) if (!stagedBlob.has(p)) stagedBlob.set(p, null)
+}
+
 function readFace(relPath) {
   if (STAGED) {
-    try {
-      return execFileSync('git', ['show', `:${relPath}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
-    } catch {
-      return null // 索引里没有该文件(新增/删除),按缺省处理
-    }
+    ensureStaged([relPath])
+    return stagedBlob.get(relPath) ?? null
   }
   try {
     return readFileSync(join(ROOT, relPath), 'utf8')
@@ -210,17 +258,33 @@ if (/const\s+headerGap\s*=\s*rnSpacing\./.test(frame)) {
   errors.push('R1 PageFrame 的 headerGap 回潮成硬编码档位(必须 rnSpacingFor.pagePadTop)')
 }
 
-/* R2 三个页面级角色必须有消费 */
-for (const [role, step] of Object.entries(ROLE_STEPS)) {
+/* R2 三个页面级角色必须有消费(索引面走 git grep --cached 一次调用;工作树面走 walk) */
+function countRoleConsumers(role) {
+  if (STAGED) {
+    try {
+      const out = execFileSync(
+        'git',
+        ['grep', '--cached', '-l', '-F', `rnSpacingFor.${role}`, '--', ...RN_ROOTS],
+        { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+      )
+      return out.split('\n').filter(Boolean).length
+    } catch {
+      return 0 // git grep 无命中时 exit 1
+    }
+  }
+  const re = new RegExp(`rnSpacingFor\\.${role}\\b`)
   let count = 0
   for (const root of RN_ROOTS) {
     for (const abs of walk(join(ROOT, root))) {
       const rel = relative(ROOT, abs).replaceAll('\\', '/')
       const src = readFace(rel)
-      if (src && new RegExp(`rnSpacingFor\\.${role}\\b`).test(src)) count++
+      if (src && re.test(src)) count++
     }
   }
-  if (count === 0) errors.push(`R2 角色 ${role}(=${step}) 全仓 0 消费 —— 角色被删或断线`)
+  return count
+}
+for (const [role, step] of Object.entries(ROLE_STEPS)) {
+  if (countRoleConsumers(role) === 0) errors.push(`R2 角色 ${role}(=${step}) 全仓 0 消费 —— 角色被删或断线`)
 }
 
 /* R4 档位存在 */
@@ -236,23 +300,41 @@ for (const [role, step] of Object.entries(ROLE_STEPS)) {
 }
 
 /* R3 页面级垂直留白四属性清零 */
+function listScreenFiles() {
+  if (STAGED) {
+    const out = execFileSync('git', ['ls-files', '--', 'apps/mobile-rn/src', 'packages/app/src'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    })
+    return out
+      .split('\n')
+      .filter((p) => /Screen\.tsx$/.test(p) && !/\.test\./.test(p) && !p.includes('__tests__/') && !p.includes('/tests/'))
+  }
+  const list = []
+  for (const root of ['apps/mobile-rn/src', 'packages/app/src']) {
+    for (const abs of walk(join(ROOT, root))) {
+      if (!/Screen\.tsx$/.test(abs)) continue
+      list.push(relative(ROOT, abs).replaceAll('\\', '/'))
+    }
+  }
+  return list
+}
 const R3_LIMIT = 40
 let r3Count = 0
-for (const root of ['apps/mobile-rn/src', 'packages/app/src']) {
-  for (const abs of walk(join(ROOT, root))) {
-    if (!/Screen\.tsx$/.test(abs)) continue
-    const rel = relative(ROOT, abs).replaceAll('\\', '/')
-    const src = readFace(rel)
-    if (!src) continue
-    const hits = pageLevelSpacingViolations(src)
-    for (const line of hits) {
-      r3Count++
-      if (r3Count <= R3_LIMIT) {
-        errors.push(
-          `R3 ${rel}:${line} 页面级垂直留白仍写 rnSpacing(引档),应引用 rnSpacingFor.pagePadTop / pageBottom` +
-            '(确属设计归零/遮挡预留的,行内加 `// spacing-role-exempt: <原因>`)',
-        )
-      }
+const screenFiles = listScreenFiles()
+if (STAGED) ensureStaged(screenFiles)
+for (const rel of screenFiles) {
+  const src = readFace(rel)
+  if (!src) continue
+  const hits = pageLevelSpacingViolations(src)
+  for (const line of hits) {
+    r3Count++
+    if (r3Count <= R3_LIMIT) {
+      errors.push(
+        `R3 ${rel}:${line} 页面级垂直留白仍写 rnSpacing(引档),应引用 rnSpacingFor.pagePadTop / pageBottom` +
+          '(确属设计归零/遮挡预留的,行内加 `// spacing-role-exempt: <原因>`)',
+      )
     }
   }
 }
