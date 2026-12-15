@@ -31,6 +31,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { selectFace } from './lib/face-reader.mjs'
+
 const ROOT = path.resolve(import.meta.dirname, '..')
 /**
  * 跳过目录:构建产物与静态资源不算"第二套实现"。
@@ -348,6 +350,15 @@ export function writeRatchetBaseline(root, groups, minChars) {
 
 /** 直接给子命令用的那一趟:读数 + 人类话 + 退出码。 */
 function runRatchet(root, { update = false } = {}) {
+  // 判面:本门只判**工作区**(磁盘上的全部源码),不拷某一面 blob —— 判据问的就是
+  // "此刻工作区里有没有第二份逐字相同的实现"。声明落在
+  // scripts/data/gate-face-declarations.json(face=worktree),这里走统一入口求值,
+  // 门体同代自检也由它兜住(§0.4 / 守门 118)。
+  const { error } = selectFace({ staged: false, worktree: true, def: 'worktree' })
+  if (error) {
+    console.error(`[UNDETERMINED] ${error}`)
+    return 2
+  }
   const baseline = readRatchetBaseline(root)
   const minChars = baseline?.minChars ?? 120
   const groups = scan(root, { minChars })

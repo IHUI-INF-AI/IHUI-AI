@@ -9,6 +9,14 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人读档);门内 readFace 单入口解析报告与资产两面;2026-12-09 建门时登记"
     },
+    "scripts/check-acp-error-mapping.mjs": {
+      "face": "worktree",
+      "reason": "同批补声明(2026-11-19):该门直接 fs.readFileSync 读磁盘源码(无 selectFace),判面恒为工作树磁盘 ⇒ 如实声明 worktree,不虚报 head"
+    },
+    "scripts/check-acp-method-registration.mjs": {
+      "face": "head",
+      "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=head(见该脚本 selectFace 调用);未声明导致派发层拒绝判定"
+    },
     "scripts/check-adapter-style-parity.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -29,10 +37,6 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-ai-panel-mount-guards.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
     "scripts/check-ai-empty-state-coverage.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;web/RN/小程序三端扫描面由门内 AI_EMPTY_FACES 单源解析;2026-12-06 扩到 RN/小程序时补登记,此前派发层判「未声明判面」exit 2"
@@ -40,6 +44,10 @@
     "scripts/check-ai-entry-coverage.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人读档);门内 resolveFace/readFace/listPages/pageHasEntry 四个入口同一面解析,page.tsx 清单与 GlobalShell 骨架内容同面同轮;2026-12-08 建门时登记,此前派发层判「未声明判面」exit 2"
+    },
+    "scripts/check-ai-panel-mount-guards.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-ai-super-app-acceptance.mjs": {
       "face": "auto",
@@ -113,6 +121,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-badge-vertical-center.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;门内用 git grep 按 --cached/HEAD/worktree 三面取材,2026-12-15 建门时登记"
+    },
     "scripts/check-batch-write-count-honesty.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -120,6 +132,10 @@
     "scripts/check-biz-day-single-source.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-border-system.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged 读索引 blob,否则读工作树角色表与类名面"
     },
     "scripts/check-bpe-encoding-parity.mjs": {
       "face": "auto",
@@ -133,13 +149,13 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-button-border-color.mjs": {
+      "face": "head",
+      "reason": "由 scripts/data/gate-face-declarations.json 补声明(2026-11-19):门内 selectFace 缺省 def=head,--staged/--worktree 由旗改判;此前未声明 ⇒ 派发层判「未声明判面」exit 2(§0.3 未判定,不记绿也不冒红)"
+    },
     "scripts/check-button-height.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-badge-vertical-center.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;门内用 git grep 按 --cached/HEAD/worktree 三面取材,2026-12-15 建门时登记"
     },
     "scripts/check-bypass-landing-scope.mjs": {
       "face": "auto",
@@ -160,6 +176,10 @@
     "scripts/check-capability-field-not-client-supplied.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-category-menu-single.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面、否则 HEAD 面;S1 旧文件不回潮 / S2 旧标识符零残留 / S3 条目核心单消费方 / S4 禁横滑回潮四项同面判。2026-12-11 补登记(此前未登记 ⇒ runner 派发时 exit 2 未判定)"
     },
     "scripts/check-chat-element-coverage.mjs": {
       "face": "auto",
@@ -185,6 +205,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-control-height-tokens.mjs": {
+      "face": "head",
+      "reason": "控件高度门固定读 HEAD blob 全量审计(working tree 只用于修复),不提供 staged/worktree 分支"
+    },
     "scripts/check-crash-report-redaction.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -204,6 +228,10 @@
     "scripts/check-cross-end-parity-drift.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-cross-end-route-contract.mjs": {
+      "face": "worktree",
+      "reason": "契约产物与当前工作树共同重落;--staged 时由门内 argv 覆盖为索引面"
     },
     "scripts/check-cross-end-screen-coverage.mjs": {
       "face": "auto",
@@ -253,10 +281,6 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-desktop-browser-actions-parity.mjs": {
-      "face": "auto",
-      "reason": "全量档判 HEAD blob、--staged 判索引 blob、--worktree 仅人工逃生舱;内置浏览器动作清单 Rust/web/ai-service 三处逐项对账,任一面读不到即 exit 2 未判定"
-    },
     "scripts/check-declared-policy-has-consumer.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -272,6 +296,10 @@
     "scripts/check-delivery-report-consistency.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-desktop-browser-actions-parity.mjs": {
+      "face": "auto",
+      "reason": "全量档判 HEAD blob、--staged 判索引 blob、--worktree 仅人工逃生舱;内置浏览器动作清单 Rust/web/ai-service 三处逐项对账,任一面读不到即 exit 2 未判定"
     },
     "scripts/check-desktop-event-wiring.mjs": {
       "face": "auto",
@@ -377,10 +405,6 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-border-system.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged 读索引 blob,否则读工作树角色表与类名面"
-    },
     "scripts/check-gate-body-direct-run-coverage.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面与 registry/台账,否则 HEAD 面;本门只接受这两个面"
@@ -437,6 +461,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-hook-chain-refs.mjs": {
+      "face": "auto",
+      "reason": "工作区面:钩子执行的就是工作区文件,判红面按工作区读(readWorktreeFile),HEAD 树只作报数;缺省 auto"
+    },
     "scripts/check-hover-lift-single-source.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -473,11 +501,11 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-icu-locale-support.mjs": {
+    "scripts/check-icon-button-accessible-name.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-icon-button-accessible-name.mjs": {
+    "scripts/check-icu-locale-support.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
@@ -489,13 +517,13 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-hook-chain-refs.mjs": {
-      "face": "auto",
-      "reason": "工作区面:钩子执行的就是工作区文件,判红面按工作区读(readWorktreeFile),HEAD 树只作报数;缺省 auto"
-    },
     "scripts/check-immutable-guard.mjs": {
       "face": "auto",
       "reason": "历史事故①:在落后 origin/main 的树上用旧 PROTECTED_KINDS 判 bad-kind;本门 LEAD/index/worktree 三面自选,故缺省 auto"
+    },
+    "scripts/check-import-integrity.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-inbound-schema-strict.mjs": {
       "face": "auto",
@@ -641,6 +669,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-mirror-surface-parity.mjs": {
+      "face": "head",
+      "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=head(见该脚本 def: 调用);未声明导致派发层拒绝判定"
+    },
     "scripts/check-mjs-export-resolution.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -652,6 +684,10 @@
     "scripts/check-mobile-api-base-bake.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-mobile-api-base-guard-parity.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人工排查);被判对象是 apps/mobile-rn/android/app/build.gradle(产物,所在目录在 .gitignore 内但该文件被跟踪)与 apps/mobile-rn/plugins/withReleaseApiBaseGuard.cjs(真相源)两份文本,门体自身不复制 BLOCK 内容(只比行数与指纹行),故两面必须同面取;2026-12-12 立"
     },
     "scripts/check-mobile-rn-style-parity.mjs": {
       "face": "auto",
@@ -773,6 +809,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-plan-claims-vs-head.mjs": {
+      "face": "head",
+      "reason": "门体内自述判定面=HEAD blob(PROJECT_PLAN.md):它比的是票面声称与已落地实物,索引/工作树上的声称还没落地,判了只会自反;缺省面写死 head,不留歧义"
+    },
     "scripts/check-plan-closed-stock.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -869,6 +909,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-readme-recent-containment.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
     "scripts/check-readme-sync.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -937,17 +981,17 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-rn-type-floor.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
     "scripts/check-rn-screen-collapse-regression.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人工排查);被判对象是 5 个已收编屏的行数与关键形态(两面同面取 blob,工作区不参与),取不到基线或 blob 预取失败一律 exit 2 未判定;基线 scripts/data/rn-screen-collapse-baseline.json 只许在「重新收编」那一笔手改;2026-12-13 立(事故 41bf6dfc5 旧基线合并把设备屏盖回 916 行)"
     },
-    "scripts/check-mobile-api-base-guard-parity.mjs": {
+    "scripts/check-rn-surface-layers.mjs": {
       "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人工排查);被判对象是 apps/mobile-rn/android/app/build.gradle(产物,所在目录在 .gitignore 内但该文件被跟踪)与 apps/mobile-rn/plugins/withReleaseApiBaseGuard.cjs(真相源)两份文本,门体自身不复制 BLOCK 内容(只比行数与指纹行),故两面必须同面取;2026-12-12 立"
+      "reason": "按运行模式:--staged ⇒ 索引面(其存量违规降 warn 只报数)、否则 HEAD 面;扫描面 packages/app/src + apps/mobile-rn/src + packages/ui-native/src。2026-12-11 补登记(此前未登记 ⇒ runner 派发时 exit 2 未判定)"
+    },
+    "scripts/check-rn-type-floor.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/check-rn-ui-single-source.mjs": {
       "face": "auto",
@@ -985,6 +1029,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-screen-registration-sync.mjs": {
+      "face": "staged",
+      "reason": "补声明(2026-11-19):门内 parseArgv 缺省 face=staged(见该脚本 parseArgv 的 `argv.includes('--worktree') ? 'worktree' : 'staged'`),判据素材=本次暂存改动面;此前未声明 ⇒ 派发层判「未声明判面」,该门没有资格回答(§0.3 未判定)"
+    },
     "scripts/check-selftest-registrant-evaluates.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -996,6 +1044,10 @@
     "scripts/check-service-binary-paths.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-shadow-single-source.mjs": {
+      "face": "worktree",
+      "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=worktree(disk 面),判据素材取自磁盘源码;声明为 worktree 与门内缺省一致"
     },
     "scripts/check-shared-layer-duplication.mjs": {
       "face": "auto",
@@ -1012,10 +1064,6 @@
     "scripts/check-sheet-flex-contract.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-sqlite-write-paths.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则默认 HEAD 面;--worktree 仅人工逃生舱(pg-only 零容忍,基线 files 必须为空)"
     },
     "scripts/check-sidebar-width-consistency.mjs": {
       "face": "auto",
@@ -1040,6 +1088,10 @@
     "scripts/check-spawn-output-channel.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
+    "scripts/check-sqlite-write-paths.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则默认 HEAD 面;--worktree 仅人工逃生舱(pg-only 零容忍,基线 files 必须为空)"
     },
     "scripts/check-sse-dispatch-parity.mjs": {
       "face": "auto",
@@ -1133,6 +1185,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-toggle-icon-semantics.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+    },
     "scripts/check-token-literal-debt.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -1205,6 +1261,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-typography-tokens.mjs": {
+      "face": "head",
+      "reason": "缺省面 = HEAD(逐文件对 HEAD^ 棘轮,只拦本次新增);显式 --staged 判索引(锚 HEAD)、--worktree 人工排查(锚 HEAD)、--full 全量档(存量即红,人工审计不进提交链)。三面均由本门 selectFace 自判,声明只填缺省面"
+    },
     "scripts/check-ui-react-usage.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -1236,10 +1296,6 @@
     "scripts/check-watermark-syntax.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-cross-end-route-contract.mjs": {
-      "face": "worktree",
-      "reason": "契约产物与当前工作树共同重落;--staged 时由门内 argv 覆盖为索引面"
     },
     "scripts/check-web-button-single-source.mjs": {
       "face": "auto",
@@ -1353,6 +1409,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/scan-duplicate-bodies.mjs": {
+      "face": "worktree",
+      "reason": "重复函数体扫描读的是磁盘上的全部源码(跨文件比对函数体),不是某一面 blob;判据本身就是「此刻工作区里有没有第二份逐字相同的实现」,所以缺省面只能是 worktree。2026-12-15 接线到 guardian 门 351(--ratchet 差值棘轮)时登记。"
+    },
     "scripts/scan-hardcoded-zh.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
@@ -1372,62 +1432,6 @@
     "scripts/validate-i18n-integrity.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-plan-claims-vs-head.mjs": {
-      "face": "head",
-      "reason": "门体内自述判定面=HEAD blob(PROJECT_PLAN.md):它比的是票面声称与已落地实物,索引/工作树上的声称还没落地,判了只会自反;缺省面写死 head,不留歧义"
-    },
-    "scripts/check-import-integrity.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-readme-recent-containment.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-button-border-color.mjs": {
-      "face": "head",
-      "reason": "由 scripts/data/gate-face-declarations.json 补声明(2026-11-19):门内 selectFace 缺省 def=head,--staged/--worktree 由旗改判;此前未声明 ⇒ 派发层判「未声明判面」exit 2(§0.3 未判定,不记绿也不冒红)"
-    },
-    "scripts/check-acp-method-registration.mjs": {
-      "face": "head",
-      "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=head(见该脚本 selectFace 调用);未声明导致派发层拒绝判定"
-    },
-    "scripts/check-shadow-single-source.mjs": {
-      "face": "worktree",
-      "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=worktree(disk 面),判据素材取自磁盘源码;声明为 worktree 与门内缺省一致"
-    },
-    "scripts/check-acp-error-mapping.mjs": {
-      "face": "worktree",
-      "reason": "同批补声明(2026-11-19):该门直接 fs.readFileSync 读磁盘源码(无 selectFace),判面恒为工作树磁盘 ⇒ 如实声明 worktree,不虚报 head"
-    },
-    "scripts/check-mirror-surface-parity.mjs": {
-      "face": "head",
-      "reason": "同批补声明(2026-11-19):门内 selectFace 缺省 def=head(见该脚本 def: 调用);未声明导致派发层拒绝判定"
-    },
-    "scripts/check-screen-registration-sync.mjs": {
-      "face": "staged",
-      "reason": "补声明(2026-11-19):门内 parseArgv 缺省 face=staged(见该脚本 parseArgv 的 `argv.includes('--worktree') ? 'worktree' : 'staged'`),判据素材=本次暂存改动面;此前未声明 ⇒ 派发层判「未声明判面」,该门没有资格回答(§0.3 未判定)"
-    },
-    "scripts/check-toggle-icon-semantics.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
-    },
-    "scripts/check-control-height-tokens.mjs": {
-      "face": "head",
-      "reason": "控件高度门固定读 HEAD blob 全量审计(working tree 只用于修复),不提供 staged/worktree 分支"
-    },
-    "scripts/check-typography-tokens.mjs": {
-      "face": "head",
-      "reason": "缺省面 = HEAD(逐文件对 HEAD^ 棘轮,只拦本次新增);显式 --staged 判索引(锚 HEAD)、--worktree 人工排查(锚 HEAD)、--full 全量档(存量即红,人工审计不进提交链)。三面均由本门 selectFace 自判,声明只填缺省面"
-    },
-    "scripts/check-rn-surface-layers.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面(其存量违规降 warn 只报数)、否则 HEAD 面;扫描面 packages/app/src + apps/mobile-rn/src + packages/ui-native/src。2026-12-11 补登记(此前未登记 ⇒ runner 派发时 exit 2 未判定)"
-    },
-    "scripts/check-category-menu-single.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面、否则 HEAD 面;S1 旧文件不回潮 / S2 旧标识符零残留 / S3 条目核心单消费方 / S4 禁横滑回潮四项同面判。2026-12-11 补登记(此前未登记 ⇒ runner 派发时 exit 2 未判定)"
     }
   }
 }

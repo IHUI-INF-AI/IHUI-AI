@@ -7311,6 +7311,36 @@ const checks = [
       '     应急:HUSKY_SKIP_MODEL_CONTEXT_PLACEHOLDERS=1 git commit ...(须在提交信息写定向说明)',
     ].join('\n'),
   },
+  // 351 重复函数体差值棘轮(2026-12-15):`scan-duplicate-bodies` 以前只出报告、不是门,
+  // 今天收口的组明天能被新写的第二套实现加回去而无人发现。这里只拦**新增组**(§12e),
+  // 存量(基线 200 组)只报数;基线缺失 ⇒ exit 2 未判定,不记绿。
+  {
+    id: '351',
+    label: '🧬 重复函数体差值棘轮(新写的第二套实现即红)',
+    script: 'scan-duplicate-bodies.mjs',
+    args: ['--ratchet'],
+    mode: 'warn',
+    stagedTriggers: [
+      'scripts/',
+      'packages/shared/src/',
+      'packages/app/src/',
+      'packages/ui-react/src/',
+      'apps/web/src/',
+      'apps/mobile-rn/src/',
+    ],
+    skipEnv: 'HUSKY_SKIP_DUPLICATE_BODIES',
+    onFailHint: [
+      '',
+      '  💡 红 = 本次改动新造了「函数体归一化后逐字相同」的第二份实现(跨文件)。',
+      '     改法三选一:收成一份放 scripts/lib 或 @ihui/shared,另一处只 import;',
+      '     确属平台特有(依赖 DOM/RN/Taro API)就在行内注释写清为什么不能合;',
+      '     真该保留两份(如 deploy/prod-bundle 影子件)则先跑 --ratchet --update 立基线并在提交信息说明。',
+      '     单独复验:node scripts/scan-duplicate-bodies.mjs --ratchet',
+      '     明细:node scripts/scan-duplicate-bodies.mjs --min 120',
+      '     紧急跳过(不推荐):HUSKY_SKIP_DUPLICATE_BODIES=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === push 门检查集(2026-08-31 新增) ===
