@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Empty } from '@/components/common/Empty'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -86,11 +87,12 @@ export default function FeaturedAgentsPage() {
           {(error as Error).message}
         </div>
       ) : agents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <Star className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无精选智能体</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.featured_empty' }} />
-        </div>
+        <Empty
+          icon={Star}
+          title="暂无精选智能体"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.featured_empty' }} />}
+          className="rounded-lg border border-dashed"
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {agents.map((agent) => (

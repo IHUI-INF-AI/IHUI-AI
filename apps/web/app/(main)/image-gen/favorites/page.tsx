@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Empty } from '@/components/common/Empty'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Loader2, ArrowLeft, Heart } from 'lucide-react'
@@ -85,11 +86,12 @@ export default function ImageGenFavoritesPage() {
           {(error as Error).message}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <Heart className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无收藏</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.favorites_empty' }} />
-        </div>
+        <Empty
+          icon={Heart}
+          title="暂无收藏"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.favorites_empty' }} />}
+          className="rounded-lg border border-dashed"
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4">
           {items.map((item) => (

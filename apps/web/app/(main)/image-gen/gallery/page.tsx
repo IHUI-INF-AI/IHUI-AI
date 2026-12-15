@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Empty } from '@/components/common/Empty'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, Images } from 'lucide-react'
@@ -91,11 +92,12 @@ export default function ImageGenGalleryPage() {
           {(error as Error).message}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <Images className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无作品</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.gallery_empty' }} />
-        </div>
+        <Empty
+          icon={Images}
+          title="暂无作品"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.gallery_empty' }} />}
+          className="rounded-lg border border-dashed"
+        />
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
           {columns.map((col, ci) => (

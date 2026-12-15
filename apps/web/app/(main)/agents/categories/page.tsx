@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Empty } from '@/components/common/Empty'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { Loader2, Tag, ArrowLeft, CreditCard, Calendar } from 'lucide-react'
@@ -78,11 +79,12 @@ export default function AgentCategoriesPage() {
           {(error as Error).message}
         </div>
       ) : categories.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <Tag className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无分类</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.categories_empty' }} />
-        </div>
+        <Empty
+          icon={Tag}
+          title="暂无分类"
+          action={<AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.categories_empty' }} />}
+          className="rounded-lg border border-dashed"
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
           {categories.map((cat) => (
