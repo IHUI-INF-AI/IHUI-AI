@@ -35,6 +35,7 @@ import {
   encryptJsonEnvelope,
   encryptJsonPayload,
 } from './lib/aes-gcm-json.mjs'
+import { readEnvValue } from './lib/env-file.mjs'
 
 const require = createRequire(import.meta.url)
 const postgres = require('postgres')
@@ -58,11 +59,7 @@ if (cleanOnly && seedOnly) {
 const envPath = resolve('apps/api/.env')
 const envContent = readFileSync(envPath, 'utf-8')
 
-function readEnv(key) {
-  const m = envContent.match(new RegExp(`^${key}=(.+)$`, 'm'))
-  if (!m) throw new Error(`缺少环境变量 ${key}(从 ${envPath} 读取失败)`)
-  return m[1].trim()
-}
+const readEnv = (key) => readEnvValue(envContent, key, envPath)
 
 const databaseUrl = readEnv('DATABASE_URL')
 const credentialsKey = readEnv('CREDENTIALS_ENCRYPTION_KEY')
