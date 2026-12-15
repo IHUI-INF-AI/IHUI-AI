@@ -114,18 +114,22 @@ beforeEach(() => {
 })
 
 describe('F-556 锁定键按账号归一化身份分桶', () => {
-  it('① 用户名/邮箱/手机号指向同一用户时共享计数,第 5 次锁定且三标识都能读到', async () => {
+  it('① 用户名/邮箱/手机号指向同一用户时共享计数,达到上限即锁定且三标识都能读到', async () => {
     directory.set('alice', 'u-1')
     directory.set('alice@example.com', 'u-1')
     directory.set('13800138000', 'u-1')
 
-    expect(await recordLoginFailure('alice', '1.1.1.1', resolveUserId('alice'))).toBe(4)
-    expect(
-      await recordLoginFailure('Alice@Example.com', '1.1.1.1', resolveUserId('Alice@Example.com')),
-    ).toBe(3)
-    expect(await recordLoginFailure('13800138000', '2.2.2.2', resolveUserId('13800138000'))).toBe(2)
-    expect(await recordLoginFailure('alice', '3.3.3.3', resolveUserId('alice'))).toBe(1)
-    expect(await recordLoginFailure('13800138000', '4.4.4.4', resolveUserId('13800138000'))).toBe(0)
+    // 三标识(含大小写变体)交替失败,剩余次数按同一配额递减,最后一次归 0。
+    const variants = ['alice', 'Alice@Example.com', '13800138000']
+    let remain = -1
+    for (let i = 0; i < ACCOUNT_LOCKOUT_CONFIG.maxFailures; i++) {
+      const account = variants[i % variants.length] as string
+      remain = await recordLoginFailure(account, `10.0.0.${i + 1}`, resolveUserId(account))
+      if (i < ACCOUNT_LOCKOUT_CONFIG.maxFailures - 1) {
+        expect(remain).toBe(ACCOUNT_LOCKOUT_CONFIG.maxFailures - 1 - i)
+      }
+    }
+    expect(remain).toBe(0)
 
     // 三标识共用同一个身份键,不存在按原始串分出的平行计数
     expect(redisState.kv.get(failKey('user:u-1'))).toBe(String(ACCOUNT_LOCKOUT_CONFIG.maxFailures))
@@ -159,14 +163,18 @@ describe('F-556 锁定键按账号归一化身份分桶', () => {
 
     expect(await getLockRemainingMs('bob', '1.1.1.1', resolveUserId('bob'))).toBeGreaterThan(0)
     expect(await getLockRemainingMs('alice', '1.1.1.1', resolveUserId('alice'))).toBe(0)
-    expect(redisState.kv.get(failKey('user:u-1'))).toBe('4')
-    expect(redisState.kv.get(failKey('user:u-2'))).toBe('5')
+    expect(redisState.kv.get(failKey('user:u-1'))).toBe(
+      String(ACCOUNT_LOCKOUT_CONFIG.maxFailures - 1),
+    )
+    expect(redisState.kv.get(failKey('user:u-2'))).toBe(
+      String(ACCOUNT_LOCKOUT_CONFIG.maxFailures),
+    )
     expect(redisState.kv.has(lockKey('user:u-1'))).toBe(false)
     expect(redisState.kv.get(lockKey('user:u-2'))).toBe('1')
   })
 
   it('③ 解析不到用户时按规范化字符串分桶(邮箱空白/大小写、手机号空格与区号)', async () => {
-    // 邮箱:大小写与首尾空白归并为同一键,5 次失败即锁定
+    // 邮箱:大小写与首尾空白归并为同一键,达到失败上限即锁定
     for (let i = 0; i < ACCOUNT_LOCKOUT_CONFIG.maxFailures - 1; i++) {
       await recordLoginFailure(
         '  Unknown@Example.com ',
@@ -181,7 +189,9 @@ describe('F-556 锁定键按账号归一化身份分桶', () => {
         resolveUserId('unknown@example.com'),
       ),
     ).toBe(0)
-    expect(redisState.kv.get(failKey('unknown@example.com'))).toBe('5')
+    expect(redisState.kv.get(failKey('unknown@example.com'))).toBe(
+      String(ACCOUNT_LOCKOUT_CONFIG.maxFailures),
+    )
     expect(redisState.kv.get(lockKey('unknown@example.com'))).toBe('1')
 
     // 手机号:去空白/连字符、统一 +86 / 0086 区号后归并为同一键
@@ -193,7 +203,9 @@ describe('F-556 锁定键按账号归一化身份分桶', () => {
       remain = await recordLoginFailure(variant, '2.2.2.2', resolveUserId(variant))
     }
     expect(remain).toBe(0)
-    expect(redisState.kv.get(failKey('13800138000'))).toBe('5')
+    expect(redisState.kv.get(failKey('13800138000'))).toBe(
+      String(ACCOUNT_LOCKOUT_CONFIG.maxFailures),
+    )
     expect(
       await getLockRemainingMs('+86 138 0013 8000', '2.2.2.2', resolveUserId('+86 138 0013 8000')),
     ).toBeGreaterThan(0)
@@ -211,7 +223,9 @@ describe('F-556 锁定键按账号归一化身份分桶', () => {
     }
 
     expect(remain).toBe(0)
-    expect(redisState.kv.get(failKey('fallback@example.com'))).toBe('5')
+    expect(redisState.kv.get(failKey('fallback@example.com'))).toBe(
+      String(ACCOUNT_LOCKOUT_CONFIG.maxFailures),
+    )
     expect(redisState.kv.get(lockKey('fallback@example.com'))).toBe('1')
     expect(
       await getLockRemainingMs(

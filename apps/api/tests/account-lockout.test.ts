@@ -15,8 +15,8 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 // mock ioredis:让所有 redis 命令调用抛错,触发 account-lockout.ts 的 catch
 // 分支走 fallback 内存存储。原测试未 mock ioredis,getRedis() 创建真实
 // IORedis 实例连接不存在的 Redis(localhost:6379),每次 incr/ttl/del 等待
-// ECONNREFUSED 超时(~9s),maxFailures=5 次累计 45s 超过 vitest 默认 15s
-// 测试超时 → 4 个用例 timeout 失败。
+// ECONNREFUSED 超时(~9s),按失败上限循环会累计数十秒,超过 vitest 默认 15s
+// 测试超时 → 用例 timeout 失败。
 vi.mock('ioredis', () => {
   const err = new Error('redis unavailable (mock)')
   class FakeRedis {
@@ -64,8 +64,19 @@ afterAll(async () => {
 const stamp = Date.now().toString(36)
 const key = (suffix: string): string => `${stamp}-${suffix}`
 
+describe('account-lockout 阈值定档(2026-12-15 机主明令,未经机主指令不得改)', () => {
+  it('同一账号密码连续失败上限固定为 20 次(原定 5 次)', () => {
+    expect(ACCOUNT_LOCKOUT_CONFIG.maxFailures).toBe(20)
+  })
+
+  it('锁定时长保持 15 分钟、失败计数窗口保持 15 分钟', () => {
+    expect(ACCOUNT_LOCKOUT_CONFIG.lockDurationSec).toBe(15 * 60)
+    expect(ACCOUNT_LOCKOUT_CONFIG.failureWindowSec).toBe(15 * 60)
+  })
+})
+
 describe('account-lockout 内存降级路径(Redis 不可用时)', () => {
-  it('首次失败返回剩余 4 次', async () => {
+  it('首次失败返回剩余次数 = 上限 - 1', async () => {
     _resetAccountLockoutForTests()
     const remain = await recordLoginFailure(key('user-a'), '1.1.1.1')
     expect(remain).toBe(ACCOUNT_LOCKOUT_CONFIG.maxFailures - 1)

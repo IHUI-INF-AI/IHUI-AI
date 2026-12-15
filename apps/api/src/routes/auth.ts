@@ -747,7 +747,8 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       },
       config: {
         // 2026-08-02 安全加固:密码重置端点配合账号锁定 + 验证码一次性,
-        // 限流收紧到 3 次/分钟,避免与 5 次锁定的验证码爆破窗口错位。
+        // 限流收紧到 3 次/分钟,避免与账号失败锁定的验证码爆破窗口错位。
+        // (密码错误锁定次数以 account-lockout 的 ACCOUNT_LOCKOUT_CONFIG 为准,不在此写死。)
         rateLimit: { max: 3, timeWindow: '1 minute' },
       },
     },

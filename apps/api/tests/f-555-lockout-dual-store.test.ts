@@ -199,7 +199,7 @@ describe('F-555 fallback 与 Redis 双存储必须合并读取、双写记录', 
       await recordLoginFailure(account, '1.1.1.1')
     }
 
-    // Redis 恢复且计数键为空:第 5 次失败应锁定,而不是从 1 重新累加
+    // Redis 恢复且计数键为空:达到上限的下一次失败应锁定,而不是从 1 重新累加
     redisState.down = false
     redisState.kv.clear()
     redisState.expireAt.clear()

@@ -33,7 +33,10 @@ import { config } from '../config/index.js'
 import { logger } from '../utils/logger.js'
 import { isPrivateIp } from './ip-reputation.js'
 
-const MAX_FAILURES = 5
+// 2026-12-15 机主明令定档:同一账号连续输错密码的锁定上限固定为 20 次(原定 5 次),
+// 锁定时长 15 分钟不变。未经机主本人明确指令,任何人/Agent 不得以"安全加固/防爆破"
+// 为由把本值调小;apps/api/tests/account-lockout.test.ts 有显式断言钉死 20。
+const MAX_FAILURES = 20
 const LOCK_DURATION_SEC = 15 * 60
 const FAILURE_WINDOW_SEC = 15 * 60
 const KEY_PREFIX_FAIL = 'fail:login:'
@@ -177,8 +180,8 @@ function fallbackRaiseFailures(identity: string, target: number): void {
 
 /**
  * 免锁定账号名单(2026-11-11):逗号分隔,大小写不敏感,匹配用户名/邮箱/手机号任一标识。
- * 典型用途:本地开发环境把机主自己的 admin 账号排除在"5 次失败锁 15 分钟"之外,
- * 避免自己调试时被自己的安全策略锁死。生产通过环境变量留空即保持原有严格锁定。
+ * 典型用途:本地开发环境把机主自己的 admin 账号排除在"连续失败后临时锁定"策略之外,
+ * 避免自己调试时被自己的安全策略锁死。生产通过环境变量留空即保持严格锁定。
  */
 const LOCKOUT_EXEMPT_ACCOUNTS = new Set(
   (process.env.AUTH_LOCKOUT_EXEMPT_ACCOUNTS ?? '')
