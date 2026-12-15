@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-empty-state-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T05:59:10.350Z",
+  "generatedAt": "2026-12-15T07:01:56.944Z",
   "fileCount": 3005,
   "rules": [
     {
@@ -22,19 +22,12 @@
   ],
   "totals": {
     "W1": 0,
-    "W2": 6,
+    "W2": 0,
     "W3": 0
   },
   "files": {
     "W1": {},
-    "W2": {
-      "apps/web/app/(main)/agent-workbench/page.tsx": 1,
-      "apps/web/app/(main)/member/addresses/AddressesList.tsx": 1,
-      "apps/web/app/(main)/member/benefits/page.tsx": 1,
-      "apps/web/src/components/docs/document-annotations-panel.tsx": 1,
-      "apps/web/src/components/templates/template-gallery-page.tsx": 1,
-      "apps/web/src/components/work-panel/web-work-panel.tsx": 1
-    },
+    "W2": {},
     "W3": {}
   }
 }
