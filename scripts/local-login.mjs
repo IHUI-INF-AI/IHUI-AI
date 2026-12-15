@@ -43,6 +43,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { clientHomeEnvs } from './lib/client-home.mjs'
 import * as lv from './lib/leveldb-log.mjs'
+import { readUtf8Stdin as readStdin } from './lib/stdin-text.mjs'
 import { resolveDoubaoProfile } from './lib/doubao-profile.mjs'
 import {
   closeProduct,
@@ -2337,12 +2338,6 @@ async function loadExtract() {
     // 小浣熊写回只需要 JWT 解码(取替换前 uid 与到期元数据),复用提取器的唯一实现
     decodeJwtPayload: raccoon.decodeJwtPayload,
   }
-}
-
-async function readStdin() {
-  const chunks = []
-  for await (const chunk of process.stdin) chunks.push(chunk)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 function printSummary(result, json) {

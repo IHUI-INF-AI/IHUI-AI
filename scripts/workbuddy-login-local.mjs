@@ -34,6 +34,8 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
+import { readUtf8Stdin as readStdin } from './lib/stdin-text.mjs'
+
 import {
   AUTH_DIR,
   AUTH_FILE_BY_EDITION,
@@ -608,12 +610,6 @@ export async function applyLoginWb(payload, opts = {}) {
     // 密钥用完即焚(自检已复用同一把 key,这里统一归零)
     key.fill(0)
   }
-}
-
-async function readStdin() {
-  const chunks = []
-  for await (const chunk of process.stdin) chunks.push(chunk)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 function printSummary(result, json) {

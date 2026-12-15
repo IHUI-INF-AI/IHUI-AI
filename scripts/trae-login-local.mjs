@@ -26,6 +26,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { readUtf8Stdin as readStdin } from './lib/stdin-text.mjs'
+
 import {
   TRAE_PRODUCTS,
   closeProduct,
@@ -468,12 +470,6 @@ export function applyLogin(extract, payload, opts = {}) {
       : '客户端当时未运行,直接打开 Trae 即为新登录态'
   }
   return outcome
-}
-
-async function readStdin() {
-  const chunks = []
-  for await (const chunk of process.stdin) chunks.push(chunk)
-  return Buffer.concat(chunks).toString('utf8')
 }
 
 function printSummary(result, json) {
