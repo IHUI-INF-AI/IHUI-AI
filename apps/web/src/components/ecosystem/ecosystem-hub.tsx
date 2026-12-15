@@ -7,6 +7,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Bot, LayoutGrid } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { ViewMoreLink } from '@/components/common/view-more-link'
@@ -177,6 +178,32 @@ export function EcosystemHub() {
               </Link>
             )
           })}
+        </div>
+      </section>
+
+      <section aria-labelledby="ecosystem-more" className="mt-8">
+        <h2 id="ecosystem-more" className="mb-2 text-body font-medium">
+          {t('moreSection')}
+        </h2>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link href="/agents" className={CARD_CLASS}>
+            <Bot className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="text-body font-medium">{t('agentsEntry.title')}</span>
+              <span className="mt-0.5 block text-label leading-relaxed text-muted-foreground">
+                {t('agentsEntry.desc')}
+              </span>
+            </span>
+          </Link>
+          <Link href="/apps" className={CARD_CLASS}>
+            <LayoutGrid className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="text-body font-medium">{t('appsEntry.title')}</span>
+              <span className="mt-0.5 block text-label leading-relaxed text-muted-foreground">
+                {t('appsEntry.desc')}
+              </span>
+            </span>
+          </Link>
         </div>
       </section>
     </div>

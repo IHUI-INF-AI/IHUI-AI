@@ -6999,6 +6999,15 @@
     }
   },
   "ecosystem": {
+    "moreSection": "추가 입구",
+    "agentsEntry": {
+      "title": "에이전트",
+      "desc": "에이전트를 둘러보고 만들고 배치해 업무 흐름에 연결합니다"
+    },
+    "appsEntry": {
+      "title": "앱",
+      "desc": "설치 가능한 서드파티 앱과 연동을 찾아보세요"
+    },
     "packMembers": "마켓 {count}개 포함",
     "skillsSection": "스킬 마켓",
     "emptySkills": "표시할 스킬이 없습니다",

@@ -6984,6 +6984,15 @@
     }
   },
   "ecosystem": {
+    "moreSection": "更多入口",
+    "agentsEntry": {
+      "title": "智能体",
+      "desc": "浏览、创建与调度智能体,把它们接进业务流程"
+    },
+    "appsEntry": {
+      "title": "应用",
+      "desc": "发现可安装的第三方应用与能力接入"
+    },
     "packMembers": "包含 {count} 个市场",
     "skillsSection": "技能市场",
     "emptySkills": "暂无可展示的技能条目",
