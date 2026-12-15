@@ -39,30 +39,34 @@ import {
 import { toast, AuthGatePrompt, PageShell } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, CardContent, CardHeader, CardTitle, Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, Label, Badge, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  Label,
+  Badge,
+  TapTarget,
+} from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
 
+import { applyTermToForm } from '../term-form'
+import { type EduClass, type Term } from '../study-plan/types'
+
 /* ─── Types ─── */
-
-interface Term {
-  id: string
-  name: string
-  startDate: string
-  endDate: string
-  isCurrent: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-interface EduClass {
-  id: string
-  termId: string
-  name: string
-  grade: string | null
-  createdAt: string
-  updatedAt: string
-}
 
 interface ScheduleEntry {
   id: string
@@ -328,19 +332,7 @@ function TermDialog({
   const [saving, setSaving] = React.useState(false)
 
   const resetForm = (term?: Term | null) => {
-    if (term) {
-      setName(term.name)
-      setStartDate(term.startDate)
-      setEndDate(term.endDate)
-      setIsCurrent(term.isCurrent)
-      setEditTerm(term)
-    } else {
-      setName('')
-      setStartDate('')
-      setEndDate('')
-      setIsCurrent(false)
-      setEditTerm(null)
-    }
+    applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
   }
 
   React.useEffect(() => {

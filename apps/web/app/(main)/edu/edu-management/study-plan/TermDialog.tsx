@@ -21,6 +21,7 @@ import {
   Badge,
 } from '@ihui/ui-react'
 import { type Term } from './types'
+import { applyTermToForm } from '../term-form'
 
 export function TermDialog({
   open,
@@ -42,19 +43,7 @@ export function TermDialog({
   const [saving, setSaving] = React.useState(false)
 
   const resetForm = (term?: Term | null) => {
-    if (term) {
-      setName(term.name)
-      setStartDate(term.startDate)
-      setEndDate(term.endDate)
-      setIsCurrent(term.isCurrent)
-      setEditTerm(term)
-    } else {
-      setName('')
-      setStartDate('')
-      setEndDate('')
-      setIsCurrent(false)
-      setEditTerm(null)
-    }
+    applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
   }
 
   React.useEffect(() => {
