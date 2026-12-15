@@ -504,7 +504,10 @@ try {
   # 门链输出必须落盘(2026-11-18 立):旧实现直接继承父进程 stdout,而计划任务轮把 stderr 重定向到
   # build-stderr.txt、stdout 走 PowerShell transcript —— vitest 在非 TTY + 进程异常退出时一行都不
   # 刷出来,于是"rn-tests exit=1"连续三轮零证据、只能靠手动复现对赌。Tee 之后失败现场永远可回溯。
-  $gateLog = Join-Path $RepoRoot '.ihui-agent/tmp/mobile-release-gate.log'
+  # 2026-12-15 修并发锁:固定文件名 mobile-release-gate.log 会被并发会话(自动发版轮 + 人工验证轮)
+  # 同时 Tee,第二个进程直接炸 "file is being used by another process"(实测把一轮发版拦在门链前)。
+  # 改为按 PID 唯一命名,保留每次运行的完整现场;旧固定名文件不再写入(留作历史)。
+  $gateLog = Join-Path $RepoRoot (".ihui-agent/tmp/mobile-release-gate-$PID.log")
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $gateLog) > $null
   node scripts/mobile-release-gate.mjs --worktree 2>&1 | Tee-Object -FilePath $gateLog
   if ($LASTEXITCODE -ne 0) {
