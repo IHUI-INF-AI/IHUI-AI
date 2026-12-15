@@ -1825,6 +1825,33 @@ function enforceGateBodyForFace(face) {
  * 读失败**原样抛** —— 一个编码/权限错误不得伪装成"该文件不存在"的业务结论。
  */
 /**
+ * 按取材面读一组「必需输入」的正文,任一必需项取不到即按未判定抛出。
+ *
+ * 立因(2026-12-15,§0.6):check-tool-activity-coverage 与 check-tool-display-resolvable
+ * 各写一份 readFaceInputs,函数体逐字同体 —— 清单与提示词表由调用方传(两门各有一份)。
+ * @param {string} repoRoot
+ * @param {'head'|'staged'|'worktree'} face
+ * @param {{ rels: string[], requiredRels: string[], faceText: Record<string,string> }} spec
+ */
+export function readFaceInputsOf(repoRoot, face, { rels, requiredRels, faceText }) {
+  const map = new Map()
+  if (face === 'worktree') {
+    for (const rel of rels) map.set(rel, readWorktreeFile(repoRoot, rel))
+  } else {
+    const prefix = face === 'staged' ? ':' : 'HEAD:'
+    const specs = rels.map((rel) => prefix + rel)
+    const got = catBatch(repoRoot, specs, { maxBuffer: 1 << 28 })
+    for (let i = 0; i < rels.length; i++) map.set(rels[i], got.get(specs[i]) ?? null)
+  }
+  const lack = requiredRels.filter((r) => map.get(r) === null || map.get(r) === undefined)
+  if (lack.length)
+    throw new Undetermined(
+      `${faceText[face] ?? face} 取不到必需输入 ${lack.join(' , ')} ⇒ 无法判定(不记为通过)`,
+    )
+  return map
+}
+
+/**
  * 按取材面把一组相对路径读成 `{ rel, src }` 数组(取不到记 null,不抛)。
  *
  * 立因(2026-12-15,§0.6):check-projection-replay-equality 与

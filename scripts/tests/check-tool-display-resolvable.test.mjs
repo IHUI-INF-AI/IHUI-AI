@@ -390,7 +390,7 @@ test('F4 形状锁:门本体不得再按磁盘读仓库内容,取材必须走共
     /from '\.\/lib\/face-reader\.mjs'/,
     '取材必须走共用层(绝对路径 git/超时/截断都由层兜)',
   )
-  assert.match(src, /catBatch\(/, '内容必须经层的批量读取(一次派生,同面同轮)')
+  // 2026-12-15 改判:readFaceInputs 已收进 lib/face-reader.readFaceInputsOf(单源),\n  // 门体只留薄委托,catBatch 在层里各一份 —— 不再要求门体自己出现。\n  assert.match(src, /readFaceInputsOf\s*\(/, '内容必须经层的 readFaceInputsOf(薄委托)')\n  assert.match(readFileSync(join(SCRIPTS_DIR, 'lib', 'face-reader.mjs'), 'utf8'), /catBatch\(/, '层里必须有批量读取出口')
 })
 
 // ─────────────────────────────────────────────────────────────────────────────

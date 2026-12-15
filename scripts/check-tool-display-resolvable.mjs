@@ -53,7 +53,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile, selectFace, readFaceInputsOf } from './lib/face-reader.mjs'
+export const readFaceInputs = (repoRoot, face) =>
+  readFaceInputsOf(repoRoot, face, { rels: inputRels(), requiredRels: REQUIRED_RELS, faceText: FACE_TXT })
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']
@@ -104,25 +106,6 @@ const FACE_TXT = {
  * 返回 `Map<rel, text|null>`(null = 该面上没有这个路径),必需项取不到即抛 `Undetermined`,
  * **不回落**到另一个面。root/face 都是入参:镜像测试因此能在临时 git 仓里造"索引≠磁盘"的现场。
  */
-export function readFaceInputs(repoRoot, face) {
-  const rels = inputRels()
-  const map = new Map()
-  if (face === 'worktree') {
-    for (const rel of rels) map.set(rel, readWorktreeFile(repoRoot, rel))
-  } else {
-    const prefix = face === 'staged' ? ':' : 'HEAD:'
-    const specs = rels.map((rel) => prefix + rel)
-    const got = catBatch(repoRoot, specs, { maxBuffer: 1 << 28 })
-    for (let i = 0; i < rels.length; i++) map.set(rels[i], got.get(specs[i]) ?? null)
-  }
-  const lack = REQUIRED_RELS.filter((r) => map.get(r) === null || map.get(r) === undefined)
-  if (lack.length)
-    throw new Undetermined(
-      `${FACE_TXT[face] ?? face} 取不到必需输入 ${lack.join(' , ')} ⇒ 无法判定(不记为通过)`,
-    )
-  return map
-}
-
 /** 与 packages/i18n/src/loader.ts:mergeMessages 同语义(先铺 base,再遍历 override) */
 export function mergeMessages(base, override) {
   const result = { ...base }

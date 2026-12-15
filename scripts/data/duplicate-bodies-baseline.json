@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 165,
+  "groups": 164,
   "keys": [
     "apps/api/scripts/gen-app-load-keepalive.mjs::percentile | apps/api/scripts/gen-app-load-test.mjs::percentile",
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
@@ -116,7 +116,6 @@
     "scripts/check-site-footer.mjs::check | scripts/check-tagsview-visual.mjs::check",
     "scripts/check-solito-residue.mjs::getStagedFiles | scripts/check-ts-ignore.mjs::getStagedFiles",
     "scripts/check-state-transition-guard.mjs::listFace | scripts/check-turn-ordinal-lock.mjs::listFace",
-    "scripts/check-tool-activity-coverage.mjs::readFaceInputs | scripts/check-tool-display-resolvable.mjs::readFaceInputs",
     "scripts/check-tool-display-resolvable.mjs::extractDisplayKeys | scripts/check-tool-name-display-coverage.mjs::extractDisplayKeyMap",
     "scripts/check-typecheck.mjs::killChildTree | scripts/lib/typecheck-concurrent.mjs::killChildTree",
     "scripts/check-typecheck.mjs::noFileFaceVerdict | scripts/check-watermark-coverage.mjs::noFileFaceVerdict",
