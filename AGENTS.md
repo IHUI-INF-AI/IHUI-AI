@@ -148,7 +148,6 @@
 - **守门 350**:`node scripts/check-badge-vertical-center.mjs`(`--staged` 索引面 / 默认 HEAD 面 / `--worktree` 仅人工);R1/R2 拦旧徽章几何,R3 拦 transform 叠加,R4 拦硬编码位移量。pre-commit 与 guardian 均 blocking,应急 `HUSKY_SKIP_BADGE_VERTICAL_CENTER=1`(须在提交信息写定向说明)。
 - **渲染面守门**:`apps/web/e2e/text-box-optical-center.spec.ts` 用真实 Chromium 逐页量 TextRange 中心 vs 盒内容中心(>0.9px 判红),并检查同一 span 的 translate/transform 双补偿;页面池 = 固定高价值页 + 侧边栏/后台导航实际链接(最多 24 个),新增导航页自动入池。
 - **回归锁**:`packages/ui-react/src/components/__tests__/badge-geometry.test.ts` 钉住 default/md 两档几何与 `py-0.5` 覆盖;`apps/web/src/components/chat/__tests__/model-selector-badge-geometry.test.ts` 钉住模型行只走共享 Badge;`apps/web/src/components/common/__tests__/centered-text.test.tsx` 钉住 `CenteredText` 只出标记、不再写 transform。
-
 ### 网格列数按容器宽度(强制,2026-12-15 立)
 - **判据**:凡可能被放进右侧工作区面板(实测 ≈320–480px 宽)的页面,网格列数**不得**用视口断点决定(`min-[Npx]:grid-cols-*`、`sm:/md:/lg:/xl:grid-cols-*`),必须按容器宽度自适应:`grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))]`,卡片类 N=240~260、统计块/资讯块 N=150。
 - **根因(2026-12-15 实测)**:`/models` 常驻 440px 面板,视口 1280 被断点判成"很宽"→ 排 3 列,每列压到 130px,「官方价/实付价/输出价」竖排单字;四项统计卡把「模型总数」截成「模…」;6 张资讯卡挤成 6 列标题全断。改 auto-fit+minmax 后同一份类名在面板内 1~2 列、全屏 3~4 列都成立。
@@ -162,7 +161,6 @@
 - **共享默认**:`apps/web/src/lib/portal-panel-position.ts` 的 `PortalPanelAnchor.align` 默认 `center`;`DropdownMenuContent` 不传 `align` 时也走 Radix 的 center。新增弹层不写 `align` 即可,写 `start` / `end` 必须在行内注明锚点类型(输入框/光标/行尾操作)。
 - **例外**:锚点是输入框/搜索框且面板宽度跟随输入框、光标位置的 @ / / 补全、行尾 `...` 操作菜单、图上拓扑节点,可保留 `start` / `end`;按钮触发的模型、智能体、模式、工作区、权限、状态、画布、顶栏加号/生态菜单一律 center。
 - **回归锁**:`apps/web/src/lib/__tests__/portal-panel-position.test.ts` 钉住不传 align 时 center,以及 start/end 显式覆盖和左右边缘 clamp。
-
 ### 模型行展示名单一源(强制,2026-12-15 立)
 - **三种名字必须拼通道**(李总定档):①账号池内部代号 `dmodel`/`dfmodel`/`gmodel`/`gfmodel`/`jmodel`/`kmodel_latest`/`mmodel`/`qmodel_latest`/`qfmodel` → 「通道 · D 模型」;②路由档位 `auto`/`default`/`fast`/`speed`/`balanced-model`/`deep-model`/`fast-model`/`auto-model` → 「通道 · 自动选择/默认/快速/均衡模式/深度模式」;③平台前缀包装 `person-*`/`sn-*` → 「通道 · 官方模型名」。代号反推不出真实模型就老实显示代号,**禁止编造模型名**。
 - **真实模型名不加通道前缀**;原名不是汉字的,一律保留官方英文写法,禁止擅自翻成中文(`Hunyuan 4 Flash` 不许写成「混元 4 Flash」)。
@@ -170,7 +168,6 @@
 - **测试失败的通道默认隐藏**:探活判死(`health_status==='down'`)的路由不进选择器;未探测(`unknown`)保留,不许把没测过的当坏的(本机不做满额验证)。
 - **单一源**:`packages/shared/src/model-vendor.ts` 的 `modelRowLabelOf`/`internalCodenameLabelOf`/`routeModeLabelOf`/`providerDisplayLabelOf`/`stripProviderCodePrefix`;web 只做美化包装 `formatModelDisplayLabel(name,id,provider)`。选择器必须按 route 计算展示名并传 provider,禁止回退成 `formatModelDisplayLabel(m.name, m.id)`。
 - **守门**:`scripts/check-model-row-display-name.mjs`(R1–R4,9 判据,`--self-test` 3 例);回归锁 `apps/web/src/components/chat/__tests__/model-row-display-name.test.ts` 与 `packages/shared/src/__tests__/model-vendor.test.ts`。
-
 ### 图标库桶优化陷阱与页面可打开守门(强制,2026-12-15 立)
 - **事故**:`apps/web/src/components/common/auth-gate-prompt.tsx` 里 `import { LogIn } from 'lucide-react'`,在 webpack 生产构建 + Next 16.4.6 **强制**桶优化(`optimizePackageImports` 把 `lucide-react` 硬并入默认清单,用户侧摘不掉)下被解析成 `undefined`。后果:凡是渲染该组件的页面服务端抛 `Element type is invalid: expected a string ... but got: undefined`,**HTTP 仍是 200**,客户端被 `loading.tsx` 骨架屏永久兜住。2026-12-15 实测命中 6 页:`/models/usage`、`/models/prompts`、`/models/eval`、`/models/channels`、`/models/trajectory`、`/settings/usage`。dev(turbopack) 完全相同源码不复现,**只看 dev 绿不能证明生产可用**。
 - **规避口径**:① 登录引导这类「一崩整页打不开」的关键 UI,图标一律内联 SVG(已改 `LoginGlyph`),不要从 `lucide-react` 具名导入;② 普通列表/卡片图标可用 lucide,但同一名字在不同文件里可能一个正常一个 undefined(鼠标探针实测 `BarChart3` 正常、`LogIn` undefined),**不能靠抽样证明安全**;③ 新增/改动任何 client 组件后,必须过下面的路由冒烟。
@@ -178,7 +175,6 @@
 - **路由冒烟检查**(`scripts/check-web-routes-smoke.mjs`;构建后人工验收档,需已启动的 `next start` 与 err 日志,日常提交链不跑它):扫 `apps/web/app/**/page.tsx` 生成静态路由(动态段跳过并报数),逐条请求并比对**请求前后 `next start` 的 err 日志增量**,出现 `Element type is invalid`/`Minified React error` 即判该页崩;2xx/3xx 通过(3xx 是未登录重定向),4xx/5xx 失败。用法:`node scripts/check-web-routes-smoke.mjs --errlog logs/web-prod-<stamp>.err.log [--routes a,b] [--json]`。退出码 0 全绿/1 有失败/2 未判定。2026-12-15 全量基线:790 条静态路由 790/790 通过。
 - **29 条导入告警已判定为误报(2026-12-15 实测,勿再当事故)**:构建稳定报的 `Attempted import error: 'X' is not exported from '__barrel_optimize__?names=X!=!lucide-react'` 共 13 个图标(`AlertCircle`/`ArrowUpDown`/`ArrowUpRight`/`ChevronDown`/`ChevronUp`/`ExternalLink`/`Eye`/`EyeOff`/`Flame`/`Link`/`ListTree`/`Maximize2`/`Minimize2`),三重证据判为桶优化器没扫到、webpack 回退真实模块:①`require('lucide-react')` 共 6137 个导出,13 个名字 typeof 全为组件;②真实浏览器 6 页 561 个 lucide SVG,空 SVG 数 0;③`ChevronDown`(11)/`ExternalLink`(29)/`ArrowUpDown`(7)/`Eye`(2)/`Flame`(1) 逐个数得出来。**但它与真事故(`LogIn` 变 undefined 致 6 页崩)长得一样**,区别只在「名字是否真的存在」⇒ 新守门 `scripts/check-lucide-icon-exports.mjs` 扫全仓具名导入比对实体导出:R1 名字不存在即红(唯一能静态证死的形态)、R2 命名空间导入与类型导入(`import type`/行内 `type X`)只计数不判红。已接线 pre-commit(blocking,应急 `HUSKY_SKIP_LUCIDE_ICON_EXPORTS=1`)。2026-12-15 基线:8388 处具名导入 / 490 个唯一图标 / 缺失 0。
 - **部署日志必须用新文件名**:`logs\web-prod.out.log` 会被残留进程占用导致 `next start` 直接抛错;照 `logs\web-prod-<HHmmss>.out.log/.err.log` 命名,冒烟才能对着本次日志判增量。
-
 ### 页头返回键 / 「更多」入口单一源头(强制)
 - 三端唯一实现(S0 机制清单,摘线或无人 import 即红,守门 102 S0):小程序返回键 `apps/miniapp-taro/src/components/BackChevron.tsx`、RN/共享屏返回键 `packages/app/src/components/BackChevron.tsx`(`colorScheme` 必填 prop)、RN 更多 `packages/app/src/components/MoreLink.tsx`、web 更多 `apps/web/src/components/common/view-more-link.tsx`、小程序更多/返回箭头复用 `apps/miniapp-taro/src/components/LineIcon/icons.ts` 素材、共享输入框 `packages/app/src/components/TextField.tsx`。web 返回键唯一实现 = `GlobalTopBar.tsx` 的 `TopBarBackButton`(守门 46 拦私接 `router.back()`)。
 - 箭头必须矢量图标,禁止字符 `› » → ‹ ←` 当图标(GA1)、「返回」两字当返回箭头(GA4)、混写(GA5)、双返回(GA6 原生导航栏)、导航锚点内字形+带宾语文案(GA8)。豁免通道:`glyph-arrow-exempt` / `back-label-exempt` / `nav-chrome-exempt`(各带原因、互不串门、进守门 108 存活期表)。守门:`check-glyph-arrow-icon.mjs`(102)。
@@ -424,3 +420,4 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
 <!-- 2026-12-11 体积清偿:本节原 357-359 行(品牌 Logo 门 333 / 禁止分割线 / 空态 AI 入口覆盖)与 §114「其他 UI 硬规则」、§318(325 行空态 AI)逐字重复,整三段移入 .ihui-agent/archive/AGENTS_trim-2026-12-11.md;门名与判据以 runner / 门体现值为准,不另立第二份。 -->
 <!-- 2026-12-11 体积清偿:RN 容器底色分层原在本节有第二份(23 例旧版),与 §114 的 26 例新版逐字冲突 ⇒ 删旧留新,以 §114 那份为唯一正文。 -->
+- 0.2 零付费模型只走 admin 账号池反代:本机 API `/v1` 按账号池选号。裸模型名(`glm-`/`claude-`/`gpt-`)和厂商前缀(`deepseek/`、`openai/`)会打到官方 key,不算用了账号池。`ai_relay_key_pool` 是平台 key 轮换,不是 admin 账号池。开发、评测、ai-service 把官方形态改写到本机 `/v1`，用内部短期票选运营号池；签不出票或账号池失败就停，禁止落到官方 key 或平台 key 池。请求带 `X-Ihui-Account-Pool-Only`，禁止再回打造成回环。已带 `workbuddy/`、`ihui/`、`ihui_relay/` 的句柄不再改写。**两条通道（2026-12-16 李总授权）：`pool`（内部票，只选运营号池）与 `relay`（服务端网关 key，选号面为「本人池∪运营池∪他人共享」）；两条都只打本机 8802，都不碰官方厂商 key、不碰 swiftapi、不花钱。** 通道由 `apps/ai-service/app/core/account_pool_route.py` 的 `account_pool_transport()` 决定：`ACCOUNT_POOL_TRANSPORT` 显式给 `pool`/`relay` 时照给（运维止血档），否则按 **provider 粒度**自愈 —— 该模型对应的 provider 在运营池里有可用号才走 pool，没有就走 relay；快照未就绪时保守用 pool。**别把它简化成"池里有没有号"的全局开关**：池里有别家的号不等于这个模型有号（实测池里 9 个可选号、一条 spark 都没有）。改了通道策略必须同批更新 `tests/test_account_pool_route.py`。

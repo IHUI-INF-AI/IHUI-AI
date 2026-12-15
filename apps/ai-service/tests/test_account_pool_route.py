@@ -12,6 +12,14 @@ import app.core.account_pool_route as route
 from app.core.internal_ticket import InternalServiceCredentialError
 
 
+@pytest.fixture(autouse=True)
+def _reset_pool_health():
+    """每个用例前后都把健康快照清空:它是模块级状态,不许在用例之间串味。"""
+    route.set_pool_health_snapshot(None)
+    yield
+    route.set_pool_health_snapshot(None)
+
+
 def test_bare_official_name_targets_gateway(monkeypatch):
     monkeypatch.delenv("IHUI_API_KEY", raising=False)
     monkeypatch.delenv("ACCOUNT_POOL_GATEWAY_BASE", raising=False)
@@ -111,6 +119,7 @@ def test_missing_ticket_refuses_the_call(monkeypatch):
 def test_default_transport_is_pool(monkeypatch):
     """默认(未设/设成乱值)必须是 pool:这条通道的行为一个字都不许变。"""
     monkeypatch.delenv(route.ACCOUNT_POOL_TRANSPORT_ENV, raising=False)
+    monkeypatch.delenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, raising=False)
     assert route.account_pool_transport() == route.TRANSPORT_POOL
     for junk in ("", "  ", "Pool", "pool-ish", "auto", "1"):
         monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, junk)
@@ -141,7 +150,12 @@ def test_relay_transport_uses_server_key_and_skips_pool_only(monkeypatch):
         "app.core.internal_ticket.require_internal_service_headers",
         boom,
     )
-    kwargs: dict = {"timeout": 30, "extra_headers": {"X-Trace": "1"}, "num_retries": 2}
+    kwargs: dict = {
+        "api_key": "ihui_relay_key_for_test",  # 通道由 bearer 判,不给就等于没走 relay
+        "timeout": 30,
+        "extra_headers": {"X-Trace": "1"},
+        "num_retries": 2,
+    }
     route.apply_account_pool_call(kwargs, "http://127.0.0.1:8802/v1/")
     assert route.ACCOUNT_POOL_ONLY_HEADER not in kwargs["extra_headers"]
     assert kwargs["extra_headers"] == {"X-Trace": "1"}
@@ -155,12 +169,13 @@ def test_relay_timeout_floor_does_not_shrink_caller_timeout(monkeypatch):
     """调用方自己要了更长的超时,不许被我们改小。"""
     monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
     monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
-    kwargs = {"timeout": 600}
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "ihui_relay_key_for_test")
+    kwargs = {"api_key": "ihui_relay_key_for_test", "timeout": 600}
     route.apply_account_pool_call(kwargs, "http://127.0.0.1:8802/v1")
     assert kwargs["timeout"] == 600
     # 没传 timeout 的调用点也必须被塞上下限(否则 litellm 用库默认,慢账号照样超),
     # 这里锁的正是"绝不能漏掉任何一条调用链"
-    bare: dict = {}
+    bare: dict = {"api_key": "ihui_relay_key_for_test"}
     route.apply_account_pool_call(bare, "http://127.0.0.1:8802/v1")
     assert bare["timeout"] == route.ACCOUNT_POOL_RELAY_TIMEOUT_S
 
@@ -181,4 +196,98 @@ def test_relay_transport_leaves_non_pool_models_alone(monkeypatch):
     assert route.account_pool_resolution("agnes/agnes-3.0-flash") is None
     assert route.account_pool_resolution("workbuddy/deepseek-v4-flash") is None
     assert route.account_pool_resolution("") is None
+
+
+def _clear_transport_env(monkeypatch):
+    monkeypatch.delenv(route.ACCOUNT_POOL_TRANSPORT_ENV, raising=False)
+    monkeypatch.delenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, raising=False)
+
+
+def test_auto_transport_prefers_pool_when_pool_has_keys(monkeypatch):
+    """池里有可用号就用 pool,哪怕配了 relay key —— 服务端 key 额度要省着用。"""
+    _clear_transport_env(monkeypatch)
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
+    route.set_pool_health_snapshot({"zhipu": 1})
+    assert route.account_pool_transport() == route.TRANSPORT_POOL
+
+
+def test_auto_transport_switches_to_relay_when_pool_is_empty(monkeypatch):
+    """池空了必须自动切 relay —— 这是"产品在池枯竭时还能用"的唯一出路。"""
+    _clear_transport_env(monkeypatch)
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
+    route.set_pool_health_snapshot({})
+    assert route.account_pool_transport() == route.TRANSPORT_RELAY
+
+
+def test_auto_transport_stays_pool_when_relay_key_missing(monkeypatch):
+    """池空但没配 relay key:回落 pool,让上层报原来的供给错误。
+
+    否则会把每一条请求都变成"配置缺失",错误信息反而更不可读。
+    """
+    _clear_transport_env(monkeypatch)
+    route.set_pool_health_snapshot({})
+    assert route.account_pool_transport() == route.TRANSPORT_POOL
+
+
+def test_auto_transport_is_conservative_before_first_probe(monkeypatch):
+    """快照还没测出来(None)时用 pool:改造前的行为一个字都不变。"""
+    _clear_transport_env(monkeypatch)
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
+    route.set_pool_health_snapshot(None)
+    assert route.account_pool_transport() == route.TRANSPORT_POOL
+
+
+def test_explicit_transport_beats_health_snapshot(monkeypatch):
+    """运维显式指定的档位优先于自愈,便于紧急止血与复现。"""
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
+    route.set_pool_health_snapshot({"zhipu": 1})
+    monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
+    assert route.account_pool_transport() == route.TRANSPORT_RELAY
+    route.set_pool_health_snapshot({})
+    monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_POOL)
+    assert route.account_pool_transport() == route.TRANSPORT_POOL
+
+
+def test_pool_health_snapshot_roundtrip(monkeypatch):
+    """快照的写入与读取必须同一个入口(第二份真相必然漂移)。"""
+    route.set_pool_health_snapshot({"zhipu": 2, "deepseek": 1})
+    assert route.pool_health_snapshot() is True
+    assert route.pool_capacity_of("zhipu") == 2
+    assert route.pool_capacity_of("ZHIPU") == 2  # 大小写不敏感
+    assert route.pool_capacity_of("spark") == 0
+    route.set_pool_health_snapshot({})
+    assert route.pool_health_snapshot() is False
+    assert route.pool_capacity_of("zhipu") == 0
+    route.set_pool_health_snapshot(None)
+    assert route.pool_health_snapshot() is None
+    assert route.pool_capacity_of("zhipu") == 0
+
+
+def test_provider_level_transport_picks_relay_for_provider_without_keys(monkeypatch):
+    """池里只有别人家的号时,这个模型必须走 relay。
+
+    2026-12-16 实测的坑:池里 `enabled 且非 down` 共 9 个号
+    (deepseek / pollinations / siliconflow / zhipu 等),一条 spark 都没有 ——
+    只看总数会判成"池不空、继续走 pool",然后每条 spark-x2.6 请求照样失败。
+    """
+    _clear_transport_env(monkeypatch)
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
+    route.set_pool_health_snapshot({"zhipu": 1, "deepseek": 1, "pollinations": 1})
+    assert route.account_pool_transport(provider_code="spark") == route.TRANSPORT_RELAY
+    assert route.account_pool_transport(provider_code="zhipu") == route.TRANSPORT_POOL
+    # 全局口径仍是"有号" —— 两条判据各管各的,不是一个开关
+    assert route.account_pool_transport() == route.TRANSPORT_POOL
+
+
+def test_resolution_uses_provider_capacity(monkeypatch):
+    """端到端:同一个进程里,有的模型走 pool、有的走 relay,各按自己 provider 算。"""
+    _clear_transport_env(monkeypatch)
+    monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "relay-k")
+    route.set_pool_health_snapshot({"zhipu": 1})
+    spark = route.account_pool_resolution("spark-x2.6", provider_code="spark")
+    assert spark is not None and spark[0] == "relay-k"
+    glm = route.account_pool_resolution("glm-5.4", provider_code="zhipu")
+    assert glm is not None and glm[0] == route.ACCOUNT_POOL_SERVICE_BEARER
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

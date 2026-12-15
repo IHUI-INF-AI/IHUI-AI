@@ -1011,6 +1011,22 @@ async def lifespan(app: FastAPI) -> Any:
 
     spawn(_restore_browser_sessions(), name="restore-browser-sessions")
 
+    # 运营池健康探测(2026-12-16 立):供 account_pool_route 的通道自愈判据。
+    # 池里有可用号就走 pool(内部票,省服务端 key 额度);池空了自动走 relay,
+    # 产品不至于因为单一号池枯竭而整条能力全死。判据口径与 KeyPoolSelector
+    # 的选号条件逐字一致,不另立第二套标准。
+    async def _watch_pool_health() -> None:
+        from app.core.account_pool_route import POOL_HEALTH_TTL_S, refresh_pool_health
+
+        while True:
+            try:
+                await refresh_pool_health()
+            except Exception as exc:  # noqa: BLE001 - 探测失败永不许打断循环
+                logger.warning("[account_pool] 健康探测循环异常(继续跑): %s", exc)
+            await asyncio.sleep(POOL_HEALTH_TTL_S)
+
+    spawn(_watch_pool_health(), name="watch-pool-health")
+
     # 总管智能体:订阅注册表失效频道(2026-12-03 自 lost-commit 恢复)。
     # 只推进进程代次,请求级 provider 下一次 prepare 各自重拉;未配 Redis 时留一条
     # warning 后退回 TTL,不阻塞启动。
