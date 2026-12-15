@@ -189,6 +189,7 @@ import { normalizeTriggers } from './lib/guardian-triggers.mjs'
 import { catBatch, gitRaw, Undetermined } from './lib/face-reader.mjs'
 import { isFlagValueToken } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 // ─── git 派生出口(§5b:不得依赖环境) ───────────────────────────────────
 //
@@ -1500,8 +1501,7 @@ export function validateR3Register(raw) {
 
 /** 纯函数:本地日期 YYYY-MM-DD(到期按人所在时区判,不用 UTC 偏 8 小时) */
 export function localToday(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return localDayKey(d)
 }
 
 /**

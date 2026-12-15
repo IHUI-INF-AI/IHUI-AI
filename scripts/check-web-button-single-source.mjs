@@ -46,6 +46,7 @@ import { pathToFileURL } from 'node:url'
 import { catBatch, listFaceFiles, readWorktreeFile, selectFace, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { compareWithAnchor, countByFile } from './lib/ratchet-by-file.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const TARGETS = ['apps/web/app', 'apps/web/src', 'packages/ui-react/src']
@@ -154,9 +155,7 @@ function fileExemptState(text) {
     .replace(/[\s/·—-]+/g, '')
   if (!due || reason.length < 8) return 'none'
   const dueDay = `${due[1]}-${due[2]}-${due[3]}`
-  const d = new Date()
-  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  return dueDay >= today ? 'active' : 'expired'
+  return dueDay >= localDayKey() ? 'active' : 'expired'
 }
 // 裸 `focus-visible:outline`(后不跟 `-`):经 cn() 被 tailwind-merge 吞掉,环永远画不出来。
 // 现读全仓 382 行 / 291 文件是这个写法(多为 input/textarea 的纯字符串 className,不经 cn 侥幸能用)。

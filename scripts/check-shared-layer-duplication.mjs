@@ -27,6 +27,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, assertRepoRoot, listFaceFiles, selectFace } from './lib/face-reader.mjs'
 import { addedLineNumbers, readSources } from './lib/face-scan.mjs'
+import { localDayKey } from './lib/today.mjs'
 import {
   PURITY_ROOTS,
   firstSignalLine,
@@ -598,12 +599,7 @@ function isWhitelisted(whitelist, appName, exportName, now = new Date(), file = 
   )
   if (!entry) return false
   if (!entry.reason || !ISO_DATE_RE.test(String(entry.reviewBy))) return false
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
-  ].join('-')
-  return String(entry.reviewBy) >= today
+  return String(entry.reviewBy) >= localDayKey(now)
 }
 
 // ===== re-export wrapper 检测标识 =====

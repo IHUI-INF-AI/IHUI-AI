@@ -107,6 +107,7 @@ import { SCAN_DIRS } from './lib/outbound-route-facts.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 // §15b:自检夹具唯一落点(禁 os.tmpdir —— 活进程 TEMP 可能仍钉在 C 盘)。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT = 120000
@@ -855,8 +856,7 @@ function main() {
 
 /** 本地日期(YYYY-MM-DD)。基线件里记的是"人哪天立的账",用 UTC 会在东八区深夜差一天。 */
 function localDate(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return localDayKey(d)
 }
 
 /**
