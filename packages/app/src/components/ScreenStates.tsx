@@ -40,7 +40,6 @@ import {
 
 import {
   createContext,
-  isValidElement,
   useContext,
   useEffect,
   useMemo,
@@ -53,6 +52,7 @@ import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { cardSurface, cardSurfaceRaised, Button } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
+import { resolveEmptyIcon } from './empty-icon'
 import { useAiAskAvailable } from './use-ai-ask'
 
 /**
@@ -219,39 +219,6 @@ export type EmptyStateIconComponent = ComponentType<{
   strokeWidth?: number
 }>
 
-/**
- * 空态图标统一解析：组件形态按档补默认值，节点形态原样返回。
- * 裸图标档与完整档共用这一份，避免两档对同一种入参各判一套。
- *
- * 2026-12-15 崩溃修复（真机 FATAL，启动即挂）：lucide 图标是 `forwardRef(...)` 的结果，
- * 运行时 `typeof` 是 **'object'** 而不是 'function'；旧判据只认 function，于是把
- * `{$$typeof, render, displayName}` 整个对象当 React 子节点扔给 <View>，
- * 触发「Objects are not valid as a React child」。
- * 新判据按顺序认：已渲染节点（isValidElement）→ 函数组件 → forwardRef/memo 对象；
- * 三者都不是才原样返回（此时是真节点，比如字符串）。
- */
-function resolveEmptyIcon(
-  icon: ReactNode | EmptyStateIconComponent,
-  fallback: { size: number; color: string; strokeWidth: number },
-): ReactNode {
-  if (icon === null || icon === undefined) return null
-  if (isValidElement(icon)) return icon
-  /**
-   * 2026-12-15 实机事故(Build 30000152 启动即白屏):原判定只认 `Symbol.for('react.forward_ref')`
-   * 与 `Symbol.for('react.memo')`,release(hermes)下 lucide 图标这类 forwardRef 对象的
-   * `$$typeof` 比对失手 ⇒ 组件对象被当 React child 渲染,报
-   * "Objects are not valid as a React child (object with keys {$$typeof, render, displayName})"。
-   * 改为「有 $$typeof 就按组件处理」:React 只在组件类对象上挂该字段,普通 ReactNode
-   * (字符串/数字/元素)要么已被 isValidElement 拦下,要么不带 $$typeof,不会误判。
-   */
-  const tag = (icon as { $$typeof?: unknown }).$$typeof
-  const isComponentLike = typeof icon === 'function' || (tag !== undefined && tag !== null)
-  if (isComponentLike) {
-    const IconComponent = icon as EmptyStateIconComponent
-    return <IconComponent {...fallback} />
-  }
-  return icon
-}
 
 export interface EmptyStateProps {
   /**
