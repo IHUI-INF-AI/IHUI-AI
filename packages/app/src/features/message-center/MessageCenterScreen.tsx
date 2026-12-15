@@ -19,7 +19,7 @@ import type {
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { badgeTextStyle, cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
@@ -43,9 +43,7 @@ export function MessageCenterScreen({
   activeTab,
   onSelectTab,
   loading,
-  refreshing,
   error,
-  onRefresh,
   onPressItem,
   conversations,
   onPressConversation,
@@ -178,131 +176,139 @@ export function MessageCenterScreen({
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {hasCustomBody ? (
-        <ScrollView
-          contentContainerStyle={styles.listBody}
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        >
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.listBody}>
           {customBody}
         </ScrollView>
-      ) : loading && items.length === 0 ? (
-        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.listBody}
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        >
-          {/* 会话列表(对齐 Uniapp message 页聊天列表 chatList + handleChatClick) */}
-          {showConversations && conversations && conversations.length > 0 ? (
-            <View style={styles.convSection}>
-              <Text style={styles.convTitle}>{t('messageCenter.conversations')}</Text>
-              {conversations.map((conv: MessageConversationItem) => (
-                <Tappable
-                  key={conv.id}
-                  style={styles.convItem}
-                  onPress={() => onPressConversation?.(conv)}
-                  accessibilityRole="button"
-                >
-                  <View style={styles.convAvatarWrap}>
-                    {conv.avatar ? (
-                      <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
-                    ) : (
-                      <View style={[styles.convAvatar, styles.convAvatarFallback]}>
-                        <Text style={styles.convAvatarText}>
-                          {conv.name.trim().charAt(0).toUpperCase() || '?'}
-                        </Text>
-                      </View>
-                    )}
-                    {conv.unread && conv.unread > 0 ? (
-                      <View style={[styles.badge, styles.convUnread]}>
-                        <Text style={styles.badgeText}>
-                          {conv.unread > 99 ? '99+' : conv.unread}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <View style={styles.convContent}>
-                    <View style={styles.convHeader}>
-                      <Text style={styles.convName} numberOfLines={1}>
-                        {conv.name}
-                      </Text>
-                      {conv.time ? (
-                        <Text
-                          style={[styles.convTime, scaleText(styles.convTime)]}
-                          allowFontScaling={false}
-                        >
-                          {conv.time}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {conv.lastMessage ? (
-                      <Text style={styles.convPreview} numberOfLines={1}>
-                        {conv.lastMessage}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {/* 删除会话(小程序 MessageActions 的 onDelete 同形):回调不传则整颗按钮不渲染 */}
-                  {onDeleteConversation ? (
-                    <Tappable
-                      style={styles.convActionBtn}
-                      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('messageCenter.deleteConv')}
-                      onPress={() => onDeleteConversation(conv)}
-                    >
-                      <Trash2 size={16} color={tk.text.secondary} />
-                    </Tappable>
-                  ) : null}
-                  {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
-                      onTogglePin 不传则整颗按钮不渲染(其它端零影响) */}
-                  {onTogglePin ? (
-                    <Tappable
-                      style={styles.convPinBtn}
-                      hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                      accessibilityRole="button"
-                      accessibilityLabel={pinActionLabel(conv.pinned)}
-                      onPress={() => onTogglePin(conv)}
-                    >
-                      {conv.pinned ? (
-                        <PinOff size={16} color={tk.text.primary} />
-                      ) : (
-                        <Pin size={16} color={tk.text.secondary} />
-                      )}
-                    </Tappable>
-                  ) : null}
-                </Tappable>
-              ))}
-            </View>
-          ) : null}
-          {items.length === 0 ? (
-            <EmptyState title={emptyText ?? t('messageCenter.empty')} colorScheme={colorScheme} />
+        /*
+          2026-12-15 真机:此前这里是「loading ? 骨架 : ScrollView」的互斥三元 + 下拉刷新。
+          骨架换 ScrollView 的那一刻连带重挂 RefreshControl,Android 的 SwipeRefreshLayout
+          会把转圈圆盘(CircleImageView,实测 40dp 白圆 + 中心灰箭头)停在列表顶部可见位置,
+          连续四版复现且删缓存重装无效。该屏已有 useRefreshOnFocus 在进入时自动重取,
+          下拉手势是冗余能力,故此处只保留滚动容器、不再挂 refreshControl。
+        */
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.listBody}>
+          {loading && items.length === 0 ? (
+            <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : (
-            items.map((item: MessageCenterItem) => (
-              <NotificationCard
-                key={item.id}
-                item={item}
-                typeLabel={typeLabel}
-                onPress={onPressItem}
-                styles={cardStyles}
-                // 「标记已读」只在未读卡片上出现;onMarkRead 不传则整块操作区不渲染
-                actionLabel={onMarkRead && !item.read ? t('messageCenter.markRead') : undefined}
-                onAction={onMarkRead ? () => onMarkRead(item) : undefined}
-              />
-            ))
+            <>
+              {/* 会话列表(对齐 Uniapp message 页聊天列表 chatList + handleChatClick) */}
+              {showConversations && conversations && conversations.length > 0 ? (
+                <View style={styles.convSection}>
+                  <Text style={styles.convTitle}>{t('messageCenter.conversations')}</Text>
+                  {conversations.map((conv: MessageConversationItem) => (
+                    <Tappable
+                      key={conv.id}
+                      style={styles.convItem}
+                      onPress={() => onPressConversation?.(conv)}
+                      accessibilityRole="button"
+                    >
+                      <View style={styles.convAvatarWrap}>
+                        {conv.avatar ? (
+                          <AppImage source={{ uri: conv.avatar }} style={styles.convAvatar} />
+                        ) : (
+                          <View style={[styles.convAvatar, styles.convAvatarFallback]}>
+                            <Text style={styles.convAvatarText}>
+                              {conv.name.trim().charAt(0).toUpperCase() || '?'}
+                            </Text>
+                          </View>
+                        )}
+                        {conv.unread && conv.unread > 0 ? (
+                          <View style={[styles.badge, styles.convUnread]}>
+                            <Text style={styles.badgeText}>
+                              {conv.unread > 99 ? '99+' : conv.unread}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <View style={styles.convContent}>
+                        <View style={styles.convHeader}>
+                          <Text style={styles.convName} numberOfLines={1}>
+                            {conv.name}
+                          </Text>
+                          {conv.time ? (
+                            <Text
+                              style={[styles.convTime, scaleText(styles.convTime)]}
+                              allowFontScaling={false}
+                            >
+                              {conv.time}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {conv.lastMessage ? (
+                          <Text style={styles.convPreview} numberOfLines={1}>
+                            {conv.lastMessage}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {/* 删除会话(小程序 MessageActions 的 onDelete 同形):回调不传则整颗按钮不渲染 */}
+                      {onDeleteConversation ? (
+                        <Tappable
+                          style={styles.convActionBtn}
+                          hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('messageCenter.deleteConv')}
+                          onPress={() => onDeleteConversation(conv)}
+                        >
+                          <Trash2 size={16} color={tk.text.secondary} />
+                        </Tappable>
+                      ) : null}
+                      {/* 置顶切换(D20 G-11 端内接线):图标即动作,与 web 菜单同形;
+                      onTogglePin 不传则整颗按钮不渲染(其它端零影响) */}
+                      {onTogglePin ? (
+                        <Tappable
+                          style={styles.convPinBtn}
+                          hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={pinActionLabel(conv.pinned)}
+                          onPress={() => onTogglePin(conv)}
+                        >
+                          {conv.pinned ? (
+                            <PinOff size={16} color={tk.text.primary} />
+                          ) : (
+                            <Pin size={16} color={tk.text.secondary} />
+                          )}
+                        </Tappable>
+                      ) : null}
+                    </Tappable>
+                  ))}
+                </View>
+              ) : null}
+              {items.length === 0 ? (
+                <EmptyState
+                  title={emptyText ?? t('messageCenter.empty')}
+                  colorScheme={colorScheme}
+                />
+              ) : (
+                items.map((item: MessageCenterItem) => (
+                  <NotificationCard
+                    key={item.id}
+                    item={item}
+                    typeLabel={typeLabel}
+                    onPress={onPressItem}
+                    styles={cardStyles}
+                    // 「标记已读」只在未读卡片上出现;onMarkRead 不传则整块操作区不渲染
+                    actionLabel={onMarkRead && !item.read ? t('messageCenter.markRead') : undefined}
+                    onAction={onMarkRead ? () => onMarkRead(item) : undefined}
+                  />
+                ))
+              )}
+              {/* 底部加载更多:onLoadMore 不传或 hasMore===false 时不渲染 */}
+              {onLoadMore && hasMore !== false && items.length > 0 ? (
+                <Button
+                  variant="ghost"
+                  className="h-auto px-0"
+                  style={[styles.loadMoreBtn, loadingMore === true && styles.loadMoreBtnDisabled]}
+                  onPress={onLoadMore}
+                  disabled={loadingMore === true}
+                >
+                  <Text style={styles.loadMoreText}>
+                    {loadingMore === true ? t('common.loading') : t('messageCenter.loadMore')}
+                  </Text>
+                </Button>
+              ) : null}
+            </>
           )}
-          {/* 底部加载更多:onLoadMore 不传或 hasMore===false 时不渲染 */}
-          {onLoadMore && hasMore !== false && items.length > 0 ? (
-            <Button
-              variant="ghost"
-              className="h-auto px-0"
-              style={[styles.loadMoreBtn, loadingMore === true && styles.loadMoreBtnDisabled]}
-              onPress={onLoadMore}
-              disabled={loadingMore === true}
-            >
-              <Text style={styles.loadMoreText}>
-                {loadingMore === true ? t('common.loading') : t('messageCenter.loadMore')}
-              </Text>
-            </Button>
-          ) : null}
         </ScrollView>
       )}
     </PageShell>
@@ -315,6 +321,7 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -334,7 +341,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    bannerText: { flex: 1, fontSize: rnType.body.size, color: tk.text.secondary },
+    bannerText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
     searchWrap: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     // 横向 tab 条固定高度，防止横屏时被 flexGrow 压扁；高度只兜住 pill 与上下留白。
     // 分类切换条:外观交给全仓唯一分段页签(未读数由 item.count 走统一徽章)
@@ -359,8 +371,14 @@ function createStyles(tk: AppThemeTokens) {
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.danger.deepText,
     },
+    // 2026-12-15 真机:此前 ScrollView 没给 style,按内容高度撑开。Android 的
+    // SwipeRefreshLayout 在父级高度不足/不确定时会把转圈圆盘(CircleImageView,40dp 白圆)
+    // 停在列表顶部可见位置,压住首条通知的时间戳且五秒不退。显式 flex:1 占满剩余高度后,
+    // 圆盘回到屏外隐藏位(与全站其它列表屏一致)。
+    scroll: { flex: 1 },
     listBody: { paddingVertical: rnSpacing['sm-loose'] },
     // ── 会话列表区块(对齐 Uniapp message 页聊天列表) ──
     convSection: { marginBottom: rnSpacing['xs-loose'] },
@@ -388,6 +406,7 @@ function createStyles(tk: AppThemeTokens) {
     convAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
     convAvatarText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -402,10 +421,15 @@ function createStyles(tk: AppThemeTokens) {
     convName: {
       flex: 1,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    convTime: { fontSize: rnType.label.size, color: tk.text.medium },
+    convTime: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
     convPreview: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,
@@ -424,7 +448,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     loadMoreBtnDisabled: { opacity: 0.5 },
-    loadMoreText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    loadMoreText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

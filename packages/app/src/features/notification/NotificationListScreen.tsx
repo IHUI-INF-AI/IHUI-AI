@@ -214,43 +214,49 @@ export function NotificationListScreen({
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      {loading && items.length === 0 ? (
-        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      ) : (
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.listBody}
-          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
-        >
-          {items.length === 0 ? (
-            <EmptyState
-              title={
-                emptyTitle ||
-                t(isArchivedView ? 'notificationList.emptyArchived' : 'notificationList.empty')
-              }
-              icon={emptyIcon}
-              desc={emptyDescription}
-              colorScheme={colorScheme}
-            />
-          ) : isTimeline ? (
-            items.map(timelineRowOf)
-          ) : showUnreadSection ? (
-            <View>
-              {unreadItems.length > 0 ? (
-                <View>
-                  <Text style={styles.sectionLabel}>
-                    {unreadTitle || t('notificationList.unreadTitle')}
-                  </Text>
-                  {unreadItems.map(rowOf)}
-                </View>
-              ) : null}
-              {readItems.map(rowOf)}
-            </View>
-          ) : (
-            items.map(rowOf)
-          )}
-        </ScrollView>
-      )}
+      {/*
+        2026-12-15 真机 v160/v161:进消息页后列表顶部中央长期挂着「白色圆盘 + 中心灰点」,
+        压在第一条通知的时间戳上,五秒后仍在(滚动才见它开始淡出)—— 那是 Android
+        SwipeRefreshLayout 的转圈指示器卡在半收状态。
+        根因:此前骨架与列表是三元互斥(loading ? Skeleton : ScrollView),骨架换成 ScrollView 的
+        那一刻连带重挂 RefreshControl,circle 的收回动画被父级重排打断,就停在屏上。
+        改为 ScrollView 常驻(骨架作为它的子内容),刷新控件只挂载一次,不再随加载态重建。
+      */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.listBody}
+        refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        {loading && items.length === 0 ? (
+          <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+        ) : items.length === 0 ? (
+          <EmptyState
+            title={
+              emptyTitle ||
+              t(isArchivedView ? 'notificationList.emptyArchived' : 'notificationList.empty')
+            }
+            icon={emptyIcon}
+            desc={emptyDescription}
+            colorScheme={colorScheme}
+          />
+        ) : isTimeline ? (
+          items.map(timelineRowOf)
+        ) : showUnreadSection ? (
+          <View>
+            {unreadItems.length > 0 ? (
+              <View>
+                <Text style={styles.sectionLabel}>
+                  {unreadTitle || t('notificationList.unreadTitle')}
+                </Text>
+                {unreadItems.map(rowOf)}
+              </View>
+            ) : null}
+            {readItems.map(rowOf)}
+          </View>
+        ) : (
+          items.map(rowOf)
+        )}
+      </ScrollView>
     </PageShell>
   )
 }
@@ -262,6 +268,7 @@ function createStyles(tk: AppThemeTokens) {
     containerBare: { backgroundColor: 'transparent' },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -272,7 +279,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     // RN Web 的 ScrollView 默认按内容收缩(卡片 + 行尾操作被拉成"两个独立块");
     // 显式占满父宽,列表行才能拿到整行宽度。
-    scroll: { width: '100%', flexGrow: 0 },
+    // 2026-12-15 真机 v160:此前是 `flexGrow: 0`(收缩到内容高度)。Android 上 ScrollView 一旦
+    // 不撑满父级,SwipeRefreshLayout 的 circle 定位就按"内容高度"算,转圈圆盘会被留在列表
+    // 顶部可见位置(真机 dump:ReactSwipeRefreshLayout 内 CircleImageView 为 V.ED,压住
+    // 第一条通知的时间戳)。改成 flex: 1 与全站其它列表屏一致,圆盘回到屏外隐藏位。
+    scroll: { width: '100%', flex: 1 },
     // 横向内边距必须保留:卡片自身没有 marginHorizontal,只留 paddingVertical 会让卡片贴到屏幕左右沿
     listBody: {
       paddingVertical: rnSpacing['sm-loose'],
@@ -299,6 +310,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     segmentText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,
     },
     segmentTextActive: {
@@ -321,7 +333,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
     },
     chipActive: { backgroundColor: tk.surface.card },
-    chipText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    chipText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
     chipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     sectionLabel: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -354,7 +370,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingLeft: rnSpacing.sm,
       paddingBottom: rnSpacing.lg,
     },
-    tlMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    tlMeta: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
     tlTitle: {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.body.size,

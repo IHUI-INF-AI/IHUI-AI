@@ -7,7 +7,12 @@ import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type {
-  TokenRecordType, TokenValueBalance, TokenValuePackage, TokenValueRecord, TokenValueScreenProps, } from '../../types'
+  TokenRecordType,
+  TokenValueBalance,
+  TokenValuePackage,
+  TokenValueRecord,
+  TokenValueScreenProps,
+} from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnRadius } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -121,11 +126,13 @@ export function TokenValueScreen({
                   ) : null}
                   <Text style={styles.pkgTokens}>{formatToken(p.tokens)}</Text>
                   <Text style={styles.pkgUnit}>{t('tokenValue.tokenUnit')}</Text>
-                  {p.bonus > 0 ? (
-                    <Text style={styles.pkgBonus}>
-                      {t('tokenValue.bonus')} {formatToken(p.bonus)}
-                    </Text>
-                  ) : null}
+                  {/* 奖励行:无奖励的档也渲染一行空白占位(2026-12-15)。
+                      横向 ScrollView 默认 alignItems:stretch 会把所有卡拉成最高那张的高度,
+                      若不占位,无奖励的卡会空出一大块、价格靠 auto 贴底后中间留白;
+                      占位后各卡行数一致 ⇒ 卡高等、价格基线自然对齐,不需要 marginTop:auto。 */}
+                  <Text style={[styles.pkgBonus, p.bonus > 0 ? null : styles.pkgBonusPlaceholder]}>
+                    {p.bonus > 0 ? `${t('tokenValue.bonus')} ${formatToken(p.bonus)}` : ' '}
+                  </Text>
                   <View style={styles.pkgPriceBox}>
                     <Text style={styles.pkgPrice}>¥{p.price}</Text>
                   </View>
@@ -213,7 +220,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.brand.cta,
     },
-    balanceLabel: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
+    balanceLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     balanceValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.displayLg.size,
@@ -222,7 +233,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     balanceMeta: { flexDirection: 'row', marginTop: rnSpacing.md, gap: rnSpacing['2xl'] },
     metaItem: {},
-    metaLabel: { fontSize: rnType.caption.size, color: tk.brand.ctaForeground },
+    metaLabel: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.brand.ctaForeground,
+    },
     metaValue: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,
@@ -239,9 +254,13 @@ function createStyles(tk: AppThemeTokens) {
     pkgScroll: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.xs },
     pkgCard: {
       ...cardSurface(tk),
-      width: 130,
+      // 2026-12-15 真机:130 宽时第三张卡只露出约 60dp、把「挑」字切在中间,读起来像排版坏了。
+      // 收到 118 后仍能露出 84dp,足够表达"还能往左滑",又不会切断正文。
+      width: 118,
       padding: rnSpacing['md-loose'],
       alignItems: 'center',
+      // 各档内容行数不同(有的带"奖励"行),价格必须贴底对齐,否则两卡价格基线差一行。
+      justifyContent: 'flex-start',
     },
     // 推荐档只加中性 1px 描边,不再改底色:旧写法「1.5px 无描边色 + muted 底」在亮暗两档
     // 都会落到 RN 默认黑描边(muted 在暗档还比卡片亮),真机看是两片黑框。
@@ -252,6 +271,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     popularText: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -261,26 +281,37 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    pkgUnit: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
+    pkgUnit: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.secondary,
+    },
     pkgBonus: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       color: tk.brandAccent.deep,
       fontWeight: FONT_WEIGHTS.semibold,
     },
+    /** 无奖励档的占位:保住同一行高(见 JSX 注释),任何颜色都不可见 */
+    pkgBonusPlaceholder: { opacity: 0 },
     pkgPriceBox: {
+      // 2026-12-15 真机:奖励行已用占位行补齐(见 JSX),各卡行数一致、卡高等,
+      // 价格不再需要 auto 贴底,回到常规上间距即可同基线。
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      height: 28,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.brand.cta,
+      // 此前价格是 brand.cta 黑底胶囊(28 高 + panel 圆角),四张卡各一枚,
+      // 读起来像"四个黑色按钮",还把套餐金额压在下面成了配角。价格是信息不是动作,
+      // 整卡本身已是可点区(Tappable),故改为无底色纯文字,抬到标题字号当卡片重心。
+      paddingHorizontal: rnSpacing.xs,
       alignItems: 'center',
       justifyContent: 'center',
     },
     pkgPrice: {
-      fontSize: rnType.body.size,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brand.ctaForeground,
+      color: tk.text.primary,
     },
     tabRow: { flexDirection: 'row', gap: rnSpacing.sm },
     /** 筛选器同排:换了类型/范围都留在这一行;自定义日期展开时靠 flexWrap 自然换行 */
@@ -296,6 +327,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
     recordItem: {
@@ -319,6 +351,7 @@ function createStyles(tk: AppThemeTokens) {
     recordIconGray: { backgroundColor: tk.surface.muted },
     recordIconText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -328,8 +361,17 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    recordTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    recordAmount: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold },
+    recordTime: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    recordAmount: {
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.bold,
+    },
     amountGreen: { color: tk.success.deepText },
     amountRed: { color: tk.brandAccent.deep },
   })

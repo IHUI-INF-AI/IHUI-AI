@@ -23,17 +23,11 @@ import {
   RADIUS_FULL,
   rnSpacing,
   rnType,
-  rnControlHeight, rnRadiusFor
+  rnControlHeight,
+  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
-import {
-  ChevronRight,
-  Clock,
-  Image as ImageIcon,
-  Mic,
-  Plus,
-  Sparkle,
-} from 'lucide-react-native'
+import { ChevronRight, Clock, Image as ImageIcon, Mic, Plus, Sparkle } from 'lucide-react-native'
 
 /**
  * banner 文案压暗层:1×128 的透明→黑 60% 竖向渐变 PNG(data URI)。
@@ -182,6 +176,7 @@ function AvatarDot({
       <Text
         style={{
           fontSize: rnType.caption.size,
+          lineHeight: rnType.caption.lineHeight,
           fontWeight: FONT_WEIGHTS.semibold,
           color: tk.text.secondary,
         }}
@@ -314,7 +309,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.gray['200'],
     },
     /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
-    empty: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
+    sectionHint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
     skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
     avatar: { width: 32, height: 32, borderRadius: RADIUS_FULL },
@@ -450,7 +445,8 @@ export function CommunityHomeScreen({
             <Text style={[styles.subtitle, { color: txt.secondary }]}>{labels.subtitle}</Text>
           </View>
           {onPressPosts ? (
-            <Button variant="outline"
+            <Button
+              variant="outline"
               style={[
                 styles.postsBtn,
                 { borderColor: tk.stroke.default, backgroundColor: surface.card },
@@ -647,7 +643,7 @@ export function CommunityHomeScreen({
             ))}
           </ScrollView>
         ) : (
-          <Text style={[styles.empty, { color: txt.secondary }]}>{labels.recentEmpty}</Text>
+          <Text style={[styles.sectionHint, { color: txt.secondary }]}>{labels.recentEmpty}</Text>
         )}
       </View>
 
@@ -743,7 +739,7 @@ export function CommunityHomeScreen({
         ) : recommended.length === 0 ? (
           /* 空态(2026-12-11):筛选 / 搜索无结果或首拉失败都必须有一句话,
              不允许「智能体推荐」标题下整片空白 —— 真机实拍被读成渲染失败。 */
-          <Text style={[styles.empty, { color: txt.secondary }]}>
+          <Text style={[styles.sectionHint, { color: txt.secondary }]}>
             {labels.recommendedEmpty ?? '暂无推荐'}
           </Text>
         ) : (
@@ -780,6 +776,7 @@ export function CommunityHomeScreen({
                           <Text
                             style={{
                               fontSize: rnType.display.size,
+                              lineHeight: rnType.display.lineHeight,
                               fontWeight: FONT_WEIGHTS.bold,
                               color: txt.primary,
                             }}
@@ -795,6 +792,7 @@ export function CommunityHomeScreen({
                       <Text
                         style={{
                           fontSize: rnType.badge.size,
+                          lineHeight: rnType.badge.lineHeight,
                           fontWeight: FONT_WEIGHTS.bold,
                           color: tk.brand.ctaForeground,
                         }}
@@ -826,6 +824,7 @@ export function CommunityHomeScreen({
                     <Text
                       style={{
                         fontSize: rnType.label.size,
+                        lineHeight: rnType.label.lineHeight,
                         fontWeight: FONT_WEIGHTS.semibold,
                         color: a.isFree ? tk.success.deepText : tk.brand.cta,
                       }}

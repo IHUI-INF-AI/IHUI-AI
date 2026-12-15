@@ -4,6 +4,7 @@
 
 import { useCallback } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { COMPANY_DEPARTMENT_META } from '@ihui/shared/constants'
@@ -11,6 +12,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@
 import { PageShell } from '@ihui/rn-app'
 import { Tappable, openExternal } from '@ihui/ui-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
+import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tokens as tk } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
@@ -36,6 +38,10 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 export function CompanyMainScreen(): React.JSX.Element {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>()
   const { resolvedTheme } = useTheme()
+  // 底栏让位改现读(2026-12-15):此前 styles.content 写死 paddingBottom:108,真机上
+  // 最后一行部门卡仍被悬浮胶囊栏压掉半截(机型安全区更大时 108 不够)。
+  // 统一走 TabBar.styles 的唯一出口,按机型安全区 + 字身比例现算。
+  const insets = useSafeAreaInsets()
 
   const handleTabChange = useCallback(
     (key: TabBarKey) => {
@@ -62,7 +68,10 @@ export function CompanyMainScreen(): React.JSX.Element {
 
       <PageShell style={styles.page} title="我的公司" colorScheme={resolvedTheme}>
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: tabBarScrollReserve(insets.bottom) },
+          ]}
           showsVerticalScrollIndicator={false}
           overScrollMode="never"
         >
@@ -153,9 +162,10 @@ export function CompanyMainScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   page: { flex: 1, backgroundColor: 'transparent' },
-  // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底,
-  // 24 只够露半行脚注(实拍 v51-02 脚注最后一行被压住)。108 = 胶囊高 + 安全间距。
-  content: { paddingTop: rnSpacing.lg, paddingBottom: 108 },
+  // paddingBottom 要给胶囊底栏让位：TabBar docked 在文档流里,但它浮在页底。
+  // 2026-12-15 起不再写死 108 —— 由调用处用 tabBarScrollReserve(insets.bottom) 现算,
+  // 与 AgentScreen / CommunityMainScreen 同源;写死值在大安全区机型上会压住末行。
+  content: { paddingTop: rnSpacing.lg },
   hero: {
     borderRadius: rnRadiusFor.card,
     borderWidth: StyleSheet.hairlineWidth,
@@ -171,7 +181,12 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     lineHeight: rnType.displayLg.lineHeight,
   },
-  heroUnit: { fontSize: rnType.bodySm.size, marginLeft: rnSpacing['xs-loose'], marginBottom: 3 },
+  heroUnit: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    marginLeft: rnSpacing['xs-loose'],
+    marginBottom: 3,
+  },
   heroTitle: {
     fontSize: rnType.title.size,
     fontWeight: FONT_WEIGHTS.semibold,
@@ -222,7 +237,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+  ctaText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   footnote: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
