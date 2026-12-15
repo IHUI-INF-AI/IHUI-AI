@@ -22,6 +22,7 @@ import {
   Palette,
   Gift,
   UserPlus,
+  RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -71,6 +72,10 @@ import {
   markNotificationRead,
 } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
+// 2026-12-15 李总实报「头像菜单里没有检查更新」:桌面壳版本由 update_v2 管,
+// 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
+// 不另写一份下载/重启逻辑。
+import { isTauri, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
 
 /**
  * 2026-11-27:深链 id 判据已收口到 @ihui/shared/notifications(readNoticeSessionId),
@@ -171,6 +176,23 @@ export function SidebarUserRow({
   /** 2026-11-27 三端统一:点消息条目 = 打开全文弹窗(不再只标已读、也不是只有带深链的才跳走)。
    *  二级菜单与通知中心共用这一个状态,弹窗内再给「复制 / 查看会话」。 */
   const [detailNotice, setDetailNotice] = React.useState<NoticeItem | null>(null)
+  /** 桌面壳当前版本(菜单里「检查更新」右侧的值)。浏览器端恒为 null ⇒ 该项不渲染。 */
+  const [desktopVersion, setDesktopVersion] = React.useState<string | null>(null)
+  React.useEffect(() => {
+    if (!mounted || !isTauri()) return
+    let alive = true
+    // update_v2 的 ready 探针只读本地 state.json,不打网络 —— 拿 current 即可
+    void updateV2Ready()
+      .then((s) => {
+        if (alive && s.current) setDesktopVersion(s.current)
+      })
+      .catch(() => {
+        // 取不到版本不影响其余菜单:该项退化为只显示标题
+      })
+    return () => {
+      alive = false
+    }
+  }, [mounted])
 
   // D193 决策收件箱装车链(2026-09-30):打开站内消息弹窗 → 只读取数 → 渲染"待我决策"区。
   // null = 未取数/取数中(整区隐藏);[] = 取数失败或确实为空(渲染空态,只读查询不打扰)。
@@ -224,6 +246,43 @@ export function SidebarUserRow({
   const handleLogout = () => {
     logout()
     useLoginDialogStore.getState().open('login')
+  }
+
+  /**
+   * 手动检查更新(2026-12-15 李总要求头像菜单里能点)。
+   *
+   * 与托盘「检查更新」的区别:托盘只 dispatch 事件交给常驻的 useUpdateReady 静默跑,
+   * 用户点完看不到任何反馈;菜单是"用户主动问一句",必须当场回答结果。
+   * 因此这里先自己 check 一次拿结论弹 toast,只有真有新版本才把后续
+   * 下载/重启交回常驻 hook(同一个 desktop-check-update 事件),避免两套逻辑。
+   */
+  const handleCheckUpdate = async () => {
+    if (!isTauri()) return
+    try {
+      const s = await updateV2Check()
+      if (s.kind === 'update' && s.available) {
+        toast.success(`发现新版本 v${s.available}`, {
+          description: '正在后台下载,完成后会提示重启生效',
+          duration: 5000,
+        })
+        window.dispatchEvent(new CustomEvent('desktop-check-update'))
+        return
+      }
+      if (s.kind === 'rollback' && s.available) {
+        toast.info(`服务端建议回退到 v${s.available}`, {
+          description: '已交给后台处理,完成后会提示重启',
+          duration: 5000,
+        })
+        window.dispatchEvent(new CustomEvent('desktop-check-update'))
+        return
+      }
+      toast.success('已是最新版本', {
+        description: s.current ? `当前 v${s.current}` : undefined,
+        duration: 3000,
+      })
+    } catch {
+      toast.error('检查更新失败', { description: '请检查网络后重试', duration: 4000 })
+    }
   }
 
   // 语言切换:store 更新 → I18nProvider 重新渲染 → NextIntlClientProvider 拿到新 locale+messages。
@@ -637,6 +696,22 @@ export function SidebarUserRow({
   }
 
   /**
+   * 「检查更新」(2026-12-15 李总实报菜单里没有) —— 只在桌面壳里出现:
+   * 浏览器端没有壳版本可更,渲染出来就是死按钮。文案复用托盘菜单同一枚
+   * settings.desktopMenuUpdate,不新增第二份翻译。
+   */
+  const checkUpdateItem: DropdownItem = {
+    key: 'checkUpdate',
+    label: ts('desktopMenuUpdate'),
+    icon: RefreshCw,
+    trailing: desktopVersion ? subValue(`v${desktopVersion}`) : null,
+    onSelect: () => {
+      setMenuOpen(false)
+      void handleCheckUpdate()
+    },
+  }
+
+  /**
    * 设置项单源(2026-11-29):头像菜单与折叠条底部动作组共用这一枚 ——
    * 两处各写一份必然漂(改文案改落点只改一处,另一处静默变旧)。
    */
@@ -757,6 +832,7 @@ export function SidebarUserRow({
     { ...messagesItem, itemClassName: 'mt-1' },
     currencyItem,
     downloadItem,
+    ...(mounted && isTauri() ? [checkUpdateItem] : []),
     aboutItem,
     {
       key: 'logout',
@@ -774,6 +850,7 @@ export function SidebarUserRow({
     { ...messagesItem, itemClassName: 'mt-1' },
     currencyItem,
     downloadItem,
+    ...(mounted && isTauri() ? [checkUpdateItem] : []),
     aboutItem,
     {
       key: 'login',
