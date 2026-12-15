@@ -15632,7 +15632,7 @@ def _normalize_description_first_line(
 _TOOLS: list[MCPTool] = [
     MCPTool(
         name="search_codebase",
-        description="代码检索(真实文件系统 + pgvector 语义腿并发,RRF 融合)。两种用法:① query 传符号名/关键词 → 按定义与引用搜内容;② query 传文件名(如 `utils.py`、`app_05`)→ 先按路径/文件名直接命中该文件,再照常搜内容(两条结果都给,不互相覆盖)",
+        description="代码检索(真实文件系统 + pgvector 语义腿并发,RRF 融合)。两种用法:① query 传符号名/关键词 → 按定义与引用搜内容;② query 传文件名(如 `utils.py`、`app_05`)→ 先按路径/文件名直接命中该文件,再照常搜内容(两条结果都给,不互相覆盖)。何时用:按语义找代码、找符号在哪定义/被谁引用。不要用:已知路径读正文(用 read_file)、只想看目录结构(用 list_files)、在具体文件里按字面串搜(用 file_search)。",
         input_schema={
             "type": "object",
             "properties": {
@@ -15863,7 +15863,10 @@ _TOOLS: list[MCPTool] = [
         name="read_file",
         description=(
             "读取本地文件内容。大文件用 offset/limit 按行分页:返回带行号的窗口、总行数"
-            "和下一页 offset;不传 offset/limit 时返回整文件原文"
+            "和下一页 offset;不传 offset/limit 时返回整文件原文。"
+            "何时用:已知文件路径,要读正文或核对具体实现。"
+            "不要用:不知道文件在哪(用 file_search)、只看目录有什么(用 list_files)、"
+            "搜关键词落在哪个文件(用 file_search)。"
         ),
         input_schema={
             "type": "object",
