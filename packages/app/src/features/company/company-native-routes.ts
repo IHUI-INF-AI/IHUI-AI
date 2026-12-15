@@ -20,8 +20,8 @@
  *
  * 不接的几类（见 COMPANY_BROWSER_ONLY 逐条原因）：
  *   - 目标是底部 tab（news / enterprise）：从能力库跳 tab 会切走当前栈，体验突兀；
- *   - 目标需要业务 id（developer 根路径 / Developer: { id }）：能力库只有列表路径，没有 id 可传
- *     （developer 的 api-docs / logs / relay / webhooks 等子页已接 DeveloperConsole 对应 section）；
+ *   - 需要单条业务详情（Developer: { id } 应用详情）：能力库只给列表路径，没有 id 可传；
+ *     （developer 根路径已接 DeveloperConsole 概览，api-docs / logs / relay / webhooks 等子页各接对应 section）
  *   - 屏内没有对应子页（self-media/wechat|koubo、edu-ai/map）：跳过去会落到默认 tab，等于错页；
  *   - admin 深页：ADMIN_PAGES 未登记读端点，且管理接口对公网一律 403，接进去只有拒绝提示。
  */
@@ -110,7 +110,9 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   checkin: { route: 'CheckinAssistant' },
 
   // ── 技术研发 ──
-  // developer（开发者主页）不接：Developer 路由需要业务 id，见 BROWSER_ONLY。
+  // developer（开发者主页）：web `/developer` 就是 8 块控制台（概览/日志/账单/API 文档/Webhook/密钥/指南/账号），
+  // 与端内 DeveloperConsole 的 DeveloperSection 一一对应，落概览即可（此前误判为「需要 id」而留给浏览器）。
+  developer: { route: 'DeveloperConsole', params: { section: 'overview' } },
   'developer/billing': { route: 'DeveloperConsole', params: { section: 'billing' } },
   'developer/team': { route: 'Team' },
   playground: { route: 'Playground' },
@@ -259,7 +261,6 @@ export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
   'admin/refund': 'ADMIN_PAGES 未登记该页读端点（列表页已由 refund 键另接），且管理接口对公网 403',
   news: '目标是底部 tab（NewsMain），从能力库跳 tab 会切走当前栈，体验突兀，留给浏览器',
   enterprise: '目标是底部 tab（CompanyMain），同上',
-  developer: '开发者屏需要业务 id（Developer: { id }），能力库只有列表路径，没有 id 可传',
   'self-media/wechat': 'SelfMedia 屏只有 skills/records 两个 tab，没有公众号子页，跳过去会错页',
   'self-media/koubo': 'SelfMedia 屏只有 skills/records 两个 tab，没有口播子页，跳过去会错页',
 
