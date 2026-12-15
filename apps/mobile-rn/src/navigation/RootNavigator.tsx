@@ -1614,8 +1614,8 @@ function RootNavigatorInner() {
             <RootStack.Screen name="OpenClaw" component={OpenClawScreen} />
             <RootStack.Screen name="ResourceEdit" component={ResourceEditScreen} />
             <RootStack.Screen name="GenUiAuditVerify" component={GenUiAuditVerifyScreen} />
-        <RootStack.Screen name="FunctionCatalog" component={FunctionCatalogScreen} />
-        <RootStack.Screen name="SiteCoverage" component={SiteCoverageScreen} />
+            <RootStack.Screen name="FunctionCatalog" component={FunctionCatalogScreen} />
+            <RootStack.Screen name="SiteCoverage" component={SiteCoverageScreen} />
             <RootStack.Screen name="AgreementByType" component={AgreementByTypeScreen} />
             <RootStack.Screen name="LegalDoc" component={LegalDocScreen} />
             <RootStack.Screen name="Support" component={SupportScreen} />

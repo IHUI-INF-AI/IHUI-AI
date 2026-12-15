@@ -201,7 +201,12 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'StudyProgress', labelKey: 'menu.studyProgress', icon: TrendingUp, viaParent: true },
       // 成绩管理/趋势屏此前只有深链可达(2026-11-29 补入口):教育看板之外给一条 App 内稳定路径
       { key: 'EduGrades', labelKey: 'eduGrades.pageTitle', icon: ClipboardList, viaParent: true },
-      { key: 'EduHomeworkManagement', labelKey: 'eduHomeworkManagement.title', labelText: '作业管理', icon: FileText },
+      {
+        key: 'EduHomeworkManagement',
+        labelKey: 'eduHomeworkManagement.title',
+        labelText: '作业管理',
+        icon: FileText,
+      },
       { key: 'AIMultimodal', labelKey: 'menu.aiMultimodal', icon: Palette, viaParent: true },
       { key: 'KnowledgeBase', labelKey: 'menu.knowledgeBase', icon: BookOpen, viaParent: true },
       // M4.1(2026-08-26):RAG 知识库增强(搜索/切片)
@@ -250,7 +255,12 @@ export const MENU_SECTIONS: MenuSection[] = [
       { key: 'ImageGenHistory', labelKey: 'menu.imageGen', icon: Image, viaParent: true },
       { key: 'Publish', labelKey: 'menu.publish', icon: Send, viaParent: true },
       { key: 'PublishNew', labelKey: 'publishNew.title', icon: Plus, viaParent: true },
-      { key: 'PublishAiDraft', labelKey: 'publishAiDraft.title', labelText: 'AI 出稿', icon: PenLine },
+      {
+        key: 'PublishAiDraft',
+        labelKey: 'publishAiDraft.title',
+        labelText: 'AI 出稿',
+        icon: PenLine,
+      },
       { key: 'PublishAccounts', labelKey: 'publishAccounts.title', icon: Store, viaParent: true },
       {
         key: 'PublishCalendar',
@@ -278,7 +288,12 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [
       { key: 'Exam', labelKey: 'menu.exam', icon: Pencil, viaParent: true },
       { key: 'ExamHistory', labelKey: 'menu.examHistory', icon: Files, viaParent: true },
-      { key: 'ExamSignUp', labelKey: 'menu.examSignUp', labelText: '我的报名', icon: ClipboardList },
+      {
+        key: 'ExamSignUp',
+        labelKey: 'menu.examSignUp',
+        labelText: '我的报名',
+        icon: ClipboardList,
+      },
       { key: 'Certificate', labelKey: 'menu.certificate', icon: ScrollText },
       { key: 'CertList', labelKey: 'menu.certList', icon: ClipboardList, viaParent: true },
       { key: 'CertApply', labelKey: 'menu.certApply', icon: PenLine, viaParent: true },
@@ -289,7 +304,12 @@ export const MENU_SECTIONS: MenuSection[] = [
     titleKey: 'menu.sectionAi',
     items: [
       { key: 'MyAgents', labelKey: 'myAgentsPage.title', icon: Bot, viaParent: true },
-      { key: 'KnowledgeGraph', labelKey: 'menu.knowledgeGraph', labelText: '知识图谱', icon: Network },
+      {
+        key: 'KnowledgeGraph',
+        labelKey: 'menu.knowledgeGraph',
+        labelText: '知识图谱',
+        icon: Network,
+      },
     ],
   },
   {
@@ -384,7 +404,13 @@ export const MENU_SECTIONS: MenuSection[] = [
   {
     titleKey: 'menu.sectionSettings',
     items: [
-      { key: 'FeatureCenter', labelKey: 'menu.featureCenter', labelText: '功能中心', icon: Package, viaParent: true },
+      {
+        key: 'FeatureCenter',
+        labelKey: 'menu.featureCenter',
+        labelText: '功能中心',
+        icon: Package,
+        viaParent: true,
+      },
       { key: 'ChatSettings', labelKey: 'menu.chatSettings', labelText: '聊天参数', icon: Settings },
       { key: 'VideoTasks', labelKey: 'menu.videoTasks', labelText: '视频任务', icon: Settings },
       // PC 端「App 扫码登录」的移动端入口(扫 ticket → /auth/qr/confirm)
