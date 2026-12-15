@@ -372,7 +372,32 @@ export * from './endpoints/ai-pricing.js'
 // settings/llm/helpers-v2.ts 已改为 `export * from '@ihui/api-client'` 的再导出,
 // 但公开面漏了这一份 —— QuickKeyDialog 取 createModelV2/CREATE 常量全落空,
 // dev 直接 Build Error("Export createModelV2 doesn't exist in target module")。
-export * from './endpoints/llm-settings.js'
+// v2 用户 LLM 设置(1:N provider-model + group 模型)。逐名再导出而非 export * ——
+// llm-settings 与 llm 都声明了 UserLlmProvider / UserLlmModel,星号会撞名。
+export {
+  createGroupV2,
+  createModelV2,
+  createProviderV2,
+  deleteGroupV2,
+  deleteModelV2,
+  deleteProviderV2,
+  EMPTY_MODEL_FORM,
+  EMPTY_PROVIDER_FORM,
+  fetchGroupsV2,
+  fetchModelsV2,
+  fetchProviderV2,
+  fetchProvidersV2,
+  fetchTemplatesV2,
+  fetchUpstreamModelsV2,
+  modelToForm,
+  providerToForm,
+  testModelV2,
+  testProviderV2,
+  toggleProviderV2,
+  updateGroupV2,
+  updateModelV2,
+  updateProviderV2,
+} from './endpoints/llm-settings.js'
 // 实时汇率(2026-11-14 立):USD/CNY/USDT 展示换算
 export * from './endpoints/exchange-rate.js'
 // Deep Research 深度研究(2026-09-07 工作线 B)
@@ -446,7 +471,6 @@ export * from './endpoints/goods.js'
 export * from './endpoints/learn.js'
 export * from './endpoints/live.js'
 export * from './endpoints/llm.js'
-export * from './endpoints/llm-settings.js'
 // IDE LSP 四核心端点(2026-09-10 补转出:CodeEditor 直连 LSP,入口遗漏导致构建失败)
 export * from './endpoints/lsp.js'
 export * from './endpoints/knowledge-rag.js'

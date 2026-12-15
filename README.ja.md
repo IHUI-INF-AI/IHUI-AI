@@ -2225,6 +2225,11 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- ♻️ リファクタ:删除第二套空态 ui-native/empty-state.tsx(空态唯一实现 = ScreenStates.EmptyState) (3e21284f9)
+- 🐞 修正:自动发版脏判据排除钩子维护的 README 派生区，解除 skipped-dirty-worktree 死循环 (e78026276)
+- ♻️ リファクタ:删除第二套空态 ui-native/empty-state.tsx(空态唯一实现 = ScreenStates.EmptyState) (61b0583d1)
+- ♻️ リファクタ:空态收回 RN 既有唯一实现(ScreenStates.EmptyState 消费 empty-state-spec),删第二套 ui-native/empty-state (34c2ad7d2)
+- 🐞 修正:深链生成器按最新 RootNavigator 重算哈希（并发提交后 navigator 指纹漂移） (b9a6d01c3)
 - 🔧 その他:钩子更新收编（README 提交记录等） (fea080874)
 - 🔧 その他:收编生成器产物与钩子更新——路由表重生成、empty-state 基线、README 提交记录 (728668bd1)
 - 🚀 機能/改善:/traders 原生化——共享 TraderScreen + RN 壳（申请/列表/详情） (9285da7fd)

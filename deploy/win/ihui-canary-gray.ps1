@@ -172,7 +172,7 @@ function Stop-GrayProcess {
         return $false
     }
     Write-GrayLog "停止 $What(pid=$pidValue)"
-    & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $pidValue /T /F 2>&1 | Out-Null
+    & taskkill /PID $pidValue /T /F 2>&1 | Out-Null
     Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
     return $true
 }
