@@ -162,7 +162,7 @@ export function TopupTab() {
                   type="button"
                   size="xs"
                   variant="ghost"
-                  onClick={() => router.push('/assets?tab=points')}
+                  onClick={() => router.push('/assets?tab=wallet&redeem=1')}
                 >
                   <span>{t('goRedeem')}</span>
                 </Button>

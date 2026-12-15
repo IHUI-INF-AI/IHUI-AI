@@ -72,7 +72,7 @@ type FlowTab = 'balance' | 'commission' | 'withdrawal'
 
 const PAGE_SIZE = 20
 
-export default function WalletPage() {
+export default function WalletPage({ focusRedeem = false }: { focusRedeem?: boolean }) {
   const t = useTranslations('wallet')
   const tb = useTranslations('bankCard')
   const locale = useLocale()
@@ -82,9 +82,19 @@ export default function WalletPage() {
   const [convertAmount, setConvertAmount] = React.useState('100')
   const [converting, setConverting] = React.useState(false)
   const [convertMessage, setConvertMessage] = React.useState<string | null>(null)
+  const convertRef = React.useRef<HTMLDivElement | null>(null)
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
+
+  // 从充值页“去兑换”直达积分兑换区：滚动到位并聚焦输入框
+  React.useEffect(() => {
+    if (!focusRedeem || !allow) return
+    const el = convertRef.current
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.querySelector('input')?.focus({ preventScroll: true })
+  }, [focusRedeem, allow])
   const balanceQ = useQuery({
     queryKey: ['wallet', 'balance'],
     queryFn: () => apiOrThrow<BalanceData>('/api/finance/margin/balance'),
@@ -319,7 +329,10 @@ export default function WalletPage() {
       ) : null}
 
       {allow && (
-        <div className="rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md">
+        <div
+          ref={convertRef}
+          className="rounded-lg border bg-card p-3 text-card-foreground shadow-elevation-md"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ArrowRightLeft className="h-4 w-4 text-primary" />
