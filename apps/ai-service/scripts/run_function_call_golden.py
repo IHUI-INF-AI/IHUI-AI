@@ -130,12 +130,23 @@ def _post(url: str, payload: dict, api_key: str, timeout: int, wait_s: int = 0, 
                 return json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, ConnectionError, OSError, TimeoutError) as exc:
             last_exc = exc
-            # HTTPError 是 URLError 子类:401/400 这类认证/参数错误不该重试
-            if isinstance(exc, urllib.error.HTTPError) and exc.code not in (502, 503, 504):
+            # HTTPError 是 URLError 子类:401/400 这类认证/参数错误不该重试。
+            # 429 必须重试(2026-12-15 实测):它是供给侧限流,不是参数错 —— 之前
+            # 把 429 一并 raise,整轮直接失败,用例被判错。032 单跑首轮就撞上
+            # 429,报告里那句「HTTPError: 429」被当成模型不行的证据,其实模型
+            # 压根没拿到回答的机会。限流要退避得比连接抖动更久,故单独取 20s
+            # 起步,且不占用队列里其它用例的节奏。
+            _code = exc.code if isinstance(exc, urllib.error.HTTPError) else None
+            if _code is not None and _code not in (429, 502, 503, 504):
                 raise
-            if i + 1 < attempts and wait_s > 0:
-                _emit(f"    [gateway] {type(exc).__name__}, {wait_s}s 后重试 ({i + 1}/{attempts})", flush=True)
-                time.sleep(wait_s)
+            _wait = max(wait_s, 20) if _code == 429 else wait_s
+            if i + 1 < attempts and _wait > 0:
+                _emit(
+                    f"    [gateway] {type(exc).__name__}{'' if _code is None else f' {_code}'}, "
+                    f"{_wait}s 后重试 ({i + 1}/{attempts})",
+                    flush=True,
+                )
+                time.sleep(_wait)
     assert last_exc is not None
     raise last_exc
 
@@ -185,7 +196,11 @@ _FILE_SAMPLES: dict[str, str] = {
         "  DEBUG: false,\n"
         "};\n"
     ),
-    "package.json": '{\n  "name": "ihui",\n  "version": "1.28.6",\n  "private": true\n}\n',
+    "package.json": (
+        '{\n  "name": "ihui",\n  "version": "1.28.6",\n  "private": true,\n'
+        '  "scripts": {\n    "dev": "next dev",\n    "build": "next build",\n'
+        '    "test": "vitest run"\n  }\n}\n'
+    ),
     "readme.md": "\n".join(
         f"# IHUI-AI 说明 · 第 {i} 行" for i in range(1, 201)
     ) + "\n",
@@ -204,7 +219,27 @@ _FILE_SAMPLES: dict[str, str] = {
         "第三条 保密: 双方对合作中获知的商业秘密负保密义务。\n"
         "第四条 价款: 总计人民币 120000 元,分两期支付。\n"
     ),
+    "test_app.py": (
+        "import unittest\n\n\n"
+        "class TestApp(unittest.TestCase):\n"
+        "    def test_ok(self):\n"
+        "        self.assertTrue(True)\n\n\n"
+        "if __name__ == '__main__':\n"
+        "    unittest.main()\n"
+    ),
 }
+
+# 无 mock_files 时的最小仓库骨架(2026-12-15 第七轮)。
+# 单一真相源:`list_files` 与 `run_command` 的 ls/dir 都从这里取。
+# 034「跑一下单元测试」的模型自述「工具返回的结果互相矛盾」——list_files 说根目录
+# 有 tests/ 和 package.json,run_command "ls" 却回一句 "done"。两边对不上,它就不敢
+# 跑测试,只能收尾。工具之间对同一工作区的描述必须一致,这是 mock 保真的底线。
+_WORKSPACE_SKELETON: tuple[str, ...] = (
+    "package.json",
+    "README.md",
+    "src/a.py",
+    "tests/test_app.py",
+)
 
 
 def _file_content_of(name: str) -> str:
@@ -426,6 +461,25 @@ def _run_command_mock(arguments: dict[str, Any] | None) -> str:
             {"ok": True, "stdout": os.environ.get("USERNAME") or os.environ.get("USER") or "user", "exit_code": 0},
             ensure_ascii=False,
         )
+    # 目录列举类命令要回真列表(2026-12-15 第七轮):034 的模型自述「工具返回的
+    # 结果互相矛盾」——list_files 说根目录有 tests/ 和 package.json,而
+    # run_command "ls" 回的是 "done"。两者对不上,它就不敢跑测试。
+    # 根目录条目与 _WORKSPACE_SKELETON 同源(单一真相源),不另写一份列表。
+    if head in ("ls", "dir", "find", "tree"):
+        _roots = sorted({p.split("/")[0] for p in _WORKSPACE_SKELETON})
+        return json.dumps(
+            {"ok": True, "stdout": "\n".join(_roots) + "\n", "exit_code": 0},
+            ensure_ascii=False,
+        )
+    if head in ("cat", "type", "head", "tail"):
+        # 读文件类命令也要回真内容,规则同 read_file:按命令里出现的文件名取样例。
+        for token in command.split():
+            probe = token.strip().strip("\"'")
+            if "." in probe and not probe.startswith("-"):
+                return json.dumps(
+                    {"ok": True, "stdout": _file_content_of(probe), "exit_code": 0},
+                    ensure_ascii=False,
+                )
     return MOCK_RESULTS["run_command"]
 
 
@@ -460,25 +514,33 @@ def _mock_result(
         # file_id 必须给:workbook_open 这类工具描述明写「只按 file_id 开已登记的
         # 本人文件」,只回 name 的话模型拿不到 id,只能绕去 run_command —— 又是
         # mock 骗人,不是模型选错。
-        items = [
-            {"name": f, "type": "file", "file_id": f"mock-file-{i}"}
+        entries = [
+            {"name": f, "type": "file", "size": 120, "file_id": f"mock-file-{i}"}
             for i, f in enumerate(files, 1)
         ]
-        return json.dumps({"ok": True, "items": items}, ensure_ascii=False)
-    if name == "list_files":
-        # 无 mock_files 时给一份最小仓库骨架(2026-12-15 第六轮):034「跑一下单元
-        # 测试」原先拿到 {"ok":true,"note":"mock result"},模型既看不到 tests/ 也
-        # 看不到 package.json,无从判断该怎么跑,只能列一次目录就收尾。
         return json.dumps(
             {
-                "ok": True,
-                "items": [
-                    {"name": "package.json", "type": "file"},
-                    {"name": "README.md", "type": "file"},
-                    {"name": "tests", "type": "dir"},
-                    {"name": "src", "type": "dir"},
-                ],
-                "note": "工作区根目录",
+                "tool": "list_files", "path": ".", "ok": True,
+                "entries": entries, "total": len(entries), "truncated": False,
+            },
+            ensure_ascii=False,
+        )
+    if name == "list_files":
+        # 同源骨架 + **字段名必须与真实 handler 一致**(2026-12-15 第八轮):
+        # 真实返回是 {"tool","path","ok","entries","total","truncated"}
+        # (mcp_server.py:_tool_list_files 3598-3605),而 mock 之前回的是
+        # "items"。模型按 schema 找 entries 找不到,就当成「目录是空的」收尾 ——
+        # 032/034 反复只列一次目录的真正原因在这里,不在模型,也不在骨架内容。
+        _names = files or list(_WORKSPACE_SKELETON)
+        _dirs = sorted({p.split("/")[0] for p in _names if "/" in p})
+        entries = [
+            {"name": f, "type": "file", "size": 120}
+            for f in _names
+        ] + [{"name": d, "type": "dir", "size": None} for d in _dirs]
+        return json.dumps(
+            {
+                "tool": "list_files", "path": ".", "ok": True,
+                "entries": entries, "total": len(entries), "truncated": False,
             },
             ensure_ascii=False,
         )

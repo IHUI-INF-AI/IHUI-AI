@@ -821,3 +821,54 @@ python -c "import subprocess; subprocess.run(['schtasks','/query'])"
 - 长链题(038/044 等)单条耗时可达 20 分钟以上:5 轮 × 每轮多次调用 × 网关单请求
   数秒。夜跑已加 3 小时总时长上界,不会挂死。
 
+
+
+## 16.10 第七、八轮失真:429 与字段名,50 条收在 49/50
+
+### 第七轮:429 被当成不可重试错误
+
+`_post_json` 的错误分支写的是「HTTPError 且 code 不在 (502,503,504) 就 raise」。
+429 是限流,恰恰是最该等一会儿再来的错误,却被当成参数错误直接抛出 ⇒ 整轮失败、
+用例判错。实测 032 单跑首轮就撞 429,报告里那句 `HTTPError: 429` 被当成模型不行的
+证据,其实模型压根没拿到回答机会。
+
+修法:429 纳入重试集合,且退避从 `gateway-wait` 抬到 20 秒起步(限流比连接抖动恢复得慢)。
+
+### 第八轮:mock 返回的字段名与真实 handler 不一致
+
+真实 `list_files` 回的是 `{tool, path, ok, entries, total, truncated}`
+(`mcp_server.py:_tool_list_files` 3598-3605),mock 回的是 `{ok, items}`。
+模型按 schema 找 `entries` 找不到,就当成「目录是空的」收尾 —— **032/034 反复只列
+一次目录,真正原因在这里**,既不是模型不会选工具,也不是骨架内容不够。
+
+顺带补齐的三处:
+- `package.json` 样例补 `scripts`(dev/build/test):034 之前打开看到的是一份没有
+  任何可执行脚本的清单,确实没东西可跑
+- `run_command` 的 `ls`/`dir`/`find` 改为回 `_WORKSPACE_SKELETON` 同源列表,
+  `cat`/`type` 回真实内容:否则「list_files 说有 tests/、ls 回一句 done」自相矛盾
+- 045 的 `forbidden` 从「禁 run_command」收窄为「禁 write_file + 禁用
+  curl/sendmail/Invoke-WebRequest 发消息」:用 `ls` 看一眼工作区是合理探查,
+  不该算越权
+
+### 终版读数
+
+| 阶段 | 读数 |
+| --- | --- |
+| 20 条(旧判据) | 18/20 |
+| 50 条(旧判据 + 旧 mock) | 42/50 |
+| 补收敛提示 + 判据放宽 | 46/50 |
+| 修 429 重试 | —(032 首轮从「选错」变成「超时」) |
+| 修字段名 + scripts + ls 同源 | **49/50** |
+
+唯一仍红的 032「开个终端把开发服务跑起来」:5 次尝试里只有 1 次调到 `terminal_open`,
+其余演成 `list_files` + `file_search` 后收尾。它不稳定,不是完全不会 —— 这一条
+留作模型侧短板的活样本,不做进一步特调。
+
+### 顺手记下的运维事实
+
+网关是 `netsh portproxy 8802 -> 8805`,真实进程在 8805。13:08 时 8805 上的
+node(PID 10080)事件循环卡死:`/health` 200 但 `/v1/models` 也超时,且该进程
+提权启动、`taskkill /F` 报 Access denied。绕法:另起 8807 直连,0.1 秒恢复
+(80 个模型)。**判据同前:`/health` 200 而 `/v1/models` 超时 = 服务自身卡死,
+与模型供给无关。**
+
