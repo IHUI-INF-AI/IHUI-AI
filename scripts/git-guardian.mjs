@@ -106,6 +106,7 @@ import {
   healLockDecision,
   healLockText,
 } from './lib/home-heal-lock.mjs'
+import { parseScrubReport, tempScrubDue } from './lib/git-guardian-temp-sweepers.mjs'
 import {
   resolveGitBin,
   gitVersion,
@@ -17022,45 +17023,14 @@ const TEMP_SCRUB_TIMEOUT_MS = Number(process.env.IHUI_TEMP_SCRUB_TIMEOUT_MS || 1
 /** 没跑成 ⇒ 只冷却 1 小时就重试;旧实现"失败也写 24h 戳"让一次超时瞎一整天。 */
 const TEMP_SCRUB_RETRY_MS = Number(process.env.IHUI_TEMP_SCRUB_RETRY_MS || 60 * 60 * 1000)
 
-/** 节流判定(纯函数):取不到戳 ⇒ 视为**该跑了**(与 `orphanAuditDue` 同一条失效方向)。 */
-export function tempScrubDue(nowMs, tickMs, intervalMs = TEMP_SCRUB_INTERVAL_MS) {
-  if (!Number.isFinite(tickMs)) return true
-  return nowMs - tickMs >= intervalMs
-}
-
-/** 从清扫器的人类报告里取三个数(不重抄判据,只读它已经大声报出来的结论)。 */
-export function parseScrubReport(text) {
-  const s = String(text || '')
-  // 清扫器现在按"多根并集"跑,每个根各打一行明细、最后一行打汇总。
-  // 取首条匹配会只读到**第一个根**的数字 ⇒ 把"另一个根还有 18 GB"读成"只剩这一点"。
-  // 所以汇总行优先,且只在它存在时才覆盖;没有汇总行(旧输出/崩在半路)照旧走明细正则。
-  const agg = /^汇总 ·.*$/m.exec(s)
-  if (agg) {
-    const cand = /候选 (\d+)/.exec(agg[0])
-    const del = /已删 (\d+) 条 \/ 失败 (\d+) 条/.exec(agg[0])
-    const err = /取不到 (\d+)/.exec(agg[0])
-    const root = /root=(\S+)/.exec(s)
-    return {
-      candidates: cand ? Number(cand[1]) : null,
-      deleted: del ? Number(del[1]) : null,
-      failed: del ? Number(del[2]) : null,
-      root: root ? root[1] : null,
-      aggregate: true,
-      unreadableRoots: err ? Number(err[1]) : 0,
-    }
-  }
-  const cand = /候选 (\d+)/.exec(s)
-  const del = /已删 (\d+) 条 \/ 失败 (\d+)/.exec(s)
-  const root = /root=(\S+)/.exec(s)
-  return {
-    candidates: cand ? Number(cand[1]) : null,
-    deleted: del ? Number(del[1]) : null,
-    failed: del ? Number(del[2]) : null,
-    root: root ? root[1] : null,
-    aggregate: false,
-    unreadableRoots: 0,
-  }
-}
+/**
+ * 节流判定与清扫报告解析:单源在 `lib/git-guardian-temp-sweepers.mjs`。
+ * 2026-10-25 拆文件时搬出,主文件此后仍留着一份逐字副本(2026-12-15 实测两份 sha 相同)——
+ * 一处改、另一处不改就是两个读数;本轮收口:主文件只 import + 原路径再导出。
+ * 语义(原文照搬):节流判定取不到戳 ⇒ 视为**该跑了**(与 `orphanAuditDue` 同一条失效方向);
+ * 报告解析优先读汇总行,没有汇总行(旧输出/崩在半路)才走明细正则。
+ */
+export { parseScrubReport, tempScrubDue }
 
 export async function scrubTempFixtures(opts = {}) {
   const {
