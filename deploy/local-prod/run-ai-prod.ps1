@@ -88,6 +88,20 @@ if ($owners.Count -gt 0) {
 
 $out = Join-Path $LogDir 'ai-prod.out.log'
 $err = Join-Path $LogDir 'ai-prod.err.log'
+# 2026-12-16: 固定名被上一次 uvicorn 的 stdout 句柄占着时，cmd 的 `1>>` 打开句柄就失败，
+# 整条命令不执行、服务起不来，而 pid 已经消失 —— 表现成「重启后一直 DOWN，日志什么都没有」。
+# 与 run-web-prod-auth.ps1 同法兜底：占用就退到带时间戳的名字。
+function Test-AiLogBusy([string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path)) { return $false }
+  try {
+    $fs = [System.IO.File]::Open($Path, 'OpenOrCreate', 'Write', 'None')
+    $fs.Close()
+    return $false
+  } catch { return $true }
+}
+$aiStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+if (Test-AiLogBusy $out) { $out = Join-Path $LogDir ("ai-prod-$aiStamp.out.log") }
+if (Test-AiLogBusy $err) { $err = Join-Path $LogDir ("ai-prod-$aiStamp.err.log") }
 
 # 为什么不用 Start-Process -WindowStyle Hidden：
 # 1) 同时给 -RedirectStandardOutput/Error 时，Start-Process 走 UseShellExecute=false，
