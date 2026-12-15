@@ -86,6 +86,9 @@ DESCRIPTION = (
     "不要用 mine=true 把系统内置样例藏掉。回执带近 7 天与累计战绩 stats"
     "（runs7d/runsTotal/successRate/lastRunAt/lastRunStatus）。"
     "delete 只发起审批，不立即删除；不确定工具名先 inspect 内置样例。"
+    "同族分工：工作区里的智能体（对话式创建、可挂工具、按工作区隔离）走 workspace_agents；"
+    "给已有智能体派活/试跑/看运行记录走 agent_ops；把多个智能体编成固定团队走 agent_teams；"
+    "一次临时并行多角色写作/评审走 orchestrate_agents。本工具只管「定义」本身。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())

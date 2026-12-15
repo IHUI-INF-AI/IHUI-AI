@@ -113,6 +113,9 @@ DESCRIPTION = (
     "run 立刻试跑一次（taskId 必填）：不等下一个触发点，马上验证这条配置对不对。每人最多 20 条。"
     "回执里只说「什么时间、提醒什么/派给谁」，**不要把 taskId 念给用户**（那是内部标识，"
     "用户记不住也用不上）；用户要改要撤时说哪一条，你先 list 对上就行。"
+    "同族分工：只想知道/列出系统里已有哪些任务、不需要按人归属语义时，list_scheduled_tasks 更轻；"
+    "纯后台周期任务（不绑到某个人的会话、不需要工作流派活）走 schedule_task；"
+    "自动化流（trigger→action 编排）走 create_automation，改它的配置走 configure_automation_task。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())

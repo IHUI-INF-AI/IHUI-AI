@@ -449,6 +449,78 @@ def _get_run_command_hard_timeout() -> int:
         return 120
 
 
+# 解释器执行脚本文件的内容扫描(2026-12-15 立,BFCL 019 暴露的绕行面)。
+# 边界:这是护栏不是沙箱。`python -c "..."` 这类内联形态由 command_policy.json 的
+# dangerous_patterns 拦(分号/`$()`/反引号/换行);但「write_file 写一个 .py/.js,
+# 再 python xxx.py」能让脚本内容完全不进入命令文本,整体绕过那层。这里在真正
+# spawn 之前把工作区内脚本读一遍,只扫「系统调度/持久化」类标记
+# (策略段 script_blocked_markers):普通业务脚本不会出现这些词,误伤面极小。
+# 故意不覆盖 pytest/mypy/ruff/tsc —— 它们本身不执行任意代码,而且测试文件里会
+# 合法出现 "schtasks" 字面量(命令策略自己的测试就是)。
+_SCRIPT_INTERPRETERS = frozenset({"python", "python3", "node"})
+_SCRIPT_FILE_EXTS = (".py", ".js", ".mjs", ".cjs")
+_SCRIPT_SCAN_MAX_BYTES = 1024 * 1024
+
+
+def _interpreter_script_target(command: str) -> str:
+    """从解释器命令行里挑出「被执行的脚本文件」参数;没有则返回空串。
+
+    `python -c "..."` / `node -e "..."` / `python -m mod` 都不算脚本文件
+    (内联与模块形态由别的判据管)。
+    """
+    try:
+        argv = shlex.split(command or "", posix=sys.platform != "win32")
+    except ValueError:
+        return ""
+    for token in argv[1:]:
+        # posix=False(Windows)会保留引号,先剥掉再判形状;否则
+        # `python "C:\x\job.py"` 的结尾是引号,永远匹配不到 .py。
+        token = token.strip().strip("\"'")
+        if not token or token.startswith("-"):
+            continue
+        if token.lower().endswith(_SCRIPT_FILE_EXTS):
+            return token
+    return ""
+
+
+def _match_script_blocked_marker(
+    command: str, policy: dict[str, Any], cwd: str | None = None
+) -> dict[str, Any] | None:
+    """读被执行的脚本文件,扫 script_blocked_markers;命中返回 {marker,line,file}。
+
+    任何读取失败都返回 None(不因检查失败阻断正常执行)。
+    """
+    markers = [
+        str(m) for m in (policy.get("script_blocked_markers") or []) if str(m).strip()
+    ]
+    if not markers:
+        return None
+    target = _interpreter_script_target(command)
+    if not target:
+        return None
+    from pathlib import Path as _Path
+
+    candidate = _Path(target)
+    if not candidate.is_absolute() and cwd and cwd not in (".", ""):
+        candidate = _Path(cwd) / candidate
+    try:
+        resolved = candidate.resolve()
+        if not resolved.is_file() or resolved.stat().st_size > _SCRIPT_SCAN_MAX_BYTES:
+            return None
+        text = resolved.read_text(encoding="utf-8", errors="ignore")
+    except (OSError, ValueError):
+        return None
+    lowered = text.lower()
+    for marker in markers:
+        needle = marker.lower()
+        idx = lowered.find(needle)
+        if idx < 0:
+            continue
+        lineno = lowered.count("\n", 0, idx) + 1
+        return {"marker": marker, "line": lineno, "file": str(resolved)}
+    return None
+
+
 def _match_destructive_command(command: str) -> str | None:
     """确定性检测破坏性命令。命中返回模式名,未命中返回 None。
 
@@ -5437,6 +5509,30 @@ async def _tool_run_command(
             "message": f"命令 '{cmd_name}' 不在白名单中(允许: {', '.join(sorted(_ALLOWED_PREFIXES))})",
         }
 
+    # 解释器执行脚本文件:脚本内容不进命令文本,dangerous_patterns 那层看不到它。
+    # 命中 script_blocked_markers 即拒,并点名文件与行号(可操作化,不是只说"禁止")。
+    if cmd_lookup in _SCRIPT_INTERPRETERS:
+        _script_hit = _match_script_blocked_marker(command, _policy, cwd)
+        if _script_hit is not None:
+            return {
+                "tool": "run_command", "command": command,
+                "exit_code": -1, "stdout": "", "stderr": "",
+                "ok": False, "streamed": True,
+                "errorCode": "SCRIPT_CONTENT_BLOCKED",
+                "matched_marker": _script_hit["marker"],
+                "matched_line": _script_hit["line"],
+                "matched_file": _script_hit["file"],
+                "message": (
+                    f"脚本 {_script_hit['file']} 第 {_script_hit['line']} 行包含"
+                    f"系统调度/持久化调用 `{_script_hit['marker']}`(安全限制)"
+                ),
+                "prescription": (
+                    "定时/周期任务必须走 schedule_task 或 master_schedule"
+                    "(命令方式绕过时区/取消/归属全部护栏);"
+                    "把那个调用从脚本里删掉,改用工具建任务。"
+                ),
+            }
+
     _killer: asyncio.Task[None] | None = None
     proc: asyncio.subprocess.Process | None = None
     try:
@@ -8905,6 +9001,9 @@ _DISPATCH_SUBAGENT_DESC_CORE = (
     "② 同一问题要在 2 个以上来源交叉核对;"
     "③ 预计中间结果超过 6000 字符而你只需要结论。"
     "派发后主链只保留结论与工件凭据,细节留在子上下文。"
+    "同族分工:派出去之后要单独查进度/有限等待/续跑/中断某一个作业,走 subagent_job;"
+    "要确认子智能体手上有哪些工具、查某工具的参数,走 subagent_tools;"
+    "要新建或复用「角色卡」(给下属固定人格与职责),走 subagent_roles。"
 )
 
 
@@ -10911,7 +11010,17 @@ async def _tool_terminal(arguments: dict[str, Any]) -> dict[str, Any]:
         result = await asyncio.to_thread(
             term.list_terminals, user_id=user_id, session_id=session_id
         )
-        return {"tool": "terminal", "action": "list", **result}
+        payload = {"tool": "terminal", "action": "list", **result}
+        # 空列表不是终点(2026-12-15,回归集 032 实测):「开个终端把开发服务跑起来」
+        # 只调了 terminal_list、看到空数组就收尾,没去 terminal_open。空态直接把
+        # 下一步写进结果,别让模型自己猜下一步该调谁。
+        _items = payload.get("terminals")
+        if isinstance(_items, list) and not _items:
+            payload["hint"] = (
+                "本会话当前没有活动终端。要起一个长驻交互终端用 terminal_open"
+                "(pty=true);只跑一条命令用 run_command。"
+            )
+        return payload
 
     terminal_id = str(arguments.get("terminal_id") or "").strip()
     if not terminal_id:
@@ -16007,7 +16116,7 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="run_command",
-        description="运行 shell 命令(asyncio.subprocess 流式读取 stdout/stderr,白名单: git/ls/cat/echo/python/node/npm/pnpm/ruff/mypy/pytest 等,禁止 rm/mv/cp/curl/重定向/管道)。支持 sandbox_backend 切换 local/docker/ssh,支持 env 透传(禁止覆盖 PATH/HOME),cwd 校验工作区,超时 kill 进程并返回 partial_output。不要用:定时提醒或周期任务(schtasks/at/crontab 一律走 schedule_task 或 master_schedule,命令方式绕过时区/取消/归属全部护栏)、多智能体派活(走 agent_ops)、文件读写(走 read_file/write_file/file_edit)、网页抓取(走 fetch_url/search_web)",
+        description="运行 shell 命令(asyncio.subprocess 流式读取 stdout/stderr,白名单: git/ls/cat/echo/python/node/npm/pnpm/ruff/mypy/pytest 等,禁止 rm/mv/cp/curl/重定向/管道)。支持 sandbox_backend 切换 local/docker/ssh,支持 env 透传(禁止覆盖 PATH/HOME),cwd 校验工作区,超时 kill 进程并返回 partial_output。不要用:定时提醒或周期任务(schtasks/at/crontab 一律走 schedule_task 或 master_schedule,命令方式绕过时区/取消/归属全部护栏)、多智能体派活(走 agent_ops)、文件读写(走 read_file/write_file/file_edit)、网页抓取(走 fetch_url/search_web)。同族分工:写一段程序做数据变换/循环/条件判断走 run_python(不用在 shell 里拼转义);一轮里要读同一批多个文件走 invoke_tools_batch(并行且结果按序回填);需要持续交互的终端会话走 terminal_open 再 terminal_run_command",
         input_schema={
             "type": "object",
             "properties": {
@@ -18716,6 +18825,9 @@ _TOOLS: list[MCPTool] = [
             "(办公文档经 Firecrawl anydoc 引擎高保真提取标题/表格/列表)。"
             "用于阅读上传文档、抽取表格、总结文件内容、解析电子书。"
             "仅限项目工作区内文件,敏感文件(密钥类)拒绝。"
+            "同族分工:要把某张表当结构化数据算(求和/透视/多表比对)走 document_tables;"
+            "文件已在工作区登记、手上已有 file_id 的表格走 workbook_open 再 workbook_read_range"
+            "(open 只认 file_id,只有文件名时用本工具);要写公式或验算公式走 sheet_formula_eval / sheet_formula_validate。"
         ),
         input_schema={
             "type": "object",
@@ -18838,6 +18950,8 @@ _TOOLS: list[MCPTool] = [
             "展开,输出二维文本数组 headers/rows 及 GFM Markdown/CSV,供结构化入库或对话引用。"
             "基于 Firecrawl anydoc 的文档模型;PDF 无文档模型不支持表格提取。"
             "仅限项目工作区内文件,敏感文件拒绝。"
+            "同族分工:只想要全文/摘要、或要读 PDF,走 parse_document;"
+            "文档已在工作区登记且拿到了 file_id 的 xlsx,走 workbook_open + workbook_read_range。"
         ),
         input_schema={
             "type": "object",
@@ -19610,6 +19724,9 @@ _TOOLS: list[MCPTool] = [
             "打开 api 侧**已存在**的工作簿(xlsx/xlsm),返回会话句柄、工作表清单与公式读数。"
             "只按 file_id 开已登记的本人文件:非本人、不存在、不是工作簿 ⇒ 显式错误码且零副作用。"
             "句柄绑定调用主体,别人的句柄一律拒。身份只认承载层注入,不接受模型自报。"
+            "手上只有文件名、没有 file_id 时:先用 list_files / file_search 列出文件拿 id,"
+            "或直接用 parse_document 按路径读(适合一次性读数,不建句柄);"
+            "已经拿到句柄后看数据走 workbook_read_range,用完 workbook_close 释放。"
         ),
         input_schema={
             "type": "object",
@@ -22592,6 +22709,7 @@ def _install_terminal_split_tools() -> None:
             "拿到 terminal_id 后用 terminal_send 分步输入、"
             "terminal_read 增量读输出、terminal_signal 中断、terminal_close 收尾。"
             "适合 REPL、调试器、交互式脚手架等 run_command 一次跑不完的场景。"
+            "忘了 terminal_id 或想知道本会话还开着哪些终端,先 terminal_list 列一遍。"
             "cwd 必须在工作区白名单内;子进程环境走沙箱严档白名单;admin-only 且与 run_command 同档审批。",
             {
                 "type": "object",

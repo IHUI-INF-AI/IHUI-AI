@@ -350,6 +350,9 @@ DESCRIPTION = (
     "dispatch 传 planOnly=true 只回方案（模式/参与者/步骤/预计次数），不建 run、不调模型，"
     "适合大任务先给用户确认。"
     "health 查运行时。"
+    "同族分工：要先看有哪些智能体、看某个定义长什么样（能力/工具/最近战绩）走 agent_registry（list/inspect）；"
+    "工作区里那批（对话式创建、按工作区隔离）走 workspace_agents；"
+    "把它们编成固定团队长期复用走 agent_teams；一次性的多角色并行写/评走 orchestrate_agents。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())

@@ -68,6 +68,13 @@
     "getopt"
   ],
   "sensitive_file_markers": [".env", ".pem", ".key", "credentials", "secret", "token"],
+  "script_blocked_markers": [
+    "schtasks",
+    "crontab",
+    "Register-ScheduledTask",
+    "systemd-run",
+    "launchctl"
+  ],
   "tier_schema_version": 1,
   "red_list": [],
   "black_list": [],
