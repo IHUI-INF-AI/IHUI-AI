@@ -14,7 +14,7 @@
     }
   },
   "scripts": {
-    "build": "tsc --build --force",
+    "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.json",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

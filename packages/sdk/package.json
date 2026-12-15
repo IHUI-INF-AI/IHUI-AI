@@ -37,7 +37,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/embed-types.mjs",
+    "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.json && node scripts/embed-types.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "prepack": "node scripts/prepack.mjs"
