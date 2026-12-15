@@ -170,8 +170,30 @@ export const WHITELIST_ENTRIES = new Map(
       why: '子智能体屏:RN 独占 FlatList 队列交互 + api-client subagents 流,Web 端有独立实现',
       expires: '2027-06-30',
     },
-    'WebPortalScreen.tsx': {
-      why: '2026-10-24 按现读订正旧描述(原文写"WebView 全屏容器",实际是分组折叠的门户入口清单 + 逐条跳 WebViewScreen):容器形态是本端平台特有(ScrollView/Pressable + 本端 WebView 路由),不适合共享;但**条目清单**不在端内 —— 唯一真相源是 packages/shared/src/constants/web-portal.ts(13 组 91 条,经 lib/webview-portal-config 绑底座),小程序端读同一份。本屏因此按"平台特有容器"豁免,不按"缺共享屏"豁免。',
+    // ── 2026-12-16 摘除 WebPortalScreen.tsx:该屏已不在 RN screens 清单(Web 门户 WebView 入口
+    //    2026-12-15 前已清退,web-portal 门户已为 0),白名单腐烂判红 ⇒ 按现读摘录入。──
+    'AvailableChannelsScreen.tsx': {
+      why: '公开渠道公示原生入口(2026-12-14 立,对应 Web /available-channels):薄壳委托 RN 端 RelayChannelsScreen(mode=available),后者已共享 @ihui/rn-app 的 PageShell/ErrorState 与 @ihui/shared formatPriceCny;共享层无同名渠道屏(渠道列表形态与 mode 分支是 RN 端独占)',
+      expires: '2027-06-30',
+    },
+    'ChannelStatusScreen.tsx': {
+      why: '公开渠道实时状态原生入口(2026-12-14 立,对应 Web /channel-status):薄壳委托 RN 端 RelayChannelsScreen(mode=status),与 AvailableChannelsScreen 同一实现;共享层无同名渠道状态屏',
+      expires: '2027-06-30',
+    },
+    'ForbiddenScreen.tsx': {
+      why: '原生 403 状态页(2026-12-15 立,对应 Web /forbidden):lucide ShieldAlert + SafeAreaInsets + RN 导航回退,状态页各端形态不同(Web 是 DOM 落地页),共享层无同名屏,RN 端独占',
+      expires: '2027-06-30',
+    },
+    'GenAppBlocks.tsx': {
+      why: '数据/组件文件:非 screen 组件 —— 生成式应用区块的 RN 原生只读渲染器(hero/text/rich_text/markdown/image/card_grid/stat/button/nav/tabs),依赖 RN View/Text/AppImage 组件树,不属可共享屏',
+      expires: '2027-06-30',
+    },
+    'RemoteControlScreen.tsx': {
+      why: '手机→电脑远控画面专用入口(2026-12-14 李总拍板唯一 WebView 例外):承载 WebViewScreen(fixedUrl),平台特有;WebView 唯一消费方回归锁在 webview-portal.test.ts,非共享屏',
+      expires: '2027-06-30',
+    },
+    'admin-pages.generated.ts': {
+      why: '生成文件:非 screen 组件 —— Web 管理后台深页 → App 只读端点的路由表(gen-admin-pages-v2.mjs 生成,勿手改),纯数据对象 ADMIN_PAGES',
       expires: '2027-06-30',
     },
     // ── 2026-10-24 摘除 CartScreen.tsx:购物车已新立 cart 共享屏族
