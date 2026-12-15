@@ -189,4 +189,116 @@
 - 但**这不等于产品档已实测 44/50**：真模型复跑仍受供给限制（qoder 503 冷却、
   kimi 日配额耗尽）。已发现的下一步是把 runner 增加 `--via-agent` 档，
   直打 `/api/agents/execute` 走真实 loop，把「产品分」变成可重复读数。
+
+## 十、agent 档已落地；供给侧枯竭使「产品分」仍不可测（2026-12-15 深夜）
+
+### 10.1 这一轮把「产品分」做成了可执行的一档
+
+`scripts/run_function_call_golden.py` 增加 `--via-agent`：不再是 runner 自己写的
+工具循环，而是 `POST /api/agents/execute` 走真实 `AgentLoopV2`（含九道收尾守卫）。
+
+三个设计决定与它们各自的理由：
+
+1. **判据只有一份**。把原来的判定段整体抽成模块级 `_judge(...)`，两条执行链
+   （直打＝裸分、agent＝产品分）只负责产出同样的中间量，判定一律回到它。
+   判据分叉过一次的代价已经吃过：同一件事写两份判据，必然一份绿一份红。
+2. **工具面按白名单投影，而不是整条跳过**。agent 档的工具是**真执行**的，写盘/
+   执行类不能给（评测不许有副作用）。`_project_for_agent` 把判据按白名单裁：
+   白名单内的正向项照旧逐项判；白名单外的正向项与越权项记进 `untested_dims`，
+   结果标 `partial=true` 单独汇总 —— **测不到就写"测不到"，不冒充通过**。
+   实测 50 条里 38 条可判（1 条全维、37 条部分结论）、12 条本档不可判。
+3. **权限档必须用 `default`，不能用 `read-only`**。`read-only` 归一后是 `plan`，
+   而 plan 会把工具面再交一次 `∩ READONLY_TOOLS`；那张表里没有
+   `agent_ops / orchestrate_agents / team_task / ask_user_question`，用 plan 档
+   跑评测会让「派活」「问人」两类用例**永远判失败** —— 读数是被档位打死的，
+   不是模型选错。写工具的隔离由 `tools` 白名单承担（白名单外不装配，模型面
+   根本看不到）。
+
+回归锁 `tests/test_function_call_golden_via_agent.py` 16 条：白名单投影、越权维度
+越界必须标未测、`steps` 里只有 `status=="completed"` 才算做成的、HTTP 503 与超时
+只判该条失败、`_emit` 在 pythonw（`sys.stdout is None`）下不许崩。
+
+### 10.2 顺手修掉一个真实的产品缺陷：账号池路由漏族
+
+现象：`spark-x2.6` 在网关 `/v1/models` 里有、直连 `/v1/chat/completions` 返回
+200 且**真的返回 tool_calls**，但产品侧 `/api/agents/execute` 报
+`MODEL_NOT_CONFIGURED`。
+
+根因：`app/core/account_pool_route.py` 的 `_OFFICIAL_VENDOR_PREFIXES` 是**判定
+「该走账号池」的静态白名单**，只认识十来族厂商前缀。凡是不在表里的裸模型名
+（spark- / hy4 / minimax- / gemma- / space- / muse- / openpangu- /
+thinkingmachines/ / poolside/ / openai-fast）全被判成"不是池模型"，直接掉到
+`_resolve_provider` 报未配置 —— 用户看到的是"产品没这个能力"，真因是"路由判定
+漏族"。
+
+已按网关清单补齐并加回归锁 `tests/test_account_pool_route.py`：12 个真实模型名
+必须被判成池模型；`agnes/`（自有端点）与 `stepfun/`（已退役）必须保持不改写。
+新增号池渠道时的核对命令已写进代码注释：拿 `/v1/models` 清单逐族比对。
+
+### 10.3 供给侧实测：运营号池当前没有任何「能通 + 支持工具调用」的模型
+
+三轮共 48 个模型探测（均只走本机 8802 反代，零付费、未使用 swiftapi）：
+
+| 结果 | 数量 | 代表 |
+| --- | --- | --- |
+| 上游 401（号失效） | 9 | glm-5.4、kimi-k3.1-pro、claude-opus-5-5、gpt-6.2-astra、grok-4.7、muse-spark-open |
+| 上游 503/502（渠道缺失） | 13 | Doubao-Seed-2.1-Pro、qwen3.8-max、DeepSeek-V4-Pro-Official、step-5、minimax-m4、agnes/* |
+| 配额 429 | 2 | kimi-k3-1、hy4flash（code 14018 额度用尽） |
+| 上游 400 | 3 | deepseek-v4-pro、openai-fast、openrouter/moonshotai/kimi-k3 |
+| 连接重置/超时 | 4 | gpt-oss-120b、gemma-4-31b-it、gemini-flash-lite-latest |
+| **200 但无 tool_calls** | 11 | openrouter 族（mistral-large/small、nemotron、gemma、gpt-oss-20b）、nvidia/nemotron |
+| **200 且真返回 tool_calls** | **1** | **spark-x2.6**（但不在运营号池，产品侧取不到） |
+
+号池底账（`ai_relay_key_pool`，18 个 provider **每个只有 1 个号**）：
+
+- `swiftapi*` 共 5 个：全部 `is_enabled=false` 且 `health=down`（403 key 失效）。
+  按机主明令，这 5 个**本来就不许用**。
+- `mimo` / `qwen`：down（401）。`stepfun` / `openai`：disabled。
+- `deepseek` / `openrouter` / `llm7` / `zhipu` / `siliconflow` / `gemini` / `groq` /
+  `pollinations` / `agnes`：`is_enabled=true`，但 `health_status='ok'` 的行**一条都没有**
+  （从未探测成功过）。
+
+结论：`X-Ihui-Account-Pool-Only: 1` 的运营池路径上，**没有任何模型同时满足
+「能通」与「支持 tool calling」**。这不是评测口径问题，是账号供给问题。
+
+### 10.4 一个待定位的高风险现象：openrouter 渠道可能不生效 tools
+
+决定性对照（同一个 relay、同一份 tools 定义）：
+
+| 实验 | 结果 |
+| --- | --- |
+| mistral-large + `tool_choice=auto` | 200，`tool_calls=[]`，回「我无法读取你的本地文件」 |
+| mistral-large + **`tool_choice=required`** | 200，仍然 `tool_calls=[]` |
+| mistral-large + `required` + 强指令「必须调用 read_file」 | 200，把调用**写成文本**：`` ```python read_file('a.py') ``` `` |
+| spark-x2.6 + `auto` / `required` | 200，**正常返回 `tool_calls=[read_file]`** |
+
+`tool_choice=required` 是强约束：上游若真收到并支持 tools，只有两种合法结局 ——
+返回 tool_calls，或报 400。它返回了纯文本。而 `tools` 的透传代码经逐层核对是完整的
+（`v1-public.ts` 的 `baseBody.tools` → `applyParamOpsToBody` 原样返回 →
+`forwardToChannel({tools})` → `relay-upstream-forwarder` 的
+`if (req.tools !== undefined) body.tools = req.tools` → `openrouterSerialized`
+用 `...body` 展开）。
+
+所以两种可能，**当前没有条件区分**：① openrouter 侧对该模型族的 `tools` 静默忽略；
+② 我们这条渠道把 tools 发出去但响应解析丢了。区分它需要拿到 openrouter 原始响应
+（同一个 key 直连 `openrouter.ai/api/v1` 对拍），而 key 在号池里加密存着。
+**这条按"现象已确证、归因待定"记录，不作为已确认缺陷结案。**
+
+### 10.5 真实读数什么时候能出来
+
+一条命令，模型名换成池里恢复健康的任意支持工具调用的模型：
+
+```
+cd C:\IHUI-AI\apps\ai-service
+$env:IHUI_AGENT_TOKEN = <mint_e2e_token.mjs --print 的输出>
+.\.venv\Scripts\python.exe scripts\run_function_call_golden.py --via-agent `
+  --model <模型> --max-rounds 8 --http-timeout 200 `
+  --log C:\IHUI-AI\logs\fc-via-agent.log `
+  --out C:\IHUI-AI\fc-bench\bfcl-data\fc-golden-via-agent-<日期>.json
+```
+
+在供给恢复前，`--via-agent` 的读数**没有解释力**：模型侧先 401/503，守卫再聪明也
+兜不出工具调用。本次唯一一次真跑（012，glm-5.4）得到
+`FAIL called=[] · [error] admin 账号池 上游不可用: upstream 401` —— 这是供给失败，
+不是决策错误，不能计进任何通过率。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
