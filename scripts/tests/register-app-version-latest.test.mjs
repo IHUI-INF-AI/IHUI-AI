@@ -742,3 +742,39 @@ test('A 腿 store 缺省时请求形状一字不变(旧发布腿的复用出口�
   assert.ok(calls.includes(`GET ${DEFAULTS.baseUrl}/api/app-version/latest?platform=android`))
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// ---------------------------------------------------------------------------
+// ⑨ 防回退污染（2026-12-15，事故驱动）：夹具 0.0.9/26102816 把 1.33.2 降级过
+// ---------------------------------------------------------------------------
+
+test('防回退:新版本严格低于当前同渠道 latest ⇒ refuse,不产生任何写入计划', () => {
+  const rows = [
+    row({ id: 'cur', version: '1.33.2', buildNumber: 26160177, status: 'latest' }),
+    row({ id: 'old', version: '0.0.9', buildNumber: 26102816, status: 'history' }),
+  ]
+  const p = buildPlan(rows, DESIRED)
+  assert.equal(p.action, 'refuse')
+  assert.equal(p.targetId, null)
+  assert.deepEqual(p.demoteIds, [])
+  assert.match(p.reason, /严格低于当前同渠道 latest 1\.33\.2/)
+  assert.match(p.reason, /allowDowngrade/)
+})
+
+test('防回退:显式 allowDowngrade ⇒ 不拦,按原语义走 update', () => {
+  const rows = [row({ id: 'cur', version: '1.33.2', buildNumber: 26160177, status: 'latest' })]
+  const p = buildPlan(rows, { ...DESIRED, allowDowngrade: true })
+  assert.equal(p.action, 'create', '表内无 0.0.9 行 ⇒ create(降级既有 latest)')
+})
+
+test('防回退:同版本或更高版本不受影响', () => {
+  const same = buildPlan(
+    [row({ id: 'cur', version: '0.0.9', buildNumber: 26102816, status: 'latest' })],
+    DESIRED,
+  )
+  assert.equal(same.action, 'noop')
+  const higher = buildPlan(
+    [row({ id: 'old', version: '0.0.8', buildNumber: 26102800, status: 'latest' })],
+    DESIRED,
+  )
+  assert.equal(higher.action, 'create')
+})

@@ -172,6 +172,13 @@ export function siteLegPlan({ repoRoot = REPO, env = process.env, exists = exist
 export async function probeLocalCdnRoot({ repoRoot = REPO, fetchImpl = fetch, env = process.env } = {}) {
   const off = String(env.IHUI_SITE_CDN_PROBE ?? '1').trim().toLowerCase()
   if (off === '0' || off === 'off' || off === 'false') return null
+  // 隔离尊重（2026-12-15 补，事故驱动）：显式把 IHUI_DEVENV_ROOT 指向一个其下没有 ihui-prod 的根
+  // ⇒ 这是测试/隔离面（唯一意图是制造"生产根缺失"），此时**不许**探测本机 8801：
+  // 实测 11:24 旧版测试副本靠 `IHUI_DEVENV_ROOT=<空目录>` 隔离站点腿，探测臂却无视它、
+  // 直接判"本机即生产"并让登记腿用测试夹具 0.0.9/26102816 真写生产库、把刚发布的 1.33.2 降级。
+  // 生产主链从不设 IHUI_DEVENV_ROOT，所以探测臂在生产上不受影响。
+  const devenv = String(env.IHUI_DEVENV_ROOT ?? '').trim()
+  if (devenv && !existsSync(join(devenv, 'ihui-prod'))) return null
   const port = String(env.IHUI_CDN_PROBE_PORT || '8801').trim()
   const url = `http://127.0.0.1:${port}${SITE_LEG.UrlPrefix}/${LATEST_KEY}`
   try {
@@ -296,6 +303,13 @@ export function registerLegFromEnv(env = process.env, opts = {}) {
   if (dbUrl) return { leg: 'db', credential: 'DATABASE_URL', value: dbUrl }
   const token = String(env.IHUI_ADMIN_TOKEN ?? '').trim()
   if (token) return { leg: 'api', credential: 'IHUI_ADMIN_TOKEN', value: token }
+  // 测试面哨兵（2026-12-15，事故驱动）：显式 IHUI_DEVENV_ROOT = 测试/隔离面（生产主链从不设它，
+  // 全仓只有测试与 prodCheckoutRoot 读它），此时**不许**读 .env 兜底 —— 否则夹具进程会拿到生产
+  // DATABASE_URL 真写库（实测 11:24 旧版测试副本用夹具 0.0.9/26102816 把刚发布的 1.33.2 降级）。
+  // 测试若想验 .env 兜底语义，显式传 opts.envFiles/readText 夹具（不经过本哨兵）。
+  if (!opts.envFiles && String(env.IHUI_DEVENV_ROOT ?? '').trim()) {
+    return { leg: null, credential: null, value: '' }
+  }
   const read = opts.readText ?? ((p) => readFileSync(p, 'utf-8'))
   // 默认用真文件系统探存在;测试注入 readText 时直接让 read 自己抛(夹具不需同时伪造 exists)
   const has = opts.exists ?? (opts.readText ? () => true : existsSync)

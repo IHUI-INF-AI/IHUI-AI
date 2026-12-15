@@ -315,7 +315,18 @@ try {
   if ($cmp -le 0) { throw "app-version.json=$version 不高于线上 latest $latestVersion —— 同号发版不会触发任何更新，请先提升 app-version.json（对外版本号唯一真源）再等下一轮。" }
 
   $nowCode = [int64]((Get-Date).ToUniversalTime().ToString('yyMMddHH'))
-  $versionCode = [int64][Math]::Max($nowCode, ($latestBuild + 1))
+  # FLOOR 下限（2026-12-15 修）：线上 latest 可能被外部误写回老版本（实测 11:24 被写成 0.0.9/26102816），
+  # 只取 max(nowCode, latest+1) 会算出低于 FLOOR 的号 → prebuild 拒绝 → 发版失败。
+  # FLOOR 唯一真源 = apps/mobile-rn/app.config.js 的 VERSION_CODE_FLOOR（已写进真机 APK 的物理下限），
+  # 本脚本只读不自算，任何来源把 number 算小了都抬到 FLOOR。
+  $floor = [int64]0
+  $appConfigPath = Join-Path $RepoRoot 'apps/mobile-rn/app.config.js'
+  if (Test-Path -LiteralPath $appConfigPath) {
+    $floorMatch = [regex]::Match((Get-Content -LiteralPath $appConfigPath -Raw -Encoding UTF8), 'VERSION_CODE_FLOOR\s*=\s*(\d+)')
+    if ($floorMatch.Success) { $floor = [int64]$floorMatch.Groups[1].Value }
+  }
+  if ($floor -le 0) { throw "未读到 apps/mobile-rn/app.config.js 的 VERSION_CODE_FLOOR（号段下限唯一真源），拒绝发版。" }
+  $versionCode = [int64][Math]::Max([Math]::Max($nowCode, ($latestBuild + 1)), $floor)
   # 号段双形态（2026-12-15 修，详见头注 .DESCRIPTION）：
   #   线上号在本机时钟号段内 ⇒ 日期码语义（nowCode）；
   #   线上号已超前本机时钟 ⇒ 历史脏号既成事实（已写进真机 APK，versionCode 无法回退），

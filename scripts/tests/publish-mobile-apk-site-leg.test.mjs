@@ -225,3 +225,35 @@ test('⑧ main：生产根缺失 ⇒ exit 2 且点名 prod-checkout/repo 已试�
   }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// ---------------------------------------------------------------------------
+// ⑨ 探测隔离（2026-12-15，事故驱动）：IHUI_DEVENV_ROOT 指向无 ihui-prod 的根 ⇒ 不许探测本机 8801
+// 事故：旧版测试副本靠这个变量隔离站点腿，探测臂却无视它 → 用夹具 0.0.9/26102816 真写生产库
+// ---------------------------------------------------------------------------
+test('⑨ 探测隔离：IHUI_DEVENV_ROOT 下无 ihui-prod ⇒ 不发任何请求、返回 null', async () => {
+  const { probeLocalCdnRoot } = await import('../publish-mobile-apk.mjs')
+  let called = 0
+  const p = await probeLocalCdnRoot({
+    env: { IHUI_DEVENV_ROOT: join(tmpdir(), 'definitely-no-prod-here'), IHUI_SITE_CDN_PROBE: '1' },
+    fetchImpl: async () => {
+      called += 1
+      throw new Error('隔离面不该发探测请求')
+    },
+  })
+  assert.equal(p, null)
+  assert.equal(called, 0, 'IHUI_DEVENV_ROOT 隔离有效时不得发任何网络请求')
+})
+
+test('⑨ 探测隔离：未设 IHUI_DEVENV_ROOT + 探测关闭 ⇒ 返回 null 且不发请求', async () => {
+  const { probeLocalCdnRoot } = await import('../publish-mobile-apk.mjs')
+  let called = 0
+  const p = await probeLocalCdnRoot({
+    env: { IHUI_SITE_CDN_PROBE: '0' },
+    fetchImpl: async () => {
+      called += 1
+      throw new Error('不该发请求')
+    },
+  })
+  assert.equal(p, null)
+  assert.equal(called, 0)
+})

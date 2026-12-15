@@ -74,9 +74,26 @@ export function normalizeStore(value) {
 }
 
 /**
+ * 三段版本号比较:a<b ⇒ -1,a===b ⇒ 0,a>b ⇒ 1。
+ * 只比数字段,非法/短段按 0 补 —— 只用于「防回退」这一条硬闸,不做任何业务语义。
+ */
+export function compareVersions(a, b) {
+  const pa = String(a).split('.').map((x) => Number(x) || 0)
+  const pb = String(b).split('.').map((x) => Number(x) || 0)
+  const n = Math.max(pa.length, pb.length)
+  for (let i = 0; i < n; i++) {
+    const x = pa[i] ?? 0
+    const y = pb[i] ?? 0
+    if (x < y) return -1
+    if (x > y) return 1
+  }
+  return 0
+}
+
+/**
  * @param {{id:string,version:string,buildNumber:number,status:string,downloadUrl?:string|null,store?:string|null}[]} rows 同平台全部行
- * @param {{version:string,buildNumber:number,downloadUrl:string,store?:string|null}} desired
- * @returns {{action:'noop'|'update'|'create', targetId?:string, demoteIds:string[], store:string|null, reason:string}}
+ * @param {{version:string,buildNumber:number,downloadUrl:string,store?:string|null,allowDowngrade?:boolean}} desired
+ * @returns {{action:'noop'|'update'|'create'|'refuse', targetId?:string|null, demoteIds:string[], store:string|null, reason:string}}
  */
 export function buildPlan(rows, desired) {
   const store = normalizeStore(desired.store)
@@ -87,6 +104,24 @@ export function buildPlan(rows, desired) {
   )
   const latestRows = list.filter((r) => r.status === 'latest')
   const sameVersion = list.filter((r) => String(r.version) === String(desired.version))
+
+  // 防回退污染（2026-12-15，事故驱动）：新登记版本严格低于当前同渠道 latest ⇒ 拒绝。
+  // 事故：11:24 旧版测试副本用夹具 0.0.9/26102816 真登记，把刚发布的 1.33.2 降级，
+  // 更新检查读到老版本、发版脚本算出的号跌破 FLOOR。回退是显式运维动作，必须带 allowDowngrade。
+  if (latestRows.length > 0 && !desired.allowDowngrade) {
+    const cur = latestRows[0]
+    if (compareVersions(String(desired.version), String(cur.version)) < 0) {
+      return {
+        action: 'refuse',
+        targetId: null,
+        demoteIds: [],
+        store,
+        reason:
+          `新登记 version=${desired.version} 严格低于当前同渠道 latest ${cur.version}(id=${cur.id}) ⇒ 拒绝回退（` +
+          `确需回退请显式 allowDowngrade/--allow-downgrade）`,
+      }
+    }
+  }
 
   if (
     latestRows.length === 1 &&
@@ -250,12 +285,14 @@ export async function applyViaApi({
   downloadUrl,
   token,
   apply,
+  allowDowngrade,
   fetchImpl = fetch,
 }) {
   const storeNorm = normalizeStore(store)
   const rows = await fetchAllRowsViaApi({ baseUrl, platform, token, fetchImpl })
-  const plan = buildPlan(rows, { version, buildNumber, downloadUrl, store: storeNorm })
+  const plan = buildPlan(rows, { version, buildNumber, downloadUrl, store: storeNorm, allowDowngrade })
   console.log(`[plan] ${plan.action}: ${plan.reason}`)
+  if (plan.action === 'refuse') return { plan, wrote: false }
   if (plan.action === 'noop' || !apply) return { plan, wrote: false }
 
   if (plan.action === 'create') {
@@ -350,6 +387,7 @@ export async function applyViaDb({
   buildNumber,
   downloadUrl,
   apply,
+  allowDowngrade,
 }) {
   const storeNorm = normalizeStore(store)
   const rows =
@@ -362,8 +400,9 @@ export async function applyViaDb({
     downloadUrl: r.download_url,
     store: r.store,
   }))
-  const plan = buildPlan(mapped, { version, buildNumber, downloadUrl, store: storeNorm })
+  const plan = buildPlan(mapped, { version, buildNumber, downloadUrl, store: storeNorm, allowDowngrade })
   console.log(`[plan] ${plan.action}: ${plan.reason}`)
+  if (plan.action === 'refuse') return { plan, wrote: false }
   if (plan.action === 'noop' || !apply) return { plan, wrote: false }
 
   await sql.begin(async (tx) => {
@@ -424,6 +463,7 @@ export function parseArgs(argv, env = process.env) {
     token: env.IHUI_ADMIN_TOKEN || '',
     dbUrl: env.DATABASE_URL || '',
     apply: false,
+    allowDowngrade: false,
     help: false,
   }
   for (let i = 0; i < argv.length; i++) {
@@ -438,6 +478,7 @@ export function parseArgs(argv, env = process.env) {
     else if (a === '--admin-token') out.token = argv[++i] ?? ''
     else if (a === '--db-url') out.dbUrl = argv[++i] ?? ''
     else if (a === '--apply') out.apply = true
+    else if (a === '--allow-downgrade') out.allowDowngrade = true
     else if (a === '--help' || a === '-h') out.help = true
     else throw new Error(`未知参数: ${a}`)
   }
@@ -457,7 +498,8 @@ A 腿(需管理员 JWT,OWNER-ONLY):
 B 腿(需生产库连接串,只能在生产机执行,OWNER-ONLY):
   --via db  --db-url <DATABASE_URL>  (或环境变量 DATABASE_URL)
 
-不加 --apply = dry-run,只打印计划;退出码 0 未判定 2。`
+不加 --apply = dry-run,只打印计划;退出码 0 未判定 2。
+防回退:新版本严格低于当前同渠道 latest ⇒ 拒绝(plan=refuse);确需回退加 --allow-downgrade。`
 
 async function main() {
   let args
@@ -491,6 +533,7 @@ async function main() {
       return 2
     }
     const r = await applyViaApi({ ...args, token: args.token })
+    if (r.plan?.action === 'refuse') { console.error(`拒绝: ${r.plan.reason}`); return 2 }
     if (!r.wrote) console.log('[dry-run] 未写任何数据(加 --apply 才执行)')
     return 0
   }
@@ -506,6 +549,7 @@ async function main() {
   const sql = openDbConnection(args.dbUrl)
   try {
     const r = await applyViaDb({ sql, ...args })
+    if (r.plan?.action === 'refuse') { console.error(`拒绝: ${r.plan.reason}`); return 2 }
     if (!r.wrote) console.log('[dry-run] 未写任何数据(加 --apply 才执行)')
     return 0
   } finally {
