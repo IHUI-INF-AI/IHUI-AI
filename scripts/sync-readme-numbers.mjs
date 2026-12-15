@@ -43,6 +43,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { gitRaw } from './lib/face-reader.mjs'
+import { outsideBlockOf } from './lib/markdown-block.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const SCRIPT_ROOT = path.resolve(__dirname, '..')
@@ -240,12 +241,7 @@ function stripDateLine(s) {
 }
 
 /** 取块外内容(标记之前 + 标记之后);用于判断除生成块外是否另有改动。 */
-function outsideBlock(text) {
-  const bi = text.indexOf(BEGIN)
-  const ei = text.indexOf(END)
-  if (bi === -1 || ei === -1) return text
-  return text.slice(0, bi) + '\n' + text.slice(ei + END.length)
-}
+const outsideBlock = (text) => outsideBlockOf(text, BEGIN, END)
 
 /** 并发写判定:打印双方读数,绝不覆盖别人刚写的那一份。 */
 function reportConcurrent(f, mine, theirs, when) {
