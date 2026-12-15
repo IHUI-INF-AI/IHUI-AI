@@ -13,8 +13,9 @@
  * 复杂编辑仍回桌面端 —— 这是形态差异，不是能力造假：每段都真取数、真出列表。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
@@ -112,19 +113,44 @@ interface MobileStats {
   topPages?: { path: string; visits: number }[]
 }
 
-export function AdminConsoleScreen({
-  section = 'overview',
-  route,
-}: {
+/** AdminConsole 的路由参数（RootNavigator 注册同形：{ section?, route? }） */
+export interface AdminConsoleParams {
   section?: AdminSection
   /** Web 后台深页路由（`admin/edu/course` 形态）；命中 ADMIN_PAGES 时以读侧通用段承载 */
   route?: string
-}) {
+}
+
+/**
+ * 管理后台（原生屏）。
+ *
+ * 2026-12-15 修：本屏由 `RootStack.Screen component={...}` 挂载，props 里的 `route`
+ * 是 React Navigation 的路由对象（不是字符串）。旧签名把它当 `route?: string` 直接
+ * `.replace(...)`，一挂载就抛 `undefined is not a function`，整屏白屏 ——
+ * 因为此前入口一律走系统浏览器，这条路径从未被真正跑过。现改为从路由对象里取 params。
+ */
+/**
+ * 后端网段策略拒绝（`apps/api/src/plugins/network-segment.ts`）：管理接口只许内网/桌面端取数，
+ * 公网一律回 403 英文串 `External network access not allowed for this route`。
+ * 手机端在公网跑，看到英文等于看不懂 —— 这里翻成中文说清「为什么」与「怎么办」。
+ */
+const NETWORK_SEGMENT_DENIED = 'External network access not allowed for this route'
+
+function friendlyErrorOf(message: string): string {
+  if (message.includes(NETWORK_SEGMENT_DENIED)) {
+    return '后端拒绝在公网取管理数据（安全策略：管理接口只允许内网或桌面端访问）。当前手机端连着公网，因此只能浏览目录与页面结构；要读真实数据请用桌面端，或让手机连内网后重试。'
+  }
+  return message
+}
+
+export function AdminConsoleScreen() {
   const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<RouteProp<Record<'AdminConsole', AdminConsoleParams>, 'AdminConsole'>>()
+  const section: AdminSection = route.params?.section ?? 'overview'
+  const webRoute = route.params?.route
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
-  const initialKey = (route ?? '').replace(/^\/?admin\//, '').replace(/\/+$/, '')
+  const initialKey = (webRoute ?? '').replace(/^\/?admin\//, '').replace(/\/+$/, '')
   const [pageKey, setPageKey] = useState(initialKey)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
 
@@ -344,6 +370,7 @@ export function AdminConsoleScreen({
                   style={{
                     color: on ? tk.brand.ctaForeground : tk.text.secondary,
                     fontSize: rnType.caption.size,
+                    lineHeight: rnType.caption.lineHeight,
                   }}
                 >
                   {item.label}
@@ -400,7 +427,7 @@ export function AdminConsoleScreen({
               <View key={key} style={styles.dirRow}>
                 <Text
                   numberOfLines={1}
-                  style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size, flex: 1 }}
+                  style={{ color: tk.text.secondary, fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, flex: 1 }}
                 >
                   {key}
                 </Text>
@@ -488,7 +515,9 @@ export function AdminConsoleScreen({
 
         {error ? (
           <View style={[styles.card, card, { borderColor: tk.danger.DEFAULT }]}>
-            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>{error}</Text>
+            <Text style={{ color: tk.danger.deepText, fontSize: rnType.bodySm.size }}>
+              {friendlyErrorOf(error)}
+            </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               管理接口需要管理员账号；权限不足会被后端拒绝。
             </Text>
@@ -506,6 +535,7 @@ export function AdminConsoleScreen({
                   style={{
                     color: tk.text.primary,
                     fontSize: rnType.title.size,
+                    lineHeight: rnType.title.lineHeight,
                     fontWeight: FONT_WEIGHTS.semibold,
                   }}
                 >
@@ -539,6 +569,7 @@ export function AdminConsoleScreen({
                     style={{
                       color: tk.text.primary,
                       fontSize: rnType.title.size,
+                      lineHeight: rnType.title.lineHeight,
                       fontWeight: FONT_WEIGHTS.semibold,
                     }}
                   >
@@ -566,6 +597,7 @@ export function AdminConsoleScreen({
                       style={{
                         color: tk.text.primary,
                         fontSize: rnType.bodySm.size,
+                        lineHeight: rnType.bodySm.lineHeight,
                         fontWeight: FONT_WEIGHTS.semibold,
                       }}
                     >
@@ -641,6 +673,7 @@ export function AdminConsoleScreen({
                   style={{
                     color: tk.text.primary,
                     fontSize: rnType.title.size,
+                    lineHeight: rnType.title.lineHeight,
                     fontWeight: FONT_WEIGHTS.semibold,
                   }}
                 >
@@ -656,6 +689,7 @@ export function AdminConsoleScreen({
                 style={{
                   color: tk.text.primary,
                   fontSize: rnType.bodySm.size,
+                  lineHeight: rnType.bodySm.lineHeight,
                   fontWeight: FONT_WEIGHTS.semibold,
                 }}
               >
@@ -733,6 +767,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },

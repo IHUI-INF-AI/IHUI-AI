@@ -1465,6 +1465,15 @@ export { CompanyCapabilitiesScreen } from './features/company/CompanyCapabilitie
 export type { CompanyCapabilitiesScreenProps } from './features/company/CompanyCapabilitiesScreen'
 export { CompanyDepartmentScreen } from './features/company/CompanyDepartmentScreen'
 export type { CompanyDepartmentScreenProps } from './features/company/CompanyDepartmentScreen'
+// 2026-12-15：能力库/部门详情的「页面 chip」优先进原生屏（web 路径 → 路由名 + 参数；
+// 表外回落系统浏览器）。判据在 apps/mobile-rn/src/lib/__tests__/company-native-routes.test.ts。
+export {
+  COMPANY_NATIVE_ROUTES,
+  COMPANY_BROWSER_ONLY,
+  companyNativeTargetOf,
+  normalizeCompanyHref,
+} from './features/company/company-native-routes'
+export type { CompanyNativeTarget } from './features/company/company-native-routes'
 export type { QuickNotesScreenProps, QuickNoteDraft } from './features/notes/QuickNotesScreen'
 export { SectionHeader } from './components'
 export type { SectionHeaderProps } from './components'

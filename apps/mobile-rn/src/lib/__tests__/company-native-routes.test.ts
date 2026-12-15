@@ -1,0 +1,113 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 公司能力库「页面 chip」原生导航映射的判据锁（2026-12-15 立）。
+ *
+ * `packages/app/src/features/company/company-native-routes.ts` 把能力库 href 接到原生路由；
+ * 本测试钉住四件事，防止那张表漂成「第二份台账」：
+ *   ① 每条接入的 web 键在台账里 status='aligned'（判过有承载，不是猜的）；
+ *   ② 每个目标路由在 ui-routes.generated.ts 真实注册（写错名字立刻红）；
+ *   ③ admin 深页的 route 参数在 ADMIN_PAGES 命中（否则会落到管理台概览 = 错页）；
+ *   ④ departments.ts 的每条 href 都有去向：接入本表，或进 BROWSER_ONLY 并写清原因。
+ *
+ * 读的是仓库真实文件（与 gen-apps-native.test.ts 同法），不走 @ihui/rn-app 的测试替身。
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  COMPANY_BROWSER_ONLY,
+  COMPANY_NATIVE_ROUTES,
+  companyNativeTargetOf,
+  normalizeCompanyHref,
+} from '../../../../../packages/app/src/features/company/company-native-routes'
+
+const ROOT = resolve(process.cwd())
+const LEDGER = resolve(ROOT, '../../scripts/data/web-rn-screen-map.jsonl')
+const ROUTES = resolve(ROOT, 'src/constants/ui-routes.generated.ts')
+const ADMIN_PAGES = resolve(ROOT, 'src/screens/admin-pages.generated.ts')
+const DEPARTMENTS = resolve(ROOT, '../../packages/shared/src/data/company/departments.ts')
+
+function ledgerRows(): Array<{ web: string; status: string }> {
+  return readFileSync(LEDGER, 'utf8')
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as { web: string; status: string })
+}
+
+function registeredRoutes(): Set<string> {
+  const src = readFileSync(ROUTES, 'utf8')
+  return new Set(Array.from(src.matchAll(/\{ name: '(\w+)'/g)).map((m) => m[1] ?? ''))
+}
+
+function adminPageKeys(): Set<string> {
+  const src = readFileSync(ADMIN_PAGES, 'utf8')
+  return new Set(Array.from(src.matchAll(/^ {2}'([^']+)':/gm)).map((m) => m[1] ?? ''))
+}
+
+function companyHrefs(): string[] {
+  const src = readFileSync(DEPARTMENTS, 'utf8')
+  return [
+    ...new Set(
+      Array.from(src.matchAll(/href:\s*'([^']+)'/g)).map((m) => normalizeCompanyHref(m[1] ?? '')),
+    ),
+  ]
+}
+
+describe('公司能力库原生导航映射', () => {
+  it('每条接入的 web 键都在台账里判过 aligned（动态段按通配匹配）', () => {
+    const alignedWebs = ledgerRows()
+      .filter((r) => r.status === 'aligned')
+      .map((r) => r.web)
+    const patterns = alignedWebs.map((web) => {
+      // `messages/[type]` 这类动态段按「一段通配」匹配，与 parity.collectWebRoutes 同口径
+      const escaped = web.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      return new RegExp(`^${escaped.replace(/\\\[[^\]]+\\\]/g, '[^/]+')}$`)
+    })
+    const notAligned = Object.keys(COMPANY_NATIVE_ROUTES).filter(
+      (web) => !patterns.some((re) => re.test(web)),
+    )
+    expect(notAligned).toEqual([])
+  })
+
+  it('每个目标路由都在 ui-routes.generated.ts 真实注册', () => {
+    const routes = registeredRoutes()
+    const unknown = Object.entries(COMPANY_NATIVE_ROUTES)
+      .filter(([, target]) => !routes.has(target.route))
+      .map(([web, target]) => `${web} -> ${target.route}`)
+    expect(unknown).toEqual([])
+  })
+
+  it('admin 深页的 route 参数都在 ADMIN_PAGES 命中（否则落概览 = 错页）', () => {
+    const keys = adminPageKeys()
+    const missing = Object.entries(COMPANY_NATIVE_ROUTES)
+      .filter(([, target]) => target.route === 'AdminConsole' && target.params?.route)
+      .filter(([, target]) => !keys.has((target.params?.route ?? '').replace(/^admin\//, '')))
+      .map(([web, target]) => `${web} -> ${target.params?.route ?? ''}`)
+    expect(missing).toEqual([])
+  })
+
+  it('公司能力库每条 href 都有去向：接入本表或进 BROWSER_ONLY', () => {
+    const native = new Set(Object.keys(COMPANY_NATIVE_ROUTES))
+    const browser = new Set(Object.keys(COMPANY_BROWSER_ONLY))
+    const orphans = companyHrefs().filter((href) => !native.has(href) && !browser.has(href))
+    expect(orphans).toEqual([])
+  })
+
+  it('BROWSER_ONLY 每条都写清原因（≥12 字，验过才免）', () => {
+    const thin = Object.entries(COMPANY_BROWSER_ONLY)
+      .filter(([, reason]) => String(reason ?? '').trim().length < 12)
+      .map(([href]) => href)
+    expect(thin).toEqual([])
+  })
+
+  it('表外 href 返回 null，表内带 query/hash 也能命中', () => {
+    expect(companyNativeTargetOf('/assets?tab=wallet')).toEqual({ route: 'Assets' })
+    expect(companyNativeTargetOf('orders/')).toEqual({ route: 'Order' })
+    expect(companyNativeTargetOf('/company/departments/gm')).toBeNull()
+    expect(companyNativeTargetOf('')).toBeNull()
+  })
+})
