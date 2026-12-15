@@ -23843,7 +23843,15 @@
       "title": "Sidebar visibility tiers",
       "desc": "Choose which advanced features appear in the sidebar",
       "simpleMode": "Simple mode",
-      "simpleModeDesc": "Hide advanced entries and keep only common menus"
+      "simpleModeDesc": "Hide advanced entries and keep only common menus",
+      "developer": "Developer tools",
+      "developerDesc": "API keys, model configuration and debugging tools",
+      "relayOps": "Relay operations",
+      "relayOpsDesc": "Account pool, channel and billing operations console",
+      "advancedAi": "Advanced AI tools",
+      "advancedAiDesc": "Orchestration, evaluation and experimentation",
+      "experimental": "Experimental features",
+      "experimentalDesc": "Unstable new capabilities, subject to change"
     },
     "dataRightsTitle": "Data rights",
     "usageTitle": "Usage",

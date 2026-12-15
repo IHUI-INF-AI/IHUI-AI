@@ -23645,7 +23645,15 @@
       "title": "サイドバー表示階層",
       "desc": "サイドバーに表示する拡張機能を選択します",
       "simpleMode": "シンプルモード",
-      "simpleModeDesc": "拡張機能の入口を隠し、よく使うメニューだけを残します"
+      "simpleModeDesc": "拡張機能の入口を隠し、よく使うメニューだけを残します",
+      "developer": "開発者ツール",
+      "developerDesc": "APIキー、モデル設定、デバッグツール",
+      "relayOps": "モデルリレー運用",
+      "relayOpsDesc": "アカウントプール・チャネル・課金の運用コンソール",
+      "advancedAi": "高度なAIツール",
+      "advancedAiDesc": "オーケストレーション、評価、実験機能",
+      "experimental": "実験的機能",
+      "experimentalDesc": "未安定の新機能。予告なく変更される場合があります"
     },
     "dataRightsTitle": "データの権利",
     "usageTitle": "利用状況",

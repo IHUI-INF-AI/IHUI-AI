@@ -23967,7 +23967,15 @@
       "title": "側邊欄顯示層級",
       "desc": "選擇哪些進階功能顯示在側邊欄",
       "simpleMode": "簡潔模式",
-      "simpleModeDesc": "隱藏進階功能入口，只保留常用選單"
+      "simpleModeDesc": "隱藏進階功能入口，只保留常用選單",
+      "developer": "開發者工具",
+      "developerDesc": "API 金鑰、模型設定與除錯工具",
+      "relayOps": "模型中轉站營運",
+      "relayOpsDesc": "號池、通道與計費營運後台",
+      "advancedAi": "進階 AI 工具",
+      "advancedAiDesc": "編排、評估與實驗能力",
+      "experimental": "實驗性功能",
+      "experimentalDesc": "尚未穩定的新能力，可能隨時調整"
     },
     "dataRightsTitle": "資料權利",
     "usageTitle": "用量統計",

@@ -23977,7 +23977,15 @@
       "title": "侧边栏显示层级",
       "desc": "选择哪些进阶功能显示在侧边栏",
       "simpleMode": "简洁模式",
-      "simpleModeDesc": "隐藏进阶功能入口，只保留常用菜单"
+      "simpleModeDesc": "隐藏进阶功能入口，只保留常用菜单",
+      "developer": "开发者工具",
+      "developerDesc": "接口密钥、模型配置与调试工具",
+      "relayOps": "模型中转站运营",
+      "relayOpsDesc": "号池、通道与计费运营后台",
+      "advancedAi": "高级 AI 工具",
+      "advancedAiDesc": "编排、评测与实验能力",
+      "experimental": "实验性功能",
+      "experimentalDesc": "尚未稳定的新能力，可能随时调整"
     },
     "dataRightsTitle": "数据权利",
     "usageTitle": "用量统计",

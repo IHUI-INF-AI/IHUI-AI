@@ -23634,7 +23634,15 @@
       "title": "사이드바 표시 단계",
       "desc": "사이드바에 표시할 고급 기능을 선택합니다",
       "simpleMode": "간단 모드",
-      "simpleModeDesc": "고급 기능 항목을 숨기고 자주 쓰는 메뉴만 남깁니다"
+      "simpleModeDesc": "고급 기능 항목을 숨기고 자주 쓰는 메뉴만 남깁니다",
+      "developer": "개발자 도구",
+      "developerDesc": "API 키, 모델 설정, 디버깅 도구",
+      "relayOps": "모델 릴레이 운영",
+      "relayOpsDesc": "계정 풀, 채널, 과금 운영 콘솔",
+      "advancedAi": "고급 AI 도구",
+      "advancedAiDesc": "오케스트레이션, 평가, 실험 기능",
+      "experimental": "실험적 기능",
+      "experimentalDesc": "아직 안정되지 않은 신규 기능으로 변경될 수 있습니다"
     },
     "dataRightsTitle": "데이터 권리",
     "usageTitle": "사용량",
