@@ -144,25 +144,25 @@ export function ModelRecordScreen({
         key: 'total',
         label: t('modelRecord.statsTotal'),
         value: totalAll,
-        icon: <Database size={13} color={tk.text.secondary} />,
+        icon: <Database size={14} color={tk.text.secondary} />,
       },
       {
         key: 'deep',
         label: t('modelRecord.statsDeep'),
         value: deepCount,
-        icon: <Cpu size={13} color={tk.text.secondary} />,
+        icon: <Cpu size={14} color={tk.text.secondary} />,
       },
       {
         key: 'recommend',
         label: t('modelRecord.statsRecommend'),
         value: recommendCount,
-        icon: <ShieldCheck size={13} color={tk.text.secondary} />,
+        icon: <ShieldCheck size={14} color={tk.text.secondary} />,
       },
       {
         key: 'updated',
         label: t('modelRecord.updatedAt'),
         value: updatedAt,
-        icon: <Clock size={13} color={tk.text.secondary} />,
+        icon: <Clock size={14} color={tk.text.secondary} />,
       },
     ],
     [t, totalAll, deepCount, recommendCount, updatedAt, tk.text.secondary],
@@ -341,9 +341,9 @@ export function ModelRecordScreen({
                         {({ pressed }) => (
                           <View style={[styles.copyBtn, pressed ? styles.pressedSoft : null]}>
                             {copied ? (
-                              <Check size={13} color={tk.success.deep} />
+                              <Check size={14} color={tk.success.deep} />
                             ) : (
-                              <Copy size={13} color={tk.text.medium} />
+                              <Copy size={14} color={tk.text.medium} />
                             )}
                             <Text style={[styles.copyText, copied ? styles.copyTextDone : null]}>
                               {copied ? t('modelRecord.copied') : t('modelRecord.copy')}
@@ -363,7 +363,7 @@ export function ModelRecordScreen({
                         >
                           {({ pressed }) => (
                             <View style={[styles.sourceBtn, pressed ? styles.pressedSoft : null]}>
-                              <ExternalLink size={13} color={tk.text.medium} />
+                              <ExternalLink size={14} color={tk.text.medium} />
                               <Text style={styles.sourceText}>{t('modelRecord.source')}</Text>
                             </View>
                           )}

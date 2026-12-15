@@ -77,7 +77,7 @@ export function MasterTaskCard({
             {masterStatusLabel(run.status)}
           </Text>
         </View>
-        {active ? <Activity size={13} color={toneColor(tk, tone)} style={styles.pulse} /> : null}
+        {active ? <Activity size={14} color={toneColor(tk, tone)} style={styles.pulse} /> : null}
         <Text style={styles.time}>{shortTime(run.createdAt, locale)}</Text>
       </View>
 
@@ -193,7 +193,7 @@ export function MasterTaskCard({
             accessibilityRole="button"
           >
             <ChevronDown
-              size={13}
+              size={14}
               color={tk.text.secondary}
               style={expanded ? styles.rotated : undefined}
             />

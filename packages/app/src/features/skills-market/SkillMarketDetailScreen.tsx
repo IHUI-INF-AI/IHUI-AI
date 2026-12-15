@@ -166,21 +166,21 @@ export function SkillMarketDetailScreen({
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <Download size={13} color={tk.text.secondary} strokeWidth={2} />
+            <Download size={14} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.meta}>
               {t('skillsMarket.installs', { count: entry.installCount })}
             </Text>
           </View>
           {entry.author ? (
             <View style={styles.metaRow}>
-              <User size={13} color={tk.text.secondary} strokeWidth={2} />
+              <User size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('skillsMarket.author')}</Text>
               <Text style={styles.metaValue}>{entry.author}</Text>
             </View>
           ) : null}
           {updated ? (
             <View style={styles.metaRow}>
-              <Calendar size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaLabel}>{t('skillsMarket.updatedAt')}</Text>
               <Text style={styles.metaValue}>{updated}</Text>
             </View>

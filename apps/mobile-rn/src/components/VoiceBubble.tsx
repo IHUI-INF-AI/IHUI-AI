@@ -74,9 +74,9 @@ export function VoiceBubble({
         accessibilityLabel={status.playing ? t('chat.voicePause') : t('chat.voicePlay')}
       >
         {status.playing ? (
-          <Pause size={13} color={btnFg} fill={btnFg} />
+          <Pause size={14} color={btnFg} fill={btnFg} />
         ) : (
-          <Play size={13} color={btnFg} fill={btnFg} />
+          <Play size={14} color={btnFg} fill={btnFg} />
         )}
       </Tappable>
       <View style={styles.bars}>

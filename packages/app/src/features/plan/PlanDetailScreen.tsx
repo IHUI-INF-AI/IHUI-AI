@@ -570,7 +570,7 @@ export function PlanDetailScreen({
                 accessibilityLabel={t('planPage.addStep')}
                 onPress={onAddStep}
               >
-                <Plus size={13} color={tk.text.secondary} strokeWidth={2.2} />
+                <Plus size={14} color={tk.text.secondary} strokeWidth={2.2} />
                 <Text style={styles.secondaryBtnText}>{t('planPage.addStep')}</Text>
               </Button>
             ) : null}
@@ -598,7 +598,7 @@ export function PlanDetailScreen({
                           disabled={i === 0}
                           onPress={() => onMoveStep(step.id, -1)}
                         >
-                          <ChevronUp size={15} color={tk.text.secondary} strokeWidth={2} />
+                          <ChevronUp size={16} color={tk.text.secondary} strokeWidth={2} />
                         </Tappable>
                         <Tappable
                           style={[
@@ -610,7 +610,7 @@ export function PlanDetailScreen({
                           disabled={i === displaySteps.length - 1}
                           onPress={() => onMoveStep(step.id, 1)}
                         >
-                          <ChevronDown size={15} color={tk.text.secondary} strokeWidth={2} />
+                          <ChevronDown size={16} color={tk.text.secondary} strokeWidth={2} />
                         </Tappable>
                         <Tappable
                           style={styles.iconBtn}

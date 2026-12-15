@@ -539,7 +539,7 @@ export function LlmSettingsScreen({
                                       {isPend(`test-model:${p.id}:${m.id}`) ? (
                                         <Loading size={20} color={tk.text.secondary} />
                                       ) : (
-                                        <Zap size={13} color={tk.text.medium} />
+                                        <Zap size={14} color={tk.text.medium} />
                                       )}
                                     </Tappable>
                                   ) : null}
@@ -552,7 +552,7 @@ export function LlmSettingsScreen({
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.compare')}
                                     >
-                                      <ArrowLeftRight size={13} color={tk.text.medium} />
+                                      <ArrowLeftRight size={14} color={tk.text.medium} />
                                     </Tappable>
                                   ) : null}
                                   {onCopyModel ? (
@@ -564,7 +564,7 @@ export function LlmSettingsScreen({
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.copyToProvider')}
                                     >
-                                      <Copy size={13} color={tk.text.medium} />
+                                      <Copy size={14} color={tk.text.medium} />
                                     </Tappable>
                                   ) : null}
                                   {onEditModel ? (
@@ -576,7 +576,7 @@ export function LlmSettingsScreen({
                                       accessibilityRole="button"
                                       accessibilityLabel={t('llmSettings.v2.edit')}
                                     >
-                                      <Edit3 size={13} color={tk.text.medium} />
+                                      <Edit3 size={14} color={tk.text.medium} />
                                     </Tappable>
                                   ) : null}
                                   {onDeleteModel ? (
@@ -592,7 +592,7 @@ export function LlmSettingsScreen({
                                       {isPend(`del-model:${p.id}:${m.id}`) ? (
                                         <Loading size={20} color={tk.text.secondary} />
                                       ) : (
-                                        <Trash2 size={13} color={tk.text.secondary} />
+                                        <Trash2 size={14} color={tk.text.secondary} />
                                       )}
                                     </Tappable>
                                   ) : null}
@@ -695,7 +695,7 @@ export function LlmSettingsScreen({
                             {isPend(`del-provider:${p.id}`) ? (
                               <Loading size={20} color={tk.text.secondary} />
                             ) : (
-                              <Trash2 size={13} color={tk.text.secondary} />
+                              <Trash2 size={14} color={tk.text.secondary} />
                             )}
                           </Tappable>
                         ) : null}

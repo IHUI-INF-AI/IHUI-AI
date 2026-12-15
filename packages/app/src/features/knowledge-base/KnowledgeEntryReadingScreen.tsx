@@ -144,13 +144,13 @@ export function KnowledgeEntryReadingScreen({
           <View style={styles.metaRow}>
             <Text style={styles.metaLabel}>{t('knowledgeBase.updatedAt')}</Text>
             <View style={styles.metaInline}>
-              <Calendar size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaValue}>{formatDateYmd(article.updatedAt)}</Text>
             </View>
           </View>
           <View style={styles.metaRow}>
             <View style={styles.metaInline}>
-              <Eye size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Eye size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaValue}>
                 {t('knowledgeBase.viewCount', { count: article.viewCount ?? 0 })}
               </Text>

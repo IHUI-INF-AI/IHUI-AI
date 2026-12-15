@@ -90,13 +90,13 @@ export function CircleIndexScreen({
             ) : null}
             <View style={styles.stats}>
               <View style={styles.stat}>
-                <Users size={13} color={tk.text.secondary} />
+                <Users size={14} color={tk.text.secondary} />
                 <Text style={styles.statText}>
                   {t('circleList.members', { count: item.memberCount })}
                 </Text>
               </View>
               <View style={styles.stat}>
-                <MessageSquare size={13} color={tk.text.secondary} />
+                <MessageSquare size={14} color={tk.text.secondary} />
                 <Text style={styles.statText}>
                   {t('circleList.posts', { count: item.postCount })}
                 </Text>

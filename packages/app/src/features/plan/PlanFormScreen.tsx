@@ -262,7 +262,7 @@ export function PlanFormScreen({
                   accessibilityLabel={t('planPage.removeStep')}
                   onPress={() => removeStep(i)}
                 >
-                  <Trash2 size={15} color={tk.error.onBg} strokeWidth={2} />
+                  <Trash2 size={16} color={tk.error.onBg} strokeWidth={2} />
                 </Tappable>
               </View>
               <TextField

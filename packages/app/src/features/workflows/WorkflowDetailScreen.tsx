@@ -307,7 +307,7 @@ export function WorkflowDetailScreen({
                 disabled={busy}
                 onPress={startEditInfo}
               >
-                <Info size={13} color={tk.text.medium} strokeWidth={2} />
+                <Info size={14} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.outlineBtnText}>{t('workflowsPage.editInfo')}</Text>
               </Button>
               <Button variant="ghost"
@@ -324,7 +324,7 @@ export function WorkflowDetailScreen({
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
               >
-                <Play size={13} color={tk.brand.ctaForeground} strokeWidth={2.4} />
+                <Play size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
                 <Text style={styles.primaryBtnText}>{t('workflowsPage.triggerNow')}</Text>
               </Button>
               <Tappable
@@ -460,7 +460,7 @@ export function WorkflowDetailScreen({
                   onPress={() => onPage(Math.max(1, instPage - 1))}
                 >
                   <ChevronLeft
-                    size={13}
+                    size={14}
                     color={instPage <= 1 ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />
@@ -481,7 +481,7 @@ export function WorkflowDetailScreen({
                     {t('workflowsPage.next')}
                   </Text>
                   <ChevronRight
-                    size={13}
+                    size={14}
                     color={instPage >= totalPages ? tk.text.secondary : tk.text.medium}
                     strokeWidth={2.4}
                   />

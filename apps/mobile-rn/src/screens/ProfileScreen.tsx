@@ -744,7 +744,7 @@ export function ProfileScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={t('profile.editProfile')}
                       >
-                        <Pencil size={15} color={tokens.text.secondary} />
+                        <Pencil size={16} color={tokens.text.secondary} />
                         <Text style={styles.accountActionText}>{t('profile.editProfile')}</Text>
                       </Tappable>
                       {user.isVip === 1 ? (
@@ -755,7 +755,7 @@ export function ProfileScreen() {
                             onPress={() => rootNav?.navigate('Wallet')}
                             accessibilityLabel={t('wallet.recharge')}
                           >
-                            <Wallet size={15} color={tokens.brand.ctaForeground} />
+                            <Wallet size={16} color={tokens.brand.ctaForeground} />
                             <Text style={styles.accountActionTextPrimary}>
                               {t('wallet.recharge')}
                             </Text>
@@ -777,7 +777,7 @@ export function ProfileScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={t('wallet.recharge')}
                           >
-                            <Wallet size={15} color={tokens.text.primary} />
+                            <Wallet size={16} color={tokens.text.primary} />
                             <Text style={styles.accountActionTextStrong}>
                               {t('wallet.recharge')}
                             </Text>
@@ -788,7 +788,7 @@ export function ProfileScreen() {
                             onPress={() => rootNav?.navigate('Vip')}
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
-                            <Crown size={15} color={tokens.brand.ctaForeground} />
+                            <Crown size={16} color={tokens.brand.ctaForeground} />
                             <Text style={styles.accountActionTextPrimary}>
                               {t('vipTrader.openTitle')}
                             </Text>
@@ -835,7 +835,7 @@ export function ProfileScreen() {
                       accessibilityLabel={t('profile.levelIntro')}
                     >
                       <Text style={styles.levelIntroText}>{t('profile.levelIntro')}</Text>
-                      <ChevronRight size={13} color={tokens.text.secondary} />
+                      <ChevronRight size={14} color={tokens.text.secondary} />
                     </Tappable>
                   </View>
                   {showMembershipBenefits ? (
@@ -870,7 +870,7 @@ export function ProfileScreen() {
                           <Text style={styles.membershipUpgradeText}>
                             {t(user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle')}
                           </Text>
-                          <ChevronRight size={13} color={tokens.text.secondary} />
+                          <ChevronRight size={14} color={tokens.text.secondary} />
                         </Tappable>
                       </View>
                       <View style={styles.membershipBenefitList}>
@@ -889,7 +889,7 @@ export function ProfileScreen() {
                                   {t(benefit.descKey)}
                                 </Text>
                               </View>
-                              <Check size={15} color={tokens.success.deepText} />
+                              <Check size={16} color={tokens.success.deepText} />
                             </View>
                           )
                         })}

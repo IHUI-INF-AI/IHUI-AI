@@ -333,7 +333,7 @@ export function GoalCard(props: GoalCardProps) {
               <>
                 {goal.status === 'done' ? (
                   <View style={s.doneBar}>
-                    <CheckCircle2 size={13} color={tokens.brand.DEFAULT} />
+                    <CheckCircle2 size={14} color={tokens.brand.DEFAULT} />
                     <Text style={s.doneText}>
                       {t('goalCard.achievedInTime', {
                         totalTime: formatDuration(achievedMs),
@@ -385,7 +385,7 @@ export function GoalCard(props: GoalCardProps) {
                         onPress={() => props.onRemoveBlocker(index)}
                         accessibilityLabel={t('goalCard.blockerRemove')}
                       >
-                        <X size={13} color={tokens.text.medium} />
+                        <X size={14} color={tokens.text.medium} />
                       </Tappable>
                     </View>
                   ))}

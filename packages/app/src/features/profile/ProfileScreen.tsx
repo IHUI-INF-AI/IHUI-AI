@@ -115,7 +115,7 @@ export function ProfileScreen({
               ) : null}
               {user?.email ? (
                 <View style={styles.subTextRow}>
-                  <Mail size={13} color={tk.text.medium} />
+                  <Mail size={14} color={tk.text.medium} />
                   <Text style={styles.subText} numberOfLines={1} ellipsizeMode="middle">
                     {user.email}
                   </Text>
@@ -123,7 +123,7 @@ export function ProfileScreen({
               ) : null}
               {user?.phone ? (
                 <View style={styles.subTextRow}>
-                  <Phone size={13} color={tk.text.medium} />
+                  <Phone size={14} color={tk.text.medium} />
                   <Text style={styles.subText} numberOfLines={1}>
                     {formatPhone(user.phone)}
                   </Text>

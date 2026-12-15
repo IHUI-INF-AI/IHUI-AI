@@ -477,7 +477,7 @@ function EduAttendanceScreen() {
         accessibilityRole="button"
         style={action.secondaryBtn}
       >
-        <QrCode size={15} color={tk.text.primary} />
+        <QrCode size={16} color={tk.text.primary} />
         <Text style={action.secondaryBtnText}>{t('eduAttendance.qrEntry')}</Text>
       </Tappable>
       {/* 请假审批入口:与 web 考勤页「请假」Tab 同一端点族(列表/通过/驳回/删除) */}

@@ -237,11 +237,11 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
           {/* 权益行(原整段说明结构化) */}
           <View style={styles.benefits}>
             <BenefitRow
-              icon={<Sparkles size={15} color={tokens.brandAccent.deep} />}
+              icon={<Sparkles size={16} color={tokens.brandAccent.deep} />}
               text={t('sr.firstBonus', { n: reward })}
             />
             <BenefitRow
-              icon={<UserPlus size={15} color={tokens.brandAccent.deep} />}
+              icon={<UserPlus size={16} color={tokens.brandAccent.deep} />}
               text={t('sr.inviteNote')}
             />
           </View>

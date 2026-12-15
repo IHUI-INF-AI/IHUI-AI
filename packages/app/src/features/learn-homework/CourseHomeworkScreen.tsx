@@ -168,7 +168,7 @@ export function CourseHomeworkScreen({
                   </View>
                   {!selected ? (
                     <View style={styles.answerEntry}>
-                      <Upload size={13} color={tk.brand.DEFAULT} strokeWidth={2} />
+                      <Upload size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
                       <Text style={styles.answerEntryText}>{t('learnHomework.answerAction')}</Text>
                     </View>
                   ) : null}

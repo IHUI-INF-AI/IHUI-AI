@@ -151,19 +151,19 @@ export function AiWorkspaceProjectScreen({
           </Text>
           <View style={styles.metaRow}>
             <View style={styles.metaInline}>
-              <FileText size={13} color={tk.text.secondary} strokeWidth={2} />
+              <FileText size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {t('aiWorkspace.fileCount', { count: fileCount })}
               </Text>
             </View>
             <View style={styles.metaInline}>
-              <Users size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Users size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>
                 {t('aiWorkspace.memberCount', { count: memberCount })}
               </Text>
             </View>
             <View style={styles.metaInline}>
-              <Calendar size={13} color={tk.text.secondary} strokeWidth={2} />
+              <Calendar size={14} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.metaText}>{formatDateYmd(project.updatedAt)}</Text>
             </View>
           </View>
@@ -172,7 +172,7 @@ export function AiWorkspaceProjectScreen({
         {/* 成员 —— 后端无端点，空数组即空态；不编造成员 */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
-            <Users size={15} color={tk.text.secondary} strokeWidth={2} />
+            <Users size={16} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('aiWorkspace.members')}</Text>
             <Text style={styles.sectionCount}>({members.length})</Text>
           </View>
@@ -193,7 +193,7 @@ export function AiWorkspaceProjectScreen({
         {/* 任务 —— 同上，web 的任务清单是页面内 mock，这里只认宿主注入的真数据 */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
-            <CheckCircle2 size={15} color={tk.text.secondary} strokeWidth={2} />
+            <CheckCircle2 size={16} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('aiWorkspace.tasks')}</Text>
             <Text style={styles.sectionCount}>({tasks.length})</Text>
           </View>
@@ -218,7 +218,7 @@ export function AiWorkspaceProjectScreen({
         {/* 文件 —— web FilesSection：上传区 + 错误行 + 文件列表（转 Markdown / 删除） */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
-            <FileText size={15} color={tk.text.secondary} strokeWidth={2} />
+            <FileText size={16} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.sectionTitle}>{t('aiWorkspace.files')}</Text>
             <Text style={styles.sectionCount}>({files.length})</Text>
           </View>
@@ -229,7 +229,7 @@ export function AiWorkspaceProjectScreen({
               onPress={onUpload}
               disabled={uploading}
             >
-              <Upload size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
+              <Upload size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
               <Text style={styles.uploadBtnText}>
                 {uploading ? t('aiWorkspace.uploading') : t('aiWorkspace.upload')}
               </Text>
@@ -274,7 +274,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onConvert(file)}
                         disabled={busy}
                       >
-                        <Sparkles size={13} color={tk.text.secondary} strokeWidth={2} />
+                        <Sparkles size={14} color={tk.text.secondary} strokeWidth={2} />
                         <Text style={styles.actionBtnText}>
                           {converting
                             ? t('aiWorkspace.converting')
@@ -288,7 +288,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onRemove(file)}
                         disabled={busy}
                       >
-                        <Trash2 size={13} color={tk.error.onBg} strokeWidth={2} />
+                        <Trash2 size={14} color={tk.error.onBg} strokeWidth={2} />
                         <Text style={[styles.actionBtnText, styles.actionBtnDanger]}>
                           {removing ? t('aiWorkspace.removing') : t('common.delete')}
                         </Text>
@@ -305,7 +305,7 @@ export function AiWorkspaceProjectScreen({
         {convertResult ? (
           <View style={styles.sectionCard}>
             <View style={styles.sectionHead}>
-              <Sparkles size={15} color={tk.text.secondary} strokeWidth={2} />
+              <Sparkles size={16} color={tk.text.secondary} strokeWidth={2} />
               <Text style={styles.sectionTitle} numberOfLines={1}>
                 {t('aiWorkspace.convertResult')}
               </Text>
@@ -316,7 +316,7 @@ export function AiWorkspaceProjectScreen({
                   accessibilityRole="button"
                   accessibilityLabel={t('common.close')}
                 >
-                  <X size={15} color={tk.text.secondary} strokeWidth={2} />
+                  <X size={16} color={tk.text.secondary} strokeWidth={2} />
                 </Tappable>
               ) : null}
             </View>

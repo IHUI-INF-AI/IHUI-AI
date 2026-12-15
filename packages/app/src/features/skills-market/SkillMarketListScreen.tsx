@@ -95,7 +95,7 @@ export function SkillMarketListScreen({
               onPress={onOpenPurchases}
               accessibilityRole="button"
             >
-              <ShoppingBag size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+              <ShoppingBag size={14} color={tk.brandAccent.deep} strokeWidth={2} />
               <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
             </Button>
           ) : null}

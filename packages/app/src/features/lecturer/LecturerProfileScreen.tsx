@@ -196,7 +196,7 @@ function ChannelCard({
           {channel.lecturerName ?? t('lecturer.unknownLecturer')}
         </Text>
         <View style={styles.channelMetaRow}>
-          <Eye size={13} color={tk.text.secondary} strokeWidth={2} />
+          <Eye size={14} color={tk.text.secondary} strokeWidth={2} />
           <Text style={styles.channelMeta}>
             {t('lecturer.viewCount', { count: channel.viewCount })}
           </Text>

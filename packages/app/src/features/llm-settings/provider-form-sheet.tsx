@@ -339,7 +339,7 @@ export function LlmProviderFormSheet({
                 marginTop: 6,
               }}
             >
-              <FileText size={13} color={tone.text.primary} />
+              <FileText size={14} color={tone.text.primary} />
               <Text style={{ fontSize: rnType.caption.size, color: tone.text.primary }}>
                 {t('llmSettings.v2.providerDialog.docs')}
               </Text>
@@ -391,7 +391,7 @@ export function LlmProviderFormSheet({
                   justifyContent: 'center',
                 }}
               >
-                <ClipboardPaste size={15} color={tone.text.primary} />
+                <ClipboardPaste size={16} color={tone.text.primary} />
               </Tappable>
             ) : null}
           </View>

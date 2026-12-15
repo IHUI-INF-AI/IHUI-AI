@@ -213,7 +213,7 @@ function UrlRow({
         void openExternal(url)
       }}
     >
-      <ExternalLink size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+      <ExternalLink size={14} color={tk.brandAccent.deep} strokeWidth={2} />
       <Text style={styles.linkText} numberOfLines={2}>
         {url}
       </Text>
@@ -351,9 +351,9 @@ export function EduAiVideoComposeScreen({
               onPress={onCreate}
             >
               {creating ? (
-                <Loader2 size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
+                <Loader2 size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
               ) : (
-                <Clapperboard size={15} color={tk.brand.ctaForeground} strokeWidth={2} />
+                <Clapperboard size={16} color={tk.brand.ctaForeground} strokeWidth={2} />
               )}
               <Text style={styles.ctaText}>
                 {creating ? t('eduAiPage.videoCreating') : t('eduAiPage.videoCreateBtn')}
@@ -394,7 +394,7 @@ export function EduAiVideoComposeScreen({
                     <View
                       style={[styles.stepNode, { borderColor: tone.fg, backgroundColor: tone.bg }]}
                     >
-                      <NodeIcon size={15} color={tone.fg} strokeWidth={2} />
+                      <NodeIcon size={16} color={tone.fg} strokeWidth={2} />
                     </View>
                     {!isLast ? (
                       <View
@@ -430,9 +430,9 @@ export function EduAiVideoComposeScreen({
                         onPress={() => onToggleStep(viewTask.id, stepKey)}
                       >
                         {isExpanded ? (
-                          <ChevronDown size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+                          <ChevronDown size={14} color={tk.brandAccent.deep} strokeWidth={2} />
                         ) : (
-                          <ChevronRight size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+                          <ChevronRight size={14} color={tk.brandAccent.deep} strokeWidth={2} />
                         )}
                         <Text style={[styles.rowSub, { color: tk.brandAccent.deep }]}>
                           {t('eduAiPage.videoDetail')}
@@ -451,9 +451,9 @@ export function EduAiVideoComposeScreen({
                         onPress={() => onRegenerate(viewTask.id, stepKey)}
                       >
                         {isRegenerating ? (
-                          <Loader2 size={13} color={tk.text.secondary} strokeWidth={2} />
+                          <Loader2 size={14} color={tk.text.secondary} strokeWidth={2} />
                         ) : (
-                          <RefreshCw size={13} color={tk.text.secondary} strokeWidth={2} />
+                          <RefreshCw size={14} color={tk.text.secondary} strokeWidth={2} />
                         )}
                         <Text style={styles.outlineBtnText}>{t('eduAiPage.videoRegenerate')}</Text>
                       </Button>
@@ -509,7 +509,7 @@ export function EduAiVideoComposeScreen({
                       { width: 28, height: 28, borderColor: tone.fg, backgroundColor: tone.bg },
                     ]}
                   >
-                    <TaskStatusIcon size={13} color={tone.fg} strokeWidth={2} />
+                    <TaskStatusIcon size={14} color={tone.fg} strokeWidth={2} />
                   </View>
                   <View style={styles.historyMain}>
                     <Text style={styles.historyPrompt} numberOfLines={1}>

@@ -116,7 +116,7 @@ export function UserFansScreen({
                 </View>
                 {fan.followed ? (
                   <View style={styles.followedTag}>
-                    <UserCheck size={13} color={tk.success.deepText} />
+                    <UserCheck size={14} color={tk.success.deepText} />
                     <Text style={styles.followedText}>{t('userFans.followed')}</Text>
                   </View>
                 ) : (
@@ -131,7 +131,7 @@ export function UserFansScreen({
                     disabled={pendingUserId !== null}
                     accessibilityLabel={t('userFans.follow')}
                   >
-                    <UserPlus size={13} color={tk.brand.ctaForeground} />
+                    <UserPlus size={14} color={tk.brand.ctaForeground} />
                     <Text style={styles.followBtnText}>{t('userFans.follow')}</Text>
                   </Button>
                 )}

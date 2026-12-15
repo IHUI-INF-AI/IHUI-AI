@@ -111,7 +111,7 @@ export function LetterChatScreen({
                   disabled={isDeleting}
                   hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 >
-                  <Trash2 size={13} color={tk.text.secondary} />
+                  <Trash2 size={14} color={tk.text.secondary} />
                 </Tappable>
                 <View style={item.mine ? styles.bubbleMine : styles.bubbleTheirs}>
                   <Text style={item.mine ? styles.bubbleMineText : styles.bubbleTextTheirs}>

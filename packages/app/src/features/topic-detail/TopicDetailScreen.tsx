@@ -186,7 +186,7 @@ export function TopicDetailScreen({
         <Pressable onPress={onPublish} accessibilityRole="button">
           {({ pressed }) => (
             <View style={[styles.publishBar, pressed ? styles.cardPressed : null]}>
-              <PenLine size={15} color={tk.text.secondary} />
+              <PenLine size={16} color={tk.text.secondary} />
               <Text style={styles.publishText} numberOfLines={1}>
                 {t('topic.detail.publishPlaceholder')}
               </Text>
