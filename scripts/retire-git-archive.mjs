@@ -140,6 +140,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
+import { listEntries } from './lib/archive-root.mjs'
 import { gitArchiveDir, resolveBackupDir, siblingGitdir } from './lib/gitdir.mjs'
 import { isPathInside as isInsideRoot } from './lib/path-containment.mjs'
 
@@ -369,10 +370,7 @@ export function classifyEntry({
 }
 
 /** 枚举归档根顶层条目。根不可读 ⇒ 抛错,由调用方判"无法判定",不得当成"空目录 = 无可删"。 */
-export function listEntries(root) {
-  if (!existsSync(root)) throw new Error(`归档根不存在:${root}`)
-  return readdirSync(root).sort((a, b) => a.localeCompare(b))
-}
+export { listEntries }
 
 /**
  * 纯函数:双上限判定。

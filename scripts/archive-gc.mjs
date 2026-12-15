@@ -133,6 +133,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { gitArchiveRootFor } from './lib/gitdir.mjs'
 import { isPathInside as isInsideRoot } from './lib/path-containment.mjs'
+import { listEntries } from './lib/archive-root.mjs'
 
 export { isInsideRoot }
 
@@ -335,10 +336,7 @@ export function parseGeneration(name) {
 }
 
 /** 归档根顶层条目名(不可读 ⇒ 抛错,由调用方判"无法判定",不得当成空目录)。 */
-export function listEntries(root) {
-  if (!existsSync(root)) throw new Error(`归档根不存在:${root}`)
-  return readdirSync(root).sort((a, b) => a.localeCompare(b))
-}
+export { listEntries }
 
 /**
  * 单件分类。**判序是安全属性,不得重排**:
