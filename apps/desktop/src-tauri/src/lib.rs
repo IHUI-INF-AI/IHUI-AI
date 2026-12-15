@@ -5905,7 +5905,19 @@ fn open_local_file_window(app: &tauri::AppHandle, file: &str) -> bool {
     // 固定 label:重复打开不同文件时复用同一个窗口,不堆一屏预览窗。
     const PREVIEW_LABEL: &str = "ihui-file-preview";
     if let Some(existing) = app.get_webview_window(PREVIEW_LABEL) {
-        let _ = existing.close();
+        // 2026-12-15 修(多格式连开实测):原来是先 close() 再 build(),但 close 是
+        // **异步销毁** —— 紧接着 build 必然撞 `a webview with label ... already exists`,
+        // 于是每两次连续打开就有一次失败、回落深链静默无反应(实测 png→pdf 打开,
+        // PDF 打不开)。改成复用窗口直接 navigate:既无竞态,也不会闪一下窗。
+        let _ = existing.set_title(title);
+        if let Err(e) = existing.navigate(url) {
+            log::warn!("[file-open] 预览窗复用导航失败: {e}");
+            return false;
+        }
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        log::info!("[file-open] 已在预览窗打开(复用): {file}");
+        return true;
     }
     match tauri::WebviewWindowBuilder::new(app, PREVIEW_LABEL, tauri::WebviewUrl::External(url))
         .title(title)
@@ -5921,6 +5933,38 @@ fn open_local_file_window(app: &tauri::AppHandle, file: &str) -> bool {
             log::warn!("[file-open] 预览窗创建失败,回落深链: {e}");
             false
         }
+    }
+}
+
+/// 回收 1.33.1 首版误注册的压缩包关联(与 windows/hooks.nsi 的 IHUI_ASSOC_ARCHIVE_PURGE 同责)。
+///
+/// 为什么程序里也要做一遍:安装脚本只增不删 —— 老机器上那 5 个扩展名的
+/// OpenWithProgids 与 Applications\智汇AI.exe\SupportedTypes 值会一直留着,
+/// 用户右键"打开方式"里便多出一个点开只有空白窗的候选(桌面端没有解压预览能力)。
+/// 这里每次启动幂等清一次:值不在就立刻返回,零开销;装新包时 Explorer 若仍缓存旧候选,
+/// 一次重启进程即自愈。
+fn purge_legacy_archive_associations() {
+    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
+    use winreg::RegKey;
+    const EXTS: [&str; 5] = [".zip", ".7z", ".rar", ".tar", ".gz"];
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let flags = KEY_SET_VALUE | KEY_READ;
+    let mut cleared: Vec<&str> = Vec::new();
+    for ext in EXTS {
+        if let Ok(k) = hkcu.open_subkey_with_flags(format!("Software\\Classes\\{ext}\\OpenWithProgids"), flags) {
+            if k.delete_value("IHUI.Archive").is_ok() {
+                cleared.push(ext);
+            }
+        }
+        // 键名是安装器写的 Applications\<PRODUCTNAME>.exe,不是当前二进制的 ihui-app.exe。
+        if let Ok(k) = hkcu.open_subkey_with_flags("Software\\Classes\\Applications\\智汇AI.exe\\SupportedTypes", flags) {
+            let _ = k.delete_value(ext);
+        }
+    }
+    // 压缩包 ProgId 本体一并收掉(扩展名都不注册了,留着这条只是死候选)。
+    let _ = hkcu.delete_subkey_all("Software\\Classes\\IHUI.Archive");
+    if !cleared.is_empty() {
+        log::info!("[assoc] 已回收压缩包关联残留: {cleared:?}");
     }
 }
 
@@ -8309,6 +8353,8 @@ pub fn run() {
             if let Some(file) = file_open_arg(&launch_args) {
                 dispatch_file_open(app.handle(), &file);
             }
+            // 老版本误注册的压缩包关联自愈(见函数注释);幂等,值不在即返回。
+            purge_legacy_archive_associations();
             // 2026-12-15(李总实报):冷启动主窗偶发落站点 global-error(CDP 实证:首帧
             // 远程页 IPC fetch 被站点 CSP 拦 → hydration 抛错 → 错误边界)。页面内自愈
             // eval 依赖 on_page_load 时序,兜底再加一层**原生侧**判据:窗口标题(原生

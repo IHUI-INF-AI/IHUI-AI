@@ -61,6 +61,19 @@
   DeleteRegValue HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}"
 !macroend
 
+; 清掉早期版本(1.33.1 首版)写下的压缩包关联残留。
+; 背景:首版把 zip/7z/rar/tar/gz 也注册进了"打开方式",但桌面端没有解压预览能力,
+; 点开只会得到空白窗 —— 实测后从注册清单移除。安装器只增不删,老机器上那几条
+; 必须由本宏显式回收,否则用户升级后仍能在右键里看到这个坏候选。
+!macro IHUI_ASSOC_ARCHIVE_PURGE
+  !insertmacro IHUI_ASSOC_EXT_DEL ".zip" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".7z" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".rar" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".tar" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".gz" "IHUI.Archive"
+  DeleteRegKey HKCU "Software\Classes\IHUI.Archive"
+!macroend
+
 ; 文件复制前确保 $INSTDIR 存在(向导"选择安装位置"页用户改过的路径同样覆盖)。
 ; 正常路径下 NSIS 会由 SetOutPath 自动建目录,这里显式创建以便路径被占用/异常时更早暴露。
 !macro NSIS_HOOK_PREINSTALL
@@ -208,7 +221,8 @@
   !insertmacro IHUI_ASSOC_APP
   !insertmacro IHUI_ASSOC_PROGID "IHUI.Document" "${PRODUCTNAME} 文档"
   !insertmacro IHUI_ASSOC_PROGID "IHUI.Media" "${PRODUCTNAME} 媒体"
-  !insertmacro IHUI_ASSOC_PROGID "IHUI.Archive" "${PRODUCTNAME} 压缩包"
+  ; 压缩包关联已收口(见 IHUI_ASSOC_ARCHIVE_PURGE 注释),此处先清老机器残留
+  !insertmacro IHUI_ASSOC_ARCHIVE_PURGE
   ; 文档/表格/演示/文本
   !insertmacro IHUI_ASSOC_EXT ".doc" "IHUI.Document"
   !insertmacro IHUI_ASSOC_EXT ".docx" "IHUI.Document"
@@ -243,10 +257,7 @@
   !insertmacro IHUI_ASSOC_EXT ".mp3" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".wav" "IHUI.Media"
   !insertmacro IHUI_ASSOC_EXT ".m4a" "IHUI.Media"
-  ; 压缩包
-  !insertmacro IHUI_ASSOC_EXT ".zip" "IHUI.Archive"
-  !insertmacro IHUI_ASSOC_EXT ".7z" "IHUI.Archive"
-  !insertmacro IHUI_ASSOC_EXT ".rar" "IHUI.Archive"
-  !insertmacro IHUI_ASSOC_EXT ".tar" "IHUI.Archive"
-  !insertmacro IHUI_ASSOC_EXT ".gz" "IHUI.Archive"
+  ; 压缩包不注册(2026-12-15 实测后收口):桌面端没有解压预览能力,
+  ; 注册进去只会给用户一个点开就空白/触发下载的窗口,属于添乱。
+  ; 卸载段的注销清单仍保留这几条 —— 那是为了清掉旧版本可能写下的残留。
 !macroend
