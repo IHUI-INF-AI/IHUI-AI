@@ -26,30 +26,6 @@
       "reviewBy": "2027-06-30"
     },
     {
-      "path": "scripts/check-config-table-existence.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:O20d 守门:配置表名存在性机械门(check-config-table-existence.mjs)",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/check-dev-db-rotation-window.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件/外部命令取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:check-dev-db-rotation-window.mjs — 本机 dev 库口令轮换的**窗口判定器**(票 O69,2026-11-01)。",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/check-diagnostic-redaction.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:check-diagnostic-redaction — 子代理 stderr/stdout 诊断尾巴脱敏守门(G-998115 并入 T1,b76-08)。",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/check-error-message-bounded.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:G-998147 守门(b76-12b):进持久记录的错误文案必须\"只描述形状\",上限度量按 UTF-8 字节。",
-      "reviewBy": "2027-06-30"
-    },
-    {
       "path": "scripts/check-home-junctions.mjs",
       "kind": "direct-run-uncovered",
       "why": "直跑面无判面声明:本门按工作树文件/外部命令取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:AGENTS.md §26「家目录工具态一律 junction 改道」的完整性守门(2026-09-24 立)。",
@@ -65,18 +41,6 @@
       "path": "scripts/check-i18n-cross-end-wording.mjs",
       "kind": "direct-run-uncovered",
       "why": "直跑面无判面声明:本门按工作树文件/外部命令取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:check-i18n-cross-end-wording.mjs —— 跨端同名键文案漂移的**裁定对账尺**。",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/check-icu-locale-support.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:为什么需要:next-intl 只挂在 apps/web,其余端走 @ihui/i18n 的 ICU 子集解释器,",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/check-installer-assets.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:安装器品牌资产「引用 ↔ 打包 ↔ 落盘」三方对账守门(blocking)",
       "reviewBy": "2027-06-30"
     },
     {
