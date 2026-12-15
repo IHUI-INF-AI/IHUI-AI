@@ -236,12 +236,21 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       const remote = process.env.IHUI_LAND_PUSH_REMOTE || 'origin'
       const pushed = tryGit(['push', remote, `${commit}:refs/heads/main`, '--no-verify'])
       if (!pushed.ok) {
-        const fetched = tryGit(['fetch', remote, 'refs/heads/main'])
-        const rt = fetched.ok ? tryGit(['rev-parse', 'FETCH_HEAD']).out : ''
-        if (rt && rt !== commit) {
-          const moved = tryGit(['update-ref', 'refs/heads/main', rt, commit])
-          console.error(`远端已前进(${rt.slice(0, 10)}),本地对齐后重试本轮`)
-          if (moved.ok) continue
+        // 本机 origin/main 远程跟踪引用被幽灵锁卡死时 fetch 会报 "unable to update local ref",
+        // 因此改用 ls-remote(只读)取远端 tip,再原子替换本地 main 文件对齐后重试整轮。
+        const ls = tryGit(['ls-remote', remote, 'refs/heads/main'])
+        const rt = ls.ok ? ls.out.split(/\s+/)[0] : ''
+        if (rt && /^[0-9a-f]{40}$/.test(rt) && rt !== commit) {
+          try {
+            const refP = join(gitDir, 'refs', 'heads', 'main')
+            const tmpP = join(gitDir, `main.realign-${process.pid}-${Date.now()}`)
+            writeFileSync(tmpP, rt + '\n', 'utf8')
+            renameSync(tmpP, refP)
+            console.error(`远端已前进(${rt.slice(0, 10)}),本地对齐后重试本轮`)
+            continue
+          } catch (e2) {
+            console.error(`本地对齐失败(继续走本提交): ${String(e2.message ?? e2).slice(0, 120)}`)
+          }
         }
         console.error(`推送未成(本地入库仍有效): ${String(pushed.out).split('\n').filter(Boolean).slice(-2).join(' ')}`)
       } else {
