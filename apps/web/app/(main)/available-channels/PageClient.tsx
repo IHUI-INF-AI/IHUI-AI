@@ -96,7 +96,7 @@ export default function AvailableChannelsClient() {
       ) : channels.length === 0 ? (
         <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
           {channels.map((c) => (
             <Card key={c.providerCode}>
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">

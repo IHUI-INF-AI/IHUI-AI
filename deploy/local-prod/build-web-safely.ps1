@@ -39,6 +39,14 @@ function Test-DistComplete([string]$Dir) {
   foreach ($n in 'BUILD_ID', 'routes-manifest.json', 'required-server-files.json', 'build-manifest.json') {
     if (-not (Test-Path -LiteralPath (Join-Path $Dir $n))) { return $false }
   }
+  # 2026-12-15 修（实测事故）：next 在「编译」阶段就把上面 4 个标志文件写好了，
+  # 「生成静态页」阶段被杀时会留下看着完整、实则缺 server/preview-props.json 的半成品。
+  # 旧判据把它当完整候选直接上线 ⇒ 8801 报 ENOENT 起不来 ⇒ 回滚白跑一轮。
+  # 现在要求「构建跑到最后」的三件套，外加本脚本构建成功后才写的 .build-complete 标记。
+  if (-not (Test-Path -LiteralPath (Join-Path $Dir '.build-complete'))) { return $false }
+  foreach ($p in 'server\preview-props.json', 'prerender-manifest.json') {
+    if (-not (Test-Path -LiteralPath (Join-Path $Dir $p))) { return $false }
+  }
   return $true
 }
 
@@ -175,6 +183,10 @@ if (-not $SkipBuild) {
   }
   Write-Step ("构建结束：码 $code，耗时 {0:N1} 分钟" -f ($sw.Elapsed.TotalMinutes))
   if ($code -ne 0) { throw "next build 失败（码 $code），线上 .next 未改动，日志 $BuildLog" }
+  # 构建真正跑到底才写完成标记：供下次「复用候选」判据用（见 Test-DistComplete）。
+  # 先写标记再校验，校验不过时整份候选会被 throw 拦住、不会上线。
+  $builtId = (Get-Content -LiteralPath (Join-Path $Cand 'BUILD_ID') -Raw -ErrorAction SilentlyContinue)
+  Set-Content -LiteralPath (Join-Path $Cand '.build-complete') -Value (("BUILD_ID={0};finished={1:o}" -f "$builtId".Trim(), (Get-Date))) -Encoding utf8
 }
 
 # 二、校验

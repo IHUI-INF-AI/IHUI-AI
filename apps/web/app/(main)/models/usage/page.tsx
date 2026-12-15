@@ -197,7 +197,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
           ))}
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={i}>
             <CardContent className="min-[640px]:p-3 p-3">
@@ -385,7 +385,7 @@ export default function UsagePage() {
       </div>
 
       {/* 汇总卡片 */}
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
         {summaryCards.map((s) => {
           const Icon = s.icon
           return (

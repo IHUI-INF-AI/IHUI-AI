@@ -96,7 +96,7 @@ export default function ChannelStatusClient() {
         <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-3">
             {(['operational', 'degraded', 'down', 'maintenance'] as const).map((s) => (
               <div key={s} className="rounded-lg border bg-card p-3 text-center">
                 <p className="text-display font-medium tabular-nums">{count(s)}</p>
@@ -107,7 +107,7 @@ export default function ChannelStatusClient() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
             {channels.map((c) => (
               <Card key={c.providerCode}>
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">

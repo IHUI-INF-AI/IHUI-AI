@@ -456,11 +456,11 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
       {/* 卡片网格 / 列表。
           列数按「容器宽度」而非「视口宽度」决定(2026-12-15 修):本页常驻右侧工作区面板(≈440px),
           视口 1280 时按 min-[1024px] 会排 3 列、每列压到 130px,「官方价/实付价/输出价」被挤成竖排单字;
-          改 auto-fill + minmax 后,全屏 3 列、窄面板 1 列,同一份类名都成立。 */}
+          改 auto-fit + minmax 后,全屏 3 列、窄面板 1 列,同一份类名都成立。 */}
       {visible.length === 0 ? (
         <EmptyState onReset={handleResetFilters} />
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-3">
           {visible.map((m) => (
             <ModelCardGridMemo
               key={m.id}

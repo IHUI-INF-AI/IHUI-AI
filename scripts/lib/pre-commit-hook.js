@@ -425,7 +425,8 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
     } catch {
       console.error(
         '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了 textarea 或 select。' +
-          '改走 @/components/form 的 Textarea / Select;确需自定义几何行内写 form-exempt: <原因>。' +
+          '原生协议零改写用 @ihui/ui-react 的 Textarea / NativeSelect;要 label/error/计数/多选复合能力用 @/components/form 的 Textarea / Select;' +
+          '确需自定义几何行内写 form-exempt: <原因>。逐条出口见门脚本 RULES.fix。' +
           '存量迁移请对齐基线(node scripts/check-web-form-controls-single-source.mjs --update-baseline)。',
       )
       process.exit(1)
@@ -2214,6 +2215,41 @@ if (process.env.HUSKY_SKIP_BADGE_VERTICAL_CENTER !== '1') {
   }
 } else {
   console.log(`⏭  徽章文字垂直居中守门(${skipCause('HUSKY_SKIP_BADGE_VERTICAL_CENTER')}, 跳过)`)
+}
+
+// 🔲 面板族网格列数守门(2026-12-15 立,blocking)
+// 背景:模型中心族常驻右侧工作区面板(实测 ≈320–480px),但网格列数长期按视口断点写。
+//      视口 1280 被断点判成「很宽」⇒ 440px 面板里排 3~4 列 ⇒ 每列 130px,
+//      「官方价/实付价/输出价」竖排单字、「模型总数」截成「模…」、6 张资讯卡标题全断。
+// 本地只读扫 3 个目录(<1s),与提交内容无关也绿。
+// 跳过方法(紧急):HUSKY_SKIP_PANEL_GRID_WIDTH=1 git commit ...
+if (process.env.HUSKY_SKIP_PANEL_GRID_WIDTH !== '1') {
+  if (!run('🔲 面板族网格列数守门(按容器宽度而非视口, 2026-12-15 立)...', 'node scripts/check-panel-grid-width.mjs')) {
+    console.error('❌ 面板族网格列数守门失败,提交已阻止')
+    console.error('   修复:grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))];卡片 260、统计与资讯 150')
+    console.error('   自检:node scripts/check-panel-grid-width.mjs --self-test --list')
+    console.error('   紧急跳过:HUSKY_SKIP_PANEL_GRID_WIDTH=1 git commit ...')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  面板族网格列数守门(${skipCause('HUSKY_SKIP_PANEL_GRID_WIDTH')}, 跳过)`)
+}
+
+// 🏷  模型行展示名单一源守门(2026-12-15 立,blocking)
+// 背景:选择器曾把上游代号(dmodel/kmodel_latest)、路由档位(auto/balanced-model)、
+//      平台前缀(sn-glm-5-3)原样甩给用户。单测钉不住「有人把调用改回 m.id」,这里判结构。
+// 本地只读 3 个文件(<1s)。
+// 跳过方法(紧急):HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME=1 git commit ...
+if (process.env.HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME !== '1') {
+  if (!run('🏷  模型行展示名单一源守门(代号/档位必须走中文标签, 2026-12-15 立)...', 'node scripts/check-model-row-display-name.mjs')) {
+    console.error('❌ 模型行展示名单一源守门失败,提交已阻止')
+    console.error('   修复:展示名必须走 modelRowLabelOf / internalCodenameLabelOf / routeModeLabelOf,并传 provider')
+    console.error('   自检:node scripts/check-model-row-display-name.mjs --self-test')
+    console.error('   紧急跳过:HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME=1 git commit ...')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  模型行展示名单一源守门(${skipCause('HUSKY_SKIP_MODEL_ROW_DISPLAY_NAME')}, 跳过)`)
 }
 
 // 🧭 toggle 图标语义守门(2026-11-21 立,blocking)

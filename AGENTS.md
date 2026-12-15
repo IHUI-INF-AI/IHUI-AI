@@ -146,7 +146,8 @@
 ### 网格列数按容器宽度(强制,2026-12-15 立)
 - **判据**:凡可能被放进右侧工作区面板(实测 ≈320–480px 宽)的页面,网格列数**不得**用视口断点决定(`min-[Npx]:grid-cols-*`、`sm:/md:/lg:/xl:grid-cols-*`),必须按容器宽度自适应:`grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))]`,卡片类 N=240~260、统计块/资讯块 N=150。
 - **根因(2026-12-15 实测)**:`/models` 常驻 440px 面板,视口 1280 被断点判成"很宽"→ 排 3 列,每列压到 130px,「官方价/实付价/输出价」竖排单字;四项统计卡把「模型总数」截成「模…」;6 张资讯卡挤成 6 列标题全断。改 auto-fit+minmax 后同一份类名在面板内 1~2 列、全屏 3~4 列都成立。
-- **已改点**:`apps/web/app/(main)/models/` 的 `ModelsMarketplace`(260)、`ModelsHeader`(150)、`AiNewsStrip`(150);新增同类页面同判。
+- **已改点(模型中心族 11 处)**:`ModelsMarketplace`(260)、`ModelsHeader`(150)、`AiNewsStrip`(150×2)、`models/usage/page.tsx`(150×2)、`models/openclaw/page.tsx`(260/200)、`available-channels/PageClient.tsx`(300)、`channel-status/PageClient.tsx`(150/300)。`models/{contact,eval,prompts}/page.tsx` 因另一会话在飞占用未纳入,已在守门豁免表登记到期日 2026-12-22,到期前必须改掉并删豁免。
+- **守门**:`node scripts/check-panel-grid-width.mjs`(R1 面板族禁视口断点定列数 / R2 豁免须带原因+到期日 / R3 已改点须保持 `repeat(auto-fit`;`--self-test` 5 例、`--list` 逐条明细)。扫面 = `models/**`、`available-channels/**`、`channel-status/**`;注释里举例说明旧写法不算违规(先剥注释再判,保留换行)。已接线 pre-commit(blocking,应急 `HUSKY_SKIP_PANEL_GRID_WIDTH=1`)。
 - **例外**:无侧栏、容器≈视口的独占页可保留视口断点,但须在行内注明「独占页」。
 - **写 JSX 注意**:三元表达式分支里不能塞 `{/* 注释 */}`,`({/* … */}<div/>)` 会被解析成对象字面量并报 `Expected '</', got 'ident'`;注释要写在三元之外。
 ### 浮层水平居中(强制,2026-12-15 立)
