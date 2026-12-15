@@ -99,6 +99,9 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- ♻️ Refactor:LLM 设置 helpers 收为再导出，端内副本清零（§6 单一真相源） (26daba369)
+- 🔧 Chore/Other:钩子自动格式化残留收编——路由注册缩进与菜单项换行统一 (da0c091a5)
+- 📚 Docs:README 与启动脚本注释——缓存踩坑解法写进 -Status 输出 (95339c760)
 - 📚 Docs:收敛文档与 README 遗留改动 (3edc5df35)
 - ♻️ Refactor:收敛小程序端遗留改动 (63ded7b6e)
 - 🔧 Chore/Other:收敛脚本与部署遗留改动 (4a95bfb49)

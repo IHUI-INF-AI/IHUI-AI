@@ -88,6 +88,9 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- ♻️ 重构:LLM 设置 helpers 收为再导出，端内副本清零（§6 单一真相源） (26daba369)
+- 🔧 工程/其他:钩子自动格式化残留收编——路由注册缩进与菜单项换行统一 (da0c091a5)
+- 📚 文档:README 与启动脚本注释——缓存踩坑解法写进 -Status 输出 (95339c760)
 - 📚 文档:收敛文档与 README 遗留改动 (3edc5df35)
 - ♻️ 重构:收敛小程序端遗留改动 (63ded7b6e)
 - 🔧 工程/其他:收敛脚本与部署遗留改动 (4a95bfb49)

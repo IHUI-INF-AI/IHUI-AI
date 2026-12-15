@@ -476,14 +476,15 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       padding: rnSpacing['3xl'],
-      gap: rnSpacing['sm-loose'],
+      // 纵向间距与 web 端 Empty(gap-3=12)同一档,取自 empty-state-spec(RN 原为 sm-loose=10)
+      gap: EMPTY_GAP_PX,
       // 占位高台与小程序 .ihui-state 同取 SCREEN_STATES_STATE_MIN_HEIGHT_PX(防 loading 期塌零)
       minHeight: SCREEN_STATES_STATE_MIN_HEIGHT_PX,
     },
     stateGlyphCircle: {
-      width: 64,
-      height: 64,
-      borderRadius: rnRadius['2xl'], // 与小程序 .ihui-state-glyph-circle 同取 2xl 档(128 设计单位盒 = 64px + var(--radius-2xl));写 50% 会让两端一个圆角方、一个正圆
+      width: EMPTY_ICON_BOX_PX,
+      height: EMPTY_ICON_BOX_PX,
+      borderRadius: rnRadius[EMPTY_ICON_RADIUS_TIER], // 与 web Empty 图标砖(64 + rounded-2xl)同一档;写 50% 会让两端一个圆角方、一个正圆
       alignItems: 'center',
       justifyContent: 'center',
       // 空态图标底是「小块占位」不是卡片:L2 契约里小块标签/图标底取 surface.muted。
@@ -511,16 +512,17 @@ function createStyles(tk: AppThemeTokens) {
     stateBareIconBox: { alignItems: 'center', gap: rnSpacing.sm },
     stateGlyph: { fontSize: GLYPH_BOX_SIZES.sm, color: tk.text.medium },
     stateTitle: {
-      fontSize: rnType.strong.size,
-      fontWeight: FONT_WEIGHTS.semibold,
+      // 与 web Empty 标题(16 / font-medium)同一档;此前 strong=15 / semibold=600,两端差一号
+      fontSize: rnType[EMPTY_TITLE_TIER].size,
+      fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
       textAlign: 'center',
     },
     stateDesc: {
-      fontSize: rnType.bodySm.size,
+      fontSize: rnType[EMPTY_DESC_TIER].size,
       color: tk.text.medium,
       textAlign: 'center',
-      lineHeight: rnType.bodySm.lineHeight,
+      lineHeight: rnType[EMPTY_DESC_TIER].lineHeight,
     },
     stateBtn: {
       marginTop: rnSpacing['xs-loose'],

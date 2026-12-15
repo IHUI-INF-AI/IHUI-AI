@@ -2225,6 +2225,9 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- ♻️ 리팩터:LLM 设置 helpers 收为再导出，端内副本清零（§6 单一真相源） (26daba369)
+- 🔧 기타:钩子自动格式化残留收编——路由注册缩进与菜单项换行统一 (da0c091a5)
+- 📚 문서:README 与启动脚本注释——缓存踩坑解法写进 -Status 输出 (95339c760)
 - 📚 문서:收敛文档与 README 遗留改动 (3edc5df35)
 - ♻️ 리팩터:收敛小程序端遗留改动 (63ded7b6e)
 - 🔧 기타:收敛脚本与部署遗留改动 (4a95bfb49)
