@@ -638,6 +638,9 @@ progress {
   --color-glow-gold-soft: rgba(212, 175, 106, 0.1);
   --color-glow-gold-strong: rgba(212, 175, 106, 0.26);
 
+  /* 以下 2 档为 tokens.css 中存在而本区尚缺,由 sync-design-tokens.mjs 自动补入(勿手改) */
+  --text-vcenter-offset-xs: 1.4rpx;
+  --text-vcenter-offset-caption: 1rpx;
 }
 
 /* ===== 阿里妈妈方圆体 VF — 统一项目字体 (对齐原项目) =====
