@@ -312,7 +312,14 @@ try {
 
   $cmp = if ($latestVersion) { Compare-Version $version $latestVersion } else { 1 }
   if ($null -eq $cmp) { throw "版本比较失败：本次 '$version' / 线上 '$latestVersion'。" }
-  if ($cmp -le 0) { throw "app-version.json=$version 不高于线上 latest $latestVersion —— 同号发版不会触发任何更新，请先提升 app-version.json（对外版本号唯一真源）再等下一轮。" }
+  if ($cmp -le 0) {
+    # 版本未提升 ≠ 失败：这是稳态（提版本是人的决策，机器只负责"提了就自动发"）。
+    # 12-15 实测故障：throw ⇒ exit 1 ⇒ 守望器判"非跳过态失败，收工等人工"，整条自动发版链死掉。
+    # 改为 skipped-* 前缀出口，守望器 L46 按 `^skipped` 认作跳过、继续轮询等下一轮版本提升。
+    Write-Host "[auto-clean] app-version.json=$version 不高于线上 latest $latestVersion —— 无新版本可发（先提升 app-version.json 再等下一轮），本次跳过。" -ForegroundColor Yellow
+    Write-State @{ lastResult = 'skipped-same-version'; lastCheckedSha = $head }
+    exit 0
+  }
 
   $nowCode = [int64]((Get-Date).ToUniversalTime().ToString('yyMMddHH'))
   # FLOOR 下限（2026-12-15 修）：线上 latest 可能被外部误写回老版本（实测 11:24 被写成 0.0.9/26102816），
