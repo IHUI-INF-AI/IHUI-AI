@@ -28,6 +28,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -372,7 +373,7 @@ export default function AdminDocsPage() {
                 </div>
               </div>
               {contentMode === 'markdown' ? (
-                <textarea
+                <Textarea
                   id="d-content"
                   value={form.content}
                   onChange={(e) => setForm({ ...form, content: e.target.value })}

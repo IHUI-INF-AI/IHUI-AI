@@ -11,7 +11,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Card, CardContent, CardHeader, CardTitle, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Label, Textarea } from '@ihui/ui-react'
 import { CHART_GREEN, CHART_RED } from '@ihui/design-tokens'
 import {
   Badge,
@@ -146,9 +146,7 @@ export default function DemandAuditDetailPage() {
           {(error as Error).message}
         </div>
       ) : !row ? (
-        <div className="rounded-lg border empty-state">
-          {tc('noData')}
-        </div>
+        <div className="rounded-lg border empty-state">{tc('noData')}</div>
       ) : (
         <>
           <Card>
@@ -175,7 +173,7 @@ export default function DemandAuditDetailPage() {
               {canAct ? (
                 <div className="space-y-2 mt-4 pt-4">
                   <Label className="text-label">{t('opinionLabel')}</Label>
-                  <textarea
+                  <Textarea
                     className={textareaClass}
                     rows={3}
                     value={remark}

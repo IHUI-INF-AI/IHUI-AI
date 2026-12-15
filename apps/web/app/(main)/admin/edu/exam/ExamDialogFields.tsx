@@ -13,6 +13,7 @@ import {
   SelectItem,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { PaperForm } from './types'
@@ -60,7 +61,7 @@ export function ExamDialogFields({ form, onFormChange }: Props) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="p-qid">{t('fieldQuestionIdList')}</Label>
-        <textarea
+        <Textarea
           id="p-qid"
           className={textareaClass}
           value={form.questionIdList.join(',')}

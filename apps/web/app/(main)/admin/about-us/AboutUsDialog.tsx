@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 import { FIELDS, TEXTAREA_CLASS } from './helpers'
 import type { AboutUsItem } from './types'
@@ -56,7 +57,7 @@ export function AboutUsDialog({
             <div key={f.key} className="space-y-2">
               <Label htmlFor={`f-${f.key}`}>{t(f.label)}</Label>
               {f.type === 'textarea' ? (
-                <textarea
+                <Textarea
                   id={`f-${f.key}`}
                   value={form[f.key]}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}

@@ -17,6 +17,7 @@ import {
   Input,
   Label,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { textareaCls } from './helpers'
 import type { EduPlatform, CForm } from './types'
@@ -55,11 +56,7 @@ export function PlatformDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>{t('codeLabel')}</Label>
@@ -76,7 +73,7 @@ export function PlatformDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('remarkLabel')}</Label>
-            <textarea
+            <Textarea
               className={textareaCls}
               value={form.remark}
               onChange={(e) => onFormChange({ remark: e.target.value })}

@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass } from '@/lib/edu'
 import { ImageUpload } from '@/components/form/ImageUpload'
@@ -63,11 +64,7 @@ export function TopicsDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="t-title">{t('fieldTitle')}</Label>
             <Input
@@ -126,7 +123,7 @@ export function TopicsDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="t-desc">{t('fieldDescription')}</Label>
-            <textarea
+            <Textarea
               id="t-desc"
               className={textareaClass}
               rows={3}

@@ -28,7 +28,7 @@ import {
   Sparkles,
   Square,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -657,7 +657,7 @@ export default function GenUiAiPage() {
         </p>
 
         <FieldLabel hint="自然语言，越具体越好">业务需求</FieldLabel>
-        <textarea
+        <Textarea
           className={cn(AREA_CLASS, 'h-44')}
           value={requirement}
           onChange={(event) => setRequirement(event.target.value)}
@@ -714,7 +714,7 @@ export default function GenUiAiPage() {
 
       <section className="space-y-2 rounded-lg border border-stroke-field p-4">
         <FieldLabel hint="整个 JSON、```json 代码块、前后带解释都能解析">模型输出</FieldLabel>
-        <textarea
+        <Textarea
           className={cn(AREA_CLASS, 'h-56')}
           value={output}
           onChange={(event) => {
@@ -1000,7 +1000,7 @@ export default function GenUiAiPage() {
               把当前 spec 作为唯一基线，只改下面这句话点到的地方；模型仍输出完整
               spec，校验通过后照常走 diff 确认/存草稿/发布。
             </p>
-            <textarea
+            <Textarea
               id="gen-ui-ai-revision"
               aria-label="AI 增量修改指令"
               className={cn(AREA_CLASS, 'h-20')}

@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Save } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -506,7 +506,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title={t('importTitle')}>
             <p className="mb-2 text-size-caption text-muted-foreground">{t('importHint')}</p>
-            <textarea
+            <Textarea
               className={`${field} w-full font-mono text-size-caption`}
               rows={6}
               value={rawJson}

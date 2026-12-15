@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 import { EDIT_FIELDS, textareaClass } from './helpers'
 
@@ -57,7 +58,7 @@ export function DemandAuditEditDialog({
               <div key={f.key} className={f.type === 'textarea' ? 'col-span-2' : ''}>
                 <Label className="text-label">{f.label}</Label>
                 {f.type === 'textarea' ? (
-                  <textarea
+                  <Textarea
                     className={`${textareaClass} mt-1`}
                     rows={2}
                     value={form[f.key] ?? ''}

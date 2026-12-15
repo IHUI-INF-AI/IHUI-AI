@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Save, Trash2, FileUp, Link2 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
@@ -568,7 +568,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </Button>
             </div>
             <div className="mt-2 space-y-1">
-              <textarea
+              <Textarea
                 className={`${field} h-16 w-full`}
                 placeholder={t('invImportHint')}
                 value={invImportText}

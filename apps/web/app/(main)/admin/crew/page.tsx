@@ -29,6 +29,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import {
   checkCrewHealth,
@@ -247,7 +248,7 @@ export default function CrewPage() {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
           </div>
         ) : sessions.length === 0 ? (
-            <Empty variant="bare" className="py-10" title="暂无会话,点击右上角「新建会话」开始" />
+          <Empty variant="bare" className="py-10" title="暂无会话,点击右上角「新建会话」开始" />
         ) : (
           <div className="space-y-2">
             {sessions.map((s) => (
@@ -317,7 +318,7 @@ export default function CrewPage() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="inputMessage">任务消息 *</Label>
-              <textarea
+              <Textarea
                 id="inputMessage"
                 required
                 rows={4}

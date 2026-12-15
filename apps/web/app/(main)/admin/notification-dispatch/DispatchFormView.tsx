@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Loader2, Send } from 'lucide-react'
 
-import { Button, Input, Label, Checkbox, SelectableChip } from '@ihui/ui-react'
+import { Button, Input, Label, Checkbox, SelectableChip, Textarea } from '@ihui/ui-react'
 
 import {
   ROLES,
@@ -64,7 +64,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
       </div>
       <div className="space-y-2">
         <Label htmlFor="nd-content">{t('nd.fieldContent')}</Label>
-        <textarea
+        <Textarea
           id="nd-content"
           rows={4}
           maxLength={5000}
@@ -94,7 +94,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
       {form.targetMode === 'userIds' ? (
         <div className="space-y-2">
           <Label htmlFor="nd-uids">{t('nd.fieldUserIds')}</Label>
-          <textarea
+          <Textarea
             id="nd-uids"
             rows={4}
             value={form.userIdsText}

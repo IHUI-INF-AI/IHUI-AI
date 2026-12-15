@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { TEXT_FIELDS, textareaClass } from './helpers'
@@ -58,7 +59,7 @@ export function AiGcDialog({
             <div key={f.key} className="space-y-2">
               <Label htmlFor={`f-${f.key}`}>{f.label}</Label>
               {f.type === 'textarea' ? (
-                <textarea
+                <Textarea
                   id={`f-${f.key}`}
                   value={form[f.key]}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}

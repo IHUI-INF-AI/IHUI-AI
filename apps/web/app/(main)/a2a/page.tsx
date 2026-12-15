@@ -17,7 +17,16 @@ import {
   Send,
   XCircle,
 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { getA2ATaskStatus, listA2AAgents, registerA2AAgent, sendA2ATask } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
@@ -310,7 +319,6 @@ export default function A2APage() {
 
   return (
     <PageShell className="space-y-4">
-      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Network className="h-7 w-7 text-primary" />
@@ -441,7 +449,7 @@ export default function A2APage() {
 
             <div className="space-y-2">
               <Label htmlFor="a2a-agent-desc">{t('description')}</Label>
-              <textarea
+              <Textarea
                 id="a2a-agent-desc"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -539,7 +547,7 @@ export default function A2APage() {
 
               <div className="space-y-2">
                 <Label htmlFor="a2a-task-desc">{t('description')}</Label>
-                <textarea
+                <Textarea
                   id="a2a-task-desc"
                   value={taskDescription}
                   onChange={(e) => setTaskDescription(e.target.value)}
@@ -550,7 +558,7 @@ export default function A2APage() {
 
               <div className="space-y-2">
                 <Label htmlFor="a2a-task-input">{t('taskInput')}</Label>
-                <textarea
+                <Textarea
                   id="a2a-task-input"
                   value={taskInput}
                   onChange={(e) => setTaskInput(e.target.value)}

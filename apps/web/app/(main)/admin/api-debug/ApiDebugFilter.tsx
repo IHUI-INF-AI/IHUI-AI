@@ -6,7 +6,16 @@
 
 import { useTranslations } from 'next-intl'
 import { Send, Loader2 } from 'lucide-react'
-import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import {
+  Button,
+  Input,
+  Label,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Textarea,
+} from '@ihui/ui-react'
 import { METHODS, selectClass, textareaClass } from './helpers'
 import type { Method } from './types'
 
@@ -63,7 +72,7 @@ export function ApiDebugFilter({
         </div>
         <div className="space-y-2">
           <Label htmlFor="d-headers">{t('apiDebug.headers')}</Label>
-          <textarea
+          <Textarea
             id="d-headers"
             value={headers}
             onChange={(e) => setHeaders(e.target.value)}
@@ -75,7 +84,7 @@ export function ApiDebugFilter({
         {method !== 'GET' && (
           <div className="space-y-2">
             <Label htmlFor="d-body">{t('apiDebug.body')}</Label>
-            <textarea
+            <Textarea
               id="d-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}

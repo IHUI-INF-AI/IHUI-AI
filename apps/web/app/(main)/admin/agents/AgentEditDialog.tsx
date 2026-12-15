@@ -23,6 +23,7 @@ import {
   SelectItem,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { STATUS_OPTIONS, STATUS_KEY, selectClassLg } from './helpers'
 import type { AgentForm, Category } from './types'
@@ -76,7 +77,7 @@ export function AgentEditDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ed-desc">{t('fieldDescription')}</Label>
-            <textarea
+            <Textarea
               id="ed-desc"
               value={form.description}
               onChange={(e) => onFormChange({ ...form, description: e.target.value })}
@@ -185,7 +186,7 @@ export function AgentEditDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ed-remark">{tc('remark')}</Label>
-            <textarea
+            <Textarea
               id="ed-remark"
               value={form.remark}
               onChange={(e) => onFormChange({ ...form, remark: e.target.value })}
@@ -193,11 +194,7 @@ export function AgentEditDialog({
               className={textareaCls}
             />
           </div>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               {tc('cancel')}

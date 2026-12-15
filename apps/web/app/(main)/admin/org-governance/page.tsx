@@ -30,7 +30,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Building2, Coins, Database, Layers, ScrollText, ShieldCheck } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Textarea } from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
 import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -268,7 +268,7 @@ function PolicyEditor({
       {policyKey === 'model_allowlist' ? (
         <div className="space-y-2">
           <p className="text-label text-muted-foreground">{t('allowlistHint')}</p>
-          <textarea
+          <Textarea
             data-testid={`policy-${policyKey}-input`}
             value={modelIdsText}
             onChange={(e) => setModelIdsText(e.target.value)}
@@ -293,7 +293,7 @@ function PolicyEditor({
       {policyKey === 'feature_flags' ? (
         <div className="space-y-2">
           <p className="text-label text-muted-foreground">{t('flagsHint')}</p>
-          <textarea
+          <Textarea
             data-testid={`policy-${policyKey}-input`}
             value={flagsText}
             onChange={(e) => setFlagsText(e.target.value)}

@@ -16,6 +16,7 @@ import {
   Button,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { textareaCls } from './helpers'
@@ -50,11 +51,7 @@ export function ZhsIdentityDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('dialogEditTitle') : t('dialogCreateTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>UUID</Label>
@@ -102,7 +99,7 @@ export function ZhsIdentityDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('fieldRemark')}</Label>
-            <textarea
+            <Textarea
               className={textareaCls}
               value={form.remark}
               onChange={(e) => setForm({ ...form, remark: e.target.value })}
