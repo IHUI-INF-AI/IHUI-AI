@@ -59,7 +59,9 @@ export function NewsletterScreen() {
         void openExternal(`${WEB_BASE_URL}/blog/${slug}`)
       }}
       onOpenPrivacy={() => {
-        void openExternal(`${WEB_BASE_URL}/agreement/privacy-policy`)
+        // 隐私协议在 App 内已有原生承载（web /agreement/[type] ↔ RN AgreementByType），
+        // 旧写法把用户甩去浏览器看同一份协议，等于白丢一条原生链。
+        navigation.navigate('AgreementByType', { type: 'privacy-policy' })
       }}
     />
   )
