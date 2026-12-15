@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T08:02:12.175Z",
+  "generatedAt": "2026-12-15T08:03:33.165Z",
   "fileCount": 3005,
   "rules": [
     {
@@ -16,7 +16,7 @@
     }
   ],
   "totals": {
-    "F1": 235,
+    "F1": 231,
     "F2": 135
   },
   "files": {
@@ -26,13 +26,9 @@
       "apps/web/app/(main)/admin/agents/AgentEditDialog.tsx": 1,
       "apps/web/app/(main)/admin/ai-gc/AiGcDialog.tsx": 1,
       "apps/web/app/(main)/admin/api-debug/ApiDebugFilter.tsx": 1,
-      "apps/web/app/(main)/admin/asks/AskDialog.tsx": 1,
-      "apps/web/app/(main)/admin/circles/CircleDialog.tsx": 1,
       "apps/web/app/(main)/admin/crew/page.tsx": 1,
-      "apps/web/app/(main)/admin/demand-audit/DemandAuditApprovalDialog.tsx": 1,
       "apps/web/app/(main)/admin/demand-audit/DemandAuditEditDialog.tsx": 1,
       "apps/web/app/(main)/admin/demand-audit/[id]/PageClient.tsx": 1,
-      "apps/web/app/(main)/admin/developer/DeveloperKeyDialog.tsx": 1,
       "apps/web/app/(main)/admin/dict/DictDialog.tsx": 1,
       "apps/web/app/(main)/admin/docs/page.tsx": 1,
       "apps/web/app/(main)/admin/edu-settings/EduSettingsDialog.tsx": 1,
