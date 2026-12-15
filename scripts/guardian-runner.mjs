@@ -7368,7 +7368,7 @@ const checks = [
   // 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍。基线 web-form-controls-baseline.json 现 F1 242 / F2 135。
   {
     id: '353',
-    label: '🧹 Web 端表单控件单源(textarea/select 必须走 form 族)',
+    label: '🧹 Web 端表单控件单源(textarea/select 走统一基座或 form 复合族)',
     script: 'check-web-form-controls-single-source.mjs',
     args: [],
     mode: 'blocking',
@@ -7377,9 +7377,11 @@ const checks = [
     onFailHint: [
       '',
       '  💡 红 = Web 端又手搓了一个表单控件(textarea / select)。',
-      '     出口只有一族:apps/web/src/components/form/ 的 Textarea / Select / Input / Checkbox / Radio / DatePicker。',
-      '     它统一了内距、圆角、聚焦环、placeholder 灰度、字数计数 —— 自己写一套这五项必然漂。',
-      '     确需自定义几何(聊天输入核心 / 富文本内嵌)行内写 form-exempt: <原因>。',
+      '     ① 原生协议零改写迁移:@ihui/ui-react 的 Textarea / NativeSelect(与 Input 同源 input-spec,',
+      '        保留 value/defaultValue/onChange(e.target.value)/option children/ref,不要强转 Radix 回调)。',
+      '     ② 要 label/error/字数计数/搜索/多选/options 数据驱动:用 @/components/form 的 Textarea / Select 复合层。',
+      '     ③ 要自定义弹层且与同页 Radix 表单一致:用 @ihui/ui-react 的 Select 家族(onValueChange 协议不同,勿机械替换)。',
+      '     确需自定义几何(聊天输入核心 / 富文本内嵌)行内写 form-exempt: <原因>。逐条出口以门脚本 RULES.fix 为准。',
       '     单独复验:node scripts/check-web-form-controls-single-source.mjs --worktree',
       '     紧急跳过(不推荐):HUSKY_SKIP_WEB_FORM_CONTROLS=1 git commit ...',
       '',
