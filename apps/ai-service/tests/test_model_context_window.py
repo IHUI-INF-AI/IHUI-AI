@@ -33,7 +33,7 @@ class TestResolveBasics:
         assert mcp.resolve_compaction_context_limit("deepseek-v3") == 64_000
         assert mcp.resolve_compaction_context_limit("qwen-max") == 32_768
         assert mcp.resolve_compaction_context_limit("moonshot-v1-8k") == 8_000
-        assert mcp.resolve_compaction_context_limit("stepfun/step-3.7-flash") == 8_000
+        assert mcp.resolve_compaction_context_limit("stepfun/step-3.5-flash") == 8_000
 
     def test_official_glm_windows(self):
         assert mcp.resolve_compaction_context_limit("glm-5.4") == 1_048_576
@@ -103,22 +103,22 @@ class TestTSSync:
             "deepseek-reasoner": 64_000,
             "deepseek-v3": 64_000,
             "qwen-max": 32_768,
+            "qwen2.5-coder-32b-instruct": 32_768,
             "moonshot-v1-8k": 8_000,
-            "moonshot-v1-32k": 32_000,
-            "doubao-1-6-pro": 32_000,
-            "doubao-pro-32k": 32_000,
-            "stepfun/step-3.7-flash": 8_000,
+            "moonshot-v1-32k": 32_768,
+            "doubao-1-6-pro": 32_768,
+            "doubao-pro-32k": 32_768,
             "stepfun/step-3.5-flash": 8_000,
             "stepfun/step-router-v1": 8_000,
-            "hunyuan-pro": 32_000,
-            "hunyuan-turbo": 32_000,
+            "hunyuan-pro": 32_768,
+            "hunyuan-turbo": 32_768,
             "ernie-4.0-turbo-8k": 8_000,
-            "baichuan-4-turbo": 32_000,
+            "baichuan-4-turbo": 32_768,
             "spark-v4": 8_000,
-            "yi-large": 32_000,
-            "sensenova-5": 32_000,
-            "skywork-4": 32_000,
-            "internlm2.5-20b": 32_000,
+            "yi-large": 32_768,
+            "sensenova-5": 32_768,
+            "skywork-4": 32_768,
+            "internlm2.5-20b": 32_768,
         }
         assert ts_low == mcp.LOW_WINDOW_OVERRIDES
 

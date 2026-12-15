@@ -109,14 +109,14 @@ LOW_WINDOW_OVERRIDES: dict[str, int] = {
     "moonshot-v1-8k": 8_000,
     "moonshot-v1-32k": 32_768,
     # === 字节 ===
-    "doubao-1-6-pro": 32_000,
+    "doubao-1-6-pro": 32_768,
     "doubao-pro-32k": 32_768,
     # === 阶跃 ===
     "stepfun/step-3.5-flash": 8_000,
     "stepfun/step-router-v1": 8_000,
     # === 腾讯 ===
-    "hunyuan-pro": 32_000,
-    "hunyuan-turbo": 32_000,
+    "hunyuan-pro": 32_768,
+    "hunyuan-turbo": 32_768,
     # === 百度 ===
     "ernie-4.0-turbo-8k": 8_000,
     # === 其他国内 ===
