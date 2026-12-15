@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { loadKey } from './api-key.mjs';
+
 const ROOT = path.resolve(import.meta.dirname);
 const tools = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools.json'), 'utf8'));
 const cases = JSON.parse(
@@ -72,12 +74,6 @@ function shouldForcePlan(text) {
   return enumHits >= 2;
 }
 
-function loadKey() {
-  if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
-  const file = process.env.RELAY_KEY_FILE || 'C:/IHUI-AI/.DevEnv/Temp/relay_eval_key.json';
-  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  return `${raw.key}.${raw.secret}`;
-}
 const API_KEY = loadKey();
 
 function initialState() {

@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { loadKey } from './api-key.mjs';
+
 const ROOT = path.resolve(import.meta.dirname);
 const tools = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools.json'), 'utf8'));
 const cases = JSON.parse(fs.readFileSync(path.join(ROOT, 'cases.json'), 'utf8'));
@@ -18,12 +20,6 @@ const MIN_INTERVAL_MS = Math.max(0, Number(process.env.MIN_INTERVAL_MS || 0));
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 120000);
 const OUT = process.env.OUT || path.join(ROOT, `enterprise-${Date.now()}.json`);
 
-function loadKey() {
-  if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY;
-  const file = process.env.RELAY_KEY_FILE || 'C:/IHUI-AI/.DevEnv/Temp/relay_eval_key.json';
-  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  return `${raw.key}.${raw.secret}`;
-}
 const API_KEY = loadKey();
 
 const toolPayload = tools.map((t) => ({ type: 'function', function: t }));
