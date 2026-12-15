@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
-import { subPathOfDeepLink, useDeepLinkPath } from '../lib/deep-link-path'
+import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -54,7 +54,7 @@ export function SelfMediaScreen() {
   // 2026-12-16 真机实测补齐：`ihui://self-media/wechat` 在 linking 里命中的是**静态别名**，
   // getStateFromPath 不产生路由参数（logcat 里 params=null），只靠 route.params 会停在技能页 ——
   // 与开发控制台 relay/subscriptions 同一型错页。深链段优先，参数兜底。
-  const deepLinkTab = subPathOfDeepLink(useDeepLinkPath(), 'self-media')
+  const deepLinkTab = useDeepLinkSubPath('self-media')
   const requestedTab = route.params?.tab ?? deepLinkTab
   const [tab, setTab] = useState<'skills' | 'records' | 'wechat' | 'koubo'>(
     requestedTab === 'records' || requestedTab === 'wechat' || requestedTab === 'koubo'

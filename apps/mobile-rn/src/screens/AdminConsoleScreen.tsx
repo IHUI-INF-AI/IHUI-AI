@@ -22,7 +22,7 @@ import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
-import { subPathOfDeepLink, useDeepLinkPath } from '../lib/deep-link-path'
+import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
@@ -176,7 +176,7 @@ export function AdminConsoleScreen() {
   // 深链 `ihui://admin/live` 在 linking 里命中的是静态别名，不产生路由参数，光靠
   // route.params 拿不到具体页。这里补读原始 URL：深链比 params 更完整（`admin/theme/edit/3`
   // 拆下来是整段 `theme/edit/3`，而 params 只剩 `3`），所以深链优先、params 兜底。
-  const deepLinkAdminPath = subPathOfDeepLink(useDeepLinkPath(), 'admin')
+  const deepLinkAdminPath = useDeepLinkSubPath('admin')
   const initialKey = resolveAdminPageKey(deepLinkAdminPath ?? webRoute ?? '')
   const [pageKey, setPageKey] = useState(initialKey)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined

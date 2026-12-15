@@ -28,7 +28,7 @@ import { Input, Refreshable, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
-import { subPathOfDeepLink, useDeepLinkPath } from '../lib/deep-link-path'
+import { useDeepLinkSubPath } from '../lib/deep-link-path'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -267,7 +267,7 @@ export function DeveloperConsoleScreen() {
   // 同 AdminConsoleScreen：深链 `ihui://developer/billing` 在 linking 里命中的是静态别名，
   // 不产生路由参数，光靠 route.params 拿不到段。这里补读原始 URL，params 优先；
   // 深链段不在 8 个 section 里（例如 /developer/error-codes 是指南里的条目）就保持默认。
-  const deepLinkSection = subPathOfDeepLink(useDeepLinkPath(), 'developer')
+  const deepLinkSection = useDeepLinkSubPath('developer')
   useEffect(() => {
     if (route.params?.section || !deepLinkSection) return
     const key = SECTION_ALIASES[deepLinkSection] ?? deepLinkSection

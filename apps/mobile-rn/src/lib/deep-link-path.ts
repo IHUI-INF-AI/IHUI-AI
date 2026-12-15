@@ -91,4 +91,61 @@ export function subPathOfDeepLink(path: string | null, parent: string): string |
   const sub = path.slice(parent.length + 1).replace(/\/+$/, '')
   return sub || null
 }
+
+/** 冷启动深链只该被「真正认领它的那一屏」消费一次（见 useDeepLinkSubPath）。 */
+let initialClaimed = false
+
+/** 单测用：复位冷启动认领标记，避免用例间互相污染。 */
+export function __resetDeepLinkInitialClaim(): void {
+  initialClaimed = false
+}
+
+/**
+ * 订阅深链并取某父路径下的子段，带新鲜度控制。
+ *
+ * 为什么不直接拼 `subPathOfDeepLink(useDeepLinkPath(), parent)`：`useDeepLinkPath`
+ * 返回的是「最后一次深链」，永不过期 —— 用户一次深链进来、退出该屏、之后正常从
+ * 菜单点进同一屏，仍会被旧路径拽回去（2026-12-16 复核 SelfMediaScreen /
+ * DeveloperConsoleScreen / AdminConsoleScreen 三处均有此型风险）。
+ *
+ * 这里的规矩：只让「刚发生的深链」生效 —— 冷启动的启动参数被认领一次即作废，
+ * 运行期 url 事件给 `windowMs` 毫秒后自动失效。
+ */
+export function useDeepLinkSubPath(parent: string, windowMs = 8000): string | null {
+  const [hit, setHit] = useState<{ url: string; at: number } | null>(null)
+
+  useEffect(() => {
+    let alive = true
+
+    void Linking.getInitialURL().then((url) => {
+      if (!alive || !url) return
+      // 只认领属于自己的那条：先判命中，再置标记，否则别的父段的屏会把机会吃掉。
+      if (initialClaimed) return
+      if (!subPathOfDeepLink(pathOfDeepLink(url), parent)) return
+      initialClaimed = true
+      setHit({ url, at: Date.now() })
+    })
+
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      if (alive) setHit({ url, at: Date.now() })
+    })
+
+    return () => {
+      alive = false
+      subscription.remove()
+    }
+  }, [parent])
+
+  const sub = hit ? subPathOfDeepLink(pathOfDeepLink(hit.url), parent) : null
+  const [live, setLive] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLive(sub)
+    if (!sub) return
+    const timer = setTimeout(() => setLive(null), windowMs)
+    return () => clearTimeout(timer)
+  }, [sub, windowMs])
+
+  return live
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
