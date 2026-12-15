@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 守门:Web 端表单控件单源(差值棘轮,只拦新增)
@@ -58,18 +59,19 @@ const CODE_RE = /\.tsx$/
 const RULES = [
   {
     id: 'F1',
-    label: 'Web 端裸 <textarea>(应走 form/Textarea)',
-    fix: "import { Textarea } from '@/components/form' —— 内距/圆角/聚焦环/字数计数统一由它给",
+    label: 'Web 端裸 <textarea>(应走 Textarea 出口)',
+    fix: "基座原语:import { Textarea } from '@ihui/ui-react'(与 Input 同源 input-spec:透明底/轻阴影/field 描边);需要 label/error/字数计数复合时用 @/components/form 的 Textarea",
   },
   {
     id: 'F2',
-    label: 'Web 端裸 <select>(应走 form/Select)',
-    fix: "import { Select } from '@/components/form' —— 与 Input 同高同描边,不做第二套下拉外观",
+    label: 'Web 端裸 <select>(应走 Select 家族)',
+    fix: '简单 options 数据用 @/components/form 的 Select(options/onChange);要与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族',
   },
 ]
 
-/** 出口族自身不算手搓(它们就是被收编的目标,内部当然有原生标签)。 */
+/** 出口定义文件不算手搓(它们内部当然有原生标签)。 */
 const SELF_FILES = new Set([
+  // 业务复合层(带 label/error/计数)
   'apps/web/src/components/form/Textarea.tsx',
   'apps/web/src/components/form/Select.tsx',
   'apps/web/src/components/form/Input.tsx',
@@ -77,6 +79,8 @@ const SELF_FILES = new Set([
   'apps/web/src/components/form/Radio.tsx',
   'apps/web/src/components/form/DatePicker.tsx',
   'apps/web/src/components/form/FormField.tsx',
+  // 基座原语(在 packages 下,本门扫描根是 apps/web,登记仅为语义完整)
+  'packages/ui-react/src/components/textarea.tsx',
 ])
 
 const EXEMPT_RE = /form-exempt:\s*\S+/
@@ -314,3 +318,4 @@ function main() {
 }
 
 main()
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

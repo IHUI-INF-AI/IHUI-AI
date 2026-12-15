@@ -19,6 +19,8 @@ export { useEscStackId, mergeEscStackRef, guardEscKeyDown } from './lib/use-esc-
 // Next 的 barrel 优化器会把 <Table> 解析成图标,渲染成非法 HTML 并触发 React #418。
 export { Button, buttonVariants } from './components/button'
 export { Input } from './components/input'
+// Textarea 与 Input 同源几何(input-spec),多行字段唯一基座出口(2026-12-15 补)。
+export { Textarea } from './components/textarea'
 // PasswordInput 全项目密码/密钥输入框的唯一实现(2026-11-30 统一)
 // 自带唯一一枚可切换眼睛 + 键盘可达 + 切换 type 后保持光标;文案由调用方注入 i18n。
 export { PasswordInput } from './components/password-input'

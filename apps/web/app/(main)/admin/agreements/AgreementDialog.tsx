@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react'
 import {
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -104,13 +105,12 @@ export function AgreementDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ag-content">{t('colContent')}</Label>
-            <textarea
+            <Textarea
               id="ag-content"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
               placeholder={t('contentPlaceholder')}
               rows={6}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2">

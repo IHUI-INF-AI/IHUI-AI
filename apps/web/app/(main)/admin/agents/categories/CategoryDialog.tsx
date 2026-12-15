@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Switch,
 } from '@ihui/ui-react'
@@ -67,12 +68,11 @@ export function CategoryDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="cat-desc">{t('fieldDescription')}</Label>
-            <textarea
+            <Textarea
               id="cat-desc"
               value={form.description}
               onChange={(e) => onFormChange({ ...form, description: e.target.value })}
               rows={3}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             />
           </div>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
