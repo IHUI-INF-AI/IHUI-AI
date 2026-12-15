@@ -678,6 +678,8 @@ class AgentOpsTool:
     name = TOOL_NAME
     description = DESCRIPTION
     input_schema = INPUT_SCHEMA
+    #: 一次超时/5xx 后的退避秒数。类属性而非字面量：测试设 0 就不用真等。
+    retry_backoff_s = 1.2
 
     def __init__(
         self,
@@ -2753,12 +2755,33 @@ class AgentOpsTool:
             "agent-registry",
             legacy_token=_legacy_secret(),
         )
-        async with httpx.AsyncClient(timeout=15.0, transport=self._transport) as client:
-            response = await client.post(
-                f"{self._base_url}/api/internal/agent-registry/ops",
-                headers=headers,
-                json=payload,
-            )
+        url = f"{self._base_url}/api/internal/agent-registry/ops"
+        # 第一轮 15s、第二轮 25s。实测（2026-12-15）同一条 run_list 会「15.3s 失败、
+        # 紧接着 281ms 成功」——dev 下 API 首次编译内部路由经常超过 15s，把它当故障
+        # 会让用户白白重问一遍。超时 / 连接错误 / 5xx 各重试一次，其余错误直接抛。
+        last_error = ""
+        response: httpx.Response | None = None
+        for attempt, timeout_s in enumerate((15.0, 25.0)):
+            try:
+                async with httpx.AsyncClient(timeout=timeout_s, transport=self._transport) as client:
+                    response = await client.post(url, headers=headers, json=payload)
+            except (httpx.TimeoutException, httpx.TransportError) as error:
+                last_error = f"{type(error).__name__}: {error}"
+                if attempt == 0:
+                    await asyncio.sleep(self.retry_backoff_s)
+                    continue
+                raise OpsToolError(
+                    "STORAGE_UNAVAILABLE",
+                    f"运行接口连不上（{last_error}）",
+                    retryable=True,
+                ) from error
+            if response.status_code >= 500 and attempt == 0:
+                last_error = f"HTTP {response.status_code}"
+                await asyncio.sleep(self.retry_backoff_s)
+                continue
+            break
+        if response is None:  # 理论上到不了；显式失败好过静默返回 None
+            raise OpsToolError("STORAGE_UNAVAILABLE", f"运行接口无响应（{last_error}）", retryable=True)
         try:
             body = response.json()
         except ValueError as error:

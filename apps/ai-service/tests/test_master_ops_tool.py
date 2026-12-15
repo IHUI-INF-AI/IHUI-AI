@@ -28,6 +28,49 @@ def _tool(handler) -> AgentOpsTool:  # type: ignore[no-untyped-def]
 
 
 @pytest.mark.asyncio
+async def test_ops_retries_once_after_timeout() -> None:
+    """超时一次不算失败：第二轮拿到结果就照常返回。
+
+    实测（2026-12-15）：同一条 run_list 会「15.3s 失败、紧接着 281ms 成功」——
+    dev 下 API 首次编译内部路由经常超过 15s。把首编当故障，用户只能自己重问一遍。
+    """
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("timed out", request=request)
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"action": "run_list", "result": {"items": [], "total": 0}}},
+        )
+
+    tool = _tool(handler)
+    tool.retry_backoff_s = 0
+    envelope = await tool.handle({"action": "run_list", "limit": 5}, user_id="user-1")
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["total"] == 0
+    assert len(calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_ops_gives_up_after_second_timeout() -> None:
+    """连续两次超时才算真失败，且错误要标明可重试（总管据此决定怎么说）。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    tool = _tool(handler)
+    tool.retry_backoff_s = 0
+    envelope = await tool.handle({"action": "run_list", "limit": 5}, user_id="user-1")
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "STORAGE_UNAVAILABLE"
+    assert envelope["error"]["retryable"] is True
+
+
+@pytest.mark.asyncio
 async def test_run_get_reads_result() -> None:
     captured: dict[str, Any] = {}
 
