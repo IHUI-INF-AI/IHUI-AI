@@ -30,10 +30,9 @@ import { db } from '../db/index.js'
 import { users } from '@ihui/database'
 import {
   INTERNAL_TICKET_HEADER,
-  createRedisReplayStore,
+  resolveReplayStore,
   verifyInternalServiceTicket,
   type InternalTicketScope,
-  type RedisSetNxLike,
 } from './internal-service-ticket.js'
 
 const INTERNAL_TOKEN_HEADER = 'x-internal-service-token'
@@ -182,18 +181,6 @@ function ticketMaxTtlSeconds(): number | undefined {
   const raw = (config as unknown as { INTERNAL_SERVICE_TICKET_MAX_TTL_SECONDS?: number })
     .INTERNAL_SERVICE_TICKET_MAX_TTL_SECONDS
   return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : undefined
-}
-
-/**
- * 从 fastify 实例取 redis 插件当单次使用登记表。
- *
- * 取不到就返回 null —— `verifyInternalServiceTicket` 对 null 一律 `replay_store_unavailable`
- * (fail-closed,理由见该文件顶部三条依据),**不在这里**做任何"没共享状态就跳过检查"的兜底。
- */
-function resolveReplayStore(request: FastifyRequest) {
-  const redis = (request.server as unknown as { redis?: RedisSetNxLike }).redis
-  if (!redis || typeof redis.set !== 'function') return null
-  return createRedisReplayStore(redis)
 }
 
 /**

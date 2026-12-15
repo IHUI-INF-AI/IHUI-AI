@@ -24,10 +24,9 @@ import { config, isProductionGuard } from '../config/index.js'
 import { logger } from '../utils/logger.js'
 import {
   INTERNAL_TICKET_HEADER,
-  createRedisReplayStore,
+  resolveReplayStore,
   verifyInternalServiceTicket,
   type InternalTicketScope,
-  type RedisSetNxLike,
 } from './internal-service-ticket.js'
 
 /** 老门请求头(族内 5 个端点共用的那个名字)。 */
@@ -61,12 +60,6 @@ function ticketMaxTtlSeconds(): number | undefined {
   const raw = (config as unknown as { INTERNAL_SERVICE_TICKET_MAX_TTL_SECONDS?: number })
     .INTERNAL_SERVICE_TICKET_MAX_TTL_SECONDS
   return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : undefined
-}
-
-function resolveReplayStore(request: FastifyRequest) {
-  const redis = (request.server as unknown as { redis?: RedisSetNxLike }).redis
-  if (!redis || typeof redis.set !== 'function') return null
-  return createRedisReplayStore(redis)
 }
 
 export type InternalSecretAuthResult =

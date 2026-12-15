@@ -223,6 +223,19 @@ export function createRedisReplayStore(redis: RedisSetNxLike): ReplayStore {
 }
 
 /**
+ * 从请求上取 Redis 客户端并包成重放存储；拿不到客户端 ⇒ null。
+ *
+ * 两个内部鉴权插件（`internal-secret-auth` / `internal-service-token`）原先各抄一份，
+ * 连 `typeof redis.set !== 'function'` 这层防御都逐字相同——分居两处的话，一边补了
+ * 新防御另一边不会跟着补，而这条判据直接决定"没 Redis 时是拒票还是放行"。
+ */
+export function resolveReplayStore(request: { server: unknown }): ReplayStore | null {
+  const redis = (request.server as { redis?: RedisSetNxLike }).redis
+  if (!redis || typeof redis.set !== 'function') return null
+  return createRedisReplayStore(redis)
+}
+
+/**
  * **只验票面** (签名 → 用途 aud/type/scope → 时效),**不登记、不消费 jti**。
  *
  * 唯一调用点 = CSRF `onRequest` 钩子(`utils/internal-principal.ts` 的
