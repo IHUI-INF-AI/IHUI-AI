@@ -603,6 +603,7 @@
     "editProfile": "编辑资料",
     "notLoggedIn": "未登录",
     "clickRetry": "点击重试",
+    "reloginAction": "重新登录",
     "cfgPersonality": "个性预设",
     "cfgPromoteDefaults": "设为全局默认"
   },

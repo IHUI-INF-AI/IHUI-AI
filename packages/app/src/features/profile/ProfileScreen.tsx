@@ -42,6 +42,8 @@ export function ProfileScreen({
   orderCount = 0,
   loading = false,
   error = '',
+  onRetryStats,
+  retryLabel,
   menuSections = [],
   onNavigate,
   onLogout,
@@ -163,6 +165,25 @@ export function ProfileScreen({
             </View>
           ))}
         </View>
+
+        {/* 统计取不到时不能只留一排 '--':错误提示走的是 4 秒即消的 toast,页面本身没有任何
+            可点的恢复入口(2026-12-15 真机取证:登录态过期后统计接口 401 被会话层隔离,
+            屏上长期只剩横杠)。只在宿主给了 onRetryStats 时渲染,web 端不传即保持既有行为。 */}
+        {onRetryStats && stats === null && error ? (
+          <View style={styles.errorBar} accessibilityRole="alert">
+            <Text style={styles.errorText} numberOfLines={2}>
+              {error}
+            </Text>
+            <Tappable
+              style={styles.errorRetry}
+              onPress={onRetryStats}
+              accessibilityRole="button"
+              accessibilityLabel={retryLabel ?? t('profile.clickRetry')}
+            >
+              <Text style={styles.errorRetryText}>{retryLabel ?? t('profile.clickRetry')}</Text>
+            </Tappable>
+          </View>
+        ) : null}
 
         {quickActions ? <View style={styles.quickActionsSlot}>{quickActions}</View> : null}
 
@@ -314,14 +335,35 @@ function buildStatsCells(
 function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    /** 统计加载失败的常驻提示:位于 body 内,水平内距由 body 的 pagePadX 统一提供 */
     errorBar: {
-      marginHorizontal: rnSpacing.lg,
-      marginBottom: rnSpacing.sm,
-      padding: rnSpacing['sm-loose'],
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.sm,
       borderRadius: rnRadiusFor.card,
       backgroundColor: tk.error.bg,
     },
-    errorText: { fontSize: rnType.body.size, color: tk.error.onBg },
+    errorText: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.error.onBg,
+    },
+    errorRetry: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.chip,
+      backgroundColor: tk.error.onBg,
+    },
+    errorRetryText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.error.bg,
+    },
     body: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingVertical: rnSpacing.lg,
@@ -353,6 +395,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     avatarText: {
       fontSize: rnType.displayXl.size,
+      lineHeight: rnType.displayXl.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -365,7 +408,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
     },
-    identityTagText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
+    identityTagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     nicknameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     nickname: {
       flexShrink: 1,
@@ -379,11 +422,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.xs,
       marginTop: rnSpacing['2xs'],
     },
-    realnameLabel: { fontSize: rnType.label.size, color: tk.text.medium },
+    realnameLabel: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     realnameBadge: {
       ...badgeBox,
     },
-    realnameBadgeText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
+    realnameBadgeText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     subTextRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     subText: {
       flexShrink: 1,
@@ -423,6 +466,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     childrenSlot: { width: '100%', gap: rnSpacing.md },
     statsValue: {
       fontSize: rnType.titleLg.size,
+      lineHeight: rnType.titleLg.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       fontVariant: ['tabular-nums'],
       color: tk.text.primary,
@@ -439,8 +483,8 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     menuCard: groupedListCardStyle(),
     menuItem: { ...groupedListRowStyle(tk, colorScheme), gap: rnSpacing['sm-loose'] },
     menuIcon: { fontSize: rnType.title.size },
-    menuLabel: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
-    menuValue: { maxWidth: '45%', fontSize: rnType.body.size, color: tk.text.secondary },
+    menuLabel: { flex: 1, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
+    menuValue: { maxWidth: '45%', fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
     logoutBtn: {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,

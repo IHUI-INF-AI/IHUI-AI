@@ -45,6 +45,22 @@ export interface ProfileScreenProps {
   stats?: SharedUserStatistics | null
   /** 订单数;null = 未取到(渲染 '--'),缺省 0 */
   orderCount?: number | null
+  /**
+   * 统计加载失败时的重试端口(可选)。
+   *
+   * 六个统计格取不到数据时只能渲染 '--',而共享屏的错误提示走的是 4 秒即消的 toast ——
+   * 2026-12-15 真机取证:登录态过期后统计接口 401 被会话层隔离(见 RootNavigator 的
+   * 非会话级 401 白名单),页面于是长期只剩一排横杠,用户既不知道发生了什么、也没有
+   * 任何可点的恢复入口。宿主给了本端口时,屏内会在统计行下方渲染一条常驻的
+   * 「加载失败 + 重试」提示,把静默降级改成一次明确说明。
+   */
+  onRetryStats?: () => void
+  /**
+   * 统计失败提示条上那颗按钮的文案(可选,缺省 `profile.clickRetry`)。
+   * 登录态过期时点它去的是登录页而不是重试,文案必须跟着换,否则「点击重试」点出登录页
+   * 等于骗人;文案与动作由宿主成对提供。
+   */
+  retryLabel?: string
   loading?: boolean
   error?: string
   menuSections?: SharedMenuSection[]

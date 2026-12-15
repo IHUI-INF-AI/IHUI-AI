@@ -280,6 +280,12 @@ export function ProfileScreen() {
   const [realnameBadge, setRealnameBadge] = useState<RealnameBadgeStatus | undefined>(undefined)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  /**
+   * 统计接口是否因登录态失效(401)失败。
+   * 401 时提示条上的按钮要去登录页而不是原地重试 —— 同一枚失效 token 再敲一次必然还是 401,
+   * 「重试」只会让人反复点一个不可能成功的按钮(2026-12-15 真机:统计卡长期只剩一排 '--')。
+   */
+  const [statsExpired, setStatsExpired] = useState(false)
   const [loadTimedOut, setLoadTimedOut] = useState(false)
   const loadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [loginPromptVisible, setLoginPromptVisible] = useState(false)
@@ -347,6 +353,7 @@ export function ProfileScreen() {
   const loadProfileStats = useCallback(async (): Promise<void> => {
     setLoading(true)
     setError('')
+    setStatsExpired(false)
     setLoadTimedOut(false)
     if (loadTimerRef.current) clearTimeout(loadTimerRef.current)
     loadTimerRef.current = setTimeout(() => setLoadTimedOut(true), PROFILE_LOAD_TIMEOUT_MS)
@@ -369,9 +376,15 @@ export function ProfileScreen() {
     if (!statsRes.success) {
       // 统计是首屏六格的主数据:它失败而订单成功时,原判据(`两者都失败才报`)会让
       // 屏上出现「5 个 -- + 1 个 0」却一句提示都没有(真机实拍)。失败必须响。
-      // 原始 error 可能是英文/fetch failed 等,经 toUserFriendlyMessage 本地化后再弹红条,
-      // 避免真机「我的」页暴露英文错误(G-925 走查发现)。
-      setError(toUserFriendlyMessage(statsRes.error || orderRes.error || t('error.network')))
+      // 401 单独成一档:那意味着 access 过期且 refresh 也被拒,原样重试永远失败,
+      // 必须让文案说清「登录已过期」、按钮直接去登录页,而不是骗人点「重试」。
+      const expired = statsRes.status === 401
+      setStatsExpired(expired)
+      setError(
+        expired
+          ? `${t('profile.titleExpired')} · ${t('profile.expiredDesc')}`
+          : toUserFriendlyMessage(statsRes.error || orderRes.error || t('error.network')),
+      )
     }
     setLoading(false)
   }, [t])
@@ -661,6 +674,12 @@ export function ProfileScreen() {
                 colorScheme={resolvedTheme}
                 realnameStatus={user ? realnameBadge : undefined}
                 onToast={onToast}
+                onRetryStats={
+                  statsExpired
+                    ? () => rootNav?.navigate('Login')
+                    : () => void loadProfileStats()
+                }
+                retryLabel={statsExpired ? t('profile.reloginAction') : undefined}
                 identityTags={
                   user?.isVip === 1
                     ? [{ text: t('profile.levelVip'), tone: 'vip' as const }]

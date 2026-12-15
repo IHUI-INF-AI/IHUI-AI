@@ -603,6 +603,7 @@
     "editProfile": "Edit Profile",
     "notLoggedIn": "Not signed in",
     "clickRetry": "Tap to retry",
+    "reloginAction": "Sign in again",
     "cfgPersonality": "Personality",
     "cfgPromoteDefaults": "Set as default"
   },
