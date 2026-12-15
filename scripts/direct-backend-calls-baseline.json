@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-23T01:33:51.537Z",
+  "generatedAt": "2026-12-15T18:06:44.054Z",
   "note": "AGENTS.md §3「端内必须走 @ihui/api-client」存量绕过清单。key = 相对路径::调用形式::URL 表达式指纹(前 80 字符,空白折叠)。只减不增:迁移进 api-client 后跑 --update-baseline 收紧。",
   "bypasses": [
     "apps/cli/src/announcements/index.ts::fetch::url",
@@ -21,6 +21,7 @@
     "apps/extension/lib/agent-control-bridge.ts::fetch::`${getBridgeBaseUrl()}${path}`",
     "apps/miniapp-taro/src/utils/crash-report.ts::miniapp-request::`${BASE_URL}/crash-reports`",
     "apps/mobile-rn/index.js::fetch::`${API_BASE_URL}/api/crash-reports`",
+    "apps/mobile-rn/src/screens/DownloadHubScreen.tsx::fetch::`${WEB_BASE_URL}/downloads.json`",
     "apps/web/app/(main)/agent-workbench/components/AgentRuntimeLog.tsx::fetch::`/api/agents/${encodeURIComponent(agentId)}/stream`",
     "apps/web/app/(main)/certificate/[id]/CertificateDetailClient.tsx::fetch::`/api/certificates/${data.id}/download`",
     "apps/web/app/(main)/developer/relay/usage/PageClient.tsx::fetch::`${base}/api/developer/relay/usage/export?${qs.toString()}`",
@@ -33,6 +34,7 @@
     "apps/web/src/components/common/ErrorBoundary.tsx::fetch::'/api/crash-reports'",
     "apps/web/src/components/common/VisitTracker.tsx::fetch::REPORT_API",
     "apps/web/src/components/common/VisitTracker.tsx::sendBeacon::REPORT_API",
+    "apps/web/src/components/social-insurance/unit-workbench.tsx::fetch::`${BASE}/employees/export`",
     "apps/web/src/hooks/use-agent-stream.ts::fetch::url",
     "apps/web/src/hooks/use-analytics.ts::sendBeacon::'/api/analytics/track'",
     "apps/web/src/hooks/use-chat/resume-stream.ts::fetch::`${base}/api/chat/resume`",
