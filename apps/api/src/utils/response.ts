@@ -66,6 +66,17 @@ export function parseOrThrow<T>(schema: ZodSchema<T>, input: unknown): T {
   const result = schema.safeParse(input)
   if (!result.success) {
     const issue = result.error.issues[0]
+    // 2026-12-15 实测:`.strict()` 挡下多余键时,issue.path 是**空数组**,键名只写在
+    // `keys` 里。下面那段"字段路径是唯一可整改信息"的兜底于是落成光秃秃的「参数错误」——
+    // 总管收 `run_list` 多带了 `async` 时,模型拿到的就是这两个字,只能盲试下一轮。
+    // 这里把多余键名抬进 message,模型一轮就能自己删掉那个键。
+    const rawKeys = (issue as unknown as { keys?: unknown })?.keys
+    const unknownKeys = Array.isArray(rawKeys)
+      ? rawKeys.filter((key): key is string => typeof key === 'string')
+      : []
+    if (unknownKeys.length > 0) {
+      throw new AppError(`参数 ${unknownKeys.join('、')} 不是可用字段`, 400, 'VALIDATION_FAILED')
+    }
     const path = Array.isArray(issue?.path) && issue.path.length > 0 ? issue.path.join('.') : ''
     const raw = issue?.message ?? ''
     // 2026-12-12 实测：这里原先把 zod 英文原文当 message 抛给全局 errorHandler，

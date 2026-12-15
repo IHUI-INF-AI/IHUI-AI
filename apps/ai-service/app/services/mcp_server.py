@@ -21226,6 +21226,25 @@ def _strictify_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     return out
 
 
+def _arguments_for_handler(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """进 handler 之前的入参卫生:总管家族把占位串也当「没给」。
+
+    2026-12-15 接线:`app/core/tool_argument_hygiene.py`(2026-12-14 立)写好后
+    **全仓零调用方** —— 又一次"造好没装车"。模型侧 strict 面会给每个字段填值,
+    不认识的写字符串 "None"/"null"/"undefined";本仓 5000+ 工具里只有总管家族
+    的入参是可以穷举的键值对,所以只对这一族生效,自由文本工具一分不动。
+    """
+    if not isinstance(arguments, dict):
+        return {}
+    from ..agents.master_profile import MASTER_TOOL_NAMES
+
+    if name not in MASTER_TOOL_NAMES:
+        return _drop_null_arguments(arguments)
+    from ..core.tool_argument_hygiene import without_placeholders
+
+    return without_placeholders(arguments)
+
+
 def _drop_null_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
     """摘掉顶层值为 None 的键。
 
@@ -21545,7 +21564,7 @@ class MCPServer:
             from ..core.mcp_tool_approval import apply_host_credit_facts
 
             args_with_role = apply_host_credit_facts(
-                _drop_null_arguments(arguments or {}),
+                _arguments_for_handler(name, arguments or {}),
                 balance=credit_balance,
                 approval=credit_approval,
             )

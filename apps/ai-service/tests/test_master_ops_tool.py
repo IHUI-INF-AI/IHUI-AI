@@ -1761,4 +1761,54 @@ def test_definition_ref_falls_back_to_name_on_placeholder_uuid() -> None:
     assert ops_module._definition_ref({"definitionId": "None", "name": "None"}) == ""
 
 
+def test_build_payload_drops_args_owned_by_other_actions() -> None:
+    """按 action 收口:查账本时带上 dispatch 的键必须就地丢掉(2026-12-15 实测)。
+
+    8877 页同源 fetch「今天跑了哪些任务」的原始回执:模型给 run_list 同时传了
+    `async=false` / `mode="None"` / `goal="None"` / `cursor="None"` 十几个键。
+    api 侧 `registryOpsSchema` 是 `.strict()`,多一个键整单 400,且只回「参数错误」,
+    模型只能盲试 —— 一次问答 4 轮迭代里 2 轮白跑。占位串已被 `is_blank_tool_value`
+    挡掉,但 `async=false` 是合法布尔值,只能靠这张按 action 的白名单挡住。
+    """
+    tool = AgentOpsTool(base_url="http://127.0.0.1:9")
+    payload = tool._build_payload(
+        {
+            "action": "run_list",
+            "async": False,
+            "planOnly": False,
+            "mode": "single",
+            "goal": "看看今天",
+            "cursor": "None",
+            "runStatus": "None",
+            "definitionId": "None",
+            "limit": 50,
+        }
+    )
+    assert payload == {"action": "run_list", "limit": 50}
+
+    # dispatch 该有的键一个都不能少:白名单只收窄"别的动作的键"。
+    dispatch_payload = tool._build_payload(
+        {
+            "action": "dispatch",
+            "name": "devops",
+            "goal": "把 CI 修好",
+            "async": True,
+            "mode": "single",
+            "runStatus": "failed",
+            "limit": 20,
+        }
+    )
+    assert dispatch_payload == {
+        "action": "dispatch",
+        "name": "devops",
+        "goal": "把 CI 修好",
+        "async": True,
+        "mode": "single",
+    }
+
+    # 每个实现的 action 都要在表里,否则白名单静默失效(新加 action 时这条会红)。
+    assert set(ops_module._IMPLEMENTED) == set(ops_module._ACTION_ARGS)
+
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

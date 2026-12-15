@@ -63,4 +63,21 @@ def test_without_placeholders_strips_top_level_only() -> None:
 def test_without_placeholders_handles_empty_input() -> None:
     assert without_placeholders(None) == {}
     assert without_placeholders({}) == {}
+
+
+def test_master_family_arguments_are_cleaned_before_handler() -> None:
+    """接线用例(2026-12-15):这个模块写好后曾**全仓零调用方** —— 造好没装车。
+
+    现在入口在 `mcp_server._arguments_for_handler`:总管家族走
+    `without_placeholders`(占位串当没给),其他工具仍只摘 null ——
+    自由文本工具里 "None" 可能是真内容,不许被全局改写。
+    """
+    from app.services.mcp_server import _arguments_for_handler
+
+    dirty = {"action": "run_list", "cursor": "None", "runStatus": "null", "limit": 50}
+    assert _arguments_for_handler("agent_ops", dirty) == {"action": "run_list", "limit": 50}
+    # 非总管工具:只摘 None,字符串 "None" 原样留着(它是入参内容,不是占位)。
+    other = {**_arguments_for_handler("run_command", {"command": "None", "cwd": None})}
+    assert other == {"command": "None"}
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

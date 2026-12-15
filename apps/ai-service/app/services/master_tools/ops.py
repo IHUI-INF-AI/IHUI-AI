@@ -356,6 +356,55 @@ DESCRIPTION = (
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
+# 每种 action 只认自己那组参数(2026-12-15 立)。
+# 病灶实测:模型在 strict 面里给每个字段都填值,查账本时也把 dispatch 那一套
+# (`async=false` / `mode` / `goal` …)一起带上来。api 侧 `registryOpsSchema` 是
+# `.strict()`,多一个键就整单 400,而错误文本只有「参数错误」—— 模型只能盲试,
+# 一次问答白烧 1~2 轮迭代(实测 4 轮里 2 轮废、23 秒)。
+# 记 `_ALLOWED_ARGS`(整张 schema 的键)只挡住 schema 里不存在的东西,
+# 挡不住"另一个 action 才用的键";这张表按 action 收口,多余键在出口就丢。
+_ACTION_ARGS: dict[str, frozenset[str]] = {
+    "dispatch": frozenset(
+        {
+            "definitionId",
+            "name",
+            "mode",
+            "goal",
+            "async",
+            "permissionMode",
+            "maxRounds",
+            "maxConversationTasks",
+            "maxSubTasks",
+            "strategy",
+            "chunks",
+            "depth",
+            "maxCharsPerNode",
+            "decomposeStrategy",
+            "constraints",
+            "deliverables",
+            "budget",
+            "agents",
+            "steps",
+            "executionTarget",
+            "planOnly",
+            "delivery",
+        }
+    ),
+    "run_list": frozenset({"definitionId", "runStatus", "limit", "cursor"}),
+    "run_get": frozenset({"runId"}),
+    "run_logs": frozenset({"runId", "afterSeq", "limit"}),
+    "run_history": frozenset({"runId", "limit"}),
+    "run_artifacts": frozenset({"runId"}),
+    "run_stats": frozenset({"runId"}),
+    "run_summary": frozenset({"days", "definitionId"}),
+    "run_talk": frozenset({"runId", "message", "delivery"}),
+    "run_pause": frozenset({"runId"}),
+    "run_resume": frozenset({"runId"}),
+    "run_stop": frozenset({"runId"}),
+    "run_cancel": frozenset({"runId"}),
+    "run_retry": frozenset({"runId", "reassignTo"}),
+    "health": frozenset(),
+}
 _LOCAL_ACTIONS = frozenset(
     {
         "dispatch",
@@ -701,13 +750,19 @@ class AgentOpsTool:
                 suggestion="先用 run_get/run_logs 查状态，不要把它当成已执行",
             )
         payload = {"action": action}
+        # 按 action 收口(见 `_ACTION_ARGS` 头注):多余的键在出口就丢,
+        # 不让它们到 api 的 strict 校验那里换回一句「参数错误」。
+        action_args = _ACTION_ARGS.get(action)
         for key, value in arguments.items():
             # 判据与 registry/teams/schedule/workspace_agents/subagent_roles 同一份
             # (core.tool_argument_hygiene):模型 strict 面会给每个字段填值,缺的写
             # 字符串 "None";此前这里只判 `is not None`,于是 definitionId="None"
             # 漏进 payload,先于 name 命中解析,还会攒进 agent_runs.metadata。
-            if key in _ALLOWED_ARGS and key != "action" and not _is_blank_tool_value(value):
-                payload[key] = value
+            if key == "action" or key not in _ALLOWED_ARGS or _is_blank_tool_value(value):
+                continue
+            if action_args is not None and key not in action_args:
+                continue
+            payload[key] = value
         return payload
 
     async def handle(
