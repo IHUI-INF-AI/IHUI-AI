@@ -498,7 +498,11 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.muted,
+      // 2026-12-15 真机 v136-settings:整张资料卡铺 surface.muted,亮档比页底还暗、
+      // 看上去像"禁用态",而它明明可点(右侧箭头)。卡片一律走 surface.card + 中性描边。
+      backgroundColor: tk.surface.card,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: tk.stroke.subtle,
       gap: rnSpacing.md,
     },
     avatar: {

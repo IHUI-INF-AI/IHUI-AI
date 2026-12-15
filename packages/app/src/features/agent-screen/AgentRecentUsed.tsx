@@ -168,7 +168,9 @@ function createStyles(colorScheme: AppThemeMode) {
     },
     name: {
       marginTop: rnSpacing['xs-loose'],
-      maxWidth: 160,
+      // 2026-12-15:卡已定宽 112,文字却还按 160 的 maxWidth 排 —— 长名下第二行超出卡宽,
+      // 被父容器裁成半个字(真机 v135-apps 第三张「智汇 AI」)。改成撑满卡内宽,交给省略号收口。
+      width: '100%',
       fontSize: rnType.label.size,
       color: tokens.text.secondary,
       textAlign: 'center',
