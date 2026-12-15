@@ -6,10 +6,11 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { AlertCircle, BarChart3, Clock, DollarSign, RefreshCw, Zap } from 'lucide-react'
+import { BarChart3, Clock, DollarSign, Zap } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Tooltip, TooltipContent, TooltipTrigger, TooltipProvider, TapTarget } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
@@ -234,17 +235,12 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations> }) {
 
 /* ─── Error State ─── */
 
-function ErrorState({ error, onRetry }: { error: string; onRetry: () => void }) {
+// 2026-12-15:内容块改走共享错误态(与 RN ScreenStates.ErrorState 同一份几何),容器留在本页。
+function UsageErrorState({ error, onRetry }: { error: string; onRetry: () => void }) {
   return (
     <PageShell className="space-y-4">
-      <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
-        <AlertCircle className="mb-3 h-10 w-10 text-destructive" />
-        <p className="mb-1 text-body font-medium">{error}</p>
-        <p className="mb-4 text-label text-muted-foreground">数据加载失败，请稍后重试</p>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-          重试
-        </Button>
+      <div className="rounded-lg border border-stroke-subtle bg-card">
+        <ErrorState message={error} hint="数据加载失败，请稍后重试" onRetry={onRetry} />
       </div>
     </PageShell>
   )
@@ -321,7 +317,7 @@ export default function UsagePage() {
     )
 
   if (loading) return <LoadingSkeleton t={t} />
-  if (error) return <ErrorState error={error} onRetry={fetchData} />
+  if (error) return <UsageErrorState error={error} onRetry={fetchData} />
   if (!stats) return <EmptyState t={t} />
 
   const totalCalls = stats.total_calls ?? 0

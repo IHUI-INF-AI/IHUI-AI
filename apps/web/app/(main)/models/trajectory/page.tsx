@@ -23,6 +23,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /* ─── API helpers ─── */
 
@@ -265,7 +266,7 @@ function LoadingSkeleton({ t }: { t: ReturnType<typeof useTranslations<'models'>
 
 /* ─── Error State ─── */
 
-function ErrorState({
+function TrajectoryErrorState({
   error,
   onRetry,
   t,
@@ -280,14 +281,8 @@ function ErrorState({
         <History className="h-5 w-5" />
         <h1 className="section-title">{t('trajectory.title')}</h1>
       </div>
-      <div className="flex flex-col items-center justify-center rounded-lg border border-stroke-subtle bg-card py-16 text-center">
-        <AlertCircle className="mb-3 h-10 w-10 text-destructive" />
-        <p className="mb-1 text-body font-medium">{error}</p>
-        <p className="mb-4 text-label text-muted-foreground">{t('trajectory.error')}</p>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-          {t('trajectory.retry')}
-        </Button>
+      <div className="rounded-lg border border-stroke-subtle bg-card">
+        <ErrorState message={error} hint={t('trajectory.error')} retryLabel={t('trajectory.retry')} onRetry={onRetry} />
       </div>
     </PageShell>
   )
@@ -388,7 +383,7 @@ export default function TrajectoryPage() {
 
             {/* 错误态 */}
             {listError && !listLoading && (
-              <ErrorState
+              <TrajectoryErrorState
                 error={listErr?.message ?? t('trajectory.error')}
                 onRetry={() => refetchList()}
                 t={t}

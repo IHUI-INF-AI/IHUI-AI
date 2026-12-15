@@ -7,8 +7,10 @@
 // 规则 main-page-root-padding:
 //   MainShell 的 main 元素无 padding(2026-08-01 用户要求),约定页面必须自带水平留白。
 //   检查 app/(main) 路由组下的 page.tsx 中"函数默认导出的页面组件"顶层 return JSX 根元素:
-//     合规(任一): 根是 PageContainer/Container;className 含 px/p 内边距类;className 含 mx-auto+max-w。
+//     合规(任一): 根是 PageContainer/Container/PageShell;className 含 px/p 内边距类;className 含 mx-auto+max-w。
 //     其余(裸 div space-y 等)→ 报错,提示套用 PageContainer。
+//     PageShell 自 2026-12-13 起是「带返回键页面」的唯一外壳,内部就是 PageContainer(padded 默认 true),
+//     故与 PageContainer 同权(2026-12-15 补,此前用 PageShell 作根的页面会被误报)。
 //   Fragment/非 JSX/非常规导出无法静态判定 → 放行(委托给 PageClient 的页面由 review 把控)。
 //   豁免:若 page 所在目录至 app/(main) 之间任一祖先目录有 layout.tsx 且其顶层 return JSX
 //   含 px/p/mx-auto,视为容器兜底,整页放行。
@@ -129,7 +131,7 @@ function makeRule(context) {
     if (!jsxEl || jsxEl.type !== 'JSXElement') return
     const name = jsxEl.openingElement.name
     const elemName = name && name.type === 'JSXIdentifier' ? name.name : ''
-    if (elemName === 'PageContainer' || elemName === 'Container') return
+    if (elemName === 'PageContainer' || elemName === 'Container' || elemName === 'PageShell') return
     if (elemName === 'Fragment' || elemName === '') return
     const cls = classTextOf(jsxEl.openingElement)
     if (cls === null) return // 无 className 的自定义组件根:放行(组件内部自证)
