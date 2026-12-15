@@ -540,24 +540,9 @@ export function faceFromArgv(argv) {
  * 用到的 helper 若在声明之前,真求值会当场抛 —— "没跑过"与"跑不通"叠在一起而账面只有勾)。
  * 这条分支由镜像测试用构造输入直接证明(`__test__.makeAssert`),不靠注释声称。
  */
-export function makeAssert(sink = console.log) {
-  const state = { pass: 0, fails: [] }
-  const ok = (name, cond, note = '') => {
-    if (typeof cond === 'function') {
-      state.fails.push(name)
-      sink(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(§22c:应写成 (() => {...})())`)
-      return
-    }
-    if (cond === true) {
-      state.pass++
-      sink(`✅ ${name}`)
-      return
-    }
-    state.fails.push(name)
-    sink(`❌ ${name}${note ? ` —— ${note}` : ` —— 实得 ${JSON.stringify(cond)}`}`)
-  }
-  return { ok, state }
-}
+import { makeAssert } from './lib/gate-assert.mjs'
+
+export { makeAssert }
 function selfTest() {
   // 夹具落点 = scripts/lib/scratch-dir.mjs 的 mkScratch(AGENTS §26 临时夹具唯一落点):本夹具要
   // 模拟"非 git 目录",落在仓库树内会让 rev-parse 向上逃逸到真仓;os.tmpdir() 在活进程里可能仍

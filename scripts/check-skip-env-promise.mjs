@@ -633,24 +633,9 @@ export function snapshot(face, root = ROOT) {
  * 传函数一律记红(§22c 实录:`t(name, () => …)` 里 `!!fn` 恒真 ⇒ 断言从写下起从未求值,
  * 账面"N/N 通过"量到的只是"这个函数对象存在")。
  */
-export function makeAssert(sink = console.log) {
-  const state = { pass: 0, fails: [] }
-  const ok = (name, cond, note = '') => {
-    if (typeof cond === 'function') {
-      state.fails.push(name)
-      sink(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(§22c:应写成 (() => {...})())`)
-      return
-    }
-    if (cond === true) {
-      state.pass++
-      sink(`✅ ${name}`)
-      return
-    }
-    state.fails.push(name)
-    sink(`❌ ${name}${note ? ` —— ${note}` : ` —— 实得 ${JSON.stringify(cond)}`}`)
-  }
-  return { ok, state }
-}
+import { makeAssert } from './lib/gate-assert.mjs'
+
+export { makeAssert }
 
 const js = (rel, text) => ({ rel, text })
 const DOC = (body) => [{ rel: 'AGENTS.md', text: body }]

@@ -371,24 +371,9 @@ export function fixDocuments({ root, face = 'head', dryRun = false, log = (s) =>
  * §22c 自检 harness:传函数当 cond 必须记红 —— 断言从未求值与"断言为假"是两回事,
  * 后者会被打成 ❌,前者会假装通过。镜像测试用 `__test__.makeAssert` 直接证明这条分支。
  */
-export function makeAssert(sink = console.log) {
-  const state = { pass: 0, fails: [] }
-  const ok = (name, cond, note = '') => {
-    if (typeof cond === 'function') {
-      state.fails.push(name)
-      sink(`❌ ${name} —— cond 是函数 ⇒ 断言从未求值(§22c:应写成 (() => {...})())`)
-      return
-    }
-    if (cond === true) {
-      state.pass++
-      sink(`✅ ${name}`)
-      return
-    }
-    state.fails.push(name)
-    sink(`❌ ${name}${note ? ` —— ${note}` : ` —— 实得 ${JSON.stringify(cond)}`}`)
-  }
-  return { ok, state }
-}
+import { makeAssert } from './lib/gate-assert.mjs'
+
+export { makeAssert }
 
 /** 自检:真临时仓(mkScratch,§26 夹具唯一落点)端到端 + 纯函数成对,18 例。 */
 function selfTest() {
