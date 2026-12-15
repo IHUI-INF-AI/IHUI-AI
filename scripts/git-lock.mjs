@@ -75,6 +75,7 @@ import {
 import { hostname } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { nearestRankQuantile } from './lib/percentile.mjs'
 // 现场归档的唯一落点(AGENTS §15b / §5b「现场归档一律落在 gitArchiveDir(),手工抢修也不得例外」)。
 // 抢占产生的 `.stale-*` 目录**绝不**留在 .git 里,更不落工作区根或盘根。
 import { gitArchiveDir } from './lib/gitdir.mjs'
@@ -650,10 +651,7 @@ function readMetricsLines(file) {
 }
 
 function percentile(nums, p) {
-  if (!nums.length) return null
-  const s = [...nums].sort((a, b) => a - b)
-  const idx = Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))
-  return s[idx]
+  return nearestRankQuantile(nums, p)
 }
 
 function resolveIfRelative(p) {

@@ -6,6 +6,7 @@
 // 用法：node benchmarks/brain/merge_reports.mjs --out <out.json> <part1.json> <part2.json> ...
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { nearestRankPercentile } from '../../scripts/lib/percentile.mjs'
 
 const args = process.argv.slice(2)
 const outIdx = args.indexOf('--out')
@@ -17,12 +18,7 @@ if (!outPath || inputs.length === 0) {
   process.exit(2)
 }
 
-function percentile(values, p) {
-  if (!values.length) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))
-  return sorted[idx]
-}
+const percentile = nearestRankPercentile
 
 function classifyFailure(trial, taskId) {
   const verifyText = trial.verifyOutput || ''

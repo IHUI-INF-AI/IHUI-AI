@@ -7,6 +7,7 @@
 //   SOAK_ACCOUNT=admin SOAK_PASSWORD=... DATABASE_URL=... node apps/api/scripts/gen-app-soak.mjs
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
+import { nearestRankPercentile } from '../../../scripts/lib/percentile.mjs'
 
 const BASE = (process.env.SOAK_BASE ?? 'http://127.0.0.1:8900').replace(/\/+$/, '')
 const MINUTES = Number(process.env.SOAK_MINUTES ?? 10)
@@ -161,10 +162,8 @@ const startedAt = Date.now()
 const intervalMs = 1000 / RPS
 
 function percentile(values, p) {
-  if (values.length === 0) return 0
-  const sorted = [...values].sort((a, b) => a - b)
-  const index = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)
-  return Math.round(sorted[Math.max(0, index)] * 10) / 10
+  const value = nearestRankPercentile(values, p) ?? 0
+  return Math.round(value * 10) / 10
 }
 
 async function one() {

@@ -38,6 +38,7 @@
  *   node scripts/canary-verdict.mjs --self-test
  */
 import { parseDashArgs } from './lib/dash-args.mjs'
+import { nearestRankPercentile } from './lib/percentile.mjs'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -196,10 +197,7 @@ export function parseSampleLines(text, where = 'samples') {
 
 /** 最近秩法的 P95:排序后取 ceil(0.95n) 那一个(n=1 时就是它自己)。 */
 export function percentile95(values) {
-  const arr = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b)
-  if (arr.length === 0) return null
-  const idx = Math.max(0, Math.ceil(arr.length * 0.95) - 1)
-  return arr[idx]
+  return nearestRankPercentile(values, 95, { filterFinite: true })
 }
 
 /**

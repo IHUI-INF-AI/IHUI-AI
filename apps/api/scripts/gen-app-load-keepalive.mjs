@@ -6,6 +6,7 @@
 // 与 gen-app-load-test.mjs 的区别：复用 TCP 连接，避免高并发下本机临时端口耗尽干扰结论。
 import http from 'node:http'
 import { URL } from 'node:url'
+import { nearestRankPercentile } from '../../../scripts/lib/percentile.mjs'
 
 const base = (process.argv[2] || 'http://127.0.0.1:8900').replace(/\/$/, '')
 const path = process.argv[3] || '/api/public/gen-apps/zdb8ms'
@@ -23,10 +24,7 @@ const errors = []
 let started = 0
 
 function percentile(values, p) {
-  if (values.length === 0) return 0
-  const sorted = [...values].sort((a, b) => a - b)
-  const index = Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)
-  return sorted[Math.max(0, index)]
+  return nearestRankPercentile(values, p) ?? 0
 }
 
 function one() {

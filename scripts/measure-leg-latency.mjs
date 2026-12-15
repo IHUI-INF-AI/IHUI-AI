@@ -63,6 +63,7 @@ import http from 'node:http'
 import { performance } from 'node:perf_hooks'
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { nearestRankQuantile } from './lib/percentile.mjs'
 
 export const SCHEMA = 'ihui/leg-latency-probe@1'
 
@@ -108,11 +109,7 @@ export const EXTERNAL_CREDENTIAL_HINT =
 
 /** 最近秩分位;p ∈ [0,1];空样本 ⇒ null(不是 0 —— 没量到不等于零延迟)。 */
 export function percentile(values, p) {
-  const xs = (values || []).filter((v) => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b)
-  if (xs.length === 0) return null
-  const q = Math.min(1, Math.max(0, p))
-  const rank = Math.ceil(q * xs.length)
-  return xs[Math.min(xs.length - 1, Math.max(0, rank - 1))]
+  return nearestRankQuantile(values, p, { filterFinite: true, clamp: true })
 }
 
 /** 阶段切分:任一事件缺 ⇒ 该阶段 null(不拿 0 冒充"没有耗时")。 */

@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { nearestRankPercentile } from '../../scripts/lib/percentile.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repoRoot = resolve(here, '..', '..')
@@ -30,12 +31,7 @@ const dateTag = new Date().toISOString().slice(0, 10)
 const startedAt = new Date().toISOString()
 const modelResults = []
 
-function percentile(values, p) {
-  if (!values.length) return null
-  const sorted = [...values].sort((a, b) => a - b)
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))
-  return sorted[idx]
-}
+const percentile = nearestRankPercentile
 
 function classifyFailure(trial, taskId) {
   const verifyText = trial.verifyOutput || ''
