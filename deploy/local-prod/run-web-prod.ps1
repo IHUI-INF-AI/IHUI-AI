@@ -84,8 +84,20 @@ Set-Location $web
 # stdout 句柄失效，node 写第一行日志就同步阻塞 —— 进程在、端口 Listen、事件循环冻死、
 # 日志不增长，健康检查因此判「新产物起不来」并回滚，把完全正常的产物误杀。
 # 现在由本脚本自己打开追加句柄，进程生命周期内一直有效。
-$outLog = Join-Path $Root 'logs\web-prod.out.log'
-New-Item -ItemType Directory -Force -Path (Join-Path $Root 'logs') | Out-Null
+$logDir = Join-Path $Root 'logs'
+New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+$outLog = Join-Path $logDir 'web-prod.out.log'
+# 2026-12-15 实测事故：上一个实例（或任何继承 stdout 句柄的残留进程）没退干净时，
+# `*>> $outLog` 会在打开句柄那一步抛 "being used by another process"，
+# 整个启动器还没执行到 node 就退出 —— 端口没人监听，线上直接不可用。
+# 日志文件名不该成为服务可用性的前置条件：能写原名就写，写不了退到带时间戳的名字。
+try {
+  $probe = [System.IO.File]::Open($outLog, 'OpenOrCreate', 'Write', 'None')
+  $probe.Close()
+} catch {
+  $outLog = Join-Path $logDir (('web-prod-{0}.out.log') -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+  Write-Host "[IHUI-WEB] 旧日志被占用，本次改写 $outLog"
+}
 Write-Host "[IHUI-WEB] production start root=$Root host=$hostAddr port=$port"
 Write-Host "[IHUI-WEB] dist=$env:IHUI_BUILD_DIST log=$outLog"
 & $Node $nextBin start -H $hostAddr -p $port *>> $outLog
