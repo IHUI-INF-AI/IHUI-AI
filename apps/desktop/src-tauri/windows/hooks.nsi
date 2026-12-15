@@ -19,6 +19,35 @@
 !include "${IHUI_WIN_DIR}\ihui-assets-path.nsh"
 !include "${IHUI_WIN_DIR}\ihui-ui.nsi"
 
+; =====================================================================
+; 文件关联(2026-12-15 李总实报「各种格式文档文件不支持用我们桌面端打开」)
+;
+; 三条硬约束:
+;  1. 目标 exe 只许是**根目录 Launcher**($INSTDIR\${PRODUCTNAME}.exe)。
+;     versions\<ver>\ihui-app.exe 随升级换代消失,注册到它 = 下次升级后关联全废;
+;     Launcher 的 passthrough_args 会把文件路径原样透传给 ihui-app。
+;  2. 只写「打开方式」候选(OpenWithProgids),**不改**扩展名默认值 ——
+;     不抢用户已有的默认程序,由用户主动选一次才设默认。
+;  3. 全部落 HKCU:免管理员,卸载可清干净。
+; =====================================================================
+!macro IHUI_ASSOC_PROGID progId label
+  WriteRegStr HKCU "Software\Classes\${progId}" "" "${label}"
+  WriteRegStr HKCU "Software\Classes\${progId}" "FriendlyTypeName" "${label}"
+  WriteRegStr HKCU "Software\Classes\${progId}\DefaultIcon" "" "$INSTDIR\${PRODUCTNAME}.exe,0"
+  WriteRegStr HKCU "Software\Classes\${progId}\shell\open" "" "用${PRODUCTNAME} 打开"
+  WriteRegStr HKCU "Software\Classes\${progId}\shell\open\command" "" '"$INSTDIR\${PRODUCTNAME}.exe" "%1"'
+!macroend
+
+!macro IHUI_ASSOC_EXT ext progId
+  WriteRegStr HKCU "Software\Classes\${ext}\OpenWithProgids" "${progId}" ""
+  WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}" ""
+!macroend
+
+!macro IHUI_ASSOC_EXT_DEL ext progId
+  DeleteRegValue HKCU "Software\Classes\${ext}\OpenWithProgids" "${progId}"
+  DeleteRegValue HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}"
+!macroend
+
 ; 文件复制前确保 $INSTDIR 存在(向导"选择安装位置"页用户改过的路径同样覆盖)。
 ; 正常路径下 NSIS 会由 SetOutPath 自动建目录,这里显式创建以便路径被占用/异常时更早暴露。
 !macro NSIS_HOOK_PREINSTALL
@@ -92,6 +121,52 @@
       IntOp $8 $8 - 1
     ${EndIf}
   ${Loop}
+
+  ; ===== 文件关联注销(2026-12-15) =====
+  ; 与安装期同一张清单:漏一条就是卸载后右键菜单里留幽灵项。
+  !insertmacro IHUI_ASSOC_EXT_DEL ".doc" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".docx" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".xls" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".xlsx" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".ppt" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".pptx" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".pdf" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".txt" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".md" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".markdown" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".csv" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".json" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".xml" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".html" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".htm" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".rtf" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".log" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".png" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".jpg" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".jpeg" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".gif" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".webp" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".bmp" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".svg" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".mp4" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".mov" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".avi" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".mkv" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".webm" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".mp3" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".wav" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".m4a" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".zip" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".7z" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".rar" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".tar" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT_DEL ".gz" "IHUI.Archive"
+  DeleteRegKey HKCU "Software\Classes\IHUI.Document"
+  DeleteRegKey HKCU "Software\Classes\IHUI.Media"
+  DeleteRegKey HKCU "Software\Classes\IHUI.Archive"
+  DeleteRegKey HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe"
+  ; 让 Explorer 立刻重新读关联表(否则右键菜单要等下次登录才更新)。
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 !macroend
 
 ; 完成态接管(R76):Section 落盘收尾 = instfiles 进入完成态的确切时刻
@@ -114,4 +189,49 @@
   ihui_ie4uinit_ok:
     ExecWait '"$SYSDIR\ie4uinit.exe" -show'
   ihui_icon_refresh_done:
+
+  ; ===== 文件关联(2026-12-15) =====
+  !insertmacro IHUI_ASSOC_PROGID "IHUI.Document" "${PRODUCTNAME} 文档"
+  !insertmacro IHUI_ASSOC_PROGID "IHUI.Media" "${PRODUCTNAME} 媒体"
+  !insertmacro IHUI_ASSOC_PROGID "IHUI.Archive" "${PRODUCTNAME} 压缩包"
+  ; 文档/表格/演示/文本
+  !insertmacro IHUI_ASSOC_EXT ".doc" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".docx" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".xls" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".xlsx" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".ppt" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".pptx" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".pdf" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".txt" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".md" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".markdown" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".csv" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".json" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".xml" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".html" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".htm" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".rtf" "IHUI.Document"
+  !insertmacro IHUI_ASSOC_EXT ".log" "IHUI.Document"
+  ; 图片/音视频
+  !insertmacro IHUI_ASSOC_EXT ".png" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".jpg" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".jpeg" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".gif" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".webp" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".bmp" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".svg" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".mp4" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".mov" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".avi" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".mkv" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".webm" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".mp3" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".wav" "IHUI.Media"
+  !insertmacro IHUI_ASSOC_EXT ".m4a" "IHUI.Media"
+  ; 压缩包
+  !insertmacro IHUI_ASSOC_EXT ".zip" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT ".7z" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT ".rar" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT ".tar" "IHUI.Archive"
+  !insertmacro IHUI_ASSOC_EXT ".gz" "IHUI.Archive"
 !macroend

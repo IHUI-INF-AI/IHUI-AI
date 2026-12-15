@@ -1335,10 +1335,25 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
     }
     let menu = menu_builder.build().map_err(|e| e.to_string())?;
 
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .ok_or_else(|| "no default window icon".to_string())?;
+    // 2026-12-15:托盘图标单独烘焙,不再用窗口默认图标。
+    // 根因:应用图标是近黑方块(不透明区均值 RGB≈34,33,38),Windows 11 深色任务栏
+    // 黑底上等于隐形 —— 用户报「启动后右下角没有托盘图标」,实测图标建了、
+    // NotifyIconSettings 里 IsPromoted=1,只是黑图标融进黑底。
+    // tray-32.png 由 scripts/make-tray-icon.mjs 生成(浅底 + 深描边,深浅任务栏都可见);
+    // 解析失败才回退窗口默认图标,不让图标问题阻断整个托盘。
+    let icon = match image::load_from_memory(include_bytes!("../icons/tray-32.png")) {
+        Ok(img) => {
+            let rgba = img.to_rgba8();
+            let (w, h) = rgba.dimensions();
+            tauri::image::Image::new_owned(rgba.into_raw(), w, h)
+        }
+        Err(e) => {
+            log::warn!("[desktop] 内嵌托盘图标解码失败({e}),回退窗口默认图标(深色任务栏可能看不见)");
+            app.default_window_icon()
+                .cloned()
+                .ok_or_else(|| "no default window icon".to_string())?
+        }
+    };
     TrayIconBuilder::with_id(TrayIconId::new("main"))
         .icon(icon)
         .tooltip(localized_app_name())
@@ -5815,6 +5830,112 @@ fn deep_link_gate() -> std::sync::MutexGuard<'static, DeepLinkGateState> {
     }
 }
 
+/// 2026-12-15:从 argv 里识别「资源管理器双击 / 打开方式」传进来的文件路径。
+///
+/// Launcher 会把非调试参数原样透传给 ihui-app,所以这里拿到的是裸路径。
+/// 只认**真实存在的文件**:URL 与 `ihui://` 深链各有自己的分支,不能被这里吞掉,
+/// 旗标(`-` 开头)也不是文件。识别不到就返回 None,让调用方走原逻辑。
+fn file_open_arg(args: &[String]) -> Option<String> {
+    // argv[0] 是程序自身路径(冷启动 std::env::args() 与 single-instance 透传都带),
+    // 它 is_file() 同样为真 —— 不排除就会把 exe 自己当文件去"预览"(实测踩过)。
+    let self_exe = std::env::current_exe().ok();
+    args.iter().find_map(|raw| {
+        let t = raw.trim();
+        if t.is_empty()
+            || t.starts_with('-')
+            || t.starts_with("ihui://")
+            || t.starts_with("http://")
+            || t.starts_with("https://")
+        {
+            return None;
+        }
+        let p = std::path::Path::new(t);
+        if let Some(exe) = &self_exe {
+            if p == exe.as_path() {
+                return None;
+            }
+        }
+        // 文件关联只送内容文件;可执行体不接,免得被当成"打开方式"的跳板。
+        if t.to_ascii_lowercase().ends_with(".exe") {
+            return None;
+        }
+        if p.is_file() {
+            Some(t.to_string())
+        } else {
+            None
+        }
+    })
+}
+
+/// query 里的路径编码:只留 alnum 与 `-_.~`,其余(空格/中文/冒号/反斜杠)一律百分号编码。
+/// 保留反斜杠会在 `?path=C:\a\b.md` 里和转义符打架,一律编码更稳。
+fn percent_encode_component(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for byte in input.as_bytes() {
+        let b = *byte;
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// 2026-12-15:用桌面端自己的预览窗打开本地文件。true = 已开出窗口。
+///
+/// 为什么不是「把文件路径投给站点页面」:主窗口是远程站点(https://www.aizhs.top),
+/// 远程页面没有读本地文件的权限 —— 投过去只能唤起窗口、看不到内容,那是
+/// "看起来接上了、其实打不开"的假闭环。WebView2 原生能显示 PDF / 图片 /
+/// 音视频 / 纯文本,本地文件走它是最短的一条真实路径;
+/// Office 这类要转码的格式不在这里硬扛,回落到站点文档中心处理。
+fn open_local_file_window(app: &tauri::AppHandle, file: &str) -> bool {
+    let path = std::path::Path::new(file);
+    let url = match tauri::Url::from_file_path(path) {
+        Ok(u) => u,
+        Err(_) => {
+            log::warn!("[file-open] 路径转 file URL 失败: {file}");
+            return false;
+        }
+    };
+    let title = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("智汇AI 预览");
+    // 固定 label:重复打开不同文件时复用同一个窗口,不堆一屏预览窗。
+    const PREVIEW_LABEL: &str = "ihui-file-preview";
+    if let Some(existing) = app.get_webview_window(PREVIEW_LABEL) {
+        let _ = existing.close();
+    }
+    match tauri::WebviewWindowBuilder::new(app, PREVIEW_LABEL, tauri::WebviewUrl::External(url))
+        .title(title)
+        .inner_size(1100.0, 820.0)
+        .min_inner_size(680.0, 480.0)
+        .build()
+    {
+        Ok(_) => {
+            log::info!("[file-open] 已在预览窗打开: {file}");
+            true
+        }
+        Err(e) => {
+            log::warn!("[file-open] 预览窗创建失败,回落深链: {e}");
+            false
+        }
+    }
+}
+
+/// 把文件路径投成 `ihui://open-file?path=...`,复用深链闸门/队列/唤起。
+fn dispatch_file_open(app: &tauri::AppHandle, file: &str) {
+    log::info!("[file-open] 收到文件参数: {file}");
+    // 优先本地预览窗(PDF/图片/音视频/文本当场可见);
+    // 开不出来才回落深链,至少把窗口唤起来,绝不静默吞掉。
+    if open_local_file_window(app, file) {
+        return;
+    }
+    let url = format!("ihui://open-file?path={}", percent_encode_component(file));
+    dispatch_deep_links(app, &[url]);
+}
+
 /// on_open_url 的唯一投递入口:逐条按闸门状态决定去向。绝不只取 first,绝不静默返回。
 fn dispatch_deep_links(app: &tauri::AppHandle, urls: &[String]) {
     if urls.is_empty() {
@@ -7132,6 +7253,13 @@ pub fn run() {
             // 队列/唤起全复用);非深链参数维持只唤起。
             // 默认浏览器拉起：`--ihui-url <url>` 或系统透传的 http/https。
             // 走 1280 宽独立浏览器窗口，不占右侧窄停靠页。
+            // 2026-12-15:文件关联。双击文件 → Launcher 原样透传路径 → 这里单独接住,
+            // 转 ihui://open-file 交给前端。**不能**落进下面的 url_from_args ——
+            // 那条分支是「用内置浏览器开标签」,拿本地路径去开必然失败。
+            if let Some(file) = file_open_arg(&argv) {
+                dispatch_file_open(app, &file);
+                return;
+            }
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
@@ -8114,6 +8242,11 @@ pub fn run() {
                         log::warn!("[default-browser] 冷启动打开链接失败");
                     }
                 });
+            }
+            // 2026-12-15:冷启动由文件关联拉起(双击 .md 等) —— 路径经 Launcher 透传到这里。
+            // 深链闸门在窗口未就绪时转队列,页面起来后会取回,不会静默吞掉。
+            if let Some(file) = file_open_arg(&launch_args) {
+                dispatch_file_open(app.handle(), &file);
             }
             let _ = app;
             Ok(())
