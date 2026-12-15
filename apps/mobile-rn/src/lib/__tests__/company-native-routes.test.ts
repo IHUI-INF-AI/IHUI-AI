@@ -30,6 +30,27 @@ const LEDGER = resolve(ROOT, '../../scripts/data/web-rn-screen-map.jsonl')
 const ROUTES = resolve(ROOT, 'src/constants/ui-routes.generated.ts')
 const ADMIN_PAGES = resolve(ROOT, 'src/screens/admin-pages.generated.ts')
 const DEPARTMENTS = resolve(ROOT, '../../packages/shared/src/data/company/departments.ts')
+const DEV_CONSOLE = resolve(ROOT, 'src/screens/DeveloperConsoleScreen.tsx')
+const EDU_HUB = resolve(ROOT, 'src/screens/EduAiHubScreen.tsx')
+
+/** 屏内真实枚举：SECTIONS 表的 key 值（写错 section 立刻红，而不是悄悄落概览） */
+function devSections(): Set<string> {
+  const src = readFileSync(DEV_CONSOLE, 'utf8')
+  const start = src.indexOf('const SECTIONS')
+  const arrStart = src.indexOf('= [', start)
+  if (start < 0 || arrStart < 0) return new Set()
+  const block = src.slice(arrStart, src.indexOf('\n]', arrStart))
+  return new Set(Array.from(block.matchAll(/key: '([^']+)'/g)).map((m) => m[1] ?? ''))
+}
+
+/** 屏内真实枚举：PAGE_SIZE 表的 tab 键 */
+function eduTabs(): Set<string> {
+  const src = readFileSync(EDU_HUB, 'utf8')
+  const i = src.indexOf('PAGE_SIZE')
+  if (i < 0) return new Set()
+  const line = src.slice(i, src.indexOf('\n', i))
+  return new Set(Array.from(line.matchAll(/(\w+): \d+/g)).map((m) => m[1] ?? ''))
+}
 
 function ledgerRows(): Array<{ web: string; status: string }> {
   return readFileSync(LEDGER, 'utf8')
@@ -104,6 +125,33 @@ describe('公司能力库原生导航映射', () => {
       .filter(([, reason]) => String(reason ?? '').trim().length < 12)
       .map(([href]) => href)
     expect(thin).toEqual([])
+  })
+
+  it('DeveloperConsole / EduAi 的 params 取值都在屏内真实枚举里（写错 section 会落错页）', () => {
+    const sections = devSections()
+    const tabs = eduTabs()
+    // 枚举本身抓不到就说明源码形态变了，先红再说，避免「两边都空」的假绿
+    expect(sections.size).toBeGreaterThan(5)
+    expect(tabs.size).toBe(4)
+    const bad = [
+      ...Object.entries(COMPANY_NATIVE_ROUTES)
+        .filter(([, target]) => target.route === 'DeveloperConsole' && target.params?.section)
+        .filter(([, target]) => !sections.has(String(target.params?.section)))
+        .map(([web, target]) => `${web} -> section=${String(target.params?.section)}`),
+      ...Object.entries(COMPANY_NATIVE_ROUTES)
+        .filter(([, target]) => target.route === 'EduAi' && target.params?.tab)
+        .filter(([, target]) => !tabs.has(String(target.params?.tab)))
+        .map(([web, target]) => `${web} -> tab=${String(target.params?.tab)}`),
+    ]
+    expect(bad).toEqual([])
+  })
+
+  it('DeveloperConsoleScreen 从 route.params 取 section（回归锁：改回 props 解构会静默落概览）', () => {
+    const src = readFileSync(DEV_CONSOLE, 'utf8')
+    expect(src).toContain('useRoute')
+    expect(src).toMatch(/route\.params\?\.section/)
+    // 旧签名 `({ section = 'overview' }: { section?: DeveloperSection })` 永远读不到参数
+    expect(src).not.toMatch(/export function DeveloperConsoleScreen\(\{\s*section/)
   })
 
   it('表外 href 返回 null，表内带 query/hash 也能命中', () => {

@@ -4,10 +4,11 @@
 /**
  * 公司能力库 / 部门详情「页面 chip」→ App 原生屏的导航映射（2026-12-15 立）。
  *
- * 背景：门户清零后，公司能力库 86 个 href 里有 84 条在台账
- * （scripts/data/web-rn-screen-map.jsonl）已是 aligned（App 有原生屏），但点击仍一律交给
- * 系统浏览器 —— 用户明明在 App 里，却被带出去。本表把这些 href 接到原生路由；表外的
- * 继续走系统浏览器，行为是「能原生就原生，不能才出去」，绝不白屏。
+ * 背景：门户清零后，公司能力库 223 处 href（去重 220 条）在台账里绝大多数已是 aligned
+ * （App 有原生屏），但点击仍一律交给系统浏览器 —— 用户明明在 App 里，却被带出去。本表把这些
+ * href 接到原生路由；表外的继续走系统浏览器，行为是「能原生就原生，不能才出去」，绝不白屏。
+ * 现状（2026-12-15 覆盖扫描现读）：NATIVE 177 条 + BROWSER_ONLY 44 条，覆盖全部 220 条去重
+ * href，孤儿 0、腐烂豁免 0（单测④钉住）。
  *
  * 单一真相源：本表不复制台账的 aligned/excluded 判定，只登记台账没有表达的
  * 「web 路径 → 路由名 + 参数」。判据由单测钉住
@@ -17,10 +18,12 @@
  *   ③ admin 深页的 route 参数在 ADMIN_PAGES 命中（否则会落到管理台概览 = 错页）；
  *   ④ departments.ts 的每条 href 都有去向（接入本表或进 BROWSER_ONLY 带原因），不许漏。
  *
- * 不接的三类（见 COMPANY_BROWSER_ONLY 逐条原因）：
+ * 不接的几类（见 COMPANY_BROWSER_ONLY 逐条原因）：
  *   - 目标是底部 tab（news / enterprise）：从能力库跳 tab 会切走当前栈，体验突兀；
- *   - 目标需要业务 id（developer）：能力库只有列表路径，没有 id 可传；
- *   - 屏内没有对应子页（self-media/wechat|koubo）：跳过去会落到默认 tab，等于错页。
+ *   - 目标需要业务 id（developer 根路径 / Developer: { id }）：能力库只有列表路径，没有 id 可传
+ *     （developer 的 api-docs / logs / relay / webhooks 等子页已接 DeveloperConsole 对应 section）；
+ *   - 屏内没有对应子页（self-media/wechat|koubo、edu-ai/map）：跳过去会落到默认 tab，等于错页；
+ *   - admin 深页：ADMIN_PAGES 未登记读端点，且管理接口对公网一律 403，接进去只有拒绝提示。
  */
 
 export interface CompanyNativeTarget {
@@ -244,14 +247,16 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
  * 归一口径与 COMPANY_NATIVE_ROUTES 相同（不带前导斜杠、query 与 hash）。
  */
 export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
-  'admin/edu':
-    'ADMIN_PAGES 未覆盖 admin/edu（管理台没有该深页的读端点），跳过去会落概览 = 错页',
-  'admin/live': 'ADMIN_PAGES 未覆盖 admin/live，同上',
-  'admin/agents': 'ADMIN_PAGES 未覆盖 admin/agents，同上',
-  'admin/workflows': 'ADMIN_PAGES 未覆盖 admin/workflows，同上',
-  'admin/ticket': 'ADMIN_PAGES 未覆盖 admin/ticket，同上',
-  'admin/feedbacks': 'ADMIN_PAGES 未覆盖 admin/feedbacks，同上',
-  'admin/refund': 'ADMIN_PAGES 未覆盖 admin/refund（单条详情页），能力库只有列表路径',
+  // admin 深页：ADMIN_PAGES（225 键）未登记这些页的读端点，且管理接口对公网一律 403
+  // （apps/api/src/plugins/network-segment.ts 的 allowExternal:false 策略），
+  // 手机端在公网即使补了端点也只会看到拒绝提示，故统一留给浏览器；桌面端在内网可直接用 Web 后台。
+  'admin/edu': 'ADMIN_PAGES 未登记 admin/edu 的读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
+  'admin/live': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
+  'admin/agents': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
+  'admin/workflows': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
+  'admin/ticket': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
+  'admin/feedbacks': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
+  'admin/refund': 'ADMIN_PAGES 未登记该页读端点（列表页已由 refund 键另接），且管理接口对公网 403',
   news: '目标是底部 tab（NewsMain），从能力库跳 tab 会切走当前栈，体验突兀，留给浏览器',
   enterprise: '目标是底部 tab（CompanyMain），同上',
   developer: '开发者屏需要业务 id（Developer: { id }），能力库只有列表路径，没有 id 可传',
