@@ -12,7 +12,8 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { fetchProvidersHealthSummary, PROVIDERS_HEALTH_SUMMARY_TTL } from '@/lib/models-api'
+import { useAuthStore } from '@/stores/auth'
+import { fetchProvidersHealthSummary, PROVIDERS_HEALTH_SUMMARY_TTL, PROVIDERS_HEALTH_BUDGET_MS } from '@/lib/models-api'
 import type { ProvidersHealthResponse } from '@/lib/models-api'
 import { Tooltip } from '@/components/feedback'
 import { ProviderStatusBadge } from './ProviderStatusBadge'
@@ -121,24 +122,58 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
 
 /**
  * Provider 状态总览徽章(模型广场页头右上角)
- * - 加载中:"检测中..."(灰)
- * - 失败:"不可用"(灰)
+ * - 加载中(8s 预算内):"检测中..."(灰)
+ * - 超过 8s 预算仍未回:"未探测"(灰)—— 不冒充"不可用",也不继续转圈
+ * - 失败:"未探测"(灰,同样是不下结论)
  * - 成功:"{healthy}/{total} 可用",点击展开 Dialog 显示每个 provider 的 ProviderStatusBadge
  */
 function ProviderStatusSummary() {
+  /**
+   * 未登录不请求探活(2026-12-15,与模型市场匿名公开同批)。
+   *
+   * `/llm/providers/health` 是**主动预检**端点 —— 服务端会并发对每个 provider 真打一次
+   * `GET {api_base}/models`。它可以匿名被刷就意味着"任何人都能让平台替你打一轮上游",
+   * 所以这条端点保持需登录;前端未登录索性不发请求,直接显示「未探测」。
+   */
+  const isAuthenticated = useAuthStore((s) => !!s.token)
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['models-header-providers-health'],
     queryFn: () => fetchProvidersHealthSummary(true),
     staleTime: PROVIDERS_HEALTH_SUMMARY_TTL,
+    enabled: isAuthenticated,
+    /**
+     * 2026-12-15(李总定档 8s 硬超时):原来走 react-query 默认 retry:3,
+     * 单次 8s 预算 × 4 次重试 = 页头「检测中...」最长转 32s 以上。
+     * 探活是"看一眼现状",失败就老实说没探到,不值得重试。
+     */
+    retry: false,
   })
   const [open, setOpen] = React.useState(false)
+
+  /**
+   * UI 层兜底:请求层已经有 8s 总预算,这里再加一道"到点就换文案"的保险 ——
+   * 万一底层某一腿没被超时切断(如共享层返回了一个永不 settle 的 promise),
+   * 用户也不会永远盯着「检测中...」。计时从"开始加载"起算,不叠加。
+   */
+  const [budgetExhausted, setBudgetExhausted] = React.useState(false)
+  React.useEffect(() => {
+    if (!isLoading) {
+      setBudgetExhausted(false)
+      return
+    }
+    const timer = setTimeout(() => setBudgetExhausted(true), PROVIDERS_HEALTH_BUDGET_MS)
+    return () => clearTimeout(timer)
+  }, [isLoading])
 
   // 状态文字 + 圆点颜色
   const summary = React.useMemo(() => {
     if (isLoading)
-      return { dot: 'bg-muted-foreground/40', text: '检测中...', tone: 'text-muted-foreground' }
+      return budgetExhausted
+        ? { dot: 'bg-muted-foreground/40', text: '未探测', tone: 'text-muted-foreground' }
+        : { dot: 'bg-muted-foreground/40', text: '检测中...', tone: 'text-muted-foreground' }
+    // 没探到 ≠ 渠道不可用(项目铁律:没判不许写成判过),所以失败一律显示「未探测」
     if (isError || !data)
-      return { dot: 'bg-muted-foreground/40', text: '不可用', tone: 'text-muted-foreground' }
+      return { dot: 'bg-muted-foreground/40', text: '未探测', tone: 'text-muted-foreground' }
     const allHealthy = data.healthy_count === data.total && data.total > 0
     return {
       dot: allHealthy ? 'bg-emerald-500' : data.healthy_count > 0 ? 'bg-orange-500' : 'bg-red-500',
@@ -149,7 +184,7 @@ function ProviderStatusSummary() {
           ? 'text-orange-600 dark:text-orange-400'
           : 'text-red-600 dark:text-red-400',
     }
-  }, [data, isLoading, isError])
+  }, [data, isLoading, isError, budgetExhausted])
 
   return (
     <>
@@ -175,7 +210,7 @@ function ProviderStatusSummary() {
           variant="bare"
           type="button"
           onClick={() => setOpen(true)}
-          disabled={isLoading || isError || !data}
+          disabled={!data || isLoading}
           className={cn(
             'h-auto',
             'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-size-caption transition-colors hover:bg-accent/50',

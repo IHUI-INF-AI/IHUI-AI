@@ -142,6 +142,17 @@ export const AUTH_PUBLIC_PREFIX_PATHS: readonly string[] = [
   '/api/monetization/catalog',
   '/api/circles',
   '/api/relay/models/public',
+  /**
+   * 模型市场目录(2026-12-15 立,李总定档:模型市场全量公开浏览)。
+   *
+   * 为什么列进"真实公开面":`/models` 页是拉新入口,先挡登录再让人看内容等于把转化口关死。
+   * 该端点只输出公开目录字段(id/name/provider/context_length/input_price/category/model_tier),
+   * 不含任何密钥;且 handler 内部本来就是 fail-closed 过滤 —— 取不到身份时剔除
+   * RESTRICTED_PREFIXES 命中项(生产真实付费 key 模型),匿名拿到的只有公开子集。
+   * 只登记这一条**精确路径**(裸条目经 matchesPrefix 只覆盖自身),不放开
+   * `/api/llm/list`、`/api/llm/list/:id`(用户级配置视图,仍强制登录)。
+   */
+  '/api/llm/models',
   '/api/relay/monitor/',
   // 实时汇率快照(2026-11-14 立):全站金额 USD/CNY/USDT 切换,匿名页面冷启动即调;
   // 只读 GET、无用户数据,与 TENANT_BYPASS_PREFIX_PATHS 同前缀登记。
@@ -359,6 +370,13 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/model-leaderboard',
   '/api/ai-feed/',
   '/api/live/',
+  /**
+   * 模型市场目录(2026-12-15 立,与 AUTH_PUBLIC 同批):浏览器端从不发 X-Tenant-Id,
+   * 而 TENANT_STRICT_MODE 缺省即严格 ⇒ 不登记则匿名访客恒 401,公开浏览等于不存在。
+   * 免租户 ≠ 免鉴权:同前缀下的 `/list` 与 `/list/:id` 不在 AUTH_PUBLIC 名单,
+   * 兜底鉴权闸仍要求登录(它们给的是用户级配置视图)。
+   */
+  '/api/llm/models',
   // 总管显示名:浏览器端不携带 X-Tenant-Id,数据按 userId 隔离、路由对 tenantId 零引用;
   // 免租户不免鉴权,GET/PUT/DELETE 均由 master-profile 的 requireAuth 钩子强制登录。
   '/api/master/profile',

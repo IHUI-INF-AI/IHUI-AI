@@ -56,6 +56,22 @@ _ALWAYS_PUBLIC: tuple[str, ...] = (
     # 把"号池↔签到同步"整条打断 —— 本机 .env 的 JWT_PUBLIC_PATHS 未含该前缀时实测
     # 恒 401。与 SELF_AUTHENTICATED 同型:变的只是谁在拒,不是有没有拒。
     "/internal/",
+    # 模型市场目录(2026-12-15 立,李总定档:模型市场全量公开浏览)。
+    #
+    # 事实:Web 的 `/api/llm/:path*` 由 next rewrites 直连本服务(8803),不经 api 8802
+    # 的 `/api/llm/models` 路由 ⇒ 只在 8802 那侧放开匿名,**生产路径仍然是 401**,
+    # 前端拿不到目录就会显示「共 0 个模型」。真正的闸在这里。
+    #
+    # 为什么放开是安全的(两条都已改到位,不是"大概没问题"):
+    #   1. 端点只输出目录字段(id/name/provider/context_length/input_price/category/
+    #      model_tier/caps/points_multiplier),不含任何密钥或账号信息;
+    #   2. 端点内的受限模型过滤已在同批改为 **fail-closed**:取不到 user_id 时同样剔除
+    #      `_is_restricted_model` 命中项(生产真实付费 key 模型)。改之前是
+    #      `if uid and uid != "system-worker"`,匿名 = 不过滤 = 把受限清单发给任何人。
+    #
+    # 精确路径而非 `/api/llm/` 目录前缀:同前缀下还有 /llm/complete、/llm/verify-key、
+    # /llm/models/sync(写面)等大量端面,整段放开等于把模型调用与密钥校验也对外开放。
+    "/api/llm/models",
 )
 
 # router 根:该前缀下的任何条目(含精确到端点的写法)都不允许匿名可达

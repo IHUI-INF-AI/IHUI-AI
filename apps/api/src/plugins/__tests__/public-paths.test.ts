@@ -476,6 +476,35 @@ describe('指标抓取面免租户(2026-11-16)', () => {
     expect(AUTH_PUBLIC_PREFIX_PATHS).not.toContain('/business-metrics')
   })
 })
+
+/**
+ * 模型市场目录公开(2026-12-15 立,李总定档:模型市场全量公开浏览)。
+ *
+ * 放开的是 `/models` 这一条精确路径 —— 它只输出公开目录字段、且 handler 内本来就按身份
+ * fail-closed 过滤受限模型(生产真实付费 key 模型)。同插件的 `/list` 与 `/list/:id` 是
+ * **用户级配置视图**(含用户自己的配置/密钥引用),绝不能跟着一起放开。
+ * 本锁存在的意义:哪天有人图省事把 `/api/llm/` 整段前缀加进去,这条立刻变红。
+ */
+describe('模型市场目录匿名可读(2026-12-15)', () => {
+  it('/api/llm/models 免登录且免租户', () => {
+    expect(isAuthPublicPath('/api/llm/models'), '模型目录必须匿名可读').toBe(true)
+    expect(isTenantBypassPath('/api/llm/models'), '模型目录必须免租户').toBe(true)
+  })
+
+  it('同插件的配置视图仍强制登录(/list、/list/:id 不得进公开面)', () => {
+    for (const p of ['/api/llm/list', '/api/llm/list/abc-123']) {
+      expect(isAuthPublicPath(p), `${p} 不得进鉴权公开面`).toBe(false)
+    }
+    // 整段前缀绝不许进清单:一进去就等于把配置视图、验证密钥等写面全放开
+    expect(AUTH_PUBLIC_PREFIX_PATHS).not.toContain('/api/llm/')
+    expect(AUTH_PUBLIC_PREFIX_PATHS).not.toContain('/api/llm')
+  })
+
+  it('段边界:不放行 /api/llm/modelsXYZ 这类同级兄弟路径', () => {
+    expect(isAuthPublicPath('/api/llm/modelsXYZ')).toBe(false)
+    expect(isTenantBypassPath('/api/llm/modelsXYZ')).toBe(false)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 describe('免费额度面公开/租户登记(2026-12-01)', () => {

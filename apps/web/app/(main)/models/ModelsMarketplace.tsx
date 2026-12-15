@@ -32,7 +32,7 @@ import {
 import type { RelayPeakWindow } from './helpers'
 import { formatContextLength as formatContext } from './helpers/models-format'
 
-import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TapTarget } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -63,6 +63,8 @@ import {
 } from './RelayMeteredPrice'
 import { QuickKeyDialog } from './QuickKeyDialog'
 import { getFavoriteModelIds, toggleFavoriteModel, SORT_KEY, QUICK_FILTER_KEY } from './helpers'
+import { isFreeModel } from './helpers/models-format'
+import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import type { Model, QuickFilter, SortKey, ViewMode } from './types'
 
 interface Props {
@@ -169,7 +171,8 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
       switch (filter) {
         case 'free':
           // 媒体/动态成本模型可能没有 token 标价(0),但它们不是免费模型。
-          return m.inputPrice === 0 && !m.relayPublic
+          // 判据单源:与统计卡 freeCount 共用 isFreeModel,不再在此各写一份。
+          return isFreeModel(m)
         case 'longContext':
           return m.contextLength >= 200000
         case 'reasoning':
@@ -269,10 +272,7 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
     [sorted, visibleCount],
   )
 
-  const freeTotal = React.useMemo(
-    () => list.filter((m) => m.inputPrice === 0 && !m.relayPublic).length,
-    [list],
-  )
+  const freeTotal = React.useMemo(() => list.filter(isFreeModel).length, [list])
   const highlightTotal = React.useMemo(() => list.filter((m) => m.highlight).length, [list])
   const favoriteTotal = React.useMemo(
     () => list.filter((m) => favoriteIds.has(m.id)).length,
@@ -285,17 +285,27 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
 
   const handleTryModel = React.useCallback(
     (m: Model) => {
+      // 2026-12-15(李总定档):模型市场匿名可浏览 —— 看不需要账号,「立即体验」才需要。
+      // 未登录时不再跳到 /chat 撞 401 再被踢回,而是就地弹登录框,登录后回跳模型页。
+      if (!isAuthenticated) {
+        openLoginDialogOnce('/models')
+        return
+      }
       setModel(m.id)
       openPanel()
       router.push('/chat')
     },
-    [setModel, openPanel, router],
+    [isAuthenticated, setModel, openPanel, router],
   )
 
-  /** P0-5g 中转站「获取 API Key」快捷入口:跳转到 developer/relay/keys */
+  /** P0-5g 中转站「获取 API Key」快捷入口:跳转到 developer/relay/keys(未登录先引导登录) */
   const handleRelayKeys = React.useCallback(() => {
+    if (!isAuthenticated) {
+      openLoginDialogOnce('/models')
+      return
+    }
     router.push('/developer/relay/keys')
-  }, [router])
+  }, [isAuthenticated, router])
 
   const handleCardClick = React.useCallback((m: Model) => {
     setSelected(m)
@@ -759,90 +769,60 @@ function ModelCardGrid({
         </div>
       )}
 
-      {/* 查看排名按钮 — 跳转 /ai-news 模型排行榜对应模型页面 */}
-      <Button
-        variant="outline"
-        size="xs"
-        className="w-full gap-1.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
-        onClick={(e) => {
-          e.stopPropagation()
-          handleViewRanking()
-        }}
-      >
-        <Trophy className="h-3.5 w-3.5 text-amber-500" />
-        <span>{t('market.viewRanking')}</span>
-      </Button>
-
-      {/* 操作区:立即体验为主;若可配置且未配置,显示「配置 API Key」次按钮;若中转站可用,显示「获取 API Key」次按钮(P0-5g) */}
-      {canConfigure && !isConfigured ? (
-        <div className="mt-auto flex items-stretch gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 gap-1.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
-            onClick={(e) => {
-              e.stopPropagation()
-              onConfigure(model)
-            }}
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span>{t('market.configureKey')}</span>
-          </Button>
-          <Button
-            size="sm"
-            className="flex-1 gap-1.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
-            onClick={(e) => {
-              e.stopPropagation()
-              onTry(model)
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t('market.tryNow')}</span>
-            <ArrowRight className="h-3 w-3" />
-          </Button>
-        </div>
-      ) : model.relayPublic ? (
-        <div className="mt-auto flex items-stretch gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 gap-1.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
-            onClick={(e) => {
-              e.stopPropagation()
-              onRelayKeys()
-            }}
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span>{t('market.getRelayKey')}</span>
-          </Button>
-          <Button
-            size="sm"
-            className="flex-1 gap-1.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
-            onClick={(e) => {
-              e.stopPropagation()
-              onTry(model)
-            }}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>{t('market.tryNow')}</span>
-            <ArrowRight className="h-3 w-3" />
-          </Button>
-        </div>
-      ) : (
-        <Button
-          variant={isConfigured ? 'outline' : 'outline'}
-          size="sm"
-          className="mt-auto w-full gap-1.5 text-label"
+      {/*
+        底部动作条(2026-12-15 立,李总定档):原来这里是整行「查看排名」按钮 +
+        一行双按钮,两行三块实心按钮在 439px 窄面板里吃掉卡片近三分之一高度。
+        现在收成一行小字链接,信息优先、动作仍可达:左边去排行榜,右边配置密钥与立即体验。
+        可点层用 TapTarget(无外观可点层唯一出口),不覆盖按钮高度宽度,也不自搓外观。
+      */}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <TapTarget
+          className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
           onClick={(e) => {
             e.stopPropagation()
-            onTry(model)
+            handleViewRanking()
           }}
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{t('market.tryNow')}</span>
-          <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-        </Button>
-      )}
+          <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
+          <span>{t('market.viewRanking')}</span>
+        </TapTarget>
+        <div className="flex items-center gap-2.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+          {canConfigure && !isConfigured ? (
+            <TapTarget
+              className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              onClick={(e) => {
+                e.stopPropagation()
+                onConfigure(model)
+              }}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden />
+              <span>{t('market.configureKey')}</span>
+            </TapTarget>
+          ) : model.relayPublic ? (
+            <TapTarget
+              className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              onClick={(e) => {
+                e.stopPropagation()
+                onRelayKeys()
+              }}
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden />
+              <span>{t('market.getRelayKey')}</span>
+            </TapTarget>
+          ) : null}
+          <TapTarget
+            className="inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            onClick={(e) => {
+              e.stopPropagation()
+              onTry(model)
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+            <span>{t('market.tryNow')}</span>
+            <ArrowRight className="h-3 w-3" aria-hidden />
+          </TapTarget>
+        </div>
+      </div>
     </Card>
   )
 }
@@ -889,14 +869,14 @@ function ModelCardList({
           onCardClick(model)
         }
       }}
-      className="group flex cursor-pointer items-center gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+      className="group flex cursor-pointer flex-wrap items-center gap-3 p-3 transition-all hover:bg-accent/40 focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
     >
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted text-foreground transition-colors group-hover:bg-cta/10 group-hover:text-primary">
         <BrandIcon vendor={model.provider} size={18} />
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
+        <div className="flex flex-wrap items-center gap-1.5 [&>span]:translate-y-[var(--text-vcenter-offset)]">
           <span className="truncate section-title-sm">
             {model.name.startsWith('model.') ? t(model.name) : model.name}
           </span>
@@ -916,9 +896,11 @@ function ModelCardList({
               </span>
             </Tooltip>
           )}
-          {/* P0-5g 中转站可用 inline 徽章 */}
+          {/* P0-5g 中转站可用 inline 徽章(nowrap:439px 面板里被挤时宁可换行,不竖排四字) */}
           {model.relayPublic && (
-            <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
+            <span className="shrink-0 whitespace-nowrap">
+              <RelayBadge multiplier={model.relayPriceMultiplier} variant="tag" />
+            </span>
           )}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-size-caption text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">
@@ -977,68 +959,58 @@ function ModelCardList({
         className="shrink-0"
       />
 
-      {/* List 视图:查看排名按钮(跳转 /ai-news 模型排行榜) */}
-      <Tooltip content={t('market.viewRanking')}>
-        <Button
-          variant="outline"
-          size="xs"
-          className="shrink-0 gap-1 px-2 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
+      {/*
+        List 视图动作区(2026-12-15 二修):第一版把四颗描边按钮收成"右侧一列小字",
+        但列宽仍有 ~87px,在 439px 面板里模型名被截成「OpenAI Fas…」、「中转站可用」
+        徽章被压成竖排四字。二修改成**信息区内的第三行**横排小字:动作拿到整行宽度,
+        名称/价格/徽章各归其位,一行放不下时自然换行,不再挤压信息。
+      */}
+      <div className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 pl-12 text-label">
+        <TapTarget
+          className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
           onClick={(e) => {
             e.stopPropagation()
             handleViewRanking()
           }}
         >
-          <Trophy className="h-3 w-3 text-amber-500" />
+          <Trophy className="h-3.5 w-3.5 text-amber-500" aria-hidden />
           <span>{t('market.viewRanking')}</span>
-        </Button>
-      </Tooltip>
-
-      {/* List 视图操作区:可配置且未配置时,显示「配置 API Key」小按钮;中转站可用时,显示「获取 API Key」小按钮(P0-5g) */}
-      {canConfigure && !isConfigured && (
-        <Tooltip content={t('market.configureKey')}>
-          <Button
-            variant="outline"
-            size="xs"
-            className="shrink-0 gap-1 px-2 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
+        </TapTarget>
+        {canConfigure && !isConfigured && (
+          <TapTarget
+            className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onConfigure(model)
             }}
           >
-            <KeyRound className="h-3 w-3" />
+            <KeyRound className="h-3.5 w-3.5" aria-hidden />
             <span>{t('market.configureKey')}</span>
-          </Button>
-        </Tooltip>
-      )}
-      {model.relayPublic && !canConfigure && (
-        <Tooltip content={t('market.getRelayKey')}>
-          <Button
-            variant="outline"
-            size="xs"
-            className="shrink-0 gap-1 px-2 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
+          </TapTarget>
+        )}
+        {model.relayPublic && !canConfigure && (
+          <TapTarget
+            className="inline-flex items-center gap-1 rounded-xs text-muted-foreground transition-colors hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onRelayKeys()
             }}
           >
-            <KeyRound className="h-3 w-3" />
+            <KeyRound className="h-3.5 w-3.5" aria-hidden />
             <span>{t('market.getRelayKey')}</span>
-          </Button>
-        </Tooltip>
-      )}
-
-      <Button
-        variant="outline"
-        size="xs"
-        className="shrink-0 gap-1 px-2.5 text-label [&>span]:translate-y-[var(--text-vcenter-offset)]"
-        onClick={(e) => {
-          e.stopPropagation()
-          onTry(model)
-        }}
-      >
-        <Sparkles className="h-3 w-3" />
-        <span>{t('market.tryNow')}</span>
-      </Button>
+          </TapTarget>
+        )}
+        <TapTarget
+          className="inline-flex items-center gap-1 rounded-xs font-medium text-primary transition-colors hover:text-primary/80"
+          onClick={(e) => {
+            e.stopPropagation()
+            onTry(model)
+          }}
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          <span>{t('market.tryNow')}</span>
+        </TapTarget>
+      </div>
     </Card>
   )
 }

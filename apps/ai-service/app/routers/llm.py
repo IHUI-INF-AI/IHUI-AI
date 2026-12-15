@@ -4444,6 +4444,31 @@ async def build_model_catalog() -> list[dict[str, Any]]:
     return default_models
 
 
+# 目录快照缓存(2026-12-15 立,匿名公开后防刷)。
+#
+# 背景:/llm/models 已放开匿名(李总定档:模型市场全量公开浏览),而 build_model_catalog()
+# 每次都要读 default_models.json + 查 ai_model_config_models/inner join ai_model_config。
+# 匿名可打 ⇒ 一次爬虫扫描就能把这条 SQL 打成热查询。
+#
+# 口径:缓存的是**身份无关的全量目录**(30 秒),受限模型过滤、健康过滤、分类标注
+# 都在缓存之后按请求身份各算各的 —— 所以缓存不会把管理员视角串给匿名访客。
+# 30 秒远小于前端 staleTime(5 分钟),上下架体感不变。
+_CATALOG_SNAPSHOT_TTL_S = 30.0
+_catalog_snapshot_cache: tuple[float, list[dict[str, Any]]] | None = None
+
+
+async def _catalog_snapshot() -> list[dict[str, Any]]:
+    """取一份目录快照(30 秒内复用)。返回值是缓存内的同一个 list,**调用方只能读**。"""
+    global _catalog_snapshot_cache
+    now = time.monotonic()
+    cached = _catalog_snapshot_cache
+    if cached is not None and now - cached[0] < _CATALOG_SNAPSHOT_TTL_S:
+        return cached[1]
+    data = await build_model_catalog()
+    _catalog_snapshot_cache = (now, data)
+    return data
+
+
 @router.get("/llm/models")
 async def list_models(request: Request) -> dict[str, Any]:
     """返回可用模型列表(已按 provider 健康状态自动过滤)。
@@ -4462,7 +4487,10 @@ async def list_models(request: Request) -> dict[str, Any]:
     前端 /models 页面通过 API 代理调用此端点获取动态模型清单。
     Dashboard 可调 GET /llm/providers/availability 查看 provider 健康状态详情。
     """
-    default_models = await build_model_catalog()
+    # 2026-12-15:走 30 秒目录快照(匿名公开后防刷);浅拷贝外层 list —— 下面会往
+    # 每个 dict 里补 caps/points_multiplier/category 等字段,这些写入全是幂等 setdefault
+    # 形态,污染缓存也得到同样的值,不值得为每个请求 deepcopy 几百个模型。
+    default_models = list(await _catalog_snapshot())
 
     # 模型可用性过滤(2026-07-31 立,用户规则:只显示可完美接通调用的模型)
     # stub 模式下绕过过滤(本地开发无 key,所有模型都不可用会被过滤光)
@@ -4563,7 +4591,14 @@ async def list_models(request: Request) -> dict[str, Any]:
     # 2026-08-05 安全红线:非系统内置管理员过滤受限模型(真实付费 key 模型)。
     # 与 /llm/complete(/stream) 的 _ensure_restricted_model_access、8802 列表过滤三端一致。
     # system-worker 内部凭证同样过滤(它不应出现在普通列表,8802 /models 也不用于后台任务)。
+    #
+    # 2026-12-15 修正为 fail-closed:此前写法是 `if uid and uid != "system-worker"`,
+    # 身份缺失(匿名)直接落到"不过滤"分支 —— 而同批已经把本端点放开匿名
+    # (jwt_auth._ALWAYS_PUBLIC),两者叠加就等于把受限清单整份发给任何访客。
+    # 现在先把 is_admin 判定成 False,取不到身份 / 非管理员 / system-worker 一律过滤;
+    # 只有**明确查到** is_system_admin=true 的用户才看全量。
     uid = getattr(request.state, "user_id", None)
+    is_admin = False
     if uid and uid != "system-worker":
         try:
             from ..core.db_pool import get_shared_pool
@@ -4574,12 +4609,14 @@ async def list_models(request: Request) -> dict[str, Any]:
                     "SELECT is_system_admin FROM users WHERE id = $1", uid
                 )
             is_admin = bool(row and row["is_system_admin"])
-            if not is_admin:
-                default_models = [
-                    m for m in default_models if not _is_restricted_model(str(m.get("id") or ""))
-                ]
         except Exception as e:
+            # 查不到管理员身份 ⇒ 当普通用户处理(宁可少给,不可多给)
             logger.warning("[model-access] /llm/models 角色过滤异常: %s", e)
+            is_admin = False
+    if not is_admin:
+        default_models = [
+            m for m in default_models if not _is_restricted_model(str(m.get("id") or ""))
+        ]
 
     # 2026-11-11 立:输出每个模型的探测状态,让前端区分"已验证可用"与"尚未探测",
     # 避免用户点开 pending(账户级错误/未探测)模型就失败。只加字段,不改旧字段。

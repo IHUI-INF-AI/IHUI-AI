@@ -438,7 +438,22 @@ export interface ProvidersHealthResponse {
 export const PROVIDERS_HEALTH_SUMMARY_TTL = 30_000
 let providersHealthSummaryCache: { data: ProvidersHealthResponse; ts: number } | null = null
 
-/** 10s 超时包装(共享层 fetchProvidersHealth 不接受 AbortSignal,用 Promise.race 兜底) */
+/**
+ * 探活请求的时间预算(2026-12-15 立,李总定档:8 秒硬超时)。
+ *
+ * 病灶:原来主端点与降级端点各 10s、且是**串行**兜底 ⇒ 最坏 20s,再叠加 react-query
+ * 默认 retry:3 就是近一分钟。页头那颗「检测中...」于是长期转圈,用户以为页面卡死。
+ *
+ * 口径:主 5s + 降级 3s = 总预算 8s,与页头 UI 的 8s 兜底同一个数字(两边一旦漂开,
+ * 「UI 已经不转了但数据还在路上」就会自己打架)。React Query 侧同步 retry:false。
+ */
+export const PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS = 5_000
+export const PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS = 3_000
+/** 探活总预算 = 主 + 降级;UI 层拿它做「超时即显示未探测」的临界点。 */
+export const PROVIDERS_HEALTH_BUDGET_MS =
+  PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS + PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS
+
+/** 超时包装(共享层 fetchProvidersHealth 不接受 AbortSignal,用 Promise.race 兜底);ms 由调用方给 5s/3s。 */
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
@@ -533,7 +548,7 @@ function transformHealthResultToResponse(
  * 拉取 Provider 健康状态汇总(H4 Phase B,模型广场页头 + 网关 Dashboard 消费)
  * - 主端点 GET /llm/providers/health(主动预检,返回 4 态 + 富字段)
  * - 降级端点 GET /llm/providers/availability(余额/错误细分,转换为 4 态)
- * - 10s 超时(Promise.race 兜底,共享层不支持 AbortSignal)
+ * - 8s 总预算(主 5s + 降级 3s,Promise.race 兜底,共享层不支持 AbortSignal)
  * - 30s stale-while-revalidate 缓存:命中缓存直接返回,失败时回退到 stale cache
  * - force=true 跳过缓存(手动"重新检测"按钮用)
  * - 两端点都失败且无缓存 → 抛错(调用方按"不可用"渲染)
@@ -550,7 +565,7 @@ export async function fetchProvidersHealthSummary(force = false): Promise<Provid
 
   try {
     // 主端点:/llm/providers/health(共享层 fetchProvidersHealth,返回 ProvidersHealthResult)
-    const result = await withTimeout(fetchProvidersHealthShared(), 10_000)
+    const result = await withTimeout(fetchProvidersHealthShared(), PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS)
     const response = transformHealthResultToResponse(result)
     providersHealthSummaryCache = { data: response, ts: now }
     return response
@@ -563,7 +578,7 @@ export async function fetchProvidersHealthSummary(force = false): Promise<Provid
     }
     try {
       // 降级端点:/llm/providers/availability
-      const avail = await withTimeout(fetchProvidersAvailability(), 10_000)
+      const avail = await withTimeout(fetchProvidersAvailability(), PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS)
       const response = transformAvailabilityToHealth(avail)
       providersHealthSummaryCache = { data: response, ts: now }
       return response

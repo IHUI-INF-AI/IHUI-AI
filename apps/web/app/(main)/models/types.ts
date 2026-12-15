@@ -179,7 +179,8 @@ export interface Model {
 
 /**
  * 快捷筛选能力 key(与 translations models.quickFilters 对应)
- * - free: inputPrice === 0
+ * - free: 见 helpers/models-format.ts 的 isFreeModel(单一判据:未上中转站看官方价,
+ *   上了中转站看用户实付价,限流免费渠道也算免费)
  * - longContext: contextLength >= 200000
  * - reasoning: features 含 Reasoning
  * - vision: features 含 Vision 或 Multimodal

@@ -7,7 +7,7 @@ import { eq, and } from 'drizzle-orm'
 import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { zhsAiModelInfo } from '@ihui/database'
-import { checkAuth } from '../plugins/auth.js'
+import { checkAuth, authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
 import {
@@ -223,6 +223,29 @@ function classifyUpstreamStatus(upstreamStatus: number, bodyText: string): Upstr
 
 export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
+    /**
+     * GET /models 允许匿名(2026-12-15 李总定档:模型市场全量公开浏览)。
+     *
+     * 为什么放开是安全的:
+     * - 该端点只输出 id / name / provider / context_length / input_price / category / model_tier,
+     *   不含任何密钥或账号信息;
+     * - handler 内部本来就按身份做 fail-closed 过滤:取不到 userUuid 时会剔除
+     *   RESTRICTED_PREFIXES 命中项(生产真实付费 key 模型),匿名拿到的只有公开目录;
+     * - 这里只"尝试"解析身份,解析失败不写 401、不重置请求,让 handler 走非管理员分支。
+     *
+     * 仍强制登录的是 /list 与 /list/:id —— 它们返回的是用户级配置视图,不是公开目录。
+     */
+    // Fastify 在部分版本里 routeOptions.url 带注册前缀、部分不带,两种形态都认;
+    // 只精确匹配这一条,绝不用 startsWith('/models')(会连带放过 /modelsXYZ)。
+    const routeUrl = request.routeOptions?.url ?? ''
+    if (request.method === 'GET' && (routeUrl === '/models' || routeUrl === '/api/llm/models')) {
+      try {
+        await authenticate(request)
+      } catch {
+        // 匿名访客:身份留空,由 handler 的 fail-closed 过滤兜底
+      }
+      return
+    }
     if (!(await checkAuth(request, reply))) return
   })
 
