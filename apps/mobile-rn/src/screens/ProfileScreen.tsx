@@ -33,7 +33,7 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const SHARE_FALLBACK_IMAGE: ImageSourcePropType = require('../../assets/images/common/default/vip_message.jpg')
 import { captureRef } from 'react-native-view-shot'
-import { useNavigation } from '@react-navigation/native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useAudioPlayer, useAudioPlayerStatus } from '@/platform/audio'
 import * as FileSystem from '@/platform/fs'
@@ -389,16 +389,22 @@ export function ProfileScreen() {
     setLoading(false)
   }, [t])
 
-  useEffect(() => {
-    if (!ready) return
-    void loadProfileStats()
-    return () => {
-      if (loadTimerRef.current) {
-        clearTimeout(loadTimerRef.current)
-        loadTimerRef.current = null
+  // 每次回到本屏都重拉统计(2026-12-15 立):原 useEffect 只在挂载时跑一次,
+  // 点「重新登录」→ 登录成功后本屏并未重新挂载,统计会一直停在 401 那次的空值
+  // + 「重新登录」提示条上 —— 等于让人反复登也回不到正常态。
+  // useFocusEffect 与同端 Dashboard/Resources 等屏同一写法,离开自动清理超时定时器。
+  useFocusEffect(
+    useCallback(() => {
+      if (!ready) return
+      void loadProfileStats()
+      return () => {
+        if (loadTimerRef.current) {
+          clearTimeout(loadTimerRef.current)
+          loadTimerRef.current = null
+        }
       }
-    }
-  }, [ready, loadProfileStats])
+    }, [ready, loadProfileStats]),
+  )
 
   /**
    * 加载 Drawer 历史对话(对齐 Uniapp loadHistoryChat → getModelChat API + groupDataByDate)。
