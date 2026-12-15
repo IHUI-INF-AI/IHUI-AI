@@ -20,6 +20,8 @@ import { readWorktreeFile } from './lib/face-reader.mjs'
 // `node scripts/check-worktree-runtime.mjs` 在无 git 的 PATH 下会 spawnSync ENOENT,
 // 把"取不到输入"伪装成业务结论(§0.3)。绝对路径统一走 gitdir 的 resolveGitBin。
 import { resolveGitBin } from './lib/gitdir.mjs'
+import { sanitizedGitEnv } from './lib/git-clean-env.mjs'
+const gitEnv = () => sanitizedGitEnv()
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -48,24 +50,6 @@ function acquireWatchLock() {
     }
   }
   return null
-}
-
-function gitEnv() {
-  const env = { ...process.env }
-  // pre-commit 由 isolated-git 发起时会把 GIT_DIR 指到本席 .gitdir;运行面判据读的是
-  // 全局 worktree 注册表与各树自己的 gitdir,必须剥掉这层租借环境,否则每棵树都会被
-  // 读成同一个私有 gitdir,存量白名单会整片误红(2026-12-03 实测)。
-  for (const key of [
-    'GIT_DIR',
-    'GIT_WORK_TREE',
-    'GIT_INDEX_FILE',
-    'GIT_OBJECT_DIRECTORY',
-    'GIT_ALTERNATE_OBJECT_DIRECTORIES',
-    'GIT_QUARANTINE_PATH',
-  ]) {
-    delete env[key]
-  }
-  return env
 }
 
 const GIT_BIN = resolveGitBin() || 'git'

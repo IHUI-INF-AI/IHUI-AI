@@ -25,37 +25,15 @@ import { pathToFileURL } from 'node:url'
 import { createServer } from 'node:http'
 
 import { isOfficial, urlProbeHit, detectHumanWall, detectSuccess, runStep, runStepWithRecovery } from './free-token-claim-page.mjs'
+import { resolvePlaywrightPath, resolveEdgePath } from './free-token-browser.mjs'
+const resolveEdge = resolveEdgePath
+const resolvePlaywright = () => resolvePlaywrightPath(ROOT)
 
 // 从 apps/api/src/jobs/ 上溯四级到仓库根（node_modules 在根上）。
 const ROOT = new URL('../../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 
 /** 定位 playwright 入口（版本号会变，扫 .pnpm）。 */
-function resolvePlaywright() {
-  const envPath = process.env.IHUI_PLAYWRIGHT_PATH
-  if (envPath && existsSync(envPath)) return envPath
-  const pnpm = join(ROOT, 'node_modules', '.pnpm')
-  if (!existsSync(pnpm)) return null
-  for (const d of readdirSync(pnpm)) {
-    if (!d.startsWith('playwright@')) continue
-    const p = join(pnpm, d, 'node_modules', 'playwright', 'index.mjs')
-    if (existsSync(p)) return p
-  }
-  return null
-}
-
 /** 定位 Edge。 */
-function resolveEdge() {
-  const envPath = process.env.IHUI_EDGE_PATH
-  if (envPath && existsSync(envPath)) return envPath
-  for (const p of [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  ]) {
-    if (existsSync(p)) return p
-  }
-  return null
-}
-
 /** 假站点：/login 三秒后自己跳 /console；/console 点按钮后出现密钥。 */
 function startFakeVendor() {
   const html = (body) =>

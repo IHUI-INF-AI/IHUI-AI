@@ -24,27 +24,12 @@
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { gitBinary } from './lib/face-reader.mjs'
+import { sanitizedGitEnv } from './lib/git-clean-env.mjs'
+const gitEnv = () => sanitizedGitEnv()
 
 const UNMERGED = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
 /** 红消息里最多点名几枚未跟踪路径(有界,不把整片在飞现场灌进日志)。 */
 const UNTRACKED_NAMED_MAX = 12
-
-function gitEnv() {
-  const env = { ...process.env }
-  // IDE(Trae)会向会话注入 GIT_DIR/GIT_WORK_TREE;逐树 -C 时必须清掉,
-  // 否则所有命令都会打到注入的那个 gitdir(见 .husky/pre-commit 同款注释)。
-  for (const key of [
-    'GIT_DIR',
-    'GIT_WORK_TREE',
-    'GIT_INDEX_FILE',
-    'GIT_OBJECT_DIRECTORY',
-    'GIT_ALTERNATE_OBJECT_DIRECTORIES',
-    'GIT_QUARANTINE_PATH',
-  ]) {
-    delete env[key]
-  }
-  return env
-}
 
 function git(args, cwd) {
   const r = spawnSync(gitBinary(), args, {

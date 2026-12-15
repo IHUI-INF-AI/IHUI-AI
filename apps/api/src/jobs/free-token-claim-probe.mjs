@@ -25,33 +25,11 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { urlProbeHit, waitForPageSettled } from './free-token-claim-page.mjs'
+import { resolvePlaywrightPath, resolveEdgePath } from './free-token-browser.mjs'
+const resolveEdge = resolveEdgePath
+const resolvePlaywright = () => resolvePlaywrightPath(ROOT)
 
 const ROOT = new URL('../../../../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
-
-function resolvePlaywright() {
-  const envPath = process.env.IHUI_PLAYWRIGHT_PATH
-  if (envPath && existsSync(envPath)) return envPath
-  const pnpm = join(ROOT, 'node_modules', '.pnpm')
-  if (!existsSync(pnpm)) return null
-  for (const d of readdirSync(pnpm)) {
-    if (!d.startsWith('playwright@')) continue
-    const p = join(pnpm, d, 'node_modules', 'playwright', 'index.mjs')
-    if (existsSync(p)) return p
-  }
-  return null
-}
-
-function resolveEdge() {
-  const envPath = process.env.IHUI_EDGE_PATH
-  if (envPath && existsSync(envPath)) return envPath
-  for (const p of [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  ]) {
-    if (existsSync(p)) return p
-  }
-  return null
-}
 
 /** 页面正文脱敏摘要：只留前 300 字，长数字串打码（页面头部可能有手机号/单号）。 */
 function safeExcerpt(text) {

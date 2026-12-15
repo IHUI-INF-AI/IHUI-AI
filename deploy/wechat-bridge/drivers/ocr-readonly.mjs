@@ -13,6 +13,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadMemberMap, resolveMember, localMemberId } from '../members-map.mjs'
+import { STOP_REASONS, deriveStopReason } from './stop-reason.mjs'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const SCRIPT = process.env.BRIDGE_OCR_SCRIPT ?? join(ROOT, '..', 'tools', 'wechat-ocr.ps1')
@@ -38,27 +39,10 @@ const groupChats = new Set()
 /** 启动时加载的昵称 → memberId 映射；未命中时回退稳定本地哈希。 */
 let memberMap = { members: [] }
 /** 脚本帧可能直接给出停止语义；其余值走解析层回退推导。 */
-const STOP_REASONS = new Set([
-  'occluded',
-  'scroll-stalled',
-  'page-limit',
-  'no-more-data',
-  'error',
-  'no-content',
-])
-
 /**
  * 停止语义回退推导：帧未给 stopReason 时，按页数/动态数判定。
  * 抓满上限 → page-limit；抓到页但没有正文 → no-content；其余 → no-more-data。
  */
-function deriveStopReason({ frameStopReason, pages, maxPages, momentCount }) {
-  if (frameStopReason && STOP_REASONS.has(frameStopReason)) return frameStopReason
-  const limit = Number(maxPages) || 3
-  if (Number.isFinite(pages) && pages >= limit) return 'page-limit'
-  if (pages > 0 && (momentCount ?? 0) === 0) return 'no-content'
-  return 'no-more-data'
-}
-
 function runScript(mode, options = {}) {
   const imagePath = options.imagePath ?? FRAME
   const jsonPath = options.jsonPath ?? RESULT

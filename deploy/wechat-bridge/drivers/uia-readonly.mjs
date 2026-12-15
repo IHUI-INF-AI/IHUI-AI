@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { STOP_REASONS, deriveStopReason } from './stop-reason.mjs'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const SCRIPT = process.env.BRIDGE_UIA_SCRIPT ?? join(ROOT, '..', 'tools', 'wechat-uia.ps1')
@@ -24,15 +25,6 @@ const RESULT = join(UIA_DIR, 'wechat-uia-moments.json')
 function forceFail() {
   return process.env.BRIDGE_UIA_FORCE_FAIL === '1'
 }
-
-const STOP_REASONS = new Set([
-  'occluded',
-  'scroll-stalled',
-  'page-limit',
-  'no-more-data',
-  'error',
-  'no-content',
-])
 
 /** 时间行：只保留界面原文，不做相对时间到时间戳的换算。 */
 const TIME_PATTERNS = [
@@ -299,14 +291,6 @@ function parseMoments(frame) {
     })
   }
   return moments
-}
-
-function deriveStopReason({ frameStopReason, pages, maxPages, momentCount }) {
-  if (frameStopReason && STOP_REASONS.has(frameStopReason)) return frameStopReason
-  const limit = Number(maxPages) || 3
-  if (Number.isFinite(pages) && pages >= limit) return 'page-limit'
-  if (pages > 0 && (momentCount ?? 0) === 0) return 'no-content'
-  return 'no-more-data'
 }
 
 function runScript(mode, maxPages) {
