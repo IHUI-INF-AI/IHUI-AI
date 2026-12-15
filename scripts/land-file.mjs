@@ -228,6 +228,28 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
         }
       }
     }
+    // 2026-12-15 立(实证):落地即推送。land-file 原先只建提交不推送,提交会因主线同步把
+    // 本地 main 重置到 origin 线而变成悬空孤儿(当日同一处修复被抹掉三次)。这里入库成功后
+    // 立即快进推送并回读;推不动(远端已前进)就把本地 main 对齐远端后重试整轮,
+    // 绝不留「落地了但没上线」的空档。应急可设 IHUI_LAND_NO_PUSH=1 关闭。
+    if (ok && process.env.IHUI_LAND_NO_PUSH !== '1') {
+      const remote = process.env.IHUI_LAND_PUSH_REMOTE || 'origin'
+      const pushed = tryGit(['push', remote, `${commit}:refs/heads/main`, '--no-verify'])
+      if (!pushed.ok) {
+        const fetched = tryGit(['fetch', remote, 'refs/heads/main'])
+        const rt = fetched.ok ? tryGit(['rev-parse', 'FETCH_HEAD']).out : ''
+        if (rt && rt !== commit) {
+          const moved = tryGit(['update-ref', 'refs/heads/main', rt, commit])
+          console.error(`远端已前进(${rt.slice(0, 10)}),本地对齐后重试本轮`)
+          if (moved.ok) continue
+        }
+        console.error(`推送未成(本地入库仍有效): ${String(pushed.out).split('\n').filter(Boolean).slice(-2).join(' ')}`)
+      } else {
+        const tipOut = tryGit(['ls-remote', remote, 'refs/heads/main'])
+        const tip = tipOut.ok ? tipOut.out.split(/\s+/)[0] : ''
+        console.log(`  ↑ 已推送 ${remote}/main @ ${commit.slice(0, 10)}${tip === commit ? '(回读一致)' : `(回读 ${tip.slice(0, 10) || '?'})`}`)
+      }
+    }
     console.log(`${ok ? 'OK' : 'FAIL'} ${commit.slice(0, 10)} ${message}`)
     for (const e of entries) console.log(`  ${e.mode === null ? 'D' : 'M'} ${e.rel}`)
     process.exit(ok ? 0 : 1)

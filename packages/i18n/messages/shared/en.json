@@ -7007,7 +7007,7 @@
     "appsEntry": {
       "title": "Apps",
       "desc": "Discover installable third-party apps and integrations"
-    },
+    },"capabilityEntry":{"title":"Capability Market","desc":"Browse reusable skills and tools by capability"},"featureEntry":{"title":"Feature Center","desc":"Explore every feature module the platform offers"},"plazaEntry":{"title":"Plaza","desc":"Community updates and public showcases"},
     "packMembers": "Includes {count} markets",
     "skillsSection": "Skill Market",
     "emptySkills": "No skills to show yet",

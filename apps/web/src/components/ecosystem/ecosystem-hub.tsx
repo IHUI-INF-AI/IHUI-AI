@@ -7,7 +7,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Bot, LayoutGrid } from 'lucide-react'
+import { Blocks, Bot, LayoutGrid, MessagesSquare, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { ViewMoreLink } from '@/components/common/view-more-link'
@@ -192,6 +192,33 @@ export function EcosystemHub() {
               <span className="text-body font-medium">{t('agentsEntry.title')}</span>
               <span className="mt-0.5 block text-label leading-relaxed text-muted-foreground">
                 {t('agentsEntry.desc')}
+              </span>
+            </span>
+          </Link>
+          <Link href="/capability-market" className={CARD_CLASS}>
+            <Blocks className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="text-body font-medium">{t('capabilityEntry.title')}</span>
+              <span className="mt-0.5 block text-label leading-relaxed text-muted-foreground">
+                {t('capabilityEntry.desc')}
+              </span>
+            </span>
+          </Link>
+          <Link href="/feature-center" className={CARD_CLASS}>
+            <Sparkles className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="text-body font-medium">{t('featureEntry.title')}</span>
+              <span className="mt-0.5 block text-label leading-relaxed text-muted-foreground">
+                {t('featureEntry.desc')}
+              </span>
+            </span>
+          </Link>
+          <Link href="/plaza" className={CARD_CLASS}>
+            <MessagesSquare className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="text-body font-medium">{t('plazaEntry.title')}</span>
+              <span className="mt-0.5 block text-label leading-relaxed text-muted-foreground">
+                {t('plazaEntry.desc')}
               </span>
             </span>
           </Link>

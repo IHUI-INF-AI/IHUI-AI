@@ -23,6 +23,7 @@ export const PRICING_TABS: AdminWorkspaceTab[] = [
 
 /** 分析中心:经营总览、访问统计、访问趋势、统计快照统一入口。 */
 export const ANALYTICS_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/bi-dashboard', label: '经营总览' },
   { href: '/admin/visit-tracking', label: '访问统计' },
   { href: '/admin/visit-trend', label: '访问趋势' },
   { href: '/admin/statistics', label: '统计快照' },
@@ -71,6 +72,7 @@ export const STUDENT_TABS: AdminWorkspaceTab[] = [
 
 /** 考试管理:场次安排、成绩、排名统一入口(考试主页面已于 2026-12-15 下线)。 */
 export const EXAM_TABS: AdminWorkspaceTab[] = [
+  { href: '/admin/edu/exam', label: '考试管理' },
   { href: '/admin/edu/exam/arrangements', label: '考试安排' },
   { href: '/admin/edu/exam/grades', label: '考试成绩' },
   { href: '/admin/edu/exam/ranking', label: '成绩排名' },

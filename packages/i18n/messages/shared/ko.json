@@ -7007,7 +7007,7 @@
     "appsEntry": {
       "title": "앱",
       "desc": "설치 가능한 서드파티 앱과 연동을 찾아보세요"
-    },
+    },"capabilityEntry":{"title":"역량 마켓","desc":"재사용 가능한 스킬과 도구를 역량별로 찾기"},"featureEntry":{"title":"기능 센터","desc":"플랫폼의 모든 기능 모듈 둘러보기"},"plazaEntry":{"title":"광장","desc":"커뮤니티 소식과 공개 사례 보기"},
     "packMembers": "마켓 {count}개 포함",
     "skillsSection": "스킬 마켓",
     "emptySkills": "표시할 스킬이 없습니다",
