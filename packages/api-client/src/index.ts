@@ -441,6 +441,7 @@ export * from './endpoints/goods.js'
 export * from './endpoints/learn.js'
 export * from './endpoints/live.js'
 export * from './endpoints/llm.js'
+export * from './endpoints/llm-settings.js'
 // IDE LSP 四核心端点(2026-09-10 补转出:CodeEditor 直连 LSP,入口遗漏导致构建失败)
 export * from './endpoints/lsp.js'
 export * from './endpoints/knowledge-rag.js'

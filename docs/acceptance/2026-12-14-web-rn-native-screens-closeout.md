@@ -673,3 +673,22 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 - 五语言 `siteCoverage.why.desktop-console` / `why.detail-page` 同步改口径（键集 69 键不变）。
 
 **验证**：门 329 PASS（848，真缺口 0，rn-only 138/138）；门 348 `state=pass web=848`；`gen-apps-native` 125 passed（58/790/848 与八类断言不变）；i18n parity 五端 69 键一致；契约/摘要/深链哈希重生成（790/790 行、331 屏 + 458 alias）。
+
+## 第 31 批补（2026-12-15）：/traders 由桌面专属转 App 原生屏
+
+**决策**：李总拍板「App 新建原生屏」，推翻此前并发会话按业务口径把 `/traders` 登记为桌面专属的排除（`955dd2f03` 的决策保留在史，不再生效）。
+
+**实现**：
+- 新增共享屏 `packages/app/src/features/traders/TraderScreen.tsx`：申请表单（佣金 0-100 / 专长逗号分隔 / 简介 500 字）+ 已审核交易员列表 + 屏内 Modal 详情；纯 props 注入，端壳负责取数。
+- 新增 RN 壳 `apps/mobile-rn/src/screens/TradersScreen.tsx`：`GET /api/trader`、`GET /api/trader/:id`、`POST /api/trader/apply` 三端点与 web 同源；409 走「已提交过申请」提示。
+- 路由 `RootNavigator`（import / `Traders: undefined` / `RootStack.Screen`）与「我的 → 推广」菜单入口（`profileMenuData`）同批补齐，确保「有屏必有点得到的入口」。
+- 五语言词包新增 `trader` 命名空间 22 键（zh-CN / zh-TW / en / ja / ko），`nav.traders` 旧键未动。
+- 台账 `web-rn-screen-map.jsonl` 该行由 `excluded` 改 `aligned`（rn 指 RN 壳、`data.kind=direct`、两端取证行号齐备）；站点承载清单 `SITE_COVERAGE_EXCLUDED` 删该条、summary 58→**57** / 790→**791**；`gen-apps-native` 断言同步为 57/791/848。
+- 深链覆盖补 `/traders → Traders`，重生成 791/791 行、332 屏 + 458 alias；契约重生成后 848 = rn-only 530 + mini-native 236 + web-only 57 + mini-native-own 15 + mini-native-direct 10，rn-only 139/139 已裁决、0 待审。
+
+**验证**：
+- `check-cross-end-route-contract` → PASS（真缺口 0）。
+- `check-web-rn-sync-contract --worktree` → `state=pass web=848`，portal 0 / 缺口 0 / 死链 0 / 未登记 0 / 陈旧台账 0。
+- `gen-apps-native` → 125 passed（57/791/848 与八类归类断言通过）。
+- `tsc -p packages/app` 与 `tsc -p apps/mobile-rn` 本批路径零错；门 344（R1-R30 全 0）、门 342 零违规。
+- i18n：parity 五端键集一致、破碎英文 0、键检查 21361 键通过。
