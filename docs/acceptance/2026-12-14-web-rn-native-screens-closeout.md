@@ -661,3 +661,15 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 - `node scripts/generate-rn-linking.mjs --check` → 790/790 行、331 屏 + 458 alias、0 未解析（与契约 sha 对齐）。
 - 门 348 复跑：`state=pass web=848`，portal 0 / 缺口 0 / 死链 0 / 未登记 0 / 陈旧台账 0 / 直连 WebView 0。
 - RN 单测：`gen-apps-native` 125 passed、`linking-patterns-unique` 1 passed；全量 286/289 文件通过（另 3 文件 4 例为 `packages/app/src/components/PageFrame.tsx` 他席在飞改动所致，非本批面）。
+
+## 第 30 批补（2026-12-15）：58 条桌面专属排除的理由逐条写实
+
+**问题**：排除理由有两处与页面实况不符——`/openclaw`（多面板控制台）和 `/admin/menu-permission`（权限矩阵宽表）被归成「画布与编辑器」；24 条后台配置台统一写「同一份数据在 App 的列表里能看」，对登录日志、站点地图这类纯读盘点页属过度承诺；10 条 admin 详情页写「App 在对应列表读侧承载」，实际 App 没有这些单条处置入口。
+
+**处置**：
+- 归类修正：`openclaw`、`admin/menu-permission` 由 `canvas-editor` 改 `desktop-console`（画布类剩 3 条：`/design`、`/admin/gen-ui/ai`、`/admin/gen-ui/preview`）。
+- 25 条桌面配置台理由改写为「宽表、图表与批量处置只在桌面端；App 不提供该管理入口，用户侧数据走对应列表」；`admin/site-map`、`admin/system/login-logs` 单独写实为盘点/审计页；`openclaw` 写明 App 有网关介绍页 `/models/openclaw`，控制台操作留桌面。
+- 10 条 admin 详情页理由改写为「按路径 id 单条查看与处置，桌面管理端形态；App 不提供该单条处置入口」。
+- 五语言 `siteCoverage.why.desktop-console` / `why.detail-page` 同步改口径（键集 69 键不变）。
+
+**验证**：门 329 PASS（848，真缺口 0，rn-only 138/138）；门 348 `state=pass web=848`；`gen-apps-native` 125 passed（58/790/848 与八类断言不变）；i18n parity 五端 69 键一致；契约/摘要/深链哈希重生成（790/790 行、331 屏 + 458 alias）。
