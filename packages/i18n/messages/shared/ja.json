@@ -7007,7 +7007,7 @@
     "appsEntry": {
       "title": "アプリ",
       "desc": "インストール可能なサードパーティ製アプリと連携を探す"
-    },
+    },"capabilityEntry":{"title":"能力マーケット","desc":"再利用できるスキルとツールを能力別に探す"},"featureEntry":{"title":"機能センター","desc":"プラットフォームの全機能モジュールを見る"},"plazaEntry":{"title":"広場","desc":"コミュニティの動向と公開事例を見る"},
     "packMembers": "マーケット {count} 個を含む",
     "skillsSection": "スキルマーケット",
     "emptySkills": "表示できるスキルはまだありません",
