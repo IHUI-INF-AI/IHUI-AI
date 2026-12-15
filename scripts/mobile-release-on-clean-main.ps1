@@ -196,18 +196,23 @@ try {
     exit 0
   }
 
-  # 3) 已跟踪文件不许有未提交改动（未跟踪临时产物不算，它们不进构建面）。
-  #    例外（2026-12-15）：仓根四份 README 的 RECENT UPDATES 区块是 post-commit 钩子
-  #    每次提交后自动刷新的派生内容（scripts/lib/post-commit-hook.js →
-  #    auto-update-readme-recent.mjs），它永远领先工作区一笔且不进 APK 构建面；
-  #    若计入"未提交的活"，自动发版会被它永久拦死（skipped-dirty-worktree 死循环）。
-  #    README 之外的任一脏项照旧拦截。
-  $readmePattern = '^(README\.md|README\.en\.md|README\.ja\.md|README\.ko\.md)$'
-  $dirty = @((& git -C $RepoRoot status --porcelain --untracked-files=no 2>&1) |
-      Where-Object { $_ -ne '' } |
-      Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -notmatch $readmePattern) })
+  # 3) 已跟踪文件不许有未提交改动 —— 判面只取**移动端构建面**（2026-12-15 收窄）：
+  #    APK 由 apps/mobile-rn + packages 的 RN 代码构成；文档（AGENTS.md/README/docs）、
+  #    服务器部署脚本（deploy/scripts）、评测数据（fc-bench）都不进包。
+  #    实测背景：并发会话持续编辑这些非构建面文件时，"全仓零脏"窗口几乎不存在，
+  #    全仓判据会让本脚本永远 skipped-dirty-worktree（README 的 RECENT UPDATES 更是
+  #    post-commit 钩子每次提交后必刷的派生内容，天然常脏）。真正要防的是"把别人没写完
+  #    的移动端代码打进包"，所以判面收窄到构建面路径，其余脏项照旧打印备查、不拦。
+  $buildFacePattern = '^(apps/mobile-rn/|packages/(app|ui-native|shared|design-tokens|i18n)/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'
+  $dirtyAll = @((& git -C $RepoRoot status --porcelain --untracked-files=no 2>&1) | Where-Object { $_ -ne '' })
+  $dirty = @($dirtyAll | Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -match $buildFacePattern) })
+  if ($dirtyAll.Count -gt $dirty.Count) {
+    $ignored = @($dirtyAll | Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -notmatch $buildFacePattern) })
+    Write-Host "[auto-clean] 非构建面脏项 $($ignored.Count) 个（不影响 APK，忽略）：" -ForegroundColor DarkGray
+    $ignored | Select-Object -First 8 | ForEach-Object { Write-Host "        $_" -ForegroundColor DarkGray }
+  }
   if ($dirty.Count -gt 0) {
-    Write-Host "[auto-clean] 工作树有 $($dirty.Count) 个已跟踪文件的未提交改动，本轮跳过（不覆盖任何人的活）。" -ForegroundColor Yellow
+    Write-Host "[auto-clean] 构建面有 $($dirty.Count) 个已跟踪文件的未提交改动，本轮跳过（不覆盖任何人的活）。" -ForegroundColor Yellow
     $dirty | Select-Object -First 8 | ForEach-Object { Write-Host "        $_" -ForegroundColor DarkGray }
     Write-State @{ lastResult = 'skipped-dirty-worktree'; lastCheckedSha = $head }
     exit 0
