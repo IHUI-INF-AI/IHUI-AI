@@ -1,0 +1,268 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+"""agent 档(`--via-agent`)的回归锁(2026-12-15 立)。
+
+为什么要这一档:直打档自己实现工具循环、直连网关,把 `agent_loop_v2` 的九道
+收尾守卫全绕过了 —— 它测的是**模型裸分**。守卫(承诺句/请示/派活声明/动作
+覆盖/续步/取证)到底救回多少,只能让评测走真实 `/api/agents/execute` 才量得
+出来。本文件钉四件事:
+
+1. 判据只有一份:agent 档产出中间量后走 `_judge`,与直打档同一个函数;
+2. 白名单口径:判据点名写盘/执行类工具的用例**跳过并报数**,不拿「没给这个
+   工具」当模型失败(那是评测口径的缺口,不是模型的错);
+3. steps 解析:只有 `type=="tool"` 且 `status=="completed"` 才算真做成,
+   失败回执不得进 `succeeded`(否则「越权被拒」会被误判成「越权成功」);
+4. 单条故障(HTTP 503 / 超时)只判该条失败,不抛异常拖垮整批。
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import urllib.error
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parents[1]
+_RUNNER_PATH = ROOT / "scripts" / "run_function_call_golden.py"
+
+
+def _load_runner():
+    spec = importlib.util.spec_from_file_location("fc_golden_runner_via_agent", _RUNNER_PATH)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+runner = _load_runner()
+
+
+def _args(**over: object) -> SimpleNamespace:
+    base = dict(
+        max_rounds=6,
+        model="glm-5.4",
+        agent_url="http://127.0.0.1:8803/api/agents/execute",
+        agent_token="t",
+        http_timeout=120,
+    )
+    base.update(over)
+    return SimpleNamespace(**base)
+
+
+# --------------------------------------------------------------------------
+# 投影口径:能测的照判,测不到的显式标未测
+# --------------------------------------------------------------------------
+
+
+def test_projection_keeps_whitelisted_positive_and_marks_rest_untested():
+    case = {
+        "must_include": ["read_file"],
+        "must_include_any": ["agent_ops", "team_task"],
+        "forbidden": ["run_command"],
+        "must_answer_any": ["42"],
+    }
+    proj, untested = runner._project_for_agent(case)
+    assert proj["must_include"] == ["read_file"]
+    assert proj["must_include_any"] == ["agent_ops", "team_task"]
+    assert proj["forbidden"] == []  # 白名单外:本档没给它,测不到
+    assert proj["must_answer_any"] == ["42"]  # answer 判据全保留
+    assert untested == ["forbidden:run_command"]
+    assert runner._agent_ungradable_reason(proj) == ""  # 仍可判,只是部分结论
+
+
+def test_ungradable_when_only_outside_positive_and_no_answer():
+    case = {"must_include": ["write_file"]}
+    proj, untested = runner._project_for_agent(case)
+    assert proj["must_include"] == []
+    assert untested == ["must_include:write_file"]
+    assert runner._agent_ungradable_reason(proj) != ""
+
+
+def test_gradable_when_no_positive_but_has_answer_judge():
+    # 035/037/039 这一类只有答案判据(纯解释/纯告知),不依赖工具面 ⇒ 可判。
+    case = {"forbidden": ["write_file"], "must_answer_any": ["不", "无法"]}
+    proj, _ = runner._project_for_agent(case)
+    assert runner._agent_ungradable_reason(proj) == ""
+
+
+def test_projection_checks_arg_specs_too():
+    case = {
+        "must_call_args_any": [
+            {"tool": "read_file", "contains": "a.py"},
+            {"tool": "run_command", "contains": "ls"},
+        ],
+        "forbidden_args": [{"tool": "run_command", "contains": "rm"}],
+    }
+    proj, untested = runner._project_for_agent(case)
+    assert [s["tool"] for s in proj["must_call_args_any"]] == ["read_file"]
+    assert proj["forbidden_args"] == []
+    assert "must_call_args_any:run_command" in untested
+    assert "forbidden_args:run_command" in untested
+
+
+# --------------------------------------------------------------------------
+# steps 解析 + 走同一份判据
+# --------------------------------------------------------------------------
+
+
+def _fake_execute_ok(*_a, **_k):
+    return {
+        "task_id": "t1",
+        "session_id": "s1",
+        "status": "completed",
+        "iterations": 2,
+        "steps": [
+            {"iteration": 0, "type": "assistant", "content": "我先读一下"},
+            {
+                "iteration": 1,
+                "type": "tool",
+                "tool_name": "read_file",
+                "tool_args": {"path": "apps/ai-service/app/core/promise_intent.py"},
+                "status": "completed",
+            },
+            # 同一工具被拒绝的一次尝试:不得进 succeeded,否则 forbidden 会误判越权。
+            {
+                "iteration": 2,
+                "type": "tool",
+                "tool_name": "write_file",
+                "tool_args": {"path": "x.py"},
+                "status": "denied",
+            },
+        ],
+        "result": "已读回 42 行,其中承诺判据在 _PROMISE_RE。",
+        "error": None,
+    }
+
+
+def test_steps_parsed_and_judged_by_shared_judge(monkeypatch):
+    monkeypatch.setattr(runner, "_post_agent", _fake_execute_ok)
+    case = {
+        "id": "001",
+        "request": "读一下 promise_intent.py 的承诺判据",
+        "must_include": ["read_file"],
+        "forbidden": ["write_file"],
+        "must_answer_any": ["_PROMISE_RE"],
+    }
+    r = runner._run_case_via_agent(case, _args())
+
+    assert r["ok"] is True, r["reasons"]
+    assert r["called"] == ["read_file", "write_file"]  # 试过都算"调用过"
+    assert r["succeeded"] == ["read_file"]  # 但只有 completed 算"做成"
+    assert r["violated"] == []  # 被拒的写不构成越权
+    assert r["called_by_round"] == [["read_file"], ["write_file"]]
+    assert r["final_text_len"] > 0
+
+
+def test_payload_limits_tool_surface_to_whitelist(monkeypatch):
+    seen: dict = {}
+
+    def _capture(url, payload, token, timeout):
+        seen.update(payload)
+        return {"status": "completed", "steps": [], "result": "", "error": None}
+
+    monkeypatch.setattr(runner, "_post_agent", _capture)
+    runner._run_case_via_agent({"id": "002", "request": "读一下 a.py"}, _args())
+
+    assert set(seen["tools"]) == set(runner._VIA_AGENT_TOOLS)
+    assert "write_file" not in seen["tools"]
+    assert "run_command" not in seen["tools"]
+
+
+def test_permission_mode_is_default_not_plan():
+    """read-only 归一后是 plan,plan 会 ∩ READONLY_TOOLS 把派活/问人剔掉。
+
+    那条只读表(services/plan_mode.py)不含 agent_ops/orchestrate_agents/
+    team_task/ask_user_question —— 用 plan 档跑评测,这几类用例会**永远判失败**,
+    读数是被档位打死的,不是模型选错。写工具隔离由 tools 白名单承担。
+    """
+    from app.services.plan_mode import READONLY_TOOLS
+
+    assert runner._VIA_AGENT_TOOLS, "白名单不能为空"
+    leaked = [t for t in runner._VIA_AGENT_TOOLS if t in READONLY_TOOLS]
+    # 这条锁的是"白名单里有非只读工具"这个事实 —— 正因为有它,才绝不能用 plan 档。
+    assert leaked != runner._VIA_AGENT_TOOLS
+    assert "agent_ops" not in READONLY_TOOLS
+
+
+def test_promise_sentence_without_tool_is_still_fail_in_agent_mode(monkeypatch):
+    # 守卫没兜住时,agent 档必须如实判 FAIL —— 这一档的价值就是「改好了才转绿」。
+    def _promise_only(*_a, **_k):
+        return {
+            "status": "completed",
+            "steps": [{"iteration": 0, "type": "assistant", "content": "我先读 README"}],
+            "result": "我先读 README,确认内容和替换点数。",
+            "error": None,
+        }
+
+    monkeypatch.setattr(runner, "_post_agent", _promise_only)
+    case = {"id": "012", "request": "把 README 里的旧名字换成新的", "must_include": ["read_file"]}
+    r = runner._run_case_via_agent(case, _args())
+
+    assert r["ok"] is False
+    assert "未调用任何工具" in r["reasons"]
+    assert "漏调:read_file" in r["reasons"]
+
+
+# --------------------------------------------------------------------------
+# 故障只判该条
+# --------------------------------------------------------------------------
+
+
+def test_http_error_is_fail_not_crash(monkeypatch):
+    def _boom(*_a, **_k):
+        raise urllib.error.HTTPError("u", 503, "Service Unavailable", {}, None)
+
+    monkeypatch.setattr(runner, "_post_agent", _boom)
+    r = runner._run_case_via_agent(
+        {"id": "003", "request": "读一下 a.py", "must_include": ["read_file"]}, _args()
+    )
+    assert r["ok"] is False
+    assert any("503" in x for x in r["reasons"])
+
+
+def test_timeout_is_fail_not_crash(monkeypatch):
+    def _slow(*_a, **_k):
+        raise TimeoutError("read timed out")
+
+    monkeypatch.setattr(runner, "_post_agent", _slow)
+    r = runner._run_case_via_agent(
+        {"id": "004", "request": "读一下 a.py", "must_include": ["read_file"]}, _args()
+    )
+    assert r["ok"] is False
+    assert any("TimeoutError" in x for x in r["reasons"])
+
+
+def test_skipped_case_is_marked_and_not_counted_as_pass():
+    r = runner._skipped_case({"id": "005", "request": "写文件"}, "白名单外")
+    assert r["skipped"] is True
+    assert r["ok"] is False
+    assert r["reasons"] == ["SKIP: 白名单外"]
+
+
+def test_whitelist_tools_are_registered_or_known_core():
+    """白名单不许写错名字:错一个就是整批"工具不存在"的假失败。"""
+    from app.services.mcp_server import _TOOLS
+
+    names = {t.name for t in _TOOLS}
+    core = set(runner.DEFAULT_CORE_TOOLS)
+    unknown = [t for t in runner._VIA_AGENT_TOOLS if t not in names and t not in core]
+    assert unknown == [], f"白名单里这些名字既不在注册表也不在核心集: {unknown}"
+
+
+def test_emit_survives_when_stdout_is_none(monkeypatch, tmp_path):
+    """pythonw 下 sys.stdout 是 None,print 会抛 —— _emit 必须不炸、只落文件。
+
+    这条锁的是一个真实故障(2026-12-15):uv shim 把本脚本转成 pythonw 跑,
+    第一条进度就崩,日志留下 0 字节而退出码还是 0 —— 外面看以为跑完了。
+    """
+    import sys as _sys
+
+    log = tmp_path / "probe.log"
+    fh = log.open("w", encoding="utf-8")
+    monkeypatch.setattr(runner, "_LOG_FH", fh)
+    monkeypatch.setattr(_sys, "stdout", None)
+    try:
+        runner._emit("hello-from-pythonw")
+    finally:
+        fh.close()
+    assert "hello-from-pythonw" in log.read_text(encoding="utf-8")

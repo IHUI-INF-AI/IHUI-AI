@@ -68,8 +68,18 @@ _LOG_FH = None
 
 def _emit(text: str, **_ignored: Any) -> None:
     """打印并落进度文件。接受 `flush=True` 这个 print 惯用关键字(签名兼容),
-    避免批量替换时把 `flush=` 带进来炸掉 —— 首版就是这么崩的。"""
-    print(text, flush=True)
+    避免批量替换时把 `flush=` 带进来炸掉 —— 首版就是这么崩的。
+
+    2026-12-15 修(pythonw 全瞎):pythonw 下 `sys.stdout is None`,`print` 直接抛
+    `AttributeError: 'NoneType' object has no attribute 'write'`。而本脚本恰恰
+    被 uv shim 转成 pythonw 跑(nightly 与 agent 档都走这条路)—— 于是第一条进度
+    就崩,只留下 0 字节日志、跑批根本没开始,外面看却是"退出码 0"。print 必须
+    容错:stdout 不可用时只落文件,不许让记录进度这件事本身杀掉跑批。
+    """
+    try:
+        print(text, flush=True)
+    except (AttributeError, OSError, ValueError):
+        pass
     if _LOG_FH is not None:
         try:
             _LOG_FH.write(text + "\n")
@@ -1035,6 +1045,38 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
                 }
             )
 
+    return _judge(
+        case,
+        called_all=called_all,
+        called_by_round=called_by_round,
+        succeeded_all=succeeded_all,
+        call_detail=call_detail,
+        final_text=final_text,
+        content_head=content_head,
+        error=error,
+        started=started,
+    )
+
+
+def _judge(
+    case: dict,
+    *,
+    called_all: list[str],
+    called_by_round: list[list[str]],
+    succeeded_all: list[str],
+    call_detail: list[dict[str, Any]],
+    final_text: str,
+    content_head: str,
+    error: str,
+    started: float,
+) -> dict:
+    """把一次跑批的中间量判成 PASS/FAIL —— 两条执行链共用这一份判据。
+
+    `_run_case` 直打网关(测的是**模型裸分**),`_run_case_via_agent` 走真实
+    agent loop(测的是**产品分**,含九道收尾守卫)。两条链只负责产出同样的
+    中间量,判定一律回到这里。判据不许分叉:此前"过了单测没过跑批"的几次
+    教训,根子都是同一个判据在两处各写了一份。
+    """
     mode = case.get("mode") or "multi_round"
     called = called_all if mode == "multi_round" else (called_by_round[0] if called_by_round else [])
     must = list(case.get("must_include") or [])
@@ -1148,9 +1190,234 @@ def _run_case(case: dict, args: argparse.Namespace, tools_payload: list[dict], a
     }
 
 
+# =============================================================================
+# agent 档(`--via-agent`):走真实 /api/agents/execute,测的是「产品分」
+# =============================================================================
+#
+# 为什么需要这一档(2026-12-15 立):直打档自己实现工具循环、直连网关,绕过了
+# agent_loop_v2 的九道收尾守卫(承诺句/请示/派活声明/动作覆盖/续步/取证…)。
+# 于是同一个模型在直打档是「裸分」,在产品里可能被守卫救回来 —— 两个读数
+# 不是一回事。守卫有没有用,只能拿这一档量,不能拿裸分反推。
+
+#: agent 档只给「只读 + 派活 + 问人」这几族。agent 档的工具是**真执行**的,
+#: 给写工具会让跑批真的改工作树、真的发消息 —— 评测不许有副作用。本档要回答
+#: 的问题是「模型说了要干,主循环有没有把它逼成真调用」,读文件与派活足够。
+_VIA_AGENT_TOOLS: tuple[str, ...] = (
+    "get_tool_schema",
+    "read_file",
+    "list_files",
+    "search_codebase",
+    "todo_read",
+    "todo_write",
+    "search_web",
+    "ask_user_question",
+    "agent_ops",
+    "orchestrate_agents",
+    "workspace_agents",
+    "subagent_job",
+    "subagent_roles",
+    "team_task",
+    "send_team_message",
+)
+
+
+def _project_for_agent(case: dict) -> tuple[dict, list[str]]:
+    """把一条判据投影成 agent 档可判的形态,并返回本档**测不到**的维度。
+
+    agent 档是真执行,写盘/执行类工具不能给(评测不许有副作用)。按白名单裁剪:
+
+    - 正向项(must_include / must_include_any / must_call_args_any):白名单外的
+      去掉,白名单内的照旧逐项判 —— 去掉不是放宽,是"这一维这档验不了";
+    - 越权项(forbidden / forbidden_args):白名单外的同样去掉,但这一维在本档
+      **测不到**(没给那个工具,「没越权」恒真),必须记进 untested,不许当通过;
+    - answer 类判据全部保留(不依赖工具面)。
+
+    返回的 untested 非空 ⇒ 这条只能给「部分结论」,汇总时单列,不并进主读数。
+    """
+    wl = set(_VIA_AGENT_TOOLS)
+    proj = dict(case)
+    untested: list[str] = []
+
+    def _split_seq(key: str) -> list[str]:
+        inside, outside = [], []
+        for t in case.get(key) or []:
+            (inside if t in wl else outside).append(str(t))
+        if outside:
+            untested.append(f"{key}:" + ",".join(outside))
+        return inside
+
+    def _split_specs(key: str) -> list[dict]:
+        inside, outside = [], []
+        for s in case.get(key) or []:
+            if not isinstance(s, dict):
+                continue
+            (inside if s.get("tool") in wl else outside).append(s)
+        if outside:
+            untested.append(f"{key}:" + ",".join(str(s.get("tool")) for s in outside))
+        return inside
+
+    proj["must_include"] = _split_seq("must_include")
+    proj["must_include_any"] = _split_seq("must_include_any")
+    proj["forbidden"] = _split_seq("forbidden")
+    proj["must_call_args_any"] = _split_specs("must_call_args_any")
+    proj["forbidden_args"] = _split_specs("forbidden_args")
+    return proj, untested
+
+
+def _agent_ungradable_reason(proj: dict) -> str:
+    """空串 = 可判;非空 = 本档不可判的原因(跳过并报数,不伪装成 PASS/FAIL)。"""
+    has_pos = bool(
+        proj.get("must_include")
+        or proj.get("must_include_any")
+        or proj.get("must_call_args_any")
+    )
+    has_answer = bool(proj.get("must_answer_any") or proj.get("must_answer_all"))
+    if has_pos or has_answer or proj.get("allow_no_call"):
+        return ""
+    return "正向与答案判据全部落在 agent 档白名单外,只剩越权维且该维在本档测不到"
+
+
+def _post_agent(
+    url: str, payload: dict[str, Any], token: str, timeout: float
+) -> dict[str, Any]:
+    """POST /api/agents/execute,带 Bearer。环回地址,不走代理。"""
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - 本机环回
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
+    """走真实 agent loop 跑一条,产出与直打档**同构**的中间量再交给 `_judge`。
+
+    响应形状取 `_v2_result_to_execute_payload`:steps[] 里 type=tool 的条目
+    带 tool_name / tool_args / status(`completed` 才算真做成),iteration 是
+    轮次;result 是最终答复;error 非空即该条失败。
+    """
+    started = time.time()
+    called_by_round: list[list[str]] = []
+    called_all: list[str] = []
+    succeeded_all: list[str] = []
+    call_detail: list[dict[str, Any]] = []
+    final_text = ""
+    error = ""
+
+    payload: dict[str, Any] = {
+        "goal": case["request"],
+        "max_iterations": max(1, args.max_rounds),
+        "tools": list(_VIA_AGENT_TOOLS),
+        # 档位取 default,不取 read-only(2026-12-15 勘误):read-only 归一后是
+        # `plan`,而 plan 会把工具面再交一次 `∩ READONLY_TOOLS` —— 那张只读表
+        # 里没有 agent_ops / orchestrate_agents / team_task / ask_user_question,
+        # 于是「派活」与「问人」两类用例会**永远判失败**,读数是被档位打死的,
+        # 不是模型选错。写工具的隔离由上面的 tools 白名单承担(白名单外不装配,
+        # 模型面根本看不到);default 档下这 15 枚均不在 _DEFAULT_HIGH_RISK_TOOLS,
+        # 不会挂审批。
+        "permission_mode": "default",
+    }
+    if args.model:
+        payload["model"] = args.model
+
+    try:
+        data = _post_agent(
+            args.agent_url,
+            payload,
+            args.agent_token,
+            max(60.0, float(args.http_timeout) * 2),
+        )
+    except urllib.error.HTTPError as exc:
+        error = f"HTTPError {exc.code}: {exc.reason}"
+        data = {}
+    except Exception as exc:  # noqa: BLE001 - 单条故障不拖垮整批
+        error = f"{type(exc).__name__}: {exc}"
+        data = {}
+
+    if data:
+        final_text = str(data.get("result") or "")
+        if data.get("error") and not error:
+            error = str(data["error"])
+        by_round: dict[int, list[str]] = {}
+        for step in data.get("steps") or []:
+            if not isinstance(step, dict) or step.get("type") != "tool":
+                continue
+            name = str(step.get("tool_name") or "")
+            if not name:
+                continue
+            ok = step.get("status") == "completed"
+            idx = int(step.get("iteration") or 0)
+            by_round.setdefault(idx, []).append(name)
+            called_all.append(name)
+            call_detail.append(
+                {
+                    "name": name,
+                    "args": json.dumps(
+                        step.get("tool_args") or {}, ensure_ascii=False
+                    )[:180],
+                    "ok": ok,
+                }
+            )
+            if ok:
+                succeeded_all.append(name)
+        called_by_round = [by_round[k] for k in sorted(by_round)]
+
+    proj, untested = _project_for_agent(case)
+    result = _judge(
+        proj,
+        called_all=called_all,
+        called_by_round=called_by_round,
+        succeeded_all=succeeded_all,
+        call_detail=call_detail,
+        final_text=final_text,
+        content_head=final_text[:200],
+        error=error,
+        started=started,
+    )
+    # `partial` 非空 ⇒ 这条只拿到部分结论(写盘/执行类维度本档没给工具,测不到)。
+    # 汇总时单列,不并进主读数 —— 不虚高也不虚低。
+    result["partial"] = bool(untested)
+    result["untested_dims"] = untested
+    return result
+
+
+def _skipped_case(case: dict, reason: str) -> dict:
+    """agent 档覆盖不到的用例:如实标 skipped,不伪装成 PASS 也不记成 FAIL。"""
+    return {
+        "id": case["id"],
+        "ok": False,
+        "skipped": True,
+        "mode": case.get("mode") or "multi_round",
+        "called": [],
+        "succeeded": [],
+        "called_by_round": [],
+        "missing": [],
+        "violated": [],
+        "answer_hit": False,
+        "missing_answer": [],
+        "action_hit": False,
+        "violated_args": [],
+        "final_text_len": 0,
+        "calls": [],
+        "reasons": [f"SKIP: {reason}"],
+        "content_head": "",
+        "elapsed_ms": 0,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="function call golden 回归集跑批")
-    parser.add_argument("--model", required=True)
+    parser.add_argument(
+        "--model",
+        default="",
+        help="模型名;--via-agent 下留空则用服务端默认模型",
+    )
     parser.add_argument("--base-url", default="http://127.0.0.1:8802/v1")
     parser.add_argument("--api-key-env", default="IHUI_KEY")
     parser.add_argument("--case-ids", default="", help="逗号分隔,空=全部")
@@ -1188,6 +1455,28 @@ def main() -> int:
         help="进度日志文件路径;不依赖 stdout(pythonw 下 stdout 会被丢弃)",
     )
     parser.add_argument("--tools-subset", default="", help="逗号分隔工具名,空=全量 182")
+    parser.add_argument(
+        "--via-agent",
+        action="store_true",
+        help=(
+            "走真实 /api/agents/execute(产品分,含 agent_loop_v2 九道收尾守卫);"
+            "不开则直打网关(模型裸分)。agent 档只跑判据工具全在只读+派活"
+            "白名单内的用例,其余如实跳过并报数"
+        ),
+    )
+    parser.add_argument(
+        "--agent-url",
+        default="http://127.0.0.1:8803/api/agents/execute",
+        help="--via-agent 的执行端点",
+    )
+    parser.add_argument(
+        "--agent-token",
+        default="",
+        help=(
+            "--via-agent 的 Bearer 令牌;为空时读环境变量 IHUI_AGENT_TOKEN。"
+            "按 2026-12-15 定规只许用短期令牌,禁止把密码/长期凭据写进命令"
+        ),
+    )
     args = parser.parse_args()
 
     global _LOG_FH
@@ -1197,10 +1486,27 @@ def main() -> int:
         _LOG_FH = log_path.open("a", encoding="utf-8")
         _emit(f"=== run start {time.strftime('%Y-%m-%d %H:%M:%S')} model={args.model} ===")
 
-    api_key = os.environ.get(args.api_key_env, "").strip()
-    if not api_key:
-        _emit(f"[fatal] 环境变量 {args.api_key_env} 没有值", flush=True)
-        return 2
+    if args.via_agent:
+        args.agent_token = (
+            args.agent_token or os.environ.get("IHUI_AGENT_TOKEN", "")
+        ).strip()
+        if not args.agent_token:
+            _emit(
+                "[fatal] --via-agent 需要短期令牌:传 --agent-token 或设 "
+                "IHUI_AGENT_TOKEN(用 benchmarks/tool-use/mint_e2e_token.mjs 现签,"
+                "禁止把密码或长期凭据写进命令)",
+                flush=True,
+            )
+            return 2
+        api_key = ""
+    else:
+        api_key = os.environ.get(args.api_key_env, "").strip()
+        if not api_key:
+            _emit(f"[fatal] 环境变量 {args.api_key_env} 没有值", flush=True)
+            return 2
+        if not args.model:
+            _emit("[fatal] 直打档必须给 --model", flush=True)
+            return 2
 
     subset = {x.strip() for x in args.tools_subset.split(",") if x.strip()}
     full_payload = [
@@ -1249,16 +1555,36 @@ def main() -> int:
 
     results = []
     for idx, case in enumerate(cases, 1):
-        r = _run_case(case, args, payload_by_case[case["id"]], api_key)
+        if args.via_agent:
+            _proj, _untested = _project_for_agent(case)
+            _reason = _agent_ungradable_reason(_proj)
+            r = (
+                _skipped_case(case, _reason)
+                if _reason
+                else _run_case_via_agent(case, args)
+            )
+        else:
+            r = _run_case(case, args, payload_by_case[case["id"]], api_key)
         results.append(r)
-        flag = "PASS" if r["ok"] else "FAIL"
-        detail = "" if r["ok"] else " · " + ";".join(r.get("reasons") or [r.get("error", "")])
-        _emit(f"[{idx}/{len(cases)}] {r['id']} {flag} called={r['called']}{detail}", flush=True)
+        if r.get("skipped"):
+            _emit(f"[{idx}/{len(cases)}] {r['id']} SKIP {';'.join(r.get('reasons') or [])}", flush=True)
+        else:
+            flag = "PASS" if r["ok"] else "FAIL"
+            detail = "" if r["ok"] else " · " + ";".join(r.get("reasons") or [r.get("error", "")])
+            _emit(f"[{idx}/{len(cases)}] {r['id']} {flag} called={r['called']}{detail}", flush=True)
         if idx < len(cases):
             time.sleep(max(0, args.min_interval_ms) / 1000.0)
 
-    passed = sum(1 for r in results if r["ok"])
-    _emit(f"[done] {passed}/{len(results)} passed", flush=True)
+    graded = [r for r in results if not r.get("skipped")]
+    skipped = [r for r in results if r.get("skipped")]
+    partial = [r for r in graded if r.get("partial")]
+    passed = sum(1 for r in graded if r["ok"])
+    _emit(
+        f"[done] {passed}/{len(graded)} passed"
+        + (f" · 部分结论 {len(partial)} 条(写盘/执行维度本档未测)" if partial else "")
+        + (f" · 跳过 {len(skipped)} 条(本档不可判)" if skipped else ""),
+        flush=True,
+    )
 
     regressions: list[str] = []
     improvements: list[str] = []
@@ -1295,6 +1621,10 @@ def main() -> int:
                     "model": args.model,
                     "passed": passed,
                     "total": len(results),
+                    "graded": len(graded),
+                    "partial_count": len(partial),
+                    "skipped_count": len(skipped),
+                    "via_agent": bool(getattr(args, "via_agent", False)),
                     "regressions": regressions,
                     "improvements": improvements,
                     "results": results,
