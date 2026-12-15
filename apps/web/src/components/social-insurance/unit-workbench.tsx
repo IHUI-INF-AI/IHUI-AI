@@ -36,8 +36,7 @@ import {
   money,
   thisMonth,
 } from './unit-workbench-shared'
-import type { EmployeeRow, Overview, WageDeclarationRow, WageItem } from './unit-workbench-shared'
-import type { TabKey } from './unit-workbench-shared'
+import type { EmployeeRow, Overview, TabKey, WageDeclarationRow, WageItem } from './unit-workbench-shared'
 import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
 

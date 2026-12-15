@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook } from '@testing-library/react'
@@ -76,7 +77,7 @@ describe('useNotificationWebSocket — 引用计数单连接', () => {
 
     expect(h.createClient).toHaveBeenCalledTimes(1)
     expect(h.clients).toHaveLength(1)
-    expect(h.clients[0].connect).toHaveBeenCalledTimes(1)
+    expect(h.clients[0]?.connect).toHaveBeenCalledTimes(1)
 
     // 三个消费者都要拿到同一份状态
     expect(a.result.current.connected).toBe(false)
@@ -89,19 +90,19 @@ describe('useNotificationWebSocket — 引用计数单连接', () => {
     const b = renderHook(() => mod.useNotificationWebSocket('token-1', CONFIG))
 
     act(() => {
-      h.clients[0].handlers.onOpen?.()
+      h.clients[0]?.handlers.onOpen?.()
     })
     expect(a.result.current.connected).toBe(true)
     expect(b.result.current.connected).toBe(true)
 
     act(() => {
-      h.clients[0].handlers.onMessage?.({ id: 'n-1', type: 'system', title: '推进' })
+      h.clients[0]?.handlers.onMessage?.({ id: 'n-1', type: 'system', title: '推进' })
     })
     expect(a.result.current.lastMessage).toMatchObject({ id: 'n-1' })
     expect(b.result.current.lastMessage).toMatchObject({ id: 'n-1' })
 
     act(() => {
-      h.clients[0].handlers.onClose?.()
+      h.clients[0]?.handlers.onClose?.()
     })
     expect(a.result.current.connected).toBe(false)
     expect(b.result.current.connected).toBe(false)
@@ -114,7 +115,7 @@ describe('useNotificationWebSocket — 引用计数单连接', () => {
 
     a.unmount()
     b.unmount()
-    expect(h.clients[0].disconnect).not.toHaveBeenCalled()
+    expect(h.clients[0]?.disconnect).not.toHaveBeenCalled()
 
     // 严格模式抖动:宽限期内又挂回来,不得新建连接
     const again = renderHook(() => mod.useNotificationWebSocket('token-1', CONFIG))
@@ -122,15 +123,15 @@ describe('useNotificationWebSocket — 引用计数单连接', () => {
       vi.advanceTimersByTime(1500)
     })
     expect(h.createClient).toHaveBeenCalledTimes(1)
-    expect(h.clients[0].connect).toHaveBeenCalledTimes(1)
-    expect(h.clients[0].disconnect).not.toHaveBeenCalled()
+    expect(h.clients[0]?.connect).toHaveBeenCalledTimes(1)
+    expect(h.clients[0]?.disconnect).not.toHaveBeenCalled()
 
     // 彻底卸载后才真断
     again.unmount()
     act(() => {
       vi.advanceTimersByTime(1000)
     })
-    expect(h.clients[0].disconnect).toHaveBeenCalledTimes(1)
+    expect(h.clients[0]?.disconnect).toHaveBeenCalledTimes(1)
   })
 
   it('token 变化建新连接并释放旧连接', () => {
@@ -148,7 +149,8 @@ describe('useNotificationWebSocket — 引用计数单连接', () => {
     act(() => {
       vi.advanceTimersByTime(1200)
     })
-    expect(h.clients[0].disconnect).toHaveBeenCalledTimes(1)
-    expect(h.clients[1].disconnect).not.toHaveBeenCalled()
+    expect(h.clients[0]?.disconnect).toHaveBeenCalledTimes(1)
+    expect(h.clients[1]?.disconnect).not.toHaveBeenCalled()
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
