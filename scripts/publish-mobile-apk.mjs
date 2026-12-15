@@ -131,26 +131,59 @@ export function siteLegPlan({ repoRoot = REPO, env = process.env, exists = exist
       `[publish] 站点腿: 生产 checkout 根取不到(单源 prodCheckoutRoot 抛错)⇒ 未判定,不回落主仓影子目录: ${String(e?.message ?? e).slice(0, 160)}`,
     )
   }
-  // 显式 IHUI_SITE_CDN_DIR = 调用方对"线上 --root 就是它"的强声明(同 prod-checkout-root 判据第 2 条):
-  // 给了就必须用,不越权回落。此前该值只出现在返回值里、从未参与 chosen —— 半成品(2026-12-15 补全)。
+  if (prodDir) candidates.push({ source: 'prod-checkout', dir: join(prodDir, SITE_LEG.RelDir) })
+  // repo 候选默认只作诊断点名:主仓 deploy/server-root/… 在"独立生产机"形态下是开发工作树里的
+  // 影子目录,不是线上落点;静默选它 = 包发到没人服务的目录而账面全绿。
+  candidates.push({ source: 'repo', dir: join(repoRoot, SITE_LEG.RelDir) })
+  // 显式 IHUI_SITE_CDN_DIR = 调用方对"线上 --root 就是它"的**强声明**(同 prod-checkout-root 判据
+  // 第 2 条:给了就必须用,不越权回落)。此前该值只出现在返回值里、从未参与 chosen —— 半成品,
+  // 2026-12-15 补全。谁有资格做这个声明:main 的 probeLocalCdnRoot —— 本机即生产形态下(实测
+  // cdn-server 在 127.0.0.1:8801 从 repo 内目录服务、www.aizhs.top 经 Cloudflare tunnel 绕回本机),
+  // 它先让 8801 的 302 行为自证"这棵树就是线上根",拿证后才声明。**不靠"目录存在"猜**。
   const envOverride = (env.IHUI_SITE_CDN_DIR || '').trim() || null
   if (envOverride) {
-    candidates.push({ source: 'env(IHUI_SITE_CDN_DIR)', dir: envOverride })
-    return { candidates, chosen: exists(envOverride) ? candidates[0] : null, envOverride }
+    const envCandidate = { source: 'env(IHUI_SITE_CDN_DIR)', dir: envOverride }
+    return {
+      candidates: [envCandidate, ...candidates],
+      chosen: exists(envOverride) ? envCandidate : null,
+      envOverride,
+    }
   }
-  if (prodDir) candidates.push({ source: 'prod-checkout', dir: join(prodDir, SITE_LEG.RelDir) })
-  const repoDir = join(repoRoot, SITE_LEG.RelDir)
-  candidates.push({ source: 'repo', dir: repoDir })
-  // ① 独立生产机形态:prod-checkout 存在即用它(优先级最高,回落不得改写它)。
   const prodHit = prodDir && exists(join(prodDir, SITE_LEG.RelDir)) ? candidates.find((c) => c.source === 'prod-checkout') : null
-  if (prodHit) return { candidates, chosen: prodHit, envOverride }
-  // ② 本机即生产形态(2026-12-15 实测铁证):cdn-server 在本机 127.0.0.1:8801 从 repo 内
-  //    deploy/server-root/downloads/mobile 读 redirect.json 转 302,www.aizhs.top 由 Cloudflare
-  //    tunnel 绕回本机;线上 302 目标与本地 redirect.json 逐字一致、字节数一致。此时 repo 目录
-  //    就是线上 --root,不是影子。安全性由发布末尾 verifySiteLegLive 公网自证兜底:写错目录 ⇒
-  //    线上 302 不指向本次 versionCode / 公网大小不符 ⇒ publish 直接报错,不会假绿。
-  const repoHit = exists(repoDir) ? candidates.find((c) => c.source === 'repo') : null
-  return { candidates, chosen: repoHit, envOverride }
+  return { candidates, chosen: prodHit, envOverride }
+}
+
+/**
+ * 本机 cdn-server 探测(2026-12-15 立,本机即生产形态)。
+ *
+ * 实测形态(铁证):prod ssh 的 IP=192.168.1.244=本机 IP、repo HEAD 与本机逐字一致;本地
+ * `GET 127.0.0.1:8801/downloads/mobile/ihui-ai-latest.apk` 的 302 Location 与本地
+ * `ihui-ai-latest.apk.redirect.json` 的 url 逐字一致、字节数一致 —— cdn-server 就在本机
+ * 8801 跑,www.aizhs.top 由 Cloudflare tunnel 绕回本机,repo 内
+ * `deploy/server-root/downloads/mobile` 就是线上 --root(不是影子);而 prod-checkout
+ * (`<DevEnv>/ihui-prod`)在本机不存在,旧判据下发布永远 exit 2(APK 构建成功也不上线)。
+ *
+ * 判据是**线上行为自证**,不是"目录存在":GET 本机 8801 的固定地址,必须 302 且 Location
+ * 以本站公开基址开头 —— 证明 8801 真的在服务这棵树。探测不出 ⇒ 返回 null,让 siteLegPlan
+ * 按原语义落未判定并点名,不猜、不回落。
+ *
+ * 开关:IHUI_SITE_CDN_PROBE=0 关闭(离线夹具/CI 不应发真请求);IHUI_CDN_PROBE_PORT 改端口。
+ */
+export async function probeLocalCdnRoot({ repoRoot = REPO, fetchImpl = fetch, env = process.env } = {}) {
+  const off = String(env.IHUI_SITE_CDN_PROBE ?? '1').trim().toLowerCase()
+  if (off === '0' || off === 'off' || off === 'false') return null
+  const port = String(env.IHUI_CDN_PROBE_PORT || '8801').trim()
+  const url = `http://127.0.0.1:${port}${SITE_LEG.UrlPrefix}/${LATEST_KEY}`
+  try {
+    const r = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(4000) })
+    await r.body?.cancel().catch(() => {})
+    if (r.status !== 302) return null
+    const loc = r.headers.get('location') || ''
+    if (!loc.startsWith(`${SITE_LEG.PublicBase}${SITE_LEG.UrlPrefix}/`)) return null
+    return join(repoRoot, SITE_LEG.RelDir)
+  } catch {
+    return null
+  }
 }
 
 /** 流式 sha256(81MB 不整块进内存) */
@@ -455,7 +488,12 @@ async function main() {
   }
   const size = statSync(args.apk).size
   const sha = await sha256File(args.apk)
-  const plan = siteLegPlan()
+  // 本机即生产形态(2026-12-15):先让线上行为自证(8801 的 302 落在本站),拿证才把 repo
+  // 站点目录声明进 IHUI_SITE_CDN_DIR;探测不出就按原语义走 prod-checkout/未判定,不猜。
+  const localCdnRoot = await probeLocalCdnRoot()
+  const plan = localCdnRoot
+    ? siteLegPlan({ env: { ...process.env, IHUI_SITE_CDN_DIR: localCdnRoot } })
+    : siteLegPlan()
   if (!plan.chosen) {
     console.error('未判定: 站点 CDN 落点不存在 ⇒ 固定地址不会更新,拒绝把发布报成成功')
     console.error('  已试: ' + plan.candidates.map((c) => `${c.source}=${c.dir}`).join(' | '))

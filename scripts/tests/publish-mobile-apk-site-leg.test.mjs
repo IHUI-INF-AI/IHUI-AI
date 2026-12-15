@@ -204,10 +204,12 @@ test('⑧ main：生产根缺失 ⇒ exit 2 且点名 prod-checkout/repo 已试�
     const apk = join(apkDir, 'app-release.apk')
     writeFileSync(apk, Buffer.alloc(1024, 0x41))
     // IHUI_DEVENV_ROOT = 强声明且该根下无 ihui-prod ⇒ 生产根必缺，主仓影子即使存在也不得顶上。
+    // IHUI_SITE_CDN_PROBE=0：本格测的是「prod 缺席时的未判定语义」，关掉本机 cdn-server 探测
+    // （2026-12-15 立的「本机即生产」自证臂），否则真机上 8801 在监听会把这条测成假红/假绿。
     const r = spawnSync(
       process.execPath,
       [SRC, '--apk', apk, '--version', '0.0.9', '--version-code', '26102816'],
-      { cwd: join(HERE, '..', '..'), encoding: 'utf8', timeout: 30000, env: { ...process.env, IHUI_DEVENV_ROOT: envRoot } },
+      { cwd: join(HERE, '..', '..'), encoding: 'utf8', timeout: 30000, env: { ...process.env, IHUI_DEVENV_ROOT: envRoot, IHUI_SITE_CDN_PROBE: '0' } },
     )
     assert.equal(r.status, 2, '站点落点未判定必须 exit 2（不是 0 假绿，也不是 1 混同执行失败）')
     const err = String(r.stderr || '')
