@@ -37,6 +37,16 @@ _ALREADY_POOL_PREFIXES: tuple[str, ...] = (
 # 这些前缀在 llm_gateway 里会落到官方厂商 key 或平台 key 池。
 # 与 _PREFIX_TO_PROVIDER_CODE 里「官方直连」那一组对齐；不含 stepfun（已退役）
 # 与 agnes（自有免费端点）。
+#
+# 2026-12-15 补漏（实测踩到）:这张表是**判定「该走账号池」的唯一口径**,可它当时
+# 只认识十来族厂商前缀,于是网关 /v1/models 里真实存在的 spark-x2.6 / hy4flash /
+# minimax-m4 / gemma-4-31b-it … 全被判成"不是池模型",直接掉到 `_resolve_provider`
+# 报 `MODEL_NOT_CONFIGURED`。表现是"号池里明明有这个模型,产品却说没配置" ——
+# 用户看到的是能力缺失,不是配额问题。
+# 新增号池渠道时,必须拿网关清单核一遍:
+#   curl -H "Authorization: Bearer $IHUI_KEY" http://127.0.0.1:8802/v1/models
+# 把清单里出现、但上面这些判断都不命中的族补进来。agnes/ 与 stepfun/ 例外:
+# 前者的端点不在池里,后者已退役,两者都不许改写。
 _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
     "glm-",
     "claude-",
@@ -60,6 +70,17 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
     "hunyuan-",
     "kimi",
     "moonshot",
+    # ---- 2026-12-15 按网关清单补齐(漏一族 = 一族模型用不了) ----
+    "spark-",  # spark-x2.6:实测唯一仍返回 tool_calls 的号池模型
+    "space-",  # space-bunny
+    "muse-",  # muse-spark-open
+    "hy4",  # hy4flash / hy4std
+    "minimax-",  # minimax-m4 / MiniMax-M3.1-Flash(判定前已转小写)
+    "gemma-",  # gemma-4-31b-it
+    "openpangu-",  # openpangu-2.1-pro
+    "openai-fast",  # 裸名,不是 openai/ 形态
+    "poolside/",  # poolside/laguna-xs-2.1
+    "thinkingmachines/",  # thinkingmachines/inkling-2-small
 )
 
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。

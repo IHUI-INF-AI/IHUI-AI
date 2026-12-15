@@ -44,6 +44,35 @@ def test_retired_and_local_prefixes_stay():
     assert route.gateway_model_of("") is None
 
 
+def test_pool_models_outside_vendor_prefix_table_still_route():
+    """号池里真实存在、但不在厂商前缀表里的模型也必须走账号池。
+
+    2026-12-15 实测:spark-x2.6 在网关 200/tool_ok,ai-service 却报
+    `MODEL_NOT_CONFIGURED` —— 根因就是这张判定表只认十来族前缀。用户看到的是
+    "能力缺失",真因是"路由判定漏族"。下面每个名字都是网关 /v1/models 里真有的。
+    """
+    for name in (
+        "spark-x2.6",
+        "space-bunny",
+        "muse-spark-open",
+        "hy4flash",
+        "hy4std",
+        "minimax-m4",
+        "MiniMax-M3.1-Flash",
+        "gemma-4-31b-it",
+        "openpangu-2.1-pro",
+        "openai-fast",
+        "poolside/laguna-xs-2.1",
+        "thinkingmachines/inkling-2-small",
+    ):
+        assert route.gateway_model_of(name) == name, f"{name} 没被判成池模型"
+
+
+def test_self_hosted_endpoint_is_never_rewritten():
+    """agnes 是自有免费端点,不在池里;改写它等于把能跑的活改坏。"""
+    assert route.gateway_model_of("agnes/agnes-3.0-flash") is None
+
+
 def test_call_marks_pool_only_and_raises_timeout(monkeypatch):
     monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
 
