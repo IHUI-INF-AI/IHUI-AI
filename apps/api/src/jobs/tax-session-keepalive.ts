@@ -27,16 +27,42 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { taxSessionVault } from '../services/tax-session-tables.js'
 import { probeTaxSession } from '../services/tax-session-vault.js'
+import { importFromBuiltinBrowser } from '../services/tax-session-browser.js'
 
 let task: ScheduledTask | null = null
 let running = false
 
 /** 扫一轮到期会话。导出供脚本/单测直接调。 */
-export async function runTaxSessionKeepaliveOnce(): Promise<{ probed: number; healthy: number }> {
-  if (running) return { probed: 0, healthy: 0 }
+export async function runTaxSessionKeepaliveOnce(): Promise<{
+  probed: number
+  healthy: number
+  captured: boolean
+}> {
+  if (running) return { probed: 0, healthy: 0, captured: false }
   running = true
   try {
     const now = new Date()
+
+    // 第一优先：直接从桌面端内置浏览器搬会话。这条路不起任何浏览器、不弹任何窗口，
+    // 只是读一次它的 Cookie 库，几秒钟的事 —— 李总日常就在那个浏览器里办税，
+    // 会话本来就躺在那儿，没必要再让他登第二次。
+    try {
+      const imported = await importFromBuiltinBrowser()
+      if (imported.ok) {
+        logger.info('[tax-session] 已从桌面端内置浏览器同步会话', {
+          cookieCount: imported.cookieCount,
+          source: imported.source,
+        })
+        return { probed: 1, healthy: 1, captured: true }
+      }
+    } catch (error) {
+      logger.warn('[tax-session] 读取内置浏览器会话异常', { err: (error as Error).message })
+    }
+
+    // 说明：这里不再有任何「自起浏览器」的分支。机主铁律禁止新开 Chrome/测试窗口、
+    // 禁止自起 Chromium 跑自动化，所以保活只剩两条合法路径：读内置浏览器 Cookie 库
+    // （上面那条）与 HTTP 探针（下面这条）。前者拿不到更新就退回后者，绝不另起浏览器。
+
     const due = await db
       .select({ accountKey: taxSessionVault.accountKey })
       .from(taxSessionVault)
@@ -64,7 +90,7 @@ export async function runTaxSessionKeepaliveOnce(): Promise<{ probed: number; he
         })
       }
     }
-    return { probed: due.length, healthy }
+    return { probed: due.length, healthy, captured: false }
   } finally {
     running = false
   }
