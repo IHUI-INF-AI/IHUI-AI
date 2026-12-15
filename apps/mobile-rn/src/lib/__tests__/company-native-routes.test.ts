@@ -31,6 +31,7 @@ const ROUTES = resolve(ROOT, 'src/constants/ui-routes.generated.ts')
 const ADMIN_PAGES = resolve(ROOT, 'src/screens/admin-pages.generated.ts')
 const DEPARTMENTS = resolve(ROOT, '../../packages/shared/src/data/company/departments.ts')
 const DEV_CONSOLE = resolve(ROOT, 'src/screens/DeveloperConsoleScreen.tsx')
+const ADMIN_CONSOLE = resolve(ROOT, 'src/screens/AdminConsoleScreen.tsx')
 const EDU_HUB = resolve(ROOT, 'src/screens/EduAiHubScreen.tsx')
 
 /** 屏内真实枚举：SECTIONS 表的 key 值（写错 section 立刻红，而不是悄悄落概览） */
@@ -104,13 +105,53 @@ describe('公司能力库原生导航映射', () => {
     expect(unknown).toEqual([])
   })
 
-  it('admin 深页的 route 参数都在 ADMIN_PAGES 命中（否则落概览 = 错页）', () => {
+  it('admin 深页未登记 ADMIN_PAGES 时由「未适配」降级卡兜底（不悄悄落概览）', () => {
     const keys = adminPageKeys()
-    const missing = Object.entries(COMPANY_NATIVE_ROUTES)
+    const src = readFileSync(ADMIN_CONSOLE, 'utf8')
+    // ① 未命中也必须进 page 段。旧写法 `initialKey && ADMIN_PAGES[initialKey] ? 'page' : section`
+    //    会把「admin/live」这类未登记深页回落到概览 —— 用户点的是直播管理，看到的是驾驶舱 = 错页。
+    expect(src).toMatch(/initialKey \? 'page' : section/)
+    // ② 降级卡必须给出明确出路（不是把人卡在死胡同里）
+    expect(src).toContain('该后台页在手机端暂无原生读端点')
+    expect(src).toContain('用浏览器打开这一页')
+    const deepPages = Object.entries(COMPANY_NATIVE_ROUTES)
       .filter(([, target]) => target.route === 'AdminConsole' && target.params?.route)
-      .filter(([, target]) => !keys.has((target.params?.route ?? '').replace(/^admin\//, '')))
-      .map(([web, target]) => `${web} -> ${target.params?.route ?? ''}`)
-    expect(missing).toEqual([])
+      .map(([web, target]) => [web, (target.params?.route ?? '').replace(/^admin\//, '')] as const)
+    // 深页接入量：第六批把原先 22 条浏览器豁免里的 15 条 admin 深页全接了
+    expect(deepPages.length).toBeGreaterThanOrEqual(20)
+    // 命中率必须 > 0：若整批都掉进降级卡，说明 admin-pages.generated 的抓取口径坏了
+    expect(deepPages.filter(([, k]) => keys.has(k)).length).toBeGreaterThan(5)
+  })
+
+  it('浏览器豁免只剩两类共 11 条（定额，防止再往里塞）', () => {
+    expect(Object.keys(COMPANY_BROWSER_ONLY).sort()).toEqual([
+      // 台账判 excluded（桌面配置台）：App 明确不提供该管理入口
+      'admin/edu/answer/card',
+      'admin/edu/answer/online',
+      'admin/edu/answer/programming',
+      'admin/edu/class/members',
+      'admin/edu/teacher/review',
+      'admin/security/ip-reputation',
+      // 屏内没有对应子页
+      'developer/relay/subscriptions',
+      'developer/sandbox',
+      'developer/versions',
+      'self-media/koubo',
+      'self-media/wechat',
+    ])
+  })
+
+  it('底部 tab 目标走 Main 嵌套导航（news → NewsMain、enterprise → CompanyMain）', () => {
+    expect(companyNativeTargetOf('/news')).toEqual({ route: 'Main', params: { screen: 'NewsMain' } })
+    expect(companyNativeTargetOf('/enterprise')).toEqual({
+      route: 'Main',
+      params: { screen: 'CompanyMain' },
+    })
+    // admin 深页一律进管理台并带 route 参数（页面自己决定取数还是渲染未适配卡）
+    expect(companyNativeTargetOf('/admin/live')).toEqual({
+      route: 'AdminConsole',
+      params: { route: 'admin/live' },
+    })
   })
 
   it('公司能力库每条 href 都有去向：接入本表或进 BROWSER_ONLY', () => {

@@ -20,8 +20,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { Input, Refreshable, Tappable, openExternal } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
+import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { ADMIN_DESKTOP_ONLY, ADMIN_PAGES } from './admin-pages.generated'
 
@@ -155,7 +156,9 @@ export function AdminConsoleScreen() {
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
 
   const [active, setActive] = useState<AdminSection>(
-    initialKey && ADMIN_PAGES[initialKey] ? 'page' : section,
+    // 带 web 路由进来就落 page 段：命中 ADMIN_PAGES 走读端点，未命中显示「该页手机端未适配」明确出路。
+    // 旧写法在未命中时回落 overview，用户点的是「直播管理」却看到驾驶舱 = 悄悄错页。
+    initialKey ? 'page' : section,
   )
   const [keyword, setKeyword] = useState('')
   const [stats, setStats] = useState<DetailedStats | null>(null)
@@ -445,15 +448,28 @@ export function AdminConsoleScreen() {
         {active === 'page' ? (
           <View style={[styles.card, card]}>
             <Text style={{ color: tk.text.primary, fontSize: rnType.body.size }}>
-              {pageDef ? pageDef.label : '未登记的页面'}
+              {pageDef ? pageDef.label : webRoute ? `未适配：${webRoute}` : '未登记的页面'}
             </Text>
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
               {!pageDef
-                ? '该路由没有 App 读端点，请回桌面端'
+                ? '该后台页在手机端暂无原生读端点。管理数据只对桌面端 / 内网开放（公网一律 403），可在桌面端查看，或点下面的按钮用浏览器打开这一页。'
                 : pageDef.static
                   ? '该页是导航壳，没有自己的数据；请在下面目录里选具体模块看数。'
                   : `数据源 ${pageDef.endpoint}`}
             </Text>
+            {!pageDef && webRoute ? (
+              <Tappable
+                onPress={() => void openExternal(`${WEB_BASE_URL}/${webRoute}`)}
+                style={styles.dirRow}
+              >
+                <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
+                  用浏览器打开这一页
+                </Text>
+                <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>
+                  {`${WEB_BASE_URL}/${webRoute}`}
+                </Text>
+              </Tappable>
+            ) : null}
             {pageDef?.static ? (
               <View>
                 {Object.entries(ADMIN_PAGES)

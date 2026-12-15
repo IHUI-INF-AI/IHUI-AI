@@ -15,15 +15,16 @@
  * （apps/mobile-rn/src/lib/__tests__/company-native-routes.test.ts）：
  *   ① 每条 web 键在台账 status='aligned'（判过有承载，不是猜的）；
  *   ② 每个 route 在 ui-routes.generated.ts 真实注册；
- *   ③ admin 深页的 route 参数在 ADMIN_PAGES 命中（否则会落到管理台概览 = 错页）；
+ *   ③ admin 深页的 route 参数要么在 ADMIN_PAGES 命中，要么由管理台的「未适配」降级卡兜底；
  *   ④ departments.ts 的每条 href 都有去向（接入本表或进 BROWSER_ONLY 带原因），不许漏。
  *
- * 不接的几类（见 COMPANY_BROWSER_ONLY 逐条原因）：
- *   - 目标是底部 tab（news / enterprise）：从能力库跳 tab 会切走当前栈，体验突兀；
- *   - 需要单条业务详情（Developer: { id } 应用详情）：能力库只给列表路径，没有 id 可传；
- *     （developer 根路径已接 DeveloperConsole 概览，api-docs / logs / relay / webhooks 等子页各接对应 section）
- *   - 屏内没有对应子页（self-media/wechat|koubo、edu-ai/map）：跳过去会落到默认 tab，等于错页；
- *   - admin 深页：ADMIN_PAGES 未登记读端点，且管理接口对公网一律 403，接进去只有拒绝提示。
+ * 只剩两类不接（COMPANY_BROWSER_ONLY 逐条原因，共 5 条）：
+ *   - SelfMedia 屏没有公众号 / 口播子页（self-media/wechat|koubo）；
+ *   - DeveloperConsole 没有订阅子页 / 沙箱 / 版本三档
+ *     （developer/relay/subscriptions|sandbox|versions）。
+ * 注：admin 深页 15 条已于第六批全部接原生 —— 管理台对未登记路由渲染的是
+ * 「该页手机端未适配 + 用浏览器打开这一页」的降级卡（见 AdminConsoleScreen），
+ * 不是概览错页；news / enterprise 两条接 MainTabs 对应底部 tab。
  */
 
 export interface CompanyNativeTarget {
@@ -266,6 +267,29 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/error-codes': { route: 'DeveloperConsole', params: { section: 'guides' } },
   // 学生笔记（课堂笔记的落地页）
   'student/notes': { route: 'NoteList' },
+
+  // ── 第六批（2026-12-15 修正一处系统性误判）──
+  // 旧理由把两件事混成一件：「ADMIN_PAGES 未登记」只影响能不能取数，不影响能不能进屏；
+  // 「公网 403」是取数结果，不是拒绝进屏。管理台对未登记路由渲染的是「未适配 + 用浏览器
+  // 打开这一页」的降级卡（AdminConsoleScreen），不是概览 —— 所以这批深页接原生后用户
+  // 至少留在 App 内、看得懂为什么没数据、一键决定要不要去浏览器，比直接把人甩出去好。
+  'admin/edu': { route: 'AdminConsole', params: { route: 'admin/edu' } },
+  'admin/live': { route: 'AdminConsole', params: { route: 'admin/live' } },
+  'admin/agents': { route: 'AdminConsole', params: { route: 'admin/agents' } },
+  'admin/workflows': { route: 'AdminConsole', params: { route: 'admin/workflows' } },
+  'admin/ticket': { route: 'AdminConsole', params: { route: 'admin/ticket' } },
+  'admin/feedbacks': { route: 'AdminConsole', params: { route: 'admin/feedbacks' } },
+  // admin/refund 是退款审核列表（web 侧另有 refund 键指向用户端 RefundHistory）
+  'admin/refund': { route: 'AdminConsole', params: { route: 'admin/refund' } },
+  'admin/announcements': { route: 'AdminConsole', params: { route: 'admin/announcements' } },
+  'admin/news': { route: 'AdminConsole', params: { route: 'admin/news' } },
+  // 注意：admin/edu/answer/*、admin/edu/class/members、admin/edu/teacher/review、
+  // admin/security/ip-reputation 六条台账判「excluded（桌面配置台）」——App 明确不提供入口，
+  // 按判据①不进本表，留在 COMPANY_BROWSER_ONLY。
+  // 底部 tab 目标：用户点「资讯与公告 / 企业中心」本来就是要那张页，
+  // 旧理由「会切走当前栈」站不住 —— 切过去才是对，留在原地看浏览器才是错。
+  news: { route: 'Main', params: { screen: 'NewsMain' } },
+  enterprise: { route: 'Main', params: { screen: 'CompanyMain' } },
 }
 
 /**
@@ -273,37 +297,30 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
  * 归一口径与 COMPANY_NATIVE_ROUTES 相同（不带前导斜杠、query 与 hash）。
  */
 export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
-  // admin 深页：ADMIN_PAGES（225 键）未登记这些页的读端点，且管理接口对公网一律 403
-  // （apps/api/src/plugins/network-segment.ts 的 allowExternal:false 策略），
-  // 手机端在公网即使补了端点也只会看到拒绝提示，故统一留给浏览器；桌面端在内网可直接用 Web 后台。
-  'admin/edu': 'ADMIN_PAGES 未登记 admin/edu 的读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
-  'admin/live': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
-  'admin/agents': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
-  'admin/workflows': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
-  'admin/ticket': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
-  'admin/feedbacks': 'ADMIN_PAGES 未登记该页读端点，且管理接口对公网 403，跳原生只会看到拒绝提示',
-  'admin/refund': 'ADMIN_PAGES 未登记该页读端点（列表页已由 refund 键另接），且管理接口对公网 403',
-  news: '目标是底部 tab（NewsMain），从能力库跳 tab 会切走当前栈，体验突兀，留给浏览器',
-  enterprise: '目标是底部 tab（CompanyMain），同上',
+  // self-media：SelfMedia 屏只有 skills / records 两个 tab，没有公众号 / 口播子页，
+  // 跳过去会落到默认 tab = 错页。真接要新写两个子页（属新功能，不在本轮范围）。
   'self-media/wechat': 'SelfMedia 屏只有 skills/records 两个 tab，没有公众号子页，跳过去会错页',
   'self-media/koubo': 'SelfMedia 屏只有 skills/records 两个 tab，没有口播子页，跳过去会错页',
 
-  // ── 第二批浏览器豁免（2026-12-15）：以下路径逐条验过，原生跳过去会落错页 ──
-  // 管理台深页：ADMIN_PAGES 没有该页的读端点，AdminConsole 会回落到概览 = 错页
-  'admin/announcements': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/news': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/edu/answer/card': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/edu/answer/online': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/edu/answer/programming': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/edu/class/members': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/edu/teacher/review': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  'admin/security/ip-reputation': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  // 开发者控制台子页：api-docs / logs / relay / keys / usage / webhooks / error-codes / subscription
-  // 均已接原生（error-codes 落 guides 档、subscription 落 Subscriptions 屏）；
-  // 下列三页在 DeveloperConsole 里确实没有对应 section
-  'developer/relay/subscriptions': '开发控制台 relay 段只展示密钥与用量，没有订阅子页，跳过去看不到订阅内容',
+  // 开发者控制台：api-docs / logs / relay / keys / usage / webhooks / error-codes / subscription
+  // 八条均已接原生；下列三页在 DeveloperConsole 的 8 个 section 里确实没有对应档，
+  // 跳过去会落概览 = 错页（这三条是本表唯一「屏里真的没有」的一类）。
+  'developer/relay/subscriptions':
+    '开发控制台 relay 段只展示密钥与用量，没有订阅子页，跳过去看不到订阅内容',
   'developer/sandbox': '开发控制台没有沙箱这一节（沙箱只在 web 开发者后台承载），跳过去会落概览',
   'developer/versions': '开发控制台没有版本这一节，跳过去会落概览',
+
+  // 桌面配置台（台账判 excluded，App 明确不提供该管理入口）：
+  // 这六页是宽表 / 图表 / 批量处置形态，手机端形态承载不了 —— 台账已登记「App 不提供」，
+  // 按判据①不进 COMPANY_NATIVE_ROUTES；用户侧数据走对应列表页，管理侧留给浏览器 / 桌面端。
+  'admin/edu/answer/card': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
+  'admin/edu/answer/online': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
+  'admin/edu/answer/programming':
+    '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
+  'admin/edu/class/members': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
+  'admin/edu/teacher/review': '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
+  'admin/security/ip-reputation':
+    '台账判 excluded（桌面配置台）：宽表与批量处置只在桌面端，App 不提供该管理入口',
 }
 
 /** 归一：去 query/hash 与首尾斜杠（与台账 web 键同口径） */
