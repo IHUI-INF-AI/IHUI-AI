@@ -33,6 +33,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { isSqliteFile } from './sqlite-file.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -74,18 +75,6 @@ export function findLoomyInstall(env = process.env) {
 function firstExisting(candidates) {
   for (const file of candidates) if (file && fs.existsSync(file)) return file
   return ''
-}
-
-function isSqliteFile(file) {
-  try {
-    const fd = fs.openSync(file, 'r')
-    const buf = Buffer.alloc(16)
-    fs.readSync(fd, buf, 0, 16, 0)
-    fs.closeSync(fd)
-    return buf.subarray(0, 15).toString('latin1') === 'SQLite format 3'
-  } catch {
-    return false
-  }
 }
 
 function tableCols(db, table) {

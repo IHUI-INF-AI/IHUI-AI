@@ -20,6 +20,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { isSqliteFile } from '../sqlite-file.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -49,18 +50,6 @@ export function pickExisting(candidates, env = process.env) {
     if (p && fs.existsSync(p)) return p
   }
   return ''
-}
-
-function isSqliteFile(p) {
-  try {
-    const fd = fs.openSync(p, 'r')
-    const buf = Buffer.alloc(16)
-    fs.readSync(fd, buf, 0, 16, 0)
-    fs.closeSync(fd)
-    return buf.subarray(0, 15).toString('latin1') === 'SQLite format 3'
-  } catch {
-    return false
-  }
 }
 
 /**

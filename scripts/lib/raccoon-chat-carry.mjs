@@ -34,6 +34,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { decodeJwtPayload } from './jwt-payload.mjs'
+import { isSqliteFile } from './sqlite-file.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -126,17 +128,6 @@ function readJson(file) {
   }
 }
 
-function decodeJwtPayload(token) {
-  if (typeof token !== 'string') return null
-  const parts = token.split('.')
-  if (parts.length !== 3) return null
-  try {
-    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
-  } catch {
-    return null
-  }
-}
-
 /** 只读 auth.json 的账号身份（不输出 token） */
 export function readRaccoonAccount(env = process.env) {
   const file = firstExisting(raccoonAuthCandidates(env))
@@ -150,18 +141,6 @@ export function readRaccoonAccount(env = process.env) {
     path: file,
     subject: typeof payload?.sub === 'string' ? payload.sub : '',
     identity: typeof raw?.office_identity === 'string' ? raw.office_identity : '',
-  }
-}
-
-function isSqliteFile(p) {
-  try {
-    const fd = fs.openSync(p, 'r')
-    const buf = Buffer.alloc(16)
-    fs.readSync(fd, buf, 0, 16, 0)
-    fs.closeSync(fd)
-    return buf.subarray(0, 15).toString('latin1') === 'SQLite format 3'
-  } catch {
-    return false
   }
 }
 

@@ -26,6 +26,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseFrontmatter } from './lib/frontmatter.mjs'
+import { fileToSlug, matchFile } from './lib/blog-file-match.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -50,10 +51,6 @@ const INTERVAL_SEC = parseInt(argValue('--interval') || '5', 10)
 
 // ---------- 1. frontmatter 解析(与 apps/web/src/lib/blog.ts 同款) ----------
 // ---------- 2. 文件名 → slug(去前缀编号 + .md) ----------
-function fileToSlug(filename) {
-  return filename.replace(/^\d+-/, '').replace(/\.md$/, '')
-}
-
 // ---------- 3. tag 转换:去中文/特殊字符,小写,最多 4 个,每个 < 30 字符 ----------
 function toDevToTags(tags) {
   if (!Array.isArray(tags)) return []
@@ -84,19 +81,6 @@ function buildFooter(slug) {
 function listBlogFiles() {
   if (!existsSync(BLOG_DIR)) return []
   return readdirSync(BLOG_DIR).filter((f) => f.endsWith('.md')).sort()
-}
-
-function matchFile(files, filter) {
-  // 支持完整文件名 / 不带 .md / 纯编号前缀 / slug
-  return files.filter((f) => {
-    if (f === filter) return true
-    const slug = fileToSlug(f)
-    if (slug === filter) return true
-    if (slug === filter.replace(/\.md$/, '')) return true
-    const numPrefix = /^(\d+)-/.exec(f)
-    if (numPrefix && numPrefix[1] === filter) return true
-    return false
-  })
 }
 
 // ---------- 6. 构造单篇 payload ----------

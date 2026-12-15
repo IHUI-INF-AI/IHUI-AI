@@ -27,22 +27,13 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { decodeJwtPayload } from './jwt-payload.mjs'
+export { decodeJwtPayload } from './jwt-payload.mjs'
 
 const AUTH_REL = path.join('.office-raccoon', 'agent', 'config', 'auth.json')
 const API_BASE = 'https://xiaohuanxiong.com'
 
 /** JWT 段解码(只解 payload 元数据,失败返回 null ⇒ 调用方如实标未判定) */
-export function decodeJwtPayload(token) {
-  if (typeof token !== 'string') return null
-  const parts = token.split('.')
-  if (parts.length !== 3) return null
-  try {
-    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
-  } catch {
-    return null
-  }
-}
-
 /** auth.json 形状校验:两键都得是规范字符串,否则整条不成立 */
 export function parseAuthJson(raw) {
   let obj
