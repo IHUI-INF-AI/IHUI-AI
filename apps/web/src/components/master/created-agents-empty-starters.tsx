@@ -161,16 +161,22 @@ export function CreatedAgentsEmptyStart({
                   {/* 名字与简介分成两级字号：同档字号并排时，「DevOps 工程师 Docker/…」会读成一句没有分隔的话。
                       整组用一个 min-w-0 flex-1 容器承住，窄窗口下名字先截断，不再把按钮挤出去。 */}
                   <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                    <span className="shrink-0 truncate text-size-label font-medium text-master-ink">{title}</span>
+                    <span className="shrink-0 truncate text-size-label font-medium text-master-ink">
+                      {title}
+                    </span>
                     <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-faint">
                       {description}
                     </span>
                   </div>
+                  {/* 纯文字可点层(TapTarget),不是按钮:同行的「展开剩下 N 只」也是这个形态。
+                      2026-12-15 前这里是 px-1.5 py-0.5 + rounded + group-hover:bg-master-soft,
+                      被判成「TapTarget 实为按钮形态」(门 343 第三组)—— 有底色有圆角就该走
+                      MasterButton,而这里要的是列表行里一条不抢戏的动作,故收成带下划线的文字链。 */}
                   <TapTarget
                     type="button"
                     onClick={() => dispatchTo(title)}
                     aria-label={`派一件活给${title}`}
-                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-caption text-master-gold transition group-hover:bg-master-soft group-hover:text-master-ink"
+                    className="inline-flex shrink-0 items-center gap-0.5 text-size-caption text-master-gold underline underline-offset-2 transition hover:text-master-ink"
                   >
                     派一件活
                     <ArrowRight className="h-3 w-3" aria-hidden />
