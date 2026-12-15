@@ -357,12 +357,26 @@ export function ProfileScreen() {
     setLoadTimedOut(false)
     if (loadTimerRef.current) clearTimeout(loadTimerRef.current)
     loadTimerRef.current = setTimeout(() => setLoadTimedOut(true), PROFILE_LOAD_TIMEOUT_MS)
-    const [statsRes, orderRes, realnameRes] = await Promise.all([
+    const results = await Promise.all([
       getUserStatistics(),
       getOrders({ page: 1, pageSize: 1 }),
       // 实名状态仅作昵称旁徽标:失败不并入下面的红条(它不是首屏主数据)
       fetchApi<RealnameMyResponse>('/auth/realname/my'),
-    ])
+    ]).catch((e: unknown) => {
+      // fetchApi 对熔断(CircuitOpenError)是「原样抛出」而不是失败信封(见 api-client
+      // client.ts 的 catch 分支)。原实现没有这层兜底 ⇒ Promise.all 直接 reject,
+      // 下面的 setError 永不执行:2026-12-15 真机实测(代理断流触发熔断)六格停在旧值、
+      // 一句提示都没有,与「统计失败必须响」相违。这里把异常也折成失败态,走同一段判定。
+      if (loadTimerRef.current) {
+        clearTimeout(loadTimerRef.current)
+        loadTimerRef.current = null
+      }
+      setError(toUserFriendlyMessage(e))
+      setLoading(false)
+      return null
+    })
+    if (!results) return
+    const [statsRes, orderRes, realnameRes] = results
     if (loadTimerRef.current) {
       clearTimeout(loadTimerRef.current)
       loadTimerRef.current = null
