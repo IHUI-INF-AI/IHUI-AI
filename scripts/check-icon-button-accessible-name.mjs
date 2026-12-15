@@ -41,9 +41,9 @@ import {
   Undetermined,
   assertRepoRoot,
   catBatch,
-  gitRaw,
   readWorktreeFile,
   selectFace, readFaceMap } from './lib/face-reader.mjs'
+import { listScopedFaceFiles } from './lib/scoped-face-files.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const REPO = path.resolve(HERE, '..')
@@ -110,12 +110,7 @@ function walkTsx(dir, out) {
   }
 }
 
-function listFaceFiles(root, face) {
-  const args = face === 'head'
-    ? ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...ROOTS]
-    : ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', ...ROOTS]
-  return gitRaw(args, root).split('\0').filter(Boolean)
-}
+const listFaceFiles = (root, face) => listScopedFaceFiles(root, face, ROOTS)
 
 const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
 
