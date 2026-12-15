@@ -136,7 +136,11 @@ export function MarkdownTableBlock({ children }: { children: React.ReactNode }) 
       {/* G-827:宽表横向溢出要有方向阴影线索(未溢出/到边不提示;禁 mask/渐变,用 inset 实体边) */}
       <OverflowShadow>
         {/* 2026-08-02:表格字号同步放大 14px → 15px */}
-        <table ref={tableRef} className="my-0 w-full border-collapse text-size-strong">
+        {/* 2026-12-15:改 w-max + min-w-full —— 原来 w-full 会把窄列压到一字一行
+            (总管列智能体清单时「能用」「系统内置」竖排成四行,读不了)。
+            现在表格按内容自然宽、最少撑满容器,超宽交给 OverflowShadow 横向滚动;
+            工具栏里还有「全屏」按钮兜底看宽表。 */}
+        <table ref={tableRef} className="my-0 w-max min-w-full border-collapse text-size-strong">
           {children}
         </table>
       </OverflowShadow>
