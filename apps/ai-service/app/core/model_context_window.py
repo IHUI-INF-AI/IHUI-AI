@@ -104,14 +104,14 @@ LOW_WINDOW_OVERRIDES: dict[str, int] = {
     "deepseek-v3": 64_000,
     # === 阿里 ===
     "qwen-max": 32_768,
+    "qwen2.5-coder-32b-instruct": 32_768,
     # === 月之暗面 ===
     "moonshot-v1-8k": 8_000,
-    "moonshot-v1-32k": 32_000,
+    "moonshot-v1-32k": 32_768,
     # === 字节 ===
     "doubao-1-6-pro": 32_000,
-    "doubao-pro-32k": 32_000,
+    "doubao-pro-32k": 32_768,
     # === 阶跃 ===
-    "stepfun/step-3.7-flash": 8_000,
     "stepfun/step-3.5-flash": 8_000,
     "stepfun/step-router-v1": 8_000,
     # === 腾讯 ===
@@ -120,12 +120,12 @@ LOW_WINDOW_OVERRIDES: dict[str, int] = {
     # === 百度 ===
     "ernie-4.0-turbo-8k": 8_000,
     # === 其他国内 ===
-    "baichuan-4-turbo": 32_000,
+    "baichuan-4-turbo": 32_768,
     "spark-v4": 8_000,
-    "yi-large": 32_000,
-    "sensenova-5": 32_000,
-    "skywork-4": 32_000,
-    "internlm2.5-20b": 32_000,
+    "yi-large": 32_768,
+    "sensenova-5": 32_768,
+    "skywork-4": 32_768,
+    "internlm2.5-20b": 32_768,
 }
 
 

@@ -134,6 +134,7 @@ const EXACT_CAPACITY: Record<string, number> = {
   kmodel: 262_144,
   // === Doubao 豆包 ===
   'doubao-pro-32k': 32_768,
+  'doubao-1-6-pro': 32_000,
   // 2026-12-15:火山方舟 Seed 2.1 模型页。Pro/Evolving 为 1024K,Turbo/Code 为 256K。
   'doubao-seed-2.1-pro': 1_048_576,
   'doubao-seed-2.1-turbo': 262_144,
@@ -141,12 +142,16 @@ const EXACT_CAPACITY: Record<string, number> = {
   'doubao-seed-evolving': 1_048_576,
   // === StepFun 阶跃星辰 ===
   'stepfun/step-3.7-flash': 256_000,
+  'stepfun/step-3.5-flash': 8_000,
+  'stepfun/step-router-v1': 8_000,
   // 2026-12-15:StepFun 模型列表与阿里云百炼均标 Step 5 / Step 5 Preview 为 1M。
   'step-5': 1_048_576,
   'step-5-preview': 1_048_576,
   // === Tencent Hunyuan 腾讯混元 ===
   // 2026-12-15:TokenHub 模型表。HY 2.0 Think 192K;Hy3 256K;Hy4 系列 1M。
   'hunyuan-2.0-thinking': 192_000,
+  'hunyuan-pro': 32_000,
+  'hunyuan-turbo': 32_000,
   hy3: 262_144,
   hy4: 1_048_576,
   'hy4-preview': 1_048_576,
