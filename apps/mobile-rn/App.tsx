@@ -52,6 +52,7 @@ import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
 import { reportScreenView, settleScreenTime } from './src/lib/visit-tracker'
 import { parseChatHandoffToken, consumeChatHandoffToken } from './src/lib/chat-handoff'
+import { setToken as setDebugToken } from './src/lib/token'
 import { registerWechat } from './src/lib/wechat'
 import { installHapticsAdapter } from './src/lib/haptics'
 import { usePush } from './src/hooks/use-push'
@@ -311,7 +312,7 @@ function applyDeepLinkUrl(url: string | null | undefined): boolean {
   if (!targetState) return false
   const target = targetState.routes[targetState.index ?? 0]?.name
   // 诊断留痕:release 包里 console.warn 不会被剥,adb logcat -s ReactNativeJS 可取
-  console.warn('[deeplink] apply', url, '->', target)
+  console.warn('[deeplink] apply', url, '->', target, JSON.stringify(targetState.routes[targetState.index ?? 0]?.params ?? null))
   const commit = () => {
     navigationRef.reset(targetState)
     // 复核一次:首屏导航与登录后 navigate('Main') 可能在 reset 之后又抢一次,
@@ -351,6 +352,22 @@ function ThemedNavigation({ onNavReady }: { onNavReady: () => void }) {
       navigateTo('Chat')
       return true
     })
+  }, [])
+  // TEMP(2026-12-15 真机验收一次性注入，交付即删、不入库):ihui://debug-login?token=…
+  // 仅把令牌写进 SecureStore，随后需冷启一次才生效（AuthContext 在挂载时读）。
+  useEffect(() => {
+    const applyDebugLogin = (raw: string | null): void => {
+      if (!raw || raw.indexOf('debug-login') < 0) return
+      const hit = raw.match(/[?&]token=([^&]+)/)
+      const injected = hit ? hit[1] : undefined
+      if (!injected) return
+      void setDebugToken(decodeURIComponent(injected)).catch(() => {})
+    }
+    void Linking.getInitialURL()
+      .then(applyDebugLogin)
+      .catch(() => {})
+    const sub = Linking.addEventListener('url', (e) => applyDebugLogin(e.url))
+    return () => sub.remove()
   }, [])
   useEffect(() => {
     if (!ready || initialDeepLinkHandled.current) return
