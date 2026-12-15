@@ -1876,14 +1876,17 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_WEB_RN_SYNC_CONTRACT !== '1') {
 
 // 15c. lucide 图标具名导入守门(2026-12-15 立,告警辨析驱动)
 // 生产构建稳定报 29 条 `Attempted import error: 'X' is not exported from
-// '__barrel_optimize__?names=X!=!lucide-react'`,涉及 13 个图标。当日实测辨析:
-// ① 13 个名字全部真实存在于 lucide-react(require 后 6137 个导出,typeof 均为组件);
-// ② 真实浏览器 6 个页面 561 个 lucide SVG,空 SVG 数 0,ChevronDown(11)/ExternalLink(29)/
-//    ArrowUpDown(7)/Eye(2)/Flame(1) 全部正常渲染 ⇒ 该批是桶优化器没扫到、webpack 回退
-// 真实模块的误报,运行时无害。但它与真事故(auth-gate-prompt 的 LogIn 变 undefined 致 6 页崩)
-// 长得一样,肉眼无法区分 ⇒ 用「名字是否真的存在」一刀切开:check-lucide-icon-exports.mjs
-// 扫全仓具名导入比对实体导出;类型导入(import type / 行内 type X)与命名空间导入只计数。
-// 紧急跳过:HUSKY_SKIP_LUCIDE_ICON_EXPORTS=1 git commit ...
+// '__barrel_optimize__?names=X!=!lucide-react'`,涉及 13 个图标。
+// 2026-12-15 当日曾判为「桶优化器没扫到、webpack 回退真实模块的误报,运行时无害」
+// —— **2026-12-16 已证伪并纠正**:生产产物 t13(BUILD_ID YEVio8hbDpmaFfv1-5X96)上
+// /settings/appearance 每次 SSR 抛 `Element type is invalid`(digest 146830290),
+// 同页 SSR HTML 里 lucide-list-tree 计数 0;/settings/gateway 抛 digest 848033796,
+// lucide-eye-off 计数 0 —— 这 13 个名字里至少 ListTree / EyeOff 在服务端确实是 undefined,
+// 客户端 hydration 才补回来。当时「浏览器 561 个 SVG 全正常」只证明客户端没坏,
+// 不能证明 SSR 没崩(dev/turbopack 同样不复现)。纠正后两道守门分工:
+//   ① check-lucide-icon-exports.mjs : 名字是否真实存在(拦拼写错误);
+//   ② check-lucide-safe-icons.mjs   : 危险名字是否又回到 lucide-react 具名导入(拦回潮)。
+// 紧急跳过:HUSKY_SKIP_LUCIDE_ICON_EXPORTS=1 / HUSKY_SKIP_LUCIDE_SAFE_ICONS=1
 if (!TOOL_ONLY && process.env.HUSKY_SKIP_LUCIDE_ICON_EXPORTS !== '1') {
   if (
     !run(
@@ -1898,6 +1901,27 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_LUCIDE_ICON_EXPORTS !== '1') {
   }
 } else {
   console.log(`⏭  lucide 图标具名导入守门(${skipCause('HUSKY_SKIP_LUCIDE_ICON_EXPORTS')}, 跳过)`)
+}
+
+// 15d. lucide 危险图标回潮守门(2026-12-16 立)
+// 13 个名字在 Next 16 桶优化下解析为 undefined(生产 SSO 实测见上),必须从
+// @/components/icons/lucide-safe 导入内联 SVG 版本;存量 385 条已登记基线,
+// 本题按差值棘轮只拦新增。判据单一真相源 = scripts/check-lucide-safe-icons.mjs
+// 紧急跳过:HUSKY_SKIP_LUCIDE_SAFE_ICONS=1 git commit ...
+if (!TOOL_ONLY && process.env.HUSKY_SKIP_LUCIDE_SAFE_ICONS !== '1') {
+  if (
+    !run(
+      '🔍 lucide 危险图标回潮守门(13 个桶优化黑洞必须走 lucide-safe, 2026-12-16 立)...',
+      'node scripts/check-lucide-safe-icons.mjs --staged',
+    )
+  ) {
+    console.error('❌ 有危险图标导入回潮,提交已阻止')
+    console.error('   修复方法: 改从 @/components/icons/lucide-safe 导入同名图标(内联 SVG)')
+    console.error('   紧急跳过: HUSKY_SKIP_LUCIDE_SAFE_ICONS=1 git commit ...')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  lucide 危险图标回潮守门(${skipCause('HUSKY_SKIP_LUCIDE_SAFE_ICONS')}, 跳过)`)
 }
 
 // 16. staged typecheck 闸门(全端,2026-07-30 立,2026-08-18 根治)

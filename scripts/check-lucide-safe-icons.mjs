@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+/**
+ * 2026-12-16 立的守门：禁止再从 lucide-react 具名导入这 13 个「桶优化黑洞」图标。
+ *
+ * ## 背景（生产实证，不是推测）
+ * Next 16.4.6 把 lucide-react 硬并入 optimizePackageImports
+ * （next/dist/server/config.js 里 new Set([...user, 'lucide-react'])），
+ * 任何具名导入会被改写为 `__barrel_optimize__?names=X!=!lucide-react`，
+ * 再由 next-barrel-loader 读 dist/esm/lucide-react.mjs 的 SWC 导出表回填。
+ *
+ * 实测下列 13 个名字在该导出表里解析失败（webpack: Attempted import error），
+ * 运行时拿到的是 **undefined**：
+ *   AlertCircle ArrowUpDown ArrowUpRight ChevronDown ChevronUp ExternalLink
+ *   Eye EyeOff Flame Link ListTree Maximize2 Minimize2
+ *
+ * 由此产生的真实事故（生产产物 t13，BUILD_ID YEVio8hbDpmaFfv1-5X96）：
+ *   - /settings/appearance 每请求新增 Element type is invalid（digest 146830290）
+ *   - /settings/gateway 等 settings 子页每请求新增（digest 848033796）
+ *   - 两页 SSR HTML 里 lucide-list-tree / lucide-eye-off 计数均为 0
+ *   - dev(turbopack) 不复现，所以「dev 绿」不能证明生产可用
+ *
+ * ## 正确写法
+ *   import { EyeOff } from '@/components/icons/lucide-safe'   // 内联 SVG，零桶优化
+ * 需要新增名字时先进 lucide-safe.tsx，再改调用方，不要为了省事回到 lucide-react。
+ *
+ * ## 本题口径：差值棘轮（AGENTS.md §12e）
+ * 存量 280 个文件已登记在 scripts/data/lucide-safe-icons-baseline.json，
+ * **基线只报数、不拦提交**；只拦「本次新增」把危险导入带回来。
+ * 存量收敛后把基线条目删掉即可（删完就变成零容忍）。
+ *
+ * 用法：
+ *   node scripts/check-lucide-safe-icons.mjs            # 默认判工作树
+ *   node scripts/check-lucide-safe-icons.mjs --staged   # 判索引面（pre-commit 用）
+ *   node scripts/check-lucide-safe-icons.mjs --list     # 打印全部命中明细
+ *   node scripts/check-lucide-safe-icons.mjs --write-baseline  # 重写基线（人工确认后用）
+ * 应急：HUSKY_SKIP_LUCIDE_SAFE_ICONS=1（须在提交信息写定向说明）
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const ROOT = resolve(import.meta.dirname, '..')
+const BASELINE = resolve(ROOT, 'scripts/data/lucide-safe-icons-baseline.json')
+const SCOPE = 'apps/web'
+
+/** 桶优化下解析为 undefined 的 13 个名字（与 src/components/icons/lucide-safe.tsx 同源） */
+export const DANGEROUS_ICONS = Object.freeze([
+  'AlertCircle',
+  'ArrowUpDown',
+  'ArrowUpRight',
+  'ChevronDown',
+  'ChevronUp',
+  'ExternalLink',
+  'Eye',
+  'EyeOff',
+  'Flame',
+  'Link',
+  'ListTree',
+  'Maximize2',
+  'Minimize2',
+])
+
+const IMPORT_RE = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s*from\s*['"]lucide-react['"]/g
+
+function git(args) {
+  return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+}
+
+/**
+ * 待扫文件清单。
+ * - worktree 面：全部已跟踪的 ts/tsx（git 索引面，天然排除 node_modules 与 .next*）
+ * - staged 面：只列本次暂存变更的 ts/tsx。踩过的坑：对每个已跟踪文件都起一次
+ *   `git show :file` 会起 2000+ 个子进程，实测 3 分钟还没跑完，pre-commit 直接不可用；
+ *   而「新增的危险导入」必然出现在本次变更的文件里，只扫变更集语义完全等价。
+ */
+function listFiles(face) {
+  const args =
+    face === 'staged'
+      ? ['diff', '--cached', '--name-only', '--diff-filter=AMR', '--', `${SCOPE}/`, '*.ts', '*.tsx']
+      : ['ls-files', `${SCOPE}`, '--', '*.ts', '*.tsx']
+  return git(args)
+    .split('\n')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+}
+
+/** 读文件内容：staged 走索引 blob，默认走工作树 */
+function readSource(file, face) {
+  if (face === 'staged') {
+    try {
+      return git(['show', `:${file}`])
+    } catch {
+      return null // 新增未暂存的路径不在索引里
+    }
+  }
+  const abs = resolve(ROOT, file)
+  return existsSync(abs) ? readFileSync(abs, 'utf8') : null
+}
+
+/** 提取某文件从 lucide-react 具名导入命中的危险图标 */
+function hitsOf(source) {
+  const hits = new Set()
+  IMPORT_RE.lastIndex = 0
+  let m
+  while ((m = IMPORT_RE.exec(source))) {
+    for (const part of m[1].split(',')) {
+      const clean = part
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0]
+        .trim()
+      if (DANGEROUS_ICONS.includes(clean)) hits.add(clean)
+    }
+  }
+  return hits
+}
+
+function scan(face) {
+  const pairs = []
+  for (const file of listFiles(face)) {
+    const src = readSource(file, face)
+    if (!src) continue
+    for (const icon of hitsOf(src)) pairs.push(`${file}::${icon}`)
+  }
+  return pairs.sort()
+}
+
+function loadBaseline() {
+  if (!existsSync(BASELINE)) return { pairs: [] }
+  return JSON.parse(readFileSync(BASELINE, 'utf8'))
+}
+
+const argv = new Set(process.argv.slice(2))
+const face = argv.has('--staged') ? 'staged' : 'worktree'
+
+if (argv.has('--write-baseline')) {
+  const pairs = scan(face)
+  const payload = {
+    note:
+      'lucide-react 13 个桶优化黑洞图标的历史导入清单（差值棘轮基线）。' +
+      '只拦新增；存量收敛后逐条删除，删空即零容忍。生成器: scripts/check-lucide-safe-icons.mjs --write-baseline',
+    dangerousIcons: DANGEROUS_ICONS,
+    generatedAt: new Date().toISOString().slice(0, 10),
+    face,
+    count: pairs.length,
+    pairs,
+  }
+  writeFileSync(BASELINE, JSON.stringify(payload, null, 2) + '\n', 'utf8')
+  console.log(`[lucide-safe-icons] 基线已写入 ${BASELINE}（${pairs.length} 条）`)
+  process.exit(0)
+}
+
+if (process.env.HUSKY_SKIP_LUCIDE_SAFE_ICONS === '1') {
+  console.log('[lucide-safe-icons] 应急跳过（HUSKY_SKIP_LUCIDE_SAFE_ICONS=1）')
+  process.exit(0)
+}
+
+const current = scan(face)
+const baselineSet = new Set(loadBaseline().pairs)
+const added = current.filter((p) => !baselineSet.has(p))
+// staged 面只看本次变更文件，基线里没被扫到的存量条目不代表"已修好"，不能算 healed
+const healed = face === 'staged' ? [] : [...baselineSet].filter((p) => !current.includes(p))
+
+if (argv.has('--list')) {
+  console.log(`[lucide-safe-icons] 面=${face} 当前命中 ${current.length} 条，基线 ${baselineSet.size} 条\n`)
+  for (const p of current) console.log(`  ${baselineSet.has(p) ? '存量' : '新增'}  ${p}`)
+  if (healed.length) {
+    console.log(`\n基线内已不再命中（可摘）${healed.length} 条：`)
+    for (const p of healed) console.log(`  ${p}`)
+  }
+  process.exit(0)
+}
+
+if (added.length) {
+  console.error('\n[lucide-safe-icons] 发现新增的危险图标导入：\n')
+  for (const p of added) console.error(`  - ${p}`)
+  console.error(
+    '\n修复：把这几个名字改从 \'@/components/icons/lucide-safe\' 导入（内联 SVG，绕开 Next 桶优化）。\n' +
+      '理由与生产事故证据见 apps/web/src/components/icons/lucide-safe.tsx 头部。\n',
+  )
+  process.exit(1)
+}
+
+console.log(
+  `[lucide-safe-icons] OK：面=${face} 当前 ${current.length} 条全部在基线内，无新增` +
+    (healed.length ? `；基线内已不再命中 ${healed.length} 条（可删除）` : ''),
+)
