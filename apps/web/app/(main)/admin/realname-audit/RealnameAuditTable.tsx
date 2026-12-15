@@ -20,6 +20,7 @@ import {
 } from './helpers'
 import type { AuthItem } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Empty } from '@/components/common/Empty'
 
 interface Props {
   list: AuthItem[]
@@ -142,10 +143,7 @@ export function RealnameAuditTable({
       loading={isLoading}
       errorState={error ? error.message : undefined}
       emptyState={
-        <span className="inline-flex flex-col items-center gap-2">
-          <ShieldCheck className="h-6 w-6 opacity-40" />
-          暂无实名认证记录
-        </span>
+        <Empty variant="bare" icon={ShieldCheck} title="暂无实名认证记录" />
       }
     />
   )

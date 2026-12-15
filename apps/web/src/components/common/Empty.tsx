@@ -90,41 +90,66 @@ function EmptyDense({
       >
         <Icon className="h-5 w-5" />
       </div>
-      <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
+      <h3 className="text-body font-medium text-muted-foreground">{title}</h3>
     </div>
   )
 }
 
-/** bare 档:单行居中文案(上下 24,与 RN stateBareText 同档) */
+/**
+ * bare 档:单行居中文案(上下 24,与 RN stateBareText 同档)。
+ * 2026-12-15 补 icon:RN 的 bare 早就支持「裸图标 + 一行文案」竖排(表格/列表行内空态
+ * 的主形态),Web 此前只能纯文字,导致后台 DataTable 的 emptyState 全在各页手搓
+ * `<span><Icon/>{文案}</span>`。传 icon 时按 RN 同档竖排(图标 32 + 间距 8)。
+ */
 function EmptyBare({
+  Icon,
   title,
   className,
 }: {
+  Icon?: React.ComponentType<{ className?: string }>
   title: string
   className?: string
 }) {
+  if (!Icon) {
+    return (
+      <p
+        className={cn(
+          'text-center text-body text-muted-foreground',
+          BARE_PAD_Y_CLASS[EMPTY_BARE_PADDING_Y_PX],
+          className,
+        )}
+      >
+        {title}
+      </p>
+    )
+  }
   return (
-    <p
+    <div
       className={cn(
-        'text-center text-body text-muted-foreground',
+        'flex flex-col items-center justify-center gap-2 text-center',
         BARE_PAD_Y_CLASS[EMPTY_BARE_PADDING_Y_PX],
         className,
       )}
     >
-      {title}
-    </p>
+      <Icon className={cn(ICON_CLASS[EMPTY_ICON_PX], 'text-muted-foreground')} />
+      <p className="text-body text-muted-foreground">{title}</p>
+    </div>
   )
 }
 
 export function Empty({
-  icon: Icon = Inbox,
+  icon,
   title = '暂无数据',
   description,
   action,
   className,
   variant = 'full',
 }: EmptyProps) {
-  if (variant === 'bare') return <EmptyBare title={title} className={className} />
+  /* bare 档不补默认图标:RN 的 bare 无 icon 时就是纯一行文案,Web 必须同义 ——
+     把 Inbox 当默认值灌进去会让所有「只需一行字」的列表行凭空多出一个箱子图标。 */
+  if (variant === 'bare')
+    return <EmptyBare Icon={icon} title={title} className={className} />
+  const Icon = icon ?? Inbox
   if (variant === 'dense') return <EmptyDense Icon={Icon} title={title} className={className} />
 
   return (

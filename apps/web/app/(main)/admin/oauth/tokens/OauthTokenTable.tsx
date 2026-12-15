@@ -9,6 +9,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { ALL_KEYS, LABELS, PERM } from './helpers'
 import type { Item } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { Empty } from '@/components/common/Empty'
 
 interface Props {
   list: Item[]
@@ -54,10 +55,7 @@ export function OauthTokenTable({ list, isLoading, onEdit, onDelete }: Props) {
       rowKey={(item) => String(item.id)}
       loading={isLoading}
       emptyState={
-        <span className="inline-flex flex-col items-center gap-2">
-          <Key className="h-6 w-6 opacity-40" />
-          暂无数据
-        </span>
+        <Empty variant="bare" icon={Key} title="暂无数据" />
       }
     />
   )
