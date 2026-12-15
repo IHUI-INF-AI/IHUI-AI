@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T01:51:36.759Z",
+  "generatedAt": "2026-12-15T02:02:37.183Z",
   "fileCount": 1290,
   "rules": [
     {
@@ -191,7 +191,7 @@
     "R28": 0,
     "R29": 0,
     "R30": 0,
-    "R31": 19
+    "R31": 0
   },
   "files": {
     "R1": {},
@@ -224,26 +224,6 @@
     "R28": {},
     "R29": {},
     "R30": {},
-    "R31": {
-      "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx": 1,
-      "packages/app/src/components/category/CategoryMenu.tsx": 1,
-      "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx": 1,
-      "packages/app/src/features/ai-workspace/AiWorkspaceProjectScreen.tsx": 1,
-      "packages/app/src/features/cloud-runs/cloud-runs-styles.ts": 1,
-      "packages/app/src/features/company/company-styles.ts": 1,
-      "packages/app/src/features/edu-ai/edu-ai-styles.ts": 1,
-      "packages/app/src/features/edu-teacher-study-plan/EduTeacherStudyPlanScreen.tsx": 1,
-      "packages/app/src/features/exam-result/ReviewList.tsx": 1,
-      "packages/app/src/features/exam-result/exam-result-sections.tsx": 1,
-      "packages/app/src/features/finance-ai/finance-ai-styles.ts": 1,
-      "packages/app/src/features/master/master-styles.ts": 1,
-      "packages/app/src/features/plan/plan-styles.ts": 1,
-      "packages/app/src/features/plaza/PlazaScreen.tsx": 1,
-      "packages/app/src/features/referral-center/ReferralCenterScreen.tsx": 1,
-      "packages/app/src/features/student/student-styles.ts": 1,
-      "packages/app/src/features/support/support-styles.ts": 1,
-      "packages/app/src/features/tags/tags-styles.ts": 1,
-      "packages/app/src/features/tools/tools-styles.ts": 1
-    }
+    "R31": {}
   }
 }
