@@ -53,6 +53,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // "输出被截断 ⇒ 无法判定"),各门自己写一遍就会各漏一遍 —— 口径同守门 36/124/56/60。
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFaceStrict } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
+import { listJsonFilesDeep } from './lib/json-dir-walk.mjs'
 
 const SKIP_ENV = 'HUSKY_SKIP_I18N_DUP_NS'
 /** 扫描根的默认锚点:**由脚本自身位置推导**,不是 process.cwd()(见上方 2026-09-26 那条修正) */
@@ -85,15 +86,7 @@ const FACE_TXT = {
 export function listJsonRelPaths(root, face, messagesRel = MESSAGES_REL) {
   if (face === 'worktree') {
     const dir = join(root, messagesRel)
-    const walk = (d) => {
-      const out = []
-      for (const name of readdirSync(d)) {
-        const p = join(d, name)
-        if (statSync(p).isDirectory()) out.push(...walk(p))
-        else if (name.endsWith('.json')) out.push(p)
-      }
-      return out
-    }
+    const walk = (d) => listJsonFilesDeep(d)
     if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return null
     return walk(dir).map((p) => relative(root, p).split(sep).join('/'))
   }

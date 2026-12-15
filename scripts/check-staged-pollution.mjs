@@ -29,6 +29,8 @@
  */
 import { gitRaw } from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url'
+import { stagedNameList } from './lib/staged-files.mjs'
+const getStagedFiles = () => stagedNameList(ROOT, { diffFilter: 'ACDMR', normalizeSlash: true })
 
 const ROOT = process.cwd()
 
@@ -43,18 +45,6 @@ const C = {
 }
 
 /** 获取 staged 文件列表 (相对路径, 含 Added/Modified/Deleted/Renamed/Copied) */
-function getStagedFiles() {
-  try {
-    const output = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACDMR'], ROOT)
-    return output
-      .split('\n')
-      .filter(Boolean)
-      .map((f) => f.replace(/\\/g, '/'))
-  } catch {
-    return []
-  }
-}
-
 /** 提取一级子目录 (如 apps/web, apps/api, packages/ui, scripts, .husky)
  *  apps/* 和 packages/* 取二级 (apps/web, packages/ui 等)
  *  其他目录 (scripts, .husky, docs 等) 取一级即可

@@ -44,6 +44,8 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
 import { addedLineNumbers } from './lib/face-scan.mjs'
+import { stagedNameList } from './lib/staged-files.mjs'
+const getStagedFiles = () => stagedNameList(ROOT, { diffFilter: 'ACM', normalizeSlash: false })
 
 const C = {
   red: '\x1b[31m',
@@ -73,16 +75,6 @@ const SKIP_PATTERNS = [
 // 不匹配描述性提及(如 "// warn-only: ... @ts-ignore ..." 或 JSDoc 内 " * 检测 @ts-ignore")。
 // 这样可避免守门脚本自身在 JSDoc/注释中提及 @ts-ignore 时自我误报。
 const TS_IGNORE_REGEX = /^\s*(?:\/\/|\/\*)\s*@ts-(?:ignore|nocheck)\b/
-
-function getStagedFiles() {
-  try {
-    // 2026-10-26 G-54:git 派生收口到 face-reader(gitRaw 内部已带 safe.directory/quotepath/-C/stdio/windowsHide/timeout)
-    const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM'], ROOT)
-    return out.split('\n').filter(Boolean)
-  } catch {
-    return []
-  }
-}
 
 function isSkip(filePath) {
   return SKIP_PATTERNS.some((p) => p.test(filePath))

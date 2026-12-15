@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
+import { gitRaw } from './face-reader.mjs'
 
 /**
  * 读暂存区里「新增/复制/修改/改名」的文件(绝对路径);读不到就按未判定退出。
@@ -24,5 +25,24 @@ export function stagedFilesOf(root) {
   } catch (e) {
     console.error(`❌ 未判定:读不到暂存区文件清单 — ${e.message}`)
     process.exit(2)
+  }
+}
+/**
+ * 读暂存区文件名清单;任何 Git 失败都按「空清单」回退(调用方原本就是 catch => [])。
+ * 与 stagedFilesOf 的区别:不转绝对路径、不退出进程,并保留各历史门的过滤字母/斜杠口径。
+ *
+ * @param {string} root 仓库根
+ * @param {{diffFilter?: string, normalizeSlash?: boolean}} [options]
+ */
+export function stagedNameList(root, { diffFilter = 'ACM', normalizeSlash = false } = {}) {
+  try {
+    const output = gitRaw(
+      ['diff', '--cached', '--name-only', `--diff-filter=${diffFilter}`],
+      root,
+    )
+    const names = output.split('\n').filter(Boolean)
+    return normalizeSlash ? names.map((f) => f.replace(/\\/g, '/')) : names
+  } catch {
+    return []
   }
 }

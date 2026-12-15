@@ -40,6 +40,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { stagedNameList } from './lib/staged-files.mjs'
+const getStagedFiles = () => stagedNameList(ROOT, { diffFilter: 'ACM', normalizeSlash: false })
 
 const C = {
   red: '\x1b[31m',
@@ -75,16 +77,6 @@ const PACKAGES_APP_SRC = path.join(ROOT, 'packages/app/src')
 const SOLITO_IMPORT_REGEX = /\bfrom\s+['"]solito(?:\/[^'"]*)?['"]/
 
 // === 工具函数 ===
-
-function getStagedFiles() {
-  try {
-    // 2026-10-26 G-54:git 派生收口到 face-reader(gitRaw 内部已带 safe.directory/quotepath/-C/stdio/windowsHide/timeout)
-    const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM'], ROOT)
-    return out.split('\n').filter(Boolean)
-  } catch {
-    return []
-  }
-}
 
 /**
  * 判断路径是否是本守门关心的目标文件。

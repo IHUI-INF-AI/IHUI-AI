@@ -27,6 +27,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { readChain } from './lib/evidence-chain.mjs'
 import { ANCHOR_STATE, readAnchors, verifyAnchors } from './evidence-anchor.mjs'
+import { evidenceChainPathOf } from './evidence-chain-path.mjs'
+export const resolveChainPath = () => evidenceChainPathOf(STATE_DIR)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
@@ -37,12 +39,6 @@ const ROOT = resolve(HERE, '..', '..')
 // ——那不是告警，是拿一条已作废的链当标准答案。改为「v2 存在即用 v2，否则回退旧链」，
 // 显式环境变量仍最优先（测试与人工取证要用）。
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
-export function resolveChainPath() {
-  if (process.env.IHUI_EVIDENCE_CHAIN_PATH) return resolve(process.env.IHUI_EVIDENCE_CHAIN_PATH)
-  const v2 = join(STATE_DIR, 'evidence-chain.v2.jsonl')
-  const v1 = join(STATE_DIR, 'evidence-chain.jsonl')
-  return existsSync(v2) ? v2 : v1
-}
 const CHAIN_PATH = resolveChainPath()
 
 export const AUDIT_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', STALE: 'stale', UNDETERMINED: 'undetermined' })

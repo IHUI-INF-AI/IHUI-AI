@@ -144,6 +144,7 @@ import {
   properNounSetFromRaw,
   rangesAreDisjoint,
 } from './lib/i18n-script-families.mjs'
+import { listJsonFilesDeep } from './lib/json-dir-walk.mjs'
 
 const SKIP_ENV = 'HUSKY_SKIP_I18N_LOCALE_CONTENT_LANGUAGE'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -254,15 +255,7 @@ export function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
   if (face === 'worktree') {
     const dir = join(root, messagesRel)
     if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return null
-    const walk = (d) => {
-      const out = []
-      for (const name of readdirSync(d)) {
-        const p = join(d, name)
-        if (statSync(p).isDirectory()) out.push(...walk(p))
-        else if (name.endsWith('.json')) out.push(p)
-      }
-      return out
-    }
+    const walk = (d) => listJsonFilesDeep(d)
     all = walk(dir).map((p) => relative(root, p).split(sep).join('/'))
   } else {
     const args =
