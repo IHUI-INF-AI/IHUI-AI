@@ -194,7 +194,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // 同一批卡片(轮播也派生自同一列表 ⇒ 三重重复),用户看到的是同一批卡被贴了三遍。
   const [myAgents, setMyAgents] = useState<MyAgentItem[]>([])
   // 智汇值卡(对齐 Uniapp Intelligent-assistant.vue):getTokenBalance 返回余额,失败保持 0
-  const [tokenQuantity, setTokenQuantity] = useState(0)
+  const [tokenQuantity, setTokenQuantity] = useState<number | undefined>(undefined)
   // 搜索弹窗(2026-10-15 与 web 端一致):顶栏搜索按钮开 SearchOverlay(遮罩 + 三段面板,
   // 弹窗内直接出结果),取代原页内展开搜索框(showSearchBox/searchKeyword 已删)
   const [searchOverlayVisible, setSearchOverlayVisible] = useState(false)
@@ -768,6 +768,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                 onBack={() => navigation.goBack()}
                 nestedInScrollView
                 onNavigate={onNavigate}
+                contentBottomPadding={tabBarScrollReserve(insets.bottom)}
               />
             ) : (
               <>
@@ -899,13 +900,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={() => setSearchOverlayVisible(false)}
       />
       {/* 底部导航(对齐原 customTabBar 5 主 Tab);小程序承载时传 showTabBar=false,避免与端内原生 tabBar 重影 */}
-      {showTabBar ? (
-        <TabBar
-          activeTab="aiShop"
-          onChange={handleTabChange}
-          docked
-        />
-      ) : null}
+      {showTabBar ? <TabBar activeTab="aiShop" onChange={handleTabChange} docked /> : null}
     </View>
   )
 }
@@ -953,6 +948,7 @@ const styles = StyleSheet.create({
   masterEntryText: { flex: 1, minWidth: 0 },
   masterEntryTitle: {
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -980,6 +976,7 @@ const styles = StyleSheet.create({
   modelSelectionText: {
     flex: 1,
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
     marginRight: rnSpacing['xs-loose'],
   },
@@ -991,6 +988,7 @@ const styles = StyleSheet.create({
   },
   modelStartBtnText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },
@@ -1005,6 +1003,7 @@ const styles = StyleSheet.create({
   },
   loadMoreText: {
     fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },

@@ -55,16 +55,19 @@ export interface IntelligentAssistantProps {
 }
 
 function formatTokenValue(
-  value: number,
+  value: number | undefined,
   t: (k: string, v?: Record<string, string | number>) => string,
 ): string {
+  // 2026-12-16 真机实拍:接口未回/失败时整卡显示「剩余智汇值 0」,用户会误以为余额被清零。
+  // 未加载 ≠ 余额为零,必须用占位符区分 —— 真 0 仍显示 0(那是有意义的余额)。
+  if (value === undefined) return '—'
   if (!value || value <= 0) return '0'
   if (value >= 10000) return t('ranking.wanSuffix', { v: (value / 10000).toFixed(1) })
   return String(value)
 }
 
 export default function IntelligentAssistant({
-  tokenQuantity = 0,
+  tokenQuantity,
   isLoggedIn = true,
   onRecharge,
   robotImage,

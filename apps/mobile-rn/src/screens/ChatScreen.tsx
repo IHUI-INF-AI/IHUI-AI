@@ -748,7 +748,7 @@ export function ChatScreen() {
   const [tishiShow, setTishiShow] = useState(true)
   // 智汇值卡(对齐 Uniapp ai_index2 tokenQuantity;数据源 getTokenBalance 真实余额,
   // 接口异常静默降级为 0,不阻塞页面;充值跳 AppTopup)
-  const [tokenQuantity, setTokenQuantity] = useState(0)
+  const [tokenQuantity, setTokenQuantity] = useState<number | undefined>(undefined)
   const [materialCards, setMaterialCards] = useState<MaterialCard[]>([])
   // 当前对话 DB id(Profile/Drawer 跳转加载历史对话时写入;新会话为 null → 收藏降级为本地 UI 状态)
   const [conversationId, setConversationId] = useState<string | null>(
@@ -4815,6 +4815,7 @@ const styles = StyleSheet.create({
   },
   tishiBtnText: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.text.secondary,
   },
   tishiCardWrap: {
@@ -4830,6 +4831,7 @@ const styles = StyleSheet.create({
   },
   compactionTitle: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
     marginBottom: rpx(4),
@@ -4845,6 +4847,7 @@ const styles = StyleSheet.create({
   },
   execRowText: {
     fontSize: rnType.badge.size,
+    lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
   },
   interactionCard: {
@@ -4872,6 +4875,7 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
   },
   questionWithdraw: { paddingVertical: rpx(8), paddingHorizontal: rnSpacing.xs },
   // ── 提问浮层卡(2026-12-14):贴输入条上方,项目统一浮层语言 ──
@@ -4893,7 +4897,7 @@ const styles = StyleSheet.create({
     borderRadius: rpx(3),
     backgroundColor: tokens.brand.cta,
   },
-  questionDockStatus: { fontSize: rnType.caption.size, color: tokens.text.medium, flexShrink: 1 },
+  questionDockStatus: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tokens.text.medium, flexShrink: 1 },
   questionDockHeader: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
@@ -4902,7 +4906,7 @@ const styles = StyleSheet.create({
   questionDockScroll: { maxHeight: rpx(320) },
   questionDockBody: { gap: rpx(12) },
   questionSubBlock: { gap: rpx(6) },
-  questionIndex: { fontSize: rnType.badge.size, color: tokens.text.medium },
+  questionIndex: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium },
   questionPrompt: {
     fontSize: rnType.body.size,
     color: tokens.text.primary,
@@ -4921,7 +4925,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rpx(8),
   },
-  questionOptionText: { fontSize: rnType.label.size, color: tokens.text.primary, flexShrink: 1 },
+  questionOptionText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tokens.text.primary, flexShrink: 1 },
   questionOptionDesc: {
     fontSize: rnType.caption.size,
     color: tokens.text.medium,
@@ -4937,7 +4941,7 @@ const styles = StyleSheet.create({
     ...badgeTextStyle,
     color: tokens.brand.ctaForeground,
   },
-  questionHint: { fontSize: rnType.badge.size, color: tokens.text.medium },
+  questionHint: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium },
   questionCustom: {
     minHeight: rpx(38),
     maxHeight: rpx(96),
@@ -4949,9 +4953,10 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
   },
   questionBtnOff: { opacity: 0.45 },
-  questionCountdown: { fontSize: rnType.badge.size, color: tokens.text.medium, marginLeft: 'auto' },
+  questionCountdown: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tokens.text.medium, marginLeft: 'auto' },
   interactionRow: {
     gap: rpx(4),
   },
@@ -4991,6 +4996,7 @@ const styles = StyleSheet.create({
   },
   msgActionText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   msgBubble: {
@@ -5088,6 +5094,7 @@ const styles = StyleSheet.create({
   },
   codeBlockLang: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     // 代码块恒用暗底(gray[800]/gray[700],不随主题翻面),语言标签取固定语法高亮蓝。
     // 原为内联散写 hex,现收敛为语义常量(全仓唯一一处,见文件顶部 CODE_BLOCK_* 区)。
     color: CODE_BLOCK_LANG_COLOR,
@@ -5138,6 +5145,7 @@ const styles = StyleSheet.create({
   },
   thinkingTitle: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.secondary,
     flexShrink: 1,
@@ -5229,6 +5237,7 @@ const styles = StyleSheet.create({
   },
   materialCardTitle: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.medium,
   },
@@ -5286,6 +5295,7 @@ const styles = StyleSheet.create({
   },
   modelTypeLabel: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   modelTypeLabelActive: {
@@ -5334,6 +5344,7 @@ const styles = StyleSheet.create({
   },
   qrCodeTitle: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     color: tokens.text.primary,
     marginBottom: rpx(20),
@@ -5370,6 +5381,7 @@ const styles = StyleSheet.create({
   },
   modelScopeOptionText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   modelScopeOptionTextActive: {
@@ -5419,6 +5431,7 @@ const styles = StyleSheet.create({
   },
   detailDialogRetryText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },
@@ -5446,6 +5459,7 @@ const styles = StyleSheet.create({
     flex: 1,
     // 入口行走 geometry 的正文档(原 16 不在档上,与 MaterialList 行标题同归 textBody)
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
   panelCancelBtn: {
@@ -5470,6 +5484,7 @@ const styles = StyleSheet.create({
   },
   panelCancelText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -5489,6 +5504,7 @@ const styles = StyleSheet.create({
   },
   fangdaTitle: {
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -5516,6 +5532,7 @@ const styles = StyleSheet.create({
   },
   fangdaSendBtnText: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
   },
@@ -5527,6 +5544,7 @@ const styles = StyleSheet.create({
   },
   ttsLoadingText: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.secondary,
   },
   ttsOptions: {
@@ -5546,6 +5564,7 @@ const styles = StyleSheet.create({
   },
   ttsOptionText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
   },
   ttsCancelBtn: {
@@ -5563,6 +5582,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
   urlInputConfirmBtn: {
@@ -5583,6 +5603,7 @@ const styles = StyleSheet.create({
   },
   fileUploadDesc: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.medium,
   },
@@ -5599,6 +5620,7 @@ const styles = StyleSheet.create({
   },
   fileUploadTypeText: {
     fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,
   },
   fileUploadHint: {
@@ -5614,6 +5636,7 @@ const styles = StyleSheet.create({
   },
   fileUploadConfirmText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,
   },
