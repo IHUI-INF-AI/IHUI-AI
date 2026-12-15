@@ -31,6 +31,7 @@ import {
   Input,
   Label,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import {
   deleteBrowserTaskTemplate,
@@ -361,7 +362,7 @@ export function BrowserTaskTemplateEditor({
                       <Label htmlFor="pip-template-timeout">
                         {t('pictureInPicture.templateTimeout')}
                       </Label>
-                      <select
+                      <NativeSelect
                         id="pip-template-timeout"
                         className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-3 text-body"
                         value={draft.checkpoint_timeout_seconds}
@@ -374,7 +375,7 @@ export function BrowserTaskTemplateEditor({
                             {t('pictureInPicture.templateTimeoutOption', { minutes: seconds / 60 })}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </div>
                   </div>
 

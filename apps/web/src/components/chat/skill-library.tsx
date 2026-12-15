@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, CloseButton, SearchInput, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, CloseButton, SearchInput, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -986,7 +986,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
         className="w-full rounded-md border border-border bg-background px-2 py-1 text-label outline-none focus:border-foreground/20"
       />
       <div className="flex gap-1">
-        <select
+        <NativeSelect
           value={category}
           onChange={(e) => setCategory(e.target.value as ChatSkillCategory)}
           aria-label={t('category')}
@@ -998,8 +998,8 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           <option value="self-media">{t('tabSelfMedia')}</option>
           <option value="extension">{t('tabExtension')}</option>
           <option value="mcp">MCP</option>
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           value={scenario}
           onChange={(e) => setScenario(e.target.value as ChatSkillScenario)}
           aria-label={t('scenario')}
@@ -1010,7 +1010,7 @@ function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProps) {
           <option value="coding">{t('scenarioCoding')}</option>
           <option value="media">{t('scenarioMedia')}</option>
           <option value="tool">{t('scenarioTool')}</option>
-        </select>
+        </NativeSelect>
       </div>
       <Textarea
         value={prompt}

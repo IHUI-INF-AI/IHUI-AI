@@ -22,7 +22,7 @@ import { masterRoleLabel } from './master-utils'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { TapTarget, Textarea } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 
 export type { AgentCreateDraft }
@@ -102,7 +102,7 @@ export function MasterAgentCreateForm({
           />
         </Field>
         <Field label="角色（决定总管怎么用它）">
-          <select
+          <NativeSelect
             value={role}
             onChange={(event) => setRole(event.target.value)}
             className={inputClass}
@@ -112,7 +112,7 @@ export function MasterAgentCreateForm({
                 {masterRoleLabel(value)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       </div>
 
@@ -136,7 +136,7 @@ export function MasterAgentCreateForm({
             ))}
           </div>
           {scope === 'team' && (
-            <select
+            <NativeSelect
               value={teamId}
               onChange={(event) => setTeamId(event.target.value)}
               className={`${inputClass} max-w-[15rem]`}
@@ -147,7 +147,7 @@ export function MasterAgentCreateForm({
                   {team.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </div>
         {teamsError && scope === 'team' && (

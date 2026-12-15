@@ -51,7 +51,7 @@ import {
 } from '@/lib/document-revision'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -915,7 +915,7 @@ export function AiRevisionPanel({
                 </span>
               ) : projects && projects.length > 0 ? (
                 <>
-                  <select
+                  <NativeSelect
                     aria-label={t('revisePickProject')}
                     value={pickerProjectId}
                     onChange={(event) => setPickerProjectId(event.target.value)}
@@ -926,7 +926,7 @@ export function AiRevisionPanel({
                         {project.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <Button
                     variant="brand-ai"
                     type="button"

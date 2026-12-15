@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { SCOPE_OPTIONS, TAB_OPTIONS } from './constants'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, NativeSelect } from '@ihui/ui-react'
 
 export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -107,7 +107,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         <div className="flex items-center gap-1">
           <History className="h-3 w-3" />
           <Tooltip content={t('historyVersion')}>
-            <select
+            <NativeSelect
               value={p.selectedVersion}
               onChange={(e) => void p.handleLoadVersion(e.target.value)}
               className="h-6 rounded-md border border-border bg-background px-1 text-label text-foreground focus:outline-none"
@@ -118,7 +118,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
                   {h.timestamp}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </Tooltip>
         </div>
       )}
@@ -166,7 +166,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
         const Icon = tab.icon
         return (
           <Button
-        size="2xs"
+            size="2xs"
             variant="bare"
             key={tab.mode}
             type="button"

@@ -37,7 +37,7 @@ import type {
 import { invokeCapabilityApp } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
-import { Button, Tabs, TabsList, TabsTrigger, Textarea } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect } from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -759,7 +759,7 @@ function FieldControl({
   }
   if (field.kind === 'select') {
     return (
-      <select
+      <NativeSelect
         id={field.name}
         className={inputClass}
         value={value}
@@ -771,7 +771,7 @@ function FieldControl({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     )
   }
   if (field.kind === 'toggle') {

@@ -44,6 +44,7 @@ import {
   Switch,
   TapTarget,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
@@ -300,7 +301,7 @@ export function SamplingParamsPanel({
               </span>
             </div>
             {/* V2 #29:个性预设快捷选择(写入 systemPrompt,自定义文本仍可手改) */}
-            <select
+            <NativeSelect
               data-testid="sampling-personality-preset"
               value={activePreset ?? 'custom'}
               onChange={(e) => applyPreset(e.target.value as PersonalityPresetId)}
@@ -312,7 +313,7 @@ export function SamplingParamsPanel({
                   {tPresets(`${p.id}.label`)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <Textarea
               id="sampling-system-prompt"
               data-testid="sampling-system-prompt"

@@ -5,7 +5,7 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:顶部 Agent 任务输入区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Loader2, Play } from 'lucide-react'
 import { MODEL_OPTIONS } from './model'
 
@@ -72,7 +72,7 @@ export function AgentInputArea({
         />
       </label>
       <div className="flex items-center gap-1.5">
-        <select
+        <NativeSelect
           value={model}
           onChange={(e) => onModelChange(e.target.value)}
           disabled={isRunning}
@@ -84,7 +84,7 @@ export function AgentInputArea({
               {opt.labelKey ? t(opt.labelKey) : opt.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <div className="flex-1" />
         <Button
           type="button"

@@ -17,7 +17,16 @@
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  TapTarget,
+  NativeSelect,
+} from '@ihui/ui-react'
 import {
   MOVE_TO_WORKTREE_TARGETS,
   branchListView,
@@ -220,7 +229,7 @@ export function MoveToWorktreeDialog({
                     {t('noTargetBranch')}
                   </p>
                 ) : (
-                  <select
+                  <NativeSelect
                     data-slot="local-branch-select"
                     aria-label={t('localBranchPlaceholder')}
                     className="w-full rounded-md border bg-transparent px-2 py-1.5 text-body"
@@ -232,7 +241,7 @@ export function MoveToWorktreeDialog({
                         {b}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 )}
               </div>
             </div>

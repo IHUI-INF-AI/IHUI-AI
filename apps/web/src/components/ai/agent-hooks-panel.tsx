@@ -18,7 +18,7 @@ import {
   type AgentHookAction,
   type AgentHookEvent,
 } from '@/stores/agent-hooks'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, NativeSelect } from '@ihui/ui-react'
 
 /**
  * AgentHooksPanel — Hooks 事件系统配置面板(W28,2026-09-14 立,对齐 CodeBuddy Hooks)。
@@ -64,7 +64,7 @@ export function AgentHooksPanel() {
       <div data-testid="agent-hooks-form" className="space-y-2 rounded-md border border-border p-2">
         <div className="flex items-center gap-1.5">
           <Bell className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <select
+          <NativeSelect
             aria-label={t('eventLabel')}
             data-testid="agent-hooks-event-select"
             value={event}
@@ -76,8 +76,8 @@ export function AgentHooksPanel() {
                 {t(`event.${ev}`)}
               </option>
             ))}
-          </select>
-          <select
+          </NativeSelect>
+          <NativeSelect
             aria-label={t('actionLabel')}
             data-testid="agent-hooks-action-select"
             value={action}
@@ -89,7 +89,7 @@ export function AgentHooksPanel() {
                 {t(`action.${ac}`)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="flex items-center gap-1.5">
           <input
@@ -111,7 +111,8 @@ export function AgentHooksPanel() {
             <Plus className="h-3 w-3" />
             {t('add')}
           </Button>
-          <Button variant="outline"
+          <Button
+            variant="outline"
             type="button"
             data-testid="agent-hooks-test"
             onClick={handleTest}

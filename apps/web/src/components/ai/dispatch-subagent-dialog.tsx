@@ -52,6 +52,7 @@ import {
   TabsContent,
   Input,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 
 import { Tooltip } from '@/components/feedback'
@@ -599,7 +600,7 @@ function DispatchForm({
                       {node.id.slice(0, 8)}
                     </code>
                   </Tooltip>
-                  <select
+                  <NativeSelect
                     value={node.agentRole}
                     onChange={(e) => updateDagNode(node.id, 'agentRole', e.target.value)}
                     className="h-6 w-24 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -609,7 +610,7 @@ function DispatchForm({
                         {t(o.labelKey)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <input
                     type="text"
                     value={node.task}
@@ -645,7 +646,7 @@ function DispatchForm({
               </div>
               {dagEdges.map((edge, idx) => (
                 <div key={edge.uid} className="flex items-center gap-1">
-                  <select
+                  <NativeSelect
                     value={edge.from}
                     onChange={(e) => updateDagEdge(idx, 'from', e.target.value)}
                     className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -655,9 +656,9 @@ function DispatchForm({
                         {n.id.slice(0, 8)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <span className="text-size-badge text-muted-foreground">→</span>
-                  <select
+                  <NativeSelect
                     value={edge.to}
                     onChange={(e) => updateDagEdge(idx, 'to', e.target.value)}
                     className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -667,7 +668,7 @@ function DispatchForm({
                         {n.id.slice(0, 8)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <input
                     type="text"
                     value={edge.condition}

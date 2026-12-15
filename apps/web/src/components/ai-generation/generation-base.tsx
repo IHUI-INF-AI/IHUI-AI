@@ -6,7 +6,15 @@
 
 import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -159,7 +167,7 @@ export function OptionSelect<T extends string>({
       <span id={labelId} className="text-label text-muted-foreground">
         {label}
       </span>
-      <select
+      <NativeSelect
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
         aria-labelledby={labelId}
@@ -170,7 +178,7 @@ export function OptionSelect<T extends string>({
             {o.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   )
 }

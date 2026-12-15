@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Mic, Upload, FileAudio, Loader2, Play, X } from 'lucide-react'
-import { Button, Card, CardContent, Label, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchAiServiceJson } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -192,7 +192,7 @@ export default function VoiceSttPage() {
           {/* 语言选择 */}
           <div className="space-y-2">
             <Label htmlFor="stt-language">{t('language')}</Label>
-            <select
+            <NativeSelect
               id="stt-language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
@@ -204,7 +204,7 @@ export default function VoiceSttPage() {
                   {t(opt.labelKey)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
 
           {/* 操作按钮 + 错误提示 */}

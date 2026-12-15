@@ -9,7 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Trash2, Pencil, Plus } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { usePlanStore, generateId } from '@/lib/plan-store'
@@ -268,7 +268,7 @@ export default function PlanDetailPage() {
 
       <div className="space-y-4 rounded-lg border bg-card p-3">
         <div className="flex flex-wrap items-center gap-3">
-          <select
+          <NativeSelect
             value={plan.status}
             onChange={(e) => handlePlanStatusChange(e.target.value as PlanDocument['status'])}
             className={cn(
@@ -282,7 +282,7 @@ export default function PlanDetailPage() {
                 {o.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <span className="text-label text-muted-foreground">
             创建于 {formatDate(plan.createdAt)} · 更新于 {formatDate(plan.updatedAt)}
           </span>

@@ -15,7 +15,7 @@ import { masterRoleLabel } from './master-utils'
 import type { RegistryConsoleData } from './registry-console-data'
 import { statusText } from './registry-console-shared'
 import { MasterButton } from '@/components/master/master-button'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 
 export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
   return (
@@ -53,7 +53,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           onChange={(event) => ctx.setQuery(event.target.value)}
           className="min-w-56 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
         />
-        <select
+        <NativeSelect
           value={ctx.status}
           onChange={(event) => ctx.setStatus(event.target.value)}
           className="rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted outline-none"
@@ -62,7 +62,7 @@ export function RegistryDefinitionList({ ctx }: { ctx: RegistryConsoleData }) {
           <option value="disabled">已停用</option>
           <option value="deleted">已删除</option>
           <option value="">全部</option>
-        </select>
+        </NativeSelect>
         <Button
           variant="bare"
           type="button"

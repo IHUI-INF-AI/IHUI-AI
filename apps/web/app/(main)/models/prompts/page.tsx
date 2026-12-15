@@ -42,6 +42,7 @@ import {
   TooltipContent,
   TooltipProvider,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import {
   createPrompt,
@@ -530,7 +531,7 @@ export default function PromptsPage() {
                   <span className="text-label text-muted-foreground">
                     {t('prompts.detail.version', { version: viewVersion })}
                   </span>
-                  <select
+                  <NativeSelect
                     className="h-8 rounded-md border border-input bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     value={viewVersion}
                     onChange={(e) => handleViewVersionChange(Number(e.target.value))}
@@ -540,7 +541,7 @@ export default function PromptsPage() {
                         v{v.version}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
               )}
             </div>

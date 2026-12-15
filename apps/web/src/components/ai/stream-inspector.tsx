@@ -22,7 +22,7 @@ import {
   setStreamFrameCapture,
 } from '@ihui/api-client'
 import type { RawStreamFrame } from '@ihui/api-client'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, NativeSelect } from '@ihui/ui-react'
 
 /** 列表最多渲染的帧数(完整数据仍可导出 JSONL;不做完整虚拟化,注明即可) */
 const RENDER_CAP = 300
@@ -118,7 +118,7 @@ export function StreamInspector() {
           )}
           <span>{on ? t('stop') : t('start')}</span>
         </Button>
-        <select
+        <NativeSelect
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value)}
           className="h-7 rounded-md border border-input bg-card px-1.5 text-label"
@@ -130,7 +130,7 @@ export function StreamInspector() {
               {k}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <Button
           variant="bare"
           size="xs"

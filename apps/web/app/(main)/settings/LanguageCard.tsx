@@ -5,7 +5,7 @@
 'use client'
 
 import { Languages, ChevronDown } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, NativeSelect } from '@ihui/ui-react'
 
 interface Props {
   t: (k: string) => string
@@ -34,7 +34,7 @@ export function LanguageCard({ t, locale, onSelect }: Props) {
         {/* P2-12(2026-12-04):五个语言大按钮占掉首屏近一半,改为下拉选择,
             默认只显示当前语言,选中即切换。 */}
         <div className="relative max-w-xs">
-          <select
+          <NativeSelect
             aria-label={t('language')}
             value={locale}
             onChange={(event) => onSelect(event.target.value)}
@@ -45,7 +45,7 @@ export function LanguageCard({ t, locale, onSelect }: Props) {
                 {item.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <ChevronDown
             aria-hidden="true"
             className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
