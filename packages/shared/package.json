@@ -482,7 +482,7 @@
     "./data/function-catalog": "./src/data/function-catalog/index.ts"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.build.json",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -19,8 +19,7 @@
     "./styles/*": "./src/styles/*"
   },
   "scripts": {
-    "prebuild": "rimraf dist && tsc",
-    "build": "tsc",
+    "build": "node ../../scripts/lib/atomic-build.mjs -p tsconfig.build.json",
     "lint": "eslint src/",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit",
