@@ -59,9 +59,25 @@ function Invoke-Build([string]$commit) {
     while (-not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 10 }
     if (-not $p.HasExited) {
         W "BUILD TIMEOUT ${BuildTimeoutMin}min，杀整树"
-        & taskkill.exe /PID $p.Id /T /F | Out-Null
+        & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F | Out-Null
         return $false
     }
+    # 2026-12-15：每轮构建日志留档。原实现每轮 Remove-Item + 重定向覆盖，真实错误丢了三次，
+    # 最后只能停服务手工单跑 next build 才拿到 TAB_ITEMS 那条。落 build-history/<stamp>_<sha>_rc<rc>.log，
+    # 留最近 60 份，供 triage 与人工复盘。
+    try {
+        $hist = Join-Path $Jobs 'build-history'
+        if (-not (Test-Path $hist)) { New-Item -ItemType Directory -Path $hist -Force | Out-Null }
+        $short = $commit
+        if ($short.Length -gt 8) { $short = $short.Substring(0, 8) }
+        $hfile = Join-Path $hist ((Get-Date -Format 'yyyyMMdd-HHmmss') + '_' + $short + '_rc' + $p.ExitCode + '.log')
+        $sb = New-Object System.Text.StringBuilder
+        [void]$sb.AppendLine('=== commit=' + $commit + ' rc=' + $p.ExitCode + ' at=' + (Get-Date).ToString('o'))
+        if (Test-Path $buildLog) { [void]$sb.AppendLine((Get-Content $buildLog -Raw -ErrorAction SilentlyContinue)) }
+        if (Test-Path ($buildLog + '.err')) { [void]$sb.AppendLine('=== STDERR ==='); [void]$sb.AppendLine((Get-Content ($buildLog + '.err') -Raw -ErrorAction SilentlyContinue)) }
+        [System.IO.File]::WriteAllText($hfile, $sb.ToString(), [System.Text.UTF8Encoding]::new($false))
+        Get-ChildItem $hist -File -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 60 | Remove-Item -Force -ErrorAction SilentlyContinue
+    } catch { }
     $tail = (Get-Content $buildLog -Tail 8 -ErrorAction SilentlyContinue) -join ' | '
     W ("build rc=" + $p.ExitCode + " tail=" + $tail)
     if ($p.ExitCode -ne 0) { return $false }
@@ -180,9 +196,9 @@ function Invoke-Deploy([string]$commit) {
                 return $false
             }
             Start-Sleep -Seconds 3
-            & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F 2>&1 | Out-Null
         } else {
-            & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $p.Id /T /F 2>&1 | Out-Null
             W 'deploy timeout'
             return $false
         }
@@ -237,6 +253,22 @@ function Invoke-Cycle {
         $deployed = Get-Marker
         W ("head=$head origin=$origin deployed=$deployed")
         if ($head -eq $deployed) { W ("空闲：HEAD 已上线 " + $head.Substring(0,8)); return }
+        # 2026-12-15：构建失败退避。同一 commit 连续构建失败时 20 分钟内不再重试，
+        # 避免"坏代码每 2 分钟空转烧 CPU"（实测 12-15 04:14~07:19 十余轮全败，全是同一处编译错误）。
+        # head 一旦变化（有人修了）立即恢复重试，不影响正常推进。
+        $failStamp = Join-Path $Jobs '.build-fail.json'
+        if (Test-Path $failStamp) {
+            try {
+                $frec = Get-Content $failStamp -Raw | ConvertFrom-Json
+                if ($frec.commit -eq $head -and $frec.at) {
+                    $fage = ((Get-Date) - [datetime]::Parse($frec.at)).TotalMinutes
+                    if ($fage -lt 20) {
+                        W ("退避：同一提交 " + $head.Substring(0,8) + (" 上次构建失败 {0:N0} 分钟前(<20)，本轮跳过" -f $fage))
+                        return
+                    }
+                }
+            } catch { }
+        }
         # 节流：两次真实上线至少间隔 30 分钟，避免上游连续提交导致反复换位
         if (Test-Path $Marker) {
             $ageMin = ((Get-Date) - (Get-Item $Marker).LastWriteTime).TotalMinutes
@@ -244,8 +276,38 @@ function Invoke-Cycle {
         }
         # 有新提交：只构建当前工作树 HEAD（本机另有 git 守护在做自动归并，此处不抢锁、不做 pull）
         if ($head -ne $origin) { W '本地与 origin 分叉：按当前工作树构建（不拉取，避免与 git 守护抢锁）' }
+        # 2026-12-15：预构建「删导出还留引用」门。821ce9598ee 用旧快照整文件覆盖 shared.ts，
+        # 删掉 TAB_ITEMS 但 unit-workbench.tsx 仍在 import —— next build 必挂，且要跑满一轮才发现。
+        # 这里秒级扫 deployed..head 的 .ts/.tsx 改动，命中即拦下并留档，不烧构建。
+        $guard = Join-Path $Repo 'scripts\ops\export-removal-guard.mjs'
+        if ((Test-Path $guard) -and (Test-Path $Node) -and $deployed) {
+            $gj = (& $Node $guard --repo $Repo --from $deployed --to WORKTREE --json 2>$null) -join ''
+            if ($LASTEXITCODE -eq 1) {
+                $first = ''
+                try {
+                    $go = $gj | ConvertFrom-Json
+                    if ($go.violations -and @($go.violations).Count -gt 0) {
+                        $v0 = @($go.violations)[0]
+                        $first = ('' + $v0.name + ' 已删除但仍被 ' + $v0.importer + ' 引用')
+                    }
+                } catch { }
+                [pscustomobject]@{ commit = $head; at = (Get-Date).ToString('o'); kind = 'export-removal'; detail = $first } | ConvertTo-Json -Compress | Out-File -LiteralPath $failStamp -Encoding UTF8
+                W ('BUILD_BLOCKED_EXPORT_REMOVAL ' + $first + '（补回导出或回滚该文件后自动恢复）')
+                return
+            }
+        }
         W ("构建 " + $head)
         if (-not (Invoke-Build $head)) {
+            # 2026-12-15：失败自诊断。把日志交给 triage 出结构化根因（MISSING_EXPORT/ENOTEMPTY/OOM…），
+            # 删导出类错误直接定位到「谁冲掉的」，落 .ihui-agent/state/build-triage.jsonl。
+            $tri = Join-Path $Repo 'scripts\ops\build-triage.mjs'
+            if ((Test-Path $tri) -and (Test-Path $Node)) {
+                try {
+                    $tout = (& $Node $tri --log (Join-Path $Jobs 'auto-build.log') --repo $Repo --append 2>$null) -join ' '
+                    $tl = $tout.Trim()
+                    if ($tl) { if ($tl -match '^TRIAGE') { W $tl } else { W ('TRIAGE ' + $tl) } }
+                } catch { }
+            }
             $btxt = ''
             try { $btxt = (Get-Content (Join-Path $Jobs 'auto-build.log') -Raw -ErrorAction SilentlyContinue) } catch { }
             if ($btxt -match 'BUILD_DEFERRED_ACTIVE_WRITES|BUILD_DISCARDED_HOT_CHANGED') {
@@ -261,9 +323,11 @@ function Invoke-Cycle {
                 return
             }
             Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
+            [pscustomobject]@{ commit = $head; at = (Get-Date).ToString('o'); kind = 'build-fail' } | ConvertTo-Json -Compress | Out-File -LiteralPath $failStamp -Encoding UTF8
             W '构建失败，保留线上版本不动'; return
         }
         Remove-Item (Join-Path $Jobs 'deferred-writes.json') -ErrorAction SilentlyContinue
+        Remove-Item $failStamp -ErrorAction SilentlyContinue
         $bid = (Get-Content (Join-Path $Repo 'apps\web\.next-deploy\BUILD_ID') -Raw).Trim()
         # 2026-12-09: 构建产物必须含关键路由，缺页不换位（防止线上 404 复发）
         # 2026-12-14 更新:账户资产域真删真并 —— 旧 vip\credits / vip\refund 已被 /assets 取代并从路由表删除
