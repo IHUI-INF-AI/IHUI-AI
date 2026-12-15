@@ -26,6 +26,14 @@
  *     (同块或 R4 同一套兄弟命名);跨档配对(如 DEFAULT 底 × ctaForeground)虽在现行档值下
  *     恰好同色不可辨差异,但仍破坏"底与字同档成对"的唯一写法,照计 —— 档位法则不随取值巧合松动。
  *     本条不拦存量(基线冻结),只拦"新增/回潮"。范围含 packages/app。
+ *     **2026-12-16 补盲(30 屏 37 处主 CTA 正解被误计)**:按 §4 写成内联覆盖
+ *     `<Tappable style={[styles.action, { backgroundColor: tk.brand.cta }]}>` + 子元素
+ *     `<Text style={{ color: tk.brand.ctaForeground }}>` 时,底不在命名块(owner=null)、
+ *     前景跨行在子元素 prop 上,旧判据看不见 ⇒ 整片误计。现补三型:① 内联容器后向 ≤10 行
+ *     找 `<Text` + ≤6 行内配对前景;② 内联 style 数组里 `styles.fill/barFill…` 装饰 key 不计;
+ *     ③ `color: buttonForeground(tk, 'primary')`(= ctaForeground)认作成对。另把已登记在
+ *     门 154 的 `r3-cta-exempt: <原因> until YYYY-MM-DD` 出口接进本判据(函数式配色助手 /
+ *     图标砖 / 勾选框三类结构上够不着的合法配对)。
  *  R4 跨 key 品牌底白字(2026-09-24 立,补 R1 的结构性盲区):
  *     R1 只在**同一个 style 块**内配对背景与前景,而真实的 RN `StyleSheet.create` 把按钮的
  *     底和它的文字放在**兄弟 key** 里(`retryBtn` / `retryText`)—— 于是 PlazaScreen 四个按钮
@@ -281,8 +289,14 @@ const R5_EXEMPT = /r5-cta-exempt:/
  */
 const BASELINE_R8_KEY = 'inkBorderCounts'
 const R8_INK_TIER = '(?:brand\\.DEFAULT|brand\\.foreground|brand\\.ctaForeground|text\\.primary)'
-/** RN style 对象面:任何 `border*: <expr>` 的值里出现墨档即债 */
-const R8_RN_BORDER = new RegExp(`\\bborder\\w*\\s*:\\s*[^\\n]*?${TKS}\\.(${R8_INK_TIER})\\b`)
+/**
+ * RN style 对象面:任何 `border*: <expr>` 的值里出现墨档即债。
+ * 值的右界到 `,` / `}` / 行尾为止(2026-12-16 补):原先 `[^\n]*?` 会**跨过一个属性**去
+ * 同行后面的 `color: tk.text.primary` 里找墨档 —— 单行对象
+ * `{ backgroundColor: tk.surface.inputBg, borderColor: tk.stroke.field, color: tk.text.primary }`
+ * 是合法中性描边,却因同行有字色墨档被判"描边取墨档"(8 屏实测假阳)。描边只该看它自己的值。
+ */
+const R8_RN_BORDER = new RegExp(`\\bborder\\w*\\s*:\\s*[^,}\\n]*?${TKS}\\.(${R8_INK_TIER})\\b`)
 /** 类名面:满不透明的 `border-…-primary` / `ring-primary` / 同形 `…-foreground`
  *  (后面不能是 - / 或单词字符)。方向中缀 `-t- -b- -l- -r- -x- -y- -s- -e-` 于 2026-09-26 补入:
  *  本条正则原写作 `(?:border|ring)-primary`,要求档名**紧跟**在 border 之后,于是 Tailwind 的
@@ -1487,8 +1501,65 @@ export function countLightContainers(lines) {
 
 /** 某 style 块内是否用了 brand.foreground(= DEFAULT 底的正配前景) */
 const BRAND_FG = new RegExp(`(?:^|[,{\\s])color:\\s*${TKS}\\.brand\\.foreground\\b`)
-/** 某 style 块内是否用了 brand.ctaForeground(= brand.cta 底的正配前景,2026-09-24 改档) */
-const BRAND_FG_CTA = new RegExp(`(?:^|[,{\\s])color:\\s*${TKS}\\.brand\\.ctaForeground\\b`)
+/**
+ * 某 style 块内是否用了 brand.ctaForeground(= brand.cta 底的正配前景,2026-09-24 改档)。
+ * 2026-12-16 扩认 `color: buttonForeground(tk, 'primary')` —— 该助手在 packages/ui-native
+ * 的 button-appearance.ts 里对 primary 就返回 tk.brand.ctaForeground,是同一件事实的
+ * 函数写法(全仓 95 处消费);门只认字面量会把按规矩写的按钮字号配色误计成债。
+ */
+const BRAND_FG_CTA = new RegExp(
+  `(?:^|[,{\\s])(?:color:\\s*${TKS}\\.brand\\.ctaForeground\\b|color:\\s*buttonForeground\\(\\s*${TKS}\\s*,\\s*['"]primary['"]\\s*\\))`,
+)
+/**
+ * R3 行内豁免出口(同 r5-cta-exempt / r7-nest-exempt / r9-literal-exempt 形态;存活期 60 天
+ * 已在 check-exemption-expiry.mjs 的 FAMILY_LIFETIME_DAYS 登记 r3-cta-exempt):同行或紧邻
+ * 的纯注释上行写 `r3-cta-exempt: <原因> until YYYY-MM-DD` 即不计该行。只开给结构化判据
+ * 够不着的合法配对(函数式配色助手 / 图标砖 / 勾选框),不是给"懒得配前景"的实底开的后门。
+ */
+const R3_EXEMPT = /r3-cta-exempt:\s*\S/
+
+/**
+ * R3 内联容器配对(2026-12-16 补盲):主 CTA 写成内联覆盖时,底在容器 style 数组里、
+ * 配对前景写在**直接子元素的 `<Text>`** 上 —— 底没有命名块(owner=null)、前景不在同行,
+ * 2026-12-12 补的「内联对象同行成对」看不见跨行,30 屏 37 处正解主 CTA 被整片误计。
+ * 判据:填充行之后 ≤10 行内出现 `<Text` 开标签(允许中间夹 onPress 等属性),
+ * 且该标签起 ≤6 行内出现本档配对前景 token(字面量或 `color={…}` 表达式)。
+ */
+function inlineFillHasChildFg(lines, i, isCta) {
+  const fg = isCta ? /\.brand\.ctaForeground\b/ : /\.brand\.foreground\b/
+  let t = -1
+  for (let k = i + 1; k < lines.length && k <= i + 10; k++) {
+    if (/<Text\b/.test(lines[k])) {
+      t = k
+      break
+    }
+  }
+  if (t < 0) return false
+  return fg.test(lines.slice(t, Math.min(lines.length, t + 6)).join('\n'))
+}
+
+/**
+ * R3 内联装饰实底(2026-12-16 补盲):进度条/柱状图填充写成内联 object 时
+ * (`<View style={[styles.fill, { width: …, backgroundColor: tk.brand.cta }]} />`),
+ * 与具名 `fill` 块同属装饰语义(不承载文字),但 owner=null 时 DECOR_KEY_RE 够不着。
+ * 判据:同一 `style=` 表达式(填充行往回 ≤8 行到最近一处 style=)里引用的 `styles.<key>`
+ * 命中 DECOR_KEY_RE ⇒ 装饰填充,不要求配对前景。
+ */
+function inlineStyleRefIsDecor(lines, i) {
+  let start = -1
+  for (let k = i; k >= Math.max(0, i - 8); k--) {
+    if (/\bstyle\s*=/.test(lines[k])) {
+      start = k
+      break
+    }
+  }
+  if (start < 0) return false
+  const seg = lines.slice(start, i + 1).join('\n')
+  for (const m of seg.matchAll(/\bstyles\.([A-Za-z_$][\w$]*)/g)) {
+    if (DECOR_KEY_RE.test(m[1])) return true
+  }
+  return false
+}
 
 /**
  * R3:单文件「品牌实底(brand.DEFAULT / brand.cta 作填充/描边)」计数。
@@ -1529,23 +1600,34 @@ export function countCtaFills(lines) {
     for (let k = i; k <= end; k++) if (ownerAt[k] === null) ownerAt[k] = m[1]
     i = end
   }
-  let count = 0
+let count = 0
   for (let i = 0; i < lines.length; i++) {
     if (!R3_BRAND_FILL.test(lines[i])) continue
+    // R3 行内豁免出口(同 R5/R8 形态:上一行算豁免的前提是它是纯注释行,不向下一行外溢)
+    if (
+      R3_EXEMPT.test(lines[i]) ||
+      (i > 0 && R5_COMMENT_LINE.test(lines[i - 1]) && R3_EXEMPT.test(lines[i - 1]))
+    )
+      continue
     // 聚焦态描边是 AGENTS §4 今天新立的**唯一例外位**,R8 已按聚焦守卫放行;R3 若继续把
     // `focused ? { borderColor: brand.DEFAULT }` 算成"未配对前景的实底",就是门对自己
     // 认可的那一种写法失明(教训同守门 77 的 B6 括号形态盲区:门推荐怎么写,判据就得看得见)。
     // 复用 R8 那一份 rnLineIsFocusGuard,不在这里再抄一条正则 —— 两处算同一件事必然漂开。
     if (rnLineIsFocusGuard(lines, i)) continue
     // 按档取前景集:cta 填充只认 ctaForeground,DEFAULT 填充只认 foreground
-    const fgKeys = R3_FILL_CTA.test(lines[i]) ? fgKeysCta : fgKeysDefault
+    const isCta = R3_FILL_CTA.test(lines[i])
+    const fgKeys = isCta ? fgKeysCta : fgKeysDefault
     const owner = ownerAt[i]
     if (owner && DECOR_KEY_RE.test(owner)) continue
-    // inline 对象同行成对(2026-12-12 补):`return { backgroundColor: brand.cta, color: brand.ctaForeground }`
-    // 这类写法没有命名块(owner 为 null),但同行就是成对的 —— 归 R1 的"同块"语义,不重复计债。
+    // inline 写法(owner 为 null)的三类盲区,2026-12-12 同行成对 + 2026-12-16 两型补盲:
+    //   ① 同行成对:`return { backgroundColor: brand.cta, color: brand.ctaForeground }`
+    //   ② 内联装饰填充:style 数组里引用 styles.fill/barFill 这类装饰 key
+    //   ③ 内联容器 + 子元素 <Text> 配对前景(主 CTA 正解的跨行形态)
     if (!owner) {
-      const sameLineFg = R3_FILL_CTA.test(lines[i]) ? BRAND_FG_CTA : BRAND_FG
+      const sameLineFg = isCta ? BRAND_FG_CTA : BRAND_FG
       if (sameLineFg.test(lines[i])) continue
+      if (inlineStyleRefIsDecor(lines, i)) continue
+      if (inlineFillHasChildFg(lines, i, isCta)) continue
     }
     if (owner && fgKeys.has(owner)) continue
     let paired = false
@@ -3173,6 +3255,89 @@ function selfTest() {
   assert(
     countCtaFills(['      itemActive: {', '        borderColor: tk.brand.DEFAULT,', '      },']) === 1,
     'R3-M9c 边界:选中态(Active)键名不是聚焦位 ⇒ R3 也不放行,与 R8-M8j5 同一条线',
+  )
+// ── R3 2026-12-16 补四类盲区(主 CTA 正解写成内联形式时被整片误计 30 屏 37 处) ──
+  assert(
+    countCtaFills([
+      '        <Tappable style={[styles.action, { backgroundColor: tk.brand.cta }]}>',
+      '          <Text style={{ color: tk.brand.ctaForeground }}>{label}</Text>',
+      '        </Tappable>',
+    ]) === 0,
+    'R3-M10 正向:内联容器 cta 实底 + 直接子元素 <Text> 配对前景(主 CTA 正解跨行形态)不计',
+  )
+  assert(
+    countCtaFills([
+      '        <Tappable style={[styles.action, { backgroundColor: tk.brand.cta }]}>',
+      '          <Text style={{ color: tk.brand.foreground }}>{label}</Text>',
+      '        </Tappable>',
+    ]) === 1,
+    'R3-M10b 反向:内联容器 cta 底 + 子 Text 取错档(brand.foreground)仍计 1',
+  )
+  assert(
+    countCtaFills([
+      '              style={[',
+      '                styles.fill,',
+      '                { backgroundColor: tk.brand.cta, width: `${pct}%` },',
+      '              ]}',
+      '            />',
+    ]) === 0,
+    'R3-M11 正向:内联装饰填充(style 数组引用 styles.fill)不计',
+  )
+  assert(
+    countCtaFills([
+      '              style={[',
+      '                styles.card,',
+      '                { backgroundColor: tk.brand.cta },',
+      '              ]}',
+      '            />',
+    ]) === 1,
+    'R3-M11b 反向:内联容器样式是普通 card(非装饰)且无子 Text 配对前景 ⇒ 仍计 1',
+  )
+  assert(
+    countCtaFills([
+      '  followBtn: {',
+      '    backgroundColor: tk.brand.cta,',
+      '  },',
+      '  followBtnText: {',
+      "    color: buttonForeground(tk, 'primary'),",
+      '  },',
+    ]) === 0,
+    "R3-M12 正向:兄弟键前景走 buttonForeground(tk, 'primary')(= brand.ctaForeground)认作成对",
+  )
+  assert(
+    countCtaFills([
+      '  btn: {',
+      '    backgroundColor: tk.brand.cta,',
+      '  },',
+      '  btnText: {',
+      "    color: buttonForeground(tk, 'secondary'),",
+      '  },',
+    ]) === 1,
+    "R3-M12b 反向:buttonForeground(tk, 'secondary') 不是 cta 配对前景 ⇒ 仍计 1",
+  )
+  assert(
+    countCtaFills([
+      '      // r3-cta-exempt: 图标砖只载矢量图标 until 2027-02-14',
+      '      backgroundColor: tk.brand.cta,',
+    ]) === 0,
+    'R3-M13 正向:紧邻注释行的 r3-cta-exempt(带原因+到期日)豁免生效',
+  )
+  assert(
+    countCtaFills([
+      '      backgroundColor: tk.brand.cta, // r3-cta-exempt: 勾选框实心块 until 2027-02-14',
+    ]) === 0,
+    'R3-M13b 同行 r3-cta-exempt 豁免生效',
+  )
+  assert(
+    countCtaFills(['      // r3-cta-exempt:', '      backgroundColor: tk.brand.cta,']) === 1,
+    'R3-M13c 反向:空 r3-cta-exempt(无原因)不生效 ⇒ 仍计 1',
+  )
+  assert(
+    countCtaFills([
+      '      backgroundColor: tk.brand.cta, // r3-cta-exempt: 行尾注释不得外溢到下一行',
+      '      borderColor: tk.brand.cta,',
+    ]) === 1,
+    'R3-M13d 反向:代码行行尾的豁免注释不向下一行外溢(与 R8-M7 同一道线)',
   )
   // (M8k) 例外的**边界**:用户定档是"只恢复输入框聚焦态",所以 active/选中态必须仍在射程里。
   //  少了这两条,例外就从"聚焦位"悄悄扩成"任何条件态"——那等于替用户选了另一个方案。

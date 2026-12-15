@@ -144,6 +144,7 @@ export function ComputerUseScreen() {
 
   const actionStyle = (tone: Tone) => {
     if (tone === 'primary')
+      // r3-cta-exempt: tone 助手与 actionText 同按 primary 成对(→ tk.brand.ctaForeground),函数式配色判据够不着 until 2027-02-14
       return [styles.action, { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta }]
     if (tone === 'danger')
       return [styles.action, { backgroundColor: tk.surface.card, borderColor: tk.danger.DEFAULT }]

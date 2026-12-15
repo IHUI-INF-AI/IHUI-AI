@@ -130,6 +130,7 @@ function createStyles(tk: AppThemeTokens) {
       width: rnSpacing['3xl'],
       height: rnSpacing['3xl'],
       borderRadius: rnRadiusFor.control,
+      // r3-cta-exempt: 图标砖只载一枚 Rocket 图标(渲染处 color={tk.brand.ctaForeground} 配对),不承载文字 until 2027-02-14
       backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',

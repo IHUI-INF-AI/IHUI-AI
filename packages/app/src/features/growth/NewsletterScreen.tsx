@@ -347,6 +347,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // r3-cta-exempt: 勾选框实心块不承载文字,勾号 CheckCircle2 在渲染处以 tk.brand.ctaForeground 压在其上 until 2027-02-14
     checkboxOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
     agreeText: {
       flex: 1,

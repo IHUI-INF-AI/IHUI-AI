@@ -123,7 +123,7 @@ export function SubagentDispatchCreateScreen() {
   const chipStyle = (active: boolean) => [
     styles.chip,
     {
-      borderColor: active ? tk.text.primary : tk.stroke.subtle,
+      borderColor: active ? tk.brandAccent.deep : tk.stroke.subtle,
       backgroundColor: active ? tk.brand.cta : 'transparent',
     },
   ]

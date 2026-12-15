@@ -159,7 +159,7 @@ export function EarningsHubScreen() {
                     <View key={point.date} style={styles.barColumn}>
                       <View
                         style={[
-                          styles.bar,
+                          styles.barFill,
                           {
                             backgroundColor: tk.brand.DEFAULT,
                             height: Math.max(4, Math.round((point.amount / maxTrend) * 88)),
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size, lineHeight: 18 },
   chart: { alignItems: 'flex-end', flexDirection: 'row', gap: rnSpacing['2xs'], height: 96 },
   barColumn: { flex: 1, justifyContent: 'flex-end' },
-  bar: { borderRadius: rnRadiusFor.tiny, width: '100%' },
+  barFill: { borderRadius: rnRadiusFor.tiny, width: '100%' },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   rowLabel: { fontSize: rnType.bodySm.size },
   rowValue: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },

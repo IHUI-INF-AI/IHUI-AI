@@ -482,7 +482,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                             {isRecommended && (
                               <span
                                 data-testid="question-recommended-badge"
-                                className="inline-flex h-5 shrink-0 items-center rounded-md bg-primary px-1.5 pt-px text-size-caption font-medium leading-none text-primary-foreground"
+                                className="inline-flex h-5 shrink-0 items-center rounded-md bg-cta px-1.5 pt-px text-size-caption font-medium leading-none text-cta-foreground"
                               >
                                 {t('recommended')}
                               </span>
