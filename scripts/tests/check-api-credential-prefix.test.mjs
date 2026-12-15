@@ -286,7 +286,7 @@ test('T1 反向锁(源码级):门不得回到磁盘直读 / 散写 git / 无守�
     ['不得回到 readdirSync/statSync 磁盘枚举', !/\b(?:readdirSync|statSync)\s*\(/.test(code)],
     [
       '正文必须经 catBatch 或 readWorktreeFile',
-      /catBatch\s*\(/.test(code) || /readWorktreeFile\s*\(/.test(code),
+      /catBatch\s*\(/.test(code) || /readWorktreeFile\s*\(/.test(code) || /readFaceMap\s*\(/.test(code) || /readFaceStrict\s*\(/.test(code),
     ],
     ["默认档必须写死 'head'(改成磁盘档就是回到旧形态)", /def:\s*'head'/.test(code)],
     [
@@ -314,7 +314,7 @@ test('T1 反向锁(源码级):门不得回到磁盘直读 / 散写 git / 无守�
   assert.match(bad, /\b(?:execSync|execFileSync)\s*\(/, '合成面必须被散写 git 那条抓到')
   assert.match(bad, /\b(?:readdirSync|statSync)\s*\(/, '合成面必须被磁盘枚举那条抓到')
   assert.ok(
-    !/catBatch\s*\(/.test(bad) && !/readWorktreeFile\s*\(/.test(bad),
+    !/catBatch\s*\(/.test(bad) && !/readWorktreeFile\s*\(/.test(bad) && !/readFaceMap\s*\(/.test(bad) && !/readFaceStrict\s*\(/.test(bad),
     '合成面没有层读取入口 ⇒ 该锁应命中',
   )
   assert.match(bad, /def:\s*'worktree'/, "合成面默认档写成 'worktree' ⇒ 那条锁必须能区分")

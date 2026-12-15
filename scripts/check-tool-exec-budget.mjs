@@ -45,8 +45,7 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+  selectFace, readFaceMap } from './lib/face-reader.mjs'
 import {
   MECHANISM_FILE,
   PARENT_CTX_FILE,
@@ -96,19 +95,7 @@ function listFiles(root, face) {
   return [...set].sort()
 }
 
-function readFace(root, face, files) {
-  if (face === 'worktree') {
-    const m = new Map()
-    for (const f of files) m.set(f, readWorktreeFile(root, f))
-    return m
-  }
-  const prefix = face === 'head' ? 'HEAD:' : ':'
-  const revs = files.map((f) => `${prefix}${f}`)
-  const batch = catBatch(root, revs)
-  const m = new Map()
-  files.forEach((f, i) => m.set(f, batch.get(revs[i]) ?? null))
-  return m
-}
+const readFace = (root, face, files) => readFaceMap(root, face, files)
 
 /**
  * 反假绿护栏:枚举到 0 个文件 = 判据没跑起来,**不是**"仓库干净"。

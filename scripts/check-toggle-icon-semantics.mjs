@@ -49,8 +49,7 @@ import {
   assertRepoRoot,
   catBatch,
   gitRaw,
-  readWorktreeFile,
-} from './lib/face-reader.mjs'
+  readWorktreeFile, readFaceMap } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -253,18 +252,7 @@ function listFaceFiles(root, face) {
 }
 
 /** 按面批量取正文:HEAD 用 HEAD:<rel>,索引用 :<rel>(索引 blob 与工作区磁盘无关)。 */
-function readFaceFiles(root, face, rels) {
-  if (face === 'worktree') {
-    const out = new Map()
-    for (const rel of rels) out.set(rel, readWorktreeFile(root, rel))
-    return out
-  }
-  const specs = rels.map((rel) => (face === 'head' ? `HEAD:${rel}` : `:${rel}`))
-  const raw = catBatch(root, specs)
-  const out = new Map()
-  rels.forEach((rel, i) => out.set(rel, raw.get(specs[i]) ?? null))
-  return out
-}
+const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
 
 function walkWorktree(dir, acc) {
   let entries

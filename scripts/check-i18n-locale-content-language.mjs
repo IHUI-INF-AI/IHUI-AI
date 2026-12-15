@@ -130,7 +130,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFaceStrict } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import {
   FAMILY_NAMES,
@@ -278,28 +278,7 @@ export function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
 }
 
 /** 同面同轮读满:任一文件取不到 ⇒ 抛 Undetermined(调用方折成 exit 2,不回落磁盘也不回落另一个面) */
-export function readFaceTexts(root, face, rels) {
-  if (face === 'worktree') {
-    const out = new Map()
-    for (const rel of rels) {
-      const t = readWorktreeFile(root, rel)
-      if (t === null || t === undefined) throw new Undetermined(`工作树取不到 ${rel}`)
-      out.set(rel, t)
-    }
-    return out
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = rels.map((rel) => prefix + rel)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 28 })
-  const out = new Map()
-  for (let i = 0; i < rels.length; i++) {
-    const t = got.get(specs[i])
-    if (t === null || t === undefined)
-      throw new Undetermined(`${face === 'staged' ? '索引' : 'HEAD'} 取不到 ${rels[i]}`)
-    out.set(rels[i], t)
-  }
-  return out
-}
+export const readFaceTexts = (root, face, rels) => readFaceStrict(root, face, rels, { maxBuffer: 1 << 28 })
 
 /**
  * L2 棘轮锚点:该文件在 **HEAD** 的 L2 存量数。

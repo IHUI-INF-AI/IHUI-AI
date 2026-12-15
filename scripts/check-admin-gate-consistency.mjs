@@ -49,7 +49,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、数字 timeout、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
 import { __test__ as catalogParser } from './check-capability-catalog.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -360,19 +360,8 @@ export function listFacePaths(root, face) {
  * 那种自洽却错位的尺子结构上排除掉)。取不到的路径返回 null,由调用方折成"无法判定",
  * **不回落**到另一个面 —— 回落就是把"没判"写成"判过了"。
  */
-export function readFaceContents(root, paths, face) {
-  const map = new Map()
-  if (paths.length === 0) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = paths.map((p) => prefix + p)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  paths.forEach((p, i) => map.set(p, got.get(specs[i]) ?? null))
-  return map
-}
+export const readFaceContents = (root, paths, face) =>
+  readFaceMap(root, face, paths, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
 
 // ─── main ───
 

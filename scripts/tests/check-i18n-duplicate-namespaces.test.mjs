@@ -147,7 +147,13 @@ test('R4 形状锁:ROOT 不得取 cwd;取材必须走面层的 catBatch(收口�
   // 2026-09-26 收口后方向反过来:本门**必须**走取材层。旧版这里钉的是"没有引 face-reader",
   // 那把锁的作用是让"未收口"看得见 —— 收口之后若继续留着,它就会把已收口的事实反向锁成缺陷。
   assert.match(code, /from '\.\/lib\/face-reader\.mjs'/, '取材必须走面层(引了层却自己读盘=半接线)')
-  assert.match(code, /catBatch\(/, '内容必须来自同一次 cat-file --batch(同面同轮)')
+  // 2026-12-15:取材收进 lib/face-reader.readFaceStrict(单一真相源),门里不再出现 catBatch。
+  assert.match(code, /readFaceStrict\(/, '内容必须经面层 readFaceStrict 取材(同面同轮)')
+  assert.match(
+    readFileSync(join(SCRIPT, '..', 'lib', 'face-reader.mjs'), 'utf8'),
+    /catBatch\(/,
+    '取材原语 catBatch 必须留在 face-reader 层(单一真相源)',
+  )
   assert.doesNotMatch(
     code,
     /^const\s+\w+\s*=\s*join\(ROOT,/m,

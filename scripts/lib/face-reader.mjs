@@ -1841,6 +1841,63 @@ export function readContentsOf(root, face, rels, opts = {}) {
   return out
 }
 
+/**
+ * **面 → Map(相对路径 → 内容)**。与 `readContentsOf` 同一口径,只是返回 Map(保序、可直接迭代),
+ * 且允许短路径缺失记 null(由调用方自行判未判定)。
+ *
+ * 立因(2026-12-15,§0.6):同一段「worktree 逐读 / staged|head 走 cat-file --batch」的取材逻辑
+ * 在 check-button-height、check-doom-loop-parity、check-admin-gate-consistency 等门里各写一遍。
+ */
+export function readFaceMap(root, face, rels, opts = {}) {
+  const out = new Map()
+  if (rels.length === 0) return out
+  if (face === 'worktree') {
+    for (const rel of rels) out.set(rel, readWorktreeFile(root, rel))
+    return out
+  }
+  const prefix = face === 'staged' ? ':' : 'HEAD:'
+  const batchOpts = {}
+  if (opts.maxBuffer) batchOpts.maxBuffer = opts.maxBuffer
+  if (opts.timeout) batchOpts.timeout = opts.timeout
+  const step = opts.chunk > 0 ? opts.chunk : rels.length
+  for (let i = 0; i < rels.length; i += step) {
+    const slice = rels.slice(i, i + step)
+    const specs = slice.map((rel) => prefix + rel)
+    const got = catBatch(root, specs, batchOpts)
+    for (let k = 0; k < slice.length; k += 1) out.set(slice[k], got.get(specs[k]) ?? null)
+  }
+  return out
+}
+
+/**
+ * **面 → Map,但缺一份就判未判定**(`Undetermined` 抛出,绝不回落成"空内容当作没命中")。
+ *
+ * 立因(2026-12-15,§0.6):i18n 两门(重复命名空间 / 语言归属)各写一遍同一段策略,
+ * 差别只在错误话术里的面名。
+ */
+export function readFaceStrict(root, face, rels, opts = {}) {
+  const out = new Map()
+  const batchOpts = opts.maxBuffer ? { maxBuffer: opts.maxBuffer } : {}
+  if (face === 'worktree') {
+    for (const rel of rels) {
+      const t = readWorktreeFile(root, rel)
+      if (t === null || t === undefined) throw new Undetermined(`工作树取不到 ${rel}`)
+      out.set(rel, t)
+    }
+    return out
+  }
+  const prefix = face === 'staged' ? ':' : 'HEAD:'
+  const specs = rels.map((rel) => prefix + rel)
+  const got = catBatch(root, specs, batchOpts)
+  for (let i = 0; i < rels.length; i += 1) {
+    const t = got.get(specs[i])
+    if (t === null || t === undefined)
+      throw new Undetermined(`${face === 'staged' ? '索引' : 'HEAD'} 取不到 ${rels[i]}`)
+    out.set(rels[i], t)
+  }
+  return out
+}
+
 
 /**
  * 按判定面枚举**全部跟踪文件**(2026-10-23 立,G-880)。

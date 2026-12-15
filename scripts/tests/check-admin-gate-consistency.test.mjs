@@ -348,7 +348,7 @@ test('T1 反向锁(源码级):本门不得再按磁盘判仓库内容', () => {
     ['不得回到 readdirSync/statSync 磁盘枚举', !/\b(?:readdirSync|statSync)\s*\(/.test(code)],
     [
       '正文必须经取材层的读取入口',
-      /catBatch\s*\(/.test(code) || /readWorktreeFile\s*\(/.test(code),
+      /catBatch\s*\(/.test(code) || /readWorktreeFile\s*\(/.test(code) || /readFaceMap\s*\(/.test(code) || /readFaceStrict\s*\(/.test(code),
     ],
     [
       '不得再散写 git 派生(枚举也必须走层的 gitRaw)',
@@ -373,7 +373,7 @@ test('T1 反向锁(源码级):本门不得再按磁盘判仓库内容', () => {
   assert.match(bad, /\b(?:readdirSync|statSync)\s*\(/, '合成面必须让"磁盘枚举"那条锁命中')
   assert.match(bad, /\b(?:execSync|execFileSync)\s*\(/, '合成面必须让"散写 git 派生"那条锁命中')
   assert.ok(
-    !/catBatch\s*\(/.test(bad) && !/readWorktreeFile\s*\(/.test(bad),
+    !/catBatch\s*\(/.test(bad) && !/readWorktreeFile\s*\(/.test(bad) && !/readFaceMap\s*\(/.test(bad) && !/readFaceStrict\s*\(/.test(bad),
     '合成面没有层读取入口 ⇒ 该锁也应命中',
   )
   assert.match(bad, /def:\s*'worktree'/, "合成面把默认档写成 'worktree' ⇒ 那条锁必须能区分")

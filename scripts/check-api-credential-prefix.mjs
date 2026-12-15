@@ -50,7 +50,7 @@
  * `scripts/lib/face-reader.mjs` 的读取入口(`catBatch` / `readWorktreeFile`)。
  */
 import { pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 
@@ -157,19 +157,8 @@ export function listFacePaths(root, face) {
 }
 
 /** 清单与内容**同面同轮**:一次 `cat-file --batch` 读满整批正文;取不到 ⇒ null(调用方判"无法判定")。 */
-export function readFaceContents(root, paths, face) {
-  const map = new Map()
-  if (paths.length === 0) return map
-  if (face === 'worktree') {
-    for (const p of paths) map.set(p, readWorktreeFile(root, p))
-    return map
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = paths.map((p) => prefix + p)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
-  paths.forEach((p, i) => map.set(p, got.get(specs[i]) ?? null))
-  return map
-}
+export const readFaceContents = (root, paths, face) =>
+  readFaceMap(root, face, paths, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
 
 /** 该文件是否属于扫描面。 */
 function inScope(file) {

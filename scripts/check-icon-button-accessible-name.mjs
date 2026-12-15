@@ -43,8 +43,7 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+  selectFace, readFaceMap } from './lib/face-reader.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const REPO = path.resolve(HERE, '..')
@@ -118,18 +117,7 @@ function listFaceFiles(root, face) {
   return gitRaw(args, root).split('\0').filter(Boolean)
 }
 
-function readFaceFiles(root, face, rels) {
-  if (face === 'worktree') {
-    const out = new Map()
-    for (const rel of rels) out.set(rel, readWorktreeFile(root, rel))
-    return out
-  }
-  const specs = rels.map((rel) => (face === 'head' ? `HEAD:${rel}` : `:${rel}`))
-  const raw = catBatch(root, specs)
-  const out = new Map()
-  rels.forEach((rel, i) => out.set(rel, raw.get(specs[i]) ?? null))
-  return out
-}
+const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
 
 /** 按面收集:文件 → 违规条数(导出供对拍:归属错位是 2026-12-13 实测过的坑) */
 export function collect(root, face) {

@@ -35,8 +35,7 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+  selectFace, readFaceMap } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
@@ -311,18 +310,7 @@ function listFaceFiles(root, face) {
 }
 
 /** 按面批量取正文:HEAD 用 HEAD:<rel>,索引用 :<rel>(索引 blob 与工作区磁盘无关) */
-function readFaceFiles(root, face, rels) {
-  if (face === 'worktree') {
-    const out = new Map()
-    for (const rel of rels) out.set(rel, readWorktreeFile(root, rel))
-    return out
-  }
-  const specs = rels.map((rel) => (face === 'head' ? `HEAD:${rel}` : `:${rel}`))
-  const raw = catBatch(root, specs)
-  const out = new Map()
-  rels.forEach((rel, i) => out.set(rel, raw.get(specs[i]) ?? null))
-  return out
-}
+const readFaceFiles = (root, face, rels) => readFaceMap(root, face, rels)
 
 /** 档位表必须与判定面同面:HEAD/索引面取不到 ⇒ 未判定,绝不回退兜底表冒绿 */
 function loadValidSizesFromFace(root, face) {

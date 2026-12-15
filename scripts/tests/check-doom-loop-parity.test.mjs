@@ -114,7 +114,13 @@ test('T1 装配对账:头注声明必须与 runner 现读一致;注册后必须�
 test('T2 取材面纪律形状锁:走 face-reader 的 catBatch,不磁盘读被审内容,含 §22d 入口守卫', () => {
   const src = readFileSync(path.join(REPO, GATE_REL), 'utf8')
   assert.match(src, /from\s+'\.\/lib\/face-reader\.mjs'/, '必须经 face-reader 层取材')
-  assert.ok(src.includes('catBatch('), '面读内容必须走 catBatch(散写 git show = 半接线)')
+  // 2026-12-15:取材收进 lib/face-reader.readFaceMap(单一真相源),门里不再出现 catBatch;
+  // 断言随之改成「门只经该出口 ∧ 原语仍在层里」—— 收口不得变成散写 git show 的缺口。
+  assert.ok(src.includes('readFaceMap('), '面读内容必须经 lib/face-reader.readFaceMap(散写 git show = 半接线)')
+  assert.ok(
+    readFileSync(path.join(REPO, 'scripts/lib/face-reader.mjs'), 'utf8').includes('catBatch('),
+    '取材原语 catBatch 必须留在 face-reader 层(单一真相源)',
+  )
   assert.ok(src.includes("from './lib/face-reader.mjs'"))
   // 被审六文件不得用磁盘读(readWorktreeFile 是显式逃生舱,允许;裸 readFileSync 不允许)
   const fsImports = src.match(/import\s*\{[^}]*\}\s*from\s*'node:fs'/g) ?? []
