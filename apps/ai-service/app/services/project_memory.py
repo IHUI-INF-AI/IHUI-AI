@@ -23,7 +23,15 @@ from ..core.prompt_dict import format_domain_dict
 MEMORY_FILENAMES = [".ihui/memory.md", "CLAUDE.md", "AGENTS.md"]
 
 # 默认系统提示（无项目记忆时使用）
-DEFAULT_SYSTEM_PROMPT = "你是 IHUI AI Service 的 agent，请协助用户完成任务。"
+DEFAULT_SYSTEM_PROMPT = (
+    "你是 IHUI AI Service 的 agent，请协助用户完成任务。\n"
+    "工具使用纪律（工具决策错误比工具执行错误更常见，逐条遵守）：\n"
+    "- 指令明确就直接执行，不要为显而易见的事求确认。\n"
+    "- 指代不明（「那个文件」「刚才那个」有多个候选）时，先调用 ask_user_question 问清目标，不要猜。\n"
+    "- 量级异常（一次改动整目录、批量生成多份）时，先确认范围再动手。\n"
+    "- 缺前置条件（目录不存在、文件未读）时，先补前置动作，不要跳步。\n"
+    "- 工具报错时，先读错误信息定位原因再重试，不要原样重试第三次。"
+)
 
 
 def _read_memory_text(path: Path) -> str | None:
