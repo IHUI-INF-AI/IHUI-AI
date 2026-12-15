@@ -39,7 +39,8 @@ import { writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { FACE, fetchTexts, listFiles, RN_DIRS, runJudge } from './check-web-rn-style-tiers.mjs'
+import { FACE, fetchTexts, RN_DIRS, runJudge } from './check-web-rn-style-tiers.mjs'
+import { listTierFiles } from './lib/scan-utils.mjs'
 import { ALLOWED_DIFFS_REL } from './check-cross-end-ui-parity.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -379,7 +380,11 @@ function loadAllowed() {
 }
 
 function main() {
-  const rnList = listFiles(RN_DIRS)
+  // 文件清单 ← scripts/lib/scan-utils.mjs 的 listTierFiles(与 check-web-rn-style-tiers.mjs
+  // L428 同一把尺:同一 root、同一面、同一枚举口径)。此前这里写的是 `listFiles`,
+  // 而该符号在 check-web-rn-style-tiers.mjs 里**根本不存在**(2026-12-16 门 98 现读点名),
+  // 属 D1 悬空具名导入 —— 跑 main() 时必抛 TypeError。改回从源头导入,不再经过中间层别名。
+  const rnList = listTierFiles(ROOT, FACE, RN_DIRS)
   if (rnList.files === null) throw new Error(rnList.reason)
   const texts = fetchTexts(rnList.files)
   const elements = scanElements(rnList.files, (p) => texts.get(p) ?? null)
