@@ -30,6 +30,7 @@ import {
   approveApproval,
   createDeleteApproval,
   createPurgeApproval,
+  listApprovals,
   precheckDelete,
   restoreAgentDefinition,
 } from '../agent-registry-approval-service.js'
@@ -222,6 +223,11 @@ describe.skipIf(!enabled)('agent-registry real db', () => {
     expect(approved.definition?.purgeAfter).toBeTruthy()
     expect(approved.approval.status).toBe('consumed')
     expect(approved.auditId).toBeTruthy()
+
+    // 已消费的审批不能再出现在 pending 列表：侧栏角标、总管催办和「待你确认」
+    // 都以这个 total 为准；只按 expiresAt 过滤会让角标一直亮着 1。
+    const pendingAfterApprove = await listApprovals(admin, 'pending', 100, 0)
+    expect(pendingAfterApprove.items.some((item) => item.id === approval.approvalId)).toBe(false)
 
     const restored = await restoreAgentDefinition(admin, created.id)
     expect(restored.status).toBe('active')

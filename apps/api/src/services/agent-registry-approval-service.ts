@@ -320,6 +320,10 @@ export async function listApprovals(
     // 库里过期的 pending 行仍停在 pending（approve 时才抛 APPROVAL_EXPIRED），
     // 若这里照 status 列直查，「待你确认」会把已经点不动的件算成待办并催人。
     if (status === 'pending') {
+      // 2026-12-15 实测：只按 expiresAt 过滤会把 consumed/approved 的行继续算成
+      // 「待确认」—— 审批落地后角标还亮着 1，点进「待你确认」却空空如也。
+      // 终态也要一起排除，别让已经办完的件继续催人。
+      filters.push(eq(agentManagementApprovals.status, 'pending'))
       filters.push(gt(agentManagementApprovals.expiresAt, new Date()))
     } else if (status === 'expired') {
       const due = or(
