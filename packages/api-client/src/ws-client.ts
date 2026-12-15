@@ -84,6 +84,15 @@ export interface WebSocketClientOptions<TMessage> {
   livenessTimeoutMs?: number
   /** 最大重连延迟(ms),默认 30000 */
   maxReconnectDelay?: number
+  /**
+   * 连接**稳定存活**多久才把重连退避清零(ms),默认 10000。
+   *
+   * 2026-12-15:原先 onopen 即刻清零退避,于是"服务端接受握手后立刻关闭"
+   * (鉴权失败、单用户连接数超限 4005 等)会变成 1 秒一次的硬循环 ——
+   * 每次循环都要换一次 WS 票、触发一轮未读/列表补拉,把按用户限流桶打穿。
+   * 现在只有连上并稳定这么久才清零,拒连场景按 1s→2s→4s…→30s 正常退避。
+   */
+  reconnectResetAfterMs?: number
   /** 心跳消息工厂,默认 () => 'ping' */
   heartbeatMessage?: () => string
   /**
@@ -168,6 +177,9 @@ export class WebSocketClient<TMessage = WSNotification> {
   // 它触发的 connect() 不得被旧代际的在飞标志吞掉(否则旧建连过期退出后,新代际
   // 连接永远无人发起,修复孤儿连接反而变成整体断线)。
   private _connectingGeneration: number | null = null
+  // 连接成功时刻与"稳定期"定时器(见 options.reconnectResetAfterMs 的注释)
+  private connectedAt = 0
+  private stableTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
     private readonly options: WebSocketClientOptions<TMessage>,
@@ -276,7 +288,15 @@ export class WebSocketClient<TMessage = WSNotification> {
         disposeStaleSocket(ws)
         return
       }
-      this.reconnectAttempt = 0
+      // 2026-12-15:退避只在"稳定存活"后才清零。原先这里立刻清零 ⇒ 服务端
+      // 接握手后马上关(4005 单用户连接超限等)会被当成正常连接,退避永远回到 1s,
+      // 造成 1 秒一次的换票+补拉风暴。
+      this.connectedAt = Date.now()
+      if (this.stableTimer) clearTimeout(this.stableTimer)
+      this.stableTimer = setTimeout(() => {
+        this.stableTimer = null
+        if (this.ws === ws && this._isConnected) this.reconnectAttempt = 0
+      }, this.options.reconnectResetAfterMs ?? 10_000)
       this._isConnected = true
       // 新连接不预装看门狗:等第一个 pong 证明服务端支持活性协议再武装,
       // 否则会在不回 pong 的服务端上误杀正常连接(降级兼容)。
@@ -314,6 +334,12 @@ export class WebSocketClient<TMessage = WSNotification> {
     ws.onclose = () => {
       if (myGeneration !== this.generation) return
       this._isConnected = false
+      // 活过稳定期的连接才算"好连接":它的断开值得从 1s 重新退避
+      const stableMs = this.options.reconnectResetAfterMs ?? 10_000
+      if (this.connectedAt && Date.now() - this.connectedAt >= stableMs) {
+        this.reconnectAttempt = 0
+      }
+      this.connectedAt = 0
       this.handlers.onClose?.()
       this.clearTimers()
       if (!this.closedByUser) {
@@ -433,6 +459,10 @@ export class WebSocketClient<TMessage = WSNotification> {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null
+    }
+    if (this.stableTimer) {
+      clearTimeout(this.stableTimer)
+      this.stableTimer = null
     }
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer)

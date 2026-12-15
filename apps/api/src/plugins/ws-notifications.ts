@@ -53,7 +53,11 @@ const wsNotificationsPlugin: FastifyPluginAsync = async (server) => {
   // 当前 WebSocket 连接总数（用于指标上报）
   let wsConnectionCount = 0
   // 2026-08-02 P1 安全审计:单用户并发连接数限制(防资源耗尽)
-  const userConnectionLimiter = new WsUserConnectionLimiter(8)
+  // 2026-12-15 由 8 提到 32:8 是按"一个页面开 6~7 条通知连接"的旧客户端拍的,
+  // 实测两个标签页(6+1)就撞线;撞线后服务端一律 4005 踢新连接、客户端每 1 秒重连一次,
+  // 换票+补拉把按用户限流桶(600/min)打穿。客户端已改为每页一条(共享单连接)仍然
+  // 保留余量:旧构建、多标签、扩展、多设备同时在线时不再互相顶掉。
+  const userConnectionLimiter = new WsUserConnectionLimiter(32)
 
   /** 更新 WebSocket 连接数 Gauge（同时更新 business 和 infra 两套指标） */
   function updateWsConnectionGauges(): void {
