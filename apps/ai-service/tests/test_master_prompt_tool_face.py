@@ -64,6 +64,19 @@ def test_whitelist_tools_are_registered_in_mcp() -> None:
         assert name in _TOOL_HANDLERS, f"`{name}` 有工具定义但缺处理函数"
 
 
+def test_schedule_actions_are_taught() -> None:
+    """定时工具的动作面要写进「定时与提醒」节。
+
+    `ACTION_VALUES` 有 list/create/update/cancel/run 五个动作，提示词过去只教了
+    list 与 cancel：用户说「把九点改成十点」「先跑一次看看」时，模型不知道有
+    update / run，只能删了重建或干瞪眼。create 由「三种形态」那段覆盖，不单独锁词。
+    """
+    prompt = load_master_prompt()
+    section = prompt.split("## 定时与提醒", 1)[1].split("## 自动开发", 1)[0]
+    for word in ("list", "update", "run", "cancel"):
+        assert re.search(rf"\b{word}\b", section), f"定时动作 `{word}` 没写进「定时与提醒」节"
+
+
 def test_prompt_file_is_readable_as_utf8_and_not_empty() -> None:
     path = Path(__file__).resolve().parents[1] / "app" / "agents" / "master.md"
     text = path.read_text(encoding="utf-8")
