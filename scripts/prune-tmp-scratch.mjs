@@ -46,6 +46,7 @@ import { existsSync, mkdirSync, readdirSync, renameSync, statSync, writeFileSync
 import { join, resolve, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseKeepLedger } from './check-tmp-bloat.mjs'
+import { positiveIntArgOf } from './lib/flag-value.mjs'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -71,12 +72,7 @@ const ARCHIVE_ROOT = (() => {
   return env ? resolve(env) : defaultArchiveRoot(ROOT)
 })()
 
-const argOf = (name, dflt) => {
-  const i = process.argv.indexOf(name)
-  if (i <= 0) return dflt
-  const raw = Number(process.argv[i + 1])
-  return Number.isFinite(raw) && raw > 0 ? raw : dflt
-}
+const argOf = (name, dflt) => positiveIntArgOf(process.argv, name, dflt)
 const APPLY = process.argv.includes('--apply')
 const SELF_TEST = process.argv.includes('--self-test')
 const AGE_DAYS = argOf('--age-days', 14)

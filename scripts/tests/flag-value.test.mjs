@@ -6,7 +6,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { flagValue, isFlagValueToken, requireFlagValue, describeFlagToken } from '../lib/flag-value.mjs'
+import {
+  flagValue,
+  isFlagValueToken,
+  positiveIntArgOf,
+  requireFlagValue,
+  describeFlagToken,
+} from '../lib/flag-value.mjs'
 
 const R = '--root'
 
@@ -87,5 +93,17 @@ test('isFlagValueToken 与 flagValue.valid 同一条判据(公共层内部不得
     const f = flagValue([R, t], R)
     if (typeof t === 'string' && t !== '') assert.equal(f.valid, isFlagValueToken(t), `token=${JSON.stringify(t)}`)
   }
+})
+
+test('positiveIntArgOf:三个清理脚本共用的宽松档(非法即静默回落)', () => {
+  // 前缀模拟真实 process.argv([node, script, ...]);旗标落在 0 号位时原实现按"未给"处理。
+  const A = ['node', 'prune.mjs']
+  assert.equal(positiveIntArgOf([...A, '--x', '5'], '--x', 3), 5)
+  assert.equal(positiveIntArgOf([...A, '--x', 'abc'], '--x', 3), 3)
+  assert.equal(positiveIntArgOf([...A, '--x', '-5'], '--x', 3), 3)
+  assert.equal(positiveIntArgOf([...A, '--x', '0'], '--x', 3), 3)
+  assert.equal(positiveIntArgOf([...A, '--x'], '--x', 3), 3)
+  assert.equal(positiveIntArgOf(A, '--x', 3), 3)
+  assert.equal(positiveIntArgOf(['--x', '5'], '--x', 3), 3, '0 号位按未给处理(与原 argOf 同)')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

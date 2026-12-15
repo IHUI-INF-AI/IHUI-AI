@@ -43,15 +43,11 @@ import { mkdirSync, readdirSync, statSync, writeFileSync, unlinkSync } from 'nod
 import { join, resolve } from 'node:path'
 import { gitRaw } from './lib/face-reader.mjs'
 import { pruneBundles } from './lib/bundle-retain.mjs'
+import { positiveIntArgOf } from './lib/flag-value.mjs'
 
 const ROOT = resolve(process.cwd())
 const APPLY = process.argv.includes('--apply')
-const argOf = (name, dflt) => {
-  const i = process.argv.indexOf(name)
-  if (i <= 0) return dflt
-  const raw = Number(process.argv[i + 1])
-  return Number.isFinite(raw) && raw > 0 ? raw : dflt
-}
+const argOf = (name, dflt) => positiveIntArgOf(process.argv, name, dflt)
 const ALERT_MB = argOf('--alert-mb', 400)
 const KEEP_STALE_HOURS = argOf('--keep-stale-hours', 2)
 const BUNDLE_CHUNK = 200

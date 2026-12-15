@@ -30,15 +30,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gitRaw } from './lib/face-reader.mjs'
 import { pruneBundles } from './lib/bundle-retain.mjs'
+import { positiveIntArgOf } from './lib/flag-value.mjs'
 
 const ROOT = resolve(process.cwd())
 const APPLY = process.argv.includes('--apply')
-const argOf = (name, dflt) => {
-  const i = process.argv.indexOf(name)
-  if (i <= 0) return dflt
-  const raw = Number(process.argv[i + 1])
-  return Number.isFinite(raw) && raw > 0 ? raw : dflt
-}
+const argOf = (name, dflt) => positiveIntArgOf(process.argv, name, dflt)
 // 2026-11-25 收紧：原默认 500/7 天过宽 —— 实测 551 枚 lost-commit tag 就钉住 1.6 GB 旧历史。
 // 现口径：只留最近 50 枚 ∪ 最近 3 天（正常波动一个提交窗口足够），其余 bundle 后清。
 const MAX_KEEP = argOf('--max-keep', 50)
