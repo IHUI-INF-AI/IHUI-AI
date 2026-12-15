@@ -54,16 +54,22 @@ def _strong_model() -> str | None:
 
 
 def _fast_model() -> str | None:
-    """快档（`LITELLM_FALLBACK_MODEL`）。
+    """快档腿：优先总管专用 `MASTER_FAST_MODEL`，为空再回退全局 `LITELLM_FALLBACK_MODEL`。
 
     2026-12-14 实测：这个值必须是「真的能出结果的腿」。上一版是
     `nvidia/nemotron-3.5-bolt-e4b`，选快档后总管直接 404（NVIDIA 侧回
     `DEGRADED function cannot be invoked`），用户看到的是「LLM 摘要失败」。
     已换成实测可用的小模型；再换值时先直连渠道打一次 chat/completions 验活。
+
+    2026-12-15：全局 fallback 还兜着所有智能体的主链故障，总管快档换腿不该逼得
+    全局兜底一起换，因此加 `MASTER_FAST_MODEL` 专用覆盖；留空时与历史行为逐字节一致。
     """
     try:
         from ..core.config import settings
 
+        dedicated = str(getattr(settings, "master_fast_model", "") or "").strip()
+        if dedicated:
+            return dedicated
         return str(getattr(settings, "litellm_fallback_model", "") or "").strip() or None
     except Exception:  # noqa: BLE001
         return None

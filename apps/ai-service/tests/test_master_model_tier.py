@@ -45,9 +45,25 @@ def test_strong_tier_picks_litellm_model(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_fast_tier_picks_fallback_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    # 显式清空专用腿：本机 .env 可能配了 MASTER_FAST_MODEL，单测不能被部署环境污染。
+    monkeypatch.setattr(settings, "master_fast_model", "", raising=False)
     monkeypatch.setattr(settings, "litellm_fallback_model", "meta/fast", raising=False)
     out = tier_mod.resolve_master_model("fast", env_model="meta/env")
     assert out == "meta/fast"
+
+
+def test_fast_tier_prefers_dedicated_master_fast_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MASTER_FAST_MODEL 非空时压过全局 fallback，且不动全局兜底键本身。"""
+    monkeypatch.setattr(settings, "master_fast_model", "pool/glm-fast", raising=False)
+    monkeypatch.setattr(
+        settings, "litellm_fallback_model", "meta/global-fallback", raising=False
+    )
+    out = tier_mod.resolve_master_model("fast", env_model="meta/env")
+    assert out == "pool/glm-fast"
+    # 只是读取优先级，不应改写全局兜底配置。
+    assert settings.litellm_fallback_model == "meta/global-fallback"
 
 
 def test_auto_tier_uses_env_model(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -74,6 +90,7 @@ def test_missing_env_falls_back_to_default_chain(
 
 def test_agent_model_follows_tier_leg(monkeypatch: pytest.MonkeyPatch) -> None:
     """子智能体继承总管档位：fast 走快腿、strong 走强腿，auto 回原稳定池。"""
+    monkeypatch.setattr(settings, "master_fast_model", "", raising=False)
     monkeypatch.setattr(settings, "litellm_fallback_model", "meta/fast", raising=False)
     monkeypatch.setattr(settings, "litellm_model", "meta/strong", raising=False)
     monkeypatch.setattr(tier_mod, "default_chat_model_for", lambda _key: "pool/model")
@@ -85,9 +102,19 @@ def test_agent_model_follows_tier_leg(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_agent_model_skips_retired_leg(monkeypatch: pytest.MonkeyPatch) -> None:
     """退役厂商的腿不许因为档位再被子智能体捡起来。"""
+    monkeypatch.setattr(settings, "master_fast_model", "", raising=False)
     monkeypatch.setattr(settings, "litellm_fallback_model", "stepfun/old", raising=False)
     monkeypatch.setattr(tier_mod, "default_chat_model_for", lambda _key: "pool/model")
     assert tier_mod.agent_model_for_tier("fast", "sid:agent") == "pool/model"
+
+
+def test_agent_fast_tier_prefers_dedicated_leg(monkeypatch: pytest.MonkeyPatch) -> None:
+    """子智能体继承快档时同样走总管专用腿，而不是全局 fallback。"""
+    monkeypatch.setattr(settings, "master_fast_model", "pool/glm-fast", raising=False)
+    monkeypatch.setattr(
+        settings, "litellm_fallback_model", "meta/global-fallback", raising=False
+    )
+    assert tier_mod.agent_model_for_tier("fast", "sid:agent") == "pool/glm-fast"
 
 
 def test_current_tier_scope_is_reset(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -90,6 +90,11 @@ class Settings(BaseSettings):
     anthropic_compat_default_model: str = ""
     # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该实测腿。
     litellm_fallback_model: str = "workbuddy/deepseek-v4.1-flash"
+    # 总管「快档」专用腿(2026-12-15):为空时回退 litellm_fallback_model。
+    # 单独开的理由:全局 fallback 还承担所有智能体主链故障时的兜底,换它影响面大;
+    # 总管快档只想固定走账号池里工具调用稳、短上下文更快的腿,两者不该强绑在一个键上。
+    # 环境变量 MASTER_FAST_MODEL;配了退役前缀仍会被档位解析跳过。
+    master_fast_model: str = ""
     # Agent tool loop 最大轮数(被 llm.py /llm/complete/stream 读取,2026-07-24 修复硬编码 3 的 bug)
     # 8 轮可覆盖"截图→识别→点击→再截图→输入→提交"等多步操作,同时留 2 轮余量防失控
     max_agent_iterations: int = 8
