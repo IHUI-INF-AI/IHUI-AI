@@ -313,7 +313,7 @@ function formatMultiplier(value: number): string {
  * 2026-11-11:未验证(未探测通过)的行整体降权,但 hover/focus 时恢复可读性。
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
- * 2026-12-15:整行放大(名称 16px、图标 20px、徽章 12px/24px、详情钮 32px)。
+ * 2026-12-15:整行放大(名称 18px、图标 24px、徽章 12px/24px、详情钮 36px)。
  * 徽章几何不再在本文件手写:统一走 @ihui/ui-react 的 <Badge size="md">,
  * 固定 24px 高 + leading-none + 顶部光学补偿,中文墨迹才真正居中。
  */
@@ -373,7 +373,7 @@ function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-3 py-3 text-title outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-3 py-3.5 text-title outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
@@ -384,11 +384,11 @@ function ModelOptionRow({
         <BrandIconDeferred
           vendor={iconVendor}
           iconUrl={opt.iconUrl}
-          size={20}
+          size={24}
           className="shrink-0 text-muted-foreground"
         />
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="min-w-0 flex-1 truncate font-medium">
+          <span className="min-w-0 flex-1 truncate text-lg font-medium">
             {platformIconFallback || opt.publicBrand ? opt.label : publicModelLabel(opt.label)}
           </span>
           {active && (
@@ -434,7 +434,7 @@ function ModelOptionRow({
             避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
         <Button
           type="button"
-          size="icon-sm"
+          size="icon-lg"
           variant="ghost"
           className={cn(
             'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -458,7 +458,7 @@ function ModelOptionRow({
           }}
         >
           <ChevronDown
-            className={cn('h-5 w-5 transition-transform', detailsOpen && 'rotate-180')}
+            className={cn('h-6 w-6 transition-transform', detailsOpen && 'rotate-180')}
             aria-hidden
           />
         </Button>
@@ -648,7 +648,7 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
       {value !== undefined && (
         <span
           className={cn(
-            'shrink-0 text-body-sm tabular-nums',
+            'shrink-0 text-body tabular-nums',
             value === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
           )}
         >
@@ -1353,7 +1353,7 @@ export function ModelSelector({
           // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
           collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
           className={cn(
-            'z-popover max-h-[60vh] w-fit max-w-[420px] overflow-y-auto rounded-lg border bg-card p-2 text-card-foreground shadow-elevation-md',
+            'z-popover max-h-[60vh] w-fit max-w-[460px] overflow-y-auto rounded-lg border bg-card p-2 text-card-foreground shadow-elevation-md',
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
