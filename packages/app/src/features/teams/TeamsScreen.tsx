@@ -206,7 +206,7 @@ export function TeamsScreen({
           ListEmptyComponent={
             !loading ? (
               <View style={styles.emptyBox}>
-                <EmptyState
+                <EmptyState colorScheme={colorScheme}
                   bare
                   icon={<Users size={32} color={tk.text.secondary} strokeWidth={2} />}
                   title={t('teamsPage.empty')}

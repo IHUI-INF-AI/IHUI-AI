@@ -99,7 +99,7 @@ export function LiveListScreen({
         </PageShell.Header>
       }
     >
-      {quickActions ? <LiveQuickActions {...quickActions} /> : null}
+      {quickActions ? <LiveQuickActions colorScheme={colorScheme} {...quickActions} /> : null}
 
       {/* 直播状态切换走全仓唯一分段页签 */}
       <SegmentedTabs

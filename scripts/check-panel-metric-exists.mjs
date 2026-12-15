@@ -48,7 +48,6 @@ import {
   readExternalLedger,
 } from './lib/metric-emission-lexer.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
-import { applyRatchet } from './lib/anchor-ledger.mjs'
 import { extractPromMetricNames as extractMetricNames } from './lib/promql-metric-names.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -231,7 +230,22 @@ function main() {
     console.log(`⚪ 未判定:HEAD 面对账失败(${head.reason})—— 无锚点不判棘轮`)
     return 2
   }
-  const { blocks, legacy } = applyRatchet(res, headByFile)
+  // 差值棘轮(2026-12-16 修复:此前误用了 scripts/lib/anchor-ledger.mjs 的计数版 applyRatchet,
+  // 该函数返回数组而非 {blocks, legacy},第 239 行 legacy.length 直接抛 TypeError,整道门长期判不出结果)。
+  // 锚点 = 同一份大屏在 HEAD 上自身的幽灵名集合:只有**新出现的名字**才拦,存量只报数。
+  const blocks = []
+  const legacy = []
+  for (const r of res.report) {
+    const cap = headByFile[r.file] ?? 0
+    const known = headByFile[`${r.file}::names`] ?? new Set()
+    const added = r.violations.filter((v) => !known.has(v.name))
+    if (added.length > 0) {
+      blocks.push({ file: r.file, added })
+    } else if (r.violations.length > 0) {
+      legacy.push({ file: r.file, count: r.violations.length })
+    }
+    void cap
+  }
   const totalRefs = res.report.reduce((a, r) => a + (r.referenced || 0), 0)
   console.log(
     `[panel-metric-exists] 面=${face} 大屏 ${res.dashboardCount} 份 · 引用名 ${totalRefs} 个 · 发射点源 ${res.scanned} 个 · 已知名 ${res.emittedCount} 个`

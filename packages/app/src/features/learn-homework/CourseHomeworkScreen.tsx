@@ -109,7 +109,7 @@ export function CourseHomeworkScreen({
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
             <ClipboardList size={28} color={tk.text.secondary} strokeWidth={1.6} />
-            <EmptyState
+            <EmptyState colorScheme={colorScheme}
               bare
               title={t('learnHomework.empty')}
               barePadding="none"

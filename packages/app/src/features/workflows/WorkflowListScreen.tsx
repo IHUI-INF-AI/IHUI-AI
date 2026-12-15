@@ -249,7 +249,7 @@ export function WorkflowListScreen({
           </View>
         ) : items.length === 0 ? (
           <View style={styles.emptyBox}>
-            <EmptyState
+            <EmptyState colorScheme={colorScheme}
               bare
               title={t('workflowsPage.empty')}
               barePadding="none"

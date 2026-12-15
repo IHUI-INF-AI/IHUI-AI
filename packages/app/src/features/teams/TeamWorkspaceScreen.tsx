@@ -8,6 +8,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
+  rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -234,7 +235,7 @@ export function TeamWorkspaceScreen({
             {membersLoading ? (
               <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
             ) : members.length === 0 ? (
-              <EmptyState
+              <EmptyState colorScheme={colorScheme}
                 bare
                 title={t('teamsPage.noMembers')}
                 bareSize="body"
@@ -327,7 +328,7 @@ export function TeamWorkspaceScreen({
             {invitationsLoading ? (
               <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
             ) : invitations.length === 0 ? (
-              <EmptyState
+              <EmptyState colorScheme={colorScheme}
                 bare
                 title={t('teamsPage.noInvitations')}
                 bareSize="body"
@@ -437,7 +438,7 @@ export function TeamWorkspaceScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    title: { fontSize: rnType.heading.size, lineHeight: rnType.heading.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { paddingVertical: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing.md },
     center: {
       alignItems: 'center',
@@ -452,11 +453,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     infoName: {
       fontSize: rnType.subtitle.size,
+      lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    infoDesc: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
-    infoMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    infoDesc: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
+    infoMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     tabBody: { gap: rnSpacing.sm },
     rowCard: {
       ...cardSurface(tk),
@@ -475,6 +477,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarInitial: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
@@ -486,19 +489,19 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       flexShrink: 1,
     },
-    rowSub: { fontSize: rnType.caption.size, color: tk.text.medium },
+    rowSub: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     rowActions: { flexDirection: 'row', gap: rnSpacing.xs },
     badge: {
       ...badgeBox,
     },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     textBtn: {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
     },
-    textBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
+    textBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.primary },
     inviteCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
@@ -510,7 +513,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
-    formTitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    formTitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     fieldLabel: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -524,6 +527,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     inputMultiline: {
@@ -536,6 +540,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
       paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
       textAlignVertical: 'top',
     },
@@ -555,10 +560,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     dangerTitle: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.danger.deepText,
     },
-    dangerDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
+    dangerDesc: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     deleteBtn: {
       alignSelf: 'flex-start',
       paddingVertical: rnSpacing['sm-loose'],
@@ -572,9 +578,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     // emptyText 保留给"加载中"文案(loading 与空态是两种语义,只有空态进 EmptyState)
-    emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
+    emptyText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     retryBtn: {
       marginTop: rnSpacing.md,
     },

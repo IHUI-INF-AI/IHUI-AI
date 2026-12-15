@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { INST_STATUS_KEYS, instBadgeBg, instBadgeFg } from './instance-status'
@@ -388,7 +388,7 @@ export function WorkflowDetailScreen({
         {tab === 'instances' ? (
           <View style={styles.card}>
             {instances.length === 0 ? (
-              <EmptyState
+              <EmptyState colorScheme={colorScheme}
                 bare
                 title={t('workflowsPage.noInstances')}
                 bareSize="body"
@@ -534,7 +534,7 @@ export function WorkflowDetailScreen({
                 placeholderTextColor={tk.text.secondary}
               />
             ) : steps.length === 0 ? (
-              <EmptyState
+              <EmptyState colorScheme={colorScheme}
                 bare
                 title={t('workflowsPage.noSteps')}
                 bareSize="body"
@@ -584,7 +584,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.muted,
     },
     headTexts: { flex: 1, gap: rnSpacing.xs },
-    wfTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    wfTitle: { fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     wfDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaRow: {
       flexDirection: 'row',
@@ -593,9 +593,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['sm-loose'],
     },
     metaItem: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     badge: { paddingHorizontal: rnSpacing.sm, paddingVertical: 3, borderRadius: rnRadius.md },
-    badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     badgeActive: { backgroundColor: tk.success.light },
     badgeTextActive: { color: tk.success.deepText },
     badgeInactive: { backgroundColor: tk.surface.muted },
@@ -612,6 +612,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -626,7 +627,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    outlineBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -646,6 +647,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     dangerBtnText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
@@ -674,7 +676,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.stroke.strong,
       backgroundColor: tk.surface.inputBg,
     },
-    secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    secondaryBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.medium },
     skeletonRow: { height: 44, borderRadius: rnRadiusFor.card, backgroundColor: tk.surface.muted },
     formBlock: { gap: rnSpacing['xs-loose'] },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
@@ -692,6 +694,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,
     },
     inputMultiline: { minHeight: 56, textAlignVertical: 'top' },
@@ -711,7 +714,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.surface.inputBg,
     },
     chipActive: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     tabsSwitch: { marginBottom: rnSpacing['sm-loose'] },
     instRow: {
@@ -730,6 +733,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     linkBtnText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.brandAccent.deep,
       fontWeight: FONT_WEIGHTS.semibold,
     },
@@ -741,9 +745,9 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingTop: rnSpacing.sm,
     },
     pageBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
-    pageBtnText: { fontSize: rnType.label.size, color: tk.text.medium },
+    pageBtnText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     pageBtnDisabled: { color: tk.text.medium },
-    pageInfo: { fontSize: rnType.label.size, color: tk.text.secondary },
+    pageInfo: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     sectionHead: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -763,7 +767,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: tk.stroke.default,
     },
-    stepIndex: { fontSize: rnType.caption.size, color: tk.text.medium, width: 26 },
+    stepIndex: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium, width: 26 },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },
     stepName: {
       fontSize: rnType.bodySm.size,

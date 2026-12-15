@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { ImageOff, Images } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -120,7 +120,7 @@ export function ImageGenGalleryScreen({
         </View>
       ) : items.length === 0 ? (
         // 2026-12-14 收编到共享 EmptyState 裸图标档:原「32 图标 + 一行灰字」与 bare 档逐项等形(居中/gap sm/4xl 留白)。
-        <EmptyState
+        <EmptyState colorScheme={colorScheme}
           bare
           icon={<Images size={32} color={tk.text.secondary} />}
           title={t('imageGenGallery.empty')}
@@ -195,13 +195,14 @@ function createStyles(tk: AppThemeTokens) {
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     body: { padding: rnSpacing.md, paddingBottom: rnSpacingFor.pageBottom, gap: rnSpacing['sm-loose'] },
     column: { gap: rnSpacing['sm-loose'] },
     header: { gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xs'] },
-    subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary },
     loading: { paddingVertical: rnSpacing['2xl'] },
     errorBox: {
       paddingVertical: rnSpacing.lg,
@@ -212,7 +213,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     retryBtn: {
       alignSelf: 'flex-start',
       paddingHorizontal: rnSpacing['md-loose'],
@@ -221,7 +222,7 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.strong,
     },
-    retryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    retryText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.primary },
     // 空态样式已收编到共享 EmptyState bare 档(2026-12-14),本屏不再自建 emptyBox/emptyText。
     card: {
       ...cardSurface(tk),
@@ -248,7 +249,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardBody: { padding: rnSpacing.lg, gap: rnSpacing.xs },
     prompt: { fontSize: rnType.label.size, lineHeight: 16, color: tk.text.primary },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     footerLoading: { paddingVertical: rnSpacing.lg },
     footerText: {
       paddingVertical: rnSpacing.lg,
