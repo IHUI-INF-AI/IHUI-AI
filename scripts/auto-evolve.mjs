@@ -32,6 +32,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { gitRaw } from './lib/face-reader.mjs'
+import { localDayKey } from './lib/today.mjs'
 import { deployDecisionsFaces } from './lib/deploy-decisions-face.mjs'
 import {
   readFileSync,
@@ -1199,10 +1200,7 @@ export function classifySessionWrites(stdout) {
 }
 
 export function todayKey(now = new Date()) {
-  const y = now.getFullYear()
-  const m = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
+  return localDayKey(now)
 }
 
 /**
@@ -1218,7 +1216,7 @@ export function todayKey(now = new Date()) {
 export function localDayOf(ts) {
   if (!ts) return null
   const d = new Date(String(ts))
-  return Number.isNaN(d.getTime()) ? null : todayKey(d)
+  return Number.isNaN(d.getTime()) ? null : localDayKey(d)
 }
 
 /** 「这条台账行属于今天(本地)」——两处计数共用同一个谓词,不再各写一遍 startsWith。 */

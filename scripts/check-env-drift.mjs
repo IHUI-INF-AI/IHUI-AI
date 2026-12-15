@@ -68,6 +68,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { localDayKey } from './lib/today.mjs'
 
 /** 仓库根(磁盘运行态之根)。命名刻意避开大写 ROOT,理由见头注"判定面"一段。 */
 const STATE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -254,8 +255,7 @@ export function backupDirOf(root) {
 
 /** 今日 YYYY-MM-DD(本地时区,形态与 retiredAt/expires 逐字同形,可直接做字符串比较) */
 export function todayStr(d = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+  return localDayKey(d)
 }
 
 /**

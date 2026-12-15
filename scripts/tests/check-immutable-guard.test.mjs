@@ -412,7 +412,15 @@ test('T12 临时仓 CLI：--staged 无消息 ⇒ exit 2；带合格声明+签名
     assert.match(okRun.stdout, /\[判定面=staged\]/)
     // 只有文字理由、没有签名 ⇒ 迁移窗口内仍放行，但判定码必须是 declared-unsigned（不静默）
     const legacy = runGate(
-      ['--staged', '--root', root, '--message', `refactor: x\n\n${gate.EXEMPT_TRAILER} ${reason}`],
+      [
+        '--staged',
+        '--root',
+        root,
+        '--today',
+        '2026-11-04',
+        '--message',
+        `refactor: x\n\n${gate.EXEMPT_TRAILER} ${reason}`,
+      ],
       root,
       { [gate.KEY_ENV]: T_KEY },
     )

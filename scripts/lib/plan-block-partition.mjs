@@ -39,6 +39,7 @@ import { git as plumbingGit } from './bypass-git.mjs'
 import { requireFlagValue } from './flag-value.mjs'
 // 「什么算一个已完成条目块」与「块体内有没有未勾选登记」的单一实现。
 import { parseCompletedTaskBlocks, entryHasOpenRows } from './plan-task-headings.mjs'
+import { localDayKey } from './today.mjs'
 
 /** 提交面上的相对路径(git 只认正斜杠;ROOT 是工作树根,两者只差前缀)。 */
 export const PLAN_REL = 'PROJECT_PLAN.md'
@@ -89,9 +90,7 @@ export function resolveRequestedFace(argv) {
 
 // ─── 分区判据的私有依赖(随 `shouldArchive` 一起迁,不在两处各留一份) ───────────
 export function todayStr() {
-  const d = new Date()
-  const tz = d.getTimezoneOffset() * 60000
-  return new Date(d - tz).toISOString().slice(0, 10)
+  return localDayKey()
 }
 
 export function dateDiffDays(dateStr) {

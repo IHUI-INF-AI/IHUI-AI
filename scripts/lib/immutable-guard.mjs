@@ -24,6 +24,7 @@
  */
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { localDayKey } from './today.mjs'
 
 /** 受保护面清单的唯一路径（清单自身也在受保护面里，见清单 why）。 */
 export const GUARD_DATA_REL = 'scripts/data/immutable-guard.json'
@@ -150,10 +151,7 @@ export function isValidDateStr(s) {
 
 /** 本地日期（不是 UTC）：reviewBy 是给人看的日历日，跟着本机时区走。 */
 export function todayStr(now = new Date()) {
-  const y = now.getFullYear()
-  const mo = String(now.getMonth() + 1).padStart(2, '0')
-  const d = String(now.getDate()).padStart(2, '0')
-  return `${y}-${mo}-${d}`
+  return localDayKey(now)
 }
 
 /** 到期 = reviewBy 严格早于今天（当天仍有效，避免"到期日当天全红"）。 */
