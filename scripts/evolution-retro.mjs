@@ -32,6 +32,7 @@
  *  - `AGENTS.md`(§0 铁律段受 root-guard 哈希锁)/ `PROJECT_PLAN.md` / 根护栏清单一律禁写,
  *    目标越出 `.ihui-agent` 沙箱根也当场 exit 2(§0.3:未判定不冒充通过)。
  */
+import { parseDashArgs } from './lib/dash-args.mjs'
 import {
   appendFileSync,
   existsSync,
@@ -547,30 +548,8 @@ export function applyLessonWriteback({
   return { wrote: true, lessonsPath, digestPath, records: plan.records.length }
 }
 
-function parseArgs(argv) {
-  const out = { _: [] }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) {
-      out._.push(a)
-      continue
-    }
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function positiveInt(v, fallback, name) {
   if (v === undefined || v === true) return fallback

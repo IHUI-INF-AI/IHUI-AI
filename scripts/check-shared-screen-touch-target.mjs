@@ -20,6 +20,7 @@
  *
  * 退出码:0=无过小触控件;1=有;2=目标目录不存在(未判定)。
  */
+import { parseJsonRootArgs } from './lib/dash-args.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -207,14 +208,8 @@ export function formatReport(result) {
 
 export const __test__ = { scanTouchTargets, formatReport, DEFAULT_TARGET, MIN_TOUCH_TARGET }
 
-function parseArgs(argv) {
-  const options = { json: false, root: undefined }
-  for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--json') options.json = true
-    else if (argv[i] === '--root') options.root = argv[++i]
-  }
-  return options
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseJsonRootArgs(argv)
 
 const isMain =
   process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))

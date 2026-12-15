@@ -22,6 +22,7 @@
  *
  * 安全:令牌只在两个进程的管道里流动,任何输出都不含凭据明文。
  */
+import { parseSyncSessionArgs } from './lib/dash-args.mjs'
 import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import {
   CAPTURE_TIMEOUT_MS,
@@ -40,18 +41,8 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-qoder-session-sync.ts')
 const CAPTURE_PS1 = path.join(API_DIR, 'scripts', 'qoder-capture.ps1')
 
-export function parseArgs(argv) {
-  const options = { dryRun: false, json: false, help: false, error: null }
-  for (const a of argv) {
-    if (a === '--dry-run') options.dryRun = true
-    else if (a === '--json') options.json = true
-    else if (a === '--help' || a === '-h') options.help = true
-    else if (a === '--')
-      continue // pnpm 透传的裸分隔符,不是参数
-    else options.error = `未知参数: ${a}`
-  }
-  return options
-}
+export // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseSyncSessionArgs(argv)
 
 /**
  * 本机 Qoder 客户端进程镜像名(2026-11-05 现读 = `Qoder CN.exe` ⇒ 国内版;国际版按

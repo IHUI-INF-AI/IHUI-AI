@@ -37,6 +37,7 @@
  *        [--defer-fail-record:判红不写台账,记录时机交回调用方处置分支(pass/unknown 照旧)]
  *   node scripts/canary-verdict.mjs --self-test
  */
+import { parseDashArgs } from './lib/dash-args.mjs'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -498,30 +499,8 @@ function readIfExists(p) {
   return readFileSync(p, 'utf8')
 }
 
-function parseArgs(argv) {
-  const out = { _: [] }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) {
-      out._.push(a)
-      continue
-    }
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 /** 决策出口:复用 deploy-decision 的唯一构造/追加实现,本文件不另拼一份台账格式。 */
 export function recordCanaryDecision({ verdict, dims, reasons, sha, ledger, now }) {

@@ -57,6 +57,7 @@
  *   镜像测试:deploy/tests/ihui-canary-wiring.test.mjs(import 本文件判据,不复制)
  */
 
+import { parseDashArgs } from '../../scripts/lib/dash-args.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -267,27 +268,8 @@ function wiringGaps(text, splitText) {
   return gaps
 }
 
-function parseArgs(argv) {
-  const out = {}
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) continue
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv)
 
 function selfTest() {
   const checks = []

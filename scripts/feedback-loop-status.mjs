@@ -50,6 +50,7 @@
  * 退出码:0 = 已产出判定报告(含 open/undetermined 条目);2 = 上游必需输入全缺或参数形状坏;
  *         3 = 写盘失败(本器只读,不应发生)。
  */
+import { parseDashArgs } from './lib/dash-args.mjs'
 import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -969,30 +970,8 @@ export function renderHuman(report) {
   return out.join('\n')
 }
 
-function parseArgs(argv) {
-  const out = { _: [] }
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i]
-    if (!a.startsWith('--')) {
-      out._.push(a)
-      continue
-    }
-    const key = a.slice(2)
-    const eq = key.indexOf('=')
-    if (eq >= 0) {
-      out[key.slice(0, eq)] = key.slice(eq + 1)
-      continue
-    }
-    const next = argv[i + 1]
-    if (next === undefined || next.startsWith('--')) {
-      out[key] = true
-      continue
-    }
-    out[key] = next
-    i += 1
-  }
-  return out
-}
+// 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
+const parseArgs = (argv) => parseDashArgs(argv, { positional: true })
 
 function positiveInt(raw, flag, { allowZero = false } = {}) {
   const s = String(raw ?? '').trim()
