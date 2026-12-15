@@ -2225,6 +2225,10 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- 🔧 その他:钩子更新收编（README 提交记录等） (fea080874)
+- 🔧 その他:收编生成器产物与钩子更新——路由表重生成、empty-state 基线、README 提交记录 (728668bd1)
+- 🚀 機能/改善:/traders 原生化——共享 TraderScreen + RN 壳（申请/列表/详情） (9285da7fd)
+- 🚀 機能/改善:空态跨端单一源(empty-state-spec + RN EmptyState),跨端覆盖率 10→11 原子 (cafed7db4)
 - ♻️ リファクタ:LLM 设置 helpers 收为再导出，端内副本清零（§6 单一真相源） (26daba369)
 - 🔧 その他:钩子自动格式化残留收编——路由注册缩进与菜单项换行统一 (da0c091a5)
 - 📚 ドキュメント:README 与启动脚本注释——缓存踩坑解法写进 -Status 输出 (95339c760)

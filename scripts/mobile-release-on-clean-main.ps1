@@ -197,7 +197,15 @@ try {
   }
 
   # 3) 已跟踪文件不许有未提交改动（未跟踪临时产物不算，它们不进构建面）。
-  $dirty = @((& git -C $RepoRoot status --porcelain --untracked-files=no 2>&1) | Where-Object { $_ -ne '' })
+  #    例外（2026-12-15）：仓根四份 README 的 RECENT UPDATES 区块是 post-commit 钩子
+  #    每次提交后自动刷新的派生内容（scripts/lib/post-commit-hook.js →
+  #    auto-update-readme-recent.mjs），它永远领先工作区一笔且不进 APK 构建面；
+  #    若计入"未提交的活"，自动发版会被它永久拦死（skipped-dirty-worktree 死循环）。
+  #    README 之外的任一脏项照旧拦截。
+  $readmePattern = '^(README\.md|README\.en\.md|README\.ja\.md|README\.ko\.md)$'
+  $dirty = @((& git -C $RepoRoot status --porcelain --untracked-files=no 2>&1) |
+      Where-Object { $_ -ne '' } |
+      Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -notmatch $readmePattern) })
   if ($dirty.Count -gt 0) {
     Write-Host "[auto-clean] 工作树有 $($dirty.Count) 个已跟踪文件的未提交改动，本轮跳过（不覆盖任何人的活）。" -ForegroundColor Yellow
     $dirty | Select-Object -First 8 | ForEach-Object { Write-Host "        $_" -ForegroundColor DarkGray }
