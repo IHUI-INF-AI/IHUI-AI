@@ -12,7 +12,6 @@
 //   若要统一这两类，得先立「微徽章档」和「语义色枚举档」，属设计体系决策，不是代码整洁度能推的。
 //   复核期限 @2027-06-30。
 
-
 /**
  * DispatchSubagentDialog - 派发 Subagent 对话框(2026-07-22 立,2026-07-23 超越 v3)。
  *
@@ -52,6 +51,8 @@ import {
   TabsTrigger,
   TabsContent,
   Input,
+  Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 
 import { Tooltip } from '@/components/feedback'
@@ -460,7 +461,7 @@ function DispatchForm({
   return (
     <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 pr-1 text-label">
       <Field label={t('fields.goal')} required>
-        <textarea
+        <Textarea
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           rows={2}
@@ -526,7 +527,7 @@ function DispatchForm({
         </div>
       </Field>
       <Field label={t('fields.affectedFiles')} required>
-        <textarea
+        <Textarea
           value={affectedFilesText}
           onChange={(e) => setAffectedFilesText(e.target.value)}
           rows={3}
@@ -535,7 +536,7 @@ function DispatchForm({
         />
       </Field>
       <Field label={t('fields.forbidden')}>
-        <textarea
+        <Textarea
           value={forbiddenText}
           onChange={(e) => setForbiddenText(e.target.value)}
           rows={2}
@@ -543,7 +544,7 @@ function DispatchForm({
         />
       </Field>
       <Field label={t('fields.verifyCommands')}>
-        <textarea
+        <Textarea
           value={verifyCommandsText}
           onChange={(e) => setVerifyCommandsText(e.target.value)}
           rows={2}
@@ -552,7 +553,7 @@ function DispatchForm({
         />
       </Field>
       <Field label={t('fields.constraints')} required>
-        <textarea
+        <Textarea
           value={constraints}
           onChange={(e) => setConstraints(e.target.value)}
           rows={2}
@@ -560,7 +561,7 @@ function DispatchForm({
         />
       </Field>
       <Field label={t('fields.deliverables')} required>
-        <textarea
+        <Textarea
           value={deliverables}
           onChange={(e) => setDeliverables(e.target.value)}
           rows={2}
@@ -583,7 +584,8 @@ function DispatchForm({
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-size-caption text-muted-foreground">{t('dagNodes')}</span>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={addDagNode}
                   className="rounded-md border border-border bg-background px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
@@ -598,7 +600,7 @@ function DispatchForm({
                       {node.id.slice(0, 8)}
                     </code>
                   </Tooltip>
-                  <select
+                  <NativeSelect
                     value={node.agentRole}
                     onChange={(e) => updateDagNode(node.id, 'agentRole', e.target.value)}
                     className="h-6 w-24 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -608,7 +610,7 @@ function DispatchForm({
                         {t(o.labelKey)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <input
                     type="text"
                     value={node.task}
@@ -632,7 +634,8 @@ function DispatchForm({
                 <span className="text-size-caption text-muted-foreground">
                   {t('dagEdgesOptional')}
                 </span>
-                <Button variant="outline"
+                <Button
+                  variant="outline"
                   type="button"
                   onClick={addDagEdge}
                   disabled={dagNodes.length < 2}
@@ -643,7 +646,7 @@ function DispatchForm({
               </div>
               {dagEdges.map((edge, idx) => (
                 <div key={edge.uid} className="flex items-center gap-1">
-                  <select
+                  <NativeSelect
                     value={edge.from}
                     onChange={(e) => updateDagEdge(idx, 'from', e.target.value)}
                     className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -653,9 +656,9 @@ function DispatchForm({
                         {n.id.slice(0, 8)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <span className="text-size-badge text-muted-foreground">→</span>
-                  <select
+                  <NativeSelect
                     value={edge.to}
                     onChange={(e) => updateDagEdge(idx, 'to', e.target.value)}
                     className="h-6 w-20 rounded-md border border-input bg-transparent px-1 text-size-badge focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -665,7 +668,7 @@ function DispatchForm({
                         {n.id.slice(0, 8)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <input
                     type="text"
                     value={edge.condition}
@@ -843,7 +846,7 @@ function AutoPlanPanel() {
   return (
     <div className="max-h-[55vh] space-y-3 overflow-y-auto py-2 pr-1 text-label">
       <Field label={t('fields.taskDesc')} required>
-        <textarea
+        <Textarea
           value={task}
           onChange={(e) => setTask(e.target.value)}
           rows={3}
@@ -1061,7 +1064,7 @@ function CustomRolesPanel() {
         <div className="text-size-caption font-medium text-violet-700 dark:text-violet-400">
           {t('autoGenTitle')}
         </div>
-        <textarea
+        <Textarea
           value={autoGenTask}
           onChange={(e) => setAutoGenTask(e.target.value)}
           rows={2}
@@ -1229,7 +1232,7 @@ function CustomRoleForm({
         />
       </Field>
       <Field label="System Prompt" required>
-        <textarea
+        <Textarea
           value={systemPrompt}
           onChange={(e) => setSystemPrompt(e.target.value)}
           rows={4}

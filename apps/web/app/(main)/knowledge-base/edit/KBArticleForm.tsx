@@ -19,6 +19,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { selectClass, type KBCategory, type KBForm } from './helpers'
 import { TagInput } from './TagInput'
@@ -61,11 +62,7 @@ export function KBArticleForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
 
           <div className="space-y-2">
             <Label htmlFor="kb-title">{t('titleLabel')}</Label>
@@ -119,7 +116,7 @@ export function KBArticleForm({
 
           <div className="space-y-2">
             <Label htmlFor="kb-content">{t('contentLabel')}</Label>
-            <textarea
+            <Textarea
               id="kb-content"
               value={form.content}
               onChange={(e) => onFormChange({ ...form, content: e.target.value })}

@@ -22,7 +22,7 @@ import { masterRoleLabel } from './master-utils'
 import { AgentCreateSeedPanel } from './agent-create-seed-panel'
 import { useAgentCreateModel } from './agent-create-model'
 import type { AgentCreateDraft } from './agent-create-types'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
 import { MasterButton } from '@/components/master/master-button'
 
 export type { AgentCreateDraft }
@@ -102,7 +102,7 @@ export function MasterAgentCreateForm({
           />
         </Field>
         <Field label="角色（决定总管怎么用它）">
-          <select
+          <NativeSelect
             value={role}
             onChange={(event) => setRole(event.target.value)}
             className={inputClass}
@@ -112,7 +112,7 @@ export function MasterAgentCreateForm({
                 {masterRoleLabel(value)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       </div>
 
@@ -136,7 +136,7 @@ export function MasterAgentCreateForm({
             ))}
           </div>
           {scope === 'team' && (
-            <select
+            <NativeSelect
               value={teamId}
               onChange={(event) => setTeamId(event.target.value)}
               className={`${inputClass} max-w-[15rem]`}
@@ -147,7 +147,7 @@ export function MasterAgentCreateForm({
                   {team.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           )}
         </div>
         {teamsError && scope === 'team' && (
@@ -200,7 +200,7 @@ export function MasterAgentCreateForm({
 
       <div className="mt-3">
         <Field label="提示词">
-          <textarea
+          <Textarea
             value={systemPrompt}
             onChange={(event) => setSystemPrompt(event.target.value)}
             rows={5}
@@ -222,10 +222,7 @@ export function MasterAgentCreateForm({
         >
           取消
         </TapTarget>
-        <MasterButton tone="inkSolid" size="compact"
-          onClick={() => void submit()}
-          disabled={busy}
-        >
+        <MasterButton tone="inkSolid" size="compact" onClick={() => void submit()} disabled={busy}>
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           {busy ? '正在创建…' : '创建'}
         </MasterButton>

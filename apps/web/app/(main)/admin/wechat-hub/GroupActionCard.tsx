@@ -26,6 +26,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatActionResult, WechatGroupActionInput, WechatGroupActionPlan } from '@ihui/types'
@@ -244,7 +245,7 @@ export default function GroupActionCard({
           </div>
           <div className="space-y-1">
             <Label htmlFor="wechat-group-text">公告正文（可选）</Label>
-            <textarea
+            <Textarea
               id="wechat-group-text"
               value={text}
               onChange={(e) => {

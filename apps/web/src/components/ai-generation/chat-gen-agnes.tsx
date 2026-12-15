@@ -10,7 +10,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Label } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Label, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import {
   ChatAdvancedParams,
@@ -90,7 +90,7 @@ export const ChatGenAgnes = React.memo(function ChatGenAgnes() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="agnes-chat-prompt">{t('prompt')}</Label>
-          <textarea
+          <Textarea
             id="agnes-chat-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

@@ -29,7 +29,16 @@ import {
   Wrench,
 } from 'lucide-react'
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Textarea,
+} from '@ihui/ui-react'
 import {
   ensureAgentDefaultWorkspace,
   getRecentWorkspaces,
@@ -586,7 +595,7 @@ export function AgentTaskCenter({ variant = 'page', onToggleTechnical }: AgentTa
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-label font-medium">{t('goalLabel')}</label>
-              <textarea
+              <Textarea
                 value={goal}
                 onChange={(event) => setGoal(event.target.value)}
                 placeholder={ta('goalPlaceholder')}

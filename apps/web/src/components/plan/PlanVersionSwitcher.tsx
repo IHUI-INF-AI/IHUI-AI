@@ -5,7 +5,7 @@
 'use client'
 
 import { ArrowLeftRight, History, RotateCcw } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import type { PlanVersionSnapshot } from '@/lib/plan-version-history'
 
 interface PlanVersionSwitcherProps {
@@ -63,7 +63,7 @@ export function PlanVersionSwitcher({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <NativeSelect
             value={selectedVersion === null ? 'latest' : String(selectedVersion)}
             onChange={(e) => {
               const v = e.target.value
@@ -78,7 +78,7 @@ export function PlanVersionSwitcher({
                 {v.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           {viewingHistory && (
             <>
               <span className="rounded-md bg-amber-100 px-2 py-0.5 text-label text-amber-700">

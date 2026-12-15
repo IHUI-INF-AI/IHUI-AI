@@ -41,6 +41,8 @@ import {
   TooltipTrigger,
   TooltipContent,
   TooltipProvider,
+  Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import {
   createPrompt,
@@ -310,7 +312,6 @@ export default function PromptsPage() {
   return (
     <TooltipProvider>
       <PageShell className="space-y-4">
-
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="page-title">{t('prompts.title')}</h1>
@@ -469,11 +470,7 @@ export default function PromptsPage() {
             <DialogHeader>
               <DialogTitle>{editingName ? t('prompts.edit') : t('prompts.create')}</DialogTitle>
             </DialogHeader>
-            {formErr && (
-              <div className="form-error">
-                {formErr}
-              </div>
-            )}
+            {formErr && <div className="form-error">{formErr}</div>}
             {!editingName && (
               <div className="space-y-2">
                 <label className="text-body font-medium">{t('prompts.form.name')}</label>
@@ -486,7 +483,7 @@ export default function PromptsPage() {
             )}
             <div className="space-y-2">
               <label className="text-body font-medium">{t('prompts.form.content')}</label>
-              <textarea
+              <Textarea
                 className={textareaCls}
                 value={formContent}
                 onChange={(e) => setFormContent(e.target.value)}
@@ -534,7 +531,7 @@ export default function PromptsPage() {
                   <span className="text-label text-muted-foreground">
                     {t('prompts.detail.version', { version: viewVersion })}
                   </span>
-                  <select
+                  <NativeSelect
                     className="h-8 rounded-md border border-input bg-background px-2 text-label focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                     value={viewVersion}
                     onChange={(e) => handleViewVersionChange(Number(e.target.value))}
@@ -544,7 +541,7 @@ export default function PromptsPage() {
                         v{v.version}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
               )}
             </div>

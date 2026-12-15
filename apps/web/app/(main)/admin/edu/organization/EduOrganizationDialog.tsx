@@ -16,6 +16,7 @@ import {
   Button,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { textareaCls } from './helpers'
@@ -55,11 +56,7 @@ export function EduOrganizationDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>UUID</Label>
@@ -79,7 +76,7 @@ export function EduOrganizationDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('remark')}</Label>
-            <textarea
+            <Textarea
               className={textareaCls}
               value={form.remark}
               onChange={(e) => onFormChange({ remark: e.target.value })}

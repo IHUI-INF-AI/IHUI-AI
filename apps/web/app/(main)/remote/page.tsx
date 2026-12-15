@@ -15,12 +15,8 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
-import {
-  Loader2,
-  MonitorSmartphone,
-  Power,
-} from 'lucide-react'
+import { Button, Textarea } from '@ihui/ui-react'
+import { Loader2, MonitorSmartphone, Power } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
 import { fetchApi } from '@/lib/api'
@@ -1100,7 +1096,9 @@ export default function RemotePage() {
         // 否则这里抛 `Cannot read properties of null`，界面只剩一句看不懂的英文报错。
         const ticket = res.success ? res.data?.wsToken : undefined
         if (!ticket) {
-          throw new Error(res.success ? '换取连接票据失败，请先登录后再连接' : res.error || '换取连接票据失败')
+          throw new Error(
+            res.success ? '换取连接票据失败，请先登录后再连接' : res.error || '换取连接票据失败',
+          )
         }
         const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
         openViewer(
@@ -1907,7 +1905,9 @@ export default function RemotePage() {
       })
       const ticket = res.success ? res.data?.wsToken : undefined
       if (!ticket) {
-        throw new Error(res.success ? '换取连接票据失败，请先登录' : res.error || '换取连接票据失败')
+        throw new Error(
+          res.success ? '换取连接票据失败，请先登录' : res.error || '换取连接票据失败',
+        )
       }
       const me = deviceIdentity()
       const params = new URLSearchParams({
@@ -2680,7 +2680,7 @@ export default function RemotePage() {
               : '')
           }
         >
-          <textarea
+          <Textarea
             value={compose}
             onChange={(e) => setCompose(e.target.value)}
             rows={2}

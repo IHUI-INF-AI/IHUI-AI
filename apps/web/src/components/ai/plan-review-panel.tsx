@@ -18,7 +18,7 @@ import {
   ExternalLink,
 } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 // ============================================================================
@@ -241,7 +241,7 @@ export function PlanReviewPanel({
         )}
         {/* 评审意见:只有评审阶段可填;点「修改」时随打回一起发回同一会话 */}
         {phase === 'review' && (
-          <textarea
+          <Textarea
             data-testid="plan-revision-feedback"
             aria-label={t('revisionLabel')}
             placeholder={t('revisionPlaceholder')}

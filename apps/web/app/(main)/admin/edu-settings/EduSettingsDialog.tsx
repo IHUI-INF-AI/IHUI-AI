@@ -22,6 +22,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass, TYPES } from './helpers'
 import type { EduSetting, EduSettingForm, CfgType } from './types'
@@ -57,11 +58,7 @@ export function EduSettingsDialog({
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
             <DialogDescription>{t('createDesc')}</DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="s-group">{t('fieldGroup')}</Label>
@@ -84,7 +81,7 @@ export function EduSettingsDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="s-value">{t('fieldValue')}</Label>
-            <textarea
+            <Textarea
               id="s-value"
               value={form.value}
               onChange={(e) => setForm({ ...form, value: e.target.value })}
@@ -124,7 +121,7 @@ export function EduSettingsDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="s-cred">{t('fieldCredentials')}</Label>
-            <textarea
+            <Textarea
               id="s-cred"
               value={form.credentialsJson}
               onChange={(e) => setForm({ ...form, credentialsJson: e.target.value })}

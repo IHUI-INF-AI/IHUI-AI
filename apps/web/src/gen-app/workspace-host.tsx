@@ -48,7 +48,7 @@ import { AppSettings } from './settings'
 import { AppDataManager } from './data-manager'
 import { parseGenAppPath, genAppHref } from './routes'
 import { GEN_APP_MAX_TABS, useGenAppWorkspace, type GenAppTab } from './workspace-store'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, NativeSelect } from '@ihui/ui-react'
 
 const WORKSPACE_FULLSCREEN_OVERLAY_ID = 'gen-app-workspace-fullscreen'
 
@@ -415,9 +415,7 @@ export function GenAppWorkspaceHost() {
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-900 text-label font-bold text-white">
             A
           </span>
-          <span className="max-w-[240px] truncate section-title-sm text-slate-900">
-            {app.name}
-          </span>
+          <span className="max-w-[240px] truncate section-title-sm text-slate-900">{app.name}</span>
           <span
             className={cn(
               'rounded-full border px-2 py-0.5 text-size-badge font-medium',
@@ -434,7 +432,7 @@ export function GenAppWorkspaceHost() {
 
         {tabPages.length > 1 && (
           <div className="relative">
-            <select
+            <NativeSelect
               value={currentPage?.path ?? ''}
               onChange={(event) =>
                 router.push(
@@ -452,7 +450,7 @@ export function GenAppWorkspaceHost() {
                   {page.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           </div>
         )}

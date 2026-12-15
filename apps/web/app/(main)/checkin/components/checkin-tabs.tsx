@@ -7,11 +7,7 @@
 import { Loader2, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CheckinCreditsDailyResponse } from '@ihui/types'
-import type {
-  CheckinAccount,
-  CheckinCreditsHistoryItem,
-  CheckinRecord,
-} from '@ihui/api-client'
+import type { CheckinAccount, CheckinCreditsHistoryItem, CheckinRecord } from '@ihui/api-client'
 import { rnRadius } from '@ihui/design-tokens'
 import {
   Button,
@@ -25,6 +21,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { EChart } from '@/components/charts/EChart'
 import { TruncatedText } from '@/components/common/TruncatedText'
@@ -93,7 +90,7 @@ export function CheckinTabs({
     value: number | null,
     onChange: (value: number | null) => void,
   ) => (
-    <select
+    <NativeSelect
       data-testid={testId}
       aria-label={t('filterAll')}
       value={value ?? 'all'}
@@ -106,7 +103,7 @@ export function CheckinTabs({
           {account.name}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   )
 
   return (
@@ -118,7 +115,9 @@ export function CheckinTabs({
       </TabsList>
 
       <TabsContent value="records" className="mt-3">
-        <div className="mb-3">{renderAccountFilter('record-filter', recordFilter, onRecordFilterChange)}</div>
+        <div className="mb-3">
+          {renderAccountFilter('record-filter', recordFilter, onRecordFilterChange)}
+        </div>
         {records.length === 0 ? (
           <div className="rounded-xl border p-10 text-center text-body text-muted-foreground">
             {t('emptyRecords')}
@@ -160,7 +159,10 @@ export function CheckinTabs({
                     </TableCell>
                     <TableCell className="checkin-col-message text-label">
                       {record.message ? (
-                        <TruncatedText value={truncate(record.message, 60)} className="max-w-full" />
+                        <TruncatedText
+                          value={truncate(record.message, 60)}
+                          className="max-w-full"
+                        />
                       ) : (
                         '-'
                       )}
@@ -193,7 +195,9 @@ export function CheckinTabs({
       </TabsContent>
 
       <TabsContent value="credits" className="mt-3">
-        <div className="mb-3">{renderAccountFilter('credit-filter', creditFilter, onCreditFilterChange)}</div>
+        <div className="mb-3">
+          {renderAccountFilter('credit-filter', creditFilter, onCreditFilterChange)}
+        </div>
         <p className="mb-3 text-body text-muted-foreground">
           {t('totalCreditsDelta', { delta: creditsTotal })}
         </p>

@@ -26,6 +26,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  Textarea,
 } from '@ihui/ui-react'
 import { CONTENT_FORMAT_KEY } from '../helpers'
 import { UploadProgress } from '@/components/publish/UploadProgress'
@@ -125,7 +126,7 @@ export function ContentEditorCard({
               placeholder={t('new.contentTextPlaceholder')}
             />
           ) : format === 'html' ? (
-            <textarea
+            <Textarea
               value={textContent}
               onChange={(e) => onTextContentChange(e.target.value)}
               rows={8}

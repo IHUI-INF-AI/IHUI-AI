@@ -17,6 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 import { textareaClass, STATUS_KEY } from '../helpers'
 import type { EduRefund } from '../types'
@@ -64,11 +65,7 @@ export function RefundDetailDialog({
               {action === 'audit' ? t('auditDesc') : t('rejectDesc')}
             </DialogDescription>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           {refund && (
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
               <div className="font-mono text-label">{refund.orderNo}</div>
@@ -80,7 +77,7 @@ export function RefundDetailDialog({
           )}
           <div className="space-y-2">
             <Label htmlFor="d-reason">{t('fieldReason')}</Label>
-            <textarea
+            <Textarea
               id="d-reason"
               value={reason}
               onChange={(e) => onReasonChange(e.target.value)}

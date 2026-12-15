@@ -30,6 +30,7 @@ import {
   SelectValue,
   XCircle,
   Zap,
+  Textarea,
 } from '@ihui/ui-react'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -423,7 +424,7 @@ export default function AdminRelayDiscoveryPage() {
             )}
             <div className="space-y-2">
               <Label htmlFor="reject-note">驳回原因</Label>
-              <textarea
+              <Textarea
                 id="reject-note"
                 value={rejectNote}
                 onChange={(e) => setRejectNote(e.target.value)}

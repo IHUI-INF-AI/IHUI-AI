@@ -6,7 +6,14 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  Textarea,
+} from '@ihui/ui-react'
 import { maskUserId, STATUS_BADGE } from './helpers'
 import type { NotificationLog } from './types'
 
@@ -100,7 +107,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
         </div>
         <div className="space-y-1">
           <label className="text-label text-muted-foreground">{t('fieldContent')}</label>
-          <textarea
+          <Textarea
             readOnly
             value={formatContent(log.content)}
             className="h-40 w-full resize-none rounded-md border bg-muted/30 p-3 font-mono text-label"
@@ -108,7 +115,7 @@ export function NotificationLogDetailDialog({ open, log, onClose }: Props) {
         </div>
         <div className="space-y-1">
           <label className="text-label text-muted-foreground">{t('errorDetail')}</label>
-          <textarea
+          <Textarea
             readOnly
             value={log.error_message ?? ''}
             placeholder={t('emptyError')}

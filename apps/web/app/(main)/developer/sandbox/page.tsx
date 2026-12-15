@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { FlaskConical, Send, Loader2, Plus, X } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { Card, CardContent, Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -103,7 +103,7 @@ export default function SandboxPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <NativeSelect
               value={method}
               onChange={(e) => setMethod(e.target.value as Method)}
               className={cn(
@@ -116,7 +116,7 @@ export default function SandboxPage() {
                   {m}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             {/* G-962 批5:placeholder 的假路径串会被守门 8 提取式按引号紧邻误采成调用点,已删(真调用点是 url state 初值) */}
             <Input value={url} onChange={(e) => setUrl(e.target.value)} className="flex-1" />
             <Button size="sm" onClick={sendRequest} disabled={loading || !url.trim()}>
@@ -168,7 +168,7 @@ export default function SandboxPage() {
           {['POST', 'PUT', 'PATCH'].includes(method) && (
             <div className="space-y-1">
               <Label className="text-body">{t('requestBody')}</Label>
-              <textarea
+              <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder='{"key": "value"}'

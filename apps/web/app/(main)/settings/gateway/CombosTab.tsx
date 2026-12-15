@@ -27,6 +27,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  Textarea,
 } from '@ihui/ui-react'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 
@@ -264,7 +265,7 @@ function CreateComboDialog({
           </div>
           <div className="space-y-1">
             <Label className="text-label">{t('chain')}</Label>
-            <textarea
+            <Textarea
               value={chainText}
               onChange={(e) => setChainText(e.target.value)}
               placeholder={'kimi-k2\nglm-4-flash\ndeepseek-chat'}

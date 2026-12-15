@@ -23,6 +23,7 @@ import {
   SelectItem,
   SelectValue,
   Switch,
+  Textarea,
 } from '@ihui/ui-react'
 import { TYPE_MAP } from './helpers'
 import type { Remind, RForm } from './types'
@@ -61,11 +62,7 @@ export function LearnRemindDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="rm-title">{t('fieldTitle')}</Label>
             <Input
@@ -76,7 +73,7 @@ export function LearnRemindDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="rm-content">{t('fieldContent')}</Label>
-            <textarea
+            <Textarea
               id="rm-content"
               className={textareaClass}
               rows={3}

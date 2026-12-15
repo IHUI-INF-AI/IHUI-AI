@@ -20,6 +20,7 @@ import {
   CardTitle,
   Input,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 
 import type { WechatKnowledgeDocView, WechatKnowledgeHit } from '@ihui/types'
@@ -44,7 +45,13 @@ function DocRow({
           {doc.createdAt ? ` · ${new Date(doc.createdAt).toLocaleString()}` : ''}
         </p>
       </div>
-      <Button aria-label="加载中" variant="ghost" size="icon-sm" onClick={onDelete} disabled={deleting}>
+      <Button
+        aria-label="加载中"
+        variant="ghost"
+        size="icon-sm"
+        onClick={onDelete}
+        disabled={deleting}
+      >
         {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
       </Button>
     </div>
@@ -108,7 +115,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
         </div>
         <div className="space-y-1">
           <Label htmlFor="wechat-kb-text">正文</Label>
-          <textarea
+          <Textarea
             id="wechat-kb-text"
             value={text}
             onChange={(e) => setText(e.target.value)}

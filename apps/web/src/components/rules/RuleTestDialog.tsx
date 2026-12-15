@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useRules } from '@/hooks/use-rules'
 import { useRulesStore } from '@/stores/rules'
-import { Button, CloseButton } from '@ihui/ui-react'
+import { Button, CloseButton, Textarea } from '@ihui/ui-react'
 
 function RuleTestDialog() {
   const t = useTranslations('rules')
@@ -56,7 +56,7 @@ function RuleTestDialog() {
           >
             {t('inputMessage')}
           </label>
-          <textarea
+          <Textarea
             id="rule-test-msg"
             value={testMessage}
             onChange={(e) => setTestMessage(e.target.value)}

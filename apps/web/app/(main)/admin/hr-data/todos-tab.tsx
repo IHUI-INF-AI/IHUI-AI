@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { ClipboardCheck, AlertTriangle, Info, Hand, Check } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { TODO_RESOURCE, IMPORT_PERM, severityTone, type TodoSeverity } from './helpers'
 import { api } from './types'
@@ -169,14 +169,14 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         )}
         <label className="text-body">
           {t('todoFilter')}
-          <select
+          <NativeSelect
             className={inputCls}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'open' | 'all')}
           >
             <option value="open">{t('todoStatusOpen')}</option>
             <option value="all">{t('todoStatusAll')}</option>
-          </select>
+          </NativeSelect>
         </label>
       </div>
 
@@ -292,7 +292,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                       {t('todoStatusIgnored')}
                     </label>
                   </div>
-                  <textarea
+                  <Textarea
                     className={`${inputCls} w-full`}
                     rows={2}
                     placeholder={t('todoNotePlaceholder')}

@@ -22,7 +22,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { Button, Card, CardContent, Input, Label, TapTarget } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -298,7 +298,6 @@ export default function EduAiVideoComposePage() {
 
   return (
     <PageShell className="space-y-4">
-      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <Clapperboard className="h-7 w-7 text-primary" />
@@ -312,7 +311,7 @@ export default function EduAiVideoComposePage() {
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <div className="space-y-1.5">
             <Label htmlFor="video-prompt">{t('promptLabel')}</Label>
-            <textarea
+            <Textarea
               id="video-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}

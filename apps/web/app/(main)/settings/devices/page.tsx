@@ -35,6 +35,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  NativeSelect,
 } from '@ihui/ui-react'
 import {
   cancelDeviceTask,
@@ -500,7 +501,6 @@ export default function DevicesPage() {
 
   return (
     <PageShell className="space-y-4">
-
       {/* ===== 设备列表 ===== */}
       <Card>
         <CardHeader>
@@ -706,7 +706,7 @@ export default function DevicesPage() {
               <span className="mb-1 block text-muted-foreground">
                 {t('devices.delegateSessionLabel')}
               </span>
-              <select
+              <NativeSelect
                 data-testid="delegate-session-select"
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
                 value={delegateSessionId}
@@ -718,13 +718,13 @@ export default function DevicesPage() {
                     {c.title || c.id}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block text-label">
               <span className="mb-1 block text-muted-foreground">
                 {t('devices.delegateDeviceLabel')}
               </span>
-              <select
+              <NativeSelect
                 data-testid="delegate-device-select"
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
                 value={delegateDeviceId}
@@ -738,7 +738,7 @@ export default function DevicesPage() {
                       {d.name}
                     </option>
                   ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <label className="block text-label">
@@ -797,7 +797,7 @@ export default function DevicesPage() {
               <span className="mb-1 block text-muted-foreground">
                 {t('devices.delegateDeviceLabel')}
               </span>
-              <select
+              <NativeSelect
                 data-testid="tasks-device-select"
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
                 value={tasksDeviceId}
@@ -812,7 +812,7 @@ export default function DevicesPage() {
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <Button
               variant="outline"

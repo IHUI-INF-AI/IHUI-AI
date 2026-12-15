@@ -61,7 +61,15 @@ export default [
   {
     files: ['**/*.{tsx,jsx}'],
     plugins: { 'jsx-a11y': jsxA11y },
-    rules: { ...jsxA11y.configs.recommended.rules },
+    rules: {
+      ...jsxA11y.configs.recommended.rules,
+      // 这三个是 forwardRef 到原生 input/textarea/select 的基座,label 包裹或
+      // htmlFor+id 关联即算关联;否则标签换成自定义组件后本规则会误报未关联。
+      'jsx-a11y/label-has-associated-control': [
+        'error',
+        { controlComponents: ['Input', 'Textarea', 'NativeSelect'] },
+      ],
+    },
   },
   {
     files: ['src/components/media/ThreeDViewer.tsx'],

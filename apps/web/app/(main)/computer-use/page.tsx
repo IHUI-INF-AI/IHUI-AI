@@ -10,7 +10,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import {
   Camera,
   Check,
@@ -320,7 +320,7 @@ export default function ComputerUsePage() {
               </code>
             )}
           </p>
-          <textarea
+          <Textarea
             value={typeText}
             onChange={(e) => setTypeText(e.target.value)}
             rows={3}

@@ -28,7 +28,7 @@ import { permissionDecisionWord } from '@ihui/shared/chat'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 // 2026-09-14 接线 CollapsibleOutput 孤儿组件(规划 5.8 长输出折叠):运行时输出不再裸 pre-wrap 撑爆面板
 import { CollapsibleOutput } from '@/components/ai/collapsible-output'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 interface AgentRuntimePanelProps {
   className?: string
@@ -328,7 +328,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
 
         <footer className="shrink-0 p-3">
           <div className="flex items-end gap-2">
-            <textarea
+            <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -345,7 +345,9 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             {/* 硬停(掐断本地流)与暂停(服务端在安全点停住循环)是两件事,所以两个动作
                 各留各的入口:运行中额外给一枚紧凑停止钮,主钮则分岔成 暂停 / 继续 / 执行。 */}
             {status === 'running' && (
-              <Button variant="destructive" size="icon-lg"
+              <Button
+                variant="destructive"
+                size="icon-lg"
                 type="button"
                 onClick={handleStop}
                 aria-label={t('stop')}

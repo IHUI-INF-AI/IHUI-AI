@@ -11,7 +11,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { useRules } from '@/hooks/use-rules'
 import { useRulesStore } from '@/stores/rules'
 import type { RuleInput, RuleMatchType, RuleScope } from '@ihui/types'
-import { Button, CloseButton, Input } from '@ihui/ui-react'
+import { Button, CloseButton, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 
 const SCOPE_OPTIONS = [
   { value: 'global', labelKey: 'scopeGlobal' },
@@ -135,7 +135,7 @@ function RuleEditDialog() {
               >
                 {t('fieldLabelScope')}
               </label>
-              <select
+              <NativeSelect
                 id="rule-scope"
                 value={scope}
                 onChange={(e) => setScope(e.target.value as RuleScope)}
@@ -147,7 +147,7 @@ function RuleEditDialog() {
                   </option>
                 ))}
                 <option value="agent">Agent</option>
-              </select>
+              </NativeSelect>
             </div>
             <div className="w-24">
               <label
@@ -175,7 +175,7 @@ function RuleEditDialog() {
               >
                 {t('fieldLabelMatchType')}
               </label>
-              <select
+              <NativeSelect
                 id="rule-match-type"
                 value={matchType}
                 onChange={(e) => setMatchType(e.target.value as RuleMatchType)}
@@ -186,7 +186,7 @@ function RuleEditDialog() {
                     {t(opt.labelKey)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             {matchType !== 'always' && (
               <div className="flex-1 min-w-0">
@@ -212,7 +212,7 @@ function RuleEditDialog() {
           >
             {t('fieldLabelContent')}
           </label>
-          <textarea
+          <Textarea
             id="rule-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}

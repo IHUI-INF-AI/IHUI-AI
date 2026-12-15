@@ -27,7 +27,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -518,7 +518,7 @@ export default function GenUiConsolePage() {
                 )}
               </div>
 
-              <textarea
+              <Textarea
                 className={TEXTAREA_CLASS}
                 value={text}
                 onChange={(event) => setText(event.target.value)}

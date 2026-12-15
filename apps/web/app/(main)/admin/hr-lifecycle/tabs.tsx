@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, UserCheck } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import {
   api,
@@ -293,14 +293,18 @@ export function ContractsTab() {
         title={t('contractsTitle')}
         actions={
           <div className="flex items-center gap-1">
-            <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <NativeSelect
+              className={field}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
               <option value="">{t('allStatus')}</option>
               {['draft', 'signed', 'expired', 'terminated', 'renewed'].map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <button className={btnGhost} onClick={() => contractsQ.refetch()}>
               <RefreshCw className="h-3 w-3" />
               {t('refresh')}
@@ -482,7 +486,7 @@ export function RecruitTab() {
       render: (c) => (
         <>
           <div className="flex flex-wrap items-center gap-1">
-            <select
+            <NativeSelect
               className={`${field} !py-0.5 text-size-caption`}
               value={c.stage}
               onChange={(e) => advance.mutate({ id: c.id, stage: e.target.value })}
@@ -493,7 +497,7 @@ export function RecruitTab() {
                   {s}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             {c.stage === 'offer' && (
               <button
                 className={btnGhost}
@@ -511,7 +515,7 @@ export function RecruitTab() {
                 value={hireNo}
                 onChange={(e) => setHireNo(e.target.value)}
               />
-              <select
+              <NativeSelect
                 className={`${field} text-size-caption`}
                 value={hireDept}
                 onChange={(e) => setHireDept(e.target.value)}
@@ -522,7 +526,7 @@ export function RecruitTab() {
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <Button
                 size="sm"
                 disabled={!hireNo.trim() || !hireDept || hire.isPending}
@@ -547,14 +551,18 @@ export function RecruitTab() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
-          <select className={field} value={deptId} onChange={(e) => setDeptId(e.target.value)}>
+          <NativeSelect
+            className={field}
+            value={deptId}
+            onChange={(e) => setDeptId(e.target.value)}
+          >
             <option value="">{t('pickDept')}</option>
             {depts.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <input
             className={`${field} w-16`}
             type="number"
@@ -588,7 +596,7 @@ export function RecruitTab() {
             value={candName}
             onChange={(e) => setCandName(e.target.value)}
           />
-          <select
+          <NativeSelect
             className={field}
             value={openingId}
             onChange={(e) => setOpeningId(e.target.value)}
@@ -599,7 +607,7 @@ export function RecruitTab() {
                 {o.title}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <Button
             size="sm"
             disabled={!candName.trim() || !openingId || createCand.isPending}

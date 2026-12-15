@@ -7,7 +7,7 @@
  */
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react'
+import { SearchInput, NativeSelect } from '@ihui/ui-react'
 
 import { selectClass } from '../helpers'
 
@@ -30,7 +30,7 @@ export function TenantFilter({ search, onSearchChange, state, onStateChange }: T
         size="lg"
         wrapperClassName="max-w-xs flex-1"
       />
-      <select
+      <NativeSelect
         className={selectClass}
         value={state}
         onChange={(e) => onStateChange(e.target.value)}
@@ -41,7 +41,7 @@ export function TenantFilter({ search, onSearchChange, state, onStateChange }: T
         <option value="paused">{t('statePaused')}</option>
         <option value="creating">{t('stateCreating')}</option>
         <option value="not-found">{t('stateNotFound')}</option>
-      </select>
+      </NativeSelect>
     </div>
   )
 }

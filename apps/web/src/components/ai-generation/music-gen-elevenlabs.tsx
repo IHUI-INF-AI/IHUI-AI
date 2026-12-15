@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
@@ -75,7 +76,7 @@ export function MusicGenElevenlabs() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="elevenlabs-prompt">{t('prompt')}</Label>
-          <textarea
+          <Textarea
             id="elevenlabs-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

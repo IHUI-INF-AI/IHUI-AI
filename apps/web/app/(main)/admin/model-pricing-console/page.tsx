@@ -26,7 +26,15 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Button, Card, CardContent, CardHeader, CardTitle, SelectableChip } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  SelectableChip,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { DataTable } from '@/components/data/DataTable'
@@ -1106,7 +1114,7 @@ export default function PricingConsolePage() {
                 className="font-[weight:inherit] h-8 w-56 rounded-md border border-input bg-transparent pl-7 pr-2 text-label"
               />
             </div>
-            <select
+            <NativeSelect
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
               className="font-[weight:inherit] h-8 rounded-md border border-input bg-transparent px-2 text-label"
@@ -1117,7 +1125,7 @@ export default function PricingConsolePage() {
                   {p.providerCode}({p.zero}零/{p.total})
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <label className="font-[weight:inherit] inline-flex items-center gap-1 text-label">
               <input
                 type="checkbox"

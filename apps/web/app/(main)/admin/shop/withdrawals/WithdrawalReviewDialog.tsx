@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Label,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { textareaClass, CHANNEL_LABEL } from './types'
@@ -46,11 +47,7 @@ export function WithdrawalReviewDialog(props: Props) {
           <DialogTitle>{t('withdrawals.review.title')}</DialogTitle>
           <DialogDescription>{t('withdrawals.review.description')}</DialogDescription>
         </DialogHeader>
-        {reviewErr && (
-          <div className="form-error">
-            {reviewErr}
-          </div>
-        )}
+        {reviewErr && <div className="form-error">{reviewErr}</div>}
         {reviewForm && (
           <div className="space-y-3">
             <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
@@ -62,7 +59,7 @@ export function WithdrawalReviewDialog(props: Props) {
             </div>
             <div className="space-y-2">
               <Label>{t('withdrawals.review.notes')}</Label>
-              <textarea
+              <Textarea
                 className={textareaClass}
                 rows={4}
                 value={reviewForm.notes ?? ''}
@@ -73,7 +70,7 @@ export function WithdrawalReviewDialog(props: Props) {
             {reviewForm.weChatMsg && (
               <div className="space-y-2">
                 <Label>{t('withdrawals.review.trace')}</Label>
-                <textarea
+                <Textarea
                   className={textareaClass}
                   rows={6}
                   value={reviewForm.weChatMsg}

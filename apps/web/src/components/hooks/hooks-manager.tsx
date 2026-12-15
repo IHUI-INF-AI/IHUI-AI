@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Loader2, Pencil, Play, Plus, ScrollText, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Button, Card, CloseButton, Input, Switch } from '@ihui/ui-react'
+import { Button, Card, CloseButton, Input, NativeSelect, Switch, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common/Empty'
 import { formatDate } from '@/lib/date-utils'
@@ -440,7 +440,7 @@ function HookEditor({
 
             {/* 事件 */}
             <Field label={t('fieldEvent')} required>
-              <NativeSelect
+              <TypedSelect
                 value={draft.event}
                 onChange={(v) => onChange({ event: v as HookTriggerEvent })}
                 options={eventOptions}
@@ -449,7 +449,7 @@ function HookEditor({
 
             {/* 条件表达式 */}
             <Field label={t('fieldCondition')} hint={t.raw('conditionHint') as string}>
-              <textarea
+              <Textarea
                 className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.condition}
                 onChange={(e) => onChange({ condition: e.target.value })}
@@ -461,7 +461,7 @@ function HookEditor({
 
             {/* 动作类型 */}
             <Field label={t('fieldActionType')} required>
-              <NativeSelect
+              <TypedSelect
                 value={draft.actionType}
                 onChange={(v) => onChange({ actionType: v as HookActionType })}
                 options={actionTypeOptions}
@@ -561,14 +561,14 @@ function HookActionConfigForm({
           />
         </Field>
         <Field label={t('fieldHttpMethod')}>
-          <NativeSelect
+          <TypedSelect
             value={draft.webhookMethod}
             onChange={(v) => onChange({ webhookMethod: v as 'GET' | 'POST' | 'PUT' })}
             options={HTTP_METHOD_OPTIONS}
           />
         </Field>
         <Field label={t('fieldHeaders')}>
-          <textarea
+          <Textarea
             className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookHeaders}
             onChange={(e) => onChange({ webhookHeaders: e.target.value })}
@@ -576,7 +576,7 @@ function HookActionConfigForm({
           />
         </Field>
         <Field label={t('fieldBodyTemplate')} hint={t.raw('bodyTemplateHint') as string}>
-          <textarea
+          <Textarea
             className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.webhookBody}
             onChange={(e) => onChange({ webhookBody: e.target.value })}
@@ -590,7 +590,7 @@ function HookActionConfigForm({
     return (
       <div className="flex flex-col gap-3 rounded-md border border-border p-3">
         <Field label={t('fieldShellCommand')} required hint={t('shellCommandHint')}>
-          <textarea
+          <Textarea
             className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
             value={draft.scriptCommand}
             onChange={(e) => onChange({ scriptCommand: e.target.value })}
@@ -606,7 +606,7 @@ function HookActionConfigForm({
     return (
       <div className="flex flex-col gap-3 rounded-md border border-border p-3">
         <Field label={t('fieldNotifyChannel')}>
-          <NativeSelect
+          <TypedSelect
             value={draft.notifyChannel}
             onChange={(v) =>
               onChange({ notifyChannel: v as 'toast' | 'notification' | 'email' | 'webhook' })
@@ -636,14 +636,14 @@ function HookActionConfigForm({
               />
             </Field>
             <Field label={t('fieldHttpMethod')}>
-              <NativeSelect
+              <TypedSelect
                 value={draft.webhookMethod}
                 onChange={(v) => onChange({ webhookMethod: v as 'GET' | 'POST' | 'PUT' })}
                 options={HTTP_METHOD_OPTIONS}
               />
             </Field>
             <Field label={t('fieldHeaders')}>
-              <textarea
+              <Textarea
                 className="flex min-h-[60px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-label shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={draft.webhookHeaders}
                 onChange={(e) => onChange({ webhookHeaders: e.target.value })}
@@ -781,7 +781,8 @@ function Field({
   )
 }
 
-function NativeSelect<T extends string>({
+// 泛型适配层:保留 onChange 回传值的字面量类型 T,几何与交互全部走全局 NativeSelect 基座。
+function TypedSelect<T extends string>({
   value,
   onChange,
   options,
@@ -791,17 +792,13 @@ function NativeSelect<T extends string>({
   options: readonly { value: T; label: string }[]
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value as T)}
-      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-    >
+    <NativeSelect value={value} onChange={(e) => onChange(e.target.value as T)}>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

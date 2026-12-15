@@ -31,7 +31,7 @@ import {
   type AnnotationAnchorLabelId,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 export interface AnnotationAnchorLabelProps {
   /** 锚点坐标(kind + 各类坐标字段) */
@@ -121,7 +121,7 @@ export function AnnotationAnchorLabel({
 
       {!terminal ? (
         <>
-          <textarea
+          <Textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('taskInputPlaceholder')}

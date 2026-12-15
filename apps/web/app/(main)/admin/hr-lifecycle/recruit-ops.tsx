@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { rowsOf } from '@/lib/api-rows'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { Card, Empty, Badge, field } from './ui'
 import { api, HR_RESOURCE, type HrOpening } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -84,7 +84,7 @@ export function RecruitOps() {
         const next = pending[o.id] ?? o.status
         return (
           <div className="flex items-center gap-1">
-            <select
+            <NativeSelect
               className={field}
               value={next}
               onChange={(e) => setPending({ ...pending, [o.id]: e.target.value })}
@@ -94,7 +94,7 @@ export function RecruitOps() {
                   {st}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <Button
               size="sm"
               disabled={next === o.status || setStatus.isPending}

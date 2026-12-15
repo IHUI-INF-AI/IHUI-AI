@@ -7,7 +7,15 @@
 import * as React from 'react'
 import { Download, Upload, Loader2 } from 'lucide-react'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Label,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -135,7 +143,7 @@ export default function ExportPage() {
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
               <Label className="text-label">选择主题</Label>
-              <select
+              <NativeSelect
                 value={themeId}
                 onChange={(e) => setThemeId(e.target.value)}
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
@@ -145,7 +153,7 @@ export default function ExportPage() {
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="space-y-1.5">
               <Label className="text-label">格式</Label>

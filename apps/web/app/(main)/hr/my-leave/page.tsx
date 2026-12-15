@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CalendarDays, ChevronDown, Loader2, Send } from 'lucide-react'
 
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Card, CardContent, Button, Textarea } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
@@ -71,7 +71,8 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
 
   return (
     <div className="space-y-1">
-      <Button variant="outline"
+      <Button
+        variant="outline"
         type="button"
         className="inline-flex items-center gap-1 rounded-md border border-stroke-subtle px-2 py-0.5 text-label hover:bg-muted"
         aria-expanded={open}
@@ -191,9 +192,7 @@ export default function MyLeavePage() {
           {t('loading')}
         </div>
       ) : meQuery.error ? (
-        <div className="form-error-box">
-          {(meQuery.error as Error).message}
-        </div>
+        <div className="form-error-box">{(meQuery.error as Error).message}</div>
       ) : !employee ? (
         // 未绑定:只展示待确认关联(HR 邀请 + 本人同意)或"联系 HR"提示
         <HrSelfLinkPanel />
@@ -245,7 +244,7 @@ export default function MyLeavePage() {
               </div>
               <label className="block space-y-1 text-body">
                 <span className="block text-label text-muted-foreground">{t('colReason')}</span>
-                <textarea
+                <Textarea
                   className="min-h-[72px] w-full rounded-md border border-input bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
                   placeholder={t('leaveReasonPh')}
                   value={reason}
@@ -276,9 +275,7 @@ export default function MyLeavePage() {
                 {t('loading')}
               </div>
             ) : leavesQuery.error ? (
-              <div className="form-error-box">
-                {(leavesQuery.error as Error).message}
-              </div>
+              <div className="form-error-box">{(leavesQuery.error as Error).message}</div>
             ) : rows.length === 0 ? (
               <div className="flex items-center justify-center rounded-lg border border-dashed py-6 text-body text-muted-foreground">
                 {t('noData')}

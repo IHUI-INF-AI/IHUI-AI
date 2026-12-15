@@ -17,6 +17,8 @@ import {
   DialogTitle,
   Input,
   Label,
+  Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { createCheckinAccount } from '@ihui/api-client'
 import {
@@ -385,7 +387,7 @@ export function AddAccountDialog({
               <div className="mt-3 space-y-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="checkin-platform">{t('platformLabel')}</Label>
-                  <select
+                  <NativeSelect
                     id="checkin-platform"
                     data-testid="platform-select"
                     value={addPlatform}
@@ -398,7 +400,7 @@ export function AddAccountDialog({
                     <option value="workbuddy">{t('platformWorkbuddy')}</option>
                     <option value="qoder">{t('platformQoder')}</option>
                     <option value="minimax">{t('platformMinimax')}</option>
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="checkin-name">{t('name')}</Label>
@@ -412,7 +414,7 @@ export function AddAccountDialog({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="checkin-jwt">{t('jwt')}</Label>
-                  <textarea
+                  <Textarea
                     id="checkin-jwt"
                     value={jwt}
                     onChange={(e) => setJwt(e.target.value)}
@@ -423,7 +425,7 @@ export function AddAccountDialog({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="checkin-device-map">{t('deviceMap')}</Label>
-                  <textarea
+                  <Textarea
                     id="checkin-device-map"
                     value={deviceMapText}
                     onChange={(e) => setDeviceMapText(e.target.value)}

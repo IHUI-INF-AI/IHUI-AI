@@ -24,6 +24,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 import type { Template, TForm } from './types'
 
@@ -72,11 +73,7 @@ export function CertTemplateDialog({
               {showPreview ? t('previewTitle') : editing ? t('editTitle') : t('createTitle')}
             </DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           {showPreview ? (
             <div className="space-y-3">
               {form.backgroundImage.trim() ? (
@@ -125,7 +122,7 @@ export function CertTemplateDialog({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tpl-desc">{t('labelDescription')}</Label>
-                <textarea
+                <Textarea
                   id="tpl-desc"
                   className={textareaClass}
                   rows={3}
@@ -153,7 +150,7 @@ export function CertTemplateDialog({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tpl-cond">{t('fieldAwardConditions')}</Label>
-                <textarea
+                <Textarea
                   id="tpl-cond"
                   className={textareaClass}
                   rows={3}
@@ -225,7 +222,7 @@ export function CertTemplateDialog({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tpl-config">{t('labelTemplateConfig')}</Label>
-                <textarea
+                <Textarea
                   id="tpl-config"
                   className={cn(textareaClass, 'font-mono')}
                   rows={4}

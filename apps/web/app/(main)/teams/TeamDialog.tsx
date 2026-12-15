@@ -18,6 +18,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  Textarea,
 } from '@ihui/ui-react'
 
 interface Props {
@@ -64,11 +65,7 @@ export function TeamDialog({
             <DialogDescription>{t('createTeamDesc')}</DialogDescription>
           </DialogHeader>
 
-          {formError && (
-            <div className="form-error">
-              {formError}
-            </div>
-          )}
+          {formError && <div className="form-error">{formError}</div>}
 
           <div className="space-y-2">
             <Label htmlFor="team-name">{t('name')}</Label>
@@ -94,7 +91,7 @@ export function TeamDialog({
 
           <div className="space-y-2">
             <Label htmlFor="team-description">{t('description')}</Label>
-            <textarea
+            <Textarea
               id="team-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}

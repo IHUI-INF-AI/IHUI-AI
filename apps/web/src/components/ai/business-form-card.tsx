@@ -15,16 +15,14 @@
 // 不触发任何 create/save 提交。
 //
 // **复用映射(自证,共享层优先)**:
-//   · Input / Label / Button  ← @ihui/ui-react(表单件唯一视觉来源)
-//   · 正文多行输入            ← ui-react 无 Textarea 导出(index.ts 全量核对),
-//     此处以原生 <textarea> 补位并沿用 Input 同款样式类 —— 唯一端内补位,已在上游
-//     自证结论中列明;ui-react 补 Textarea 后应替换。
+//   · Input / Textarea / Label / Button ← @ihui/ui-react(表单件唯一视觉来源,
+//     Input 与 Textarea 共用 input-spec 几何;多行字段直接用 Textarea)。
 //   · 校验/状态机/折叠判定     ← 判定层纯函数,端内零自判。
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Button, Input, Label, TapTarget } from '@ihui/ui-react'
+import { Button, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { FormResponseStatus } from '@/stores/business-forms'
@@ -83,9 +81,6 @@ export interface BusinessFormCardProps {
   className?: string
   'data-testid'?: string
 }
-
-const INPUT_CLASS =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50'
 
 export function BusinessFormCard({
   kind,
@@ -185,8 +180,8 @@ export function BusinessFormCard({
               {t(formFieldLabelKey(kind, field.key))}
             </Label>
             {field.type === 'multiline' ? (
-              <textarea
-                className={cn(INPUT_CLASS, 'h-20 py-2')}
+              <Textarea
+                className="h-20"
                 value={raw[field.key] ?? ''}
                 placeholder={t(formFieldLabelKey(kind, field.key))}
                 disabled={!filling}

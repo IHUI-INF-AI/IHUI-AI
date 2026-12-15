@@ -7,7 +7,7 @@ import { Loader2, AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { SpecPanelApi } from './useSpecPanel'
 import { RISK_BADGE, RISK_LABEL } from './constants'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 
 export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -33,7 +33,7 @@ export function SpecImpactTab({ p }: { p: SpecPanelApi }) {
           <span>{p.impactLoading ? '分析中' : '分析影响'}</span>
         </Button>
       </div>
-      <textarea
+      <Textarea
         value={p.impactInput}
         onChange={(e) => p.setImpactInput(e.target.value)}
         placeholder={t('proposedChangePlaceholder')}

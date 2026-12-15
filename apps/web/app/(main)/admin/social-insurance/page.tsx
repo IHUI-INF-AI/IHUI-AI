@@ -31,7 +31,7 @@ import {
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { FeaturePageShell } from '@/components/layout'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { Badge, Card, btnGhost, field } from '../hr-lifecycle/ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -323,328 +323,352 @@ export default function SocialInsurancePage() {
       >
         <div className="space-y-3">
           <div className="flex gap-1.5">
-            <Button size="sm" variant={tab === 'unit' ? 'default' : 'outline'} onClick={() => setTab('unit')}>单位业务台</Button>
-            <Button size="sm" variant={tab === 'personal' ? 'default' : 'outline'} onClick={() => setTab('personal')}>个人台账</Button>
+            <Button
+              size="sm"
+              variant={tab === 'unit' ? 'default' : 'outline'}
+              onClick={() => setTab('unit')}
+            >
+              单位业务台
+            </Button>
+            <Button
+              size="sm"
+              variant={tab === 'personal' ? 'default' : 'outline'}
+              onClick={() => setTab('personal')}
+            >
+              个人台账
+            </Button>
           </div>
           {tab === 'unit' ? (
             <UnitWorkbench />
           ) : (
             <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Card
-              title="本月状态"
-              actions={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}
-            >
-              <p className="text-title font-semibold">{statusLabel}</p>
-              <p className="text-label text-muted-foreground">{summary?.currentMonth ?? '—'}</p>
-            </Card>
-            <Card title={`${summary?.year ?? ''} 年累计`}>
-              <p className="text-title font-semibold">¥ {moneyText(summary?.yearPaid)}</p>
-              <p className="text-label text-muted-foreground">只统计已缴月份</p>
-            </Card>
-            <Card
-              title="缺缴月份"
-              actions={
-                (summary?.missingMonths.length ?? 0) > 0 ? (
-                  <AlertTriangle className="h-4 w-4 text-warning" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4 text-success" />
-                )
-              }
-            >
-              <p className="text-title font-semibold">{summary?.missingMonths.length ?? 0} 个月</p>
-              <p className="truncate text-label text-muted-foreground">
-                {summary?.missingMonths.length ? summary.missingMonths.join('、') : '没有断缴'}
-              </p>
-            </Card>
-            <Card
-              title="单位费率"
-              actions={
-                <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
-                  <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                </Button>
-              }
-            >
-              <p className="text-title font-semibold">
-                {summary?.profile?.insuredType === 'unit'
-                  ? summary.unitRate?.ready
-                    ? '已就绪'
-                    : summary.unitRate
-                      ? '缺项'
-                      : '未配置'
-                  : '不适用'}
-              </p>
-              <p className="text-label text-muted-foreground">
-                {summary?.profile?.insuredType === 'unit'
-                  ? summary.unitRate
-                    ? `${summary.unitRate.regionName} ${summary.unitRate.effectiveYear}`
-                    : '长春当年费率尚未写入'
-                  : '灵活就业/居民按个人台账记'}
-              </p>
-            </Card>
-          </div>
-
-          <Card
-            title="申报入口"
-            actions={<ExternalLink className="h-4 w-4 text-muted-foreground" />}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                onClick={() =>
-                  window.open(
-                    entry?.taxBureauUrl ?? 'https://etax.jilin.chinatax.gov.cn:8443/',
-                    '_blank',
-                    'noopener,noreferrer',
-                  )
-                }
-              >
-                电子税务局（社保业务）
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={launching || !entry?.client.installed}
-                onClick={() => void launchClient()}
-              >
-                <Monitor className="mr-1 h-3.5 w-3.5" />
-                {launching ? '启动中…' : '社保费管理客户端'}
-              </Button>
-            </div>
-            <p className="mt-2 text-label text-muted-foreground">
-              {entry
-                ? entry.client.installed
-                  ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
-                  : '本机未安装客户端；申报以电子税务局为准。'
-                : '正在读取本机客户端状态…'}
-            </p>
-          </Card>
-
-          {summary?.unitRate && !summary.unitRate.ready && (
-            <div className="font-[weight:inherit] rounded-lg border border-warning/30 bg-warning/10 p-3 text-body">
-              <p className="font-medium text-warning">单位费率缺口</p>
-              <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
-                {summary.unitRate.issues.map((it) => (
-                  <li key={it}>{it}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <Card title="参保档案" actions={<Save className="h-4 w-4 text-muted-foreground" />}>
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <label className="text-label">
-                参保人
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.insuredName}
-                  onChange={(e) => setForm((s) => ({ ...s, insuredName: e.target.value }))}
-                  placeholder="姓名"
-                />
-              </label>
-              <label className="text-label">
-                参保类型
-                <select
-                  className={`${field} mt-1 w-full`}
-                  value={form.insuredType}
-                  onChange={(e) =>
-                    setForm((s) => ({ ...s, insuredType: e.target.value as InsuredType }))
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <Card
+                  title="本月状态"
+                  actions={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}
+                >
+                  <p className="text-title font-semibold">{statusLabel}</p>
+                  <p className="text-label text-muted-foreground">{summary?.currentMonth ?? '—'}</p>
+                </Card>
+                <Card title={`${summary?.year ?? ''} 年累计`}>
+                  <p className="text-title font-semibold">¥ {moneyText(summary?.yearPaid)}</p>
+                  <p className="text-label text-muted-foreground">只统计已缴月份</p>
+                </Card>
+                <Card
+                  title="缺缴月份"
+                  actions={
+                    (summary?.missingMonths.length ?? 0) > 0 ? (
+                      <AlertTriangle className="h-4 w-4 text-warning" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 text-success" />
+                    )
                   }
                 >
-                  <option value="unit">单位职工</option>
-                  <option value="flexible">灵活就业</option>
-                  <option value="resident">城乡居民</option>
-                </select>
-              </label>
-              <label className="text-label">
-                参保地
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.regionName}
-                  onChange={(e) => setForm((s) => ({ ...s, regionName: e.target.value }))}
-                  placeholder="长春市"
-                />
-              </label>
-              <label className="text-label">
-                每月缴费日
-                <input
-                  type="number"
-                  min={1}
-                  max={31}
-                  className={`${field} mt-1 w-full`}
-                  value={form.payDay}
-                  onChange={(e) => setForm((s) => ({ ...s, payDay: e.target.value }))}
-                />
-              </label>
-              <label className="text-label">
-                养老状态
-                <select
-                  className={`${field} mt-1 w-full`}
-                  value={form.pensionStatus}
-                  onChange={(e) => setForm((s) => ({ ...s, pensionStatus: e.target.value }))}
+                  <p className="text-title font-semibold">
+                    {summary?.missingMonths.length ?? 0} 个月
+                  </p>
+                  <p className="truncate text-label text-muted-foreground">
+                    {summary?.missingMonths.length ? summary.missingMonths.join('、') : '没有断缴'}
+                  </p>
+                </Card>
+                <Card
+                  title="单位费率"
+                  actions={
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void load()}
+                      disabled={loading}
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    </Button>
+                  }
                 >
-                  <option value="active">在缴</option>
-                  <option value="suspended">暂停</option>
-                  <option value="none">未参</option>
-                </select>
-              </label>
-              <label className="text-label">
-                医疗状态
-                <select
-                  className={`${field} mt-1 w-full`}
-                  value={form.medicalStatus}
-                  onChange={(e) => setForm((s) => ({ ...s, medicalStatus: e.target.value }))}
-                >
-                  <option value="active">在缴</option>
-                  <option value="suspended">暂停</option>
-                  <option value="none">未参</option>
-                </select>
-              </label>
-              <label className="text-label">
-                养老基数
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.pensionBase}
-                  onChange={(e) => setForm((s) => ({ ...s, pensionBase: e.target.value }))}
-                  placeholder="选填"
-                />
-              </label>
-              <label className="text-label">
-                医疗基数
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.medicalBase}
-                  onChange={(e) => setForm((s) => ({ ...s, medicalBase: e.target.value }))}
-                  placeholder="选填"
-                />
-              </label>
-              <label className="text-label">
-                每月养老
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.monthlyPension}
-                  onChange={(e) => setForm((s) => ({ ...s, monthlyPension: e.target.value }))}
-                  placeholder="实缴金额"
-                />
-              </label>
-              <label className="text-label">
-                每月医疗
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.monthlyMedical}
-                  onChange={(e) => setForm((s) => ({ ...s, monthlyMedical: e.target.value }))}
-                  placeholder="实缴金额"
-                />
-              </label>
-              <label className="text-label">
-                起缴月份
-                <input
-                  type="month"
-                  className={`${field} mt-1 w-full`}
-                  value={form.startMonth}
-                  onChange={(e) => setForm((s) => ({ ...s, startMonth: e.target.value }))}
-                />
-              </label>
-              <label className="text-label">
-                备注
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={form.note}
-                  onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))}
-                  placeholder="选填"
-                />
-              </label>
-            </div>
-            <div className="mt-3 flex justify-end">
-              <Button onClick={() => void saveProfile()} disabled={saving}>
-                <Save className="mr-1 h-4 w-4" />
-                保存参保信息
-              </Button>
-            </div>
-          </Card>
+                  <p className="text-title font-semibold">
+                    {summary?.profile?.insuredType === 'unit'
+                      ? summary.unitRate?.ready
+                        ? '已就绪'
+                        : summary.unitRate
+                          ? '缺项'
+                          : '未配置'
+                      : '不适用'}
+                  </p>
+                  <p className="text-label text-muted-foreground">
+                    {summary?.profile?.insuredType === 'unit'
+                      ? summary.unitRate
+                        ? `${summary.unitRate.regionName} ${summary.unitRate.effectiveYear}`
+                        : '长春当年费率尚未写入'
+                      : '灵活就业/居民按个人台账记'}
+                  </p>
+                </Card>
+              </div>
 
-          <Card title="每月缴费台账" actions={<Plus className="h-4 w-4 text-muted-foreground" />}>
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
-              <label className="text-label">
-                月份
-                <input
-                  type="month"
-                  className={`${field} mt-1 w-full`}
-                  value={pay.periodMonth}
-                  onChange={(e) => setPay((s) => ({ ...s, periodMonth: e.target.value }))}
-                />
-              </label>
-              <label className="text-label">
-                养老金额
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={pay.pensionAmount}
-                  onChange={(e) => setPay((s) => ({ ...s, pensionAmount: e.target.value }))}
-                  placeholder="留空取档案"
-                />
-              </label>
-              <label className="text-label">
-                医疗金额
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={pay.medicalAmount}
-                  onChange={(e) => setPay((s) => ({ ...s, medicalAmount: e.target.value }))}
-                  placeholder="留空取档案"
-                />
-              </label>
-              <label className="text-label">
-                状态
-                <select
-                  className={`${field} mt-1 w-full`}
-                  value={pay.status}
-                  onChange={(e) => setPay((s) => ({ ...s, status: e.target.value as PayStatus }))}
-                >
-                  <option value="paid">已缴</option>
-                  <option value="pending">待缴</option>
-                  <option value="failed">失败</option>
-                </select>
-              </label>
-              <label className="text-label">
-                缴费日期
-                <input
-                  type="date"
-                  className={`${field} mt-1 w-full`}
-                  value={pay.paidAt}
-                  onChange={(e) => setPay((s) => ({ ...s, paidAt: e.target.value }))}
-                />
-              </label>
-              <label className="text-label">
-                凭证号
-                <input
-                  className={`${field} mt-1 w-full`}
-                  value={pay.voucherNo}
-                  onChange={(e) => setPay((s) => ({ ...s, voucherNo: e.target.value }))}
-                  placeholder="选填"
-                />
-              </label>
-            </div>
-            <div className="mt-3 flex justify-end">
-              <Button onClick={() => void addPayment()} disabled={saving}>
-                <Plus className="mr-1 h-4 w-4" />
-                落账
-              </Button>
-            </div>
+              <Card
+                title="申报入口"
+                actions={<ExternalLink className="h-4 w-4 text-muted-foreground" />}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      window.open(
+                        entry?.taxBureauUrl ?? 'https://etax.jilin.chinatax.gov.cn:8443/',
+                        '_blank',
+                        'noopener,noreferrer',
+                      )
+                    }
+                  >
+                    电子税务局（社保业务）
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={launching || !entry?.client.installed}
+                    onClick={() => void launchClient()}
+                  >
+                    <Monitor className="mr-1 h-3.5 w-3.5" />
+                    {launching ? '启动中…' : '社保费管理客户端'}
+                  </Button>
+                </div>
+                <p className="mt-2 text-label text-muted-foreground">
+                  {entry
+                    ? entry.client.installed
+                      ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
+                      : '本机未安装客户端；申报以电子税务局为准。'
+                    : '正在读取本机客户端状态…'}
+                </p>
+              </Card>
 
-            <div className="mt-4">
-              <DataTable<Payment>
-                columns={paymentColumns}
-                data={summary?.payments ?? []}
-                rowKey={(p) => p.id}
-                emptyState="还没有缴费记录，先保存参保档案，再把最近一个月落账。"
-              />
-            </div>
-          </Card>
+              {summary?.unitRate && !summary.unitRate.ready && (
+                <div className="font-[weight:inherit] rounded-lg border border-warning/30 bg-warning/10 p-3 text-body">
+                  <p className="font-medium text-warning">单位费率缺口</p>
+                  <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
+                    {summary.unitRate.issues.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-          <p className="text-label text-muted-foreground">
-            说明：本页只做台账与提醒。真实申报、缴费请走吉林省电子税务局「地方特色 -
-            社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
-            参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。
-          </p>
+              <Card title="参保档案" actions={<Save className="h-4 w-4 text-muted-foreground" />}>
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  <label className="text-label">
+                    参保人
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.insuredName}
+                      onChange={(e) => setForm((s) => ({ ...s, insuredName: e.target.value }))}
+                      placeholder="姓名"
+                    />
+                  </label>
+                  <label className="text-label">
+                    参保类型
+                    <NativeSelect
+                      className={`${field} mt-1 w-full`}
+                      value={form.insuredType}
+                      onChange={(e) =>
+                        setForm((s) => ({ ...s, insuredType: e.target.value as InsuredType }))
+                      }
+                    >
+                      <option value="unit">单位职工</option>
+                      <option value="flexible">灵活就业</option>
+                      <option value="resident">城乡居民</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="text-label">
+                    参保地
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.regionName}
+                      onChange={(e) => setForm((s) => ({ ...s, regionName: e.target.value }))}
+                      placeholder="长春市"
+                    />
+                  </label>
+                  <label className="text-label">
+                    每月缴费日
+                    <input
+                      type="number"
+                      min={1}
+                      max={31}
+                      className={`${field} mt-1 w-full`}
+                      value={form.payDay}
+                      onChange={(e) => setForm((s) => ({ ...s, payDay: e.target.value }))}
+                    />
+                  </label>
+                  <label className="text-label">
+                    养老状态
+                    <NativeSelect
+                      className={`${field} mt-1 w-full`}
+                      value={form.pensionStatus}
+                      onChange={(e) => setForm((s) => ({ ...s, pensionStatus: e.target.value }))}
+                    >
+                      <option value="active">在缴</option>
+                      <option value="suspended">暂停</option>
+                      <option value="none">未参</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="text-label">
+                    医疗状态
+                    <NativeSelect
+                      className={`${field} mt-1 w-full`}
+                      value={form.medicalStatus}
+                      onChange={(e) => setForm((s) => ({ ...s, medicalStatus: e.target.value }))}
+                    >
+                      <option value="active">在缴</option>
+                      <option value="suspended">暂停</option>
+                      <option value="none">未参</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="text-label">
+                    养老基数
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.pensionBase}
+                      onChange={(e) => setForm((s) => ({ ...s, pensionBase: e.target.value }))}
+                      placeholder="选填"
+                    />
+                  </label>
+                  <label className="text-label">
+                    医疗基数
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.medicalBase}
+                      onChange={(e) => setForm((s) => ({ ...s, medicalBase: e.target.value }))}
+                      placeholder="选填"
+                    />
+                  </label>
+                  <label className="text-label">
+                    每月养老
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.monthlyPension}
+                      onChange={(e) => setForm((s) => ({ ...s, monthlyPension: e.target.value }))}
+                      placeholder="实缴金额"
+                    />
+                  </label>
+                  <label className="text-label">
+                    每月医疗
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.monthlyMedical}
+                      onChange={(e) => setForm((s) => ({ ...s, monthlyMedical: e.target.value }))}
+                      placeholder="实缴金额"
+                    />
+                  </label>
+                  <label className="text-label">
+                    起缴月份
+                    <input
+                      type="month"
+                      className={`${field} mt-1 w-full`}
+                      value={form.startMonth}
+                      onChange={(e) => setForm((s) => ({ ...s, startMonth: e.target.value }))}
+                    />
+                  </label>
+                  <label className="text-label">
+                    备注
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={form.note}
+                      onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))}
+                      placeholder="选填"
+                    />
+                  </label>
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <Button onClick={() => void saveProfile()} disabled={saving}>
+                    <Save className="mr-1 h-4 w-4" />
+                    保存参保信息
+                  </Button>
+                </div>
+              </Card>
+
+              <Card
+                title="每月缴费台账"
+                actions={<Plus className="h-4 w-4 text-muted-foreground" />}
+              >
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
+                  <label className="text-label">
+                    月份
+                    <input
+                      type="month"
+                      className={`${field} mt-1 w-full`}
+                      value={pay.periodMonth}
+                      onChange={(e) => setPay((s) => ({ ...s, periodMonth: e.target.value }))}
+                    />
+                  </label>
+                  <label className="text-label">
+                    养老金额
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={pay.pensionAmount}
+                      onChange={(e) => setPay((s) => ({ ...s, pensionAmount: e.target.value }))}
+                      placeholder="留空取档案"
+                    />
+                  </label>
+                  <label className="text-label">
+                    医疗金额
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={pay.medicalAmount}
+                      onChange={(e) => setPay((s) => ({ ...s, medicalAmount: e.target.value }))}
+                      placeholder="留空取档案"
+                    />
+                  </label>
+                  <label className="text-label">
+                    状态
+                    <NativeSelect
+                      className={`${field} mt-1 w-full`}
+                      value={pay.status}
+                      onChange={(e) =>
+                        setPay((s) => ({ ...s, status: e.target.value as PayStatus }))
+                      }
+                    >
+                      <option value="paid">已缴</option>
+                      <option value="pending">待缴</option>
+                      <option value="failed">失败</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="text-label">
+                    缴费日期
+                    <input
+                      type="date"
+                      className={`${field} mt-1 w-full`}
+                      value={pay.paidAt}
+                      onChange={(e) => setPay((s) => ({ ...s, paidAt: e.target.value }))}
+                    />
+                  </label>
+                  <label className="text-label">
+                    凭证号
+                    <input
+                      className={`${field} mt-1 w-full`}
+                      value={pay.voucherNo}
+                      onChange={(e) => setPay((s) => ({ ...s, voucherNo: e.target.value }))}
+                      placeholder="选填"
+                    />
+                  </label>
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <Button onClick={() => void addPayment()} disabled={saving}>
+                    <Plus className="mr-1 h-4 w-4" />
+                    落账
+                  </Button>
+                </div>
+
+                <div className="mt-4">
+                  <DataTable<Payment>
+                    columns={paymentColumns}
+                    data={summary?.payments ?? []}
+                    rowKey={(p) => p.id}
+                    emptyState="还没有缴费记录，先保存参保档案，再把最近一个月落账。"
+                  />
+                </div>
+              </Card>
+
+              <p className="text-label text-muted-foreground">
+                说明：本页只做台账与提醒。真实申报、缴费请走吉林省电子税务局「地方特色 -
+                社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。
+                参保类型选择「单位职工」时，单位费率会按参保地 + 当年匹配薪资配置里的费率。
+              </p>
             </>
           )}
         </div>

@@ -25,6 +25,8 @@
 // 「打开方式」应用选择器取 `OPEN_IN_APPS`(文案形态「使用默认电子邮箱应用打开电子邮件」)。
 
 import * as React from 'react'
+import { Textarea, NativeSelect } from '@ihui/ui-react'
+
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -210,7 +212,7 @@ export function WritingBlockCard({
                 ) : null}
               </div>
 
-              <textarea
+              <Textarea
                 value={block.draft}
                 onChange={(e) => onDraftChange?.(block.id, e.target.value)}
                 readOnly={onDraftChange === undefined}
@@ -267,7 +269,7 @@ export function WritingBlockCard({
         <span className="text-size-caption text-muted-foreground" data-open-in-label="">
           {t('openIn.label')}
         </span>
-        <select
+        <NativeSelect
           value={openIn}
           onChange={handleOpenInChange}
           aria-label={t('openIn.label')}
@@ -279,7 +281,7 @@ export function WritingBlockCard({
               {openInText[app]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
     </div>
   )

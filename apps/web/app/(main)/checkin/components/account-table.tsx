@@ -20,6 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  NativeSelect,
 } from '@ihui/ui-react'
 import type { CheckinAccount } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common/TruncatedText'
@@ -219,7 +220,7 @@ export function AccountTable({
     <>
       {/* 平台筛选(恒显)+ 分组筛选(有分组才显示);窄工作区换行不溢出 */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <select
+        <NativeSelect
           data-testid="platform-filter"
           aria-label={t('platformAll')}
           value={platformFilter}
@@ -231,9 +232,9 @@ export function AccountTable({
           <option value="workbuddy">{t('platformWorkbuddy')}</option>
           <option value="qoder">{t('platformQoder')}</option>
           <option value="minimax">{t('platformMinimax')}</option>
-        </select>
+        </NativeSelect>
         {distinctGroups.length > 0 && (
-          <select
+          <NativeSelect
             data-testid="group-filter"
             aria-label={t('filterGroupAll')}
             value={groupFilter}
@@ -247,7 +248,7 @@ export function AccountTable({
               </option>
             ))}
             <option value="">{t('groupUngrouped')}</option>
-          </select>
+          </NativeSelect>
         )}
       </div>
       <div className="rounded-xl border">
@@ -381,9 +382,7 @@ export function AccountTable({
                               <div className="font-medium">{info.remaining ?? '-'}</div>
                               {typeof info.delta === 'number' && info.delta !== 0 && (
                                 <div
-                                  className={
-                                    info.delta > 0 ? 'text-green-600' : 'text-destructive'
-                                  }
+                                  className={info.delta > 0 ? 'text-green-600' : 'text-destructive'}
                                 >
                                   {info.delta > 0 ? `+${info.delta}` : info.delta}
                                 </div>

@@ -34,7 +34,18 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { Badge } from '@/components/data'
 import { Tooltip } from '@/components/feedback'
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, SearchInput, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  SearchInput,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -320,7 +331,7 @@ export default function AiSkillsPageClient() {
             <DialogDescription>{t('importDesc')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <textarea
+            <Textarea
               value={importJson}
               onChange={(e) => setImportJson(e.target.value)}
               placeholder={t('importPlaceholder')}
@@ -380,9 +391,7 @@ function SkillCard({ skill, stats }: SkillCardProps) {
         </div>
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="section-title-sm leading-tight text-foreground">
-              {skill.name}
-            </span>
+            <span className="section-title-sm leading-tight text-foreground">{skill.name}</span>
             <Badge variant={skill.available ? 'success' : 'default'}>
               {skill.available ? td('statusAvailable') : td('statusComingSoon')}
             </Badge>

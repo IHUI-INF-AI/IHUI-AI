@@ -22,7 +22,7 @@ import { CalendarClock, Loader2, Repeat, Sunrise } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, Textarea } from '@ihui/ui-react'
 import { fetchApi } from '@ihui/api-client'
 
 import { masterApi } from './master-api'
@@ -253,7 +253,7 @@ export function MasterScheduleComposer({
         <label className="text-size-badge text-master-ink-subtle" htmlFor="schedule-text">
           提醒什么
         </label>
-        <textarea
+        <Textarea
           id="schedule-text"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -359,7 +359,7 @@ export function MasterScheduleComposer({
             ))}
           </datalist>
           {agent.trim() ? (
-            <textarea
+            <Textarea
               value={task}
               onChange={(event) => setTask(event.target.value)}
               rows={2}

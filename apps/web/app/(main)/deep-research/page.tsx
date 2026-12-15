@@ -11,7 +11,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Button, Textarea } from '@ihui/ui-react'
 import { Loader2, Play, FileText, RefreshCw, Search } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
@@ -112,7 +112,7 @@ export default function DeepResearchPage() {
 
       {/* 输入区 */}
       <div className="mb-6 rounded-xl border p-3">
-        <textarea
+        <Textarea
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           rows={3}

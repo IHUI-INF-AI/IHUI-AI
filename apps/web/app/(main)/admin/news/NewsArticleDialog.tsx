@@ -22,6 +22,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { selectClass } from './types'
@@ -41,11 +42,7 @@ export function NewsArticleDialog(props: Props) {
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && (
-            <div className="form-error">
-              {err}
-            </div>
-          )}
+          {err && <div className="form-error">{err}</div>}
           <div className="space-y-2">
             <Label htmlFor="art-title">{t('fieldTitle')}</Label>
             <Input
@@ -105,7 +102,7 @@ export function NewsArticleDialog(props: Props) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="art-content">{t('fieldContent')}</Label>
-            <textarea
+            <Textarea
               id="art-content"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}

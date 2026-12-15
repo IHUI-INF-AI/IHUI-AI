@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -23,7 +24,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-import { selectClass, textareaClass, DRIVERS } from './helpers'
+import { selectClass, DRIVERS } from './helpers'
 import type { Driver, OssDriver, OssForm } from './types'
 
 interface Props {
@@ -116,23 +117,21 @@ export function OssConfigDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="o-cred">{t('fieldCredentials')}</Label>
-            <textarea
+            <Textarea
               id="o-cred"
               value={form.credentialsJson}
               onChange={(e) => setForm({ ...form, credentialsJson: e.target.value })}
               rows={4}
-              className={textareaClass}
               placeholder='{"accessKey":"","secretKey":"","bucket":"","region":""}'
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="o-cfg">{t('fieldConfig')}</Label>
-            <textarea
+            <Textarea
               id="o-cfg"
               value={form.configJson}
               onChange={(e) => setForm({ ...form, configJson: e.target.value })}
               rows={3}
-              className={textareaClass}
               placeholder='{"endpoint":"","cdn":""}'
             />
           </div>

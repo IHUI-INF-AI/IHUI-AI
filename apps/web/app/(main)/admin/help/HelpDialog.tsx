@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -116,12 +117,12 @@ export function HelpDialog({ open, editing, defaultValues, savePending, onValid,
           </div>
           <div className="space-y-2">
             <Label htmlFor="h-content">{t('fieldContent')}</Label>
-            <textarea
+            <Textarea
               id="h-content"
               {...form.register('content')}
               placeholder={t('contentPlaceholder')}
               rows={6}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
+              className="font-mono"
             />
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-body">

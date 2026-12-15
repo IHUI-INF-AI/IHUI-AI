@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import {} from 'lucide-react'
-import { Input, SearchInput } from '@ihui/ui-react'
+import { Input, SearchInput, NativeSelect } from '@ihui/ui-react'
 import { METHODS, inputClass } from './helpers'
 
 interface Props {
@@ -29,7 +29,7 @@ export function LogFilter({
   const t = useTranslations('admin.logs')
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <select
+      <NativeSelect
         value={method}
         onChange={(e) => onMethodChange(e.target.value)}
         className={inputClass}
@@ -41,7 +41,7 @@ export function LogFilter({
             {m}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       <Input
         value={statusCode}
         onChange={(e) => onStatusCodeChange(e.target.value)}

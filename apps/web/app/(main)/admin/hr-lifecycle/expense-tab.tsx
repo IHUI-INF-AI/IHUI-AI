@@ -10,6 +10,8 @@
  * 前端只展示动作,被 403/409 拒时如实弹原因。
  */
 import * as React from 'react'
+import { NativeSelect } from '@ihui/ui-react'
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -203,14 +205,18 @@ export function ExpenseTab() {
         title={t('expTitle')}
         actions={
           <div className="flex items-center gap-1">
-            <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <NativeSelect
+              className={field}
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
               <option value="">{tHr('allStatus')}</option>
               {['submitted', 'approved', 'rejected', 'paid', 'voided'].map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <button className={btnGhost} onClick={() => listQ.refetch()}>
               <RefreshCw className="h-3 w-3" />
               {t('refresh')}

@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ExternalLink, Loader2 } from 'lucide-react'
-import { Button, Card, CardContent, Input, SelectableChip } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, SelectableChip, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -504,7 +504,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                     >
                       {t('history.editText')}
                     </label>
-                    <textarea
+                    <Textarea
                       id={`draft-text-${task.id}`}
                       value={editText}
                       disabled={saving}

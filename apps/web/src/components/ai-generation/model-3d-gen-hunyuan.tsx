@@ -10,7 +10,16 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Input,
+  Label,
+  Textarea,
+} from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
@@ -94,7 +103,7 @@ export function Model3dGenHunyuan() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="hunyuan-prompt">{t('prompt')}</Label>
-          <textarea
+          <Textarea
             id="hunyuan-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

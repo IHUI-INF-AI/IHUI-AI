@@ -32,7 +32,20 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Label, Switch, TapTarget } from '@ihui/ui-react'
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Switch,
+  TapTarget,
+  Textarea,
+  NativeSelect,
+} from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -288,7 +301,7 @@ export function SamplingParamsPanel({
               </span>
             </div>
             {/* V2 #29:个性预设快捷选择(写入 systemPrompt,自定义文本仍可手改) */}
-            <select
+            <NativeSelect
               data-testid="sampling-personality-preset"
               value={activePreset ?? 'custom'}
               onChange={(e) => applyPreset(e.target.value as PersonalityPresetId)}
@@ -300,8 +313,8 @@ export function SamplingParamsPanel({
                   {tPresets(`${p.id}.label`)}
                 </option>
               ))}
-            </select>
-            <textarea
+            </NativeSelect>
+            <Textarea
               id="sampling-system-prompt"
               data-testid="sampling-system-prompt"
               value={systemPrompt}
@@ -368,7 +381,8 @@ export function SamplingParamsButton({
       side="top"
     >
       <span className="inline-flex">
-        <Button size="icon"
+        <Button
+          size="icon"
           data-testid="sampling-params-trigger"
           data-active={activeCount > 0 ? 'true' : 'false'}
           aria-label={t('triggerAria')}
@@ -379,7 +393,8 @@ export function SamplingParamsButton({
             'relative bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
             activeCount > 0 && 'text-primary ring-1 ring-stroke-selected/40',
           )}
-         variant="icon-muted">
+          variant="icon-muted"
+        >
           <SlidersHorizontal aria-hidden="true" />
           {activeCount > 0 && (
             <span

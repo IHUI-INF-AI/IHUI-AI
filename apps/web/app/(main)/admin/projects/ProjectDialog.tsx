@@ -16,6 +16,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -23,7 +24,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-import { selectClass, textareaClass, STATUS_OPTS, STATUS_KEY } from './helpers'
+import { selectClass, STATUS_OPTS, STATUS_KEY } from './helpers'
 import type { AdminProject, ProjectForm } from './types'
 
 interface Props {
@@ -90,13 +91,12 @@ export function ProjectDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="p-desc">{t('fieldDescription')}</Label>
-            <textarea
+            <Textarea
               id="p-desc"
               value={form.description}
               onChange={(e) => onFormChange({ description: e.target.value })}
               placeholder={t('descPlaceholder')}
               rows={3}
-              className={textareaClass}
             />
           </div>
           <div className="space-y-2">
