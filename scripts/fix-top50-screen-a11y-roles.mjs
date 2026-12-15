@@ -10,6 +10,7 @@
  * accessibilityRole="button"; 有 accessibilityState.selected 的补 "tab"。
  * 不改名称、不改布局、不碰其它标签。默认 dry-run, --write 才落盘。
  */
+import { readJsxTag } from './lib/scan-utils.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,26 +29,8 @@ function maskComments(src) {
     .replace(line, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
 }
 
-function readTag(src, start) {
-  let quote = null
-  let depth = 0
-  for (let i = start; i < src.length; i += 1) {
-    const ch = src[i]
-    if (quote) {
-      if (ch === quote && src[i - 1] !== '\\') quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      continue
-    }
-    if (ch === '{') depth += 1
-    else if (ch === '}') depth -= 1
-    else if (ch === '>' && depth === 0) return { tag: src.slice(start, i + 1), end: i + 1 }
-  }
-  return null
-}
-
+// JSX 标签跨度读法走 lib/scan-utils.readJsxTag(单一真相源,2026-12-15 五份副本清零)
+const readTag = readJsxTag
 const write = process.argv.includes('--write')
 const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))
 let total = 0

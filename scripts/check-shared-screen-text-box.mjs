@@ -15,7 +15,7 @@
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { listTsxFiles } from './lib/scan-utils.mjs'
+import { listTsxFiles, readJsxTag } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,26 +23,9 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
 
-function readTag(src, start) {
-  let quote = null
-  let depth = 0
-  for (let i = start; i < src.length; i += 1) {
-    const ch = src[i]
-    if (quote) {
-      if (ch === quote && src[i - 1] !== '\\') quote = null
-      continue
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch
-      continue
-    }
-    if (ch === '{') depth += 1
-    else if (ch === '}') depth -= 1
-    else if (ch === '>' && depth === 0) return src.slice(start, i + 1)
-  }
-  return null
-}
-
+// JSX 标签跨度读法走 lib/scan-utils.readJsxTag(单一真相源,2026-12-15 五份副本清零);
+// 本门沿用「只要标签原文」的旧契约,故取 .tag。
+const readTag = (src, start) => readJsxTag(src, start)?.tag ?? null
 function listFiles(dir) {
   return listTsxFiles(dir)
 }
