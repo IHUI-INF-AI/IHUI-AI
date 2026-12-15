@@ -22,6 +22,9 @@ $state = Join-Path $jobs '.hot-freeze.json'
 function Test-HotEligible([string]$rel) {
     $r = $rel -replace '\\', '/'
     if ($r -notmatch '^(apps/web|packages)/') { return $false }
+    # 构建自身会重写的生成物不算并行写入
+    if ($r -match '(^|/)next-env\.d\.ts$') { return $false }
+    if ($r -match '\.tsbuildinfo$') { return $false }
     if ($r -match '(^|/)\.env') { return $false }
     if ($r -match '(^|/)(public|assets|static|fonts|images)/') { return $false }
     if ($r -match '(^|/)(node_modules|dist|\.next)') { return $false }
