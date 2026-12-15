@@ -56,3 +56,21 @@ export function stripBlockComments(text) {
 export function stripLineAndBlockComments(text) {
   return stripBlockComments(text).replace(/(^|\n)\s*\/\/[^\n]*/g, '$1')
 }
+/**
+ * 从参数数组解析 `--root` / `--root=<dir>`，返回 { root, error }。
+ *
+ * error 非空即参数不合法（缺值 / 以 - 开头），调用方应 exit 2 而不是静默回落默认根。
+ * root 为 null 且 error 为 null 表示"没给 --root"，由调用方用自己的默认根。
+ */
+export function resolveRootArgFromList(list) {
+  const eq = list.find((a) => a.startsWith('--root='))
+  if (eq !== undefined) {
+    const v = eq.slice('--root='.length)
+    return v ? { root: resolve(v), error: null } : { root: null, error: '--root= 缺目录值' }
+  }
+  const i = list.indexOf('--root')
+  if (i < 0) return { root: null, error: null }
+  const v = list[i + 1]
+  if (!v || v.startsWith('-')) return { root: null, error: '--root 必须带目录值' }
+  return { root: resolve(v), error: null }
+}

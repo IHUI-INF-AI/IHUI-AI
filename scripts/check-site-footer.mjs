@@ -38,6 +38,7 @@
  * 退出码: 0=通过, 1=失败(判据红), 2=无法判定(未判定:取材失败 / 参数矛盾)
  */
 import { readFileSync, existsSync } from 'node:fs'
+import { resolveRootArgFromList } from './lib/scan-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -46,16 +47,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 
 /** `--root <dir>` / `--root=<dir>` 两种形态都必须认(只认一种会让假根被静默忽略 ⇒ 扫真仓假绿)。 */
 function resolveRootArg(list) {
-  const eq = list.find((a) => a.startsWith('--root='))
-  if (eq !== undefined) {
-    const v = eq.slice('--root='.length)
-    return v ? { root: resolve(v), error: null } : { root: null, error: '--root= 缺目录值' }
-  }
-  const i = list.indexOf('--root')
-  if (i < 0) return { root: null, error: null }
-  const v = list[i + 1]
-  if (!v || v.startsWith('-')) return { root: null, error: '--root 必须带目录值' }
-  return { root: resolve(v), error: null }
+  return resolveRootArgFromList(list)
 }
 const argv = process.argv.slice(2)
 const rootArg = resolveRootArg(argv)

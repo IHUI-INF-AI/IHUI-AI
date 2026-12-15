@@ -47,6 +47,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { resolveRootArgFromList } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -62,16 +63,7 @@ const showHelp = argv.includes('--help') || argv.includes('-h')
  * @returns {{root:string|null, error:string|null}}
  */
 function resolveRootArg(list) {
-  const eq = list.find((a) => a.startsWith('--root='))
-  if (eq !== undefined) {
-    const v = eq.slice('--root='.length)
-    return v ? { root: resolve(v), error: null } : { root: null, error: '--root= 缺目录值' }
-  }
-  const i = list.indexOf('--root')
-  if (i < 0) return { root: null, error: null }
-  const v = list[i + 1]
-  if (!v || v.startsWith('-')) return { root: null, error: '--root 必须带目录值' }
-  return { root: resolve(v), error: null }
+  return resolveRootArgFromList(list)
 }
 const rootArg = resolveRootArg(argv)
 if (rootArg.error) {
