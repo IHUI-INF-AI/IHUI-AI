@@ -129,8 +129,8 @@ export function createTagsStyles(tk: AppThemeTokens) {
     },
     popularChipText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
     popularChipCount: { fontSize: rnType.caption.size, opacity: 0.75 },
-    emptyBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['3xl'] },
-    emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    /* 空态 2026-12-15 迁 EmptyState(图标砖 + 标题,标签页两屏统一) */
+    refreshHint: { fontSize: rnType.label.size, color: tk.text.secondary },
     metaLine: { fontSize: rnType.label.size, color: tk.text.secondary },
     descText: { fontSize: rnType.label.size, color: tk.text.secondary },
     groupHead: {

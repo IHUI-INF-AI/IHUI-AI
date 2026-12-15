@@ -20,6 +20,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
 import { createCompanyStyles } from './company-styles'
 
@@ -152,7 +153,7 @@ export function CompanyCapabilitiesScreen({
         {totalHits === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>{t('company.emptyTitle')}</Text>
-            <Text style={styles.emptyText}>{t('company.emptyHint')}</Text>
+            <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme ?? 'light'} title={t('company.emptyHint')} />
             <Tappable
               onPress={() => {
                 setKeyword('')

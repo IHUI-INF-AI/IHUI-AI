@@ -187,12 +187,7 @@ export function createPlanStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     fieldContent: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 18 },
-    emptyBox: {
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['3xl'],
-      paddingHorizontal: rnSpacing.lg,
-    },
+    /* 空态 2026-12-15 迁 EmptyState(计划列表与详情两屏);emptyTitle/emptyDesc 仍服务卡片内一行小提示 */
     emptyTitle: {
       fontSize: rnType.strong.size,
       fontWeight: FONT_WEIGHTS.bold,

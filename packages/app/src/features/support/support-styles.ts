@@ -98,6 +98,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       ...badgeBox,
     },
     badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold },
+    // empty-exempt: 空态内除图标文字外还挂自定义辅助按钮(emptyBtn/assistBtn),需保留专属布局
     emptyBox: {
       borderWidth: StyleSheet.hairlineWidth,
       borderStyle: 'dashed',

@@ -17,6 +17,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
@@ -105,7 +106,7 @@ export function TagDetailScreen({
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
-          {onRefresh ? <Text style={styles.emptyText}>{t('tagsPage.refresh')}</Text> : null}
+          {onRefresh ? <Text style={styles.refreshHint}>{t('tagsPage.refresh')}</Text> : null}
         </View>
       </PageShell>
     )
@@ -127,10 +128,13 @@ export function TagDetailScreen({
   if (!tag) {
     return (
       <PageShell style={styles.container} header={header}>
-        <View style={[styles.card, styles.emptyBox]}>
-          <Tag size={40} color={tk.text.secondary} strokeWidth={2} />
-          <Text style={styles.emptyText}>{t('tagsPage.notFound')}</Text>
-          <Text style={styles.metaLine}>{t('tagsPage.backToList')}</Text>
+        <View style={styles.card}>
+          <EmptyState
+            colorScheme={colorScheme}
+            icon={Tag}
+            title={t('tagsPage.notFound')}
+            desc={t('tagsPage.backToList')}
+          />
         </View>
       </PageShell>
     )
@@ -158,7 +162,7 @@ export function TagDetailScreen({
           {resourcesLoading ? (
             <View style={styles.skeletonRow} />
           ) : list.length === 0 ? (
-            <Text style={styles.emptyText}>{t('tagsPage.emptyResources')}</Text>
+            <EmptyState bare bareSize="bodySm" barePadding="none" colorScheme={colorScheme} title={t('tagsPage.emptyResources')} />
           ) : (
             groups.map(([type, items]) => {
               const Icon = RESOURCE_ICON[type] ?? FileText

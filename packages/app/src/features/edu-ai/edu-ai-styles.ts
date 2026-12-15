@@ -144,16 +144,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     pagerBtnDisabled: { opacity: 0.4 },
-    emptyBox: {
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderStyle: 'dashed',
-      borderColor: tk.stroke.strong,
-      paddingVertical: rnSpacing['2xl'],
-    },
-    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    /* 空态 2026-12-15 迁 EmptyState(虚线框 + 一行字 → 图标砖 + 标题,全站同一套空态语言) */
     errorBox: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -19,6 +19,7 @@ import { TextField } from '../../components/TextField'
 import { BackChevron } from '../../components/BackChevron'
 import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable } from '@ihui/ui-native'
 /**
@@ -416,9 +417,13 @@ export function FinanceAiHubScreen({
           </View>
           <Text style={styles.note}>{t(k('progressDesc'))}</Text>
           {progressSteps.length === 0 ? (
-            <Text style={styles.emptyText}>
-              {isStreaming ? t(k('streaming')) : t(k('progressEmpty'))}
-            </Text>
+            <EmptyState
+              bare
+              bareSize="body"
+              barePadding="none"
+              colorScheme={colorScheme}
+              title={isStreaming ? t(k('streaming')) : t(k('progressEmpty'))}
+            />
           ) : (
             progressSteps.map((step, i) => (
               <View key={`${i}-${step.text}`} style={styles.stepRow}>

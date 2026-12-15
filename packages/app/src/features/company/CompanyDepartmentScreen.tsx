@@ -18,6 +18,7 @@ import { rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
 import { createCompanyStyles } from './company-styles'
 
@@ -68,7 +69,7 @@ export function CompanyDepartmentScreen({
       >
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{t('company.notFoundTitle')}</Text>
-          <Text style={styles.emptyText}>{t('company.notFoundHint')}</Text>
+          <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme ?? 'light'} title={t('company.notFoundHint')} />
           <Tappable onPress={onBack} accessibilityRole="button" style={styles.cta}>
             <Text style={styles.ctaText}>{t('company.backToHub')}</Text>
           </Tappable>

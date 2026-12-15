@@ -16,6 +16,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import type { ExamResultItem, ExamResultReviewItem, TFunction } from '../../types'
 import { cardSurface, Button } from '@ihui/ui-native'
 
@@ -97,7 +98,7 @@ export function ExamResultReviewList({
     <View>
       <Text style={styles.sectionTitle}>{t('examResult.reviewTitle')}</Text>
       {reviews.length === 0 ? (
-        <Text style={styles.emptyText}>{t('examResult.noReview')}</Text>
+        <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('examResult.noReview')} />
       ) : (
         reviews.map((review, index) => {
           const yourAnswer = normalizeExamAnswer(review.yourAnswer)
@@ -253,7 +254,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       marginBottom: rnSpacing.sm,
     },
-    emptyText: { fontSize: rnType.body.size, color: tk.text.medium, marginBottom: rnSpacing.md },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],

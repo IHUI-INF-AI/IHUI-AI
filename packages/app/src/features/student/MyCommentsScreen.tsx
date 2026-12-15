@@ -15,6 +15,7 @@ import type { LucideIcon } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { ListPager } from './ListPager'
@@ -123,10 +124,7 @@ export function MyCommentsScreen({
             <View style={styles.skeletonRow} />
           </View>
         ) : items.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <MessageSquare size={28} color={tk.text.secondary} strokeWidth={2} />
-            <Text style={styles.emptyText}>{t('studentPage.empty')}</Text>
-          </View>
+          <EmptyState colorScheme={colorScheme} icon={MessageSquare} title={t('studentPage.empty')} />
         ) : (
           <View style={styles.card}>
             {items.map((comment, idx) => {

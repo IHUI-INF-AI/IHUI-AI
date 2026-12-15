@@ -16,6 +16,7 @@ import type {
 import { PLAN_PRIORITY_OPTIONS, PLAN_STEP_STATUS_OPTIONS } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PlanProgressBlock, formatDate } from './PlanListScreen'
@@ -184,13 +185,13 @@ export function PlanDetailScreen({
       <PageShell style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
-            <View style={styles.emptyBox}>
-              <Text style={styles.emptyTitle}>{t('planPage.notFoundTitle')}</Text>
-              <Text style={styles.emptyDesc}>{t('planPage.notFoundDesc')}</Text>
-              <Button onPress={onBack}>
-                <Text style={styles.primaryBtnText}>{t('planPage.backToList')}</Text>
-              </Button>
-            </View>
+            <EmptyState
+                colorScheme={colorScheme}
+                title={t('planPage.notFoundTitle')}
+                desc={t('planPage.notFoundDesc')}
+                actionLabel={t('planPage.backToList')}
+                onAction={onBack}
+              />
           </View>
         </ScrollView>
       </PageShell>

@@ -196,6 +196,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       paddingVertical: rnSpacing.lg,
     },
+    // empty-exempt: 空态文案下方挂 InlineAiAsk 内联问 AI 入口,需保留专属纵向节奏
     emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     code: {

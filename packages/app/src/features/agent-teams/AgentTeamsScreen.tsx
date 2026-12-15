@@ -27,6 +27,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
@@ -293,10 +294,11 @@ export function AgentTeamsScreen({
               <Loading size={20} color={tk.brand.DEFAULT} />
             </View>
           ) : entries.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Users size={28} color={tk.text.secondary} strokeWidth={2} />
-              <Text style={styles.metaText}>{t('agentTeamBoard.inboxEmpty')}</Text>
-            </View>
+            <EmptyState
+                colorScheme={colorScheme}
+                icon={Users}
+                title={t('agentTeamBoard.inboxEmpty')}
+              />
           ) : (
             entries.map((entry) => (
               <View
@@ -417,10 +419,11 @@ export function AgentTeamsScreen({
               <Loading size={20} color={tk.brand.DEFAULT} />
             </View>
           ) : teams.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Users size={32} color={tk.text.secondary} strokeWidth={2} />
-              <Text style={styles.metaText}>{t('agentTeamBoard.empty')}</Text>
-            </View>
+            <EmptyState
+                colorScheme={colorScheme}
+                icon={Users}
+                title={t('agentTeamBoard.empty')}
+              />
           ) : (
             teams.map((team) => (
               <Tappable
@@ -566,7 +569,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     failedTag: { fontSize: rnType.label.size, color: tk.danger.deepText },
     entryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    emptyBox: { alignItems: 'center', paddingVertical: rnSpacing.xl, gap: rnSpacing.sm },
     center: { alignItems: 'center', paddingVertical: rnSpacing.xl },
     createCard: {
       // 2026-12-14 收编:卡面取 cardSurface(卡底 + 卡片圆角,静息无描边)

@@ -9,6 +9,7 @@ import { ScrollView, Text, View } from 'react-native'
 import type { PlanDocument, PlanProgressStats } from '@ihui/shared/plan'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
 import { PageShell } from '../../components/PageShell'
@@ -256,27 +257,16 @@ export function PlanListScreen({
           ))
         ) : (
           <View style={styles.card}>
-            <View style={styles.emptyBox}>
-              <FileText size={28} color={tk.text.secondary} strokeWidth={2} />
-              <Text style={styles.emptyTitle}>
-                {rows.length === 0 ? t('planPage.emptyTitle') : t('planPage.filterEmptyTitle')}
-              </Text>
-              <Text style={styles.emptyDesc}>
-                {rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
-              </Text>
-              {rows.length === 0 ? (
-                <Button
-                  variant="default"
-                  className="h-auto px-0"
-                  style={styles.primaryBtn}
-                  accessibilityLabel={t('planPage.create')}
-                  onPress={onCreate}
-                >
-                  <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
-                  <Text style={styles.primaryBtnText}>{t('planPage.create')}</Text>
-                </Button>
-              ) : null}
-            </View>
+            {/* 2026-12-15:空态收编 EmptyState 完整档(图标砖 + 标题 + 描述 + 主按钮),
+                  原先手搓的 emptyBox/emptyTitle/emptyDesc + 图标按钮一并下线,与全站空态同源。 */}
+              <EmptyState
+                colorScheme={colorScheme}
+                icon={FileText}
+                title={rows.length === 0 ? t('planPage.emptyTitle') : t('planPage.filterEmptyTitle')}
+                desc={rows.length === 0 ? t('planPage.emptyDesc') : t('planPage.filterEmptyDesc')}
+                actionLabel={rows.length === 0 ? t('planPage.create') : undefined}
+                onAction={rows.length === 0 ? onCreate : undefined}
+              />
           </View>
         )}
       </ScrollView>

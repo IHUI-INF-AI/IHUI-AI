@@ -144,7 +144,7 @@ export function CloudRunsScreen({
                 <Text style={styles.outputText}>{detail.output}</Text>
               </View>
             ) : (
-              <Text style={styles.emptyText}>{t('cloudRuns.noOutput')}</Text>
+              <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('cloudRuns.noOutput')} />
             )}
           </View>
         </ScrollView>
@@ -183,9 +183,9 @@ export function CloudRunsScreen({
       ) : null}
 
       {loading && runs.length === 0 ? (
-        <View style={styles.emptyBox}>
+        <View style={styles.loadingBox}>
           <Loading size={20} color={tk.brand.DEFAULT} />
-          <Text style={styles.emptyText}>{t('cloudRuns.loading')}</Text>
+          <Text style={styles.loadingText}>{t('cloudRuns.loading')}</Text>
         </View>
       ) : runs.length === 0 ? (
         <EmptyState

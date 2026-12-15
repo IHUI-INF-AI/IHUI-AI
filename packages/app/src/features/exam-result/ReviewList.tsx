@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { ExamReviewListProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { cardSurface } from '@ihui/ui-native'
 
 /**
@@ -37,7 +38,7 @@ export function ReviewList({
       ) : null}
       {items.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyText}>{emptyText}</Text>
+          <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={emptyText} />
         </View>
       ) : (
         items.map((it, idx) => (
@@ -102,7 +103,6 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: 'transparent',
     },
-    emptyText: { fontSize: rnType.body.size, color: tk.text.secondary },
     card: {
       ...cardSurface(tk),
       gap: rnSpacing.sm,

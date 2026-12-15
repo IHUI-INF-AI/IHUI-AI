@@ -103,8 +103,9 @@ export function createCloudRunsStyles(tk: AppThemeTokens) {
     pageInfo: { fontSize: rnType.label.size, color: tk.text.secondary },
 
     // —— 空态 / 错误 / 加载 ——
-    emptyBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['3xl'] },
-    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    /* 加载占位 2026-12-15 改名 loadingBox:它装的是 Loading + 加载文案,不是空态 */
+    loadingBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['3xl'] },
+    loadingText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     errorBox: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,

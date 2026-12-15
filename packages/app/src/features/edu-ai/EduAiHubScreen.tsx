@@ -28,6 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -553,10 +554,7 @@ export function EduAiHubScreen({
       ) : s.error && s.rows.length === 0 ? (
         <ErrorBox message={s.error} styles={styles} />
       ) : s.rows.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <EmptyIcon size={28} color={tk.text.secondary} strokeWidth={1.5} />
-          <Text style={styles.emptyText}>{emptyText}</Text>
-        </View>
+        <EmptyState colorScheme={colorScheme} icon={EmptyIcon} title={emptyText} />
       ) : (
         <>
           {renderCards(s.rows)}
@@ -595,7 +593,7 @@ export function EduAiHubScreen({
       ) : s.detailError ? (
         <ErrorBox message={s.detailError} styles={styles} />
       ) : !s.detail ? (
-        <Text style={styles.emptyText}>{t('eduAiPage.loadFailed')}</Text>
+        <EmptyState bare bareSize="body" barePadding="none" colorScheme={colorScheme} title={t('eduAiPage.loadFailed')} />
       ) : (
         children
       )}

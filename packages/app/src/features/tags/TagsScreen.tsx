@@ -8,6 +8,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { FONT_WEIGHTS, withAlpha, rnSpacing } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import {
   TAG_CHIP_COLORS,
@@ -145,10 +146,9 @@ export function TagsScreen({
         </View>
 
         {list.length === 0 ? (
-          <View style={[styles.card, styles.emptyBox]}>
-            <Tag size={32} color={tk.text.secondary} strokeWidth={2} />
-            <Text style={styles.emptyText}>{L.empty}</Text>
-          </View>
+          <View style={styles.card}>
+              <EmptyState colorScheme={colorScheme} icon={Tag} title={L.empty} />
+            </View>
         ) : (
           <>
             <View style={styles.card}>

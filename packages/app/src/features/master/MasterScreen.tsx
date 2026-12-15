@@ -112,7 +112,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         style={styles.container}
       >
         {messages.length === 0 ? (
-          <View style={styles.emptyWrap}>
+          <View style={styles.emptyHost}>
             <MasterEmptyState
               styles={styles}
               restoring={restoring}

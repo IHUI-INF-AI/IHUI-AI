@@ -22,6 +22,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 import { createEduAiStyles, EDU_AI_PALETTE } from './edu-ai-styles'
 
 /** 逐题明细(与 api 代理 AiMarkingItem 同形) */
@@ -319,10 +320,7 @@ export function EduAiMarkingScreen({
           </>
         ) : (
           <View style={styles.card}>
-            <View style={styles.emptyBox}>
-              <ImagePlus size={28} color={tk.text.secondary} strokeWidth={1.5} />
-              <Text style={styles.emptyText}>{t('eduMarking.emptyHint')}</Text>
-            </View>
+            <EmptyState colorScheme={colorScheme} icon={ImagePlus} title={t('eduMarking.emptyHint')} />
             <View style={styles.photoHintBox}>
               <Text style={styles.sectionLine}>{t('eduMarking.tipOne')}</Text>
               <Text style={styles.sectionLine}>{t('eduMarking.tipTwo')}</Text>

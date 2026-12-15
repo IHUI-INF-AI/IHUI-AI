@@ -24,6 +24,7 @@ import { getTokens } from '../../theme/tokens'
 import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { PageShell } from '../../components/PageShell'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { Button, Tappable, openExternal } from '@ihui/ui-native'
 /** 步骤名/状态与 packages/api-client/src/endpoints/edu-ai.ts VideoComposeStep* 逐字段同形(结构兼容,薄壳直传)。 */
@@ -487,10 +488,7 @@ export function EduAiVideoComposeScreen({
         {/* 历史任务(会话态) */}
         <View style={styles.card}>
           {tasks.length === 0 ? (
-            <View style={styles.emptyBox}>
-              <Clapperboard size={28} color={tk.text.secondary} strokeWidth={1.5} />
-              <Text style={styles.emptyText}>{t('eduAiPage.videoNoTasks')}</Text>
-            </View>
+            <EmptyState colorScheme={colorScheme} icon={Clapperboard} title={t('eduAiPage.videoNoTasks')} />
           ) : (
             tasks.map((task) => {
               const TaskStatusIcon = STATUS_ICON[task.status]

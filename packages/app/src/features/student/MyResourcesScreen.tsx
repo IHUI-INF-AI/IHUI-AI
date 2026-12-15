@@ -14,6 +14,7 @@ import { Download, Eye, FileText, Trash2 } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
+import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
@@ -130,10 +131,7 @@ export function MyResourcesScreen({
             <View style={styles.skeletonRow} />
           </View>
         ) : items.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <FileText size={28} color={tk.text.secondary} strokeWidth={2} />
-            <Text style={styles.emptyText}>{t('studentPage.empty')}</Text>
-          </View>
+          <EmptyState colorScheme={colorScheme} icon={FileText} title={t('studentPage.empty')} />
         ) : (
           <View style={styles.card}>
             {items.map((resource, idx) => {

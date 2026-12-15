@@ -253,16 +253,7 @@ export function createStudentStyles(tk: AppThemeTokens) {
     pagerBtnTextDisabled: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     pageInfo: { fontSize: rnType.label.size, color: tk.text.secondary },
     // —— 空态 / 错误 / 骨架 ——
-    emptyBox: {
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['3xl'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: tk.stroke.strong,
-      borderStyle: 'dashed',
-    },
-    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    /* 空态 2026-12-15 迁 EmptyState(student 四屏统一图标砖 + 标题) */
     errorBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing['2xl'] },
     errorText: {
       fontSize: rnType.body.size,

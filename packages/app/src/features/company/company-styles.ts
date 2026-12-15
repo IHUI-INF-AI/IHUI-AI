@@ -127,13 +127,7 @@ export function createCompanyStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    emptyText: {
-      fontSize: rnType.label.size,
-      color: tk.text.medium,
-      textAlign: 'center',
-      lineHeight: rnType.label.lineHeight,
-      paddingHorizontal: rnSpacing.lg,
-    },
+    /* 空态 2026-12-15 迁 EmptyState bare(bodySm/medium/居中,留白由 barePadding 承担) */
 
     cta: {
       marginTop: rnSpacing.xs,

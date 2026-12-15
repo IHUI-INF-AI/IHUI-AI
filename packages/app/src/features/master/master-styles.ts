@@ -57,7 +57,8 @@ export function createMasterStyles(tk: AppThemeTokens) {
       list: { flex: 1 },
       // 空态占满正文剩余高度,输入条才会落到底部(原来空态只有卡片高,
       // 剩余空间留在最下面,输入框浮在屏幕中段)。
-      emptyWrap: { flex: 1 },
+      /* 空态壳 2026-12-15 改名 emptyHost:它只负责 flex:1 撑满,空态本体由 MasterEmptyState 专用组件承载(欢迎语+恢复中状态) */
+    emptyHost: { flex: 1 },
       listContent: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
       bubbleRowUser: { flexDirection: 'row', justifyContent: 'flex-end' },
       bubbleRowAssistant: { flexDirection: 'row', justifyContent: 'flex-start' },
