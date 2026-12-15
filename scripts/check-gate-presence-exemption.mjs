@@ -94,6 +94,7 @@
  */
 
 import { dirname, resolve } from 'node:path'
+import { lineOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
@@ -223,16 +224,6 @@ export function scanIfSites(masked, opts = {}) {
   // 行首偏移表(行号 = 命中行在原文/遮罩文里同位 —— mask 是等长的)
   const lineStarts = [0]
   for (let i = 0; i < masked.length; i++) if (masked[i] === '\n') lineStarts.push(i + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const re = /(?:^|[^\w$.])if\s*\(/g
   let m
   while ((m = re.exec(masked))) {
@@ -252,7 +243,7 @@ export function scanIfSites(masked, opts = {}) {
     }
     if (close < 0) continue
     const cond = masked.slice(open + 1, close)
-    if (lineOf(close) - lineOf(open) > windowLines) {
+    if (lineOf(close, lineStarts) - lineOf(open, lineStarts) > windowLines) {
       if (CRED_RE.test(cond) || VERIFY_RE.test(cond)) malformed++
       continue
     }
@@ -288,7 +279,7 @@ export function scanIfSites(masked, opts = {}) {
       while (e < masked.length && masked[e] !== '\n' && masked[e] !== ';') e++
       frag = masked.slice(p, e)
     }
-    sites.push({ cond, closeIdx: close, block, frag, lineIdx: lineOf(m.index) })
+    sites.push({ cond, closeIdx: close, block, frag, lineIdx: lineOf(m.index, lineStarts) })
   }
   return { sites, malformed }
 }

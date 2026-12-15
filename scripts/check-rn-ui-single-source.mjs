@@ -69,6 +69,7 @@
  * 应急:HUSKY_SKIP_RN_UI_SINGLE_SOURCE=1(判据确有误报时用,须在提交信息里写定向说明)
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { lineOf } from './lib/scan-utils.mjs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
@@ -464,20 +465,10 @@ function countDirectAlert(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `alert-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/alert-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -754,20 +745,10 @@ function countDirectOpenUrl(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `open-url-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/open-url-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -803,20 +784,10 @@ function countDirectShare(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `share-exempt: 原因` 即放行(如必须自己判 SharedAction 的场景);一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/share-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -848,20 +819,10 @@ function countTouchableOpacity(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `touchable-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/touchable-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -894,20 +855,10 @@ function countDirectClipboard(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `clipboard-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/clipboard-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -945,20 +896,10 @@ function countDirectAlbumPermission(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `album-perm-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/album-perm-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -996,20 +937,10 @@ function countDirectColorScheme(text, rel, raw) {
   const rawLines = (raw ?? text).split('\n')
   const lineStarts = [0]
   for (let k = 0; k < mask.length; k++) if (mask[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `color-scheme-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/color-scheme-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
@@ -1276,19 +1207,9 @@ function countBarePressable(text) {
   // 行起始偏移表(留痕按"标签所在行往上 8 行"找,行号要从字符偏移反推)
   const lineStarts = [0]
   for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   /** 标签上方 8 行内写 `{/* pressable-exempt: 原因 *\/}` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/pressable-exempt:/.test(lines[j]) && !used.has(j)) {
         used.add(j)
@@ -1715,20 +1636,10 @@ function countSemanticColor(clean, rel, raw) {
   const rawLines = source.split('\n')
   const lineStarts = [0]
   for (let k = 0; k < src.length; k++) if (src[k] === '\n') lineStarts.push(k + 1)
-  const lineOf = (idx) => {
-    let lo = 0
-    let hi = lineStarts.length - 1
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1
-      if (lineStarts[mid] <= idx) lo = mid
-      else hi = mid - 1
-    }
-    return lo
-  }
   const used = new Set()
   /** 该行往上 8 行内写 `color-literal-exempt: 原因` 即放行;一条只认领一处 */
   const exempted = (idx) => {
-    const ln = lineOf(idx)
+    const ln = lineOf(idx, lineStarts)
     for (let j = ln; j >= Math.max(0, ln - 8); j--) {
       if (/color-literal-exempt:/.test(rawLines[j]) && !used.has(j)) {
         used.add(j)
