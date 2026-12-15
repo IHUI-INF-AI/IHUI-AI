@@ -399,6 +399,17 @@ export function candidatesFor({ ref, file, lineText, col, lineHint, pkgDirs }) {
  */
 export function resolveRef({ ref, file, lineText, col, lineHint, pkgDirs, headSet, indexSet, worktreeExists }) {
   const kind = kindOf(file)
+  // 宿主机绝对路径(D:/DevEnv/... 、\\host\share):部署清单里的机器事实,不是仓内引用。
+  // 之前这类行落进「cwd 语境取不到」的未判定桶,让整道门长期 exit 2(§0.3 未判定 ≠ 通过);
+  // 现在单独记 external 桶,只报数、既不判红也不冒充通过。
+  if (/^[A-Za-z]:[\\/]/.test(ref) || ref.startsWith('\\\\')) {
+    return { verdict: 'external', why: '宿主机绝对路径(部署清单/机器事实,不在仓内)', tried: [] }
+  }
+  // 清单里写的是 "D:/DevEnv/..." 而抽取器只截到了盘符后的相对段(DevEnv/...):
+  // 按整行原文再认一次 —— 盘符 + 该 ref 拼起来正是行内的绝对路径,同样属宿主绝对。
+  if (lineText && /[A-Za-z]:[\\/]/.test(lineText) && lineText.replace(/\\/g, '/').includes(`:/${ref}`)) {
+    return { verdict: 'external', why: '宿主机绝对路径(盘符在行内原文里,不在仓内)', tried: [] }
+  }
   if (ref.includes('$') || ref.includes('*') || ref.includes('?') || /[{}%]/.test(ref)) {
     return { verdict: 'undetermined', why: '动态拼接路径(非字面量)', tried: [] }
   }
@@ -633,6 +644,7 @@ function audit({ face, verbose }) {
     rollback: occurrences.filter((o) => o.verdict === 'rollback').length,
     dead: occurrences.filter((o) => o.verdict === 'dead').length,
     undetermined: occurrences.filter((o) => o.verdict === 'undetermined').length,
+    external: occurrences.filter((o) => o.verdict === 'external').length,
   }
   const ms = Number((process.hrtime.bigint() - started) / 1_000_000n)
 
@@ -641,7 +653,7 @@ function audit({ face, verbose }) {
       `文件 ${counts.files}(文本 ${counts.textFiles}/二进制跳过 ${counts.binary}) · ` +
       `候选引用 ${counts.candidates}(唯一 ${counts.candidateUnique}) · 注释内剔除 ${counts.commented} · ` +
       `判定 ${counts.refs}(唯一 ${counts.unique}) · ` +
-      `存在 ${counts.exists} · 回滚态 ${counts.rollback} · 真死 ${counts.dead} · 无法解析 ${counts.undetermined} · ` +
+      `存在 ${counts.exists} · 回滚态 ${counts.rollback} · 真死 ${counts.dead} · 无法解析 ${counts.undetermined} · 宿主绝对 ${counts.external} · ` +
       `耗时 ${ms}ms`,
   )
 
@@ -655,7 +667,9 @@ function audit({ face, verbose }) {
             ? `存在(回滚态:HEAD 有、工作树缺):${o.path}${cwdTxt}`
             : o.verdict === 'dead'
               ? `不存在:${o.path}${cwdTxt}`
-              : `无法解析:${o.why}`
+              : o.verdict === 'external'
+                ? `宿主绝对路径:${o.why}`
+                : `无法解析:${o.why}`
       console.log(`  ${o.file}:${o.line} → ${o.ref} → ${verdict}`)
     }
   }
@@ -681,7 +695,7 @@ function audit({ face, verbose }) {
     for (const o of rollback.slice(0, 10)) console.log(`    · ${o.file}:${o.line} → ${o.ref} → ${o.path}`)
   }
   if (counts.dead === 0 && counts.undetermined === 0) {
-    console.log(`✅ 真死引用 0 处、无法解析 0 处(${counts.exists} 条引用全部解析到 HEAD blob 里的真实文件)`)
+    console.log(`✅ 真死引用 0 处、无法解析 0 处(${counts.exists} 条引用全部解析到 HEAD blob 里的真实文件;宿主绝对路径 ${counts.external} 条不在仓内,只报数)`)
   }
   return judgeReport(counts)
 }
