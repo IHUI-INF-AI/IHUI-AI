@@ -203,7 +203,7 @@ async function collect(face, files) {
   if (face !== 'worktree') {
     const rev = face === 'staged' ? ':' : 'HEAD'
     try {
-      faceTexts = revTexts(rev, files)
+      faceTexts = await revTexts(rev, files)
     } catch (e) {
       throw new Error(`被审面(${face})正文批取失败:${gitErrText(e)}`)
     }
@@ -233,7 +233,7 @@ async function collect(face, files) {
   let anchorTexts = new Map()
   if (anchorFiles.length) {
     try {
-      anchorTexts = revTexts(anchorFace, anchorFiles)
+      anchorTexts = await revTexts(anchorFace, anchorFiles)
     } catch (e) {
       throw new Error(`锚点面(${anchorFace})正文批取失败:${gitErrText(e)}`)
     }

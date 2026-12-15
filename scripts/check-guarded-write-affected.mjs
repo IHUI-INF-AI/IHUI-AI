@@ -580,7 +580,7 @@ async function main() {
   let faceTexts = null
   if (FACE_REV[face] !== null) {
     try {
-      faceTexts = revTexts(FACE_REV[face], listed.files)
+      faceTexts = await revTexts(FACE_REV[face], listed.files)
     } catch (e) {
       console.error(`❌ 被审面(${face})正文批取失败:${gitErrText(e)} ⇒ 未判定`)
       return 2
@@ -626,7 +626,7 @@ async function main() {
   let anchorTexts = new Map()
   if (anchorFiles.length) {
     try {
-      anchorTexts = revTexts(aRev, anchorFiles)
+      anchorTexts = await revTexts(aRev, anchorFiles)
     } catch (e) {
       console.error(`❌ 锚点面(${aRev})正文批取失败:${gitErrText(e)} ⇒ 未判定`)
       return 2
