@@ -20,7 +20,9 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { EyeOff } from 'lucide-react'
+// EyeOff 在 Next 16 桶优化下会解析成 undefined(生产 digest 848033796 的根因),
+// 统一走内联安全版;理由与实测证据见 src/components/icons/lucide-safe.tsx 头部。
+import { EyeOff } from '@/components/icons/lucide-safe'
 
 import { Card, CardContent, CardHeader, CardTitle, Switch } from '@ihui/ui-react'
 

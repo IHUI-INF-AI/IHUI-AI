@@ -18,7 +18,6 @@
  */
 
 import * as React from 'react'
-import type { LucideIcon } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle, Switch } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -30,7 +29,9 @@ export function SectionCard({
   children,
   testId,
 }: {
-  icon: LucideIcon
+  // 放宽为 ComponentType:lucide 具名导入在生产桶优化下可能是 undefined(见 lucide-safe.tsx),
+  // 图标既可能来自 lucide-react,也可能来自内联安全版,两者 props 只有 className 是公约数。
+  icon: React.ComponentType<{ className?: string }>
   title: string
   desc?: string
   children: React.ReactNode

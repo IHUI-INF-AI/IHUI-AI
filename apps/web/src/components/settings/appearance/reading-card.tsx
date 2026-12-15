@@ -16,7 +16,9 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ListTree } from 'lucide-react'
+// ListTree 在 Next 16 桶优化下会解析成 undefined(生产 digest 146830290 的根因),
+// 统一走内联安全版;理由与实测证据见 src/components/icons/lucide-safe.tsx 头部。
+import { ListTree } from '@/components/icons/lucide-safe'
 
 import {
   resolveVerbosityPreset,

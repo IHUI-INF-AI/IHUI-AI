@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ComponentType } from 'react'
+import { createElement, type ComponentType } from 'react'
 import {
   BarChart3,
   User,
@@ -17,7 +17,6 @@ import {
   FileText,
   Bell,
   PackagePlus,
-  LogIn,
   Network,
   KeyRound,
   Bot,
@@ -27,6 +26,35 @@ import {
   UserShield,
   Palette,
 } from 'lucide-react'
+
+/**
+ * 登录安全导航图标(内联 SVG,不走 lucide-react)。
+ *
+ * 2026-12-16 实测事故:lucide 的 `LogIn` 在 Next 桶优化(optimizePackageImports)下被解析成
+ * undefined,设置中心导航渲染到这一项就抛 `Element type is invalid`,整页被 loading 骨架永久兜住
+ * (HTTP 仍是 200,服务端日志每次请求新增一条 digest 1059497589)。冒烟实测命中
+ * /settings/appearance 与 /settings/preferences,其余设置子页被未登录重定向挡住才没暴露。
+ * 同一坑 2026-12-15 已在 auth-gate-prompt 撞过(6 个页面崩),此处按同一口径内联。
+ * 本文件是 .ts 不能写 JSX,故用 createElement 构造。
+ */
+function LogInGlyph({ className }: { className?: string }) {
+  return createElement(
+    'svg',
+    {
+      className,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': true,
+    },
+    createElement('path', { d: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', key: 'door' }),
+    createElement('polyline', { points: '10 17 15 12 10 7', key: 'arrow' }),
+    createElement('line', { x1: 15, x2: 3, y1: 12, y2: 12, key: 'bar' }),
+  )
+}
 
 export const SIDEBAR_KEY = 'sidebar-collapsed'
 
@@ -52,7 +80,7 @@ export const NAV_GROUPS: readonly SettingsNavGroup[] = [
     labelKey: 'navAccount',
     items: [
       { href: '/settings/connected-accounts', labelKey: 'connectedAccountsTitle', icon: Link2 },
-      { href: '/settings/login-security', labelKey: 'loginSecurityTitle', icon: LogIn },
+      { href: '/settings/login-security', labelKey: 'loginSecurityTitle', icon: LogInGlyph },
       { href: '/settings/account-deletion', labelKey: 'accountDeletionTitle', icon: UserX },
     ],
   },
@@ -167,7 +195,7 @@ export const SUB_PAGES = [
   },
   {
     href: '/settings/login-security',
-    icon: LogIn,
+    icon: LogInGlyph,
     titleKey: 'loginSecurityTitle',
     descKey: 'loginSecurityDesc',
   },
