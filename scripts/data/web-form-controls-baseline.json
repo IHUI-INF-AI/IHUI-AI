@@ -1,22 +1,22 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T07:25:31.504Z",
+  "generatedAt": "2026-12-15T07:37:48.606Z",
   "fileCount": 3005,
   "rules": [
     {
       "id": "F1",
-      "label": "Web 端裸 <textarea>(应走 form/Textarea)",
-      "fix": "import { Textarea } from '@/components/form' —— 内距/圆角/聚焦环/字数计数统一由它给"
+      "label": "Web 端裸 <textarea>(应走 Textarea 出口)",
+      "fix": "基座原语:import { Textarea } from '@ihui/ui-react'(与 Input 同源 input-spec:透明底/轻阴影/field 描边);需要 label/error/字数计数复合时用 @/components/form 的 Textarea"
     },
     {
       "id": "F2",
-      "label": "Web 端裸 <select>(应走 form/Select)",
-      "fix": "import { Select } from '@/components/form' —— 与 Input 同高同描边,不做第二套下拉外观"
+      "label": "Web 端裸 <select>(应走 Select 家族)",
+      "fix": "简单 options 数据用 @/components/form 的 Select(options/onChange);要与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族"
     }
   ],
   "totals": {
-    "F1": 242,
+    "F1": 239,
     "F2": 135
   },
   "files": {
@@ -24,11 +24,8 @@
       "apps/web/app/(main)/a2a/page.tsx": 1,
       "apps/web/app/(main)/admin/about-us/AboutUsDialog.tsx": 1,
       "apps/web/app/(main)/admin/agents/AgentEditDialog.tsx": 1,
-      "apps/web/app/(main)/admin/agents/categories/CategoryDialog.tsx": 1,
       "apps/web/app/(main)/admin/agents/examine/ExamineChatDialog.tsx": 1,
-      "apps/web/app/(main)/admin/agreements/AgreementDialog.tsx": 1,
       "apps/web/app/(main)/admin/ai-gc/AiGcDialog.tsx": 1,
-      "apps/web/app/(main)/admin/announcements/AnnouncementDialog.tsx": 1,
       "apps/web/app/(main)/admin/api-debug/ApiDebugFilter.tsx": 1,
       "apps/web/app/(main)/admin/articles/ArticleDialog.tsx": 1,
       "apps/web/app/(main)/admin/asks/AskDialog.tsx": 1,
