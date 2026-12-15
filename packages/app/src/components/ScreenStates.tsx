@@ -2,7 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType, rnRadiusFor, rnMotion, rnMotionSpring } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnRadiusFor,
+  rnMotion,
+  rnMotionSpring,
+} from '@ihui/design-tokens'
 import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
@@ -29,7 +38,16 @@ import {
   SKELETON_SECTION_PADDING_PX,
 } from '@ihui/shared/ui/skeleton-spec'
 
-import { createContext, useContext, useEffect, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
+import {
+  createContext,
+  isValidElement,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
@@ -204,13 +222,32 @@ export type EmptyStateIconComponent = ComponentType<{
 /**
  * 空态图标统一解析：组件形态按档补默认值，节点形态原样返回。
  * 裸图标档与完整档共用这一份，避免两档对同一种入参各判一套。
+ *
+ * 2026-12-15 崩溃修复（真机 FATAL，启动即挂）：lucide 图标是 `forwardRef(...)` 的结果，
+ * 运行时 `typeof` 是 **'object'** 而不是 'function'；旧判据只认 function，于是把
+ * `{$$typeof, render, displayName}` 整个对象当 React 子节点扔给 <View>，
+ * 触发「Objects are not valid as a React child」。
+ * 新判据按顺序认：已渲染节点（isValidElement）→ 函数组件 → forwardRef/memo 对象；
+ * 三者都不是才原样返回（此时是真节点，比如字符串）。
  */
 function resolveEmptyIcon(
   icon: ReactNode | EmptyStateIconComponent,
   fallback: { size: number; color: string; strokeWidth: number },
 ): ReactNode {
-  if (typeof icon === 'function') {
-    const IconComponent = icon
+  if (icon === null || icon === undefined) return null
+  if (isValidElement(icon)) return icon
+  /**
+   * 2026-12-15 实机事故(Build 30000152 启动即白屏):原判定只认 `Symbol.for('react.forward_ref')`
+   * 与 `Symbol.for('react.memo')`,release(hermes)下 lucide 图标这类 forwardRef 对象的
+   * `$$typeof` 比对失手 ⇒ 组件对象被当 React child 渲染,报
+   * "Objects are not valid as a React child (object with keys {$$typeof, render, displayName})"。
+   * 改为「有 $$typeof 就按组件处理」:React 只在组件类对象上挂该字段,普通 ReactNode
+   * (字符串/数字/元素)要么已被 isValidElement 拦下,要么不带 $$typeof,不会误判。
+   */
+  const tag = (icon as { $$typeof?: unknown }).$$typeof
+  const isComponentLike = typeof icon === 'function' || (tag !== undefined && tag !== null)
+  if (isComponentLike) {
+    const IconComponent = icon as EmptyStateIconComponent
     return <IconComponent {...fallback} />
   }
   return icon
@@ -263,8 +300,8 @@ export interface EmptyStateProps {
   bareSize?: 'caption' | 'bodySm' | 'body' | 'label'
   /** 极简档文字色调(默认 medium) */
   bareTone?: 'medium' | 'secondary'
-  /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper);6xl 承接"外层自带 64 留白壳"并入本档 */
-  barePadding?: 'none' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
+  /** 极简档上下留白(默认 2xl);none 用于外层已有留白的场景(如 palette 的 padding wrapper);6xl 承接"外层自带 64 留白壳"并入本档;sm(8)用于段内极简空态(列表里的一小段,不能吃 16 以上留白) */
+  barePadding?: 'none' | 'sm' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | '6xl'
 }
 
 export function EmptyState({
@@ -314,7 +351,11 @@ export function EmptyState({
     if (icon) {
       return (
         <View style={[styles.stateBareIconBox, padStyle]} testID={testID}>
-          {resolveEmptyIcon(icon, { size: EMPTY_ICON_PX, color: tk.text.medium, strokeWidth: 1.75 })}
+          {resolveEmptyIcon(icon, {
+            size: EMPTY_ICON_PX,
+            color: tk.text.medium,
+            strokeWidth: 1.75,
+          })}
           <Text style={[styles.stateBareText, styles.stateBareTextFlat, bareOverride]}>
             {title}
           </Text>
@@ -476,11 +517,19 @@ export function PressableCard({
   const scale = useRef(new Animated.Value(1)).current
 
   const pressIn = () => {
-    Animated.spring(scale, { toValue: 0.975, useNativeDriver: true, speed: rnMotionSpring.press }).start()
+    Animated.spring(scale, {
+      toValue: 0.975,
+      useNativeDriver: true,
+      speed: rnMotionSpring.press,
+    }).start()
     if (haptics) haptics()
   }
   const pressOut = () => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: rnMotionSpring.press }).start()
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: rnMotionSpring.press,
+    }).start()
   }
 
   return (
@@ -507,8 +556,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // 骨架
     // alignSelf:'stretch'：宿主常用 <View style={{flex:1, alignItems:'center'}}> 包裹加载态，
-  // 骨架根若沿默认交叉轴对齐会被压成内容宽；stretch 让骨架撑满，不依赖宿主改布局。
-  skeletonWrap: {
+    // 骨架根若沿默认交叉轴对齐会被压成内容宽；stretch 让骨架撑满，不依赖宿主改布局。
+    skeletonWrap: {
       padding: SKELETON_SECTION_PADDING_PX,
       gap: SKELETON_ROW_GAP_PX,
       alignSelf: 'stretch',
@@ -578,6 +627,7 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       paddingVertical: rnSpacing['2xl'],
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
     /** 裸图标档:留白已由容器给,文字不再叠加一档 */
@@ -610,6 +660,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     stateBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
@@ -624,6 +675,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     stateGhostBtnText: {
       fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
     },

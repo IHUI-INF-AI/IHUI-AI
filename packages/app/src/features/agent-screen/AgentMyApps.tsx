@@ -12,6 +12,9 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+
+/** bare 档裸图标尺寸:与完整档 EMPTY_ICON_PX(32)同档,不另造数字。 */
+const EMPTY_BARE_ICON_PX = 32
 import { avatarInitial } from '@ihui/shared'
 import type { AgentMyAppsProps } from '@ihui/types'
 
@@ -35,6 +38,13 @@ export function AgentMyApps({
   emptyText,
 }: AgentMyAppsProps) {
   const styles = useMemo(() => createStyles(colorScheme), [colorScheme])
+  // 图标以「元素」形式传入(而非组件类型):EmptyState 的 icon 两条渲染路径里,组件类型依赖
+  // resolveEmptyIcon 的 typeof 判定,release(hermes)下判定失手就会把 forwardRef 对象当
+  // React child 渲染,直接白屏崩溃(Build 30000152 实机复现)。传元素走 isValidElement 分支,零歧义。
+  const emptyIcon = useMemo(
+    () => <Bot size={EMPTY_BARE_ICON_PX} color={getTokens(colorScheme).text.medium} strokeWidth={1.75} />,
+    [colorScheme],
+  )
   const list = items && items.length > 0 ? items : null
   if (!list && emptyText === null) return null
 
@@ -89,7 +99,7 @@ export function AgentMyApps({
             bare
             bareSize="body"
             barePadding="sm"
-            icon={Bot}
+            icon={emptyIcon}
             colorScheme={colorScheme}
             title={emptyText ?? ''}
           />
