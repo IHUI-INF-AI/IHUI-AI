@@ -216,8 +216,10 @@ export function validateDesired({ platform, store, version, buildNumber, downloa
     const signed = signedKeys.filter((k) => u.searchParams.has(k))
     if (signed.length > 0)
       red.push(`downloadUrl 带临时签名参数(${signed.join(',')}),会过期: ${downloadUrl}`)
-    const expectedExt = platform === 'ios' ? '.ipa' : '.apk'
-    if (!new RegExp(`\\${expectedExt}$`, 'i').test(u.pathname))
+    // 2026-12-16: web/cli/harmony 的 downloadUrl 指向网站入口，不是安装包文件；
+    // 只有 android 需要 .apk、ios 需要 .ipa，其余平台不限定扩展名。
+    const expectedExt = platform === 'android' ? '.apk' : platform === 'ios' ? '.ipa' : ''
+    if (expectedExt && !new RegExp(`\\${expectedExt}$`, 'i').test(u.pathname))
       red.push(`downloadUrl 路径不是 ${expectedExt} 文件: ${u.pathname}`)
   }
   return red
