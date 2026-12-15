@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
+import { assertConsumerContractOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = path.resolve(webRoot, '..', '..')
@@ -83,14 +84,8 @@ if (!existsSync(appDir)) {
  * 产物存在的唯一理由是被 ui-action-registry 引用;消费方不在/不再引用时生成出来的是孤儿,
  * 上游参照(zcode-cli generate-bash-command-registry.mjs:50-58)在依赖版本不符时 throw,同型。
  */
-function assertConsumerContract() {
-  if (!existsSync(consumerFile)) {
-    throw new Error(`消费方不在位:${consumerFile} —— 拒绝生成无人消费的产物`)
-  }
-  if (!readFileSync(consumerFile, 'utf8').includes('ui-routes.generated')) {
-    throw new Error(`消费方 ${consumerFile} 已不引用本产物(ui-routes.generated)—— 契约漂移,拒绝生成`)
-  }
-}
+// 消费方契约与另两端生成器同源（实现见 scripts/lib/route-consumer-contract.mjs）
+const assertConsumerContract = () => assertConsumerContractOf(consumerFile)
 
 /** 生成时 HEAD 的 sha(取不到写 unknown,钉里的字段不因此缺位) */
 function sourceCommit() {

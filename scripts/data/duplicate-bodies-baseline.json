@@ -1,13 +1,12 @@
 {
   "minChars": 120,
-  "groups": 88,
+  "groups": 87,
   "keys": [
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
     "apps/api/scripts/workflow-todo-e2e.mjs::caller | packages/database/scripts/tmp-hr-compensation-e2e.mjs::caller",
     "apps/cli/tests/verify-stepfun-llm.mjs::loadEnv | scripts/verify-cli-stepfun-llm.mjs::loadEnv",
     "apps/extension/entrypoints/sidepanel/pages/ConversationImportPage.tsx::toggleAll | apps/web/app/(main)/settings/import/conversation-import-panel.tsx::toggleAll",
     "apps/extension/scripts/generate-ext-ui-routes.mjs::sourceCommit | apps/mobile-rn/scripts/generate-ui-routes.mjs::sourceCommit",
-    "apps/miniapp-taro/scripts/generate-ui-routes.mjs::assertConsumerContract | apps/mobile-rn/scripts/generate-ui-routes.mjs::assertConsumerContract | apps/web/scripts/generate-ui-routes.mjs::assertConsumerContract",
     "apps/miniapp-taro/scripts/generate-ui-routes.mjs::sourceCommit | apps/web/scripts/generate-ui-routes.mjs::sourceCommit",
     "apps/miniapp-taro/src/components/Card.tsx::CardFooter | packages/ui-native/src/card.tsx::CardFooter",
     "apps/miniapp-taro/src/components/Card.tsx::CardHeader | packages/ui-native/src/card.tsx::CardHeader",
