@@ -43,6 +43,9 @@ const ROOT = resolve(HERE, '..', '..')
 const SCRIPT = 'check-merge-deletion-resurrection.mjs'
 const INTENT_SRC = readFileSync(resolve(ROOT, 'scripts', 'lib', 'deletion-intent.mjs'), 'utf8')
 const GATE_SRC = readFileSync(resolve(ROOT, 'scripts', SCRIPT), 'utf8')
+// 2026-12-15:makeAssert 收进共享单源 lib/gate-assert.mjs(三门逐字同体),判据随之落在库里;
+// 门体只许 import + 再导出,不得再自带第二份实现。
+const ASSERT_SRC = readFileSync(resolve(ROOT, 'scripts', 'lib', 'gate-assert.mjs'), 'utf8')
 const TEST_SRC = readFileSync(resolve(HERE, 'check-merge-deletion-resurrection.test.mjs'), 'utf8')
 
 function runnerHeadText() {
@@ -185,9 +188,10 @@ test('T6 自检 harness 行为锁:把函数当 cond 传进来必须记红(用门
 })
 
 test('T7 恒绿断言的形状锁:登记侧必须是 cond === true,不得回退成 !!cond / if (cond)', () => {
-  assert.match(GATE_SRC, /cond === true/, '登记侧按已求值布尔判')
-  assert.doesNotMatch(GATE_SRC, /if\s*\(\s*cond\s*\)/, '不得出现 if (cond)(函数恒真)')
-  assert.doesNotMatch(GATE_SRC, /!!cond/, '不得出现 !!cond(函数恒真)')
+  assert.match(ASSERT_SRC, /cond === true/, '登记侧按已求值布尔判（实现单源在 lib/gate-assert.mjs）')
+  assert.doesNotMatch(ASSERT_SRC, /if\s*\(\s*cond\s*\)/, '不得出现 if (cond)(函数恒真)')
+  assert.doesNotMatch(ASSERT_SRC, /!!cond/, '不得出现 !!cond(函数恒真)')
+  assert.doesNotMatch(GATE_SRC, /function makeAssert\b/, '门体不得再自带第二份 makeAssert')
 })
 
 test('T8 真仓 HEAD 端到端:门本体 --json 可 parse,退出码落在 {0,1,2},不得把"未判定"写成通过', () => {
