@@ -27,6 +27,7 @@ import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseFrontmatter } from './lib/frontmatter.mjs'
 import { fileToSlug, matchFile } from './lib/blog-file-match.mjs'
+import { SITE_URL, buildFooter } from './lib/cross-publish-shared.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -34,8 +35,6 @@ const ROOT = resolve(__dirname, '..')
 
 const BLOG_DIR = join(ROOT, 'docs', 'blog')
 const DEV_TO_API = 'https://dev.to/api/articles'
-const SITE_URL = process.env.SITE_URL || 'https://aizhs.top'
-const GITHUB_URL = 'https://github.com/IHUI-INF-AI/IHUI-AI'
 const API_KEY = process.env.DEV_TO_API_KEY
 
 // ---------- 参数解析 ----------
@@ -68,14 +67,6 @@ function toDevToTags(tags) {
 }
 
 // ---------- 4. footer(英文,带 GitHub 链接) ----------
-function buildFooter(slug) {
-  return (
-    `\n\n---\n\n` +
-    `*This article was originally published on the ` +
-    `[IHUI AI Blog](${SITE_URL}/blog/${slug}). ` +
-    `Follow us on [GitHub](${GITHUB_URL}) for more AI engineering content.*\n`
-  )
-}
 
 // ---------- 5. 列出 blog 文件 ----------
 function listBlogFiles() {
