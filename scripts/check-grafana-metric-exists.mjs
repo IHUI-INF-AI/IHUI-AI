@@ -30,11 +30,18 @@
  * 跳过:HUSKY_SKIP_GRAFANA_METRIC_EXISTS=1
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import { gitRaw, makePrefixFace } from './lib/face-reader.mjs'
+import {
+  EMISSION_ROOTS,
+  buildEmittedSet,
+  emittedViaGitGrep,
+  normalizedNameVariants,
+  readExternalLedger,
+} from './lib/metric-emission-lexer.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -55,8 +62,7 @@ const DASHBOARD_DIRS = [
   'deploy/saas/panel-defs/panels',
 ]
 
-/** 扫发射点的代码根(相对仓库根)。 */
-const EMISSION_ROOTS = ['apps/ai-service/app', 'apps/api/src', 'packages', 'monitoring/alertbridge']
+/** 扫发射点的代码根(相对仓库根)与发射点词法层同源于 lib/metric-emission-lexer.mjs。 */
 
 /** Prometheus 自己产生、不需要仓库发射的名字前缀。 */
 const CORE_PREFIXES = ['up', 'scrape_', 'prometheus_', 'target_info']
@@ -94,162 +100,6 @@ function collectExprs(node, out) {
   }
 }
 
-// ─── 发射点集合 ─────────────────────────────────────────────────
-const PY_METRIC_RE = /(?:Counter|Histogram|Gauge|Summary|Info|Enum)\(\s*(?:\r?\n\s*)?['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
-const TS_NAME_RE = /\bname:\s*['"]([a-zA-Z_:][a-zA-Z0-9_:]*)['"]/g
-// 手写渲染型端点(如 apps/api 的 /business-metrics 自己拼 PromQL 文本)不用 prom-client
-// 的 name: 声明,指标名以字符串字面量出现 —— 不认这一形会把它们误判成幽灵。
-const TS_LITERAL_RE = /['"]([a-z][a-z0-9_]{3,}_(?:total|seconds|bytes|ms|info|ratio))['"]/g
-// 手拼 Prometheus 文本的两种真实形状:HELP 行里的名字,与模板串里"名字{标签}"的序列行。
-// 只认相邻引号的那一条会漏掉这两形(business_ai_* / business_funnel_total 都住在这里),
-// 漏了就是门把自己的仓判成幽灵 —— 判据假阳比漏判更贵,因为它逼人跳门。
-const TS_HELP_RE = /#\s*HELP\s+([a-zA-Z_:][a-zA-Z0-9_:]*)/g
-const TS_SERIES_RE = /[`'"]([a-z][a-z0-9_]{3,})\{/g
-
-/** 按 prometheus_client / prom-client 的后缀规则展开一个声明名的合法暴露形态。 */
-function normalizedNameVariants(name) {
-  const base = name.endsWith('_total') ? name.slice(0, -6) : name
-  return new Set([
-    name,
-    base,
-    `${base}_total`,
-    `${base}_bucket`,
-    `${base}_count`,
-    `${base}_sum`,
-    `${base}_created`,
-    `${base}_info`,
-  ])
-}
-
-/**
- * 发射点源文件筛选:只要源码,且绝不进 node_modules/dist/.venv(junction 会递归穿透)。
- * `cjs` 必须在表里:monitoring/alertbridge/alert-webhook-bridge.cjs 是常驻生产服务,
- * 它手拼 ihui_alertbridge_* 的 HELP/样本行。少了这一档,桥的全部指标在门眼里都是幽灵,
- * 而它们在本机 Prometheus 里天天有序列 ⇒ 逼人来一句"这名字明明是活的"。
- */
-function isSourceFile(p) {
-  if (/(^|\/)(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)(\/|$)/.test(p)) return false
-  return /\.(py|ts|tsx|mjs|cjs|js)$/.test(p)
-}
-
-function readExternalLedger(faceRead) {
-  const path = 'scripts/data/grafana-external-metrics.json'
-  const raw = faceRead(path)
-  if (raw === null) return { prefixes: [], entries: [], missing: true }
-  const parsed = JSON.parse(raw)
-  const now = Date.now()
-  const live = (parsed.entries || []).filter((e) => !e.until || new Date(e.until).getTime() > now)
-  return { prefixes: live.map((e) => e.prefix), entries: live, missing: false, expired: (parsed.entries || []).length - live.length }
-}
-
-/** 用 git grep 一次取回审面上的发射点声明(逐文件 git show 要几千次调用,进不了提交链)。 */
-function emittedViaGitGrep(face) {
-  // git grep 无命中时 exit 1 且 stdout 为空 —— 那是"一个都没有",不是"取不到"§0.3
-  const raw = (args) => {
-    try {
-      return gitRaw(args, ROOT, { maxBuffer: 128 * 1024 * 1024 })
-    } catch (e) {
-      if (typeof e?.stdout === 'string') return e.stdout
-      return null
-    }
-  }
-  // git grep 的参数次序是 pattern → rev → -- pathspec;把 HEAD 写在 pattern 前面
-  // 会被当成"用 HEAD 这个字串去搜",静默返回空 ⇒ 判据失明(§0.3 宁可判未判定)
-  const opts = face === 'staged' ? ['--cached'] : []
-  const rev = face === 'staged' ? [] : ['HEAD']
-  const calls = [
-    { args: ['grep', '-h', '-E', '-A', '1', ...opts, '(Counter|Histogram|Gauge|Summary|Info|Enum)\\(', ...rev, '--', 'apps/ai-service/app'], re: PY_METRIC_RE },
-    // 路径清单唯一来源 = EMISSION_ROOTS(去掉 python 那一格,它有自己的调用);
-    // 在这里再手抄一遍就是第二份真相,加根目录时必漏(2026-10-17 monitoring/alertbridge 漏了一整天)。
-    { args: ['grep', '-h', '-E', ...opts, "\\bname:\\s*['\"][a-z_][a-z0-9_]*['\"]|['\"][a-z][a-z0-9_]{3,}_(total|seconds|bytes|ms|info|ratio)['\"]|#\\s*HELP\\s+[a-z_][a-z0-9_]*", ...rev, '--', ...EMISSION_ROOTS.filter((r) => r !== 'apps/ai-service/app')], re: null, res: [TS_NAME_RE, TS_LITERAL_RE, TS_HELP_RE, TS_SERIES_RE] },
-  ]
-  const set = new Set()
-  let scanned = 0
-  for (const c of calls) {
-    const out = raw(c.args)
-    if (out === null) return { set: null, scanned: 0, reason: `审面(${face})上 git grep 失败,取不到发射点` }
-    scanned++
-    for (const re of c.res || [c.re]) {
-      re.lastIndex = 0
-      let m
-      while ((m = re.exec(out)) !== null) {
-        for (const v of normalizedNameVariants(m[1])) set.add(v)
-      }
-    }
-  }
-  return { set, scanned }
-}
-
-function buildEmittedSet(pathsOf, readText) {
-  const set = new Set()
-  let scanned = 0
-  for (const root of EMISSION_ROOTS) {
-    for (const p of pathsOf(root)) {
-      if (!isSourceFile(p)) continue
-      const text = readText(p)
-      if (text === null) continue
-      scanned++
-      const regexes = p.endsWith('.py') ? [PY_METRIC_RE] : [TS_NAME_RE, TS_LITERAL_RE, TS_HELP_RE, TS_SERIES_RE]
-      for (const re of regexes) {
-        re.lastIndex = 0
-        let m
-        while ((m = re.exec(text)) !== null) {
-          for (const v of normalizedNameVariants(m[1])) set.add(v)
-        }
-      }
-    }
-  }
-  return { set, scanned }
-}
-
-// ─── 面读取 ─────────────────────────────────────────────────────
-function makeFace(face, git) {
-  const run = (args) => git(args)
-  if (face === 'worktree') {
-    return {
-      list(prefix) {
-        const abs = join(ROOT, prefix)
-        if (!existsSync(abs)) return []
-        const out = []
-        const walk = (d) => {
-          for (const e of readdirSync(d, { withFileTypes: true })) {
-            if (e.isDirectory()) {
-              if (/(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)/.test(e.name)) continue
-              walk(join(d, e.name))
-            } else out.push(relative(ROOT, join(d, e.name)).split(sep).join('/'))
-          }
-        }
-        walk(abs)
-        return out
-      },
-      readMany(paths) {
-        const out = new Map()
-        for (const p of paths) {
-          const abs = join(ROOT, p)
-          out.set(p, existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : null)
-        }
-        return out
-      },
-    }
-  }
-  return {
-    list(prefix) {
-      const args = face === 'staged' ? ['ls-files', '--', prefix] : ['ls-tree', '-r', '--name-only', 'HEAD', '--', prefix]
-      const out = run(args)
-      if (out === null) return null
-      return out.split('\n').map((s) => s.trim()).filter(Boolean)
-    },
-    readMany(paths) {
-      const prefix = face === 'staged' ? ':' : 'HEAD:'
-      const specs = paths.map((p) => prefix + p)
-      const raw = catBatch(ROOT, specs)
-      const out = new Map()
-      paths.forEach((p, i) => out.set(p, raw.get(specs[i]) ?? null))
-      return out
-    },
-  }
-}
-
 // ─── 主流程 ─────────────────────────────────────────────────────
 function runAudit(face, opts = {}) {
   const allowMissingLedger = opts.allowMissingLedger === true
@@ -260,7 +110,7 @@ function runAudit(face, opts = {}) {
       return null
     }
   }
-  const f = makeFace(face, git)
+  const f = makePrefixFace(ROOT, face, git)
   const dashPaths = []
   for (const d of DASHBOARD_DIRS) {
     const list = f.list(d)
@@ -270,7 +120,7 @@ function runAudit(face, opts = {}) {
   if (dashPaths.length === 0) return { status: 'undetermined', reason: `被审面(${face})上枚举到 0 个大屏文件 —— 判死,不记绿` }
 
   const contents = f.readMany([...dashPaths, 'scripts/data/grafana-external-metrics.json'])
-  const ledger = readExternalLedger((p) => contents.get(p) ?? null)
+  const ledger = readExternalLedger((p) => contents.get(p) ?? null, 'scripts/data/grafana-external-metrics.json')
   if (ledger.missing) {
     // 锚点档(HEAD)可以没有台账:台账只会"少判",按空前缀算出的 HEAD 基线只会更严,
     // 不会放水。被审面(本次提交)缺台账才是真取不到输入 ⇒ 未判定。
@@ -292,7 +142,7 @@ function runAudit(face, opts = {}) {
     emitted = w.set
     if (scanned === 0) return { status: 'undetermined', reason: '审面上枚举到 0 个可扫描的发射点源文件 —— 判死,不记绿' }
   } else {
-    const g = emittedViaGitGrep(face)
+    const g = emittedViaGitGrep(ROOT, face)
     if (g.set === null) return { status: 'undetermined', reason: g.reason }
     emitted = g.set
     scanned = g.scanned
@@ -438,7 +288,7 @@ function selfTest(_argv) {
   add('job 标签名不被当指标', !ghostNames.includes('job'))
   // 覆盖面正控(2026-10-17):桥是 .cjs 手拼渲染,曾因 isSourceFile 不认 cjs + 根目录不含
   // monitoring/alertbridge 而在门里整体失明;摘掉任一档,下面第一条立刻翻红。
-  const em = emittedViaGitGrep('head')
+  const em = emittedViaGitGrep(ROOT, 'head')
   add('发射点取材面可读(git grep 没失败)', em.set !== null && em.scanned === 2)
   add('.cjs 手拼的桥指标算发射点(ihui_alertbridge_mail_batches_failed_total 在集里)', em.set !== null && em.set.has('ihui_alertbridge_mail_batches_failed_total'))
   add('凭空名字仍然不在集里(扩面没有把判据扩成万能)', em.set !== null && !em.set.has('ihui_alertbridge_ghost_total'))

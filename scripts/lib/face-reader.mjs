@@ -31,8 +31,10 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -1840,6 +1842,74 @@ export function listFaceFiles(root, face, opts = {}) {
   return String(out)
     .split('\u0000')
     .filter((p) => p.length > 0)
+}
+
+/**
+ * 「按前缀枚举 + 批量取文」的面读取工厂 —— 前缀面(`list(prefix)` / `readMany(paths)`)的唯一出口。
+ *
+ * 与 `listFaceFiles` 的分工:`listFaceFiles` 一次给全仓路径清单;本工厂按调用方给的**子树
+ * 前缀**逐个列、再按需批量取文,适合"先枚举若干目录、筛完再只读需要的那几份"的门(大屏对账
+ * 就是这一形:先列三棵大屏树,再连同台账一起读)。两者语义不同,不可互相冒充。
+ *
+ * 三面语义与 §0.4 取材面纪律一致:
+ *  - `worktree`:走文件系统 + 跳过依赖/构建目录(junction 会递归穿透,必须挡);
+ *  - `staged`:判 `git ls-files`(索引面),读 `:<path>` 索引 blob;
+ *  - 其余:判 `git ls-tree HEAD`(HEAD 面),读 `HEAD:<path>` blob。
+ * 取不到被审面返回 `null`(调用方折成 exit 2 未判定),绝不回落另一个面、也绝不返回空数组冒充"没有"。
+ *
+ * @param {string} root 仓库根
+ * @param {'head'|'staged'|'worktree'} face 判定面
+ * @param {(args:string[]) => string|null} git 可注入的 git 执行器(取不到时返回 null)
+ * @returns {{list:(prefix:string)=>string[]|null, readMany:(paths:string[])=>Map<string,string|null>}}
+ */
+export function makePrefixFace(root, face, git) {
+  const run = (args) => git(args)
+  if (face === 'worktree') {
+    return {
+      list(prefix) {
+        const abs = path.join(root, prefix)
+        if (!existsSync(abs)) return []
+        const out = []
+        const walk = (d) => {
+          for (const e of readdirSync(d, { withFileTypes: true })) {
+            if (e.isDirectory()) {
+              if (/(node_modules|dist|build|\.venv|venv|__pycache__|\.next|coverage)/.test(e.name)) continue
+              walk(path.join(d, e.name))
+            } else out.push(path.relative(root, path.join(d, e.name)).split(path.sep).join('/'))
+          }
+        }
+        walk(abs)
+        return out
+      },
+      readMany(paths) {
+        const out = new Map()
+        for (const p of paths) {
+          const abs = path.join(root, p)
+          out.set(p, existsSync(abs) && statSync(abs).isFile() ? readFileSync(abs, 'utf8') : null)
+        }
+        return out
+      },
+    }
+  }
+  return {
+    list(prefix) {
+      const args = face === 'staged' ? ['ls-files', '--', prefix] : ['ls-tree', '-r', '--name-only', 'HEAD', '--', prefix]
+      const out = run(args)
+      if (out === null) return null
+      return out
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    },
+    readMany(paths) {
+      const prefix = face === 'staged' ? ':' : 'HEAD:'
+      const specs = paths.map((p) => prefix + p)
+      const raw = catBatch(root, specs)
+      const out = new Map()
+      paths.forEach((p, i) => out.set(p, raw.get(specs[i]) ?? null))
+      return out
+    },
+  }
 }
 
 /**
