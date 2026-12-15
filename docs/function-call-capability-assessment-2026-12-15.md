@@ -384,4 +384,104 @@ spark-x2.6 单轮稳定超过 120s）。
 要么确认「允许评测走 relay 全池」这条口径长期成立。这两件事都需要李总拍板，不是
 工程侧能自己解决的。
 
+
+## 十二、供给通道按 provider 自愈：从「池空就全死」到「谁没号谁走备用路」
+
+第十一节把问题定死在「官方形态模型只有一条硬编码供给通道」，那一轮的做法是给一条
+`ACCOUNT_POOL_TRANSPORT=relay` 的全局开关。开关能救急，但它是个**手动挡**：切了 relay
+之后所有模型都走 relay，池里明明有号的厂商也跟着绕道；忘了切回来就一直烧服务端 key。
+本节把它做成自动挡，并拿到了产品级活证据。
+
+### 12.1 判据：三层，优先级从高到低
+
+1. **显式配置**（运维止血档）：`ACCOUNT_POOL_TRANSPORT=pool|relay` 一律照给，不参与推断。
+2. **provider 级预判**（主路径）：后台每 60 秒查一次运营池
+   `SELECT lower(provider_code), count(*) ... WHERE is_enabled = true AND health_status != 'down' GROUP BY 1`
+   —— 口径与 `KeyPoolSelector.select_key` 逐字一致。某模型对应的 provider 有号才走 pool，
+   没号就走 relay。
+3. **全局兜底**：没给 provider_code 时按「任意 provider 有号」判定；快照还没测出来（None）
+   时保守用 pool，行为与改造前逐字一致。
+
+第 2 层是本节的核心。第十一节的设计在这一点上是错的：它只看「池里有没有号」。实测池里
+`enabled 且非 down` 共 **9 个号**，一条 `spark` 都没有 —— 只看总数会判成「池不空、继续走
+pool」，然后每条 `spark-x2.6` 请求照样失败。**「池里有别家的号」不等于「这个模型有号」。**
+
+### 12.2 通道判定不再重算 transport
+
+`apply_account_pool_call` 改成按 `call_kwargs["api_key"]` 认通道：relay 的 bearer 是服务端
+真 key，pool 的 bearer 是占位符 `account-pool-service`，这是两条通道唯一稳定的区分点。
+原因是同一进程里会同时存在两类请求（有的模型走 pool、有的走 relay），用全局重算必然错一半。
+
+两条通道的超时与重试也在这一步收口：relay 抬到 300s、pool 抬到 90s、**两条都
+`num_retries=0`**。少了超时 relay 等于没通（实测调用方传 30s，`spark-x2.6` 每条都超时成
+「Connection error」）；litellm 的盲重试会把 `120s × 3` 叠成 362s，单轮烧六分钟，而慢请求
+重试三次依然是慢请求 —— 失败要尽快暴露给 loop 的续步守卫。
+
+### 12.3 活证据（2026-12-16 02:0x，`ACCOUNT_POOL_TRANSPORT=auto`）
+
+**① 自愈真的在跑**（启动日志，WARNING 级，见 12.4 关于级别的说明）：
+
+```
+WARNING:app.core.account_pool_route:[account_pool] 首次探测运营池:
+  可选 provider [('agnes', 1), ('deepseek', 1), ('gemini', 1), ('groq', 1),
+  ('llm7', 1), ('openrouter', 1), ('pollinations', 1), ('siliconflow', 1), ('zhipu', 1)]
+  (共 9 个号)
+```
+
+**② 每个模型各走各的路**（真库探测 + 真实配置，`.tmp/transport_probe.txt`）：
+
+| 模型 | provider | 通道 | 依据 |
+| --- | --- | --- | --- |
+| `spark-x2.6` | spark | **relay** | 池里 0 个 spark 号 |
+| `glm-5.4` | zhipu | pool | 池里 1 个 zhipu 号 |
+| `deepseek-v4-pro` | deepseek | pool | 池里 1 个 deepseek 号 |
+| `kimi-k3.1-pro` | moonshot | **relay** | 池里 0 个 moonshot 号 |
+| `nvidia/nemotron-*` | nvidia_nim | 不改写 | 自有端点，不属于账号池族 |
+| `agnes/agnes-3.0-flash` | agnes | 不改写 | 自有端点 |
+
+**③ 产品侧完整跑通**（`POST /api/agents/execute`，模型 `spark-x2.6`，3 枚工具，无任何环境变量强制）：
+
+| 项 | 读数 |
+| --- | --- |
+| 状态 | `status=200`，`task_status=completed` |
+| 耗时 | 199s |
+| 轮次 | 5 |
+| 工具账 | `iter1 list_files completed`、`iter3 read_tool_output completed` |
+| 结果 | `C:\IHUI-AI` 根目录前 10 个文件名 + **精确字节数**（`.actrc` 880 B、`.check-api-routes-ignore.json` 1637 B…） |
+
+这条读数的意义：**同一份代码、同一个池子，改造前这条请求必然报「账号池上游不可用」，
+现在它完整跑完了，工具真执行、结果真回填。** 池子没变、模型没变，变的是「谁没号谁走备用路」。
+
+### 12.4 一个把日志坑照出来的细节
+
+第一次把「首次探测」写成 `logger.info`，重启后日志里**一行都搜不到**。原因是
+`uvicorn.run(log_level=...)` 会用自己的 `LOGGING_CONFIG` 把 root 的 handlers 清空，
+`app.*` 的 info 落到 `lastResort`（WARNING 起步）直接被丢掉。所以这条日志只能是 WARNING。
+
+这不是审美问题：**如果一条「自愈到底有没有在跑」的证据在日志里看不见，那它在运维上等于不存在**
+（§9「造好没装车 = 没有」的同型）。同理，本项目里所有 `app.*` 的 `logger.info` 在当前
+进程形态下都是不可见的 —— 这是个存量问题，本节只记录、不扩散改动。
+
+### 12.5 诚实边界
+
+1. **产品分（守卫救回多少）依然不可测**：`spark-x2.6` 的可用窗口仍然不稳（第五节 11.5 的
+   四次实测：2 轮完成 / 120s 超时 / 300s 超时 / 31s 断连）。自愈解决的是「没号时不要全死」，
+   不解决「唯一的号时好时坏」。38 条可判用例的全量读数仍然只能等一个稳定供给。
+2. **relay 消耗李总网关 key**：relay 用的是服务端真 key（`IHUI_KEY`），它走的是李总自己的
+   额度。本次只确认了「持续可用」，**可接受的消耗边界尚未与李总确认**。
+3. **口径仍然是「能用且支持 tool calling 的里挑最强的」**：「最强模型」与「能跑通」的取舍
+   没有定档，当前实践是前者服从后者。
+4. **运营池供给侧没变**：18 个 provider 各 1 个号，swiftapi 五族按令禁用。自愈只是让产品
+   在短缺时**降级而不死**，它不能凭空造出供给。
+
+### 12.6 本节落地清单
+
+| 文件 | 改动 |
+| --- | --- |
+| `apps/ai-service/app/core/account_pool_route.py` | `account_pool_transport(provider_code=)` 三层判据；`_POOL_HEALTH` 按 provider 存；`refresh_pool_health` 首探与增减留日志；`apply_account_pool_call` 按 bearer 认通道 |
+| `apps/ai-service/app/main.py` | lifespan 挂 `_watch_pool_health`（60s 一轮） |
+| `apps/ai-service/app/core/llm_gateway.py` | `_resolve` 传 `provider_code`，把 provider 映射留在 gateway 侧避免循环 import |
+| `apps/ai-service/tests/test_account_pool_route.py` | 21 条（含 provider 级分流、快照 dict 结构、bearer 认通道）全绿 |
+| `AGENTS.md` §0a 0.2 | 补写 pool/relay 两条通道与「按 provider 自愈」的判据，禁止后人简化成全局开关 |
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

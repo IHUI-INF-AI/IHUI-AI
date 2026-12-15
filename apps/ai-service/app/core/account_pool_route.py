@@ -208,7 +208,10 @@ async def refresh_pool_health() -> dict[str, int] | None:
     if previous is None:
         # 首次探测必须留一行:否则"自愈到底有没有在跑"在日志里完全看不见,
         # 排查供给故障时只能靠猜(2026-12-16 踩过)。
-        logger.info(
+        # 用 warning 而不是 info 是实测结论:uvicorn 的 LOGGING_CONFIG 会把 root 的
+        # handlers 清空,app.* 的 info 落到 lastResort(WARNING 起步)直接丢掉 ——
+        # 2026-12-16 加了 info 却一行都搜不到,同理。首探一生只有一次,不算噪音。
+        logger.warning(
             "[account_pool] 首次探测运营池:可选 provider %s(共 %d 个号)",
             sorted(snapshot.items()) or "-",
             sum(snapshot.values()),
