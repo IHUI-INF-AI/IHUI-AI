@@ -105,4 +105,628 @@ function isFile(p) {
     return false
   }
 }
-
+
+
+// 2026-12-05:仓内便携档 —— 目标机没有装任何 Qoder 客户端时,SDK 就在
+// .runtime/qoder-sdk 里(由 scripts/qoder-sdk-portable.mjs --from-installer 造出)。
+// 它必须先于"安装目录"被认到,否则会去启动一个根本不存在的 Qoder CN.exe。
+const PORTABLE_SDK_ENTRY = path.join(
+  REPO_ROOT,
+  '.runtime',
+  'qoder-sdk',
+  'node_modules',
+  '@qoder-ai',
+  'qoder-agent-sdk',
+  'dist',
+  'index.js',
+)
+const HAS_PORTABLE_SDK = fs.existsSync(PORTABLE_SDK_ENTRY)
+
+// ─────────────────── 非 Electron：自举为 Electron-as-Node ───────────────────
+if (!process.versions.electron && !SDK_DIR_ENV && !HAS_PORTABLE_SDK) {
+  const rt = resolveQoderRuntimeRoot(APP_DIR_CANDIDATES)
+  if (!rt) {
+    console.error(
+      'QODER_APP_NOT_FOUND: 既没有仓内便携 SDK(.runtime/qoder-sdk),也没有 Qoder CN 安装\n' +
+        '从零起步: node scripts/qoder-sdk-portable.mjs --from-installer',
+    )
+    process.exit(3)
+  }
+  const exe = path.join(rt.root, 'Qoder CN.exe')
+  const child = spawn(exe, [process.argv[1], ...process.argv.slice(2)], {
+    stdio: 'inherit',
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  })
+  child.on('exit', (c) => process.exit(c ?? 0))
+  process.on('SIGTERM', () => child.kill('SIGTERM'))
+  process.on('SIGINT', () => child.kill('SIGINT'))
+  // 阻塞等待子进程
+  await new Promise(() => {})
+}
+
+// ───────────────────────── 加载官方 SDK ─────────────────────────
+const rt = resolveQoderRuntimeRoot(APP_DIR_CANDIDATES)
+if (!rt && !SDK_DIR_ENV && !HAS_PORTABLE_SDK) {
+  console.error(
+    'QODER_APP_NOT_FOUND: 既没有仓内便携 SDK(.runtime/qoder-sdk),也没有 Qoder CN 安装,也没设 QODER_SDK_DIR\n' +
+      '从零起步: node scripts/qoder-sdk-portable.mjs --from-installer',
+  )
+  process.exit(3)
+}
+// 2026-12-05:Qoder CN 2.4.3 起 SDK 变成解包实体 @qoder-ai/qoder-agent-sdk
+// (包内真名 @ali/qodercn-agent-sdk-next,version 1.0.55)。而本进程跑在
+// ELECTRON_RUN_AS_NODE 模式 —— 那层不注册 asar 透明层,`app.asar/...` 内部路径
+// existsSync 恒 false,于是桥稳定 SDK_NOT_FOUND、整条通道起不来。
+// 正解:优先走 app.asar.unpacked 的物理路径,再退回 asar 虚拟层(主进程形态可用),
+// 最后才认新版外置的 resources/agent-sdk。全失败时把试过的路径全列出来。
+const SDK_ENTRY_CANDIDATES = [
+  // 便携模式优先:QODER_SDK_DIR 给的是包目录(含 dist)或 dist 本身,两种形态都认
+  ...(SDK_DIR_ENV
+    ? [path.join(SDK_DIR_ENV, 'dist', 'index.js'), path.join(SDK_DIR_ENV, 'index.js')]
+    : []),
+  // 仓内便携档:目标机没装客户端时靠它,必须排在安装目录之前
+  ...(HAS_PORTABLE_SDK ? [PORTABLE_SDK_ENTRY] : []),
+  ...(rt
+    ? [
+        'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
+        'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
+        'resources/agent-sdk/dist/index.js',
+        'resources/app.asar/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
+        'resources/app.asar/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
+      ].map((rel) => path.join(rt.root, rel))
+    : []),
+]
+const sdkEntry = SDK_ENTRY_CANDIDATES.find((p) => fs.existsSync(p))
+if (!sdkEntry) {
+  const NL = String.fromCharCode(10)
+  console.error('SDK_NOT_FOUND: 以下候选都不存在' + NL + SDK_ENTRY_CANDIDATES.join(NL))
+  process.exit(3)
+}
+console.error(`[bridge] sdk=${sdkEntry}`)
+const mod = await import('file:///' + sdkEntry.replace(/\\/g, '/'))
+const SDK_VERSION = '0.4.9'
+
+// 干净 cwd：必须是空目录，阻断 AGENTS.md / 项目上下文外泄
+const workDir = CLEAN_CWD || path.join(process.cwd(), '.qoder-bridge-cwd')
+fs.mkdirSync(workDir, { recursive: true })
+
+const startedAt = Date.now()
+let inflight = 0
+const queue = []
+let seq = 0
+
+// ───────────────────── 上游模型清单缓存(2026-11-24 立) ─────────────────────
+// Qoder 上游**没有** models HTTP 端点(取证 docs/RELAY_QODER_LISTMODELS_EVIDENCE.md);
+// 唯一客户端同源事实是 SDK 在每次 query 时主动推的 `available_models_update` 系统帧
+// (本机 2026-11-24 实弹:14 个模型,含 isNew 的 Qwen4-Max/DeepSeek-V4-Pro/GLM-5.4 等)。
+// 此前桥把该帧当"只用于观测"丢弃 ⇒ 上游上新永远进不了号池模型表。这里把它缓存下来,
+// 经 GET /v1/models 暴露给自动同步器,做到"各平台一有更新就第一时间抓取"。
+// 语义:缓存 = 最近一次真实 SDK query 的上游声明,scope 如实标注,不冒充实时点查。
+let modelCatalog = null // { models: Array<{id,value,displayName,isEnabled,...}>, fetchedAt: number }
+/** 缓存新鲜度:15 分钟(与 relay-models-sync 周期一致;过期由 /v1/models 主动跑一次最小 query 刷新) */
+const MODEL_CATALOG_TTL_MS = Number(process.env.QODER_BRIDGE_MODEL_TTL_MS || 15 * 60 * 1000)
+
+// normalizeModelCatalogFrame 单一真相源在 scripts/lib/qoder-model-catalog.mjs(本文件 import)。
+
+function log(...a) {
+  if (process.env.QODER_BRIDGE_QUIET === '1') return
+  console.error('[bridge]', ...a)
+}
+
+// ───────────────────── messages → 单轮 prompt ─────────────────────
+function flattenContent(content) {
+  if (typeof content === 'string') return content
+  if (Array.isArray(content)) {
+    const parts = []
+    for (const p of content) {
+      if (!p || typeof p !== 'object') continue
+      if (p.type === 'text' && typeof p.text === 'string') parts.push(p.text)
+      else if (p.type === 'input_text' && typeof p.text === 'string') parts.push(p.text)
+      // 图片/音频：上游该通道不支持，直接忽略（不假装支持）
+    }
+    return parts.join('\n')
+  }
+  return ''
+}
+
+function buildPrompt(messages) {
+  const list = Array.isArray(messages) ? messages : []
+  const sys = list.filter((m) => m && m.role === 'system').map((m) => flattenContent(m.content))
+  const turns = list.filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+  const last = turns[turns.length - 1]
+  if (!last || last.role !== 'user') {
+    throw Object.assign(new Error('最后一条消息必须是 user'), { statusCode: 400, code: 'invalid_messages' })
+  }
+  // 只有一轮 user、无 system：直接把内容当 prompt，避免无谓包装
+  if (turns.length === 1 && sys.length === 0) return flattenContent(last.content)
+
+  const lines = []
+  if (sys.length) lines.push('[系统指令]', sys.join('\n'), '')
+  if (turns.length > 1) {
+    lines.push('[对话上下文]')
+    for (const m of turns.slice(0, -1)) {
+      lines.push(`${m.role === 'user' ? '用户' : '助手'}：${flattenContent(m.content)}`)
+    }
+    lines.push('')
+  }
+  lines.push('[当前用户消息]', flattenContent(last.content))
+  return lines.join('\n')
+}
+
+// ───────────────────── SDK 帧 → OpenAI 片段 ─────────────────────
+/**
+ * 评测专用：把 SDK 的 tool_use 记录映射成 OpenAI tool_calls。
+ *
+ * 背景（2026-12-01 实证）：`tools: []` 只清内置工具面；要让模型走原生 tool_calls，
+ * 唯一不碰内置工具的正路是挂 mcpServers（SDK 走 `--mcp-config` + `--strict-mcp-config`）。
+ * 模型对 MCP 工具走懒加载：先 `mcp_get` 拿 schema，再 `mcp_call` 带 toolName+arguments，
+ * 因此这里剥掉 `mcp__<server>__` 前缀，并跳过 mcp_get 这类探测帧。
+ *
+ * 安全：只有 QODER_MCP_BENCH=1 才会挂 MCP 工具面，且 MCP server 自身零副作用（只记账不执行）。
+ */
+function benchToolCalls(toolUses) {
+  if (!Array.isArray(toolUses)) return []
+  const strip = (n) => String(n).replace(/^mcp__[A-Za-z0-9_-]+__/, '').replace(/^mcp__[A-Za-z0-9_-]+_/, '')
+  const out = []
+  for (const u of toolUses) {
+    if (!u || typeof u.name !== 'string') continue
+    if (u.name === 'mcp_call' && u.input && typeof u.input.toolName === 'string') {
+      out.push({ name: strip(u.input.toolName), args: u.input.arguments || {} })
+    } else if (u.name.startsWith('mcp__')) {
+      out.push({ name: strip(u.name), args: u.input || {} })
+    }
+  }
+  return out
+}
+
+function toChunk(id, model, created, delta, finish) {
+  return {
+    id,
+    object: 'chat.completion.chunk',
+    created,
+    model,
+    choices: [{ index: 0, delta, finish_reason: finish ?? null }],
+  }
+}
+
+/** 跑一次 query，把帧序列喂给 onEvent；resolve 出聚合结果 */
+async function runQuery({ token, expiresAt, prompt, model, signal, onEvent }) {
+  const auth = mod.jobToken(async () => ({ token, expiresAt }))
+  const it = mod.query({
+    prompt,
+    options: {
+      cwd: workDir,
+      auth,
+      // 安全红线：显式清空**内置**工具面（不传则挂 18 个本机工具）
+      tools: [],
+      // 评测专用开关（默认关，生产路径零变化）：挂自建零副作用 MCP 工具面，
+      // 让模型走原生 tool_calls。MCP 与内置工具是两条独立通道，清空内置不影响它。
+      ...(process.env.QODER_MCP_BENCH === '1'
+        ? {
+            mcpServers: {
+              bench: {
+                type: 'stdio',
+                command: 'node',
+                args: [process.env.QODER_MCP_SERVER || path.join(REPO_ROOT, 'scripts/bench-mcp-server.mjs')],
+              },
+            },
+            permissionMode: 'yolo',
+            strictMcpConfig: true,
+          }
+        : {}),
+      ...(model && model !== 'auto' ? { model } : {}),
+    },
+  })
+
+  let text = ''
+  let thinking = ''
+  let finish = 'stop'
+  let credits
+  let requestId
+  let contextUsageRatio
+  let stopReason
+  let errored = false
+  let errorText = ''
+  let sdkModel = 'auto'
+  const toolUses = []
+  const emit = typeof onEvent === 'function' ? onEvent : async () => {}
+
+  // 新版 SDK(1.0.25) 有个坑：它先把真实原因作为 result 帧发出来
+  // （subtype=error_during_execution、is_error=true、errors=["You've reached your credit usage limit…"]），
+  // **之后**才因为 worker 进程退出抛 QoderWorkerRuntimeError。
+  // 如果用普通 for-await，异常一出整个循环就断，已经拿到手的真实原因跟着丢掉，
+  // 上层只能看到一个"worker 崩了"的假象，把业务侧正常拒绝（配额用尽）误判成运行时故障。
+  // 所以改成手动迭代：只要已经收过结构化错误，迭代器再抛就只记日志、不上抛。
+  while (true) {
+    let step
+    try {
+      step = await it.next()
+    } catch (e) {
+      if (!errored) throw e
+      log('iterator threw after structured error; keeping structured error', e?.name, e?.message)
+      break
+    }
+    if (step.done) break
+    const msg = step.value
+
+    if (signal?.aborted) {
+      try {
+        await it.return?.()
+      } catch {
+        /* ignore */
+      }
+      throw Object.assign(new Error('client aborted'), { statusCode: 499, code: 'aborted' })
+    }
+    if (!msg || typeof msg !== 'object') continue
+    if (msg.type === 'system' && msg.subtype === 'init') {
+      if (msg.model) sdkModel = msg.model
+    } else if (msg.type === 'system' && msg.subtype === 'available_models_update') {
+      // 上游在每次 query 主动推全量模型清单 —— 这是唯一"上游声明了哪些模型"的客户端同源事实。
+      // 缓存下来供 GET /v1/models 消费;不参与本次应答文本,语义边界见顶部注释。
+      const catalog = normalizeModelCatalogFrame(msg)
+      if (catalog && catalog.models.length > 0) modelCatalog = catalog
+    } else if (msg.type === 'assistant' && msg.message?.content) {
+      for (const c of msg.message.content) {
+        if (!c || typeof c !== 'object') continue
+        if (c.type === 'thinking' && typeof c.thinking === 'string') {
+          thinking += c.thinking
+          await emit({ kind: 'thinking', text: c.thinking })
+        } else if (c.type === 'text' && typeof c.text === 'string') {
+          text += c.text
+          await emit({ kind: 'text', text: c.text })
+        }
+        // 内置工具面已清空；出现 tool_use 只可能是评测用的 MCP 面（记账，不执行）
+        else if (c.type === 'tool_use') {
+          log('TOOL_USE', c.name, JSON.stringify(c.input))
+          toolUses.push({ name: c.name, input: c.input })
+        }
+      }
+      if (msg.message.stop_reason) stopReason = msg.message.stop_reason
+      if (msg.message.usage?.credits !== undefined) credits = msg.message.usage.credits
+      // request_id 在 assistant 帧的 usage 里（result 帧未必带）
+      if (msg.message.usage?.request_id) requestId = msg.message.usage.request_id
+      if (typeof msg.message.usage?.context_usage_ratio === 'number') {
+        contextUsageRatio = msg.message.usage.context_usage_ratio
+      }
+    } else if (msg.type === 'result') {
+      if (msg.is_error) {
+        errored = true
+        errorText = (msg.errors || []).join('; ') || msg.result || 'qoder upstream error'
+        finish = 'error'
+      }
+      if (typeof msg.result === 'string' && msg.result && !text) text = msg.result
+      if (msg.total_credits !== undefined) credits = msg.total_credits
+      // 计量取证(2026-10-23 全帧转储)：result 帧的 modelUsage{<model>:{…,credits,context_usage_ratio}}
+      // 也携带真实扣减量；非流式态上游有时只在 modelUsage 给 credits（assistant.usage.credits /
+      // total_credits 为 undefined），不扫这里就会把本次真实计费丢成 null。
+      if (msg.modelUsage && typeof msg.modelUsage === 'object') {
+        for (const mv of Object.values(msg.modelUsage)) {
+          if (mv && typeof mv === 'object') {
+            if (typeof mv.credits === 'number') credits = mv.credits
+            if (typeof mv.context_usage_ratio === 'number') contextUsageRatio = mv.context_usage_ratio
+          }
+        }
+      }
+      if (msg.request_id) requestId = msg.request_id
+      if (msg.stop_reason) stopReason = msg.stop_reason
+      if (typeof msg.usage?.context_usage_ratio === 'number') {
+        contextUsageRatio = msg.usage.context_usage_ratio
+      }
+    }
+  }
+
+  if (stopReason === 'end_turn' || stopReason === 'stop_sequence') finish = errored ? 'error' : 'stop'
+  if (stopReason === 'max_tokens') finish = 'length'
+
+  return { text, thinking, finish, credits, requestId, contextUsageRatio, errored, errorText, sdkModel, toolUses }
+}
+
+/** 并发闸：超过上限排队 */
+function acquire() {
+  if (inflight < MAX_CONCURRENCY) {
+    inflight++
+    return Promise.resolve()
+  }
+  return new Promise((resolve) => queue.push(resolve))
+}
+
+function release() {
+  inflight--
+  const next = queue.shift()
+  if (next) {
+    inflight++
+    next()
+  }
+}
+
+// ───────────────────────────── HTTP ─────────────────────────────
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    let size = 0
+    req.on('data', (c) => {
+      size += c.length
+      if (size > 8 * 1024 * 1024) {
+        reject(Object.assign(new Error('body too large'), { statusCode: 413 }))
+        req.destroy()
+        return
+      }
+      chunks.push(c)
+    })
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    req.on('error', reject)
+  })
+}
+
+function sendJson(res, status, obj) {
+  const s = JSON.stringify(obj)
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'content-length': Buffer.byteLength(s) })
+  res.end(s)
+}
+
+function sendError(res, status, message, code) {
+  sendJson(res, status, { error: { message: String(message).slice(0, 500), type: 'qoder_bridge_error', code: code || 'error' } })
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://127.0.0.1')
+
+  if (req.method === 'GET' && url.pathname === '/healthz') {
+    sendJson(res, 200, {
+      ok: true,
+      pid: process.pid,
+      sdk: SDK_VERSION,
+      runtime: rt ? rt.version : 'portable',
+      uptime_ms: Date.now() - startedAt,
+      inflight,
+      queued: queue.length,
+      cwd: workDir,
+      electron: process.versions.electron,
+      node: process.versions.node,
+    })
+    return
+  }
+
+  // GET /v1/models —— 上游模型清单(自动同步器消费;OpenAI list 兼容子集)。
+  // 事实源:SDK 每次 query 主动推的 available_models_update 帧,缓存于内存。
+  // 缓存新鲜(<=TTL)直接返回;空/过期时用调用方携带的代表号 token 跑一次最小 query 触发推送刷新。
+  // 纪律:取不到一律 ok=false 式 503,绝不伪造空清单冒充"上游没有模型"(取不到 ≠ 没模型)。
+  if (req.method === 'GET' && url.pathname === '/v1/models') {
+    if (KEY && req.headers['x-qoder-bridge-key'] !== KEY) {
+      sendError(res, 403, 'bridge key mismatch', 'forbidden')
+      return
+    }
+    const fresh =
+      modelCatalog &&
+      modelCatalog.models.length > 0 &&
+      Date.now() - modelCatalog.fetchedAt <= MODEL_CATALOG_TTL_MS
+    if (!fresh) {
+      const auth = String(req.headers.authorization || '')
+      const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+      const expiresAt = Number(req.headers['x-qoder-token-exp'] || 0)
+      if (!token || !Number.isFinite(expiresAt) || expiresAt < 1e12) {
+        sendError(res, 401, 'stale/empty model catalog; refresh needs bearer token + x-qoder-token-exp', 'catalog_refresh_unauthorized')
+        return
+      }
+      try {
+        await acquire()
+        try {
+          // 最小 query 只为触发 available_models_update 帧;tools=[] 安全红线不变。
+          await runQuery({ token, expiresAt, prompt: 'hi', signal: null })
+        } finally {
+          release()
+        }
+      } catch (e) {
+        sendError(res, 502, `model catalog refresh failed: ${e.message}`, 'catalog_refresh_failed')
+        return
+      }
+    }
+    if (!modelCatalog || modelCatalog.models.length === 0) {
+      sendError(res, 503, 'no available_models_update frame observed', 'catalog_unavailable')
+      return
+    }
+    sendJson(res, 200, {
+      object: 'list',
+      scope: 'qoder-sdk-available_models_update',
+      fetched_at: new Date(modelCatalog.fetchedAt).toISOString(),
+      data: modelCatalog.models.map((m) => ({ id: m.id, ...m })),
+    })
+    return
+  }
+
+  if (url.pathname !== '/v1/chat/completions') {
+    sendError(res, 404, 'not found', 'not_found')
+    return
+  }
+  if (req.method !== 'POST') {
+    sendError(res, 405, 'method not allowed', 'method_not_allowed')
+    return
+  }
+  if (KEY && req.headers['x-qoder-bridge-key'] !== KEY) {
+    sendError(res, 403, 'bridge key mismatch', 'forbidden')
+    return
+  }
+
+  const auth = String(req.headers.authorization || '')
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
+  const expiresAt = Number(req.headers['x-qoder-token-exp'] || 0)
+  if (!token) {
+    sendError(res, 401, 'missing bearer token', 'unauthorized')
+    return
+  }
+  if (!Number.isFinite(expiresAt) || expiresAt < 1e12) {
+    sendError(res, 400, 'x-qoder-token-exp must be epoch milliseconds (>= 1e12)', 'bad_token_exp')
+    return
+  }
+
+  let payload
+  try {
+    payload = JSON.parse(await readBody(req))
+  } catch (e) {
+    sendError(res, 400, `invalid json: ${e.message}`, 'bad_json')
+    return
+  }
+
+  let prompt
+  try {
+    prompt = buildPrompt(payload.messages)
+  } catch (e) {
+    sendError(res, e.statusCode || 400, e.message, e.code)
+    return
+  }
+
+  const wantStream = payload.stream === true
+  const reqModel = typeof payload.model === 'string' && payload.model.trim() ? payload.model.trim() : 'auto'
+  const id = `chatcmpl-qb-${Date.now().toString(36)}-${(seq++).toString(36)}`
+  const created = Math.floor(Date.now() / 1000)
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  req.on('close', () => {
+    if (!res.writableEnded) controller.abort()
+  })
+
+  await acquire()
+  try {
+    if (wantStream) {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream; charset=utf-8',
+        'cache-control': 'no-cache, no-transform',
+        connection: 'keep-alive',
+      })
+      res.write(`data: ${JSON.stringify(toChunk(id, reqModel, created, { role: 'assistant', content: '' }))}\n\n`)
+
+      const result = await runQuery({
+        token,
+        expiresAt,
+        prompt,
+        model: reqModel,
+        signal: controller.signal,
+        onEvent: async (ev) => {
+          if (ev.kind === 'text' && ev.text) {
+            res.write(`data: ${JSON.stringify(toChunk(id, reqModel, created, { content: ev.text }))}\n\n`)
+          } else if (ev.kind === 'thinking' && ev.text) {
+            // 推理内容走非标准字段，兼容客户端可忽略
+            res.write(
+              `data: ${JSON.stringify(toChunk(id, reqModel, created, { reasoning_content: ev.text }))}\n\n`,
+            )
+          }
+        },
+      })
+
+      if (result.errored) {
+        res.write(
+          `data: ${JSON.stringify({ error: { message: result.errorText, type: 'qoder_upstream_error', code: 'upstream' } })}\n\n`,
+        )
+      } else {
+        const terminal = toChunk(id, reqModel, created, {}, result.finish)
+        // 流式终止帧同样携带上游唯一真实计量：
+        //   credits = 本次请求扣减的积分（上游 token 字段恒 0，见文件头说明，绝不编造）；
+        //   context_usage_ratio = 上游给的上下文占用比例原值（语义未全证，原样透传不换算）。
+        terminal.usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+        if (typeof result.credits === 'number') terminal.usage.credits = result.credits
+        if (typeof result.contextUsageRatio === 'number') {
+          terminal.usage.context_usage_ratio = result.contextUsageRatio
+        }
+        terminal.x_qoder_credits = result.credits ?? null
+        terminal.x_qoder_request_id = result.requestId ?? null
+        res.write(`data: ${JSON.stringify(terminal)}\n\n`)
+      }
+      res.write('data: [DONE]\n\n')
+      res.end()
+    } else {
+      const events = []
+      const result = await runQuery({
+        token,
+        expiresAt,
+        prompt,
+        model: reqModel,
+        signal: controller.signal,
+        onEvent: async (ev) => events.push(ev),
+      })
+      if (result.errored) {
+        sendError(res, 502, result.errorText, 'upstream_error')
+        return
+      }
+      const toolCalls = benchToolCalls(result.toolUses)
+      sendJson(res, 200, {
+        id,
+        object: 'chat.completion',
+        created,
+        model: reqModel,
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: result.text,
+              ...(result.thinking ? { reasoning_content: result.thinking } : {}),
+              ...(toolCalls.length
+                ? {
+                    tool_calls: toolCalls.map((c, i) => ({
+                      id: `call_bench_${i}`,
+                      type: 'function',
+                      function: { name: c.name, arguments: JSON.stringify(c.args) },
+                    })),
+                  }
+                : {}),
+            },
+            finish_reason: toolCalls.length ? 'tool_calls' : result.finish,
+          },
+        ],
+        // 上游不返回 token 计量（实测恒 0），如实透传 0，不编造
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        x_qoder_credits: result.credits ?? null,
+        x_qoder_request_id: result.requestId ?? null,
+        x_qoder_context_usage_ratio: result.contextUsageRatio ?? null,
+        x_qoder_sdk_model: result.sdkModel,
+      })
+    }
+  } catch (e) {
+    const status = e.statusCode || (e.name === 'AbortError' ? 504 : 500)
+    if (!res.headersSent) sendError(res, status, e.message, e.code || e.name)
+    else {
+      try {
+        res.write(`data: ${JSON.stringify({ error: { message: e.message, type: 'qoder_bridge_error' } })}\n\n`)
+        res.write('data: [DONE]\n\n')
+      } catch {
+        /* ignore */
+      }
+      res.end()
+    }
+    log('request failed', e.name, e.message)
+  } finally {
+    clearTimeout(timer)
+    release()
+  }
+})
+
+server.listen(PORT, '127.0.0.1', () => {
+  const actual = server.address().port
+  process.stdout.write(
+    `QODER_BRIDGE_READY ${JSON.stringify({ port: actual, pid: process.pid, runtime: rt ? rt.version : 'portable', cwd: workDir })}\n`,
+  )
+  log(`listening 127.0.0.1:${actual} cwd=${workDir} tools=[] keyed=${KEY ? 'yes' : 'no'}`)
+})
+
+server.on('error', (e) => {
+  console.error('QODER_BRIDGE_ERROR', e.message)
+  process.exit(4)
+})
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, () => {
+    log('shutting down', sig)
+    server.close(() => process.exit(0))
+    setTimeout(() => process.exit(0), 3000)
+  })
+}
+
+// 早退保护：SDK worker 若崩溃，桥不该静默半死
+process.on('unhandledRejection', (e) => log('unhandledRejection', e?.message || e))
+process.on('uncaughtException', (e) => {
+  log('uncaughtException', e?.message || e)
+})
+
+void crypto
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
