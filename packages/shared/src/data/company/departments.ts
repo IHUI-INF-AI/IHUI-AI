@@ -532,7 +532,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '经营看板',
             summary: '市场与经营数据的统一看板。',
-            href: '/bi-dashboard',
+            href: '/admin/bi-dashboard',
           },
         ],
       },
@@ -993,7 +993,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
           {
             name: '业务看板',
             summary: '业务数据驾驶舱。',
-            href: '/bi-dashboard',
+            href: '/admin/bi-dashboard',
             pages: [pa('管理驾驶舱', '/admin/bi-dashboard')],
           },
           {

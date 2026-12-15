@@ -247,8 +247,6 @@ export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
   news: '目标是底部 tab（NewsMain），从能力库跳 tab 会切走当前栈，体验突兀，留给浏览器',
   enterprise: '目标是底部 tab（CompanyMain），同上',
   developer: '开发者屏需要业务 id（Developer: { id }），能力库只有列表路径，没有 id 可传',
-  'bi-dashboard':
-    'web 路由集里没有 /bi-dashboard（只有 admin/bi-dashboard），该 href 是坏链，保留浏览器并待数据侧修正',
   'self-media/wechat': 'SelfMedia 屏只有 skills/records 两个 tab，没有公众号子页，跳过去会错页',
   'self-media/koubo': 'SelfMedia 屏只有 skills/records 两个 tab，没有口播子页，跳过去会错页',
 
@@ -268,7 +266,7 @@ export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
   'developer/logs': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
   'developer/relay': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
   'developer/relay/keys': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
-  'developer/relay/subscriptions': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
+  'developer/relay/subscriptions': '开发控制台 relay 段只展示密钥与用量，没有订阅子页，跳过去看不到订阅内容',
   'developer/relay/usage': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
   'developer/sandbox': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
   'developer/subscription': 'DeveloperConsole 没有该子页的 section，跳过去会落概览',
