@@ -23,7 +23,10 @@ export const TEXTS: Record<string, string> = {
   'masterTasks.title': '我的任务',
   'masterTasks.refresh': '刷新',
   'masterTasks.empty': '还没有派出去的任务',
-  'masterTasks.emptyHint': '在总管对话里交代一件事，这里就会出现它的执行过程',
+  // 2026-12-15 改：实测派了「查账本」「建智能体」两件事，这一屏仍空 —— 它只装"派给别的智能体"的单。
+  // 原话「交代一件事就会出现」会让用户以为漏记了，改成把派单边界说清楚。
+  'masterTasks.emptyHint':
+    '总管把活派给某个智能体时（比如「让代码助手…」），这里会显示它的执行过程；它自己查数据、建智能体不算派单',
   'masterTasks.loadingSteps': '正在读步骤…',
   'masterTasks.noSteps': '这一步还没有记录',
   'masterTasks.steps': '执行步骤',

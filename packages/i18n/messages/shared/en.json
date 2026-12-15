@@ -6160,7 +6160,7 @@
     "stop": "Stop",
     "controlFailed": "That didn't work. Try again in a moment.",
     "empty": "No dispatched tasks yet",
-    "emptyHint": "Tell the master agent something in chat and its execution shows up here",
+    "emptyHint": "The execution shows up here when the master hands work to another agent (e.g. “let the code assistant…”). Its own data lookups and agent creation don’t count as dispatches",
     "steps": "Steps",
     "noSteps": "No record for this step yet",
     "loadingSteps": "Loading steps…",
