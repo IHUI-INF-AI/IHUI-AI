@@ -120,6 +120,11 @@ _UPSTREAM_ROUTE_PREFIX_RE = re.compile(
 )
 
 
+#: 同步器曾把内部 id 以「(原: openai/gpt-6.2)」挂在展示名后面——那是溯源信息，
+#: 不是模型名，写库前必须去掉（与 Web 侧 publicModelLabel 同一口径）。
+_ORIGINAL_ID_SUFFIX_RE = re.compile(r"[（(]\s*原\s*[:：][^）)]*[）)]")
+
+
 def public_model_label(label: str | None) -> str:
     """模型展示名单一口径：去掉“从哪条通道来”的路由前缀，保留模型本体。
 
@@ -134,22 +139,23 @@ def public_model_label(label: str | None) -> str:
         if not stripped or stripped == text:
             break
         text = stripped
-    return text
+    return _ORIGINAL_ID_SUFFIX_RE.sub("", text).strip()
 
 
 #: 上游内部代号中含义确定的一批：只用于展示名，模型 id 与路由保持原样。
 #: `hy*` 是腾讯混元（Hunyuan）在 WorkBuddy/SwiftAPI 的代号；
 #: `qmodel_38max` / `kmodel` 是 Qoder 通道的 Qwen / Kimi 映射。
+#: 展示名一律用官方英文原名，不擅自翻成汉字。
 _KNOWN_MODEL_ALIAS_LABELS: dict[str, str] = {
-    "hy3": "混元 3",
-    "hy4": "混元 4",
-    "hy4std": "混元 4",
-    "hy4flash": "混元 4 Flash",
-    "hy4-flash": "混元 4 Flash",
-    "hy4-flash-free": "混元 4 Flash 免费",
-    "hy4flash-free": "混元 4 Flash 免费",
-    "hy4-preview": "混元 4 Preview",
-    "hy4-preview-x": "混元 4 Preview",
+    "hy3": "Hunyuan 3",
+    "hy4": "Hunyuan 4",
+    "hy4std": "Hunyuan 4",
+    "hy4flash": "Hunyuan 4 Flash",
+    "hy4-flash": "Hunyuan 4 Flash",
+    "hy4-flash-free": "Hunyuan 4 Flash Free",
+    "hy4flash-free": "Hunyuan 4 Flash Free",
+    "hy4-preview": "Hunyuan 4 Preview",
+    "hy4-preview-x": "Hunyuan 4 Preview",
     "qmodel-38max": "Qwen3.8-Max (Qoder)",
     "kmodel": "Kimi-K2.7-Code (Qoder)",
 }

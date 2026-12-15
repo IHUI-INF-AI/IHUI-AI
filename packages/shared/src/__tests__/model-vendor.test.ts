@@ -69,12 +69,12 @@ describe('模型展示名的单一口径', () => {
   })
 
   it('腾讯混元内部代号按确定映射展示,不能把 hy4flash 当成无名模型', () => {
-    expect(publicModelLabel('hy4flash')).toBe('混元 4 Flash')
-    expect(publicModelLabel('Hy4-Flash')).toBe('混元 4 Flash')
-    expect(publicModelLabel('hy4flash-free')).toBe('混元 4 Flash 免费')
-    expect(publicModelLabel('hy4std')).toBe('混元 4')
-    expect(publicModelLabel('hy4-preview')).toBe('混元 4 Preview')
-    expect(publicModelLabel('hy3')).toBe('混元 3')
+    expect(publicModelLabel('hy4flash')).toBe('Hunyuan 4 Flash')
+    expect(publicModelLabel('Hy4-Flash')).toBe('Hunyuan 4 Flash')
+    expect(publicModelLabel('hy4flash-free')).toBe('Hunyuan 4 Flash Free')
+    expect(publicModelLabel('hy4std')).toBe('Hunyuan 4')
+    expect(publicModelLabel('hy4-preview')).toBe('Hunyuan 4 Preview')
+    expect(publicModelLabel('hy3')).toBe('Hunyuan 3')
     expect(resolveModelVendor({ id: 'hy4flash', name: 'hy4flash' })).toBe('hunyuan')
     expect(resolveModelVendor({ id: 'Hy4-Flash', name: 'Hy4-Flash' })).toBe('hunyuan')
     expect(publicModelLabel('qmodel_38max')).toBe('Qwen3.8-Max (Qoder)')

@@ -525,17 +525,18 @@ const UPSTREAM_ROUTE_PREFIX_RE =
  * 这些不是靠字母猜厂商：`hy*` 是腾讯混元（Hunyuan）在 WorkBuddy/SwiftAPI 的代号，
  * `qmodel-38max` / `kmodel` 是 Qoder 通道的 Qwen / Kimi 映射。模型 id 与路由不动，
  * 只改普通用户看到的名称；没有确定映射的代号继续保留原样，不编造厂商。
+ * 展示名一律用官方英文原名，不擅自翻成汉字。
  */
 const KNOWN_MODEL_ALIAS_LABELS: Readonly<Record<string, string>> = {
-  hy3: '混元 3',
-  hy4: '混元 4',
-  hy4std: '混元 4',
-  hy4flash: '混元 4 Flash',
-  'hy4-flash': '混元 4 Flash',
-  'hy4-flash-free': '混元 4 Flash 免费',
-  'hy4flash-free': '混元 4 Flash 免费',
-  'hy4-preview': '混元 4 Preview',
-  'hy4-preview-x': '混元 4 Preview',
+  hy3: 'Hunyuan 3',
+  hy4: 'Hunyuan 4',
+  hy4std: 'Hunyuan 4',
+  hy4flash: 'Hunyuan 4 Flash',
+  'hy4-flash': 'Hunyuan 4 Flash',
+  'hy4-flash-free': 'Hunyuan 4 Flash Free',
+  'hy4flash-free': 'Hunyuan 4 Flash Free',
+  'hy4-preview': 'Hunyuan 4 Preview',
+  'hy4-preview-x': 'Hunyuan 4 Preview',
   'qmodel-38max': 'Qwen3.8-Max (Qoder)',
   kmodel: 'Kimi-K2.7-Code (Qoder)',
 }
@@ -601,6 +602,9 @@ export function publicModelLabel(label: string): string {
     // 括号里是渠道/计费说明而不是模型名本身,输入卡只留可识别的模型短名。
     .replace(/[（(]\s*Pollinations[^）)]*[）)]/gi, '')
     .replace(/[（(]\s*(?:永久)?免费[^）)]*[）)]/g, '')
+    // 同步器曾把内部 id 以「(原: openai/gpt-6.2)」的形式挂在展示名后面,
+    // 那是溯源信息不是模型名,展示侧一律去掉。
+    .replace(/[（(]\s*原\s*[:：][^）)]*[）)]/g, '')
     .replace(/^智汇AI[ ·\-]*/, '')
     .replace(/[ ·\-]*智汇AI$/, '')
     .trim()
