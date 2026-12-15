@@ -171,6 +171,24 @@ export async function putTaxSession(creds: TaxCredentials, opts: PutOptions = {}
   return { row: inserted[0], creds: payload as TaxCredentials }
 }
 
+/**
+ * 标记会话状态（2026-12-15 补）。
+ * 同日重写 tax-session-browser 时调用了它，但本文件漏了导出 —— API 启动即报
+ * 「does not provide an export named 'markTaxSessionState'」，整条 8802 起不来。
+ * 只改状态与备注，不碰凭据与探测间隔；putTaxSession 一律写 healthy，
+ * 「同步来的会话还没经过真实业务调用」这类降级判断只能由这里落。
+ */
+export async function markTaxSessionState(
+  accountKey: string,
+  state: string,
+  note: string,
+): Promise<void> {
+  await db
+    .update(taxSessionVault)
+    .set({ sessionState: state, lastError: note, updatedAt: new Date() })
+    .where(eq(taxSessionVault.accountKey, accountKey))
+}
+
 export async function readTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY) {
   const rows = await db.select().from(taxSessionVault).where(eq(taxSessionVault.accountKey, accountKey)).limit(1)
   if (!rows.length) return { row: null, creds: null as TaxCredentials | null }
