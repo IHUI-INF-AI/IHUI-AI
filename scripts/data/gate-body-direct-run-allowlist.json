@@ -1,29 +1,4 @@
 {
   "$comment": "门体同代自检的「直跑面存量债」台账:只登记未 import 判面层的注册门。只许缩短:新增门必须 import 判面层(否则 check-gate-body-direct-run-coverage 判红);某门迁移后必须删掉对应条目(留着会被判「清单腐烂」)。why 与 reviewBy 沿用 immutable-guard 台账习惯。2026-11-15:按门 312 的 R3 清单腐烂判据清掉 2 条已接判面层的条目(check-no-conflict-markers / check-watermark-syntax),存量 46 → 44;清理后字节恰好等于本文件某个历史版本,故同步更新本行注释以示「这是清理不是回滚」。",
-  "entries": [
-    {
-      "path": "scripts/desktop-nsis-template.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:桌面端 NSIS 安装器模板:生成 / 漂移校验。",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/fix-package-exports-conditions.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:fix-package-exports-conditions.mjs —— workspace 包 `exports` 条件真值对账/修复器。",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/gen-knip-taro-entries.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:gen-knip-taro-entries.mjs — 从 Taro 的 app.config.ts 派生 knip 的 entry 清单",
-      "reviewBy": "2027-06-30"
-    },
-    {
-      "path": "scripts/gen-tool-name-sets.mjs",
-      "kind": "direct-run-uncovered",
-      "why": "直跑面无判面声明:本门按工作树文件取材、不经 selectFace ⇒ 缺门体同代自检;派发面已由 gate-body-provenance 拦截。用途:gen-tool-name-sets.mjs —— 工具名单「单一真相源 → Python 可读生成物」的唯一出口。",
-      "reviewBy": "2027-06-30"
-    }
-  ]
+  "entries": []
 }

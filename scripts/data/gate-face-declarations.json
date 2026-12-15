@@ -1366,28 +1366,28 @@
       "reason": "门读的是磁盘上的源码/配置(TS 源、nsi、语言包),不解析 HEAD blob 也没有 --staged 档,判据就是「此刻工作区内容」;2026-12-15 清偿守门 312 R1 存量债第 3 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/desktop-nsis-template.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "生成器/校验器双档:--check 档判的就是磁盘上的源码与 nsi 模板,不解析 HEAD blob;2026-12-15 清偿守门 312 R1 存量债第 4 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/fix-package-exports-conditions.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "生成器/校验器双档:--check 档判的就是磁盘上的源码与 nsi 模板,不解析 HEAD blob;2026-12-15 清偿守门 312 R1 存量债第 4 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/fix-rn-color-literals.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/gen-knip-taro-entries.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
+      "face": "worktree",
+      "reason": "生成器/校验器双档:--check 档判的就是磁盘上的源码与 nsi 模板,不解析 HEAD blob;2026-12-15 清偿守门 312 R1 存量债第 4 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/gen-rn-shell-scaffold.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
     "scripts/gen-tool-name-sets.mjs": {
-      "face": "auto",
-      "reason": "历史事故②:旧生成器复算得出滞后结论;--check 只读工作树生成物,缺省 auto"
+      "face": "worktree",
+      "reason": "生成器/校验器双档:--check 档判的就是磁盘上的源码与 nsi 模板,不解析 HEAD blob;2026-12-15 清偿守门 312 R1 存量债第 4 批时经 selectFace 接线并登记 worktree。"
     },
     "scripts/i18n-diff.mjs": {
       "face": "auto",
