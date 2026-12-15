@@ -143,6 +143,12 @@
 - **渲染面守门**:`apps/web/e2e/text-box-optical-center.spec.ts` 用真实 Chromium 逐页量 TextRange 中心 vs 盒内容中心(>0.9px 判红),并检查同一 span 的 translate/transform 双补偿;页面池 = 固定高价值页 + 侧边栏/后台导航实际链接(最多 24 个),新增导航页自动入池。
 - **回归锁**:`packages/ui-react/src/components/__tests__/badge-geometry.test.ts` 钉住 default/md 两档几何与 `py-0.5` 覆盖;`apps/web/src/components/chat/__tests__/model-selector-badge-geometry.test.ts` 钉住模型行只走共享 Badge;`apps/web/src/components/common/__tests__/centered-text.test.tsx` 钉住 `CenteredText` 只出标记、不再写 transform。
 
+### 网格列数按容器宽度(强制,2026-12-15 立)
+- **判据**:凡可能被放进右侧工作区面板(实测 ≈320–480px 宽)的页面,网格列数**不得**用视口断点决定(`min-[Npx]:grid-cols-*`、`sm:/md:/lg:/xl:grid-cols-*`),必须按容器宽度自适应:`grid-cols-[repeat(auto-fit,minmax(min(100%,Npx),1fr))]`,卡片类 N=240~260、统计块/资讯块 N=150。
+- **根因(2026-12-15 实测)**:`/models` 常驻 440px 面板,视口 1280 被断点判成"很宽"→ 排 3 列,每列压到 130px,「官方价/实付价/输出价」竖排单字;四项统计卡把「模型总数」截成「模…」;6 张资讯卡挤成 6 列标题全断。改 auto-fit+minmax 后同一份类名在面板内 1~2 列、全屏 3~4 列都成立。
+- **已改点**:`apps/web/app/(main)/models/` 的 `ModelsMarketplace`(260)、`ModelsHeader`(150)、`AiNewsStrip`(150);新增同类页面同判。
+- **例外**:无侧栏、容器≈视口的独占页可保留视口断点,但须在行内注明「独占页」。
+- **写 JSX 注意**:三元表达式分支里不能塞 `{/* 注释 */}`,`({/* … */}<div/>)` 会被解析成对象字面量并报 `Expected '</', got 'ident'`;注释要写在三元之外。
 ### 浮层水平居中(强制,2026-12-15 立)
 - **默认 center**:按钮/图标触发的下拉、选择器、弹层,面板水平中心必须对准触发器中心(`align="center"`);只有靠近视口左右边缘时才允许 Radix/PortalPanel 的视口 clamp 自动平移,禁止为了“贴边”预先写 `align="start"` / `align="end"`。
 - **共享默认**:`apps/web/src/lib/portal-panel-position.ts` 的 `PortalPanelAnchor.align` 默认 `center`;`DropdownMenuContent` 不传 `align` 时也走 Radix 的 center。新增弹层不写 `align` 即可,写 `start` / `end` 必须在行内注明锚点类型(输入框/光标/行尾操作)。
