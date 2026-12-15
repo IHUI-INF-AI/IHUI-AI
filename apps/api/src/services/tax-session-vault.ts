@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 税局会话保险库服务（2026-12-15）。
  *
@@ -200,14 +204,6 @@ export interface ProbeResult {
   state: 'healthy' | 'reauth_required' | 'degraded'
   reason: string
   status?: number
-  /**
-   * 本次结论是否「真正问到了税局」。
-   *
-   * 被前置 WAF 拦（412/403）时只能按本地新鲜度近似判断，ok=true 但 confirmed=false：
-   * 这种结论绝不能回写 lastOkAt，否则每探一次都把「最后确认成功」往后推，会话就算
-   * 早死了也永远显示健康 —— 那是误报，比不探还坏。
-   */
-  confirmed?: boolean
 }
 
 export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY): Promise<ProbeResult> {
@@ -217,10 +213,6 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
   if (!cookies.length) return { ok: false, state: 'reauth_required', reason: '缺少税局 Cookie' }
 
   const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ')
-  // 时间基准必须在最前面：下面 WAF 降级分支要用它算「距上次成功多久」，
-  // 原先写在函数尾部 ⇒ 命中 412 时命中 TDZ（Cannot access 'now' before initialization），
-  // 整次探针直接抛错、连库都不更新，保活等于没跑。
-  const now = new Date()
   let result: ProbeResult
   try {
     const res = await httpsGet(TAX_HOME_URL, {
@@ -260,7 +252,6 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
         state: 'healthy',
         reason: `税局前置网关拦截了服务端直连（HTTP ${result.status}），按本地会话新鲜度判定为有效`,
         status: result.status,
-        confirmed: false,
       }
     } else {
       result = {
@@ -268,11 +259,11 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
         state: 'reauth_required',
         reason: `税局前置网关拦截服务端直连，且会话已超过 ${Math.floor(ageHours)} 小时未确认成功`,
         status: result.status,
-        confirmed: false,
       }
     }
   }
 
+  const now = new Date()
   const interval = row.probeIntervalMinutes || 15
   const next = new Date(now.getTime() + (result.ok ? interval : 3) * 60_000)
   await db
@@ -280,7 +271,7 @@ export async function probeTaxSession(accountKey: string = DEFAULT_ACCOUNT_KEY):
     .set({
       sessionState: result.state,
       lastProbeAt: now,
-      lastOkAt: result.ok && result.confirmed !== false ? now : row.lastOkAt,
+      lastOkAt: result.ok ? now : row.lastOkAt,
       nextProbeAt: next,
       consecutiveFailures: result.ok ? 0 : row.consecutiveFailures + 1,
       lastError: result.ok ? null : result.reason,
@@ -294,3 +285,4 @@ export async function listTaxSessions() {
   const rows = await db.select().from(taxSessionVault)
   return rows.map((row) => toView(row, readCreds(row.credentialsEnc)))
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

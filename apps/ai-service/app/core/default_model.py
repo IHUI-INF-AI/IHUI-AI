@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -77,27 +76,11 @@ if {f"{code}/" for code in RETIRED_PROVIDERS} != set(RETIRED_MODEL_PREFIXES):
 #   pollinations/openai-fast 200;agnes/* 实测 403 不在白名单,workbuddy/* 实测 502 上游未配置。
 # 历史教训:2026-12-14 22:17~23:12 这条链前三档是 workbuddy 同一家(整体 BadGateway),
 # 兜底链全押一家 = 没有兜底,生产失败率冲到 100% 持续 55 分钟。现只放实测 200 的腿。
-#
-# 2026-12-15 03:3x 配置单一真源改造:
-#   此前这条链是**硬编码常量**,运维改 .env 的 COMBO_CHAINS / LITELLM_MODEL 完全不影响它,
-#   排障时极难发现"改了不生效"。现在改成可被环境变量 IHUI_LAST_RESORT_CHAIN 覆盖
-#   (逗号分隔,按顺序),不设时才落到下面这份实测默认值。
-#   生产由 deploy/prod-bundle/svc/run-ai.ps1 注入 —— 该脚本是**唯一权威配置源**,
-#   因为它用 $env: 写进程环境,优先级高于 .env(pydantic 不覆盖已存在的 environ 键)。
-def _resolve_last_resort_chain() -> tuple[str, ...]:
-    raw = (os.environ.get("IHUI_LAST_RESORT_CHAIN") or "").strip()
-    if raw:
-        items = tuple(item.strip() for item in raw.split(",") if item.strip())
-        if items:
-            return items
-    return (
-        "openrouter/nemotron-3.5-lightning:free",
-        "openrouter/recursive/flint-v1.1:free",
-        "pollinations/openai-fast",
-    )
-
-
-_LAST_RESORT_CHAIN: tuple[str, ...] = _resolve_last_resort_chain()
+_LAST_RESORT_CHAIN: tuple[str, ...] = (
+    "openrouter/nemotron-3.5-lightning:free",
+    "openrouter/recursive/flint-v1.1:free",
+    "pollinations/openai-fast",
+)
 
 
 def is_retired_model(model: str | None) -> bool:
@@ -392,43 +375,6 @@ def default_chat_model(explicit: str | None = None) -> str:
     return _LAST_RESORT_CHAIN[0]
 
 
-# 健康台账缓存:{mtime, ranks}。探测腿刷新文件后 mtime 变化即自动失效。
-_HEALTH_CACHE: dict[str, Any] = {"mtime": 0.0, "ranks": {}}
-
-
-def _health_ranks() -> dict[str, int]:
-    """读实测健康台账,返回 {模型: 0 健康 / 2 故障};文件未变则复用缓存。
-
-    为什么要前置这一层(2026-12-15 立):
-        `data/model_health_state.json` 由健康探测每 5 分钟刷新一次,里面已有
-        status / latency_ms / consecutive_failures。但 default_chat_chain 此前
-        完全不看它,链顺序写死 —— 结果是"探测明明知道 workbuddy 已 502、
-        llm7 已 429 连续 14 次",生成时仍按固定顺序先把请求打给这些坏腿,
-        每个请求白挨一串失败才轮到能用的模型,既拖慢又烧 token。
-    设计取舍:
-        只读文件、不发起探测(探测是另一条腿的事,这里不增加任何网络开销);
-        mtime 未变走缓存,避免每次生成都做一次磁盘 IO;
-        读失败一律返回空字典 ⇒ 排序退化为原顺序,永不因台账损坏而中断生成。
-    """
-    path = Path(__file__).resolve().parents[2] / "data" / "model_health_state.json"
-    try:
-        mtime = path.stat().st_mtime
-        if _HEALTH_CACHE["mtime"] == mtime:
-            return _HEALTH_CACHE["ranks"]
-        data = json.loads(path.read_text(encoding="utf-8"))
-        ranks: dict[str, int] = {}
-        for name, info in (data.get("models") or {}).items():
-            if isinstance(info, dict) and str(info.get("status")) == "healthy":
-                ranks[name] = 0
-            else:
-                ranks[name] = 2
-        _HEALTH_CACHE["mtime"] = mtime
-        _HEALTH_CACHE["ranks"] = ranks
-        return ranks
-    except Exception:
-        return {}
-
-
 def default_chat_chain(explicit: str | None = None) -> list[str]:
     """解析默认模型**链**(首选 + 兜底),供需要 fallback 序列的调用方使用。"""
     primary = default_chat_model(explicit)
@@ -440,8 +386,5 @@ def default_chat_chain(explicit: str | None = None) -> list[str]:
     for item in (head, *_LAST_RESORT_CHAIN):
         if item and item not in chain and not is_retired_model(item):
             chain.append(item)
-    ranks = _health_ranks()
-    if ranks:
-        chain.sort(key=lambda m: ranks.get(m, 1))
     return chain
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
