@@ -50,14 +50,7 @@
  * `scripts/lib/face-reader.mjs` 的读取入口(`catBatch` / `readWorktreeFile`)。
  */
 import { pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 
@@ -160,28 +153,7 @@ export function faceFromArgv(list) {
  * 不进面 ⇒ 一次"重命名 + 顺手改内容"的暂存会整条躲过本门。ACMR 是**收紧**,不是放宽判据。)
  */
 export function listFacePaths(root, face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
-      timeout: GIT_TIMEOUT,
-    })
-      .split('\0')
-      .filter(Boolean)
-  return [
-    ...new Set([
-      ...gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean),
-      // 磁盘面 = 跟踪 ⊕ 未跟踪(旧 `readdirSync` 磁盘遍历看得见未跟踪文件;只列跟踪面会把那一族
-      // 覆盖丢掉 ⇒ 收口变成缩小扫描面)。逃生舱仍必须是"盘上那棵树"。
-      ...gitRaw(['ls-files', '--others', '--exclude-standard', '-z'], root, {
-        timeout: GIT_TIMEOUT,
-      })
-        .split('\0')
-        .filter(Boolean),
-    ]),
-  ]
+  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
 }
 
 /** 清单与内容**同面同轮**:一次 `cat-file --batch` 读满整批正文;取不到 ⇒ null(调用方判"无法判定")。 */

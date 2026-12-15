@@ -77,7 +77,7 @@ import { readFileSync } from 'node:fs'
 import { dirname as pDirname, resolve as pResolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { blankStrings, maskCommentsAndStrings } from './lib/code-mask.mjs'
 // DC 的计数实现与守门 108 共用**同一份** `scanFile()`(两处算同一件事必漂移,本仓最高频失效型);
 // "到期日当天仍有效、次日才判红"这条方向也直接取它那份 `isPast()` —— 守门 108 的作者在写它时
@@ -1175,10 +1175,7 @@ const gitAt = (root, args) => gitRaw(args, root, { timeout: GIT_TIMEOUT, maxBuff
  * 未跟踪文件不在任何面的射程内(必须在结论行如实写明),否则读报告的人会把它当成"连新文件也审了"。
  */
 export function listFacePaths(root, faceOrRev) {
-  const f = revToFace(faceOrRev)
-  return f === 'head'
-    ? gitAt(root, ['ls-tree', '-r', '--name-only', 'HEAD', '-z']).split('\0').filter(Boolean)
-    : gitAt(root, ['ls-files', '-z']).split('\0').filter(Boolean)
+  return listFacePathsFor(root, root, { timeout: GIT_TIMEOUT })
 }
 
 /**

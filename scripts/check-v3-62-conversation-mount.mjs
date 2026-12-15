@@ -49,15 +49,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  FACE_LABEL,
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { FACE_LABEL, Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -281,16 +273,7 @@ function grepCandidates(root, face, names) {
 }
 
 function readFace(root, face, files) {
-  if (face === 'worktree') {
-    const map = new Map()
-    for (const rel of files) map.set(rel, readWorktreeFile(root, rel))
-    return map
-  }
-  const specs = files.map((f) => `${face === 'staged' ? ':' : 'HEAD:'}${f}`)
-  const bySpec = catBatch(root, specs, { maxBuffer: 128 << 20 })
-  const map = new Map()
-  files.forEach((rel, i) => map.set(rel, bySpec.get(specs[i]) ?? null))
-  return map
+  return readFaceShared(root, files, face)
 }
 
 /** 生产面(非测试、非本门自身)的文件清单。 */

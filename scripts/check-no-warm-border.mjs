@@ -74,15 +74,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  gitRaw,
-  FACE_LABEL,
-  FACE_NOTE,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile, selectFace, gitRaw, FACE_LABEL, FACE_NOTE } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 

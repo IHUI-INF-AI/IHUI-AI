@@ -64,7 +64,7 @@
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
@@ -406,21 +406,7 @@ function listFaceFiles(root, face) {
 }
 
 function readFace(root, face, rels) {
-  const map = new Map()
-  if (face === 'worktree') {
-    for (const rel of rels) {
-      const t = readWorktreeFile(root, rel)
-      if (t !== null) map.set(rel, t)
-    }
-  } else {
-    const prefix = facePrefix(face)
-    const batch = catBatch(root, rels.map((r) => `${prefix}${r}`))
-    for (const rel of rels) {
-      const v = batch.get(`${prefix}${rel}`)
-      if (typeof v === 'string') map.set(rel, v)
-    }
-  }
-  return map
+  return readFaceShared(root, rels, face)
 }
 
 // ---------------------------------------------------------------------------

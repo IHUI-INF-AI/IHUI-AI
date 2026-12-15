@@ -49,14 +49,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、数字 timeout、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { __test__ as catalogParser } from './check-capability-catalog.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -359,28 +352,7 @@ export function faceFromArgv(argv) {
  * 取材失败或冲突态未合并,而不是"这文件本次被删了" —— 那一格交调用方判"无法判定",不静默跳过。
  */
 export function listFacePaths(root, face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
-      timeout: GIT_TIMEOUT,
-    })
-      .split('\0')
-      .filter(Boolean)
-  return [
-    ...new Set([
-      ...gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean),
-      // 磁盘面 = 跟踪 ⊕ 未跟踪(旧 `readdirSync` 磁盘遍历看得见未跟踪文件;只列跟踪面会把那一族的
-      // 覆盖丢掉 —— 人工逃生舱必须仍是"盘上那棵树",否则这次收口就是在缩小扫描面)。
-      ...gitRaw(['ls-files', '--others', '--exclude-standard', '-z'], root, {
-        timeout: GIT_TIMEOUT,
-      })
-        .split('\0')
-        .filter(Boolean),
-    ]),
-  ]
+  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
 }
 
 /**

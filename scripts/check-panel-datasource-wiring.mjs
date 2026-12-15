@@ -63,7 +63,7 @@
 import { readdirSync, existsSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, listFacePathsFor } from './lib/face-reader.mjs'
 import { buildRenameIndex, gitStagedRenamePairs } from './lib/git-paths.mjs'
 import { splitBlocks } from './sync-panel-live-provisioning.mjs'
 
@@ -138,13 +138,7 @@ function collectPanelRefs(readDashboard) {
  * @returns {string[]} 仓库相对路径
  */
 function listFacePaths(face) {
-  // face 是门的内部面名('head'/'staged'),git rev 是 'HEAD' —— Linux 大小写敏感,
-  // 直接把 'head' 当 rev 会 fatal: Not a valid object name(Windows 长期掩盖)。
-  const rev = face === 'head' ? 'HEAD' : face
-  const args = face === 'staged' ? ['ls-files', '-z'] : ['ls-tree', '-r', '--name-only', '-z', rev]
-  return gitRaw(args, ROOT, { timeout: 120000 })
-    .split('\0')
-    .filter(Boolean)
+  return listFacePathsFor(ROOT, face)
 }
 
 /**

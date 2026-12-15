@@ -71,7 +71,7 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
 import {
   maskComments,
   maskCommentsAndStrings,
@@ -557,22 +557,7 @@ function gitOpts() {
 }
 
 function listFacePaths(face, root = ROOT) {
-  const spec = ['--', ...SCAN_DIRS]
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', ...spec], root, gitOpts())
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(
-      ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', ...spec],
-      root,
-      gitOpts(),
-    )
-      .split('\0')
-      .filter(Boolean)
-  return gitRaw(['ls-files', '-z', ...spec], root, gitOpts())
-    .split('\0')
-    .filter(Boolean)
+  return listFacePathsFor(root, face)
 }
 
 /**
@@ -580,24 +565,7 @@ function listFacePaths(face, root = ROOT) {
  * ② 的调用点搜索要的是"这份提交落地后的整树",只拿暂存文件会把没暂存的出口文件读成不在。
  */
 function readFace(paths, face, root = ROOT, stagedSet = null) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const rel of paths) {
-      const t = readWorktreeFile(root, rel)
-      if (typeof t === 'string') map.set(rel, t)
-    }
-    return map
-  }
-  const specs = paths.map((rel) =>
-    face === 'staged' && stagedSet && stagedSet.has(rel) ? `:${rel}` : `HEAD:${rel}`,
-  )
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT_MS })
-  for (let i = 0; i < paths.length; i++) {
-    const t = got.get(specs[i])
-    if (typeof t === 'string') map.set(paths[i], t)
-  }
-  return map
+  return readFaceShared(root, paths, face)
 }
 
 /** 与守门 108/135 同一条兜底:文档类提交结构上没有射程内文件 ⇒ 回退 HEAD 全量,不判"无法判定"。 */

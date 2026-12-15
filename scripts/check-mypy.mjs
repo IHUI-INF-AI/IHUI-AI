@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
 /**
  * mypy 类型检查守门(2026-07-26 立;2026-09-29 补"判定面 vs 机器现场")
@@ -60,13 +59,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 /** ROOT 由脚本自身位置推导(AGENTS §15)。旧写法按调用者的当前目录取根,让"扫哪棵树"随站位漂 —— 守门 70 的镜像测试 13/14 恒红就是这一型。 */
@@ -190,14 +183,7 @@ export function faceLabelOf(face) {
 
 /** 在一个面上枚举可检文件清单(只做路径枚举,内容一律经 catBatch)。 */
 export function listFacePaths(root, face) {
-  const args =
-    face === 'staged'
-      ? ['ls-files', '-z', '--', AI_REL]
-      : ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', AI_REL]
-  return gitRaw(args, root, { timeout: GIT_TIMEOUT })
-    .split('\0')
-    .filter(Boolean)
-    .filter(isMaterializable)
+  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
 }
 
 /**
@@ -620,7 +606,6 @@ function spawnMypy(exe, args, cwd, timeout) {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 }
-
 
 // ===========================================================================
 // 主流程

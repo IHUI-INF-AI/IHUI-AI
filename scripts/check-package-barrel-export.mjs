@@ -91,14 +91,7 @@
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 // 消费侧的 import 解析**复用守门 98 那一份实现**,不另写第二份:两处解析同一件事必漂移,
@@ -606,16 +599,7 @@ export function deliveredOf(pkgName, entryRel, ctx, seen = new Set()) {
 // ───────────────────────────────────────────────────────────────── 取材与判据
 
 function listFacePaths(face, root = ROOT) {
-  if (face === 'staged' || face === 'worktree')
-    return gitRaw(['ls-files', '-z'], ROOT, { timeout: GIT_TIMEOUT, encoding: 'utf8' })
-      .split('\0')
-      .filter(Boolean)
-  return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, {
-    timeout: GIT_TIMEOUT,
-    encoding: 'utf8',
-  })
-    .split('\0')
-    .filter(Boolean)
+  return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
 }
 
 /**

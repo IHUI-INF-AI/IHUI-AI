@@ -81,16 +81,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readdirSync, statSync } from 'node:fs'
 
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  selectFace,
-  readWorktreeFile,
-  FACE_LABEL,
-  FACE_NOTE,
-  assertRepoRoot,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, selectFace, readWorktreeFile, FACE_LABEL, FACE_NOTE, assertRepoRoot, readFace as readFaceShared } from './lib/face-reader.mjs'
 import {
   blobNewRels,
   deltaParents,
@@ -989,18 +980,7 @@ function stagedFilesInScope(root) {
 }
 
 function readFace(root, face, files) {
-  if (face === 'worktree') {
-    const map = new Map()
-    for (const rel of files) map.set(rel, readWorktreeFile(root, rel))
-    return map
-  }
-  // catBatch 的键是**规格串**而不是相对路径 —— 回填成 rel 键,否则调用方 .get(rel) 恒 undefined,
-  // 表现是"每个文件都取不到"被下游读成"没有违规"(一道假绿门)。
-  const specs = files.map((f) => `${face === 'staged' ? ':' : 'HEAD:'}${f}`)
-  const bySpec = catBatch(root, specs, { maxBuffer: 128 << 20 })
-  const map = new Map()
-  files.forEach((rel, i) => map.set(rel, bySpec.get(specs[i]) ?? null))
-  return map
+  return readFaceShared(root, files, face)
 }
 
 // ==================== 主流程 ====================

@@ -335,15 +335,7 @@ import { execFileSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitBinary,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitBinary, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
@@ -1702,7 +1694,7 @@ export function measureB2RawSqlTrigger(root, face) {
       `${face} 面在 ${SCAN_DIRS.join(' / ')} 下枚举到 0 个候选源文件 ⇒ 测量失效,这个 0 不是"没有触发"`,
     )
   const texts = readCandidates(root, face, paths)
-  const known = listFacePaths(root, face)
+  const known = new Set(listFacePaths(root, face))
   const hops = []
   const undetermined = []
   for (const p of paths) {
@@ -2490,11 +2482,7 @@ export function readCandidates(root, face, paths) {
  * --worktree 是人工逃生舱档:路径清单仍取跟踪面,面里没有的被调文件按"未判定"点名而不是猜。
  */
 export function listFacePaths(root, face) {
-  const out =
-    face === 'head'
-      ? gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', API_SRC_DIR], root)
-      : gitRaw(['ls-files', '-z', '--', API_SRC_DIR], root)
-  return new Set(String(out).split('\0').filter(Boolean))
+  return listFacePathsFor(root, face)
 }
 
 /**
@@ -2563,7 +2551,7 @@ export function analyze(root, face, opts = {}) {
     throw new Undetermined(
       `--files 指定的路径没有一个落在本门覆盖面(${SCAN_DIRS.join(' / ')} · ${face} 面)⇒ 判据失效,不计通过(名单:${[...only].join(', ')})`,
     )
-  const facePaths = listFacePaths(root, face)
+  const facePaths = new Set(listFacePaths(root, face))
   const per = scanFaceBundle(root, face, scanned, texts, facePaths)
   // B6(G-815954)专属面增量:JSONB_UPSERT_SCAN_DIRS 比基础面(SCAN_DIRS)多出的 services/plugins
   // 文件只产 **b6** 结果(头注 B6 段)—— 其余判据不得顺带扩面,所以单独成一份 per、只取它的 b6 键。

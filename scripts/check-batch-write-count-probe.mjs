@@ -64,13 +64,7 @@ import {
   planDelegatedAckSites,
   moduleSpecCandidates,
 } from './check-batch-write-count-honesty.mjs'
-import {
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  Undetermined,
-} from './lib/face-reader.mjs'
+import { assertRepoRoot, catBatch, gitRaw, readWorktreeFile, Undetermined, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -83,25 +77,7 @@ const TS_RE = /\.(ts|mts|cts)$/
 
 /** 一次 cat-file --batch 读满一面;取不到即抛 —— 不回落另一个面。 */
 function readFace(root, face, paths) {
-  const map = new Map()
-  if (!paths.length) return map
-  if (face === 'worktree') {
-    for (const p of paths) {
-      const t = readWorktreeFile(root, p)
-      if (typeof t !== 'string') throw new Undetermined(`工作树(逃生舱)取不到 ${p}`)
-      map.set(p, t)
-    }
-    return map
-  }
-  const specs = paths.map((p) => (face === 'staged' ? ':' : 'HEAD:') + p)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 29, timeout: 180000 })
-  paths.forEach((p, k) => {
-    const t = got.get(specs[k])
-    if (t === null || t === undefined)
-      throw new Undetermined(`${face === 'staged' ? '索引' : 'HEAD'} 取不到 ${p} ⇒ 不回落另一个面`)
-    map.set(p, t)
-  })
-  return map
+  return readFaceShared(root, paths, face)
 }
 
 /* --------------------------------- 两把尺子 --------------------------------- */
@@ -264,7 +240,7 @@ export function measure(root, face) {
       `${face} 面在门 134 覆盖面上枚举到 0 个候选 ⇒ 判据失效,不计通过也不计"未达"`,
     )
   const candTexts = readFace(root, face, candPaths)
-  const known = listFacePaths(root, face)
+  const known = new Set(listFacePaths(root, face))
   const knownTexts = readFace(
     root,
     face,

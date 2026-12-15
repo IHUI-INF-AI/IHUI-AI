@@ -67,7 +67,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -577,19 +577,7 @@ export function auditRnFile({ file, rnText, rnMasked, symbolIndex }) {
 }
 
 function listFacePaths(face, prefix) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', prefix], ROOT, {
-      timeout: GIT_TIMEOUT,
-    })
-      .split('\0')
-      .filter(Boolean)
-  if (face === 'staged')
-    return gitRaw(['ls-files', '-z', '--', prefix], ROOT, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(Boolean)
-  return gitRaw(['ls-files', '-z', '--', prefix], ROOT, { timeout: GIT_TIMEOUT })
-    .split('\0')
-    .filter(Boolean)
+  return listFacePathsFor(ROOT, face, { timeout: GIT_TIMEOUT })
 }
 
 /**

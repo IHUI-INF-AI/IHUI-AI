@@ -152,7 +152,7 @@ function listFiles(face) {
 }
 
 function readFace(face, files) {
-  return readFaceShared(ROOT, files, face, { timeout: GIT_TIMEOUT })
+  return readFaceShared(ROOT, files, face)
 }
 
 /** baseline=null ⇒ 全量档(无"之前",一切命中都问责);否则吃该文件 HEAD 自身计数棘轮 */
