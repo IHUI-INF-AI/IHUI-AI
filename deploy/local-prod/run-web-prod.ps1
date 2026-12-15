@@ -78,7 +78,16 @@ if (-not (Test-Path -LiteralPath $nextBin)) {
   throw "run-web-prod.ps1: Next 启动器不存在: $nextBin"
 }
 Set-Location $web
+
+# 2026-12-15 立（实测事故）：node 的标准输出必须在本层落盘，不能指望上层调用方的
+# `cmd /c start /b ... 1>>out` 重定向。那次 `start /b` 拿不到可依附的控制台，子进程
+# stdout 句柄失效，node 写第一行日志就同步阻塞 —— 进程在、端口 Listen、事件循环冻死、
+# 日志不增长，健康检查因此判「新产物起不来」并回滚，把完全正常的产物误杀。
+# 现在由本脚本自己打开追加句柄，进程生命周期内一直有效。
+$outLog = Join-Path $Root 'logs\web-prod.out.log'
+New-Item -ItemType Directory -Force -Path (Join-Path $Root 'logs') | Out-Null
 Write-Host "[IHUI-WEB] production start root=$Root host=$hostAddr port=$port"
-& $Node $nextBin start -H $hostAddr -p $port
+Write-Host "[IHUI-WEB] dist=$env:IHUI_BUILD_DIST log=$outLog"
+& $Node $nextBin start -H $hostAddr -p $port *>> $outLog
 exit $LASTEXITCODE
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

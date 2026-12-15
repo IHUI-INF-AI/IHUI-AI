@@ -89,26 +89,46 @@ function Stop-Web8801 {
 }
 
 function Start-Web8801 {
-  $psi = New-Object System.Diagnostics.ProcessStartInfo
-  $psi.FileName = "$env:ComSpec"
-  $psi.Arguments = '/d /c start "" /b "C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + (Join-Path $PSScriptRoot 'run-web-prod-auth.ps1') + '" 1>>"' + (Join-Path $LogDir 'web-prod.out.log') + '" 2>>"' + (Join-Path $LogDir 'web-prod.err.log') + '"'
-  $psi.WorkingDirectory = $Web
-  $psi.UseShellExecute = $false
-  $psi.CreateNoWindow = $true
-  [void][System.Diagnostics.Process]::Start($psi)
-  Write-Step '已拉起 8801'
+  # 2026-12-15 修（实测事故，第三次构建 c47b 被误杀 20 分钟）：
+  # 原实现 `cmd /d /c start "" /b pwsh ... 1>>out 2>>err` 在 CreateNoWindow 的 cmd 下
+  # `start /b` 没有可依附的控制台，子进程 stdout 句柄失效 —— node 写日志即同步阻塞，
+  # 进程在、端口 Listen、事件循环冻死、日志不增长，Wait-Web8801 判「起不来」并回滚。
+  # 改为 Start-Process 直启 pwsh（-WindowStyle Hidden，符合零弹窗铁律），
+  # 输出由 run-web-prod.ps1 自己打开句柄落盘，不再依赖外部重定向。
+  $pwshExe = 'C:\Program Files\PowerShell\7\pwsh.exe'
+  if (-not (Test-Path -LiteralPath $pwshExe)) { throw "Start-Web8801: pwsh 不存在: $pwshExe" }
+  $auth = Join-Path $PSScriptRoot 'run-web-prod-auth.ps1'
+  if (-not (Test-Path -LiteralPath $auth)) { throw "Start-Web8801: 启动器不存在: $auth" }
+  $p = Start-Process -FilePath $pwshExe -WindowStyle Hidden -PassThru -ArgumentList @(
+    '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $auth
+  )
+  $script:WebLauncherPid = $p.Id
+  Write-Step "已拉起 8801（启动器 PID $($p.Id)）"
 }
 
-function Wait-Web8801([int]$Seconds = 40) {
+function Wait-Web8801([int]$Seconds = 120) {
+  # -NoProxy: Invoke-WebRequest 默认走系统代理设置，代理一开就会把本机 127.0.0.1 也送进代理，
+  # 拿到代理返回的非 200 / 超时，误判「新产物起不来」。本机健康探针必须直连。
   $deadline = (Get-Date).AddSeconds($Seconds)
   while ((Get-Date) -lt $deadline) {
     try {
-      $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/login' -UseBasicParsing -TimeoutSec 5
+      $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8801/login' -UseBasicParsing -TimeoutSec 5 -NoProxy
       if ($r.StatusCode -eq 200) { return $true }
     } catch { }
     Start-Sleep -Seconds 1
   }
   return $false
+}
+
+function Write-WebLogTail([int]$Lines = 25) {
+  # 健康检查失败时把 node 输出尾部带进构建日志，避免下次只能靠猜「卡死还是崩溃」。
+  $p = Join-Path $LogDir 'web-prod.out.log'
+  if (Test-Path -LiteralPath $p) {
+    Write-Step "—— web-prod.out.log 尾部 $Lines 行 ——"
+    foreach ($l in (Get-Content -LiteralPath $p -Tail $Lines -ErrorAction SilentlyContinue)) { Write-Step "  $l" }
+  } else {
+    Write-Step '—— web-prod.out.log 不存在（启动器可能根本没跑起来）——'
+  }
 }
 
 Write-Step "开始：root=$Root"
@@ -180,13 +200,14 @@ try {
 }
 
 Start-Web8801
-if (-not (Wait-Web8801 120)) {
+if (-not (Wait-Web8801 180)) {
+  Write-WebLogTail 25
   Write-Step '新产物起不来，回滚到上一份'
   Stop-Web8801
   if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (".next-failed-{0}" -f $Stamp) }
   if (Test-Path -LiteralPath $prev) { Rename-Item -LiteralPath $prev -NewName '.next-prod' }
   Start-Web8801
-  if (Wait-Web8801 120) { Write-Step '已回滚到上一份产物，8801 可用' }
+  if (Wait-Web8801 180) { Write-Step '已回滚到上一份产物，8801 可用' }
   throw '新产物 120 秒内没有起来，已回滚'
 }
 

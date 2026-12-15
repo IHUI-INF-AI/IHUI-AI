@@ -88,7 +88,10 @@ export function ModelsHeader({ total, freeCount, providerCount, highlightCount }
         <ProviderStatusSummary />
       </div>
 
-      <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-4">
+      {/* 列数按容器宽度自适应(2026-12-15):本页常驻右侧工作区面板(≈440px),
+          原 min-[640px]:grid-cols-4 按视口断点算,面板里每张卡被压到 100px、
+          「模型总数」被截成「模…」。minmax 150px 后:面板内 2×2,全屏 1×4。 */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,150px),1fr))] gap-2">
         {stats.map((s) => {
           const Icon = s.icon
           return (

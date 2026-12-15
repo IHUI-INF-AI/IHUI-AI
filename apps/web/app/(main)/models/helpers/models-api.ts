@@ -153,7 +153,12 @@ export async function fetchModels(): Promise<Model[]> {
         name: m.name,
         provider: m.provider,
         description: desc.description,
-        contextLength: m.context_length,
+        // 上游聚合渠道（Cloudflare Workers AI / Pollinations 等）普遍不返回 context_length，
+        // 直接透传会让卡片渲染出「上下文长度 undefined」。归一成 0，展示层据此显示「—」。
+        contextLength:
+          typeof m.context_length === 'number' && Number.isFinite(m.context_length) && m.context_length > 0
+            ? m.context_length
+            : 0,
         inputPrice: m.input_price ?? undefined,
         features: desc.features,
         // P0-5g 中转站字段(若模型已上架到中转站,relayMap 命中)
@@ -181,9 +186,12 @@ export async function fetchModels(): Promise<Model[]> {
       }
     })
     return enrichModels(list)
-  } catch {
-    // API 不可用时返回空列表,由页面呈现加载失败态,避免用内置模型冒充真实模型市场
-    return []
+  } catch (e) {
+    // 2026-12-15 修（实测事故）：原先 `catch { return [] }` 把「未登录 401」「上游超时」
+    // 「网关 5xx」一律伪装成「模型市场里一个模型都没有」——页面照样渲染「共 0 / 0 个模型」
+    // 「未找到匹配的模型」，用户完全看不出是没登录还是真没模型，`isError` 也因此永不触发。
+    // 取不到数据必须显式失败（AGENTS §3 没判≠判过），由调用方区分登录态与真实故障。
+    throw e instanceof Error ? e : new Error(String(e))
   }
 }
 

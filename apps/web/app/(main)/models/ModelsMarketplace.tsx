@@ -30,6 +30,7 @@ import {
   History,
 } from 'lucide-react'
 import type { RelayPeakWindow } from './helpers'
+import { formatContextLength as formatContext } from './helpers/models-format'
 
 import { Button, Card, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
 import { BrandIcon } from '@/components/ai/brand-icon'
@@ -452,11 +453,14 @@ export function ModelsMarketplace({ list, peakWindows = [] }: Props) {
       {/* 分时(高峰/低谷)定价规则条(2026-09-16 立):有启用规则才展示 */}
       {peakWindows.length > 0 && <RelayPeakWindowsBar windows={peakWindows} />}
 
-      {/* 卡片网格 / 列表 */}
+      {/* 卡片网格 / 列表。
+          列数按「容器宽度」而非「视口宽度」决定(2026-12-15 修):本页常驻右侧工作区面板(≈440px),
+          视口 1280 时按 min-[1024px] 会排 3 列、每列压到 130px,「官方价/实付价/输出价」被挤成竖排单字;
+          改 auto-fill + minmax 后,全屏 3 列、窄面板 1 列,同一份类名都成立。 */}
       {visible.length === 0 ? (
         <EmptyState onReset={handleResetFilters} />
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
           {visible.map((m) => (
             <ModelCardGridMemo
               key={m.id}
@@ -1349,9 +1353,6 @@ function RelayPeakWindowsBar({ windows }: { windows: RelayPeakWindow[] }) {
   )
 }
 
-function formatContext(n: number): string {
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`
-  if (n >= 1000) return `${Math.round(n / 1000)}K`
-  return String(n)
-}
+// 上下文长度格式化已收口到 helpers/models-format.ts（2026-12-15）：
+// 一张卡片 + 详情弹窗共用同一实现，缺失值统一显示「—」而不是 undefined。
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
