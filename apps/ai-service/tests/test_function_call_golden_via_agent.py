@@ -287,4 +287,57 @@ def test_agent_timeout_scales_with_rounds_not_http_timeout():
     assert runner._agent_timeout_s(args_explicit) == 42.0
     # 缺字段也不许炸(老调用点只传了部分参数)
     assert runner._agent_timeout_s(SimpleNamespace()) >= 600.0
+
+
+def test_supply_failure_is_told_apart_from_product_failure():
+    """「供给没给够」与「产品做错了」必须分开,否则熔断会误伤、读数会失真。
+
+    2026-12-16 实测:同一批跑批里 spark-x2.6 能从「2 轮 168s 完成」变成
+    「31s Connection error」再变成「300s 超时」。这类失败要能识别,才敢连续 N 条
+    就熔断;而「漏调工具」「参数写错」属于产品问题,不许被熔断吃掉。
+    """
+    timeout_fail = {
+        "ok": False,
+        "reasons": ["[LLM_ERROR] litellm.Timeout: APITimeoutError - Request timed out."],
+    }
+    assert runner._is_supply_failure(timeout_fail) is True
+
+    conn_fail = {
+        "ok": False,
+        "reasons": ["[LLM_ERROR] litellm.APIConnectionError: Connection error."],
+    }
+    assert runner._is_supply_failure(conn_fail) is True
+
+    pool_empty = {"ok": False, "error": "admin 账号池 上游不可用"}
+    assert runner._is_supply_failure(pool_empty) is True
+
+    # 产品类失败:漏调工具 / 参数不合规 —— 绝不能被当成供给问题熔断掉
+    product_fail = {"ok": False, "reasons": ["漏调:read_file", "参数不合规:path"]}
+    assert runner._is_supply_failure(product_fail) is False
+
+    # 通过的不算;跳过的也不算(跳过是评测口径缺口,不是供给问题)
+    assert runner._is_supply_failure({"ok": True, "reasons": []}) is False
+    assert (
+        runner._is_supply_failure({"ok": False, "skipped": True, "reasons": ["SKIP: x"]})
+        is False
+    )
+
+
+def test_supply_streak_breaker_counts_and_resets():
+    """熔断计数器:连续算、中间一次通过就归零、关掉时永不熔断。"""
+    timeout_r = {"ok": False, "reasons": ["litellm.Timeout: APITimeoutError"]}
+    pass_r = {"ok": True, "reasons": []}
+
+    # 连续两条供给失败,阈值 2 ⇒ 第二条之后熔断
+    streak, abort = runner._next_supply_streak(0, timeout_r, 2)
+    assert (streak, abort) == (1, False)
+    streak, abort = runner._next_supply_streak(streak, timeout_r, 2)
+    assert (streak, abort) == (2, True)
+
+    # 中间有一条通过 ⇒ 归零,不能把"隔一条又失败"算成连续
+    streak, abort = runner._next_supply_streak(1, pass_r, 2)
+    assert (streak, abort) == (0, False)
+
+    # 默认关闭(limit=0):状态永远 0、永不熔断,行为与改造前逐字一致
+    assert runner._next_supply_streak(5, timeout_r, 0) == (0, False)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

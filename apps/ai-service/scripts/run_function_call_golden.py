@@ -1404,6 +1404,43 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
     return result
 
 
+_SUPPLY_FAILURE_MARKERS = (
+    "Timeout",
+    "timed out",
+    "Connection error",
+    "APIConnectionError",
+    "APITimeoutError",
+    "账号池上游不可用",
+    "上游不可用",
+)
+
+
+def _is_supply_failure(r: dict) -> bool:
+    """这条失败是不是"供给没给够"（超时/断连/池空），而不是产品做错了。
+
+    2026-12-16 实测背景：`spark-x2.6` 的可用窗口时好时坏，同一批跑批里能从
+    「2 轮 168s 完成」变成「31s 断连」，再变成「300s 超时」。这种失败必须被识别出来，
+    否则一条断连之后还要盲跑余下三十多条，每条白等 5 分钟（300s × 轮数），
+    而读数一点解释力都没有。
+    """
+    if r.get("skipped") or r.get("ok"):
+        return False
+    blob = " ".join(str(x) for x in (r.get("reasons") or []) + [r.get("error") or ""])
+    return any(marker in blob for marker in _SUPPLY_FAILURE_MARKERS)
+
+
+def _next_supply_streak(current: int, r: dict, limit: int) -> tuple[int, bool]:
+    """熔断计数器的唯一实现:返回 (新连败计数, 是否该熔断)。
+
+    抽成纯函数是为了能钉回归锁 —— 熔断判错的代价很实在:误熔断会把"产品真的
+    没做对"掩盖成"供给没给够",漏熔断会让一条断连之后白跑三十多条。
+    """
+    if limit <= 0:
+        return 0, False
+    streak = current + 1 if _is_supply_failure(r) else 0
+    return streak, streak >= limit
+
+
 def _skipped_case(case: dict, reason: str) -> dict:
     """agent 档覆盖不到的用例:如实标 skipped,不伪装成 PASS 也不记成 FAIL。"""
     return {
@@ -1503,6 +1540,15 @@ def main() -> int:
             "(默认下限 600s)。不要拿 --http-timeout 当它:一次执行含多轮模型调用"
         ),
     )
+    parser.add_argument(
+        "--abort-on-supply",
+        type=int,
+        default=0,
+        help=(
+            "连续 N 条因供给失败(超时/断连/账号池不可用)就熔断整批,余下记跳过;"
+            "0=关闭(默认,行为与改造前逐字一致)。供给不稳时开它,别拿供给的方差当产品分"
+        ),
+    )
     args = parser.parse_args()
 
     global _LOG_FH
@@ -1580,7 +1626,20 @@ def main() -> int:
     )
 
     results = []
+    supply_streak = 0
+    aborted_by_supply = False
     for idx, case in enumerate(cases, 1):
+        if aborted_by_supply:
+            # 熔断之后剩下的用例一律记"跳过",不记失败 —— 供给断了不能算产品没做对
+            results.append(
+                _skipped_case(
+                    case,
+                    f"供给中断熔断:此前连续 {supply_streak} 条因上游超时/断连失败,"
+                    "余下用例不再盲跑(判据与时序见 --abort-on-supply)",
+                )
+            )
+            _emit(f"[{idx}/{len(cases)}] {case['id']} SKIP 供给中断熔断", flush=True)
+            continue
         if args.via_agent:
             _proj, _untested = _project_for_agent(case)
             _reason = _agent_ungradable_reason(_proj)
@@ -1598,6 +1657,16 @@ def main() -> int:
             flag = "PASS" if r["ok"] else "FAIL"
             detail = "" if r["ok"] else " · " + ";".join(r.get("reasons") or [r.get("error", "")])
             _emit(f"[{idx}/{len(cases)}] {r['id']} {flag} called={r['called']}{detail}", flush=True)
+        limit = int(getattr(args, "abort_on_supply", 0) or 0)
+        if limit > 0:
+            supply_streak, should_abort = _next_supply_streak(supply_streak, r, limit)
+            if should_abort:
+                aborted_by_supply = True
+                _emit(
+                    f"[abort] 连续 {supply_streak} 条供给失败(超时/断连/账号池不可用),"
+                    "余下用例记跳过;这不是产品分,是供给没给够",
+                    flush=True,
+                )
         if idx < len(cases):
             time.sleep(max(0, args.min_interval_ms) / 1000.0)
 
@@ -1608,7 +1677,8 @@ def main() -> int:
     _emit(
         f"[done] {passed}/{len(graded)} passed"
         + (f" · 部分结论 {len(partial)} 条(写盘/执行维度本档未测)" if partial else "")
-        + (f" · 跳过 {len(skipped)} 条(本档不可判)" if skipped else ""),
+        + (f" · 跳过 {len(skipped)} 条(本档不可判)" if skipped else "")
+        + (" · 供给中断熔断:余下用例未跑,本份读数不代表产品分" if aborted_by_supply else ""),
         flush=True,
     )
 
@@ -1651,6 +1721,7 @@ def main() -> int:
                     "partial_count": len(partial),
                     "skipped_count": len(skipped),
                     "via_agent": bool(getattr(args, "via_agent", False)),
+                    "aborted_due_to_supply": aborted_by_supply,
                     "regressions": regressions,
                     "improvements": improvements,
                     "results": results,
