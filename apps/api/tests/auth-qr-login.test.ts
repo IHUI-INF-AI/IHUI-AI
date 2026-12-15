@@ -93,7 +93,7 @@ vi.mock('../src/services/account-lockout.js', () => ({
   recordLoginFailure: vi.fn(),
   clearLoginFailures: vi.fn(),
   getLockRemainingMs: vi.fn().mockResolvedValue(0),
-  ACCOUNT_LOCKOUT_CONFIG: { lockDurationSec: 900, maxFailures: 5 },
+  ACCOUNT_LOCKOUT_CONFIG: { lockDurationSec: 900, maxFailures: 20 },
 }))
 
 vi.mock('../src/services/oauth-providers.js', () => ({

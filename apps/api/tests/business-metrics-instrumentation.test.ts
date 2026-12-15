@@ -135,7 +135,7 @@ vi.mock('../src/services/account-lockout.js', () => ({
   getLockRemainingMs: vi.fn().mockResolvedValue(0),
   recordLoginFailure: vi.fn().mockResolvedValue(3),
   clearLoginFailures: vi.fn().mockResolvedValue(undefined),
-  ACCOUNT_LOCKOUT_CONFIG: { maxFailures: 5, lockDurationSec: 900, failureWindowSec: 900 },
+  ACCOUNT_LOCKOUT_CONFIG: { maxFailures: 20, lockDurationSec: 900, failureWindowSec: 900 },
 }))
 vi.mock('../src/db/usercenter-queries.js', () => ({ getUserStatus: vi.fn().mockResolvedValue(1) }))
 vi.mock('../src/db/rbac-queries.js', () => ({

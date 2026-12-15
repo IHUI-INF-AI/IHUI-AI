@@ -19,14 +19,14 @@
 > 只认 `len` 不认尾字节会把真口令判成假脱靶。权威源**只有一个**：`D:\DevEnv\secrets\admin-password.txt`
 > （仓内 consumer：`deploy/win/ihui-deploy.ps1`、`scripts/check-credential-health.mjs`、
 > `scripts/e2e-monitor-panels.mjs`）。同目录带日期命名的留痕（`ihui-admin-new-*.txt`、`admin-mfa-secret.txt`
-> 等）零引用、会过期，已就地标注 `stale_at`，**不得据其撞登录**——`/auth/login/username` 有"15 分钟 5 次
+> 等）零引用、会过期，已就地标注 `stale_at`，**不得据其撞登录**——`/auth/login/username` 有"15 分钟 20 次
 > 即锁 15 分钟"的预算，拿过期枚去试 = 自己制造故障。要判"口令对不对"用离线哈希比对，不打接口。
 
 ## 第 1 步 · 真机登录验证（2 分钟，你自己做）
 
 1. 浏览器打开 `https://www.aizhs.top`（或本机 `http://127.0.0.1:8801`）。
 2. 用 `admin` + **你认为现在的现役口令**登录管理后台。
-3. ⚠️ **只试一次，失败就停**：账号锁定策略是 15 分钟内 5 次失败 ⇒ 锁 15 分钟，反复试会把问题
+3. ⚠️ **只试一次，失败就停**：账号锁定策略是 15 分钟内 20 次失败 ⇒ 锁 15 分钟，反复试会把问题
    从"口令不对"升级成"账号锁死"。
 
 ## 第 2 步 · 按结果二选一
