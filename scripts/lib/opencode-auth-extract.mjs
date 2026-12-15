@@ -21,23 +21,15 @@
  *
  * 退出语义(§0.3):取不到输入 = throw(带 code),由编排器落 exit 2「未判定」并点名原因。
  */
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /** 错误码一览(编排器按 code 落「未判定」并点名):
  *  - OPENCODE_NO_SESSION    无可提取会话(env 未注入且 auth.json 缺失/为空)
  *  - OPENCODE_BAD_AUTH_JSON 注入内容或 auth.json 解析失败/顶层形状不符 ⇒ 未判定(不猜字段)
  */
 const AUTH_FILE_REL = path.join('.local', 'share', 'opencode', 'auth.json')
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
 
 /**
  * auth.json 候选数据目录(按序取第一个存在的):

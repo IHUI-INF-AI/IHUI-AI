@@ -44,6 +44,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /** 凭据文件相对路径(本机实证活跃:2026-10-25 写过) */
 const CREDENTIALS_REL = path.join('v2', 'credentials.json')
@@ -53,14 +54,6 @@ export const PROJECT_KEY_PREFIX = 'project-key-location:v1:'
 
 /** host → region(ZCode 双站;bigmodel.cn 本机实证,z.ai 为文档语义预期) */
 const HOST_REGION = { 'bigmodel.cn': 'cn', 'z.ai': 'global' }
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 // —— 凭据解密(2026-10-27 app.asar 源码级配方 + 本机实弹闭环)——
 const ENC_PREFIX = 'enc:v1:'

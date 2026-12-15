@@ -33,6 +33,7 @@ const require = createRequire(import.meta.url)
 // DPAPI + v10 解密单一源:复用已实证实现,不抄第二份
 import { readAesKeyFromLocalState } from './codearts-auth-extract.mjs'
 import { decryptOscryptV10Blob } from './grokbot-auth-extract.mjs'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /** Cursor safeStorage 值前缀(v1;实测逐字) */
 const TOKEN_PREFIX = 'cursor-safe-storage:v1:'
@@ -40,14 +41,6 @@ const ACCESS_KEY = 'cursorAuth/accessToken'
 const REFRESH_KEY = 'cursorAuth/refreshToken'
 const VSCDB_REL = path.join('User', 'globalStorage', 'state.vscdb')
 const LOCAL_STATE = 'Local State'
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
-
-function fingerprintOf(v) {
-  return crypto.createHash('sha256').update(String(v), 'utf8').digest('hex').slice(0, 12)
-}
 
 /** base64url JWT 载荷解码(**不验签**,只取声明);非三段式/非 JSON → null */
 export function decodeJwtClaims(token) {

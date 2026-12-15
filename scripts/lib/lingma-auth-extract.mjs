@@ -34,6 +34,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 // node:sqlite(22.x experimental)经 createRequire 取用;sqlite 是 CJS 名空间,ESM 无裸 require
 const require = createRequire(import.meta.url)
@@ -50,10 +51,6 @@ const VSCDB_REL = path.join('Code', 'User', 'globalStorage')
 const LOCAL_STATE = 'Local State'
 /** 凭证文件相对路径:Windows 是 %USERPROFILE%\.lingma\credentials,macOS/Linux 同形 */
 const CRED_REL = path.join('.lingma', 'credentials')
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
 
 /**
  * DPAPI CurrentUser 解密(base64 进 base64 出)。

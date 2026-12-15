@@ -556,9 +556,9 @@ export function assertRealmMatchesEdition(edition, claims, fallbackDomain = null
   }
 }
 
-export function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token)).digest('hex').slice(0, 12)
-}
+import { fingerprintOf } from './auth-entry-fields.mjs'
+
+export { fingerprintOf }
 
 /**
  * 主进程候选消歧(纯函数,零 IO):单候选直取;多候选必须点名版本(IHUI_WB_EDITION/opts.edition)，

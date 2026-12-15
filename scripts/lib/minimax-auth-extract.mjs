@@ -32,10 +32,10 @@
  *
  * 退出语义(§0.3):取不到 = throw(带 code),由编排器落 exit 2「未判定」并点名原因。
  */
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /** 会话文件在数据根下的相对目录形:auth/prod/<region>/mcode-public/auth.json */
 const AUTH_REL = path.join('auth', 'prod')
@@ -45,14 +45,6 @@ const RECORD_KEY_RE = /^com\.minimax\.mcode\.oauth\.prod\.(cn|global)\b/
 
 /** 国际版候选根(本机 glob 试探不存在;保留探测以便他机复用) */
 const GLOBAL_ROOT_NAME = '.minimax-global'
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /**
  * 候选数据根:~/.minimax(主,本机实证)+ ~/.minimax-global(国际版候选)。

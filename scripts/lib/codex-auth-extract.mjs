@@ -24,23 +24,15 @@
  *
  * 退出语义(§0.3):取不到输入 = throw(带 code),由编排器落 exit 2「未判定」并点名原因。
  */
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /** 错误码一览(编排器按 code 落「未判定」并点名):
  *  - CODEX_NO_SESSION    无可提取会话(目录/auth.json 缺失、keyring 模式、非 ChatGPT 登录)
  *  - CODEX_BAD_AUTH_JSON auth.json 存在但解析失败/形状不符 ⇒ 未判定(不猜字段)
  *  - CODEX_HOME_MISSING  解析不出 Codex 根目录(无 CODEX_HOME/USERPROFILE/HOME)
  */
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
 /** 解析 Codex 根目录:CODEX_HOME 优先,兜底 %USERPROFILE%\.codex(再兜 $HOME/.codex)。 */
 export function resolveCodexHome(env = process.env) {
   if (cstr(env.CODEX_HOME)) return path.resolve(cstr(env.CODEX_HOME))

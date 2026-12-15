@@ -43,6 +43,7 @@ import path from 'node:path'
 
 // DPAPI + v10 解密单一源:复用 codearts 提取器已实证的实现(§0.6,不抄第二份解密器)
 import { readAesKeyFromLocalState } from './codearts-auth-extract.mjs'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /** 数据目录名(Windows %USERPROFILE%\.grokbot;macOS/Linux ~/.grokbot 同形) */
 const DIR_NAME = '.grokbot'
@@ -54,14 +55,6 @@ const SETTINGS_FILE = 'settings.json'
 const APP_CONFIG_DIR_NAME = 'Grok Bot'
 const SAND_SECRETS_FILE = 'sand-secrets.json'
 const LOCAL_STATE_FILE = 'Local State'
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /** Chromium Windows OSCrypt v10 blob(base64)→ 明文(v10 前缀 + nonce12 + AES-256-GCM + tag16) */
 export function decryptOscryptV10Blob(blobB64, aesKey) {

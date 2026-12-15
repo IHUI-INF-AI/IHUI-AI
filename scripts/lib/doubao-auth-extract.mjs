@@ -43,6 +43,7 @@ const require = createRequire(import.meta.url)
 import { readAesKeyFromLocalState } from './codearts-auth-extract.mjs'
 /** 上游账号信息(手机号)读取(2026-11-17);默认定名不联网,须显式 fetchPhone:true */
 import { fetchDoubaoAccountPhone } from './doubao-account-info.mjs'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /**
  * 会话族 cookie 键名探测清单(2026-10-27 本机实证的字节 passport 族在前,
@@ -70,14 +71,6 @@ const SESSION_COOKIE_NAMES = [
 const HOST_SUFFIXES = ['.doubao.com', '.bytedance.com']
 /** 海外版 Cici 预留(无本机取证,待装后再实证;现在只作探测量留位) */
 const GLOBAL_HOST_SUFFIXES = ['.cici.com']
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /**
  * 豆包桌面端自家一层包装(2026-10-27 实证):os_crypt 解密后的明文**再套一层**

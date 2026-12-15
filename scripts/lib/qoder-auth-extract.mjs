@@ -25,10 +25,10 @@
  * 绝不静默返回空数组冒绿。
  */
 import { spawnSync } from 'node:child_process'
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 /** 捕获脚本单一源(apps/api/scripts/qoder-capture.ps1);IHUI_QODER_CAPTURE_PS1 可覆盖(跨机取证用) */
@@ -41,14 +41,6 @@ export const CAPTURE_PS1_DEFAULT = path.resolve(
   'scripts',
   'qoder-capture.ps1',
 )
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /** 单条会话的 stderr 摘要(不含任何令牌明文;指纹即哈希)。 */
 export function summarizeSession(s) {

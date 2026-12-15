@@ -327,9 +327,9 @@ export function toPoolAccount(userInfo) {
   }
 }
 
-export function fingerprintOf(value) {
-  return crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 12)
-}
+import { fingerprintOf } from './auth-entry-fields.mjs'
+
+export { fingerprintOf }
 
 /** 读本机 Trae 客户端会话;取不到输入一律抛错(调用方按 exit 2 报未判定) */
 export function extractTraeAccount(opts = {}) {

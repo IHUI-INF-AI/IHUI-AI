@@ -61,6 +61,7 @@ const require = createRequire(import.meta.url)
 import { readAesKeyFromLocalState } from './codearts-auth-extract.mjs'
 /** LevelDB 读取单一源(日志 + sstable 压缩块 + Chromium 值编码);本模块不另写解析器 */
 import { readLevelDbEntries, lsValueKey, decodeStoredValue } from './leveldb-log.mjs'
+import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
 
 /**
  * Local Storage 候选键名探测清单(只筛「取哪把钥匙」,不做字段映射,§0.6):
@@ -93,14 +94,6 @@ const COOKIE_HOST_SUFFIXES = ['.xunfei.cn']
 
 /** 值扫描上限(防大值拖爆内存;超限值本来也属截断 ⇒ 未判定) */
 const VALUE_SCAN_MAX = 64 * 1024
-
-function fingerprintOf(token) {
-  return crypto.createHash('sha256').update(String(token), 'utf8').digest('hex').slice(0, 12)
-}
-
-function cstr(v) {
-  return typeof v === 'string' ? v.trim() : ''
-}
 
 /**
  * Chromium os_crypt cookie 密文(v10/v11 前缀 + nonce12 + ct + tag16,AES-256-GCM)→ 明文字符串。
