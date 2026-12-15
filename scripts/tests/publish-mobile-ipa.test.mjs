@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { __test__ as ipa, main as mainIpa } from '../publish-mobile-ipa.mjs'
+import { siteLegUrl } from '../publish-mobile-apk.mjs'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 
 const {
@@ -236,7 +237,8 @@ function fakeWorld({ doc, versionDoc, registerOk = true }) {
   const verifyStub = async (opts) => {
     logs.push(`verify:${opts.latestKey}|${opts.ext}|${opts.contentTypeNeedle}`)
     return {
-      location: 'https://www.aizhs.top/remote-images/download/ihui-ai-0.0.9-26110301.ipa',
+      // 前缀走单一真相源 siteLegUrl:配置漂移时测试不会假红(2026-12-15 修过期硬编码)
+      location: siteLegUrl('ihui-ai-0.0.9-26110301.ipa'),
       status: 200,
       contentType: 'application/octet-stream',
       size: 1234,
@@ -263,6 +265,8 @@ function fakeWorld({ doc, versionDoc, registerOk = true }) {
     err: (m) => errs.push(String(m)),
     verifySiteLegLive: verifyStub,
     publishRegisterStep: registerStub,
+    // 链路用例的夹具是 1234 字节的非 ZIP 样本;真实性闸由下面那条专门用例覆盖(2026-12-15)
+    assertRealApk: () => ({ ok: true, reason: '' }),
   }
   const run = (over = {}) => mainIpa(['--from-release'], { ...deps, ...over })
   return { scratch, logs, errs, registerCalls, fetchImpl, deps, run }
@@ -282,7 +286,7 @@ test('main 端到端:取到自证版本 ⇒ 落版本名 .ipa + 翻 ihui-ai-late
   )
   assert.ok(names.includes(`${LATEST_IPA_KEY}.redirect.json`), '指针文件名必须用 ipa 的 latest key')
   const ptr = JSON.parse(readFileSync(join(w.scratch, `${LATEST_IPA_KEY}.redirect.json`), 'utf-8'))
-  assert.equal(ptr.url, `https://www.aizhs.top/remote-images/download/ihui-ai-0.0.9-26110301.ipa`)
+  assert.equal(ptr.url, siteLegUrl('ihui-ai-0.0.9-26110301.ipa'))
   assert.equal(ptr.size, 1234)
   assert.equal(w.registerCalls[0].platform, 'ios')
   assert.equal(w.registerCalls[0].latestKey, LATEST_IPA_KEY)
@@ -321,5 +325,19 @@ test('形状锁:扩展名与 latest key 只能来自参数化默认(摘掉即翻
   assert.match(src, /latestKey = LATEST_KEY/, 'publishSiteLeg 的指针名必须可参数化')
   assert.equal(IPA_EXT, '.ipa')
   assert.equal(LATEST_IPA_KEY, 'ihui-ai-latest.ipa')
+})
+
+test('真实性闸:非 ZIP 的占位样本必须被拦住 ⇒ exit 2 且零写盘(与 APK 同判据)', async () => {
+  const w = fakeWorld({
+    doc: releaseDoc(true),
+    versionDoc: { version: '0.0.9', buildNumber: '26110301' },
+  })
+  // 显式清掉放行桩 ⇒ 走真实 assertRealApk;夹具是 1234 字节非 ZIP,必须拒绝
+  const rc = await w.run({ assertRealApk: undefined })
+  assert.equal(rc, 2, `坏包必须判未判定,实际 rc=${rc}`)
+  assert.match(w.errs.join('\n'), /不是可发布的真实安装包/)
+  const leftovers = readdirSync(w.scratch).filter((n) => !n.startsWith('dl'))
+  assert.equal(leftovers.length, 0, `拒绝时一个字节都不许落盘,实际 ${leftovers.join(',')}`)
+  rmScratch(w.scratch)
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

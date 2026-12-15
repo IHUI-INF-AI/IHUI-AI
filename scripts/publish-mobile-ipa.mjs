@@ -51,6 +51,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
   SITE_LEG,
+  assertRealApk,
   publishRegisterStep,
   publishSiteLeg,
   sha256File,
@@ -421,6 +422,12 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
     return 2
   }
   const sha256 = await (deps.sha256File ?? sha256File)(file)
+  // 与 APK 同一判据(ipa 同为 ZIP 容器):占位/伪装的坏包不许落到 CDN 再被 7 天缓存(2026-12-15 立)
+  const real = (deps.assertRealApk ?? assertRealApk)(file)
+  if (!real.ok) {
+    err(`[ipa] ✗ 不是可发布的真实安装包 ⇒ 拒绝落包与登记\n  - ${real.reason}`)
+    return 2
+  }
   const pub = (deps.publishSiteLeg ?? publishSiteLeg)({
     apk: file,
     dir,

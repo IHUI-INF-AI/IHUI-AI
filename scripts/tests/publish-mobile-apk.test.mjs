@@ -125,8 +125,7 @@ test('T4 站点腿正常落地:版本名实物 + 指针三键齐,指针指向本
   }
 })
 
-test('T5 顺序锁:大小不符必须抛错且不翻指针(先翻指针=把用户 302 到不存在的文件)', () => {
-  const dir = mkScratch('apk-site-')
+test('T5 顺序锁:大小不符必须抛错且不翻指针(先翻指针=把用户 302 到不存在的文件)', () => {  const dir = mkScratch('apk-site-')
   try {
     const apk = join(dir, 'app-release.apk')
     writeFileSync(apk, Buffer.alloc(100, 0x42))
@@ -206,5 +205,30 @@ test('T15 摘掉 versionCode 对账这一维会放过"指针没翻"(反向锁)',
   // 不带 expectVersionCode 时它是"没判"而不是"判过":调用方必须显式传,否则等于没自证
   const out = await pub.verifySiteLegLive({ latestUrl: latest, expectSize: 84915649, fetchImpl: f.impl })
   assert.match(out.location, /0\.0\.8/, '不传 versionCode 时本函数不比较新旧 —— 这条断言钉住"对账靠调用方传参"这一契约')
+})
+
+test('T16 同名不同内容拒绝覆盖(CDN 按 7 天缓存,覆盖即让用户拿旧字节)', () => {
+  const dir = mkScratch('apk-cover-')
+  try {
+    const apk = join(dir, 'app-release.apk')
+    const body = Buffer.alloc(1024 * 1024, 0x41)
+    writeFileSync(apk, body)
+    const size = body.length
+    const sha = createHash('sha256').update(body).digest('hex')
+    const base = { apk, dir, version: '1.0.0', versionCode: '7', sha256: sha }
+    // 首次落地 + 同尺寸重复发布(幂等)
+    pub.publishSiteLeg({ ...base, size })
+    const idem = pub.publishSiteLeg({ ...base, size })
+    assert.equal(statSync(idem.target).size, size)
+    // 模拟落点被换成另一个不同大小的旧文件(事故现场:同名文件内容已变)
+    writeFileSync(idem.target, Buffer.alloc(512, 0x42))
+    // 同名但尺寸不同 ⇒ 必须拒绝(否则边缘缓存仍是旧字节,用户拿到旧包且无从察觉)
+    assert.throws(() => pub.publishSiteLeg({ ...base, size }), /同名不同内容/)
+    // 显式 force 才允许覆盖,覆盖后回读必须等于真实尺寸
+    const forced = pub.publishSiteLeg({ ...base, size, force: true })
+    assert.equal(statSync(forced.target).size, size)
+  } finally {
+    rmScratch(dir)
+  }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

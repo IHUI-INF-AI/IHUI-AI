@@ -223,9 +223,24 @@ export function publishSiteLeg({
   size,
   latestKey = LATEST_KEY,
   ext = 'apk',
+  force = false,
 }) {
   const vKey = versionKey(version, versionCode, { ext })
   const target = join(dir, vKey)
+  /**
+   * 同名不同内容一律拒绝(2026-12-15 立,1KB 假包事故的放大机制):
+   * 版本副本按 buildNumber 命名、语义上不可变,CDN 也按 max-age=604800 缓存 7 天。
+   * 一旦同名被不同内容覆盖,边缘缓存仍是旧字节 ⇒ 用户拿到旧包且无从察觉。
+   * 同尺寸视为重复发布(幂等放行);确需重发同版本必须显式 --force 并在提交信息里写明原因。
+   */
+  if (!force && existsSync(target)) {
+    const prev = statSync(target).size
+    if (prev !== size) {
+      throw new Error(
+        `同名不同内容: ${vKey} 已存在 ${prev} 字节,本次 ${size} 字节 ⇒ 拒绝覆盖(升 buildNumber;确需重发同版本请显式 --force 并说明)`,
+      )
+    }
+  }
   copyFileSync(apk, target)
   const back = statSync(target).size
   if (back !== size) throw new Error(`站点腿回读大小不符: 源 ${size} / 落点 ${back} (${target})`)
@@ -511,6 +526,7 @@ function parseArgs(argv) {
     else if (a === '--version-code') out.versionCode = argv[++i] ?? ''
     else if (a === '--download-url') out.downloadUrl = argv[++i] ?? ''
     else if (a === '--dry-run') out.dryRun = true
+    else if (a === '--force') out.force = true
     else if (a === '--help' || a === '-h') out.help = true
     else throw new Error(`未知参数: ${a}`)
   }
@@ -521,7 +537,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
     console.log(
-      '用法: node scripts/publish-mobile-apk.mjs --apk <path> --version <semver> --version-code <int> [--download-url <https 快腿地址>] [--dry-run]',
+      '用法: node scripts/publish-mobile-apk.mjs --apk <path> --version <semver> --version-code <int> [--download-url <https 快腿地址>] [--dry-run] [--force 覆盖同名不同内容]',
     )
     return 0
   }
@@ -600,6 +616,7 @@ async function main() {
     versionCode: args.versionCode,
     sha256: sha,
     size,
+    force: args.force === true,
   })
   console.log(
     `[publish] ✓ 站点腿 ${site.vKey} (${(statSync(site.target).size / 1048576).toFixed(1)} MB, 回读一致)`,
