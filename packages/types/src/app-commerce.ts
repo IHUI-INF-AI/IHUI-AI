@@ -137,6 +137,15 @@ export interface WalletFlowsState {
   loginRequired?: boolean
 }
 
+/** 钱包余额兑换积分:移动端与 Web 同一能力 */
+export interface WalletConvertState {
+  amount: string
+  busy: boolean
+  message?: string | null
+  onAmountChange: (value: string) => void
+  onSubmit: () => void
+}
+
 /** Wallet 屏 props */
 export interface WalletScreenProps {
   t: TFunction
@@ -167,6 +176,8 @@ export interface WalletScreenProps {
   onFlowsPageChange?: (page: number) => void
   /** 契约别名:流水重试(未传 onRetryFlows 时生效) */
   onRetry?: () => void
+  /** 余额兑换积分;undefined ⇒ 不渲染 */
+  convert?: WalletConvertState
 }
 
 /** 退款状态(用户端共享屏展示子集,与后端 /api/refund 契约对齐)。
