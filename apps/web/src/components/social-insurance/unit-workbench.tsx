@@ -45,6 +45,7 @@ import type {
   WageDeclarationRow,
   WageItem,
 } from './unit-workbench-shared'
+import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
 
 export function UnitWorkbench() {
@@ -639,31 +640,4 @@ function WageItemRow({
   )
 }
 
-function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void }) {
-  const [open, setOpen] = React.useState(false)
-  const [value, setValue] = React.useState('')
-  if (!open) {
-    return (
-      <button className={btnGhost} onClick={() => setOpen(true)}>
-        登记受理号
-      </button>
-    )
-  }
-  return (
-    <span className="flex items-center gap-1">
-      <input
-        className={`${field} h-7 w-32`}
-        placeholder="官方受理编号"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-      />
-      <Button size="sm" onClick={() => onSubmit(value)}>
-        保存
-      </Button>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
-        取消
-      </Button>
-    </span>
-  )
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
