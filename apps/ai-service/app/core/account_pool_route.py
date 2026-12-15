@@ -86,10 +86,44 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。
 ACCOUNT_POOL_ONLY_HEADER = "X-Ihui-Account-Pool-Only"
 ACCOUNT_POOL_TIMEOUT_S = 90
+# relay 通道走的是网关普通选号，上游(尤其 spark-x2.6)单轮常见 30–120s。
+# 2026-12-16 实测踩到:调用方传的是 30s，批量跑时每条都 APITimeoutError，
+# 外观表现成"Connection error"，工具序列其实完全正确 —— 读数被超时打死。
+# 120s 仍不够:装配 15 枚工具后 spark-x2.6 单轮稳定超过 120s(实测 120.029s 失败)，
+# 所以给到 300s。宁可慢，也不要"看起来失败"。
+ACCOUNT_POOL_RELAY_TIMEOUT_S = 300
 # 内部票用途。与两侧 INTERNAL_TICKET_SCOPES 里的 account-pool-chat 同笔。
 ACCOUNT_POOL_CHAT_SCOPE = "account-pool-chat"
 # LiteLLM 的 OpenAI 兼容客户端拒绝空 api_key。这不是凭据，网关看到只走账号池的头时不认它。
 ACCOUNT_POOL_SERVICE_BEARER = "account-pool-service"
+
+# ---- 供给通道(2026-12-15 立) ----
+# 官方厂商形态一定要走本机 8802，这一点不容许任何开关动摇。但"走在 8802 上"其实有
+# 两条路，选哪条决定产品能不能活：
+#   pool  :带 X-Ihui-Account-Pool-Only + 内部票。选号只看运营号池
+#          (ai_relay_key_pool)。免用户 key,但运营号池一旦没有健康号,整条 agent
+#          能力全死 —— 2026-12-15 实测就是这个状态(18 个 provider 每个 1 个号,
+#          health=ok 的行一条都没有),产品侧所有 agent 任务都报
+#          "admin 账号池 上游不可用"。
+#   relay :走网关普通 relay(服务端 key)。网关按「本人池 ∪ 运营池 ∪ 他人共享」
+#          选号,供给面宽得多,spark-x2.6 这类不在运营池里的模型也能用。
+# 默认 pool,行为逐字不变。切 relay 必须同时配 ACCOUNT_POOL_RELAY_API_KEY,
+# 没配就抛错 —— 绝不因为切通道而落到官方厂商 key 上。
+ACCOUNT_POOL_TRANSPORT_ENV = "ACCOUNT_POOL_TRANSPORT"
+ACCOUNT_POOL_RELAY_KEY_ENV = "ACCOUNT_POOL_RELAY_API_KEY"
+TRANSPORT_POOL = "pool"
+TRANSPORT_RELAY = "relay"
+
+
+def account_pool_transport() -> str:
+    """当前供给通道：``pool``(默认) 或 ``relay``。"""
+    raw = (os.environ.get(ACCOUNT_POOL_TRANSPORT_ENV) or "").strip().lower()
+    return TRANSPORT_RELAY if raw == TRANSPORT_RELAY else TRANSPORT_POOL
+
+
+def account_pool_relay_key() -> str:
+    """普通 relay 用服务端 key。空串表示没配。"""
+    return (os.environ.get(ACCOUNT_POOL_RELAY_KEY_ENV) or "").strip()
 
 
 def gateway_model_of(model: str | None) -> str | None:
@@ -123,21 +157,52 @@ def is_account_pool_base(api_base: str | None) -> bool:
 
 
 def account_pool_resolution(model: str | None) -> tuple[str, str, str] | None:
-    """官方厂商形态返回 (占位 bearer, api_base, litellm_model)。不是这类模型则 None。"""
+    """官方厂商形态返回 (bearer, api_base, litellm_model)。不是这类模型则 None。
+
+    两条通道的 api_base 与 litellm_model 完全一样(都打本机 8802 的 /v1),
+    差别只在 bearer:pool 用占位符 + 内部票,relay 用服务端真 key。
+    """
     target = gateway_model_of(model)
     if target is None:
         return None
     base = account_pool_gateway_base()
+    if account_pool_transport() == TRANSPORT_RELAY:
+        relay_key = account_pool_relay_key()
+        if not relay_key:
+            raise ValueError(
+                f"{ACCOUNT_POOL_TRANSPORT_ENV}=relay 需要 {ACCOUNT_POOL_RELAY_KEY_ENV};"
+                "没配就切回 pool。绝不改打官方厂商 key。"
+            )
+        return relay_key, base, f"openai/{target}"
     return ACCOUNT_POOL_SERVICE_BEARER, base, f"openai/{target}"
+
+
+def _raise_call_timeout(call_kwargs: dict[str, Any], floor_s: int) -> None:
+    """给这次调用留足超时。短于下限就抬到下限，长于下限原样不动。"""
+    timeout = call_kwargs.get("timeout") or 0
+    if isinstance(timeout, (int, float)) and not isinstance(timeout, bool):
+        if timeout < floor_s:
+            call_kwargs["timeout"] = floor_s
 
 
 def apply_account_pool_call(call_kwargs: dict[str, Any], api_base: str | None) -> None:
     """账号池反代这次调用：现签内部票，禁止回环，并给慢账号留超时。
 
+    relay 通道走服务端真 key，不打只走账号池的头、也不签一次性票，
+    但**必须照样抬高超时** —— 少了这一步，relay 等于没通
+    (2026-12-16 实测:调用方传 30s，spark-x2.6 每条都超时成"Connection error")。
+
     票是一次性的，所以每次调用都重新签，并把 litellm 重试关掉。
     签不出票时抛错，不把这次调用放去官方 key。
     """
     if not is_account_pool_base(api_base):
+        return
+    if account_pool_transport() == TRANSPORT_RELAY:
+        _raise_call_timeout(call_kwargs, ACCOUNT_POOL_RELAY_TIMEOUT_S)
+        # 2026-12-16 实测:litellm 的自动重试会把「120s 超时 × 3 次」叠成 362s,
+        # 单轮就烧掉六分钟,而慢请求重试三次依然是慢请求。失败要尽快暴露给
+        # agent loop 的续步守卫,重试策略归我们自己的降级链,不归 litellm 盲试。
+        call_kwargs["num_retries"] = 0
         return
     from app.core.internal_ticket import (
         INTERNAL_SERVICE_PRINCIPAL_AI,
@@ -155,8 +220,5 @@ def apply_account_pool_call(call_kwargs: dict[str, Any], api_base: str | None) -
     call_kwargs["extra_headers"] = headers
     # 同一张票不能给 litellm 的自动重试再用（网关验票即核销）。
     call_kwargs["num_retries"] = 0
-    timeout = call_kwargs.get("timeout") or 0
-    if isinstance(timeout, (int, float)) and not isinstance(timeout, bool):
-        if timeout < ACCOUNT_POOL_TIMEOUT_S:
-            call_kwargs["timeout"] = ACCOUNT_POOL_TIMEOUT_S
+    _raise_call_timeout(call_kwargs, ACCOUNT_POOL_TIMEOUT_S)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -106,4 +106,79 @@ def test_missing_ticket_refuses_the_call(monkeypatch):
     )
     with pytest.raises(InternalServiceCredentialError):
         route.apply_account_pool_call({}, "http://127.0.0.1:8802/v1")
+
+
+def test_default_transport_is_pool(monkeypatch):
+    """默认(未设/设成乱值)必须是 pool:这条通道的行为一个字都不许变。"""
+    monkeypatch.delenv(route.ACCOUNT_POOL_TRANSPORT_ENV, raising=False)
+    assert route.account_pool_transport() == route.TRANSPORT_POOL
+    for junk in ("", "  ", "Pool", "pool-ish", "auto", "1"):
+        monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, junk)
+        assert route.account_pool_transport() == route.TRANSPORT_POOL, junk
+
+
+def test_relay_transport_uses_server_key_and_skips_pool_only(monkeypatch):
+    """relay 通道:用服务端 key、不打只走账号池的头、不签一次性票。
+
+    2026-12-15 实测背景:运营号池健康号为零时,pool 通道让产品所有 agent 任务
+    都报"账号池上游不可用"。relay 走网关普通选号(本人池∪运营池∪他人共享),
+    spark-x2.6 这类不在运营池里的模型才用得上。
+    """
+    monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
+    monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "ihui_relay_key_for_test")
+
+    key, base, litellm_model = route.account_pool_resolution("spark-x2.6")
+    assert key == "ihui_relay_key_for_test"
+    assert base == "http://127.0.0.1:8802/v1"
+    # 仍带 openai/ 前缀 + 显式 api_base ⇒ 只打本机 8802,不会落到官方端点
+    assert litellm_model == "openai/spark-x2.6"
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("relay 通道不许签内部票")
+
+    monkeypatch.setattr(
+        "app.core.internal_ticket.require_internal_service_headers",
+        boom,
+    )
+    kwargs: dict = {"timeout": 30, "extra_headers": {"X-Trace": "1"}, "num_retries": 2}
+    route.apply_account_pool_call(kwargs, "http://127.0.0.1:8802/v1/")
+    assert route.ACCOUNT_POOL_ONLY_HEADER not in kwargs["extra_headers"]
+    assert kwargs["extra_headers"] == {"X-Trace": "1"}
+    # 超时照样要抬起来:少了这一步 relay 等于没通(2026-12-16 实测每条都超时)
+    assert kwargs["timeout"] == route.ACCOUNT_POOL_RELAY_TIMEOUT_S
+    # 重试必须关掉:litellm 盲试会把 120s×3 叠成 362s,慢请求重试三次还是慢请求
+    assert kwargs["num_retries"] == 0
+
+
+def test_relay_timeout_floor_does_not_shrink_caller_timeout(monkeypatch):
+    """调用方自己要了更长的超时,不许被我们改小。"""
+    monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
+    monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
+    kwargs = {"timeout": 600}
+    route.apply_account_pool_call(kwargs, "http://127.0.0.1:8802/v1")
+    assert kwargs["timeout"] == 600
+    # 没传 timeout 的调用点也必须被塞上下限(否则 litellm 用库默认,慢账号照样超),
+    # 这里锁的正是"绝不能漏掉任何一条调用链"
+    bare: dict = {}
+    route.apply_account_pool_call(bare, "http://127.0.0.1:8802/v1")
+    assert bare["timeout"] == route.ACCOUNT_POOL_RELAY_TIMEOUT_S
+
+
+def test_relay_transport_without_key_refuses(monkeypatch):
+    """切 relay 却没给 key:必须当场抛错,绝不悄悄落到官方厂商 key。"""
+    monkeypatch.setenv("ACCOUNT_POOL_GATEWAY_BASE", "http://127.0.0.1:8802/v1")
+    monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
+    monkeypatch.delenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, raising=False)
+    with pytest.raises(ValueError, match=route.ACCOUNT_POOL_RELAY_KEY_ENV):
+        route.account_pool_resolution("spark-x2.6")
+
+
+def test_relay_transport_leaves_non_pool_models_alone(monkeypatch):
+    """relay 只改"怎么走 8802",不改"哪些模型该走 8802"。"""
+    monkeypatch.setenv(route.ACCOUNT_POOL_TRANSPORT_ENV, route.TRANSPORT_RELAY)
+    monkeypatch.setenv(route.ACCOUNT_POOL_RELAY_KEY_ENV, "k")
+    assert route.account_pool_resolution("agnes/agnes-3.0-flash") is None
+    assert route.account_pool_resolution("workbuddy/deepseek-v4-flash") is None
+    assert route.account_pool_resolution("") is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
