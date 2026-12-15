@@ -22,6 +22,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
+import { rnSpacing } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
 import {
   cancelAgentRuntime,
@@ -220,6 +221,8 @@ export function AgentRuntimeScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         className="flex-1"
+        // 2026-12-15:此前首块卡片直接贴 NavChrome 下沿(顶部 0),与其余屏 20dp 基准不一致。
+        contentContainerStyle={{ paddingTop: rnSpacing.xl }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View className="mx-4 mb-3 rounded-lg border border-neutral-200 bg-card p-3 dark:border-neutral-800">
@@ -338,7 +341,10 @@ export function AgentRuntimeScreen() {
         </View>
 
         {loading ? (
-          <View className="items-center py-12">
+          // 2026-12-15:此前外层是 items-center,把满宽列表骨架压成 155px 小方块、
+          // 文字行 flex 塌成 0 —— 真机上是四个悬空灰方块。骨架必须吃满宽度;
+          // py-12 又在上方卡片与骨架之间留出 77dp 断层,一并收到骨架自带的 16dp。
+          <View>
             <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (

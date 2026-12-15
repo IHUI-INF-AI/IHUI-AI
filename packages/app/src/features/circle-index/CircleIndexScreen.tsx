@@ -198,11 +198,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     listContent: {
-      paddingTop: rnSpacing.sm,
+      paddingTop: rnSpacing.xl,
       flexGrow: 1,
     },
     grid: {
@@ -252,6 +253,7 @@ function createStyles(tk: AppThemeTokens) {
     name: {
       flex: 1,
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -281,6 +283,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     statText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     footer: {
@@ -292,6 +295,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     footerText: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     fab: {

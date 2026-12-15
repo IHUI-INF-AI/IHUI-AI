@@ -361,9 +361,9 @@ function createStyles(tk: AppThemeTokens) {
     scroll: { flex: 1 },
     generatorSlot: { marginTop: rnSpacing.md },
     detailActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
@@ -381,6 +381,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -389,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    outlineBtnText: { fontSize: rnType.bodySm.size, color: buttonForeground(tk, 'outline') },
+    outlineBtnText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: buttonForeground(tk, 'outline') },
     /** 纯图标按钮:沿用所在按钮族的实底/描边,收成 40×40 方形(2026-11-23 用户定档) */
     iconSquare: {
       width: rnSpacing['4xl'],
@@ -412,6 +413,7 @@ function createStyles(tk: AppThemeTokens) {
     docTitle: {
       flexShrink: 1,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -419,8 +421,8 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.surface.muted,
     },
-    badgeText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.secondary },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',

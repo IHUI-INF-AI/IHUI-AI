@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import { cardSurface, buttonAppearance, buttonForeground, Loading as Spinner, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, buttonAppearance, buttonForeground, Button, Tappable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -40,7 +40,7 @@ import {
   rnType,
   rnControlHeight, rnRadiusFor
 } from '@ihui/design-tokens'
-import { PasswordField, TextField } from '@ihui/rn-app'
+import { PasswordField, ScreenSkeleton, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -317,7 +317,9 @@ export default function SecurityCenterScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('securityCenter.score.title')}</Text>
           {scoreLoading ? (
-            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
+            // 2026-12-15:此前是 4 个 section 各挂一枚居中大转圈,真机同屏四个圈一起转,
+            // 既吵又与真实内容不同形。统一改共享 ScreenSkeleton,加载完只换字不换版。
+            <ScreenSkeleton variant="card" count={1} colorScheme={resolvedTheme} />
           ) : score ? (
             <>
               <View style={styles.scoreRow}>
@@ -352,7 +354,7 @@ export default function SecurityCenterScreen() {
           </View>
 
           {twoFactorLoading ? (
-            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
+            <ScreenSkeleton variant="list" count={1} colorScheme={resolvedTheme} />
           ) : twoFactor?.enabled ? (
             <>
               <Text style={styles.statusOn}>{t('securityCenter.twoFactor.enabled')}</Text>
@@ -453,7 +455,7 @@ export default function SecurityCenterScreen() {
             <Text style={styles.cardTitle}>{t('securityCenter.sessions.title')}</Text>
           </View>
           {sessionsLoading ? (
-            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
+            <ScreenSkeleton variant="list" count={2} colorScheme={resolvedTheme} />
           ) : sessions.length === 0 ? (
             <Text style={styles.muted}>{t('settings.noAuthorizations')}</Text>
           ) : (
@@ -485,7 +487,7 @@ export default function SecurityCenterScreen() {
             <Text style={styles.cardTitle}>{t('securityCenter.logs.title')}</Text>
           </View>
           {logsLoading ? (
-            <Spinner style={styles.loading} size="md" color={tokens.text.secondary} />
+            <ScreenSkeleton variant="list" count={2} colorScheme={resolvedTheme} />
           ) : logs.length === 0 ? (
             <Text style={styles.muted}>{t('securityCenter.logs.empty')}</Text>
           ) : (
@@ -535,7 +537,6 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    loading: { paddingVertical: rnSpacing.lg },
     muted: { fontSize: rnType.bodySm.size, color: tokens.text.secondary, lineHeight: 18 },
     scoreRow: {
       flexDirection: 'row',

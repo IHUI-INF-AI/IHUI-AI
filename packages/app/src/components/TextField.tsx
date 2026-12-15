@@ -50,7 +50,11 @@ export type TextFieldProps = Omit<
 /** 常态描边占位:宽度恒定,颜色由主题按 stroke 角色给,聚焦只换颜色 ⇒ 零布局跳动。
  *  静息色 = `stroke.field`(输入框专用描边角色,rgba(0,0,0,.14) / 暗 rgba(255,255,255,.16));
  *  此前是 `transparent` ⇒ 全仓 209 处 TextField 在页面上没有任何可见轮廓(2026-11-26 逐页截图实测),
- *  调用方除非自己补底色,否则用户看不出哪里能输入。 */
+ *  调用方除非自己补底色,否则用户看不出哪里能输入。
+ *
+ *  2026-12-15 补齐:上面这句「静息色 = stroke.field」此前只是注释里的意图 —— `RESTING_BORDER`
+ *  是模块级常量拿不到主题色,实现一直停在 `transparent`(真机 IP 白名单输入框就是一个看不见的框)。
+ *  现在颜色改由渲染期补 `tk.stroke.field`,这里只留几何与 `transparent` 兜底。 */
 const RESTING_BORDER: TextStyle = {
   borderWidth: 1,
   // 以下三档几何此前完全缺失(输入区文字贴边框、方角与全站 rounded-sm..2xl 体系不协调)。
@@ -92,6 +96,8 @@ export function TextField({
       {...rest}
       style={[
         RESTING_BORDER,
+        // 静止描边走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
+        { borderColor: tk.stroke.field },
         style,
         focused ? { borderColor: tk.stroke.focus } : null,
         focused ? focusedStyle : null,

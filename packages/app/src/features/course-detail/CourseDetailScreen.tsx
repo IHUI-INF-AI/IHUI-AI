@@ -176,8 +176,8 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.chip,
       backgroundColor: tk.surface.muted,
     },
-    tagText: { fontSize: rnType.label.size, color: tk.text.medium },
-    body: { paddingHorizontal: rnSpacingFor.pagePadX},
+    tagText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacingFor.pagePadX },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
@@ -187,8 +187,8 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    cardDesc: { marginTop: rnSpacing.md, fontSize: rnType.body.size, color: tk.text.medium },
+    cardMeta: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.secondary },
+    cardDesc: { marginTop: rnSpacing.md, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.medium },
     actionRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -204,7 +204,7 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeBox,
       backgroundColor: tk.success.lighter,
     },
-    enrolledText: { fontSize: rnType.label.size, color: tk.success.deepText },
+    enrolledText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.success.deepText },
     lessons: {
       paddingHorizontal: rnSpacing['sm-loose'],
       marginTop: rnSpacing.lg,
@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     lessonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    lessonTitle: { flex: 1, fontSize: rnType.title.size, color: tk.text.primary },
+    lessonTitle: { flex: 1, fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, color: tk.text.primary },
     completed: {
       marginLeft: rnSpacing.sm,
       fontSize: rnType.label.size,

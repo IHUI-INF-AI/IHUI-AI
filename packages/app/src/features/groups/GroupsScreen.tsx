@@ -461,7 +461,7 @@ export function GroupsScreen({
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    body: { padding: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
@@ -469,10 +469,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardTitle: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    cardSubtitle: { fontSize: rnType.label.size, color: tk.text.medium },
+    cardSubtitle: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     input: {
       minHeight: rnControlHeight.medium,
       paddingHorizontal: rnSpacing.md,
@@ -489,6 +490,7 @@ function createStyles(tk: AppThemeTokens) {
     buttonDisabled: { opacity: 0.5 },
     buttonText: {
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: buttonForeground(tk, 'primary'),
     },
@@ -497,7 +499,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    secondaryButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
+    secondaryButtonText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: buttonForeground(tk, 'outline') },
     /** 纯图标按钮:沿用所在按钮族的描边/底色,宽度收成方形(2026-11-23 用户定档) */
     iconSquare: { width: 40, paddingHorizontal: rnSpacing.none, justifyContent: 'center' },
     actionGrow: { flexGrow: 1 },
@@ -518,7 +520,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.secondary },
     chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     cell: { width: '100%' },
@@ -535,6 +537,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     avatarText: {
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.secondary,
     },
@@ -555,7 +558,7 @@ function createStyles(tk: AppThemeTokens) {
     badgeBrand: { backgroundColor: tk.surface.muted, color: tk.text.primary },
     itemDesc: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
-    meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     panel: {
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
@@ -568,7 +571,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
       justifyContent: 'space-between',
     },
-    hint: { fontSize: rnType.caption.size, color: tk.text.medium },
+    hint: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     memberRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     memberInput: {
       flex: 1,
@@ -586,7 +589,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    smallButtonText: { fontSize: rnType.label.size, color: buttonForeground(tk, 'outline') },
+    smallButtonText: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: buttonForeground(tk, 'outline') },
     stateBox: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -594,7 +597,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['5xl'],
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
-    errorText: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    errorText: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     retry: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

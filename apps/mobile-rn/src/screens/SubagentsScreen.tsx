@@ -185,7 +185,7 @@ export function SubagentsScreen() {
         <NavChrome>
           <NavBar title={t('subagents.title')} onBack={() => navigation.goBack()} />
         </NavChrome>
-        <View className="flex-1 items-center justify-center">
+        <View className="flex-1">
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
         </View>
       </View>
@@ -242,7 +242,7 @@ export function SubagentsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: rnSpacing.lg }}
+          contentContainerStyle={{ paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.lg }}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           <Tappable

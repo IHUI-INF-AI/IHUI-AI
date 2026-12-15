@@ -52,6 +52,7 @@ const BANNER_MASK_URI =
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { SearchInput } from '../../components/SearchInput'
+import { EmptyState } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, buttonAppearance, AppImage, Button, Tappable } from '@ihui/ui-native'
@@ -309,7 +310,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.gray['200'],
     },
     /** 我的智能体 2026-12-14 改横滑卡后,chip/chipRow/chipText 三档退役(与最近使用同形)。 */
-    sectionHint: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
     /** 推荐区骨架条:高度取正文字号档,颜色由调用点按主题填 surface.muted */
     skeletonLine: { height: rnType.body.size, borderRadius: rnRadiusFor.tiny },
     avatar: { width: 32, height: 32, borderRadius: RADIUS_FULL },
@@ -643,7 +643,14 @@ export function CommunityHomeScreen({
             ))}
           </ScrollView>
         ) : (
-          <Text style={[styles.sectionHint, { color: txt.secondary }]}>{labels.recentEmpty}</Text>
+          <EmptyState
+            bare
+            bareSize="body"
+            bareTone="secondary"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={labels.recentEmpty}
+          />
         )}
       </View>
 
@@ -739,9 +746,14 @@ export function CommunityHomeScreen({
         ) : recommended.length === 0 ? (
           /* 空态(2026-12-11):筛选 / 搜索无结果或首拉失败都必须有一句话,
              不允许「智能体推荐」标题下整片空白 —— 真机实拍被读成渲染失败。 */
-          <Text style={[styles.sectionHint, { color: txt.secondary }]}>
-            {labels.recommendedEmpty ?? '暂无推荐'}
-          </Text>
+          <EmptyState
+            bare
+            bareSize="body"
+            bareTone="secondary"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={labels.recommendedEmpty ?? '暂无推荐'}
+          />
         ) : (
           <View style={styles.grid}>
             {recommended.map((a) => (

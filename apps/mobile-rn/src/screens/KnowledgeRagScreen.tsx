@@ -228,7 +228,7 @@ export function KnowledgeRagScreen() {
         colorScheme={resolvedTheme}
       >
         {docLoading ? (
-          <View className="flex-1 items-center justify-center">
+          <View className="flex-1">
             <Loading variant="skeleton" skeleton="list" skeletonCount={3} />
           </View>
         ) : docError ? (
@@ -301,7 +301,7 @@ export function KnowledgeRagScreen() {
 
         {view === 'docs' ? (
           loading ? (
-            <View className="flex-1 items-center justify-center">
+            <View className="flex-1">
               <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
             </View>
           ) : listError ? (

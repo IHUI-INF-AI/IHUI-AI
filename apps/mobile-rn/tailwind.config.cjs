@@ -37,6 +37,15 @@ module.exports = {
           soft: 'var(--rn-accent-soft)',
           50: 'var(--rn-accent-50)',
         },
+        // brandAccent:与 design-tokens rnLightTokens.brandAccent 同源(deep = #456f88)。
+        // 2026-12-15 补:此前只注册了 accent,Switch 写的 bg-brand-accent-deep 是无效类名,
+        // 真机上「开」态只剩白底白滑块,看起来像坏掉的空胶囊。
+        brandAccent: {
+          light: 'var(--rn-accent-light)',
+          DEFAULT: 'var(--rn-accent)',
+          deep: 'var(--rn-accent)',
+          foreground: '#ffffff',
+        },
         tertiary: 'var(--rn-tertiary)',
         danger: {
           DEFAULT: 'var(--rn-danger)',

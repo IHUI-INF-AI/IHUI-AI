@@ -87,7 +87,7 @@ export function RankingDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     scroll: { flex: 1 },
-    scrollContent: { padding: rnSpacing['md-loose'] },
+    scrollContent: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing['md-loose'], paddingBottom: rnSpacing['md-loose'] },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
@@ -103,6 +103,7 @@ function createStyles(tk: AppThemeTokens) {
     logoFallback: { alignItems: 'center', justifyContent: 'center' },
     logoText: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -127,7 +128,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     metricLabel: { fontSize: rnType.caption.size },
-    metricValue: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    metricValue: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     contextBox: {
       backgroundColor: 'transparent',
       borderRadius: rnRadiusFor.card,

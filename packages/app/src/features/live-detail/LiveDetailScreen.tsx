@@ -269,9 +269,10 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     hidden: { display: 'none' },
-    titleSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
+    titleSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.xl },
     pageTitle: {
       fontSize: rnType.display.size,
+      lineHeight: rnType.display.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
@@ -297,20 +298,20 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeLive: { backgroundColor: tk.danger.DEFAULT },
     badgeUpcoming: { backgroundColor: tk.warning.amber },
-    badgeText: { fontSize: rnType.caption.size, color: tk.surface.light },
+    badgeText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.surface.light },
     badgeMuted: {
       ...badgeBox,
       backgroundColor: tk.surface.card,
     },
-    badgeMutedText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    badgeMutedText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     videoArea: {
       aspectRatio: 16 / 9,
       backgroundColor: tk.gray.black,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    videoIcon: { fontSize: rnType.display.size, color: rnCssLight.white95 },
-    videoHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.surface.onBrand },
+    videoIcon: { fontSize: rnType.display.size, lineHeight: rnType.display.lineHeight, color: rnCssLight.white95 },
+    videoHint: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.surface.onBrand },
     videoUrl: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,
@@ -323,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.panel,
       backgroundColor: tk.success.lighter,
     },
-    subscribedText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    subscribedText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.success.deepText },
     introSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     sectionTitle: {
@@ -345,7 +346,7 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     statusDot: { width: 8, height: 8, borderRadius: rnRadiusFor.tiny },
-    chatStatusText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    chatStatusText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.medium },
     chatListWrap: {
       flex: 1,
       padding: rnSpacing.sm,
@@ -368,12 +369,13 @@ function createStyles(tk: AppThemeTokens) {
     chatNickname: {
       flex: 1,
       fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.medium,
       marginRight: rnSpacing.sm,
     },
-    chatTime: { fontSize: rnType.badge.size, color: tk.text.medium },
-    chatContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.primary },
+    chatTime: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, color: tk.text.medium },
+    chatContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     chatErrorText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.badge.size,
@@ -394,6 +396,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
       backgroundColor: tk.surface.inputBg,
     },

@@ -451,14 +451,15 @@ export function ApiKeysScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
+    body: { paddingTop: rnSpacing.xl, paddingHorizontal: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     headerTitle: {
       fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    subtitle: { fontSize: rnType.bodySm.size, color: tk.text.secondary, marginTop: -rnSpacing.sm },
+    subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.text.secondary, marginTop: -rnSpacing.sm },
     card: {
       ...cardSurface(tk),
       padding: rnSpacing.lg,
@@ -476,7 +477,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 18 },
-    error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },
+    error: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight, color: tk.danger.deepText },
     loading: { paddingVertical: rnSpacing.lg },
     centerBox: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.lg },
     emptyTitle: {
@@ -492,6 +493,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.stroke.strong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       backgroundColor: tk.surface.inputBg,
     },
     permsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -519,7 +521,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
-    permText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    permText: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
     permTextOn: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
       ...buttonAppearance(tk, 'primary', 'touch'),
@@ -535,7 +537,7 @@ function createStyles(tk: AppThemeTokens) {
       ...buttonAppearance(tk, 'outline', 'regular'),
       paddingHorizontal: rnSpacing.lg,
     },
-    outlineText: { fontSize: rnType.body.size, color: tk.text.primary },
+    outlineText: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight, color: tk.text.primary },
     keyRow: {
       gap: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['sm-loose'],
@@ -547,6 +549,7 @@ function createStyles(tk: AppThemeTokens) {
     keyName: {
       flex: 1,
       fontSize: rnType.strong.size,
+      lineHeight: rnType.strong.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
@@ -558,7 +561,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     badgeOn: { borderColor: tk.success.DEFAULT },
     badgeOff: { borderColor: tk.stroke.strong },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold },
+    badgeText: { fontSize: rnType.badge.size, lineHeight: rnType.badge.lineHeight, fontWeight: FONT_WEIGHTS.semibold },
     mono: {
       fontFamily: RN_FONT_FAMILIES.mono,
       fontSize: rnType.label.size,
@@ -573,6 +576,7 @@ function createStyles(tk: AppThemeTokens) {
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chip: {
       fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: rnSpacing.xs,
@@ -580,7 +584,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       overflow: 'hidden',
     },
-    meta: { fontSize: rnType.label.size, color: tk.text.medium },
+    meta: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight, color: tk.text.medium },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -595,6 +599,7 @@ function createStyles(tk: AppThemeTokens) {
     trashRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     dangerLink: {
       fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.danger.deepText,
     },
@@ -609,6 +614,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     usageTitle: {
       fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
       marginTop: rnSpacing['2xs'],
