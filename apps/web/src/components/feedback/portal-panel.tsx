@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { PORTAL_PANEL_POSITION_STYLE, type PortalPanelAnchor } from '@/lib/portal-panel-position'
+import { DEFAULT_FLOATING_LAYER_ALIGN } from '@ihui/shared/ui/floating-layer-spec'
 import { usePortalPanelPosition } from '@/hooks/use-portal-panel-position'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { cn } from '@/lib/utils'
@@ -78,7 +79,7 @@ export function PortalPanel({
   panelRef: externalPanelRef,
   overlayId,
   side,
-  align,
+  align = DEFAULT_FLOATING_LAYER_ALIGN,
   gap,
   children,
 }: PortalPanelProps) {

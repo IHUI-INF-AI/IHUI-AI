@@ -10,7 +10,10 @@ import { Check, ChevronRight, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_BASE_CLASS, MENU_ITEM_CLASS, MENU_ITEM_SECTION_CLASS } from '@/lib/menu-item'
 // 2026-11-16 立:浮层与视口边缘的统一安全间距(单一源)
-import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spec'
+import {
+  DEFAULT_FLOATING_LAYER_ALIGN,
+  FLOATING_VIEWPORT_PADDING_PX,
+} from '@ihui/shared/ui/floating-layer-spec'
 
 const DropdownMenu = DropdownMenuPrimitive.Root
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
@@ -59,11 +62,12 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 4, align = DEFAULT_FLOATING_LAYER_ALIGN, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      align={align}
       // 2026-11-16 立:与视口边缘留统一安全间距,避免菜单贴屏幕边缘
       collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
       className={cn(

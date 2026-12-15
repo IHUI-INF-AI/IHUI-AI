@@ -23,6 +23,10 @@
  * 2. PORTAL_PANEL_ANCHOR_STYLE:面板容器的强制兜底样式(见 globals.css 同名规则)。
  *    即使调用方漏传,inline style 也能保证 fixed 生效。
  */
+import {
+  DEFAULT_FLOATING_LAYER_ALIGN,
+  type FloatingLayerAlign,
+} from '@ihui/shared/ui/floating-layer-spec'
 
 /** 视口安全边距(px):面板四边至少留这么多空间 */
 export const PORTAL_PANEL_VIEWPORT_PAD = 8
@@ -46,7 +50,7 @@ export interface PortalPanelAnchor {
    * 只有靠近视口左右边缘时才让 clamp 自动平移。输入框/光标锚点等确实需要
    * 贴边的场景,调用方显式传 'start' / 'end'。
    */
-  align?: 'start' | 'center' | 'end'
+  align?: FloatingLayerAlign
 }
 
 export interface PortalPanelCoords {
@@ -78,6 +82,7 @@ export function computePortalPanelCoords(
 ): PortalPanelCoords | null {
   const pad = PORTAL_PANEL_VIEWPORT_PAD
   const gap = anchor.gap ?? 8
+  const align = anchor.align ?? DEFAULT_FLOATING_LAYER_ALIGN
   const VW = window.innerWidth
   const VH = window.innerHeight
   const maxPanelH = VH - pad * 2
@@ -91,9 +96,9 @@ export function computePortalPanelCoords(
 
   // ── 水平:按 align 对齐 trigger,再 clamp 进视口 ──────────────────────────
   let left: number
-  if (anchor.align === 'start') left = triggerRect.left
-  else if (anchor.align === 'end') left = triggerRect.right - panelW
-  else left = triggerRect.left + triggerRect.width / 2 - panelW / 2 // 默认 center
+  if (align === 'start') left = triggerRect.left
+  else if (align === 'end') left = triggerRect.right - panelW
+  else left = triggerRect.left + triggerRect.width / 2 - panelW / 2 // DEFAULT_FLOATING_LAYER_ALIGN
   left = Math.max(pad, Math.min(left, VW - panelW - pad))
 
   // ── 垂直:首选侧 → 翻转 → 大侧收敛 ──────────────────────────────────────
