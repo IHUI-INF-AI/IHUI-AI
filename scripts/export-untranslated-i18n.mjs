@@ -8,8 +8,9 @@
  * 导出所有未翻译键(值 === en 仅 ASCII)到 .ihui-agent/goal-runtime/i18n-untranslated-<lang>.json
  * 供后续批量翻译使用
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { collectLeafValues, setNested } from './lib/i18n-tree.mjs'
+import { readJSONStripBOM } from './lib/json-file.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -17,12 +18,6 @@ const MESSAGES_DIR = join(ROOT, 'apps/web/messages')
 const OUTPUT_DIR = join(ROOT, '.ihui-agent/goal-runtime')
 
 if (!existsSync(OUTPUT_DIR)) mkdirSync(OUTPUT_DIR, { recursive: true })
-
-function readJSONStripBOM(filePath) {
-  let text = readFileSync(filePath, 'utf8')
-  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1)
-  return JSON.parse(text)
-}
 
 const enMessages = readJSONStripBOM(join(MESSAGES_DIR, 'en.json'))
 const enLeaves = collectLeafValues(enMessages)

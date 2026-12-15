@@ -8,8 +8,9 @@
  * 用 StepFun AI 批量翻译 i18n 未翻译键
  * 读取 4 语言未翻译键,收集唯一英文值,批量调用 StepFun API 翻译,写回翻译映射文件
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { collectLeafValues } from './lib/i18n-tree.mjs'
+import { readJSONStripBOM } from './lib/json-file.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -26,12 +27,6 @@ const LANG_NAMES = {
 const STEPFUN_API_BASE = process.env.STEPFUN_API_BASE || 'https://api.stepfun.com/step_plan/v1'
 const STEPFUN_API_KEY = process.env.STEPFUN_API_KEY
 const MODEL = 'step-3.7-flash'
-
-function readJSONStripBOM(filePath) {
-  let text = readFileSync(filePath, 'utf8')
-  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1)
-  return JSON.parse(text)
-}
 
 const ASCII_RE = /^[-A-Za-z0-9 ._!?'",:;()&+@#$%^*=]+$/
 

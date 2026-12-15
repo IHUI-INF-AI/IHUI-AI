@@ -8,8 +8,9 @@
  * 应用 i18n 翻译映射到语言文件
  * 读取翻译映射(英文值 → 翻译值),将语言文件中值 === 英文原值的键替换为翻译值
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { setNested } from './lib/i18n-tree.mjs'
+import { readJSONStripBOM } from './lib/json-file.mjs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
@@ -18,12 +19,6 @@ const TRANSLATION_DIR = join(ROOT, '.ihui-agent/goal-runtime')
 
 const ASCII_RE = /^[-A-Za-z0-9 ._!?'",:;()&+@#$%^*=]+$/
 const LANGS = ['ja', 'ko', 'zh-CN', 'zh-TW']
-
-function readJSONStripBOM(filePath) {
-  let text = readFileSync(filePath, 'utf8')
-  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1)
-  return JSON.parse(text)
-}
 
 function collectLeafPaths(obj, prefix = '') {
   const result = []
