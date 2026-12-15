@@ -45,7 +45,7 @@ export type DeveloperSection =
   | 'guides'
   | 'account'
 
-const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
+export const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'overview', label: '概览' },
   { key: 'logs', label: '调用日志' },
   { key: 'billing', label: '账单' },
@@ -57,6 +57,29 @@ const SECTIONS: readonly { key: DeveloperSection; label: string }[] = [
   { key: 'guides', label: '指南' },
   { key: 'account', label: '账号' },
 ]
+
+/**
+ * 静态深链别名 → 分节。
+ *
+ * 别名表来自 `linking.screens.generated.ts` 的 `DeveloperConsole.alias`：静态别名只决定
+ * "打开哪块屏幕"，不产生路由参数。`/developer/relay/subscriptions` 拆下来的子段是
+ * `relay/subscriptions`（斜杠），而分节 key 是 `relay-subscriptions`（连字符），直接按 key
+ * 比对永远落空 —— 2026-12-15 真机实测就停在概览。这里把别名显式映射回 key，缺一条就是一处死链。
+ */
+export const SECTION_ALIASES: Readonly<Record<string, DeveloperSection>> = {
+  // `developer/ide` 是这块屏自己的主路径（进来就是控制台首页），没有更细的段可落。
+  ide: 'overview',
+  api: 'api-docs',
+  'api-docs': 'api-docs',
+  capabilities: 'guides',
+  'error-codes': 'guides',
+  pricing: 'guides',
+  'relay/benefits': 'guides',
+  versions: 'guides',
+  'relay/keys': 'relay',
+  'relay/usage': 'relay',
+  'relay/subscriptions': 'relay-subscriptions',
+}
 
 interface GuideItem {
   key: string
@@ -247,7 +270,8 @@ export function DeveloperConsoleScreen() {
   const deepLinkSection = subPathOfDeepLink(useDeepLinkPath(), 'developer')
   useEffect(() => {
     if (route.params?.section || !deepLinkSection) return
-    const hit = SECTIONS.find((item) => item.key === deepLinkSection)
+    const key = SECTION_ALIASES[deepLinkSection] ?? deepLinkSection
+    const hit = SECTIONS.find((item) => item.key === key)
     if (hit) setActive(hit.key)
   }, [route.params?.section, deepLinkSection])
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>('all')

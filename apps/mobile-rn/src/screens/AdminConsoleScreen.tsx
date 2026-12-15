@@ -143,6 +143,28 @@ function friendlyErrorOf(message: string): string {
   return message
 }
 
+/**
+ * 把真实路由归一化到 `ADMIN_PAGES` 的键形态。
+ *
+ * 生成表的键取的是 Next 的动态段字面量（`theme/edit/[id]`），而深链与 params 带的是真实值
+ * （`theme/edit/3`）。不归一化就查不到 → 明明适配过的页掉进「手机端未适配」降级卡（2026-12-15
+ * 真机复现）。从末段往前逐级尝试：整段能命中就用原值，命中不了把末段换成 `[id]` 再试。
+ */
+export function resolveAdminPageKey(raw: string): string {
+  // 裸 `admin` 与 `/admin` 都是驾驶舱（ADMIN_PAGES 里驾驶舱用的是空键）。
+  let key = raw.trim().replace(/^\/+/, '').replace(/\/+$/, '')
+  if (key === 'admin') {
+    key = ''
+  } else if (key.startsWith('admin/')) {
+    key = key.slice('admin/'.length)
+  }
+  if (!key || ADMIN_PAGES[key]) return key
+  const cut = key.lastIndexOf('/')
+  if (cut < 0) return key
+  const guess = `${key.slice(0, cut)}/[id]`
+  return ADMIN_PAGES[guess] ? guess : key
+}
+
 export function AdminConsoleScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<RouteProp<Record<'AdminConsole', AdminConsoleParams>, 'AdminConsole'>>()
@@ -151,7 +173,11 @@ export function AdminConsoleScreen() {
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
-  const initialKey = (webRoute ?? '').replace(/^\/?admin\//, '').replace(/\/+$/, '')
+  // 深链 `ihui://admin/live` 在 linking 里命中的是静态别名，不产生路由参数，光靠
+  // route.params 拿不到具体页。这里补读原始 URL：深链比 params 更完整（`admin/theme/edit/3`
+  // 拆下来是整段 `theme/edit/3`，而 params 只剩 `3`），所以深链优先、params 兜底。
+  const deepLinkAdminPath = subPathOfDeepLink(useDeepLinkPath(), 'admin')
+  const initialKey = resolveAdminPageKey(deepLinkAdminPath ?? webRoute ?? '')
   const [pageKey, setPageKey] = useState(initialKey)
   const pageDef = pageKey ? ADMIN_PAGES[pageKey] : undefined
 
@@ -161,13 +187,12 @@ export function AdminConsoleScreen() {
     initialKey ? 'page' : section,
   )
 
-  // 深链 `ihui://admin/live` 在 linking 里命中的是静态别名，不产生路由参数，光靠
-  // route.params 拿不到具体页。这里补读原始 URL：params 优先，没有才回落深链，
-  // 否则用户从分享/通知点进来看到的是驾驶舱（与真正打开的页不符 = 悄悄错页）。
-  const deepLinkAdminPath = subPathOfDeepLink(useDeepLinkPath(), 'admin')
   useEffect(() => {
-    if (webRoute || !deepLinkAdminPath) return
-    setPageKey(deepLinkAdminPath)
+    const raw = deepLinkAdminPath ?? webRoute
+    if (!raw) return
+    const resolved = resolveAdminPageKey(raw)
+    if (!resolved) return
+    setPageKey(resolved)
     setActive('page')
   }, [webRoute, deepLinkAdminPath])
   const [keyword, setKeyword] = useState('')
