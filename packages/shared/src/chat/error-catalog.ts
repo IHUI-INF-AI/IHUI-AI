@@ -1639,6 +1639,12 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'SUBAGENT_RUNNING_LIMIT.action',
     category: 'resourceLimitExceeded',
   },
+  // —— 守门 94(R1)补录 2026-12-16:PATH_NOT_FOUND 由 apps/ai-service/app/services/mcp_server.py 真实产出(list_files 等文件工具在目标路径不存在时产出("不存在"是可指路的空,不是异常))。
+  PATH_NOT_FOUND: {
+    titleKey: 'PATH_NOT_FOUND.title',
+    actionKey: 'PATH_NOT_FOUND.action',
+    category: 'resourceNotFound',
+  },
   // —— 守门 94(R1)补录 2026-12-16:SCRIPT_CONTENT_BLOCKED 由 apps/ai-service/app/services/mcp_server.py
   //   (第 5576 行)在脚本内容触发安全策略时产出;语义是"内容被安全策略拦下",属权限/合规禁止档。
   SCRIPT_CONTENT_BLOCKED: {

@@ -8820,6 +8820,14 @@
         }
       },
       "errorCatalog": {
+        "UNREADABLE": {
+          "title": "目錄讀不到",
+          "action": "檢查該目錄的讀取權限或磁碟狀態後再試"
+        },
+        "PATH_NOT_FOUND": {
+          "title": "路徑不存在",
+          "action": "換個路徑再試:先用 path=\".\" 看工作區根目錄,再逐層進入"
+        },
         "SCRIPT_CONTENT_BLOCKED": {
           "title": "腳本內容已被安全策略攔截",
           "action": "換一種寫法或改用受支援的工具再試"

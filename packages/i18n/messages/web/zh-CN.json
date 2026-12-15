@@ -8820,6 +8820,14 @@
         }
       },
       "errorCatalog": {
+        "UNREADABLE": {
+          "title": "目录读不到",
+          "action": "检查该目录的读取权限或磁盘状态后再试"
+        },
+        "PATH_NOT_FOUND": {
+          "title": "路径不存在",
+          "action": "换个路径再试:先用 path=\".\" 看工作区根目录,再逐层进入"
+        },
         "SCRIPT_CONTENT_BLOCKED": {
           "title": "脚本内容已被安全策略拦截",
           "action": "换一种写法或改用受支持的工具再试"
