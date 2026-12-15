@@ -10,7 +10,11 @@
  * 对话只有一个入口：全局 AI 面板（侧边栏「AI 总管」/ 本页页头「总管对话」都是同一个出口，
  * 组件是 MasterAssistantPanel）。这一页只放工作面的两块：智能体库 + 动态；
  * 任务/审批/产物仍用一个抽屉承载（最多一层）。
- * 窄屏收成两段胶囊，不再把六块面板挤进同一列。
+ *
+ * 2026-12-15 停靠协同：1280–1535 的屏上，停靠对话约 480px，库 + 动态两栏同时铺会被压成夹心。
+ * 这一档不再把已开的对话强制打成浮窗（那会盖住主区），而是收成「对话 + 库/动态二选一」：
+ * 页头两个 pane 按钮在这一档变成真正的页签，右栏拖拽手柄隐藏；≥1536 仍是库 + 动态两栏。
+ * 对话始终只有 MasterAssistantPanel 这一个宿主、同一个 masterSessionId，不新造第二套会话。
  */
 
 import * as React from 'react'
@@ -34,8 +38,11 @@ import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { TapTarget } from '@ihui/ui-react'
 
-/** 进 /master 自动铺开对话面板的最小视口（2026-12-13）：再窄就把驾驶舱两栏挤死。 */
-const AUTO_OPEN_PANEL_MIN_WIDTH = 1536
+/** 进 /master 自动铺开对话面板的最小视口：停靠档起点 1280（2026-12-15 起）。 */
+const AUTO_OPEN_PANEL_MIN_WIDTH = 1280
+
+/** 库 + 动态两栏同时铺开的最小视口；低于它、对话又停靠时收成页签（2026-12-15）。 */
+const COCKPIT_WIDE_MIN_WIDTH = 1536
 
 /**
  * 舱内工作区抽屉的两种内容（2026-12-14）：
@@ -69,13 +76,13 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
   // 窄屏用户点页头「总管对话」自己叫出来,要收起也点得到。
   // 2026-12-13 补:带 view 深链进来时不开面板 —— 用户点的是「看任务 / 看审批」,
   // 一进来同时铺开工作区抽屉和对话面板,等于把两套东西一起塞给他。
-  // 2026-12-13 二次收紧:停靠态也要 ≥1536 才自动开。1280 屏上停靠列吃掉约 500px,
-  // 主内容只剩 580,右栏 320 的动态度被挤到 230、三张数字卡各自折成两行(实测截图);
-  // 这一页的主体是「库 + 动态」两栏,对话是独立动作,页头那枚黑底「总管对话」随时可点。
+  // 2026-12-15:停靠档起点就是 1280；这一档开面板后由下面的 compactDock 收成
+  // 「对话 + 库/动态二选一」，不再把主区压成夹心，所以自动开不再等到 1536。
   React.useEffect(() => {
     if (initialView) return
-    if (getPanelBucket(readViewportWidth()) !== 'docked') return
-    if (readViewportWidth() < AUTO_OPEN_PANEL_MIN_WIDTH) return
+    const width = readViewportWidth()
+    if (getPanelBucket(width) !== 'docked') return
+    if (width < AUTO_OPEN_PANEL_MIN_WIDTH) return
     const store = useAiPanelStore.getState()
     if (!store.masterMode) store.openMaster()
   }, [initialView])
@@ -86,22 +93,22 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
     if (initialView) setOpsView(initialView)
   }, [initialView])
 
-  // 2026-12-13：1280–1535 的屏上，停靠面板会吃掉约 500px，把驾驶舱压成
-  // 「主区 460 + 右栏 260」的夹心 —— 门槛只挡住了"自动打开"，上次留着开的面板照样挤。
-  // 这一页的主体是库与动态、对话是独立动作，所以只在这一页把已开的停靠面板落成浮窗；
-  // 离开这一页仍是全站统一的停靠样式，不动 AI_PANEL_BREAKPOINTS（那会影响所有页面）。
+  // 2026-12-15：停靠对话在 1280–1535 的屏上约 480px，库 + 动态两栏同时铺会被压成
+  // 「主区 460 + 右栏 260」的夹心。原先的做法是把面板强制打成浮窗，结果一开对话就盖住
+  // 智能体库，像两个产品。现在改成「对话停靠 + 库/动态二选一」：页头两个 pane 按钮
+  // 在这一档变成真正的页签，右栏拖拽手柄隐藏；对话仍是全局面板那一个宿主、同一个会话。
   // 面板是在本页挂载之后才被点开的，所以订阅 open / floatMode，不能只在挂载时判一次。
-  // 只干预一次：用户随后手动点「停靠」是自己的选择，不再强行拉回浮窗。
   const panelOpen = useAiPanelStore((s) => s.open)
   const panelFloatMode = useAiPanelStore((s) => s.floatMode)
-  const floatForcedRef = React.useRef(false)
+  const [viewportWidth, setViewportWidth] = React.useState(0)
   React.useEffect(() => {
-    if (floatForcedRef.current) return
-    if (!panelOpen || panelFloatMode) return
-    if (readViewportWidth() >= AUTO_OPEN_PANEL_MIN_WIDTH) return
-    floatForcedRef.current = true
-    useAiPanelStore.getState().setFloatMode(true)
-  }, [panelOpen, panelFloatMode])
+    const update = () => setViewportWidth(readViewportWidth())
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  const compactDock =
+    panelOpen && !panelFloatMode && viewportWidth > 0 && viewportWidth < COCKPIT_WIDE_MIN_WIDTH
 
   // 收抽屉的唯一出口：从带参数的深链进来的（`/master?view=tasks`、`/master?view=tasks`、
   // `/master?view=collab`），顺手把地址退回驾驶舱根，免得用户关掉抽屉后刷新又弹回来。
@@ -166,6 +173,7 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       <MasterCockpitHeader
         pane={pane}
         onPaneChange={setPane}
+        compactDock={compactDock}
         onOpenMemory={() => setMemoryOpen(true)}
         onOpenPersona={() => setPersonaOpen(true)}
         onOpenWorkspace={() => router.push('/workspace')}
@@ -175,6 +183,8 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
       <div
         ref={panesRef}
         data-master-panes=""
+        data-compact={compactDock ? 'true' : 'false'}
+        data-pane={pane}
         className="flex min-h-0 flex-1 gap-3 px-3 pb-3"
         style={
           {
@@ -187,27 +197,30 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
             // 玻璃：半透明面板 + 背景模糊，让页底那两团微光透上来一层；
             // 密度和描边不变，只是不再是「一块死白」。
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-master-line-2 bg-master-surface shadow-elevation-sm',
-            pane !== 'agents' && 'max-lg:hidden',
+            pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
           aria-label="智能体库"
         >
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
 
-        <MasterPaneHandle
-          side="right"
-          value={widths.right}
-          onPointerDown={beginDrag('right')}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onReset={reset}
-          onNudge={nudge}
-        />
+        {compactDock ? null : (
+          <MasterPaneHandle
+            side="right"
+            value={widths.right}
+            onPointerDown={beginDrag('right')}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onReset={reset}
+            onNudge={nudge}
+          />
+        )}
 
         <aside
           className={cn(
-            'w-full shrink-0 lg:w-[var(--pane-right)]',
-            pane !== 'pulse' && 'max-lg:hidden',
+            'w-full shrink-0',
+            compactDock ? 'lg:w-auto lg:flex-1' : 'lg:w-[var(--pane-right)]',
+            pane !== 'pulse' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
         >
           <MasterPulseRail
@@ -237,43 +250,43 @@ export function MasterCockpit({ initialView }: { initialView?: CockpitOverlay } 
           />
           {/* 宽度从 760 提到 960：任务表、审批历史、协作团队都要放表格，
               760 下多一列就横向挤压；960 在 1280 屏上仍留出左侧驾驶舱的轮廓。 */}
-            {/* 体检不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
+          {/* 体检不需要注册台那套侧栏与定义抽屉，所以不进 ConsoleView：偶发只读，
                 独立一层，窄一点（720）刚好放下四档数字 + 一行一agent。 */}
           {opsView === 'health' ? (
             <div className="flex h-full w-[min(720px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
               <MasterHealthBoard onClose={closeOps} />
             </div>
           ) : (
-          <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
-            <div className="flex h-10 shrink-0 items-center justify-between px-3">
-              <span className="text-body font-medium">总管工作区</span>
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/workspace"
-                  className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
-                >
-                  回工作空间
-                </Link>
-                <TapTarget
-                  type="button"
-                  onClick={closeOps}
-                  aria-label="收起工作区"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </TapTarget>
+            <div className="flex h-full w-[min(960px,94vw)] flex-col bg-master-surface shadow-elevation-lg">
+              <div className="flex h-10 shrink-0 items-center justify-between px-3">
+                <span className="text-body font-medium">总管工作区</span>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/workspace"
+                    className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
+                  >
+                    回工作空间
+                  </Link>
+                  <TapTarget
+                    type="button"
+                    onClick={closeOps}
+                    aria-label="收起工作区"
+                    className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </TapTarget>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1">
+                <MasterRegistryConsole
+                  embedded
+                  keepPanelOpen
+                  initialView={opsView}
+                  initialTaskStatusGroup={taskStatusGroup}
+                  initialRunId={taskRunId}
+                />
               </div>
             </div>
-            <div className="min-h-0 flex-1">
-              <MasterRegistryConsole
-                embedded
-                keepPanelOpen
-                initialView={opsView}
-                initialTaskStatusGroup={taskStatusGroup}
-                initialRunId={taskRunId}
-              />
-            </div>
-          </div>
           )}
         </div>
       ) : null}

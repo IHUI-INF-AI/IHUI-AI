@@ -4,10 +4,11 @@
 
 'use client'
 
-import { Bot, Loader2, MessageSquarePlus, X } from 'lucide-react'
+import { Loader2, MessageSquarePlus, X } from 'lucide-react'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 
+import { AgentAvatar } from './agent-avatar'
 import { useAgentChat } from './agent-chat-model'
 import type { AgentChatTarget } from './agent-chat-types'
 import { TapTarget } from '@ihui/ui-react'
@@ -35,9 +36,7 @@ export function MasterAgentChatDrawer({
 
   const empty = (
     <div className="mx-auto flex max-w-[420px] flex-col items-center px-4 py-10 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
-        <Bot className="h-5 w-5 text-master-gold" />
-      </span>
+      <AgentAvatar name={displayName} size="lg" />
       <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{displayName}</h3>
       {agent.description && (
         <p className="mt-1.5 text-size-label leading-5 text-master-ink-subtle">
@@ -68,9 +67,7 @@ export function MasterAgentChatDrawer({
         className="relative flex h-full w-full max-w-[560px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-master-soft-3 px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
-            <Bot className="h-4 w-4 text-master-gold" />
-          </span>
+          <AgentAvatar name={displayName} size="md" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">

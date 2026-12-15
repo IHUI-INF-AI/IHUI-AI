@@ -326,8 +326,12 @@ export function CreatedAgentsUnified({ ctx }: { ctx: CreatedAgentsCtx }) {
                     )}
                   </div>
                   {/* 用容器宽度而不是视口宽度分栏：这一栏可被中缝拖宽拖窄，
-                      视口够宽但面板只有 280px 时 md: 仍会挤成两列，名字全被截断。 */}
-                  <ul className="grid gap-2 @md:grid-cols-2">
+                      视口够宽但面板只有 280px 时 md: 仍会挤成两列，名字全被截断。
+                      2026-12-15：门槛从 @md(448) 提到 @2xl(672)。1280 停靠对话后
+                      这一栏只剩约 626px，@md 会排两列、每列 271px，四个操作按钮
+                      被迫折成 3+1；提到 672 后这一档走单列（操作一行排完），
+                      拖宽到 672 以上才恢复两列。 */}
+                  <ul className="grid gap-2 @2xl:grid-cols-2">
                     {visibleGroup.map((item) => (
                       <UnifiedAgentRow
                         key={`${item.source}:${item.id}`}

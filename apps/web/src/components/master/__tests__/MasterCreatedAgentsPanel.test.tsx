@@ -300,9 +300,10 @@ describe('MasterCreatedAgentsPanel', () => {
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     expect(screen.getByRole('button', { name: /停用/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /启用/ })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /派活/ }).length).toBe(2)
     expect(screen.getAllByRole('button', { name: /删除/ }).length).toBe(2)
     // 操作区必须挂在卡片根节点下，而不是缩在“复选框+头像”后的内容列里；
-    // 否则 260px 宽的卡片上 5 个按钮会被挤成三行。
+    // 否则 260px 宽的卡片上 6 个按钮会被挤成三行。
     const card = screen
       .getAllByRole('listitem')
       .find((node) => node.textContent?.includes('内容策划助手'))
@@ -624,7 +625,8 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.queryByText(/唯一有管理权限/)).toBeNull()
   })
 
-  it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {    render(<MasterCreatedAgentsPanel />)
+  it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {
+    render(<MasterCreatedAgentsPanel />)
 
     await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))

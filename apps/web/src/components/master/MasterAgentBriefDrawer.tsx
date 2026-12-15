@@ -16,21 +16,17 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Activity, ArrowRight, Bot, Loader2, MessageCircle, X } from 'lucide-react'
+import { Activity, ArrowRight, Loader2, MessageCircle, X } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { describeMasterError } from './master-error-text'
+import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
 import { masterApi } from './master-api'
 import type { CreatedAgentsCtx } from './created-agents-data'
-import {
-  durationText,
-  failureBriefPrompt,
-  isFailureRun,
-  whenText,
-} from './master-failure-brief'
+import { durationText, failureBriefPrompt, isFailureRun, whenText } from './master-failure-brief'
 import { MasterRunErrorNotice } from './master-run-error'
 import { unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
@@ -196,9 +192,14 @@ export function MasterAgentBriefDrawer({
         className="relative flex h-full w-full max-w-[520px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl"
       >
         <header className="flex shrink-0 items-center gap-3 border-b border-master-soft-3 px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
-            <Bot className="h-4 w-4 text-master-gold" />
-          </span>
+          <AgentAvatar
+            name={label.title}
+            status={agentAvatarStatus({
+              status: item.status,
+              lastRunStatus: stats?.lastRunStatus,
+            })}
+            size="md"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-size-body font-semibold text-master-ink">{label.title}</p>
             <p className="truncate text-size-caption text-master-ink-subtle">

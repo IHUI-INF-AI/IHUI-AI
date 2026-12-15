@@ -28,6 +28,7 @@ import { TapTarget } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
+import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
 import { HIDDEN_STATUS, isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 
 const SHOW_LIMIT = 4
@@ -159,14 +160,26 @@ export function CreatedAgentsEmptyStart({
                   className="group flex items-center gap-2 rounded-md border border-master-line bg-master-surface/70 px-3 py-2.5 transition hover:border-master-line-2 hover:bg-master-surface"
                 >
                   {/* 名字与简介分成两级字号：同档字号并排时，「DevOps 工程师 Docker/…」会读成一句没有分隔的话。
-                      整组用一个 min-w-0 flex-1 容器承住，窄窗口下名字先截断，不再把按钮挤出去。 */}
-                  <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                    <span className="shrink-0 truncate text-size-label font-medium text-master-ink">
-                      {title}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-faint">
-                      {description}
-                    </span>
+                      整组用一个 min-w-0 flex-1 容器承住，窄窗口下名字先截断，不再把按钮挤出去。
+                      2026-12-15：补上统一首字头像，空态清单与「全部（三套）」认人方式一致；
+                      头像状态取运行态，正在跑/上次崩了在这里也一眼看得见。 */}
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <AgentAvatar
+                      name={title}
+                      status={agentAvatarStatus({
+                        status: item.status,
+                        lastRunStatus: item.stats?.lastRunStatus,
+                      })}
+                      size="sm"
+                    />
+                    <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                      <span className="shrink-0 truncate text-size-label font-medium text-master-ink">
+                        {title}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-faint">
+                        {description}
+                      </span>
+                    </div>
                   </div>
                   {/* 纯文字可点层(TapTarget),不是按钮:同行的「展开剩下 N 只」也是这个形态。
                       2026-12-15 前这里是 px-1.5 py-0.5 + rounded + group-hover:bg-master-soft,

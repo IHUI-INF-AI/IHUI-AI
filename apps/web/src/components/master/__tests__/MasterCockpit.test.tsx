@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // MasterCockpit 用 useRouter/usePathname 做「进页归位」与「打开工作台 / 审批」跳转;
@@ -76,18 +76,38 @@ describe('MasterCockpit', () => {
     expect(screen.getByText('AI 总管')).toBeTruthy()
   })
 
-  it('大屏(≥1536)进页即把全局面板切到总管形态（对话唯一入口）', () => {
+  it('宽屏(≥1536)进页即把全局面板切到总管形态（对话唯一入口）', () => {
     setViewportWidth(1600)
     render(<MasterCockpit />)
 
     expect(useAiPanelStore.getState().masterMode).toBe(true)
   })
 
-  it('停靠档但不足 1536 不自动开：1280/1440 屏的停靠列会把主区压到边缘', () => {
+  it('1440 停靠对话时收成页签：不把面板打成浮窗，库/动态可切换', async () => {
     setViewportWidth(1440)
     render(<MasterCockpit />)
 
+    await waitFor(() => {
+      expect(useAiPanelStore.getState().masterMode).toBe(true)
+      expect(useAiPanelStore.getState().floatMode).toBe(false)
+      expect(document.querySelector('[data-master-panes]')?.getAttribute('data-compact')).toBe(
+        'true',
+      )
+    })
+
+    const panes = document.querySelector('[data-master-panes]') as HTMLElement
+    expect(panes.getAttribute('data-pane')).toBe('agents')
+    fireEvent.click(screen.getByRole('button', { name: '动态' }))
+    expect(panes.getAttribute('data-pane')).toBe('pulse')
+    expect(useAiPanelStore.getState().floatMode).toBe(false)
+  })
+
+  it('浮窗档(1024–1279)不自动开：停靠位在这一档不存在', () => {
+    setViewportWidth(1100)
+    render(<MasterCockpit />)
+
     expect(useAiPanelStore.getState().masterMode).toBe(false)
+    expect(useAiPanelStore.getState().open).toBe(false)
   })
 
   it('手机宽度不自动打开面板：全屏抽屉会把驾驶舱整页盖死', () => {

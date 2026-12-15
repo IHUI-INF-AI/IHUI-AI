@@ -7,9 +7,12 @@
 /**
  * 总管驾驶舱的页头（2026-12-10 O76 第三十六刀），从 MasterCockpit 原样抽出。
  *
- * 一条横栏里塞了两套导航：窄屏的两段胶囊（智能体/动态）与宽屏的四个动作
+ * 一条横栏里塞了两套导航：工作面页签（智能体/动态）与四个动作
  * （记忆/偏好/工作区/总管对话）。对话不在这一页渲染（2026-12-11 起全局面板是唯一入口），
  * 所以「对话」是一个动作按钮，不是页签。
+ *
+ * 2026-12-15：1280–1535 停靠对话时，工作面收成「库/动态二选一」，
+ * 这排页签从「只有窄屏可见」提升为「这一档也可见」；宽屏两栏都能看到时仍不重复出现。
  */
 import {
   Bot,
@@ -52,6 +55,8 @@ const ACTION_SHAPE = 'hidden h-8 shrink-0 gap-1 px-2.5 text-size-label @[520px]:
 export interface MasterCockpitHeaderProps {
   pane: CockpitPane
   onPaneChange: (pane: CockpitPane) => void
+  /** 1280–1535 且停靠对话：工作面收成页签，这排按钮要在宽档也显示。 */
+  compactDock?: boolean
   onOpenMemory: () => void
   onOpenPersona: () => void
   onOpenWorkspace: () => void
@@ -62,6 +67,7 @@ export interface MasterCockpitHeaderProps {
 export function MasterCockpitHeader({
   pane,
   onPaneChange,
+  compactDock = false,
   onOpenMemory,
   onOpenPersona,
   onOpenWorkspace,
@@ -85,11 +91,19 @@ export function MasterCockpitHeader({
         <Bot className="h-3.5 w-3.5 text-master-ink dark:text-master-canvas" />
       </span>
       <span className="shrink-0 whitespace-nowrap section-title-sm">AI 总管</span>
-      <span className="hidden min-w-0 truncate text-size-caption text-master-ink-foreground/55 dark:text-master-ink/55 @[600px]:inline">
-        一个入口，调度、对话、增删、操控全部智能体
-      </span>
+      {!compactDock && (
+        <span className="hidden min-w-0 truncate text-size-caption text-master-ink-foreground/55 dark:text-master-ink/55 @[600px]:inline">
+          一个入口，调度、对话、增删、操控全部智能体
+        </span>
+      )}
 
-      <nav className="ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-master-ink-foreground/10 p-0.5 dark:bg-master-ink/10 lg:hidden">
+      <nav
+        aria-label="总管工作面"
+        className={cn(
+          'ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-master-ink-foreground/10 p-0.5 dark:bg-master-ink/10',
+          !compactDock && 'lg:hidden',
+        )}
+      >
         {PANES.map((item) => {
           const Icon = item.icon
           const active = pane === item.key
@@ -115,7 +129,7 @@ export function MasterCockpitHeader({
         })}
       </nav>
 
-      <div className="shrink-0 lg:ml-auto">
+      <div className={cn('shrink-0', compactDock ? 'hidden' : 'lg:ml-auto')}>
         <MasterStatusBar onDark />
       </div>
 

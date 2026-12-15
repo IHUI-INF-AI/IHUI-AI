@@ -25,6 +25,7 @@ import {
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
+import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
 import { dateText, statsLineOf } from './created-agents-card-meta'
 import { isMasterAgent, unifiedRowLabel } from './created-agents-unified-label'
 import { MasterButton } from './master-button'
@@ -80,55 +81,64 @@ export function UnifiedAgentRow({
               className="mt-0.5"
             />
           ) : null}
+          <AgentAvatar
+            name={label.title}
+            status={agentAvatarStatus({
+              status: item.status,
+              lastRunStatus: item.stats?.lastRunStatus ?? reg?.stats?.lastRunStatus,
+            })}
+            size="sm"
+            className="mt-0.5"
+          />
           <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <TapTarget
-              type="button"
-              onClick={() => setBriefOpen(true)}
-              aria-label={`看「${label.title}」的履历`}
-              className="truncate text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
-            >
-              {label.title}
-            </TapTarget>
-            {isMaster && (
-              <span
-                data-testid="master-self-badge"
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-master-gold-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
+            <div className="flex flex-wrap items-center gap-2">
+              <TapTarget
+                type="button"
+                onClick={() => setBriefOpen(true)}
+                aria-label={`看「${label.title}」的履历`}
+                className="truncate text-size-label font-semibold text-master-ink underline-offset-2 transition hover:underline"
               >
-                <ShieldCheck className="h-3 w-3" />
-                总管本人
+                {label.title}
+              </TapTarget>
+              {isMaster && (
+                <span
+                  data-testid="master-self-badge"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-master-gold-soft bg-master-gold-soft px-1.5 py-0.5 text-size-badge text-master-gold"
+                >
+                  <ShieldCheck className="h-3 w-3" />
+                  总管本人
+                </span>
+              )}
+              {health && (
+                <TooltipProvider>
+                  <Tooltip content={health.hint}>
+                    <span
+                      aria-label={health.hint}
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${health.badgeClass}`}
+                    >
+                      {health.label}
+                    </span>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+              <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+                {item.sourceLabel}
               </span>
-            )}
-            {health && (
-              <TooltipProvider>
-                <Tooltip content={health.hint}>
-                  <span
-                    aria-label={health.hint}
-                    className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${health.badgeClass}`}
-                  >
-                    {health.label}
-                  </span>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-            <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-              {item.sourceLabel}
-            </span>
-          </div>
-          <p className="mt-1 line-clamp-1 text-size-caption leading-5 text-master-ink-subtle">
-            {label.description || item.name}
-          </p>
-          {/* 战绩单独一行（2026-12-14）：一屏里最该被扫到的是「谁在干活、谁一直闲着」，
+            </div>
+            <p className="mt-1 line-clamp-1 text-size-caption leading-5 text-master-ink-subtle">
+              {label.description || item.name}
+            </p>
+            {/* 战绩单独一行（2026-12-14）：一屏里最该被扫到的是「谁在干活、谁一直闲着」，
               原来这条信息只藏在描边颜色里；跑没跑过直接写字，不靠颜色猜。
               数据优先取统一清单自带的 stats（只给跑过活的条目），再退回定义详情里的同一份。 */}
-          {item.source === 'registry' ? (
-            <p
-              data-testid={`unified-stats-${item.id}`}
-              className="mt-0.5 text-size-badge text-master-ink-faint"
-            >
-              {statsLineOf(item.stats ?? reg?.stats)}
-            </p>
-          ) : null}
+            {item.source === 'registry' ? (
+              <p
+                data-testid={`unified-stats-${item.id}`}
+                className="mt-0.5 text-size-badge tabular-nums text-master-ink-faint"
+              >
+                {statsLineOf(item.stats ?? reg?.stats)}
+              </p>
+            ) : null}
           </div>
         </div>
         <span className="shrink-0 text-size-badge text-master-ink-faint">

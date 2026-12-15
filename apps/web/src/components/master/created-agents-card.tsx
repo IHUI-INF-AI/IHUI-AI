@@ -10,7 +10,6 @@
 'use client'
 
 import {
-  Bot,
   Copy,
   Loader2,
   MessageCircle,
@@ -18,10 +17,12 @@ import {
   Pencil,
   PlayCircle,
   RotateCcw,
+  Send,
   Trash2,
 } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
+import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
 import { MasterButton } from './master-button'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { judgeAgentHealth } from './master-agent-health'
@@ -46,6 +47,7 @@ export function AgentDefinitionCard({
   onEdit,
   onCopy,
   onChat,
+  onDispatch,
 }: {
   item: AgentDefinitionView
   busy: boolean
@@ -59,6 +61,7 @@ export function AgentDefinitionCard({
   onEdit: () => void
   onCopy: () => void
   onChat: () => void
+  onDispatch: () => void
 }) {
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
@@ -94,9 +97,15 @@ export function AgentDefinitionCard({
             className="mt-2 h-3.5 w-3.5 shrink-0 accent-master-gold"
           />
         )}
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-master-soft-3">
-          <Bot className="h-4 w-4 text-master-gold" />
-        </span>
+        <AgentAvatar
+          name={name}
+          status={agentAvatarStatus({
+            status: item.status,
+            lastRunStatus: item.stats?.lastRunStatus,
+          })}
+          size="md"
+          className="mt-0.5"
+        />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="truncate text-size-body font-semibold text-master-ink">{name}</h4>
@@ -133,7 +142,7 @@ export function AgentDefinitionCard({
             {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
             {retention && <span className="text-master-orange">· {retention}</span>}
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption tabular-nums text-master-ink-subtle">
             <span>{runsTotal > 0 ? `派过 ${runsTotal} 次` : '还没派过单'}</span>
             {runs7d > 0 && <span>· 近 7 天 {runs7d} 次</span>}
             {/* 全失败也要给 0%，不能被 successRate>0 挡掉。 */}
@@ -146,8 +155,8 @@ export function AgentDefinitionCard({
         </div>
       </div>
       {/* 操作区必须横跨整张卡片：它先前被塞在“复选框 + 头像”后面那条
-          只剩 156px 的内容列里，260px 宽的卡片上 5 个按钮被挤成 2+2+1
-          三行；移出内容列后同样是 260px，3+2 就能排下。 */}
+          只剩 156px 的内容列里，260px 宽的卡片上 6 个按钮会被挤成三行；
+          移出内容列后同样是 260px，3+3 就能排下。 */}
       <div data-testid="agent-card-actions" className="mt-3 flex flex-wrap items-center gap-2">
         {deleted ? (
           <MasterButton onClick={onRestore} disabled={busy || item.isBuiltin}>
@@ -160,6 +169,10 @@ export function AgentDefinitionCard({
           </MasterButton>
         ) : (
           <>
+            <MasterButton onClick={onDispatch} disabled={!active}>
+              <Send className="h-3.5 w-3.5" />
+              派活
+            </MasterButton>
             <MasterButton onClick={onChat} disabled={!active}>
               <MessageCircle className="h-3.5 w-3.5" />
               对话

@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react'
 import { Bot, Network } from 'lucide-react'
 
 import type { UnifiedAgentItem } from './master-types'
+import { AgentAvatar, agentAvatarStatus } from './agent-avatar'
 import { masterLastRunLabel, masterRoleLabel } from './master-utils'
 import { unifiedRowLabel, isMasterAgent } from './created-agents-unified-label'
 
@@ -65,10 +66,14 @@ function OrgRow({ item }: { item: UnifiedAgentItem }) {
 
   return (
     <li className="flex items-start gap-2 py-1.5">
-      <span
-        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
-          item.status === 'active' ? 'bg-master-green' : 'bg-master-ink-faint'
-        }`}
+      <AgentAvatar
+        name={label.title}
+        status={agentAvatarStatus({
+          status: item.status,
+          lastRunStatus: item.stats?.lastRunStatus,
+        })}
+        size="sm"
+        className="mt-0.5"
       />
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -88,7 +93,9 @@ function OrgRow({ item }: { item: UnifiedAgentItem }) {
             {label.description}
           </p>
         )}
-        <p className="mt-0.5 text-size-badge text-master-ink-faint">{detail.join(' · ')}</p>
+        <p className="mt-0.5 text-size-badge tabular-nums text-master-ink-faint">
+          {detail.join(' · ')}
+        </p>
       </div>
     </li>
   )

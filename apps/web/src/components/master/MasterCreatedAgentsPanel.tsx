@@ -20,6 +20,8 @@ import { CreatedAgentsHeader } from './created-agents-header'
 import { useCreatedAgents } from './created-agents-data'
 import { CreatedAgentsUnified } from './created-agents-unified'
 import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
+import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
@@ -136,6 +138,11 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                         onEdit={() => setEditingId(item.id)}
                         onCopy={() => void copyDefinition(item)}
                         onChat={() => setChatTarget(item)}
+                        onDispatch={() => {
+                          // 只预填、不发送：用户还要补完「要它干什么」，避免白烧一轮。
+                          setPendingAiPrompt(`@${item.displayName?.trim() || item.name} `)
+                          useAiPanelStore.getState().openMaster()
+                        }}
                       />
                     ))}
                   </ul>
