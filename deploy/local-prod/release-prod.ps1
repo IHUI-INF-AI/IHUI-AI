@@ -146,6 +146,9 @@ try {
 
   Stop-PortOwner 8801
   $stopped = $true
+  # 2026-12-16: 目录交换前留 3 秒让构建进程释放文件句柄。上一轮实测「构建刚退出就 Move」，
+  # 切上后首页 SSR 卡死 45 秒无响应、被健康检查判失败回滚；同代码另建一份产物实测首页 0.69s。
+  Start-Sleep -Seconds 3
   if (Test-Path -LiteralPath (Join-Path $Web '.next-prod')) { Move-Item -LiteralPath (Join-Path $Web '.next-prod') -Destination $prevDir -Force }
   Move-Item -LiteralPath (Join-Path $Web '.next-main') -Destination (Join-Path $Web '.next-prod') -Force
   $switched = $true
@@ -183,11 +186,11 @@ try {
       # 改为验新构建自带的静态资源：路径里就含本枚 BUILD_ID，200 即同时证明「服务起着」和
       # 「这一枚在服务」，比在首页 HTML 里找 id 更准；首页再补一次 200 证明页面能渲染。
       # -NoProxy：本机回环不能被系统代理劫走（代理一开，127.0.0.1 的请求也会被送进代理而失败）。
-      $r = Invoke-WebRequest "http://127.0.0.1:8801/_next/static/$newBuild/_buildManifest.js" -UseBasicParsing -TimeoutSec 5 -NoProxy
+      $r = Invoke-WebRequest "http://127.0.0.1:8801/_next/static/$newBuild/_buildManifest.js" -UseBasicParsing -TimeoutSec 15 -NoProxy
       if ($r.StatusCode -eq 200 -and $r.Content.Length -gt 0) {
         # 变量名不能叫 $home：它是 PowerShell 只读内置变量（用户主目录），赋值必抛
         # 「Cannot overwrite variable HOME」，且会被外层 catch 吞掉，判据恒失败。
-        $homepage = Invoke-WebRequest 'http://127.0.0.1:8801/' -UseBasicParsing -TimeoutSec 5 -NoProxy
+        $homepage = Invoke-WebRequest 'http://127.0.0.1:8801/' -UseBasicParsing -TimeoutSec 15 -NoProxy
         if ($homepage.StatusCode -eq 200) { $ok = $true; break }
       }
     } catch { }
