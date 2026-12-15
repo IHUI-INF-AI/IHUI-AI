@@ -248,6 +248,12 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     keywords: '邀请 referral',
   },
   {
+    route: 'Traders',
+    labelKey: 'functionCatalog.traders',
+    group: 'trade',
+    keywords: '交易员 操盘手 trader',
+  },
+  {
     route: 'Invitations',
     labelKey: 'functionCatalog.invitations',
     group: 'trade',

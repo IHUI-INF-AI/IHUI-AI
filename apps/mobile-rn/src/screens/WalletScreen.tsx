@@ -39,11 +39,6 @@ const UNIAPP_TEXT: Record<string, string> = {
   'wallet.recharge': '充值',
   'wallet.withdraw': '提现',
   'wallet.loadFailed': '加载失败',
-  'wallet.convertTitle': '余额兑换积分',
-  'wallet.convertRule': '100 元起兑',
-  'wallet.convertAction': '兑换',
-  'wallet.converting': '兑换中…',
-  'wallet.convertMinHint': '最低 100 元，按整百兑换',
 }
 
 export function WalletScreen() {
@@ -62,9 +57,6 @@ export function WalletScreen() {
   const [overview, setOverview] = useState<WalletOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [convertAmount, setConvertAmount] = useState('100')
-  const [converting, setConverting] = useState(false)
-  const [convertMessage, setConvertMessage] = useState<string | null>(null)
 
   // 流水独立分区:失败只影响本卡片,不写余额 error。
   const [flows, setFlows] = useState<MarginFlowItem[]>([])
@@ -170,42 +162,6 @@ export function WalletScreen() {
     void load()
   }, [load])
 
-  /** 余额兑换积分:与 Web 钱包同一端点、同一幂等键口径 */
-  const onConvert = useCallback(async () => {
-    const amount = Number.parseInt(convertAmount, 10)
-    if (!Number.isFinite(amount) || amount < 100) {
-      setConvertMessage('兑换金额不能低于 100 元')
-      return
-    }
-    setConverting(true)
-    setConvertMessage(null)
-    try {
-      const res = await fetchApi<{
-        points: number
-        pointsBalance: number
-        alreadyExchanged: boolean
-      }>('/api/wallet/convert-to-points', {
-        method: 'POST',
-        body: JSON.stringify({
-          amount,
-          idempotencyKey: `wallet-convert-${Date.now()}`,
-        }),
-      })
-      if (!res.success || !res.data) throw new Error(res.error || '兑换失败')
-      const d = res.data
-      setConvertMessage(
-        d.alreadyExchanged
-          ? '该笔兑换已处理，请勿重复提交'
-          : `兑换成功：+${d.points} 积分，当前积分 ${d.pointsBalance}`,
-      )
-      await load()
-    } catch (e) {
-      setConvertMessage(e instanceof Error && e.message ? e.message : '兑换失败，请稍后重试')
-    } finally {
-      setConverting(false)
-    }
-  }, [convertAmount, load])
-
   // 从 App 内 WebView 充值回来时，屏未卸载但余额已变；回屏重取钱包与流水。
   const refreshOnFocus = useCallback(() => {
     void load()
@@ -266,13 +222,6 @@ export function WalletScreen() {
         void loadFlows('more')
       }}
       onLogin={() => navigation.navigate('Login')}
-      convert={{
-        amount: convertAmount,
-        busy: converting,
-        message: convertMessage,
-        onAmountChange: setConvertAmount,
-        onSubmit: () => void onConvert(),
-      }}
     />
   )
 }

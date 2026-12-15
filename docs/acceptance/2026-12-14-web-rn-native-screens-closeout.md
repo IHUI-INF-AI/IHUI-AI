@@ -692,3 +692,11 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 - `gen-apps-native` → 125 passed（57/791/848 与八类归类断言通过）。
 - `tsc -p packages/app` 与 `tsc -p apps/mobile-rn` 本批路径零错；门 344（R1-R30 全 0）、门 342 零违规。
 - i18n：parity 五端键集一致、破碎英文 0、键检查 21361 键通过。
+
+## 第 32 批补（2026-12-15）：交易员屏拆分 + 进「全部功能」目录
+
+**处置**：
+- 单文件行数达标：`TraderScreen.tsx` 379 → 219 行，样式表拆到 `TraderScreen.styles.ts`、props/数据接口拆到 `TraderScreen.types.ts`，原文件再导出类型，外部 import 不变（纯搬移，不改行为）。
+- 入口补齐：`Traders` 进 `FUNCTION_CATALOG` 的 trade 分组（labelKey `functionCatalog.traders`），五语言词包同批补键，App 设置 → 全部功能里可检索进入；「我的 → 推广」原入口保留。
+
+**验证**：`tsc -p packages/app`、`tsc -p apps/mobile-rn` 均 0 错；`gen-apps-native` 125 passed；i18n parity 五端一致、键检查 21355 键通过、破碎英文 0；门 342 0 违规；门 348 `state=pass web=848`。
