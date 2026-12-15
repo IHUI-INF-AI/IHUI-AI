@@ -21,8 +21,12 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import time
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 # 已经是账号池句柄，再改写会变成二次路由。
 _ALREADY_POOL_PREFIXES: tuple[str, ...] = (
@@ -115,15 +119,110 @@ TRANSPORT_POOL = "pool"
 TRANSPORT_RELAY = "relay"
 
 
-def account_pool_transport() -> str:
-    """当前供给通道：``pool``(默认) 或 ``relay``。"""
+def account_pool_transport(model: str | None = None, provider_code: str | None = None) -> str:
+    """当前供给通道：``pool`` 或 ``relay``。
+
+    优先级：
+    1. 环境变量显式给了 ``pool`` / ``relay`` —— 照给（运维强制档，便于止血与复现）；
+    2. 没配 relay key —— 只能 pool；
+    3. **按 provider 判**（给了 provider_code 时）：该 provider 在运营池里有可用号
+       才走 pool，没有就走 relay。这一步是必要的：2026-12-16 实测池里
+       `enabled 且非 down` 共 9 个号（deepseek/pollinations/siliconflow/zhipu 等），
+       但没有 spark 家的号 —— 只看"池里有没有号"会得出"池不空、继续走 pool"，
+       然后每一条 spark-x2.6 请求照样失败。
+    4. 没给 provider_code 时退回全局口径：任意 provider 有号即算池不空。
+    5. 快照还没测出来（None）时保守用 pool，行为与改造前逐字一致。
+    """
     raw = (os.environ.get(ACCOUNT_POOL_TRANSPORT_ENV) or "").strip().lower()
-    return TRANSPORT_RELAY if raw == TRANSPORT_RELAY else TRANSPORT_POOL
+    if raw in (TRANSPORT_POOL, TRANSPORT_RELAY):
+        return raw
+    if not account_pool_relay_key():
+        return TRANSPORT_POOL
+    snapshot = _POOL_HEALTH["by_provider"]
+    if snapshot is None:
+        return TRANSPORT_POOL
+    if provider_code:
+        return TRANSPORT_POOL if pool_capacity_of(provider_code) > 0 else TRANSPORT_RELAY
+    return TRANSPORT_POOL if any(n > 0 for n in snapshot.values()) else TRANSPORT_RELAY
 
 
 def account_pool_relay_key() -> str:
     """普通 relay 用服务端 key。空串表示没配。"""
     return (os.environ.get(ACCOUNT_POOL_RELAY_KEY_ENV) or "").strip()
+
+
+# ---- 运营池容量快照（通道自愈的判据）----
+# 口径与 KeyPoolSelector.select_key 逐字一致：is_enabled = true AND health_status != 'down'。
+# 按 provider 分组存：判"这个模型能不能在池里选到号"必须落到 provider 粒度，
+# 只看总数会把"池里有别人的号"误读成"这个模型有号"。
+POOL_HEALTH_TTL_S = 60.0
+_POOL_HEALTH: dict[str, Any] = {"by_provider": None, "checked_at": 0.0}
+
+
+def pool_capacity_of(provider_code: str) -> int:
+    """该 provider 在运营池里有几个可选号；快照未就绪时返回 0（保守）。"""
+    snapshot = _POOL_HEALTH["by_provider"]
+    if not snapshot:
+        return 0
+    return int(snapshot.get((provider_code or "").strip().lower(), 0))
+
+
+def pool_health_snapshot() -> bool | None:
+    """最近一次快照的全局口径：True 有可用号 / False 空 / None 还没测过。"""
+    snapshot = _POOL_HEALTH["by_provider"]
+    if snapshot is None:
+        return None
+    return any(n > 0 for n in snapshot.values())
+
+
+def set_pool_health_snapshot(snapshot: dict[str, int] | None) -> None:
+    """写入快照（后台探测器与测试共用同一个入口，避免第二份真相）。
+
+    ``snapshot`` 是 ``{provider_code: 可选号数}``；``None`` 表示"还没测过"。
+    """
+    _POOL_HEALTH["by_provider"] = None if snapshot is None else dict(snapshot)
+    _POOL_HEALTH["checked_at"] = time.monotonic()
+
+
+async def refresh_pool_health() -> dict[str, int] | None:
+    """查一次运营池各 provider 的可选号数。查不到返回上次快照，不猜、也不把失败当空池。"""
+    try:
+        from .db_pool import get_shared_pool
+
+        pool = await get_shared_pool()
+        async with pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT lower(provider_code) AS provider_code, count(*) AS n
+                FROM ai_relay_key_pool
+                WHERE is_enabled = true AND health_status != 'down'
+                GROUP BY lower(provider_code)
+                """
+            )
+    except Exception as exc:  # noqa: BLE001 - 探测失败不能影响业务
+        logger.warning("[account_pool] 运营池健康探测失败(保留上次快照): %s", exc)
+        return _POOL_HEALTH["by_provider"]
+    snapshot = {str(r["provider_code"]): int(r["n"]) for r in rows}
+    previous = _POOL_HEALTH["by_provider"]
+    set_pool_health_snapshot(snapshot)
+    if previous is None:
+        # 首次探测必须留一行:否则"自愈到底有没有在跑"在日志里完全看不见,
+        # 排查供给故障时只能靠猜(2026-12-16 踩过)。
+        logger.info(
+            "[account_pool] 首次探测运营池:可选 provider %s(共 %d 个号)",
+            sorted(snapshot.items()) or "-",
+            sum(snapshot.values()),
+        )
+    else:
+        appeared = sorted(k for k, v in snapshot.items() if v > 0 and previous.get(k, 0) <= 0)
+        vanished = sorted(k for k, v in previous.items() if v > 0 and snapshot.get(k, 0) <= 0)
+        if appeared or vanished:
+            logger.warning(
+                "[account_pool] 供给通道变化:新增可用 %s / 失效 %s(新请求按各自 provider 重算通道)",
+                appeared or "-",
+                vanished or "-",
+            )
+    return snapshot
 
 
 def gateway_model_of(model: str | None) -> str | None:
@@ -156,17 +255,21 @@ def is_account_pool_base(api_base: str | None) -> bool:
     return api_base.strip().rstrip("/") == account_pool_gateway_base()
 
 
-def account_pool_resolution(model: str | None) -> tuple[str, str, str] | None:
+def account_pool_resolution(
+    model: str | None, provider_code: str | None = None
+) -> tuple[str, str, str] | None:
     """官方厂商形态返回 (bearer, api_base, litellm_model)。不是这类模型则 None。
 
     两条通道的 api_base 与 litellm_model 完全一样(都打本机 8802 的 /v1),
     差别只在 bearer:pool 用占位符 + 内部票,relay 用服务端真 key。
+    `provider_code` 用于判"这个模型在运营池里有没有号",由调用方(已知 provider
+    映射的地方)传入,避免本模块反向 import 出一圈循环依赖。
     """
     target = gateway_model_of(model)
     if target is None:
         return None
     base = account_pool_gateway_base()
-    if account_pool_transport() == TRANSPORT_RELAY:
+    if account_pool_transport(provider_code=provider_code) == TRANSPORT_RELAY:
         relay_key = account_pool_relay_key()
         if not relay_key:
             raise ValueError(
@@ -188,16 +291,21 @@ def _raise_call_timeout(call_kwargs: dict[str, Any], floor_s: int) -> None:
 def apply_account_pool_call(call_kwargs: dict[str, Any], api_base: str | None) -> None:
     """账号池反代这次调用：现签内部票，禁止回环，并给慢账号留超时。
 
-    relay 通道走服务端真 key，不打只走账号池的头、也不签一次性票，
-    但**必须照样抬高超时** —— 少了这一步，relay 等于没通
-    (2026-12-16 实测:调用方传 30s，spark-x2.6 每条都超时成"Connection error")。
+    **通道由 bearer 判定，不重算 transport**：同一进程里可能有的模型走 pool、
+    有的走 relay（按 provider 有无号各算各的），用全局重算必然错一半。
+    relay 的 bearer 是服务端真 key，pool 的 bearer 是占位符
+    ``ACCOUNT_POOL_SERVICE_BEARER`` —— 这是两条通道唯一稳定的区分点。
 
-    票是一次性的，所以每次调用都重新签，并把 litellm 重试关掉。
+    relay 不打只走账号池的头、不签一次性票，但**必须照样抬高超时**：
+    少了这一步，relay 等于没通(2026-12-16 实测:调用方传 30s，spark-x2.6 每条都超时)。
+
+    pool 的票是一次性的，所以每次调用都重新签，并把 litellm 重试关掉。
     签不出票时抛错，不把这次调用放去官方 key。
     """
     if not is_account_pool_base(api_base):
         return
-    if account_pool_transport() == TRANSPORT_RELAY:
+    bearer = str(call_kwargs.get("api_key") or "")
+    if bearer and bearer != ACCOUNT_POOL_SERVICE_BEARER:
         _raise_call_timeout(call_kwargs, ACCOUNT_POOL_RELAY_TIMEOUT_S)
         # 2026-12-16 实测:litellm 的自动重试会把「120s 超时 × 3 次」叠成 362s,
         # 单轮就烧掉六分钟,而慢请求重试三次依然是慢请求。失败要尽快暴露给

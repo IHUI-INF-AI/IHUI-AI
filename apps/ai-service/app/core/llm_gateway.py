@@ -3320,7 +3320,12 @@ class LLMGateway:
 
         # 2. admin 账号池反代:官方厂商形态先走本机 /v1 选号
         # 这里的三元组是 (api_key, api_base, litellm_model)，不能占用下面平台 key 池的 pool_key。
-        account_hit = account_pool_resolution(model)
+        # provider_code 必须传:通道自愈要按"这个 provider 在运营池里有没有号"判,
+        # 只看池里总数会把"别人家的号"误读成"这个模型有号"。
+        account_hit = account_pool_resolution(
+            model,
+            provider_code=KeyPoolSelector.model_to_provider_code(model),
+        )
         if account_hit is not None:
             gateway_key, gateway_base, gateway_model = account_hit
             return gateway_key, gateway_base, gateway_model, None, None
