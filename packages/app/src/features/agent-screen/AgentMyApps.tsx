@@ -17,6 +17,7 @@ import type { AgentMyAppsProps } from '@ihui/types'
 
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { SectionHeader } from '../../components/SectionHeader'
+import { EmptyState } from '../../components/ScreenStates'
 
 import { AppImage, Tappable } from '@ihui/ui-native'
 export type { AgentHomeItem, AgentMyAppsProps } from '@ihui/types'
@@ -78,9 +79,16 @@ export function AgentMyApps({
             )
           })
         ) : (
-          <View style={styles.emptyItem}>
-            <Text style={styles.emptyText}>{emptyText}</Text>
-          </View>
+          // 2026-12-15:空态收编到共享 EmptyState 极简档(行内紧凑文案唯一出口)——
+          // 此前是本文件自绘的 emptyItem/emptyText,字号与色调各自一套,和全站空态不同源。
+          // barePadding="none":上下留白由 scroll 的 paddingTop/paddingBottom 承担,避免双层叠加。
+          <EmptyState
+            bare
+            bareSize="body"
+            barePadding="none"
+            colorScheme={colorScheme}
+            title={emptyText ?? ''}
+          />
         )}
       </ScrollView>
     </View>
@@ -142,18 +150,6 @@ function createStyles(colorScheme: AppThemeMode) {
       color: tokens.text.secondary,
       textAlign: 'center',
       maxWidth: 160,
-    },
-    emptyItem: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    emptyText: {
-      fontSize: rnType.body.size,
-      color: tokens.text.medium,
-      textAlign: 'center',
     },
   })
 }
