@@ -21,6 +21,7 @@ import { getArtifacts, getBalance, listKnowledgeBases, type PublishAccount } fro
 import { Button, Card, CardContent } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
+import WalletPage from '@/features/assets/views/wallet'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { buildAssetCards, type AssetCardId, type AssetSnapshot } from '@/lib/asset-summary'
@@ -48,21 +49,26 @@ function accountList(data: AccountsPayload | undefined): PublishAccount[] {
   return data.items ?? data.list ?? []
 }
 
-type AssetTab = 'overview'
-const ASSET_TABS: readonly AssetTab[] = ['overview']
+type AssetTab = 'overview' | 'wallet'
+const ASSET_TABS: readonly AssetTab[] = ['overview', 'wallet']
 
 export default function AssetsPage() {
   const tn = useTranslations('nav')
   const { allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
+  const [focusRedeem, setFocusRedeem] = React.useState(false)
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
   const [loading, setLoading] = React.useState(false)
 
   const tabs = React.useMemo(
-    () => [{ key: 'overview', label: tn('assets') }] as const satisfies ReadonlyArray<{
-      key: AssetTab
-      label: string
-    }>,
+    () =>
+      [
+        { key: 'overview', label: tn('assets') },
+        { key: 'wallet', label: tn('walletNav') },
+      ] as const satisfies ReadonlyArray<{
+        key: AssetTab
+        label: string
+      }>,
     [tn],
   )
 
@@ -71,12 +77,16 @@ export default function AssetsPage() {
     const url = new URL(window.location.href)
     if (next === 'overview') url.searchParams.delete('tab')
     else url.searchParams.set('tab', next)
+    url.searchParams.delete('redeem')
+    setFocusRedeem(false)
     window.history.replaceState(null, '', url.toString())
   }, [])
 
   React.useEffect(() => {
-    const raw = new URLSearchParams(window.location.search).get('tab')
+    const params = new URLSearchParams(window.location.search)
+    const raw = params.get('tab')
     if (raw && (ASSET_TABS as readonly string[]).includes(raw)) setTab(raw as AssetTab)
+    if (raw === 'wallet' && params.get('redeem') === '1') setFocusRedeem(true)
   }, [])
 
   React.useEffect(() => {
@@ -171,6 +181,7 @@ export default function AssetsPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
+      {tab === 'overview' ? (
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-display font-semibold tracking-tight">资产</h1>
@@ -188,6 +199,7 @@ export default function AssetsPage() {
           导出清单
         </Button>
       </header>
+      ) : null}
 
       <div
         role="tablist"
@@ -250,7 +262,9 @@ export default function AssetsPage() {
             素材/知识/记忆的逐条导出在各自页面内完成。
           </p>
         </>
-      ) : null}
+      ) : (
+        <WalletPage focusRedeem={focusRedeem} />
+      )}
     </div>
   )
 }
