@@ -50,7 +50,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { maskCommentsAndStrings, scanSpans } from './lib/code-mask.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, listFaceFiles, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -225,13 +225,8 @@ export function inScanRoot(p) {
 
 /** 各面的文件清单与 blob 预取(head=ls-tree / staged=ls-files;取材一律 catBatch)。 */
 export function listFace(root, face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(inScanRoot)
-  return gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT })
-    .split('\0')
-    .filter(inScanRoot)
+  // 清单取法与 listFaceFiles 同源(head=ls-tree / staged=worktree=ls-files),本门只加自己的射程过滤。
+  return listFaceFiles(root, face, { timeout: GIT_TIMEOUT }).filter(inScanRoot)
 }
 
 export function readFace(root, face, paths) {

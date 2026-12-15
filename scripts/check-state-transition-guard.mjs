@@ -96,7 +96,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw, listFaceFiles, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 // 链扫描/体切分只此一份(出处见头注"同族复用的部分")—— 本文件禁止再写一遍括号配平。
 import { findFunctionBodies, findRawSqlWriteChains, findWriteChains } from './check-batch-write-count-honesty.mjs'
 // 带值旗标取值判死单源(G-322):--root/--max-sites 不再自写吞值副本。
@@ -327,13 +327,8 @@ export function inScanRoot(p) {
 
 /** 各面的文件清单(head=ls-tree / staged=ls-files;内容一律 catBatch)。 */
 export function listFace(root, face) {
-  if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
-      .split('\0')
-      .filter(inScanRoot)
-  return gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT })
-    .split('\0')
-    .filter(inScanRoot)
+  // 清单取法与 listFaceFiles 同源(head=ls-tree / staged=worktree=ls-files),本门只加自己的射程过滤。
+  return listFaceFiles(root, face, { timeout: GIT_TIMEOUT }).filter(inScanRoot)
 }
 
 export function readFace(root, face, paths) {
