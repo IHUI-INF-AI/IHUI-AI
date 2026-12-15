@@ -30,6 +30,7 @@ import type { ModelCapabilities, ReasoningEffort } from '@ihui/types'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
 
 import ReasoningEffortAxis from '@/components/chat/reasoning-effort-axis'
+import { formatModelDisplayLabel } from '@/components/chat/model-tier-utils'
 import { fetchChatModelCatalog } from '@/lib/models-api'
 import { resolveSamplingParams, useSamplingParamsStore } from '@/stores/sampling-params'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -119,8 +120,9 @@ export function ReasoningEffortInputAxis({
     }
   }, [model, resolvedModel])
 
-  const displayModelName = publicModelLabel(
-    modelName ?? meta.name ?? (model === 'auto' ? '' : model),
+  const displayModelName = formatModelDisplayLabel(
+    modelName ?? meta.name,
+    model === 'auto' ? '' : model,
   )
 
   return (

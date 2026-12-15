@@ -1334,9 +1334,10 @@ export function ModelSelector({
             // 2026-11-11 的意图),超长 ID 以省略号截断(全文可在下拉列表里看);
             // 窄容器由 465px 档 icon-only 降级兜底,两级都不再溢出。
             <span className="model-selector-text min-w-0 max-w-40 truncate">
-              {publicModelLabel(
+              {formatModelDisplayLabel(
                 resolvedMeta?.label ??
-                  (current ? (current.value === 'auto' ? t('modelAuto') : current.label) : value),
+                  (current ? (current.value === 'auto' ? t('modelAuto') : current.label) : undefined),
+                value,
               )}
             </span>
           )}
