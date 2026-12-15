@@ -227,6 +227,16 @@ function selfTest() {
  * 剩下的形态各异（默认面不同、返回值是 { paths } 还是数组），只能逐个读、不能批量刷。
  * 这个子命令就是那批存量的续做入口：跑一次拿到清单，改完一个少一个。
  */
+// 残余「独立实现」的判定结论（2026-12-15，逐组实测，勿重复劳动）：
+// 按「函数名 + 签名」分组共 57 组，其中同签名 ≥2 的 17 组里 16 组实测 DIFF ——
+// **同签名不等于同实现**，差异集中在四类维度：
+//   · readFace(face) 7 处：枚举入口各不相同（listFaceFiles / listCandidates / gitRaw 直拼）
+//   · readFace(root, face, files) 7 处：4 处返回 Map、3 处返回 {rel, src}[]，返回形态不同
+//   · stripComments 13 + 7 处：8 种剥法（正则 / 逐字符状态机 / 按行 / 复用 scanCode）
+//   · listFiles(...) 8 组：扩展名集合、是否含未跟踪件、是否缓存各不同
+// 唯一逐字同体的一组 resolveRootArg(list) 3 处已收进 scan-utils（resolveRootArgFromList）。
+// 结论：剩余部分属「语义不同」，强行合并会把不同判据拧成一把尺子 —— 本轮实测按名字
+// 批量硬合 22 门，20 门崩在 .filter / .map / .has 上。新增门要写新样板前先查本清单。
 const GATE_BOILERPLATE_NAMES = [
   'getStagedAddedLines',
   'listFacePaths',
