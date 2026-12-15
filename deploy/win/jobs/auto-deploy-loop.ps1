@@ -307,6 +307,25 @@ function Invoke-Cycle {
                 return
             }
         }
+        # 2026-12-15：预构建「use client 位置」门。指令写在 import 之后就失效，整文件按服务端组件编译，
+        # 引用 useState 必挂（当天两处，白烧一整轮 3 分钟构建）。这里秒级扫 apps/web，命中即拦。
+        $ucGuard = Join-Path $Repo 'scripts\ops\use-client-guard.mjs'
+        if ((Test-Path $ucGuard) -and (Test-Path $Node)) {
+            $uj = (& $Node $ucGuard --repo $Repo --json 2>$null) -join ''
+            if ($LASTEXITCODE -eq 1) {
+                $firstU = ''
+                try {
+                    $uo = $uj | ConvertFrom-Json
+                    if ($uo.violations -and @($uo.violations).Count -gt 0) {
+                        $u0 = @($uo.violations)[0]
+                        $firstU = ('' + $u0.file + ':' + $u0.line + ' 指令前有非注释语句')
+                    }
+                } catch { }
+                [pscustomobject]@{ commit = $head; at = (Get-Date).ToString('o'); kind = 'use-client-order'; detail = $firstU } | ConvertTo-Json -Compress | Out-File -LiteralPath $failStamp -Encoding UTF8
+                W ('BUILD_BLOCKED_USE_CLIENT_ORDER ' + $firstU + '（把 use client 提到首条语句前）')
+                return
+            }
+        }
         W ("构建 " + $head)
         if (-not (Invoke-Build $head)) {
             # 2026-12-15：失败自诊断。把日志交给 triage 出结构化根因（MISSING_EXPORT/ENOTEMPTY/OOM…），
