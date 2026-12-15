@@ -23,7 +23,7 @@ import { join } from 'node:path'
 
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 import { __test__ as PoolOwner } from '../lib/pool-owner.mjs'
-import { __test__ as T } from '../lib/relay-account-tokens-text.mjs'
+import { __test__ as T, loadMaskPhone } from '../lib/relay-account-tokens-text.mjs'
 import { __test__ as Cli } from '../relay-account-pool.mjs'
 
 const OWNER_UUID = '30763d9f-a4c4-4f0c-84c3-16d6b8a67c35'
@@ -395,5 +395,26 @@ test('⑩ 帮助面写出这条命令(§0.8 文档不得写跑不通的出路)',
   assert.match(h, /一行一枚 token/)
   assert.match(h, /duplicateUids/)
   assert.match(h, /exit 2 未判定/)
+})
+
+test('⑪ 脱敏单源优先读 TS 源码:产物过期不影响脱敏规则,两处皆缺则降级为不外显', async () => {
+  // 首选 src:Node ≥22.18 的类型剥离能直接 import .ts ⇒ 改源码立刻生效,
+  // 不存在「dist 比源码旧 ⇒ 用旧规则脱敏」的时效问题(隐私面必须跟源码走)
+  const real = await loadMaskPhone()
+  assert.equal(typeof real, 'function', '应能从 src 或 dist 取到 maskPhone')
+  assert.equal(real('13800001111'), '138****1111')
+  assert.equal(
+    T.nameEchoText({ name: '13812345678', nameSource: 'given' }, real),
+    '138****5678',
+  )
+
+  // 源码与产物都取不到 ⇒ null ⇒ 走"不外显"(§0.10 少显示,不是多泄露)
+  const absent = join('/__absent__', 'format-mobile')
+  const none = await loadMaskPhone({ srcPath: `${absent}.ts`, distPath: `${absent}.js` })
+  assert.equal(none, null)
+  assert.equal(
+    T.nameEchoText({ name: '13812345678', nameSource: 'given' }, none),
+    T.NAME_NOT_MASKED_TEXT,
+  )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

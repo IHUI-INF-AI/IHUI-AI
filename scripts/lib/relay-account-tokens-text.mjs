@@ -45,7 +45,17 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导,不信 cwd(§15:共享工作区 cwd 不可靠)。 */
 const REPO_ROOT = path.resolve(HERE, '..', '..')
 
-/** 名称脱敏单源的构建产物落点(点名用;真正取用走 loadMaskPhone)。 */
+/** 名称脱敏单源的源码落点(首选;真正取用走 loadMaskPhone)。 */
+export const SHARED_FORMAT_MOBILE_SRC = path.join(
+  REPO_ROOT,
+  'packages',
+  'shared',
+  'src',
+  'utils',
+  'format-mobile.ts',
+)
+
+/** 名称脱敏单源的构建产物落点(源码读不到时的回落;点名用)。 */
 export const SHARED_FORMAT_MOBILE_DIST = path.join(
   REPO_ROOT,
   'packages',
@@ -226,19 +236,33 @@ export function renderNoteLines(notes) {
 
 /**
  * 名称脱敏单源的装载:`packages/shared` 的 `maskPhone`。
- * 取不到(未构建 / 路径不存在 / 没导出)⇒ 返回 null,由 nameEchoText 走"不外显"。
+ *
+ * 取用顺序(2026-12-16 改,原实现只认构建产物):
+ *   ① `src/utils/format-mobile.ts` —— Node ≥22.18 的类型剥离能直接 import .ts,
+ *      读源码就没有「dist 比源码旧 ⇒ 用旧规则脱敏」这一时效问题。
+ *      立因:脱敏口径是隐私面,源码改了没人重建 dist 时必须跟着源码走,
+ *      而不是静默沿用旧规则;该文件是纯函数、无相对导入,类型剥离可解析。
+ *   ② `dist/utils/format-mobile.js` —— 回落给不支持类型剥离的旧 Node。
+ * 两处都取不到(未构建 / 路径不存在 / 没导出)⇒ 返回 null,由 nameEchoText 走"不外显"。
  * 这不是判据失败,是显示面降级,故不 exit 2(§0.10:失效方向是少显示)。
- * @param {{distPath?:string, fsImpl?:typeof fs}} [opts]
+ * @param {{srcPath?:string, distPath?:string, fsImpl?:typeof fs}} [opts]
  * @returns {Promise<((s:string)=>string)|null>}
  */
-export async function loadMaskPhone({ distPath = SHARED_FORMAT_MOBILE_DIST, fsImpl = fs } = {}) {
-  try {
-    if (!fsImpl.existsSync(distPath)) return null
-    const mod = await import(pathToFileURL(distPath).href)
-    return typeof mod.maskPhone === 'function' ? mod.maskPhone : null
-  } catch {
-    return null
+export async function loadMaskPhone({
+  srcPath = SHARED_FORMAT_MOBILE_SRC,
+  distPath = SHARED_FORMAT_MOBILE_DIST,
+  fsImpl = fs,
+} = {}) {
+  for (const candidate of [srcPath, distPath]) {
+    try {
+      if (!fsImpl.existsSync(candidate)) continue
+      const mod = await import(pathToFileURL(candidate).href)
+      if (typeof mod.maskPhone === 'function') return mod.maskPhone
+    } catch {
+      // 这一候选不可用(旧 Node 不认 .ts / 产物半成品)⇒ 试下一个,不冒泡
+    }
   }
+  return null
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
@@ -250,6 +274,7 @@ if (isDirectRun) {
 }
 
 export const __test__ = {
+  SHARED_FORMAT_MOBILE_SRC,
   SHARED_FORMAT_MOBILE_DIST,
   FINGERPRINT_LENGTH,
   NAME_NOT_MASKED_TEXT,
