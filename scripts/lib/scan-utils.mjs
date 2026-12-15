@@ -13,8 +13,9 @@
  * 影响一片门，比重复更危险。
  */
 
-import { readdirSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
+import { gitRaw } from './face-reader.mjs'
 
 /**
  * 递归列出目录下的 `.tsx` 文件（绝对路径），跳过 `.test.` 文件。
@@ -73,4 +74,36 @@ export function resolveRootArgFromList(list) {
   const v = list[i + 1]
   if (!v || v.startsWith('-')) return { root: null, error: '--root 必须带目录值' }
   return { root: resolve(v), error: null }
+}
+
+/**
+ * 在若干源码根下按面枚举 .ts/.tsx 文件（跳过 node_modules 与点开头目录）。
+ *
+ * face：worktree 读磁盘、staged 读索引、其余读 HEAD 树。返回仓库相对路径（正斜杠）。
+ * 与 listTsxFiles 的区别：本函数吃「多个根 + 两种扩展名」，且按面取材。
+ */
+export function listScopedSourceFiles(root, rels, face) {
+  const scoped = (p) => rels.some((r) => p.startsWith(`${r}/`)) && /\.(tsx|ts)$/.test(p)
+  if (face === 'worktree') {
+    const prefix = root.split(sep).join('/').length + 1
+    const out = []
+    const walk = (dir) => {
+      for (const e of readdirSync(dir)) {
+        if (e === 'node_modules' || e.startsWith('.')) continue
+        const full = join(dir, e)
+        if (statSync(full).isDirectory()) walk(full)
+        else if (/\.(tsx|ts)$/.test(full)) out.push(full.split(sep).join('/').slice(prefix))
+      }
+    }
+    for (const r of rels) if (existsSync(join(root, r))) walk(join(root, r))
+    return out.filter(scoped)
+  }
+  const args =
+    face === 'staged'
+      ? ['diff', '--cached', '--name-only', '--diff-filter=ACM', '--', ...rels]
+      : ['ls-tree', '-r', '--name-only', 'HEAD', '--', ...rels]
+  return gitRaw(args, root)
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(scoped)
 }

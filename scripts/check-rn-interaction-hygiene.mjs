@@ -75,6 +75,7 @@
  * 紧急跳过:HUSKY_SKIP_RN_INTERACTION_HYGIENE=1 git commit ...(须留痕,§0.10)
  */
 import { existsSync, readdirSync, statSync } from 'node:fs'
+import { listScopedSourceFiles } from './lib/scan-utils.mjs'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -887,30 +888,7 @@ function tierFromSource(src, key = TIER_KEY) {
 }
 
 function listFiles(f) {
-  const scoped = (p) => SRC_RELS.some((r) => p.startsWith(`${r}/`)) && /\.(tsx|ts)$/.test(p)
-  if (f === 'worktree') {
-    const prefix = ROOT.split(sep).join('/').length + 1
-    const out = []
-    const walk = (dir) => {
-      for (const e of readdirSync(dir)) {
-        if (e === 'node_modules' || e.startsWith('.')) continue
-        const full = join(dir, e)
-        if (statSync(full).isDirectory()) walk(full)
-        else if (/\.(tsx|ts)$/.test(full)) out.push(full.split(sep).join('/').slice(prefix))
-      }
-    }
-    for (const r of SRC_RELS) if (existsSync(join(ROOT, r))) walk(join(ROOT, r))
-    return out.filter(scoped)
-  }
-  if (f === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM', '--', ...SRC_RELS], ROOT)
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(scoped)
-  return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', ...SRC_RELS], ROOT)
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(scoped)
+  return listScopedSourceFiles(ROOT, SRC_RELS, f)
 }
 
 /**
