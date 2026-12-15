@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from typing import Any
+from typing import Any, TypedDict
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +156,16 @@ def account_pool_relay_key() -> str:
 # 按 provider 分组存：判"这个模型能不能在池里选到号"必须落到 provider 粒度，
 # 只看总数会把"池里有别人的号"误读成"这个模型有号"。
 POOL_HEALTH_TTL_S = 60.0
-_POOL_HEALTH: dict[str, Any] = {"by_provider": None, "checked_at": 0.0}
+
+
+class _PoolHealthState(TypedDict):
+    """运营池容量快照状态（两键强类型，避免 Any 漏过 mypy --strict）。"""
+
+    by_provider: dict[str, int] | None
+    checked_at: float
+
+
+_POOL_HEALTH: _PoolHealthState = {"by_provider": None, "checked_at": 0.0}
 
 
 def pool_capacity_of(provider_code: str) -> int:

@@ -22505,12 +22505,12 @@ def _install_batch_tool() -> None:
                     results[item["index"]] = item
 
         # 预检失败的槽与执行成功的槽都齐了；理论上不该有空洞，防御性补一条。
-        for index, item in enumerate(results):
-            if item is None:
-                results[index] = {
-                    "index": index, "ok": False, "error": "未执行（调度未覆盖，属异常）"
+        for slot, slot_item in enumerate(results):
+            if slot_item is None:
+                results[slot] = {
+                    "index": slot, "ok": False, "error": "未执行（调度未覆盖，属异常）"
                 }
-        final_results = [item for item in results if item is not None]
+        final_results = [entry for entry in results if entry is not None]
         failed = [item for item in final_results if not item.get("ok")]
         executed = sum(1 for item in final_results if "result" in item)
         return {
