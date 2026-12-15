@@ -180,8 +180,8 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/learn',
             pages: [
               p('学习仪表盘', '/dashboard'),
-              p('教育仪表盘', '/edu/dashboard'),
-              p('课堂笔记', '/edu/notes'),
+              p('教育仪表盘', '/edu/attendance'),
+              p('课堂笔记', '/student/notes'),
               p('学习问答', '/edu/qa'),
               p('学习进度', '/edu/progress'),
             ],
@@ -198,7 +198,7 @@ const COMPANY_PLAN_DEPARTMENT_ROWS: Omit<CompanyPlanDepartment, 'name' | 'summar
             href: '/exam',
             pages: [
               p('错题本', '/exam/wrong-questions'),
-              p('教育考试', '/edu/exam'),
+              p('教育考试', '/exam'),
               p('每日复习', '/learn/review'),
             ],
           },

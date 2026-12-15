@@ -242,6 +242,30 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'developer/relay/keys': { route: 'DeveloperConsole', params: { section: 'relay' } },
   'developer/relay/usage': { route: 'DeveloperConsole', params: { section: 'relay' } },
   'developer/webhooks': { route: 'DeveloperConsole', params: { section: 'webhooks' } },
+
+  // ── 第五批（2026-12-15 与台账交叉核对补漏）：这批此前被误判为「屏内无对应子页」而留给浏览器，
+  //    台账（scripts/data/web-rn-screen-map.jsonl）明确记着它们各自的承载屏且均 aligned，逐条核实屏名后接入。
+  'edu/attendance': { route: 'EduMyAttendance' },
+  'edu/edu-management/attendance': { route: 'EduAttendanceQr' },
+  'edu/edu-management/enrollment': { route: 'EduEnrollment' },
+  'edu/edu-management/finance': { route: 'EduFinance' },
+  'edu/edu-management/grades': { route: 'EduGrades' },
+  'edu/edu-management/meal': { route: 'EduMeal' },
+  'edu/edu-management/scheduling': { route: 'EduScheduling' },
+  'edu/schedule': { route: 'EduSchedule' },
+  'exam/wrong-questions': { route: 'WrongQuestions' },
+  'learn/review': { route: 'LearnReview' },
+  'knowledge-cards': { route: 'KnowledgeRagManage' },
+  'context-compaction': { route: 'Context' },
+  'edu-ai/map': { route: 'LearnMap' },
+  members: { route: 'MemberDashboard' },
+  registry: { route: 'McpStore' },
+  'settings/data-export': { route: 'DataRights' },
+  'developer/subscription': { route: 'Subscriptions' },
+  // 错误码在 DeveloperConsole 的 GUIDES 静态说明里（key: 'error-codes'），落 guides 档即可看到
+  'developer/error-codes': { route: 'DeveloperConsole', params: { section: 'guides' } },
+  // 学生笔记（课堂笔记的落地页）
+  'student/notes': { route: 'NoteList' },
 }
 
 /**
@@ -274,34 +298,12 @@ export const COMPANY_BROWSER_ONLY: Readonly<Record<string, string>> = {
   'admin/edu/class/members': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
   'admin/edu/teacher/review': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
   'admin/security/ip-reputation': 'ADMIN_PAGES 未覆盖该深页，跳 AdminConsole 会落概览 = 错页',
-  // 开发者控制台子页：api-docs / logs / relay / keys / usage / webhooks 已改接原生
-  // （DeveloperSection 有对应档）；下列几页在 DeveloperConsole 里确实没有对应 section
-  'developer/error-codes': '开发控制台没有错误码这一节，跳过去会落概览',
+  // 开发者控制台子页：api-docs / logs / relay / keys / usage / webhooks / error-codes / subscription
+  // 均已接原生（error-codes 落 guides 档、subscription 落 Subscriptions 屏）；
+  // 下列三页在 DeveloperConsole 里确实没有对应 section
   'developer/relay/subscriptions': '开发控制台 relay 段只展示密钥与用量，没有订阅子页，跳过去看不到订阅内容',
-  'developer/sandbox': '开发控制台没有沙箱这一节，跳过去会落概览',
-  'developer/subscription': '开发控制台没有订阅这一节（billing 是账单明细，不是订阅管理）',
+  'developer/sandbox': '开发控制台没有沙箱这一节（沙箱只在 web 开发者后台承载），跳过去会落概览',
   'developer/versions': '开发控制台没有版本这一节，跳过去会落概览',
-  // 教育管理深页：RN 端没有对应原生屏（台账无 rn 承载件）
-  'edu/attendance': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/dashboard': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/edu-management/attendance': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/edu-management/enrollment': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/edu-management/finance': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/edu-management/grades': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/edu-management/meal': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/edu-management/scheduling': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/exam': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/notes': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'edu/schedule': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'exam/wrong-questions': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'learn/review': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  'knowledge-cards': 'RN 端无对应原生屏，教学管理深页仍在 web 端承载',
-  // 语义不同或同屏重复
-  'context-compaction': '与 /context 同一原生屏（Context），接上去会出现两个入口指向同一页，保留浏览器',
-  'edu-ai/map': 'EduAi 屏没有 map 这个 tab（只有 aigc/cert/courses/policy），跳过去会落默认 tab = 错页',
-  'members': '会员看板（MemberDashboard）不是成员列表，语义不同，跳过去会错页',
-  'registry': '注册中心与 McpStore（MCP 商店）不是同一件事，跳过去会错页',
-  'settings/data-export': '设置安全屏没有数据导出段，导出只在 web 设置页承载',
 }
 
 /** 归一：去 query/hash 与首尾斜杠（与台账 web 键同口径） */
