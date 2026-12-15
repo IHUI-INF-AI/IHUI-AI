@@ -43,6 +43,19 @@
   WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}" ""
 !macroend
 
+; Applications\<exe> 本体(2026-12-15 李总实报"各种格式文档不支持用桌面端打开")。
+; 光写 SupportedTypes 不够:Windows 枚举"打开方式"候选时,对 Applications 下的可执行
+; 还要求 ① shell\open\command 存在(否则它不是一个"能打开文件"的程序条目)
+; ② FriendlyAppName 存在(否则菜单里显示成一串裸 exe 名,用户根本认不出来)。
+; 这两项缺失时,OpenWithProgids 虽在,右键"打开方式"里也看不到智汇AI —— 实测本机即如此。
+; 只进候选、不抢默认:不写 .<ext> 的 (default),用户既有默认程序一律不动。
+!macro IHUI_ASSOC_APP
+  WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe" "" "${PRODUCTNAME}"
+  WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe" "FriendlyAppName" "${PRODUCTNAME}"
+  WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\DefaultIcon" "" "$INSTDIR\${PRODUCTNAME}.exe,0"
+  WriteRegStr HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\shell\open\command" "" '"$INSTDIR\${PRODUCTNAME}.exe" "%1"'
+!macroend
+
 !macro IHUI_ASSOC_EXT_DEL ext progId
   DeleteRegValue HKCU "Software\Classes\${ext}\OpenWithProgids" "${progId}"
   DeleteRegValue HKCU "Software\Classes\Applications\${PRODUCTNAME}.exe\SupportedTypes" "${ext}"
@@ -191,6 +204,8 @@
   ihui_icon_refresh_done:
 
   ; ===== 文件关联(2026-12-15) =====
+  ; Applications\<exe> 本体必须先建:候选枚举要用它的 shell\open\command 与 FriendlyAppName
+  !insertmacro IHUI_ASSOC_APP
   !insertmacro IHUI_ASSOC_PROGID "IHUI.Document" "${PRODUCTNAME} 文档"
   !insertmacro IHUI_ASSOC_PROGID "IHUI.Media" "${PRODUCTNAME} 媒体"
   !insertmacro IHUI_ASSOC_PROGID "IHUI.Archive" "${PRODUCTNAME} 压缩包"
