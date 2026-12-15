@@ -232,13 +232,13 @@ export default function VideoPage() {
             <View
               key={v.key}
               className={`flex-1 py-[12rpx] text-center rounded-md ${
-                vendor === v.key ? 'bg-[var(--color-cta)]' : 'bg-secondary'
+                vendor === v.key ? 'bg-[var(--color-brand-accent)]' : 'bg-secondary'
               }`}
               onClick={() => setVendor(v.key)}
               hoverClass="opacity-60"
             >
               <Text
-                className={`block text-label ${vendor === v.key ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
+                className={`block text-label ${vendor === v.key ? 'text-[var(--color-brand-accent-foreground)]' : 'text-muted-foreground'}`}
               >
                 {t(v.nameKey)}
               </Text>
@@ -274,7 +274,7 @@ export default function VideoPage() {
                       key={opt}
                       className={`flex-1 py-[12rpx] text-center text-badge rounded-md ${
                         params[p.key] === opt
-                          ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
+                          ? 'bg-[var(--color-brand-accent)] text-[var(--color-brand-accent-foreground)]'
                           : 'bg-secondary text-muted-foreground'
                       }`}
                       onClick={() => setParams((prev) => ({ ...prev, [p.key]: opt }))}
@@ -288,7 +288,7 @@ export default function VideoPage() {
             ))}
           </View>
           <Button
-            className="mt-[24rpx] w-full h-[88rpx] leading-[88rpx] rounded-md text-label font-medium bg-[var(--color-cta)] text-[var(--color-cta-foreground)] disabled:opacity-60"
+            className="mt-[24rpx] w-full h-[88rpx] leading-[88rpx] rounded-md text-label font-medium bg-[var(--color-brand-accent)] text-[var(--color-brand-accent-foreground)] disabled:opacity-60"
             disabled={!prompt || status === 'pending' || status === 'running'}
             onClick={onGenerate}
           >

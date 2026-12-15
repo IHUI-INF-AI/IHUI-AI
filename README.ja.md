@@ -2225,6 +2225,14 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- 🐞 修正:订阅邮箱页的隐私协议改原生承载（web /agreement/[type] ↔ RN AgreementByType） (5ba82862c)
+- ♻️ リファクタ:收口剩余本地日期键格式化 (173a644d3)
+- 🐞 修正:AI绘图与视频页选中态及生成按钮改用品牌CTA色，清除浅蓝强调档 (1036abdea)
+- 🐞 修正:admin 深页 9 条接原生 + 未适配降级卡 + 两条底部 tab 接 MainTabs (0aa7c0cb0)
+- 🐞 修正:补齐 Applications\<exe> 的 shell\open\command 与 FriendlyAppName (7bcd96e46)
+- ♻️ リファクタ:收口本地日期键格式化 (c18bce90e)
+- 🐞 修正:GLM 工具调用方言解析 + run_command 敏感文件拦截 + 回归跑批保真（第十六轮） (9e5f852be)
+- 🐞 修正:开关开态底色走内联token + 个人页统计6x1改3x2 + 两处转圈换满宽骨架 (55973124b)
 - 🔧 その他:暂时撤出3个mobile屏高度token改动以避开存量格式债与并行WIP (a9e292d2a)
 - ♻️ リファクタ:收口最近秩分位数实现 (287e2302e)
 - 🔧 その他:隔离登录守卫，修复运行脉动退避用例 (19d0fd434)
