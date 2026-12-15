@@ -44,7 +44,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  type ComponentType,
   type ReactNode,
 } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -52,7 +51,7 @@ import { Inbox, TriangleAlert } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { cardSurface, cardSurfaceRaised, Button } from '@ihui/ui-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
-import { resolveEmptyIcon } from './empty-icon'
+import { resolveEmptyIcon, type EmptyIconComponent } from './empty-icon'
 import { useAiAskAvailable } from './use-ai-ask'
 
 /**
@@ -212,12 +211,14 @@ function useAskAiSlot(
   return null
 }
 
-/** 空态图标组件的受控 props（lucide 全族可赋值到这里） */
-export type EmptyStateIconComponent = ComponentType<{
-  size?: number | string
-  color?: string
-  strokeWidth?: number
-}>
+/**
+ * 空态图标组件形态。**直接复用 `empty-icon.ts` 的 `EmptyIconComponent`**,不在这里另立一份:
+ * 2026-12-15 出包门实测——本文件曾自己写成 `ComponentType<{size?: number|string}>`,
+ * 与 `resolveEmptyIcon(icon: ReactNode | EmptyIconComponent)` 的参数类型不是同一个,
+ * 联合类型里的 `ComponentClass` 分支传进去就报 TS2345,整条出包链卡在 typecheck。
+ * 两处各自定义 = 第二套实现,一律以 `empty-icon.ts` 为准。
+ */
+export type EmptyStateIconComponent = EmptyIconComponent
 
 
 export interface EmptyStateProps {
