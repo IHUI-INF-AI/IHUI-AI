@@ -8820,6 +8820,10 @@
         }
       },
       "errorCatalog": {
+        "SCRIPT_CONTENT_BLOCKED": {
+          "title": "腳本內容已被安全策略攔截",
+          "action": "換一種寫法或改用受支援的工具再試"
+        },
         "102": {
           "title": "請求時間驗證失敗",
           "action": "校準系統時間後重試"

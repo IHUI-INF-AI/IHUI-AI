@@ -8820,6 +8820,10 @@
         }
       },
       "errorCatalog": {
+        "SCRIPT_CONTENT_BLOCKED": {
+          "title": "脚本内容已被安全策略拦截",
+          "action": "换一种写法或改用受支持的工具再试"
+        },
         "102": {
           "title": "请求时间校验失败",
           "action": "校准系统时间后重试"

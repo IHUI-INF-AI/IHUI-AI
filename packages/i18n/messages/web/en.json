@@ -8820,6 +8820,10 @@
         }
       },
       "errorCatalog": {
+        "SCRIPT_CONTENT_BLOCKED": {
+          "title": "Script content was blocked by safety policy",
+          "action": "Rewrite it or use a supported tool and try again"
+        },
         "102": {
           "title": "Request time validation failed",
           "action": "Sync your system clock and retry"

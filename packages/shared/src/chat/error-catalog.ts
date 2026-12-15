@@ -1639,6 +1639,13 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
     actionKey: 'SUBAGENT_RUNNING_LIMIT.action',
     category: 'resourceLimitExceeded',
   },
+  // —— 守门 94(R1)补录 2026-12-16:SCRIPT_CONTENT_BLOCKED 由 apps/ai-service/app/services/mcp_server.py
+  //   (第 5576 行)在脚本内容触发安全策略时产出;语义是"内容被安全策略拦下",属权限/合规禁止档。
+  SCRIPT_CONTENT_BLOCKED: {
+    titleKey: 'SCRIPT_CONTENT_BLOCKED.title',
+    actionKey: 'SCRIPT_CONTENT_BLOCKED.action',
+    category: 'authForbidden',
+  },
 })
 
 /**
