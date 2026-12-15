@@ -11,14 +11,6 @@
       "evidence": "apps/mobile-rn/src/screens/LegalDocScreen.tsx:7 值导入 LegalDocsHubScreen、:29 渲染;packages/app/src/features/legal-doc/LegalDocsHubScreen.tsx:12 导入 LegalDocScreen、:172 渲染;另 AgreementScreen.tsx:10 与 PrivacyScreen.tsx:6 以叶子方式消费。"
     },
     {
-      "shared": "PatrolScreen",
-      "verdict": "semantic-different",
-      "owner": "patrol",
-      "expires": "2027-03-31",
-      "reason": "RN PatrolScreen 头注自述为 mobile-rn 原生实现(不跨端 import web 文件),消费 patrol 端点的 listPatrolTasks/createPatrolTask/updatePatrolTask/deletePatrolTask/runPatrolTaskNow/listPatrolRuns 并统一 try/catch 取 e.message;共享屏是受控 props 组件,契约承载不了 RN 独占的巡逻任务编排,不建薄壳。",
-      "evidence": "apps/mobile-rn/src/screens/PatrolScreen.tsx:6 头注『主动巡逻 Agent 屏(mobile-rn 原生实现,对应 Web 端 /patrol)』、:10 列 patrol 端点且『不跨端 import web 文件』、:87 export function PatrolScreen()(无 props)、:33 仅从 @ihui/rn-app 取 TextField;共享 packages/app/src/features/patrol/PatrolScreen.tsx 为受控 props 组件。"
-    },
-    {
       "shared": "RepoWikiScreen",
       "verdict": "semantic-different",
       "owner": "repo-wiki",
@@ -65,14 +57,6 @@
       "expires": "2027-06-30",
       "reason": "共享屏 props 必填 30 项（teams/members/inboxLoading/onAddMember/onDispatch/onDissolve 等业务数据与派发回调），seedable 造器判 needs-data 无法自动生成薄壳；Web 侧已由 apps/web/src/components/shared-agent-teams-page.tsx 承载，RN 侧尚未接路由，壳需宿主自管数据层后手写。",
       "evidence": "node scripts/check-rn-host-shell-coverage.mjs 现读：AgentTeamsScreen total 292 covered 281 未覆盖；scaffold 拒绝理由=缺 props 契约→修解析器后 requiredPropsOf 返回 needs-data（30 项必填）；apps/mobile-rn/src 全目录 grep AgentTeamsScreen = 0 处；apps/web/src/components/shared-agent-teams-page.tsx:10 有 Web 引用。"
-    },
-    {
-      "shared": "EduNotesScreen",
-      "verdict": "manual-shell-required",
-      "owner": "edu-notes",
-      "expires": "2027-06-30",
-      "reason": "共享屏 props 必填 12 项（authed/notes/onDelete/onQueryChange/query/t 等业务数据与取数回调），seedable 造器判 needs-data 无法自动生成薄壳；RN 与 Web 均未接该屏，壳需宿主自管笔记数据层后手写。",
-      "evidence": "node scripts/check-rn-host-shell-coverage.mjs 现读：EduNotesScreen 未覆盖；requiredPropsOf 返回 needs-data（authed,deleting,error,loading,loginHint,notes,onBack,onDelete,onQueryChange,onRetry,query,t）；apps/mobile-rn/src 与 apps/web/src 全目录 grep EduNotesScreen = 0 处。"
     },
     {
       "shared": "HomeDashboardScreen",
