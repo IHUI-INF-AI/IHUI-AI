@@ -19,7 +19,6 @@ import {
   SelectItem,
   SelectValue,
   Switch,
-  Textarea,
 } from '@ihui/ui-react'
 import { listAiSkills } from '@ihui/api-client/endpoints/ai-skills'
 import { selectClass, STATUS_OPTIONS, STATUS_KEY } from './helpers'
@@ -64,7 +63,7 @@ export function AgentCreateForm({
 
       <div className="space-y-2">
         <Label htmlFor="ag-desc">{t('fieldDescription')}</Label>
-        <Textarea
+        <textarea
           id="ag-desc"
           value={form.description}
           onChange={(e) => update('description', e.target.value)}
@@ -166,7 +165,7 @@ export function AgentCreateForm({
 
       <div className="space-y-2">
         <Label htmlFor="ag-remark">{tc('remark')}</Label>
-        <Textarea
+        <textarea
           id="ag-remark"
           value={form.remark}
           onChange={(e) => update('remark', e.target.value)}
@@ -181,7 +180,11 @@ export function AgentCreateForm({
         <SkillCheckboxList selected={form.skillIds} onChange={(ids) => update('skillIds', ids)} />
       </div>
 
-      {err && <div className="form-error">{err}</div>}
+      {err && (
+        <div className="form-error">
+          {err}
+        </div>
+      )}
 
       <div className="flex justify-end gap-2 mt-4 pt-4">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>

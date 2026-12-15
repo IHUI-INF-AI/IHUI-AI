@@ -19,7 +19,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Card, CardContent, Label, NativeSelect } from '@ihui/ui-react'
+import { Card, CardContent, Label } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -196,6 +196,7 @@ export default function EduAiMarkingPage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-3xl space-y-4 py-2">
+      
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 page-title">
           <PenLine className="h-6 w-6 text-primary" />
@@ -243,7 +244,7 @@ export default function EduAiMarkingPage() {
             <div className="grid grid-cols-1 gap-3 px-3 pb-3 min-[640px]:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="mk-subject">{t('subject')}</Label>
-                <NativeSelect
+                <select
                   id="mk-subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
@@ -255,7 +256,7 @@ export default function EduAiMarkingPage() {
                       {s}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="mk-max">{t('maxScore')}</Label>

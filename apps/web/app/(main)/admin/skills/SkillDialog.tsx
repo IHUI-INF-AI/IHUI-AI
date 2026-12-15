@@ -17,7 +17,6 @@ import {
   DialogFooter,
   Button,
   Input,
-  Textarea,
   Label,
 } from '@ihui/ui-react'
 
@@ -91,13 +90,14 @@ export function SkillFormDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="skill-desc">{t('description')}</Label>
-            <Textarea
+            <textarea
               id="skill-desc"
               value={form.description}
               onChange={(e) => update('description', e.target.value)}
               placeholder={t('descPlaceholder')}
               maxLength={1000}
               rows={3}
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           <div className="space-y-1.5">

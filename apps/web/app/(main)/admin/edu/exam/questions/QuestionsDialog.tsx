@@ -22,7 +22,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { TYPES } from './helpers'
 import type { QForm, QType, Question } from './types'
@@ -61,7 +60,11 @@ export function QuestionsDialog({
           <DialogHeader>
             <DialogTitle>{editing ? tc('editTitle') : tc('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="q-type">{tc('fieldType')}</Label>
@@ -91,7 +94,7 @@ export function QuestionsDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="q-title">{tc('fieldTitle')}</Label>
-            <Textarea
+            <textarea
               id="q-title"
               value={form.title}
               onChange={(e) => onFormChange({ title: e.target.value })}
@@ -103,7 +106,7 @@ export function QuestionsDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="q-options">{tc('fieldOptions')}</Label>
-              <Textarea
+              <textarea
                 id="q-options"
                 value={form.options}
                 onChange={(e) => onFormChange({ options: e.target.value })}
@@ -114,7 +117,7 @@ export function QuestionsDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="q-answer">{tc('fieldAnswer')}</Label>
-              <Textarea
+              <textarea
                 id="q-answer"
                 value={form.answer}
                 onChange={(e) => onFormChange({ answer: e.target.value })}

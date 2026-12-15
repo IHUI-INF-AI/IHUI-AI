@@ -31,7 +31,7 @@ import {
   X,
 } from 'lucide-react'
 
-import { Button, Input, Textarea } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { ReviewSourceKind, ReviewSourceSelection } from './review-context'
@@ -158,7 +158,7 @@ export function ReviewTargetSelector({
         />
       )}
       {selection?.kind === 'snippet' && (
-        <Textarea
+        <textarea
           value={selection.value ?? ''}
           onChange={(e) => onChange({ kind: 'snippet', value: e.target.value })}
           placeholder={t('reviewTargetSnippetPlaceholder')}

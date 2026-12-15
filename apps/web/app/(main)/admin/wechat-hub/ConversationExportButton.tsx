@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Download, Loader2 } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import type { WechatExportFormat } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 
@@ -76,7 +76,7 @@ export default function ConversationExportButton({
 
   return (
     <div className="flex items-center gap-2">
-      <NativeSelect
+      <select
         value={format}
         onChange={(event) => setFormat(event.target.value as WechatExportFormat)}
         aria-label="导出格式"
@@ -87,7 +87,7 @@ export default function ConversationExportButton({
             {item.label}
           </option>
         ))}
-      </NativeSelect>
+      </select>
       <Button
         size="sm"
         variant="outline"
@@ -101,9 +101,7 @@ export default function ConversationExportButton({
         )}
         导出
       </Button>
-      {notice ? (
-        <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span>
-      ) : null}
+      {notice ? <span className="font-[weight:inherit] text-label text-muted-foreground">{notice}</span> : null}
     </div>
   )
 }

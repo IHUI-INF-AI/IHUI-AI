@@ -29,7 +29,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  NativeSelect,
 } from '@ihui/ui-react'
 import {
   addPermissionRule,
@@ -355,7 +354,7 @@ function RulesEditor({
     <div className="mt-3 space-y-3">
       {/* 添加规则 */}
       <div className="flex items-center gap-2">
-        <NativeSelect
+        <select
           value={newRuleType}
           onChange={(e) => setNewRuleType(e.target.value as PermissionRuleType)}
           className="font-[weight:inherit] rounded-md border border-input bg-transparent px-2 py-1.5 text-label transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
@@ -363,7 +362,7 @@ function RulesEditor({
           <option value="path">{t('ruleType.path')}</option>
           <option value="command">{t('ruleType.command')}</option>
           <option value="tool">{t('ruleType.tool')}</option>
-        </NativeSelect>
+        </select>
         <Input
           value={newPattern}
           onChange={(e) => setNewPattern(e.target.value)}
@@ -373,14 +372,14 @@ function RulesEditor({
             if (e.key === 'Enter') handleAdd()
           }}
         />
-        <NativeSelect
+        <select
           value={newDecision}
           onChange={(e) => setNewDecision(e.target.value as PermissionDecision)}
           className="font-[weight:inherit] rounded-md border border-input bg-transparent px-2 py-1.5 text-label transition-colors hover:bg-muted/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
         >
           <option value="allow">{t('decision.allow')}</option>
           <option value="deny">{t('decision.deny')}</option>
-        </NativeSelect>
+        </select>
         <Button
           type="button"
           size="sm"

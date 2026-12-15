@@ -15,7 +15,6 @@ import {
   DialogDescription,
   DialogFooter,
   Button,
-  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -23,7 +22,8 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
-import { selectClass, TYPES, LEVELS, TYPE_KEY, LEVEL_KEY } from './helpers'
+import { cn } from '@/lib/utils'
+import { selectClass, textareaClass, TYPES, LEVELS, TYPE_KEY, LEVEL_KEY } from './helpers'
 import type { SystemEvent, EventForm, EventType, Level } from './types'
 
 interface Props {
@@ -107,23 +107,24 @@ export function EventDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="e-msg">{t('fieldMessage')}</Label>
-            <Textarea
+            <textarea
               id="e-msg"
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
               placeholder={t('messagePlaceholder')}
               rows={3}
+              className={textareaClass}
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="e-meta">{t('fieldMetadata')}</Label>
-            <Textarea
+            <textarea
               id="e-meta"
               value={form.data}
               onChange={(e) => setForm({ ...form, data: e.target.value })}
               placeholder={'{\n  \n}'}
               rows={4}
-              className="font-mono"
+              className={cn(textareaClass, 'font-mono')}
             />
           </div>
           <DialogFooter>

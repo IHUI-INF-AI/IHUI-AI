@@ -15,7 +15,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
@@ -148,7 +148,7 @@ export function GenAppsPanel() {
           placeholder={t('searchApps')}
           className="h-9 w-56 rounded-md border bg-background px-3 text-caption outline-none focus:ring-2 focus:ring-ring"
         />
-        <NativeSelect
+        <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="h-9 rounded-md border bg-background px-2 text-caption"
@@ -157,7 +157,7 @@ export function GenAppsPanel() {
           <option value="draft">{t('statusDraft')}</option>
           <option value="published">{t('statusPublished')}</option>
           <option value="archived">{t('statusArchived')}</option>
-        </NativeSelect>
+        </select>
         {loading ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
       </div>
 

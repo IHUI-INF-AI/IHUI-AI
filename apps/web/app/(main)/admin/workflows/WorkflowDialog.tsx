@@ -23,7 +23,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TRIGGER_OPTIONS, TRIGGER_KEY, selectClass, textareaClass } from './helpers'
@@ -106,7 +105,7 @@ export function WorkflowDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="wf-steps">{t('steps')}</Label>
-            <Textarea
+            <textarea
               id="wf-steps"
               className={cn(textareaClass, 'min-h-[100px] font-mono')}
               value={form.stepsText}

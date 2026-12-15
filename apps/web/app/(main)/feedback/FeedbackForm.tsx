@@ -19,7 +19,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { TYPES, selectClass } from './helpers'
@@ -107,7 +106,7 @@ export function FeedbackForm({
 
           <div className="space-y-2">
             <Label htmlFor="fb-content">{t('field_content')}</Label>
-            <Textarea
+            <textarea
               id="fb-content"
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -142,7 +141,11 @@ export function FeedbackForm({
             <p className="text-label text-muted-foreground">{t('unsupportedImage')}</p>
           </div>
 
-          {formError && <div className="form-error">{formError}</div>}
+          {formError && (
+            <div className="form-error">
+              {formError}
+            </div>
+          )}
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>

@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Link2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
@@ -111,18 +111,14 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <Card title={t('bulkAttachTitle')}>
       <div className="mb-2 flex flex-wrap items-center gap-1">
-        <NativeSelect
-          className={field}
-          value={ledgerId}
-          onChange={(e) => setLedgerId(e.target.value)}
-        >
+        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <input
           className={`${field} w-32`}
           placeholder={t('period')}
@@ -152,11 +148,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-1">
-        <NativeSelect
-          className={field}
-          value={voucherId}
-          onChange={(e) => setVoucherId(e.target.value)}
-        >
+        <select className={field} value={voucherId} onChange={(e) => setVoucherId(e.target.value)}>
           <option value="">{t('selectVoucher')}</option>
           {vouchers.map((v) => (
             <option key={v.id} value={v.id}>
@@ -164,7 +156,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
               {v.summary ? ` · ${v.summary}` : ''}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <Button
           size="sm"
           disabled={selected.length === 0 || !voucherId || attach.isPending}

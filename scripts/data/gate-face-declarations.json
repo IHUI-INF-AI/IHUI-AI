@@ -1301,10 +1301,6 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;逐文件对锚点面(HEAD^/HEAD)棘轮只拦新增;2026-12-11 建门时登记"
     },
-    "scripts/check-web-form-controls-single-source.mjs": {
-      "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree(配 IHUI_GATE_BODY_SOURCE=worktree)仅供人工;逐文件对基线 web-form-controls-baseline.json 棘轮只拦新增;2026-12-15 建门,textarea/select 清零当日补登记"
-    },
     "scripts/check-web-mp-route-carriers.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

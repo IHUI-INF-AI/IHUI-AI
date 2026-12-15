@@ -24,7 +24,6 @@ import {
   DialogFooter,
   DialogTitle,
   DialogDescription,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { listLlmModels } from '@ihui/api-client'
@@ -342,7 +341,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="ag-sys">System Prompt(可选)</Label>
-            <Textarea
+            <textarea
               id="ag-sys"
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
@@ -352,7 +351,11 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
             />
           </div>
 
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
 
           <DialogFooter>
             <Button

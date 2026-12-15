@@ -14,7 +14,6 @@ import {
   DialogTitle,
   DialogFooter,
   Button,
-  Textarea,
   Label,
 } from '@ihui/ui-react'
 import { COURSE_FIELDS, VIDEO_FIELDS, TYPE_KEY } from './helpers'
@@ -109,9 +108,9 @@ export function CourseAuditDialog({
             ))}
             <div className="space-y-2 pt-2">
               <Label htmlFor="audit-remark">{t('dialog.remark')}</Label>
-              <Textarea
+              <textarea
                 id="audit-remark"
-                className="min-h-[80px]"
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
                 value={compareRemark}
                 onChange={(e) => onRemarkChange(e.target.value)}
                 placeholder={t('dialog.remarkPlaceholder')}

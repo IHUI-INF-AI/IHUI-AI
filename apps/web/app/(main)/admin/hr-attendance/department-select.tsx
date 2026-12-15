@@ -4,8 +4,6 @@
 'use client'
 
 import * as React from 'react'
-import { NativeSelect } from '@ihui/ui-react'
-
 import { useQuery } from '@tanstack/react-query'
 
 import { api, RESOURCE } from './helpers'
@@ -46,7 +44,7 @@ export function DepartmentSelect({
   return (
     <label className="font-[weight:inherit] text-body">
       {label}
-      <NativeSelect
+      <select
         className={`${inputCls} min-w-44`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -57,7 +55,7 @@ export function DepartmentSelect({
             {department.name}
           </option>
         ))}
-      </NativeSelect>
+      </select>
     </label>
   )
 }

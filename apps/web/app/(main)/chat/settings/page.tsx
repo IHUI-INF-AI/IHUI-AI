@@ -15,7 +15,7 @@ import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FALLBACK_MODELS } from '@ihui/shared'
-import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -130,7 +130,7 @@ export default function ChatSettingsPage() {
             <CardContent className="min-[640px]:p-3 space-y-4 p-3">
               <div className="space-y-2">
                 <Label htmlFor="cs-model">{t('model')}</Label>
-                <NativeSelect
+                <select
                   id="cs-model"
                   value={form.model}
                   onChange={(e) => update('model', e.target.value)}
@@ -141,7 +141,7 @@ export default function ChatSettingsPage() {
                       {m.label}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
               </div>
 
               <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
@@ -172,7 +172,7 @@ export default function ChatSettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="cs-prompt">{t('systemPrompt')}</Label>
-                <Textarea
+                <textarea
                   id="cs-prompt"
                   value={form.systemPrompt}
                   onChange={(e) => update('systemPrompt', e.target.value)}

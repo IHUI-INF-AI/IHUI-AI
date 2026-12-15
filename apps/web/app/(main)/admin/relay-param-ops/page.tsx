@@ -26,7 +26,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -447,7 +446,7 @@ export default function AdminRelayParamOpsPage() {
             </div>
             <div className="space-y-1">
               <Label className="text-label">{t.raw('opsLabel')}</Label>
-              <Textarea
+              <textarea
                 value={form.opsText}
                 onChange={(e) => setForm((f) => ({ ...f, opsText: e.target.value }))}
                 rows={10}
@@ -485,7 +484,7 @@ export default function AdminRelayParamOpsPage() {
           <div className="grid grid-cols-1 gap-3 py-2">
             <div className="space-y-1">
               <Label className="text-label">{t('dryRunInput')}</Label>
-              <Textarea
+              <textarea
                 value={sampleBody}
                 onChange={(e) => setSampleBody(e.target.value)}
                 rows={8}

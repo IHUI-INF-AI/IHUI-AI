@@ -23,7 +23,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { ProjectCard, type ProjectCardData } from '@/components/workspace/project-card'
 
@@ -106,7 +105,9 @@ export default function WorkspacePage() {
     <PageShell className="flex min-h-full flex-col mx-auto w-full max-w-6xl space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="page-heading">{t('title')}</h1>
+          <h1 className="page-heading">
+            {t('title')}
+          </h1>
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -132,7 +133,11 @@ export default function WorkspacePage() {
                   <DialogDescription>{t('createProjectDesc')}</DialogDescription>
                 </DialogHeader>
 
-                {formError && <div className="form-error">{formError}</div>}
+                {formError && (
+                  <div className="form-error">
+                    {formError}
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="project-name">{t('name')}</Label>
@@ -147,7 +152,7 @@ export default function WorkspacePage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="project-description">{t('description')}</Label>
-                  <Textarea
+                  <textarea
                     id="project-description"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}

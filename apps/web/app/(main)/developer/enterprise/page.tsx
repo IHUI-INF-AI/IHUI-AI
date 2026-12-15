@@ -14,15 +14,7 @@ import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Loader2 } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -290,7 +282,7 @@ export default function DeveloperEnterprisePage() {
             对已支付订单申请开票;同一订单同时仅一条申请。
           </p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
-            <NativeSelect
+            <select
               className="rounded-md border bg-background px-3 py-2 text-body"
               value={invoice.orderId}
               onChange={(e) => setInvoice({ ...invoice, orderId: e.target.value })}
@@ -302,8 +294,8 @@ export default function DeveloperEnterprisePage() {
                   {o.orderNo} {yuan(o.amount)} {o.targetTitle ?? ''}
                 </option>
               ))}
-            </NativeSelect>
-            <NativeSelect
+            </select>
+            <select
               className="rounded-md border bg-background px-3 py-2 text-body"
               value={invoice.invoiceType}
               onChange={(e) => setInvoice({ ...invoice, invoiceType: e.target.value })}
@@ -311,7 +303,7 @@ export default function DeveloperEnterprisePage() {
             >
               <option value="plain">电子普通发票</option>
               <option value="vat_special">增值税专用发票</option>
-            </NativeSelect>
+            </select>
             <Input
               placeholder="发票抬头(企业全称)"
               value={invoice.title}
@@ -365,7 +357,7 @@ export default function DeveloperEnterprisePage() {
             对公转账后登记回单;管理员确认到账后订单自动完成并激活订阅。
           </p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
-            <NativeSelect
+            <select
               className="rounded-md border bg-background px-3 py-2 text-body"
               value={voucher.orderNo}
               onChange={(e) => setVoucher({ ...voucher, orderNo: e.target.value })}
@@ -377,7 +369,7 @@ export default function DeveloperEnterprisePage() {
                   {o.orderNo} {yuan(o.amount)} {o.targetTitle ?? ''}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
             <Input
               placeholder="付款企业全称(对账户名)"
               value={voucher.payerCompany}

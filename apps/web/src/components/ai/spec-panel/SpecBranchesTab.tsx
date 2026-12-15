@@ -9,7 +9,7 @@ import { Tooltip } from '@/components/feedback'
 import type { SpecPanelApi } from './useSpecPanel'
 import { BRANCH_STATUS_BADGE, BRANCH_STATUS_LABEL } from './constants'
 import { DiffView } from './components'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
@@ -26,7 +26,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           className="h-7 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus:border-foreground/20 focus:outline-none"
         />
         <Tooltip content={t('baselineVersion')}>
-          <NativeSelect
+          <select
             value={p.branchBaseVersion}
             onChange={(e) => p.setBranchBaseVersion(e.target.value)}
             className="h-7 rounded-md border border-border bg-background px-1 text-label text-foreground focus:outline-none"
@@ -37,7 +37,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                 {h.timestamp}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </Tooltip>
         <Button
           size="xs"

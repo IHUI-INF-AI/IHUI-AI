@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { CalendarPlus, Link2, Plus, RefreshCw, Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
@@ -278,18 +278,14 @@ export function TaxProfileTab({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={clientId}
-          onChange={(e) => setClientId(e.target.value)}
-        >
+        <select className={field} value={clientId} onChange={(e) => setClientId(e.target.value)}>
           <option value="">{t('allClients')}</option>
           {clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <Button
           size="sm"
           variant="outline"
@@ -321,7 +317,7 @@ export function TaxProfileTab({
             />
 
             <div className="mt-2 flex flex-wrap items-center gap-1">
-              <NativeSelect
+              <select
                 className={field}
                 value={taxType}
                 onChange={(e) => setTaxType(e.target.value)}
@@ -331,29 +327,21 @@ export function TaxProfileTab({
                     {x}
                   </option>
                 ))}
-              </NativeSelect>
-              <NativeSelect
-                className={field}
-                value={cycle}
-                onChange={(e) => setCycle(e.target.value)}
-              >
+              </select>
+              <select className={field} value={cycle} onChange={(e) => setCycle(e.target.value)}>
                 {CYCLES.map((c) => (
                   <option key={c} value={c}>
                     {t(CYCLE_KEY[c])}
                   </option>
                 ))}
-              </NativeSelect>
-              <NativeSelect
-                className={field}
-                value={method}
-                onChange={(e) => setMethod(e.target.value)}
-              >
+              </select>
+              <select className={field} value={method} onChange={(e) => setMethod(e.target.value)}>
                 {METHODS.map((m) => (
                   <option key={m} value={m}>
                     {t(METHOD_KEY[m])}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
               <input
                 className={`${field} w-16`}
                 placeholder={t('dueMonthOffset')}
@@ -393,7 +381,7 @@ export function TaxProfileTab({
                 <span className="text-size-caption text-muted-foreground">
                   {t('editProfileHint')}
                 </span>
-                <NativeSelect
+                <select
                   className={field}
                   value={editing.cycle}
                   onChange={(e) => setEditing({ ...editing, cycle: e.target.value })}
@@ -403,7 +391,7 @@ export function TaxProfileTab({
                       {t(CYCLE_KEY[c])}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
                 <input
                   className={`${field} w-16`}
                   placeholder={t('dueMonthOffset')}
@@ -477,7 +465,7 @@ export function TaxProfileTab({
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-1 pt-1">
               <span className="text-size-caption text-muted-foreground">{t('bindLedgerHint')}</span>
-              <NativeSelect
+              <select
                 className={field}
                 value={ledgerToBind}
                 onChange={(e) => setLedgerToBind(e.target.value)}
@@ -488,7 +476,7 @@ export function TaxProfileTab({
                     {l.name}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
               <Button
                 size="sm"
                 disabled={!ledgerToBind || bindLedgerMut.isPending}

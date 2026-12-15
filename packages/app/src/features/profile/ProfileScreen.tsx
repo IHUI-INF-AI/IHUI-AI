@@ -171,7 +171,7 @@ export function ProfileScreen({
 
         <View style={[styles.statsGrid, largeText && styles.statsGridLarge]}>
           {statsCells.map((cell) => (
-            <View key={cell.key} style={[styles.statsCell, largeText && styles.statsCellLarge]}>
+            <View key={cell.key} style={styles.statsCell}>
               <Text
                 style={styles.statsValue}
                 numberOfLines={1}
@@ -460,25 +460,25 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       ...cardSurfaceRaised(tk),
       flexDirection: 'row',
       alignItems: 'stretch',
+      // 2026-12-15:6 项挤一行时每格约 56dp,英文档 "Following" 被硬拆成
+      // "Followin"+换行 "g"(RN 对无空格长词按字符断行)。统一改 3×2,
+      // 中英日韩同一套几何,不再按语言分叉;大字模式只额外加行距与内距。
+      flexWrap: 'wrap',
       paddingVertical: rnSpacing.md,
     },
-    /** 2× 字号:6 项压一行时每格约 57dp,4 字标签只能显示「我的..」;改为 3×2。 */
+    /** 大字号档:3×2 已是默认几何,这里只补行距与内距,避免 6 格贴在一起看不清。 */
     statsGridLarge: {
-      flexWrap: 'wrap',
       paddingHorizontal: rnSpacing.sm,
       rowGap: rnSpacing.md,
       paddingVertical: rnSpacing.lg,
     },
     statsCell: {
-      flex: 1,
-      minWidth: 0,
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['2xs'],
-    },
-    statsCellLarge: {
       flexBasis: '33.333%',
       flexGrow: 0,
       flexShrink: 0,
+      minWidth: 0,
+      alignItems: 'center',
+      paddingHorizontal: rnSpacing['2xs'],
       paddingVertical: rnSpacing.xs,
     },
     /** 统计之后的快捷入口区(会员/创作之前,保证高频路径在首屏) */

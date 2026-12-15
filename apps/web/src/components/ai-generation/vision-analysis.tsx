@@ -13,16 +13,7 @@ import { toast } from '@/components/common'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractText } from '@/lib/ai-media'
 import { isMermaidLanguage } from '@/lib/markdown-mermaid-code'
@@ -172,7 +163,7 @@ export function VisionAnalysis() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="vision-question">{t('question')}</Label>
-          <Textarea
+          <textarea
             id="vision-question"
             value={question}
             onChange={(e) => setQuestion(e.target.value)}

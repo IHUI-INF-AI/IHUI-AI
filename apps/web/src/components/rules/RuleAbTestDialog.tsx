@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import type { RuleAbTestResult } from './types'
 import type { Rule } from '@ihui/types'
-import { Button, CloseButton, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, CloseButton } from '@ihui/ui-react'
 
 interface RuleAbTestDialogProps {
   rules: Rule[]
@@ -100,7 +100,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
             <label htmlFor="rule-cmp-a" className="text-size-badge text-muted-foreground">
               {t('ruleA')}
             </label>
-            <NativeSelect
+            <select
               id="rule-cmp-a"
               value={ruleIdA}
               onChange={(e) => setRuleIdA(e.target.value)}
@@ -112,13 +112,13 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
                   {r.name}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
           </div>
           <div className="space-y-1">
             <label htmlFor="rule-cmp-b" className="text-size-badge text-muted-foreground">
               {t('ruleB')}
             </label>
-            <NativeSelect
+            <select
               id="rule-cmp-b"
               value={ruleIdB}
               onChange={(e) => setRuleIdB(e.target.value)}
@@ -130,7 +130,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
                   {r.name}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
           </div>
         </div>
 
@@ -138,7 +138,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
           <label htmlFor="rule-cmp-msg" className="text-size-badge text-muted-foreground">
             {t('testMessage')}
           </label>
-          <Textarea
+          <textarea
             id="rule-cmp-msg"
             value={message}
             onChange={(e) => setMessage(e.target.value)}

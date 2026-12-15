@@ -5,7 +5,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 const BASE_URL = 'https://www.aizhs.top/v1'
 const DEFAULT_MODEL = 'deepseek-v4.1-flash-1017'
@@ -93,7 +93,7 @@ export function ClientConfigGenerator() {
     <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
       <div className="text-label font-medium">一键生成配置（选客户端 → 出配置 → 复制）</div>
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <select
           value={client}
           onChange={(e) => setClient(e.target.value as ClientId)}
           className="rounded-md border bg-background px-2 py-1.5 text-label"
@@ -104,7 +104,7 @@ export function ClientConfigGenerator() {
               {c.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <input
           value={model}
           onChange={(e) => setModel(e.target.value)}

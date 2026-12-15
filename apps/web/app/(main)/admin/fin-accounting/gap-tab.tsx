@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -145,18 +145,14 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={ledgerId}
-          onChange={(e) => setLedgerId(e.target.value)}
-        >
+        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
           <option value="">选择账套</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <input
           className={field}
           placeholder="期间 YYYY-MM"
@@ -164,7 +160,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
           onChange={(e) => setPeriod(e.target.value)}
           disabled={!ledgerId}
         />
-        <NativeSelect
+        <select
           className={field}
           value={view}
           onChange={(e) => setView(e.target.value as typeof view)}
@@ -172,7 +168,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
           <option value="detail">明细账</option>
           <option value="general">总账</option>
           <option value="journal">序时账</option>
-        </NativeSelect>
+        </select>
         <Button size="sm" variant="outline" disabled={!ledgerId} onClick={() => q.refetch()}>
           <RefreshCw className="h-3.5 w-3.5" />
           刷新
@@ -260,7 +256,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
 
           <Card title="凭证附件">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <NativeSelect
+              <select
                 className={field}
                 value={voucherId}
                 onChange={(e) => setVoucherId(e.target.value)}
@@ -271,7 +267,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                     {String(v.voucherNo)} {String(v.summary ?? '')}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
               <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-1 rounded-md border border-stroke-default px-2 py-1 text-label">
                 <Upload className="h-3.5 w-3.5" />
                 上传附件

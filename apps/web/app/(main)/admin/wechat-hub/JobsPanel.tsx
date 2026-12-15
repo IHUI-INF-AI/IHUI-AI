@@ -21,7 +21,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatJobView } from '@ihui/types'
@@ -261,7 +260,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
           ) : (
             <div className="space-y-1">
               <Label>{kind === 'moment' ? '朋友圈正文' : '群发正文'}</Label>
-              <Textarea
+              <textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={3}

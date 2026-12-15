@@ -26,7 +26,7 @@ import { importRecords, listRecords, reviewRecord } from './client'
 import { usePrompt } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { fieldLabel, statusLabel, statusTone } from './spec'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
@@ -201,7 +201,9 @@ export function AppDataManager({
             <Database className="h-4 w-4" />
             数据管理
           </div>
-          <h1 className="mt-1 page-title text-slate-900">{collection.name}</h1>
+          <h1 className="mt-1 page-title text-slate-900">
+            {collection.name}
+          </h1>
           <p className="font-[weight:inherit] mt-1 text-body text-slate-500">
             {records.length} 条记录 · 访客提交后进入审核流，通过后锁定，只能驳回重提。
           </p>
@@ -262,7 +264,7 @@ export function AppDataManager({
             className="font-[weight:inherit] w-full rounded-md border border-slate-200 py-2 pl-9 pr-3 text-body outline-none focus:border-[var(--gen-primary,#0f766e)]"
           />
         </div>
-        <NativeSelect
+        <select
           value={status}
           onChange={(event) => setStatus(event.target.value)}
           className="font-[weight:inherit] rounded-md border border-slate-200 px-3 py-2 text-body"
@@ -272,7 +274,7 @@ export function AppDataManager({
           <option value="approved">已通过</option>
           <option value="rejected">已驳回</option>
           <option value="cancelled">已取消</option>
-        </NativeSelect>
+        </select>
         <span className="font-[weight:inherit] inline-flex items-center gap-1 text-label text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5" />
           普通用户不可导出

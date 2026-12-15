@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Star } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
@@ -270,7 +270,7 @@ export function InterviewTab() {
           maxHeight={288}
         />
         <div className="mt-2 flex flex-wrap items-center gap-1">
-          <NativeSelect
+          <select
             className={field}
             value={candidateId}
             onChange={(e) => setCandidateId(e.target.value)}
@@ -281,7 +281,7 @@ export function InterviewTab() {
                 {c.name}
               </option>
             ))}
-          </NativeSelect>
+          </select>
           <input
             className={`${field} w-48`}
             type="datetime-local"
@@ -289,7 +289,7 @@ export function InterviewTab() {
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
           />
-          <NativeSelect
+          <select
             className={field}
             value={mode}
             onChange={(e) => setMode(e.target.value as 'onsite' | 'phone' | 'video')}
@@ -297,7 +297,7 @@ export function InterviewTab() {
             <option value="onsite">{t('mode_onsite')}</option>
             <option value="phone">{t('mode_phone')}</option>
             <option value="video">{t('mode_video')}</option>
-          </NativeSelect>
+          </select>
           <input
             className={`${field} w-32`}
             placeholder={t('interviewer')}
@@ -326,7 +326,7 @@ export function InterviewTab() {
           maxHeight={256}
         />
         <div className="mt-2 flex flex-wrap items-center gap-1">
-          <NativeSelect
+          <select
             className={field}
             value={reviewEmployeeId}
             onChange={(e) => setReviewEmployeeId(e.target.value)}
@@ -337,8 +337,8 @@ export function InterviewTab() {
                 {d.employeeNo} {d.employeeName}({d.probationEndDate})
               </option>
             ))}
-          </NativeSelect>
-          <NativeSelect
+          </select>
+          <select
             className={field}
             value={reviewResult}
             onChange={(e) => setReviewResult(e.target.value as 'pass' | 'extend' | 'fail')}
@@ -346,7 +346,7 @@ export function InterviewTab() {
             <option value="pass">{t('reviewPass')}</option>
             <option value="extend">{t('reviewExtend')}</option>
             <option value="fail">{t('reviewFail')}</option>
-          </NativeSelect>
+          </select>
           <input
             className={`${field} w-16`}
             placeholder={t('score')}

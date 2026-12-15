@@ -12,7 +12,6 @@ import { toast } from 'sonner'
 import {
   Button,
   Input,
-  Textarea,
   Label,
   Dialog,
   DialogContent,
@@ -23,6 +22,7 @@ import {
 } from '@ihui/ui-react'
 import { API_KEY_PERMISSIONS, isValidApiKeyPermission } from '@ihui/types'
 import type { ApiKeyPermission } from '@ihui/types'
+import { textareaClass } from './helpers'
 
 // 权限点标签表:值为 apiKeyPerms.* 全路径键名(与 PermissionSelector.PERM_LABELS 对齐,
 // 死键扫描器看得见引用),渲染处用 tPerms() 取词。真相唯一来源:zh-CN.json apiKeyPerms.*。
@@ -248,11 +248,12 @@ export function DeveloperWebhookDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="w-events">{t('developer.fieldEvents')}</Label>
-            <Textarea
+            <textarea
               id="w-events"
               value={events}
               onChange={(e) => onEventsChange(e.target.value)}
               rows={3}
+              className={textareaClass}
               placeholder="order.created,order.paid"
             />
             <p className="text-label text-muted-foreground">{t('developer.eventsHint')}</p>

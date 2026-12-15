@@ -23,7 +23,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 
 import {
@@ -251,7 +250,7 @@ export function ImportAccountDialog({
                 </Button>
               </div>
             </div>
-            <Textarea
+            <textarea
               id="a-import-json"
               rows={10}
               value={text}

@@ -23,7 +23,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { TYPES, selectClass, textareaCls, type FormState, type Item, TYPE_KEY } from './helpers'
 
@@ -89,7 +88,7 @@ export function ChannelDialog({
             </div>
             <div className="space-y-1.5">
               <Label>{t('config')}</Label>
-              <Textarea
+              <textarea
                 className={textareaCls}
                 value={form.configText}
                 onChange={(e) => setForm({ ...form, configText: e.target.value })}

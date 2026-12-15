@@ -23,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { formatPrice } from '@ihui/shared/utils'
 import {
   type AdminSkillRefundRequestItem,
@@ -458,7 +458,7 @@ export default function AdminSkillMarketPage() {
       ) : view === 'refundRequests' ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect
+            <select
               className="h-9 rounded-md border bg-background px-3 text-body"
               value={requestStatus}
               onChange={(e) => {
@@ -470,7 +470,7 @@ export default function AdminSkillMarketPage() {
               <option value="pending">待审核</option>
               <option value="approved">已退款</option>
               <option value="rejected">已拒绝</option>
-            </NativeSelect>
+            </select>
             <span className="text-body text-muted-foreground">共 {requestTotal} 条</span>
           </div>
 
@@ -500,7 +500,7 @@ export default function AdminSkillMarketPage() {
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <NativeSelect
+            <select
               className="h-9 rounded-md border bg-background px-3 text-body"
               value={status}
               onChange={(e) => {
@@ -511,7 +511,7 @@ export default function AdminSkillMarketPage() {
               <option value="all">全部状态</option>
               <option value="paid">在购</option>
               <option value="refunded">已退款</option>
-            </NativeSelect>
+            </select>
             <form className="flex items-center gap-2" onSubmit={submitSearch}>
               <input
                 className="h-9 w-64 rounded-md border bg-background px-3 text-body"
@@ -562,7 +562,7 @@ export default function AdminSkillMarketPage() {
             <p className="mt-2 text-label text-muted-foreground">
               买家 {target.buyerNickname ?? shortId(target.buyerUserId)} · 购买 {shortId(target.id)}
             </p>
-            <Textarea
+            <textarea
               className="mt-3 min-h-20 w-full rounded-md border bg-background px-3 py-2 text-body"
               placeholder="退款原因（可选，最多 255 字）"
               maxLength={255}
@@ -615,7 +615,7 @@ export default function AdminSkillMarketPage() {
             <div className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
               申请原因：{reviewTarget.reason}
             </div>
-            <Textarea
+            <textarea
               className="mt-3 min-h-20 w-full rounded-md border bg-background px-3 py-2 text-body"
               placeholder="审核说明（可选，最多 500 字，会展示给买家）"
               maxLength={500}

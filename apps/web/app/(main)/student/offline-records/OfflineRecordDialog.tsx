@@ -17,7 +17,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { AttachmentsUpload } from '@/components/form/AttachmentsUpload'
 import type { OfflineRecord, RecordForm } from './types'
@@ -57,7 +56,11 @@ export function OfflineRecordDialog({
             <DialogTitle>{editing ? t('edit') : t('create')}</DialogTitle>
             <DialogDescription>{t('subtitle')}</DialogDescription>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="r-type">{t('type')}</Label>
             <Input
@@ -77,7 +80,7 @@ export function OfflineRecordDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="r-desc">{t('descriptionField')}</Label>
-            <Textarea
+            <textarea
               id="r-desc"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}

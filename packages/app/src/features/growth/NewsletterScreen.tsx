@@ -4,7 +4,7 @@
 
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { rnControlHeight, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import { ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react-native'
 
 import { badgeBox, cardSurface, Input, Tappable } from '@ihui/ui-native'
@@ -299,7 +299,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     input: {
-      minHeight: rnControlHeight.touch,
+      minHeight: 44,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.stroke.field,
@@ -310,7 +310,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     tagChip: {
-      minHeight: rnControlHeight.compact,
+      minHeight: 32,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing['sm-loose'],
       borderRadius: rnRadiusFor.chip,
@@ -353,7 +353,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing['2xs'],
-      minHeight: rnControlHeight.touch,
+      minHeight: 44,
       borderRadius: rnRadiusFor.control,
       backgroundColor: tk.brand.cta,
     },

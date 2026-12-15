@@ -7,7 +7,7 @@
 // 买家“我的购买”页（2026-11-28 立）：查看已购 Skill、提交退款申请、跟踪审核结果。
 // 申请只创建待审记录；真正退款由运营在后台审核通过后执行。
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -269,7 +269,7 @@ export default function MySkillPurchasesPage() {
               技能「{target.skillName}」成交价 {formatPrice(target.priceCents)}
               。提交后进入运营审核，审核通过才退款，不是立即到账。
             </p>
-            <Textarea
+            <textarea
               className="mt-3 min-h-24 w-full rounded-md border bg-background px-3 py-2 text-body"
               placeholder="请说明退款原因（至少 5 个字，最多 500 字）"
               maxLength={500}

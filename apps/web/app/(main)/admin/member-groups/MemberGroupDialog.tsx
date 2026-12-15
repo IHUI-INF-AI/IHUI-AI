@@ -9,7 +9,6 @@ import { Loader2 } from 'lucide-react'
 import {
   Button,
   Input,
-  Textarea,
   Label,
   Dialog,
   DialogContent,
@@ -18,6 +17,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@ihui/ui-react'
+import { textareaClass } from './helpers'
 import type { GroupForm, MemberGroup } from './types'
 
 interface Props {
@@ -62,9 +62,10 @@ export function MemberGroupDialog({
           </div>
           <div className="space-y-1">
             <Label className="text-label text-muted-foreground">描述</Label>
-            <Textarea
+            <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className={textareaClass}
               rows={3}
               placeholder="可选"
             />

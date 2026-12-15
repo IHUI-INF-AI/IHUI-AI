@@ -5,7 +5,6 @@
 'use client'
 
 import { rnRadius } from '@ihui/design-tokens'
-import { NativeSelect } from '@ihui/ui-react'
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -33,7 +32,7 @@ function CssPropRow({
   let inputEl: ReactNode
   if (prop.type === 'select' && prop.options) {
     inputEl = (
-      <NativeSelect
+      <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         style={{ flex: 1, fontSize: 'var(--text-label)', minWidth: 0 }}
@@ -44,7 +43,7 @@ function CssPropRow({
             {opt}
           </option>
         ))}
-      </NativeSelect>
+      </select>
     )
   } else if (prop.type === 'color') {
     const hex = normalizeColorHex(value)

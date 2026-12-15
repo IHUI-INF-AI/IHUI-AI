@@ -17,7 +17,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { STATUSES, PRIORITIES, selectClass } from './helpers'
 import { STATUS_KEY, PRIORITY_KEY } from '@/lib/feedback'
@@ -98,7 +97,7 @@ export function FeedbackReplyForm({
             <label className="text-body font-medium" htmlFor="fb-reply">
               {tc('replyContent')}
             </label>
-            <Textarea
+            <textarea
               id="fb-reply"
               value={reply}
               onChange={(e) => setReply(e.target.value)}
@@ -109,7 +108,11 @@ export function FeedbackReplyForm({
             />
           </div>
 
-          {formError && <div className="form-error">{formError}</div>}
+          {formError && (
+            <div className="form-error">
+              {formError}
+            </div>
+          )}
 
           <div className="flex justify-end">
             <Button type="submit" disabled={isPending}>

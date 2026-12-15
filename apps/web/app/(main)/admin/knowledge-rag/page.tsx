@@ -28,7 +28,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  Textarea,
 } from '@ihui/ui-react'
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
@@ -413,7 +412,7 @@ export default function KnowledgeRagPage() {
             </div>
             <div className="space-y-1">
               <Label htmlFor="ingest-text">正文 *</Label>
-              <Textarea
+              <textarea
                 id="ingest-text"
                 required
                 rows={8}

@@ -53,7 +53,7 @@ import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 /** 筛选维度。 */
 type Filter = 'all' | FreeTokenCadence
@@ -467,7 +467,7 @@ export function FreeTokenRadar() {
               className="rounded-md border bg-background px-2.5 py-1.5 text-label outline-none focus:border-violet-400/50"
             />
           </div>
-          <Textarea
+          <textarea
             value={reportNote}
             onChange={(e) => setReportNote(e.target.value)}
             placeholder={t('radarReportNotePlaceholder')}

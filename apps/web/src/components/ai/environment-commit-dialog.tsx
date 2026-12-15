@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Loader2, GitCommit, ArrowDownToLine } from 'lucide-react'
 import { toast } from '@/components/common'
@@ -152,7 +152,7 @@ export function EnvironmentCommitDialog() {
       }
     >
       <div className="flex flex-col gap-2">
-        <Textarea
+        <textarea
           ref={inputRef}
           value={commitMsg}
           onChange={(e) => setCommitMsg(e.target.value)}

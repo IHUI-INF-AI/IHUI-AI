@@ -21,9 +21,6 @@ export { Button, buttonVariants } from './components/button'
 export { Input } from './components/input'
 // Textarea 与 Input 同源几何(input-spec),多行字段唯一基座出口(2026-12-15 补)。
 export { Textarea } from './components/textarea'
-// NativeSelect 是原生 <select> 的同源薄壳(保留原生 onChange/option 协议);
-// 复合数据驱动选择用 form/Select,自定义弹层用 Radix Select 家族。
-export { NativeSelect } from './components/native-select'
 // PasswordInput 全项目密码/密钥输入框的唯一实现(2026-11-30 统一)
 // 自带唯一一枚可切换眼睛 + 键盘可达 + 切换 type 后保持光标;文案由调用方注入 i18n。
 export { PasswordInput } from './components/password-input'

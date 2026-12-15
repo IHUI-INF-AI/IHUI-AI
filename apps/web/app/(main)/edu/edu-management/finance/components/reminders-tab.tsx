@@ -22,7 +22,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
@@ -194,7 +193,11 @@ export function RemindersTab({
               ))}
             </SelectContent>
           </Select>
-          <Button size="sm" disabled={selected.size === 0} onClick={() => onDialogOpenChange(true)}>
+          <Button
+            size="sm"
+            disabled={selected.size === 0}
+            onClick={() => onDialogOpenChange(true)}
+          >
             <Bell className="mr-1 h-3.5 w-3.5" />
             发送催费({selected.size})
           </Button>
@@ -393,21 +396,13 @@ export function RemindersTab({
                 <table className="w-full text-body">
                   <thead>
                     <tr className="bg-muted/40">
-                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                        通道
-                      </th>
+                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">通道</th>
                       <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                         催缴金额
                       </th>
-                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                        内容
-                      </th>
-                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                        状态
-                      </th>
-                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                        时间
-                      </th>
+                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">内容</th>
+                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">状态</th>
+                      <th className="px-4 py-3 text-left font-medium text-muted-foreground">时间</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -473,7 +468,7 @@ export function RemindersTab({
             </div>
             <div className="space-y-1.5">
               <Label>自定义文案（可选）</Label>
-              <Textarea
+              <textarea
                 rows={3}
                 maxLength={500}
                 placeholder="留空则使用系统默认催缴文案"

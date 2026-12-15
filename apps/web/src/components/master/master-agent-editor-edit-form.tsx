@@ -9,7 +9,6 @@
 'use client'
 
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
-import { Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { Field, TokenListField, inputClass } from './master-form-fields'
 import { masterRoleLabel } from './master-utils'
@@ -88,7 +87,7 @@ export function AgentEditorEditForm({
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="角色">
-          <NativeSelect
+          <select
             value={role}
             onChange={(event) => setRole(event.target.value)}
             className={inputClass}
@@ -98,7 +97,7 @@ export function AgentEditorEditForm({
                 {masterRoleLabel(value)}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </Field>
         <Field label="并发上限">
           <input
@@ -159,7 +158,7 @@ export function AgentEditorEditForm({
       </Field>
 
       <Field label="权限档">
-        <NativeSelect
+        <select
           value={permissionMode}
           onChange={(event) => setPermissionMode(event.target.value)}
           className={inputClass}
@@ -168,7 +167,7 @@ export function AgentEditorEditForm({
           <option value="default">默认（写操作需审批）</option>
           <option value="acceptEdits">自动批准编辑</option>
           <option value="plan">只读（禁止写操作）</option>
-        </NativeSelect>
+        </select>
         <span className="mt-1 block text-size-caption text-master-ink-muted">
           派发没单独指定时按这个档跑；只读档最严，自动批准编辑档省事但放行改动。
         </span>
@@ -213,7 +212,7 @@ export function AgentEditorEditForm({
       />
 
       <Field label="提示词">
-        <Textarea
+        <textarea
           value={systemPrompt}
           onChange={(event) => setSystemPrompt(event.target.value)}
           rows={9}

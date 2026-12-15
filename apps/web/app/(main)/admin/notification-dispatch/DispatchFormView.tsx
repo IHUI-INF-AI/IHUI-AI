@@ -7,15 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Loader2, Send } from 'lucide-react'
 
-import {
-  Button,
-  Input,
-  Label,
-  Checkbox,
-  SelectableChip,
-  Textarea,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Input, Label, Checkbox, SelectableChip } from '@ihui/ui-react'
 
 import {
   ROLES,
@@ -72,7 +64,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
       </div>
       <div className="space-y-2">
         <Label htmlFor="nd-content">{t('nd.fieldContent')}</Label>
-        <Textarea
+        <textarea
           id="nd-content"
           rows={4}
           maxLength={5000}
@@ -102,7 +94,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
       {form.targetMode === 'userIds' ? (
         <div className="space-y-2">
           <Label htmlFor="nd-uids">{t('nd.fieldUserIds')}</Label>
-          <Textarea
+          <textarea
             id="nd-uids"
             rows={4}
             value={form.userIdsText}
@@ -145,7 +137,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
 
       <div className="space-y-2">
         <Label htmlFor="nd-msgtype">{t('nd.fieldMsgType')}</Label>
-        <NativeSelect
+        <select
           id="nd-msgtype"
           value={form.msgType}
           onChange={(e) =>
@@ -158,7 +150,7 @@ export function DispatchFormView({ form, submitting, onChange, onSubmit }: Props
               {t(MSG_TYPE_KEY[m] ?? 'nd.msgType_unknown')}
             </option>
           ))}
-        </NativeSelect>
+        </select>
       </div>
 
       <div className="flex justify-end">

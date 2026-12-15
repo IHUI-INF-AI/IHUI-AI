@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { Users, Plus, ArrowUpDown } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { CenteredText, PageShell, AdminPageTitle } from '@/components/common'
 
 import { UserFilter } from './UserFilter'
@@ -312,7 +312,7 @@ export default function AdminUsersPage() {
           <div className="flex items-center gap-2 text-body">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
             <span className="text-muted-foreground">默认排序</span>
-            <NativeSelect
+            <select
               value={userSortValue}
               onChange={(e) => onUserSortChange(e.target.value)}
               className={selectClass}
@@ -323,7 +323,7 @@ export default function AdminUsersPage() {
                   {opt.label}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
           </div>
 
           <UserTable

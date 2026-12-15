@@ -34,7 +34,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -235,7 +234,7 @@ export default function TradersPage() {
 
             <div className="space-y-2">
               <Label htmlFor="intro">{t('intro')}</Label>
-              <Textarea
+              <textarea
                 id="intro"
                 value={form.intro}
                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>

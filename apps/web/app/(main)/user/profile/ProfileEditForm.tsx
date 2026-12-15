@@ -8,7 +8,7 @@ import * as React from 'react'
 import { type UseFormReturn } from 'react-hook-form'
 import { Loader2, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, Label } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ProfileForm } from './types'
 import { ChangePhoneModal } from './ChangePhoneModal'
@@ -89,7 +89,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
 
       <div className="space-y-1.5">
         <Label htmlFor="bio">{t('bio')}</Label>
-        <Textarea
+        <textarea
           id="bio"
           {...register('bio')}
           rows={3}
@@ -105,7 +105,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
 
       <div className="space-y-1.5">
         <Label htmlFor="gender">{t('gender')}</Label>
-        <NativeSelect
+        <select
           id="gender"
           {...form.register('gender', { valueAsNumber: true })}
           className={cn(
@@ -118,7 +118,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
               {t(GENDER_LABEL_KEY[opt.key] ?? 'gender_unknown')}
             </option>
           ))}
-        </NativeSelect>
+        </select>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

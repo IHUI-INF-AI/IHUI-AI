@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom'
 import { Loader2, Trash2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QuickCommand } from './remote-commands'
-import { TapTarget, Button, Textarea } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 interface Props {
   open: boolean
@@ -107,7 +107,7 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           placeholder="按钮上显示的名字,例如「部署上线」"
           className="font-[weight:inherit] w-full rounded-md border border-stroke-field bg-background px-2 py-1.5 text-label outline-none focus:border-stroke-focus"
         />
-        <Textarea
+        <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}

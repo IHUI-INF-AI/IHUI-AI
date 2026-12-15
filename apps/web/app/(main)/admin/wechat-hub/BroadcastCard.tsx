@@ -21,7 +21,6 @@ import {
   Input,
   Label,
   Switch,
-  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatBroadcastResult } from '@ihui/types'
@@ -61,7 +60,7 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
       <CardContent className="space-y-3">
         <div className="space-y-1">
           <Label htmlFor="wechat-broadcast-text">正文</Label>
-          <Textarea
+          <textarea
             id="wechat-broadcast-text"
             value={text}
             onChange={(e) => setText(e.target.value)}

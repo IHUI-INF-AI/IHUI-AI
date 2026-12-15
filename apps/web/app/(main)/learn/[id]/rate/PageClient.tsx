@@ -15,7 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 interface RateItem {
@@ -106,7 +106,9 @@ export default function CourseRatePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
         </button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
+        <div className="form-error-box">
+          {(error as Error)?.message ?? t('loadFailed')}
+        </div>
       </div>
     )
 
@@ -163,7 +165,7 @@ export default function CourseRatePage() {
               <label htmlFor="rate-content" className="text-body font-medium">
                 {t('contentLabel')}
               </label>
-              <Textarea
+              <textarea
                 id="rate-content"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}

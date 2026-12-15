@@ -5,7 +5,7 @@
 import { useEffect, useRef } from 'react'
 import { Animated, Pressable } from './rn'
 import { useAppColorScheme } from './color-scheme'
-import { cn, rnMotion } from '@ihui/design-tokens'
+import { cn, rnMotion, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
 import {
   SWITCH_DEFAULT_SIZE,
   SWITCH_THUMB_RADIUS_TIER,
@@ -59,6 +59,10 @@ export function Switch({
 }: SwitchProps) {
   const colorScheme = useAppColorScheme()
   const foreground = colorScheme === 'dark' ? '#ffffff' : '#000000'
+  // 2026-12-15:「开」态底色此前挂 bg-brand-accent-deep,该 class 在 nativewind 下
+  // 从未生成过样式,真机只剩白底白滑块。改为直接取 token 走内联,不再赌类名解析;
+  // 值同源 rnLightTokens/rnDarkTokens.brandAccent.deep(#456f88 / #a3c4d6)。
+  const accentDeep = (colorScheme === 'dark' ? rnDarkTokens : rnLightTokens).brandAccent.deep
   const translate = useRef(
     new Animated.Value(checked ? SWITCH_THUMB_TRANSLATE_X_PX[size] : 0),
   ).current
@@ -87,7 +91,9 @@ export function Switch({
         TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],
         PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
         BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
-        checked ? 'bg-brand-accent-deep' : 'bg-background',
+        // 2026-12-15:原写 bg-brand-accent-deep,该名字在 nativewind 里始终没生成出样式
+        // (真机「开」态只剩白底白滑块,像坏掉的空胶囊)。底色改走内联 accentDeep。
+        checked ? null : 'bg-background',
         'active:opacity-60',
         disabled && 'opacity-50',
         className,
@@ -98,6 +104,7 @@ export function Switch({
         shadowOffset: { width: 3, height: 3 },
         shadowOpacity: 1,
         shadowRadius: 0,
+        backgroundColor: checked ? accentDeep : undefined,
       }}
     >
       <Animated.View

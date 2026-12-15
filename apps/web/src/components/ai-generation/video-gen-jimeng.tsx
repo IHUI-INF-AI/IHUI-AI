@@ -10,7 +10,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Label, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import {
@@ -174,7 +174,7 @@ export function VideoGenJimeng() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="jimeng-video-prompt">{t('prompt')}</Label>
-          <Textarea
+          <textarea
             id="jimeng-video-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

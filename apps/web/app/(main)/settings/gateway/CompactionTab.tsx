@@ -22,7 +22,6 @@ import {
   Collapsible,
   CollapsibleTrigger,
   CollapsibleContent,
-  Textarea,
 } from '@ihui/ui-react'
 
 import { Loader2, ChevronDown } from 'lucide-react'
@@ -101,7 +100,7 @@ export function CompactionTab() {
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <div className="space-y-1">
             <Label className="text-label">{t('input')}</Label>
-            <Textarea
+            <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={12}

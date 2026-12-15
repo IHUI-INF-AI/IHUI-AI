@@ -17,7 +17,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Button, TapTarget, NativeSelect } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { ChevronDown, ChevronRight, Loader2, Mic, Users } from 'lucide-react'
 import {
   subscribeUserBroadcast,
@@ -256,7 +256,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
-                    <NativeSelect
+                    <select
                       className="rounded-md border border-border bg-background px-1 py-0.5"
                       aria-label={t('tierLabel')}
                       data-testid="collab-tier-select"
@@ -274,7 +274,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                           {t(collabTierLabelKey(wire))}
                         </option>
                       ))}
-                    </NativeSelect>
+                    </select>
                     {c.status !== 'revoked' && (
                       <button
                         type="button"

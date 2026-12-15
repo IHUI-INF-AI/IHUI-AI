@@ -23,7 +23,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
@@ -118,7 +117,7 @@ export function VideoGenLuma() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="luma-prompt">{t('prompt')}</Label>
-          <Textarea
+          <textarea
             id="luma-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

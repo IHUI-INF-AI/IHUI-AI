@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Share2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -172,7 +172,7 @@ export function GradeTab() {
 
       <Card title={t('gradeGrantTitle')}>
         <div className="mb-2 flex flex-wrap items-end gap-2">
-          <NativeSelect
+          <select
             className={field}
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
@@ -183,12 +183,8 @@ export function GradeTab() {
                 {String(emp.name ?? emp.id)}
               </option>
             ))}
-          </NativeSelect>
-          <NativeSelect
-            className={field}
-            value={gradeId}
-            onChange={(e) => setGradeId(e.target.value)}
-          >
+          </select>
+          <select className={field} value={gradeId} onChange={(e) => setGradeId(e.target.value)}>
             <option value="">{t('pickGrade')}</option>
             {grades
               .filter((g) => g.status === 'active')
@@ -197,24 +193,20 @@ export function GradeTab() {
                   {String(g.code)} {String(g.name)}
                 </option>
               ))}
-          </NativeSelect>
+          </select>
           <input
             type="date"
             className={field}
             value={effectiveFrom}
             onChange={(e) => setEffectiveFrom(e.target.value)}
           />
-          <NativeSelect
-            className={field}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          >
+          <select className={field} value={reason} onChange={(e) => setReason(e.target.value)}>
             {['hire', 'promotion', 'transfer', 'demotion', 'other'].map((r) => (
               <option key={r} value={r}>
                 {r}
               </option>
             ))}
-          </NativeSelect>
+          </select>
           <Button
             size="sm"
             disabled={!employeeId || !gradeId || grant.isPending}

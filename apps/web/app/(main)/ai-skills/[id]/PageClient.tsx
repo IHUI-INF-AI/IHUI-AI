@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -341,7 +341,7 @@ export default function AiSkillDetailPage() {
                     )}
                   </label>
                   {long ? (
-                    <Textarea
+                    <textarea
                       id={`var-${key}`}
                       value={val}
                       onChange={(e) => {

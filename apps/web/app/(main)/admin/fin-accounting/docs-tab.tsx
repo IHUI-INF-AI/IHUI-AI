@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Save, Trash2, FileUp, Link2 } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { ReconCard } from './recon-card'
@@ -480,18 +480,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={ledgerId}
-          onChange={(e) => setLedgerId(e.target.value)}
-        >
+        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}({l.currentPeriod})
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <Button
           size="sm"
           variant="outline"
@@ -531,14 +527,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               maxHeight={288}
             />
             <div className="mt-2 flex flex-wrap items-center gap-1">
-              <NativeSelect
+              <select
                 className={field}
                 value={invDirection}
                 onChange={(e) => setInvDirection(e.target.value as 'output' | 'input')}
               >
                 <option value="output">{t('invOutput')}</option>
                 <option value="input">{t('invInput')}</option>
-              </NativeSelect>
+              </select>
               <input
                 className={`${field} w-28`}
                 placeholder={t('invoiceNo')}
@@ -572,7 +568,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
               </Button>
             </div>
             <div className="mt-2 space-y-1">
-              <Textarea
+              <textarea
                 className={`${field} h-16 w-full`}
                 placeholder={t('invImportHint')}
                 value={invImportText}
@@ -603,7 +599,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
             ) : (
               <div className="mb-2 flex flex-wrap items-center gap-1">
                 <span className="text-size-caption text-muted-foreground">{t('pickAccount')}</span>
-                <NativeSelect
+                <select
                   className={field}
                   value={accountId}
                   onChange={(e) => setAccountId(e.target.value)}
@@ -614,7 +610,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       {a.bankName}({a.accountNo})
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
               </div>
             )}
             <div className="flex flex-wrap items-center gap-1">
@@ -676,14 +672,14 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 value={stDate}
                 onChange={(e) => setStDate(e.target.value)}
               />
-              <NativeSelect
+              <select
                 className={field}
                 value={stDirection}
                 onChange={(e) => setStDirection(e.target.value as 'in' | 'out')}
               >
                 <option value="in">{t('moneyIn')}</option>
                 <option value="out">{t('moneyOut')}</option>
-              </NativeSelect>
+              </select>
               <input
                 className={`${field} w-24`}
                 placeholder="0.00"
@@ -715,7 +711,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 <span className="text-muted-foreground">
                   {linkTarget.kind === 'invoice' ? t('linkInvoiceHint') : t('matchStatementHint')}
                 </span>
-                <NativeSelect
+                <select
                   className={field}
                   value={linkVoucherId}
                   onChange={(e) => setLinkVoucherId(e.target.value)}
@@ -727,7 +723,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
                       {v.summary ? ` · ${v.summary}` : ''}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
                 <Button
                   size="sm"
                   variant="outline"

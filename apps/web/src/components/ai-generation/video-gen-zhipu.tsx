@@ -23,7 +23,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
@@ -122,7 +121,7 @@ export function VideoGenZhipu() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="zhipu-video-prompt">{t('prompt')}</Label>
-          <Textarea
+          <textarea
             id="zhipu-video-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

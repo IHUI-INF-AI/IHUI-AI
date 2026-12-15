@@ -23,7 +23,6 @@ import {
   SelectContent,
   SelectItem,
   Switch,
-  Textarea,
 } from '@ihui/ui-react'
 import { textareaClass, LIST_CLASS_OPTIONS, LIST_CLASS_KEY } from './helpers'
 import { useZodForm } from '@/hooks/use-zod-form'
@@ -107,7 +106,7 @@ export function DictTypeDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="dt-desc">{t('dict.fieldDescription')}</Label>
-            <Textarea
+            <textarea
               id="dt-desc"
               {...form.register('description')}
               rows={2}
@@ -241,7 +240,7 @@ export function DictItemDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="di-remark">{t('dict.fieldRemark')}</Label>
-            <Textarea
+            <textarea
               id="di-remark"
               {...form.register('remark')}
               rows={2}

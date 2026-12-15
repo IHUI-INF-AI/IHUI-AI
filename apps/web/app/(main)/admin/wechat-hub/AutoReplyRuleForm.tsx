@@ -21,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
-  Textarea,
 } from '@ihui/ui-react'
 
 import type {
@@ -170,7 +169,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
               <Label htmlFor="wechat-rule-reply">
                 {form.matchType === 'agent' ? '人设 / 系统提示词' : '回复正文'}
               </Label>
-              <Textarea
+              <textarea
                 id="wechat-rule-reply"
                 value={form.replyText}
                 onChange={(event) => setForm({ ...form, replyText: event.target.value })}

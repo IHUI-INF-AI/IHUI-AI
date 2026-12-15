@@ -18,7 +18,6 @@ import {
   Button,
   Input,
   Badge,
-  NativeSelect,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -443,7 +442,7 @@ export default function AdminTopupConfigPage() {
               placeholder="输入充值金额"
               className="h-8 w-40"
             />
-            <NativeSelect
+            <select
               value={previewMethod}
               onChange={(e) => setPreviewMethod(e.target.value)}
               className="h-8 rounded-md border border-border bg-background px-2 text-body"
@@ -457,7 +456,7 @@ export default function AdminTopupConfigPage() {
                   </option>
                 ))
               )}
-            </NativeSelect>
+            </select>
             <Button size="sm" onClick={runPreview} disabled={previewMut.isPending}>
               {previewMut.isPending ? (
                 <Loader2 className="h-3 w-3 animate-spin" />

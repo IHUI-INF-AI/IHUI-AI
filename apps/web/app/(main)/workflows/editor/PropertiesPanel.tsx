@@ -14,7 +14,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import type { Node } from '@xyflow/react'
 import type { StepNodeData, WorkflowStep } from './types'
@@ -95,7 +94,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
         {(data.stepType === 'echo' || data.stepType === 'llm') && (
           <div className="space-y-1">
             <Label htmlFor="prop-input">{t('editor.input')}</Label>
-            <Textarea
+            <textarea
               id="prop-input"
               value={step.input ?? ''}
               onChange={(e) => setStr('input', e.target.value)}
@@ -128,7 +127,7 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="prop-input">{t('editor.input')}</Label>
-              <Textarea
+              <textarea
                 id="prop-input"
                 value={step.input ?? ''}
                 onChange={(e) => setStr('input', e.target.value)}

@@ -22,7 +22,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 export interface AiInputImage {
   url: string
@@ -137,7 +137,7 @@ export function AiInputBar({
         </div>
       )}
 
-      <Textarea
+      <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

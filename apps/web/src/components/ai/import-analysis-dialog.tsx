@@ -36,7 +36,6 @@ import {
   Input,
   Label,
   SelectableCard,
-  NativeSelect,
 } from '@ihui/ui-react'
 
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -224,7 +223,7 @@ export function ImportAnalysisDialog({
                   {t('analysisBrowseAll', { count: catalog.all.length })}
                 </summary>
                 <div className="mt-1.5 space-y-1.5">
-                  <NativeSelect
+                  <select
                     aria-label={t('analysisCategoryLabel')}
                     data-testid="import-analysis-category"
                     className="w-full rounded-md border border-border bg-background px-2 py-1 text-size-caption"
@@ -237,7 +236,7 @@ export function ImportAnalysisDialog({
                         {c.categoryZh}({c.count})
                       </option>
                     ))}
-                  </NativeSelect>
+                  </select>
                   {categoryId !== null && (
                     <div className="grid grid-cols-1 gap-1 min-[480px]:grid-cols-2">
                       {inCategory.map((s) => (

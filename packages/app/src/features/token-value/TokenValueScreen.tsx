@@ -121,7 +121,7 @@ export function TokenValueScreen({
                 >
                   {p.popular ? (
                     <View style={styles.popularBadge}>
-                      <Text style={styles.popularText}>{t('tokenValue.popular')}</Text>
+                      <Text style={styles.popularText} numberOfLines={1}>{t('tokenValue.popular')}</Text>
                     </View>
                   ) : null}
                   <Text style={styles.pkgTokens}>{formatToken(p.tokens)}</Text>

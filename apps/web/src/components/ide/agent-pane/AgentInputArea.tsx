@@ -5,7 +5,7 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:顶部 Agent 任务输入区从 agent-pane.tsx 抽出
 import { useTranslations } from 'next-intl'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Loader2, Play } from 'lucide-react'
 import { MODEL_OPTIONS } from './model'
 
@@ -36,7 +36,7 @@ export function AgentInputArea({
   const t = useTranslations('ide')
   return (
     <div className="shrink-0 space-y-2 bg-card p-2">
-      <Textarea
+      <textarea
         data-testid="agent-pane-goal-input"
         value={goal}
         onChange={(e) => onGoalChange(e.target.value)}
@@ -60,7 +60,7 @@ export function AgentInputArea({
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('agentPane.criteriaLabel')}
         </span>
-        <Textarea
+        <textarea
           data-testid="agent-pane-criteria-input"
           value={criteria}
           onChange={(e) => onCriteriaChange(e.target.value)}
@@ -72,7 +72,7 @@ export function AgentInputArea({
         />
       </label>
       <div className="flex items-center gap-1.5">
-        <NativeSelect
+        <select
           value={model}
           onChange={(e) => onModelChange(e.target.value)}
           disabled={isRunning}
@@ -84,7 +84,7 @@ export function AgentInputArea({
               {opt.labelKey ? t(opt.labelKey) : opt.label}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <div className="flex-1" />
         <Button
           type="button"

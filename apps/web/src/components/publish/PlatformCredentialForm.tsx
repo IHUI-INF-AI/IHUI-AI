@@ -26,7 +26,6 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -170,7 +169,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
       <div className="space-y-1">
         {labelEl}
         <div className="relative">
-          <Textarea
+          <textarea
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}

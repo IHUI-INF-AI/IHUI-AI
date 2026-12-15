@@ -9,16 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useRouter, useParams } from 'next/navigation'
 import { Save, Trash2, Copy, Loader2 } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell, AdminPageTitle } from '@/components/common'
@@ -210,7 +201,7 @@ export default function EditThemePage() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-label">字体</Label>
-              <NativeSelect
+              <select
                 value={form.font}
                 onChange={(e) => set('font', e.target.value)}
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
@@ -220,7 +211,7 @@ export default function EditThemePage() {
                     {f}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
           </CardContent>
         </Card>

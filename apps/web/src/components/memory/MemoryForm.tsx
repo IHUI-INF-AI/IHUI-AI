@@ -5,7 +5,7 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { Loader2 } from 'lucide-react'
 import { MEMORY_SCOPE_OPTIONS, MEMORY_TYPE_OPTIONS } from '@/lib/memory-api'
 import type { MemoryCreateInput } from '@/lib/memory-api'
@@ -69,7 +69,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
           <label htmlFor={`${fid}-scope`} className={labelCls}>
             作用域
           </label>
-          <NativeSelect
+          <select
             id={`${fid}-scope`}
             value={scope}
             onChange={(e) => setScope(e.target.value as MemoryScope)}
@@ -80,13 +80,13 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
                 {o.label} · {o.desc}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${fid}-type`} className={labelCls}>
             类型
           </label>
-          <NativeSelect
+          <select
             id={`${fid}-type`}
             value={type}
             onChange={(e) => setType(e.target.value as MemoryEntryType)}
@@ -97,7 +97,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
                 {o.label}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
       </div>
 
@@ -117,7 +117,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
         <label htmlFor={`${fid}-text`} className={cn(labelCls, 'flex items-center gap-1')}>
           记忆内容 <span className="text-destructive">*</span>
         </label>
-        <Textarea
+        <textarea
           id={`${fid}-text`}
           value={text}
           onChange={(e) => setText(e.target.value)}

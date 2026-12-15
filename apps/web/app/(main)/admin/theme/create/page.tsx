@@ -8,16 +8,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { Save, X } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
@@ -164,7 +155,7 @@ export default function CreateThemePage() {
             </div>
             <div className="space-y-1.5">
               <Label className="text-label">字体</Label>
-              <NativeSelect
+              <select
                 value={form.font}
                 onChange={(e) => set('font', e.target.value)}
                 className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
@@ -174,7 +165,7 @@ export default function CreateThemePage() {
                     {f}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
           </CardContent>
         </Card>

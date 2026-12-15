@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { Button, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM, RESOURCE as ATT_RESOURCE } from './helpers'
 import { DataTable } from '@/components/data/DataTable'
@@ -339,7 +339,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
           <div className="flex flex-wrap items-end gap-2">
             <label className="font-[weight:inherit] text-body">
               {t('colEmployee')}
-              <NativeSelect
+              <select
                 className={inputCls}
                 value={empForm.employeeId}
                 onChange={(e) => {
@@ -353,7 +353,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
                     {e.employeeNo} · {e.name}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colBaseSalary')}
@@ -511,7 +511,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
           <div className="flex flex-wrap items-end gap-2">
             <label className="font-[weight:inherit] text-body">
               {t('colEmployee')}
-              <NativeSelect
+              <select
                 className={inputCls}
                 value={taxForm.employeeId}
                 onChange={(e) => {
@@ -525,7 +525,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
                     {e.employeeNo} · {e.name}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colChildrenCount')}
@@ -557,7 +557,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colHousingType')}
-              <NativeSelect
+              <select
                 className={inputCls}
                 value={taxForm.housingType}
                 onChange={(e) =>
@@ -570,7 +570,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
                 <option value="none">{t('housingNone')}</option>
                 <option value="rent">{t('housingRent')}</option>
                 <option value="loan">{t('housingLoan')}</option>
-              </NativeSelect>
+              </select>
             </label>
             <label className="font-[weight:inherit] text-body">
               {t('colOtherDeduction')}

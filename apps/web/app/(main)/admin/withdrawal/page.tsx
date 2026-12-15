@@ -9,8 +9,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { Banknote, Check, X } from 'lucide-react'
-import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
-import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
+import { Button, SearchInput } from '@ihui/ui-react'
+import {
+  TruncatedText,
+  AdminPageContainer,
+  AdminPageTitle,
+} from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { fetchApi } from '@/lib/api'
 import { useWithdrawalMachine } from '@/lib/workflows'
@@ -181,7 +185,7 @@ export default function AdminWithdrawalPage() {
           placeholder={t('searchPlaceholder')}
           wrapperClassName="flex-1 max-w-sm"
         />
-        <NativeSelect
+        <select
           value={status}
           onChange={(e) => {
             setStatus(e.target.value as WithdrawalStatus | 'all')
@@ -195,7 +199,7 @@ export default function AdminWithdrawalPage() {
               {t(STATUS_KEY[s] ?? 'status.unknown')}
             </option>
           ))}
-        </NativeSelect>
+        </select>
       </div>
 
       <DataTable

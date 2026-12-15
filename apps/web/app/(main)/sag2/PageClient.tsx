@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, SelectableChip, Textarea } from '@ihui/ui-react'
+import { Button, Input, SelectableChip } from '@ihui/ui-react'
 
 import {
   sag2AddDocument,
@@ -417,7 +417,7 @@ export default function PageClient({
 
           <label className="font-[weight:inherit] flex min-h-0 flex-1 flex-col gap-1 text-label text-muted-foreground">
             {t('docsContent')}
-            <Textarea
+            <textarea
               value={docContent}
               onChange={(e) => setDocContent(e.target.value)}
               placeholder={t('contentPlaceholder')}

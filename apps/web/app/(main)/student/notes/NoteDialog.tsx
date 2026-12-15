@@ -17,7 +17,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { AttachmentsUpload } from '@/components/form/AttachmentsUpload'
 import type { Note, NoteForm } from './types'
@@ -58,7 +57,11 @@ export function NoteDialog({
             <DialogTitle>{editing ? t('edit') : t('create')}</DialogTitle>
             <DialogDescription>{t('subtitle')}</DialogDescription>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="n-title">{t('titleField')}</Label>
             <Input
@@ -69,7 +72,7 @@ export function NoteDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="n-content">{t('contentField')}</Label>
-            <Textarea
+            <textarea
               id="n-content"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}

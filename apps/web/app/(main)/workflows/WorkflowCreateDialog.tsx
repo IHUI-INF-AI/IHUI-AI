@@ -23,7 +23,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { WorkflowEditor } from './editor/WorkflowEditor'
 import type { TriggerType, WorkflowForm, WorkflowStep } from './types'
@@ -94,7 +93,11 @@ export function WorkflowCreateDialog({
             <DialogTitle>{t('create.title')}</DialogTitle>
             <DialogDescription>{t('create.desc')}</DialogDescription>
           </DialogHeader>
-          {formErr && <div className="form-error">{formErr}</div>}
+          {formErr && (
+            <div className="form-error">
+              {formErr}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="wf-name">{t('create.name')}</Label>
@@ -125,7 +128,7 @@ export function WorkflowCreateDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="wf-desc">{t('create.description')}</Label>
-            <Textarea
+            <textarea
               id="wf-desc"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}

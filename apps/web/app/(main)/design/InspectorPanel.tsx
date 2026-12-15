@@ -5,7 +5,6 @@
 'use client'
 
 import { rnRadius } from '@ihui/design-tokens'
-import { Textarea } from '@ihui/ui-react'
 
 import { useTranslations } from 'next-intl'
 import type { Dispatch, SetStateAction } from 'react'
@@ -164,7 +163,7 @@ export function InspectorPanel({
               </button>
               {commentOpen && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <Textarea
+                  <textarea
                     value={commentText}
                     onChange={(e) => onCommentTextChange(e.target.value)}
                     placeholder={t('design.commentPlaceholder')}

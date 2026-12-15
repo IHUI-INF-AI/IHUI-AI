@@ -27,7 +27,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { CenteredText } from '@/components/common/CenteredText'
 import { useToast } from '@/hooks/use-toast'
@@ -265,7 +264,11 @@ export function KanbanBoard() {
                   <DialogDescription>{t('title')}</DialogDescription>
                 </DialogHeader>
 
-                {createError && <div className="form-error">{createError}</div>}
+                {createError && (
+                  <div className="form-error">
+                    {createError}
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="task-name">{tc('add')}</Label>
@@ -279,7 +282,7 @@ export function KanbanBoard() {
 
                 <div className="space-y-2">
                   <Label htmlFor="task-desc">{tc('remark')}</Label>
-                  <Textarea
+                  <textarea
                     id="task-desc"
                     value={createDesc}
                     onChange={(e) => setCreateDesc(e.target.value)}

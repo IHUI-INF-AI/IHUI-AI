@@ -21,7 +21,6 @@ import {
   Input,
   Label,
   SelectableChip,
-  Textarea,
 } from '@ihui/ui-react'
 
 interface BusinessCard {
@@ -171,7 +170,9 @@ export default function BusinessCardEditPage() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <CreditCard className="h-6 w-6 text-primary" />
-          <h1 className="page-heading">{editId ? t('editTitle') : t('createTitle')}</h1>
+          <h1 className="page-heading">
+            {editId ? t('editTitle') : t('createTitle')}
+          </h1>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
@@ -196,7 +197,11 @@ export default function BusinessCardEditPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={submit} className="space-y-4">
-              {err && <div className="form-error">{err}</div>}
+              {err && (
+                <div className="form-error">
+                  {err}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
                 {FIELDS.map((f) => (
@@ -215,7 +220,7 @@ export default function BusinessCardEditPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="bc-bio">{t('bioLabel')}</Label>
-                <Textarea
+                <textarea
                   id="bc-bio"
                   value={form.intro}
                   onChange={(e) => setForm((p) => ({ ...p, intro: e.target.value }))}

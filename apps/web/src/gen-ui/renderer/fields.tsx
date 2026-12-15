@@ -21,7 +21,6 @@ import {
   SelectValue,
   Switch,
   SelectableChip,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { CompiledField, FormValue } from '../spec/compile'
@@ -38,7 +37,7 @@ interface ControlProps {
 
 function TextAreaControl({ field, value, disabled, onChange }: ControlProps) {
   return (
-    <Textarea
+    <textarea
       id={`gen-ui-${field.key}`}
       className={cn(
         'font-[weight:inherit] min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-body shadow-elevation-sm',

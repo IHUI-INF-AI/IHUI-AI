@@ -5,7 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Input, Textarea } from '@ihui/ui-react'
+import { Input } from '@ihui/ui-react'
 import type { Question } from './types'
 
 interface Props {
@@ -101,7 +101,7 @@ export function AnswerInput({ question, value, onChange }: Props) {
     )
   }
   return (
-    <Textarea
+    <textarea
       value={typeof value === 'string' ? value : ''}
       onChange={(e) => onChange(e.target.value)}
       rows={4}

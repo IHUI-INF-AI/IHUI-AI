@@ -18,7 +18,7 @@ import {
   selectionToAnchor,
   updateAnnotationComment,
 } from '@/lib/annotations'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 interface ReplyAnnotationLayerProps {
@@ -212,7 +212,7 @@ export function ReplyAnnotationLayer({
           }}
           data-testid="annotation-popover"
         >
-          <Textarea
+          <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={t('placeholder')}
@@ -324,7 +324,7 @@ export function ReplyAnnotationLayer({
 
                   {editingId === ann.id && (
                     <div className="mt-1 space-y-1" data-testid={`annotation-edit-box-${ann.id}`}>
-                      <Textarea
+                      <textarea
                         value={editDraft}
                         onChange={(e) => setEditDraft(e.target.value)}
                         rows={2}

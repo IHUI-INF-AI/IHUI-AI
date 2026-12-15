@@ -9,7 +9,7 @@ import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WalletBalance, WalletFlowItem, WalletOverview, WalletScreenProps } from '../../types'
 
-import { rnControlHeight, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { TextField } from '../../components/TextField'
@@ -372,7 +372,7 @@ function createStyles(tk: AppThemeTokens) {
     convertRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     convertInput: {
       flex: 1,
-      minHeight: rnControlHeight.touch,
+      minHeight: 44,
       borderWidth: 1,
       borderColor: tk.stroke.default,
       borderRadius: rnRadius.lg,

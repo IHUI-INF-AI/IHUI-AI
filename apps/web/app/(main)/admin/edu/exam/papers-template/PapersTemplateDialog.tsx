@@ -16,7 +16,6 @@ import {
   Button,
   Input,
   Label,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { textareaClass } from '@/lib/edu'
@@ -56,7 +55,11 @@ export function PapersTemplateDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="t-name">{t('nameLabel')}</Label>
             <Input
@@ -75,7 +78,7 @@ export function PapersTemplateDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="t-config">{t('configLabel')}</Label>
-            <Textarea
+            <textarea
               id="t-config"
               value={form.config}
               onChange={(e) => setForm({ ...form, config: e.target.value })}

@@ -22,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
-  Textarea,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatMessageKind, WechatSendResult } from '@ihui/types'
@@ -158,7 +157,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
         ) : (
           <div className="space-y-1">
             <Label htmlFor="wechat-send-text">正文</Label>
-            <Textarea
+            <textarea
               id="wechat-send-text"
               value={text}
               onChange={(e) => setText(e.target.value)}

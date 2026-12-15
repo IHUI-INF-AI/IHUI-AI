@@ -12,7 +12,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ChevronRight, Search } from 'lucide-react-native'
-import { rnControlHeight, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurfaceRaised, Input, Tappable } from '@ihui/ui-native'
 import {
   FUNCTION_CATALOG,
@@ -41,7 +41,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.medium,
+      height: 40,
       borderRadius: rnRadiusFor.control,
       borderWidth: 1,
       borderColor: tk.stroke.field,

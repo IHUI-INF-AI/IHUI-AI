@@ -20,7 +20,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { Homework, HForm } from './types'
@@ -54,7 +53,11 @@ export function HomeworkDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="h-title">{t('fieldTitle')}</Label>
             <Input
@@ -65,7 +68,7 @@ export function HomeworkDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="h-desc">{t('fieldDescription')}</Label>
-            <Textarea
+            <textarea
               id="h-desc"
               className={textareaClass}
               rows={4}

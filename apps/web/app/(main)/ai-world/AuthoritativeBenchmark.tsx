@@ -18,23 +18,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@ihui/ui-react'
 import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import raw from '@/data/authoritative-leaderboard.json'
 import { apiOrThrow } from '@/lib/api'
@@ -633,7 +617,7 @@ function LmarenaTable({ data }: { data: Data }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <select
           value={active?.id ?? 'overall'}
           onChange={(e) => setScope(e.target.value)}
           className="font-[weight:inherit] h-7 rounded-md border bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-ring"
@@ -644,7 +628,7 @@ function LmarenaTable({ data }: { data: Data }) {
               {c.label}（{c.count}）
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <span className="text-caption text-muted-foreground">
           {active?.count ?? 0} 个模型 · {formatVotes(active?.votes ?? 0)} 票 · 官方全量{' '}
           {active?.count ?? 0} 行，已载入 {rows.length} 行，已显示 {shown.length}
@@ -839,7 +823,7 @@ function BoardsTable({ data }: { data: Data }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <select
           value={active.id}
           onChange={(event) => setBoardId(event.target.value)}
           className="font-[weight:inherit] h-7 max-w-[260px] rounded-md border bg-card px-2 text-label text-foreground outline-none focus:ring-1 focus:ring-ring"
@@ -850,7 +834,7 @@ function BoardsTable({ data }: { data: Data }) {
               {board.shortName}（{board.boardSize}）
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <span
           className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-badge font-medium ${
             active.live

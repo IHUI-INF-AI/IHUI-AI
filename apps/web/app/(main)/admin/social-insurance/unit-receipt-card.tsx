@@ -15,7 +15,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Empty, field } from '../hr-lifecycle/ui'
@@ -237,7 +237,7 @@ export function UnitReceiptCard({ period }: { period: string }) {
       <div className="grid gap-2 rounded-md border border-stroke-subtle p-3 md:grid-cols-3 xl:grid-cols-6">
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">回执类型</span>
-          <NativeSelect
+          <select
             className={field}
             value={form.receiptType}
             onChange={(event) =>
@@ -249,7 +249,7 @@ export function UnitReceiptCard({ period }: { period: string }) {
                 {item.label}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </label>
         <label className="space-y-1 text-label">
           <span className="text-muted-foreground">官方流水号</span>

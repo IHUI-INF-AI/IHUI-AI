@@ -16,7 +16,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  Textarea,
 } from '@ihui/ui-react'
 
 export interface JwtDialogState {
@@ -79,7 +78,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="checkin-jwt-update">{t('jwt')}</Label>
-              <Textarea
+              <textarea
                 id="checkin-jwt-update"
                 value={jwt.text}
                 onChange={(e) => jwt.onTextChange(e.target.value)}
@@ -153,7 +152,7 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
             <p className="text-label text-muted-foreground">{t('deviceMapProxyHint')}</p>
             <div className="space-y-1.5">
               <Label htmlFor="checkin-device-map-update">{t('deviceMap')}</Label>
-              <Textarea
+              <textarea
                 id="checkin-device-map-update"
                 value={deviceMap.text}
                 onChange={(e) => deviceMap.onTextChange(e.target.value)}
@@ -183,13 +182,19 @@ export function AccountDialogs({ jwt, group, deviceMap, remove }: AccountDialogs
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('deleteTitle')}</DialogTitle>
-            <DialogDescription>{t('deleteDescription', { name: remove.name })}</DialogDescription>
+            <DialogDescription>
+              {t('deleteDescription', { name: remove.name })}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={remove.onClose} disabled={remove.deleting}>
               {t('cancel')}
             </Button>
-            <Button variant="destructive" onClick={remove.onConfirm} disabled={remove.deleting}>
+            <Button
+              variant="destructive"
+              onClick={remove.onConfirm}
+              disabled={remove.deleting}
+            >
               {remove.deleting && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
               {t('confirmDelete')}
             </Button>

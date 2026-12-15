@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Bug, AlertTriangle, AlertOctagon, CheckCircle2, Loader2, Filter } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Button, Card, CardContent, NativeSelect } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
@@ -304,7 +304,7 @@ export default function ErrorDashboardPage() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <span className="text-label text-muted-foreground">{t('errorDash.filterLevel')}</span>
-              <NativeSelect
+              <select
                 aria-label={t('errorDash.filterLevel')}
                 value={severityFilter}
                 onChange={(e) => {
@@ -320,13 +320,13 @@ export default function ErrorDashboardPage() {
                     {SEVERITY_STYLE[v].label}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-label text-muted-foreground">
                 {t('errorDash.filterStatus')}
               </span>
-              <NativeSelect
+              <select
                 aria-label={t('errorDash.filterStatus')}
                 value={statusFilter}
                 onChange={(e) => {
@@ -341,7 +341,7 @@ export default function ErrorDashboardPage() {
                     {STATUS_STYLE[v].label}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
             <Button
               variant="outline"

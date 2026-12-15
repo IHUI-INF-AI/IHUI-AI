@@ -26,7 +26,7 @@ import {
   noteKeyDown,
   noteKeyUp,
 } from '@ihui/shared/chat/enter-submit'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 // 2026-11-16 用户定档:输入不设字数上限(移除 MAX_LENGTH 截断),字符计数仅作参考。
 const MAX_HEIGHT_PX = 320 // 拖拽上限,超出后内部滚动
@@ -299,7 +299,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             </TapTarget>
           </div>
         ) : null}
-        <Textarea
+        <textarea
           ref={innerRef}
           value={text}
           onChange={(e) => {
@@ -388,8 +388,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           不挡字符计数(字符计数在 bottom-2)。 */}
         {text.length > 0 && (
           <Tooltip content={t('clearInputTitle')}>
-            <Button
-              size="icon-3xs"
+            <Button size="icon-3xs"
               aria-label={t('clearInputAriaLabel')}
               onClick={onClear}
               disabled={isStreaming}
@@ -400,8 +399,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
                 'opacity-0 hover:bg-accent hover:text-accent-foreground',
                 'group-hover:opacity-100 touch-reveal focus-visible:opacity-100',
               )}
-              variant="icon-muted"
-            >
+             variant="icon-muted">
               <Brush aria-hidden="true" />
             </Button>
           </Tooltip>

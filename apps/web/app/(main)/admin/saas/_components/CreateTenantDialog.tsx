@@ -16,7 +16,6 @@ import {
   Input,
   Label,
   Button,
-  NativeSelect,
 } from '@ihui/ui-react'
 
 import { selectClass } from '../helpers'
@@ -94,7 +93,7 @@ export function CreateTenantDialog({
           </div>
           <div className="space-y-1.5">
             <label className="text-body font-medium">{t('form.plan')}</label>
-            <NativeSelect
+            <select
               className={selectClass + ' w-full'}
               value={form.plan ?? 'free'}
               onChange={(e) => onChange({ ...form, plan: e.target.value as TenantForm['plan'] })}
@@ -103,7 +102,7 @@ export function CreateTenantDialog({
               <option value="free">{t('form.planFree')}</option>
               <option value="pro">{t('form.planPro')}</option>
               <option value="enterprise">{t('form.planEnterprise')}</option>
-            </NativeSelect>
+            </select>
           </div>
           <DialogFooter className="gap-2 min-[640px]:flex-nowrap">
             <Button

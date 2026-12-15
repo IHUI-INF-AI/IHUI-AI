@@ -21,17 +21,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  TapTarget,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, TapTarget } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -230,7 +220,7 @@ export default function EduCourseLearnPage() {
                 <Label htmlFor="note" className="text-label">
                   {t('noteLabel')}
                 </Label>
-                <Textarea
+                <textarea
                   id="note"
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
@@ -276,7 +266,9 @@ export default function EduCourseLearnPage() {
                   {s.completed ? (
                     <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <span className="w-3.5 shrink-0 text-center meta-text">{i + 1}</span>
+                    <span className="w-3.5 shrink-0 text-center meta-text">
+                      {i + 1}
+                    </span>
                   )}
                   <span className="line-clamp-1 flex-1">{s.title}</span>
                 </TapTarget>
@@ -322,12 +314,16 @@ export default function EduCourseLearnPage() {
               </div>
               <div className="max-h-64 space-y-2 overflow-y-auto">
                 {(qaList ?? []).length === 0 ? (
-                  <p className="py-4 text-center meta-text">{t('qaEmpty')}</p>
+                  <p className="py-4 text-center meta-text">
+                    {t('qaEmpty')}
+                  </p>
                 ) : (
                   (qaList ?? []).map((qa) => (
                     <div key={qa.id} className="rounded-md border p-2">
                       <p className="text-label font-medium">{qa.question}</p>
-                      {qa.answer && <p className="mt-1 meta-text">{qa.answer}</p>}
+                      {qa.answer && (
+                        <p className="mt-1 meta-text">{qa.answer}</p>
+                      )}
                       <p className="mt-1 meta-text">
                         {qa.author} · {fmt(qa.createdAt)}
                       </p>

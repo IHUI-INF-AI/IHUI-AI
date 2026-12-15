@@ -5,18 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Check,
-  Loader2,
-  MessageSquare,
-  RefreshCw,
-  RotateCcw,
-  Send,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Check, Loader2, MessageSquare, RefreshCw, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 import {
   createDocumentAnnotation,
@@ -110,7 +100,9 @@ export function DocumentAnnotationsPanel({
 
   const roots = React.useMemo(
     () =>
-      items.filter((item) => !item.parentId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      items
+        .filter((item) => !item.parentId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [items],
   )
   /** 可交回主 AI 的 AI 预审结论:必须有锚点,人工批注永不混入。 */
@@ -235,10 +227,7 @@ export function DocumentAnnotationsPanel({
             </span>
           </div>
           {documentTitle ? (
-            <p
-              className="mt-0.5 truncate text-size-caption text-muted-foreground"
-              title={documentTitle}
-            >
+            <p className="mt-0.5 truncate text-size-caption text-muted-foreground" title={documentTitle}>
               {documentTitle}
             </p>
           ) : null}
@@ -261,9 +250,7 @@ export function DocumentAnnotationsPanel({
                       (finding, index) =>
                         `${index + 1}. [${finding.label || 'AI 预审'}] ${finding.body}`,
                     )
-                    .join(
-                      '\n\n',
-                    )}\n\n请基于以上全部 AI 预审结论,给出可执行的修订方案,并指出需要补充的证据。`,
+                    .join('\n\n')}\n\n请基于以上全部 AI 预审结论,给出可执行的修订方案,并指出需要补充的证据。`,
                   anchor: rawAnchor as unknown as AnnotationAnchor,
                   source: 'ai-finding',
                   paneId,
@@ -306,7 +293,7 @@ export function DocumentAnnotationsPanel({
       </div>
 
       <div className="shrink-0 space-y-1.5 p-3">
-        <Textarea
+        <textarea
           value={composer}
           onChange={(e) => setComposer(e.target.value)}
           rows={3}
@@ -316,20 +303,14 @@ export function DocumentAnnotationsPanel({
           data-testid="annotation-composer"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-size-badge text-muted-foreground">
-            选中正文后“添加到任务”会自动存为锚点批注
-          </span>
+          <span className="text-size-badge text-muted-foreground">选中正文后“添加到任务”会自动存为锚点批注</span>
           <Button
             size="xs"
             onClick={() => void submitRoot()}
             disabled={!composer.trim() || submitting}
             className="gap-1 px-2 text-size-caption"
           >
-            {submitting ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Send className="h-3 w-3" />
-            )}
+            {submitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
             发表批注
           </Button>
         </div>
@@ -411,9 +392,7 @@ export function DocumentAnnotationsPanel({
                           <span className="font-medium text-foreground">{reply.author}</span>
                           <span>{formatTime(reply.createdAt)}</span>
                         </div>
-                        <p className="whitespace-pre-wrap break-words text-foreground">
-                          {reply.body}
-                        </p>
+                        <p className="whitespace-pre-wrap break-words text-foreground">{reply.body}</p>
                       </div>
                     ))}
                   </div>
@@ -421,7 +400,7 @@ export function DocumentAnnotationsPanel({
 
                 {replyTarget === root.id ? (
                   <div className="mt-2 space-y-1">
-                    <Textarea
+                    <textarea
                       value={replyBody}
                       onChange={(e) => setReplyBody(e.target.value)}
                       rows={2}
@@ -448,11 +427,7 @@ export function DocumentAnnotationsPanel({
                         disabled={!replyBody.trim() || replyBusy}
                         onClick={() => void submitReply(root.id)}
                       >
-                        {replyBusy ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Send className="h-3 w-3" />
-                        )}
+                        {replyBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                         发送
                       </Button>
                     </div>

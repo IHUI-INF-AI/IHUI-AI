@@ -18,7 +18,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 
 interface Props {
@@ -60,7 +59,11 @@ export function AsksDialog({
             <DialogTitle>{t('askQuestion')}</DialogTitle>
             <DialogDescription>{t('subtitle')}</DialogDescription>
           </DialogHeader>
-          {formError && <div className="form-error">{formError}</div>}
+          {formError && (
+            <div className="form-error">
+              {formError}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="ask-title">{t('title')}</Label>
             <Input
@@ -73,7 +76,7 @@ export function AsksDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="ask-content">{t('content')}</Label>
-            <Textarea
+            <textarea
               id="ask-content"
               value={content}
               onChange={(e) => setContent(e.target.value)}

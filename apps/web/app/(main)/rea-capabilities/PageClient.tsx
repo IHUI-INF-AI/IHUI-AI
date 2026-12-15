@@ -16,7 +16,7 @@ import {
   type ReaSource,
 } from '@/data/rea-capabilities'
 import { Badge } from '@/components/data'
-import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
@@ -109,7 +109,7 @@ export default function ReaCapabilitiesPageClient() {
         />
         <div className="flex items-center gap-1">
           <Filter className="h-4 w-4 text-muted-foreground" />
-          <NativeSelect
+          <select
             value={category}
             onChange={(e) => setCategory(e.target.value as ReaCategory | '')}
             className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
@@ -121,8 +121,8 @@ export default function ReaCapabilitiesPageClient() {
                 {CATEGORY_LABEL[c]}
               </option>
             ))}
-          </NativeSelect>
-          <NativeSelect
+          </select>
+          <select
             value={source}
             onChange={(e) => setSource(e.target.value as ReaSource | '')}
             className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
@@ -134,7 +134,7 @@ export default function ReaCapabilitiesPageClient() {
                 {SOURCE_LABEL[s]}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
       </div>
 

@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { ArchiveRestore, Link2, Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 
@@ -98,14 +98,14 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
   return (
     <Card title={t('clientOpsTitle')}>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <NativeSelect className={field} value={clientId} onChange={(e) => pick(e.target.value)}>
+        <select className={field} value={clientId} onChange={(e) => pick(e.target.value)}>
           <option value="">{t('selectClient')}</option>
           {clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
       </div>
 
       {!clientId ? (
@@ -125,14 +125,14 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
               value={form.taxNo}
               onChange={(e) => setForm({ ...form, taxNo: e.target.value })}
             />
-            <NativeSelect
+            <select
               className={field}
               value={form.taxpayerType}
               onChange={(e) => setForm({ ...form, taxpayerType: e.target.value })}
             >
               <option value="small">{t('small')}</option>
               <option value="general">{t('general')}</option>
-            </NativeSelect>
+            </select>
             <input
               className={field}
               placeholder={t('industry')}
@@ -171,7 +171,7 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
           </div>
 
           <div className="flex flex-wrap items-end gap-2 pt-1">
-            <NativeSelect
+            <select
               className={field}
               value={ledgerToBind}
               onChange={(e) => setLedgerToBind(e.target.value)}
@@ -182,7 +182,7 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
                   {l.name}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
             <Button
               size="sm"
               variant="outline"

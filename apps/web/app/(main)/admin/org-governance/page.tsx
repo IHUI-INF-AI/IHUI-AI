@@ -30,16 +30,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Building2, Coins, Database, Layers, ScrollText, ShieldCheck } from 'lucide-react'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Textarea,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { DataTable } from '@/components/data/DataTable'
 import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -277,7 +268,7 @@ function PolicyEditor({
       {policyKey === 'model_allowlist' ? (
         <div className="space-y-2">
           <p className="text-label text-muted-foreground">{t('allowlistHint')}</p>
-          <Textarea
+          <textarea
             data-testid={`policy-${policyKey}-input`}
             value={modelIdsText}
             onChange={(e) => setModelIdsText(e.target.value)}
@@ -286,7 +277,7 @@ function PolicyEditor({
           />
           <div className="flex items-center gap-2">
             <span className="text-label text-muted-foreground">{t('allowlistMode')}</span>
-            <NativeSelect
+            <select
               data-testid={`policy-${policyKey}-mode`}
               value={mode}
               onChange={(e) => setMode(e.target.value === 'block' ? 'block' : 'allow')}
@@ -294,7 +285,7 @@ function PolicyEditor({
             >
               <option value="allow">{t('modeAllow')}</option>
               <option value="block">{t('modeBlock')}</option>
-            </NativeSelect>
+            </select>
           </div>
         </div>
       ) : null}
@@ -302,7 +293,7 @@ function PolicyEditor({
       {policyKey === 'feature_flags' ? (
         <div className="space-y-2">
           <p className="text-label text-muted-foreground">{t('flagsHint')}</p>
-          <Textarea
+          <textarea
             data-testid={`policy-${policyKey}-input`}
             value={flagsText}
             onChange={(e) => setFlagsText(e.target.value)}

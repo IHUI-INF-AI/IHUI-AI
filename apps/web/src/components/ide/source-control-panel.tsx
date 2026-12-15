@@ -36,7 +36,7 @@ import {
   Download,
   Loader2,
 } from 'lucide-react'
-import { TapTarget, Button, Textarea } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 /** unknown 错误归一化为字符串 */
 function errMsg(e: unknown): string {
@@ -345,7 +345,7 @@ export function SourceControlPanel() {
       </div>
 
       <div className="px-2 py-1">
-        <Textarea
+        <textarea
           value={commitMessage}
           onChange={(e) => setCommitMessage(e.target.value)}
           placeholder={t('sourceControl.commitPlaceholder')}

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, Trash2, ChevronDown } from 'lucide-react'
-import { Button, Input, Card, CardContent, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, Card, CardContent } from '@ihui/ui-react'
 import type {
   SubagentDispatchInput,
   AgentRole,
@@ -115,7 +115,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         <label htmlFor={`${fid}-goal`} className={labelClass}>
           {t('fields.goal')} *
         </label>
-        <Textarea
+        <textarea
           id={`${fid}-goal`}
           className={textareaClass}
           value={goal}
@@ -130,7 +130,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-affected`} className={labelClass}>
             {t('fields.affectedFilesPerLine')}*
           </label>
-          <Textarea
+          <textarea
             id={`${fid}-affected`}
             className={textareaClass}
             value={affectedFiles}
@@ -143,7 +143,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-forbidden`} className={labelClass}>
             {t('fields.forbiddenPerLine')}
           </label>
-          <Textarea
+          <textarea
             id={`${fid}-forbidden`}
             className={textareaClass}
             value={forbidden}
@@ -155,7 +155,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-verify`} className={labelClass}>
             {t('fields.verifyCommands')}
           </label>
-          <Textarea
+          <textarea
             id={`${fid}-verify`}
             className={textareaClass}
             value={verifyCommands}
@@ -167,7 +167,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-constraints`} className={labelClass}>
             {t('fields.constraints')} *
           </label>
-          <Textarea
+          <textarea
             id={`${fid}-constraints`}
             className={textareaClass}
             value={constraints}
@@ -182,7 +182,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
         <label htmlFor={`${fid}-deliverables`} className={labelClass}>
           {t('fields.deliverables')} *
         </label>
-        <Textarea
+        <textarea
           id={`${fid}-deliverables`}
           className={textareaClass}
           value={deliverables}
@@ -197,7 +197,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
           <label htmlFor={`${fid}-role`} className={labelClass}>
             {t('fields.agentRole')}
           </label>
-          <NativeSelect
+          <select
             id={`${fid}-role`}
             className={selectClass}
             value={agentRole}
@@ -209,13 +209,13 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                 {t(o.labelKey)}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
         <div>
           <label htmlFor={`${fid}-orch`} className={labelClass}>
             {t('fields.orchestration')}
           </label>
-          <NativeSelect
+          <select
             id={`${fid}-orch`}
             className={selectClass}
             value={orchestration}
@@ -227,13 +227,13 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                 {t(o.labelKey)}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
         <div>
           <label htmlFor={`${fid}-priority`} className={labelClass}>
             {t('fields.priority')}
           </label>
-          <NativeSelect
+          <select
             id={`${fid}-priority`}
             className={selectClass}
             value={priority}
@@ -245,7 +245,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                 {t(o.labelKey)}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
       </div>
 
@@ -358,7 +358,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                     setDagNodes(next)
                   }}
                 />
-                <NativeSelect
+                <select
                   className={selectClass}
                   value={node.agentRole}
                   onChange={(e) => {
@@ -372,7 +372,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                       {t(o.labelKey)}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
                 <Input
                   placeholder={t('fields.taskDesc')}
                   value={node.task}

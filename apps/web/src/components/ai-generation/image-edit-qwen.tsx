@@ -11,16 +11,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { toMediaImageUrl } from '@/lib/media-proxy'
@@ -96,7 +87,7 @@ export const ImageEditQwen = React.memo(function ImageEditQwen() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="qwen-edit-prompt">{t('prompt')}</Label>
-          <Textarea
+          <textarea
             id="qwen-edit-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

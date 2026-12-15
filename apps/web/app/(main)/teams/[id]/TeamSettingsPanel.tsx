@@ -16,7 +16,6 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  Textarea,
 } from '@ihui/ui-react'
 
 interface Props {
@@ -51,7 +50,11 @@ export function TeamSettingsPanel({
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
-          {editErr && <div className="form-error">{editErr}</div>}
+          {editErr && (
+            <div className="form-error">
+              {editErr}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="edit-name">{t('name')}</Label>
             <Input
@@ -63,7 +66,7 @@ export function TeamSettingsPanel({
           </div>
           <div className="space-y-2">
             <Label htmlFor="edit-desc">{t('description')}</Label>
-            <Textarea
+            <textarea
               id="edit-desc"
               value={editDesc}
               onChange={(e) => setEditDesc(e.target.value)}

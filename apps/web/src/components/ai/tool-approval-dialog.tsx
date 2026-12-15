@@ -18,7 +18,7 @@
  * 唤醒阻塞中的工具协程;拒绝/超时的工具不执行,结果以 error 回填 LLM。
  */
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Check, Globe, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
@@ -1012,7 +1012,7 @@ export function ToolApprovalDialog() {
             >
               {t('reasonLabel')}
             </label>
-            <Textarea
+            <textarea
               id="tool-approval-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}

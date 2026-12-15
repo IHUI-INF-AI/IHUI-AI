@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -241,7 +241,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
         <label className="text-body">
           {t('colEmployee')}
-          <NativeSelect
+          <select
             className={field}
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
@@ -252,7 +252,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                 {e.employeeNo} · {e.name}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </label>
         <label className="text-body">
           {t('colDate')}
@@ -265,14 +265,14 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         </label>
         <label className="text-body">
           {t('colPunchType')}
-          <NativeSelect
+          <select
             className={field}
             value={punchType}
             onChange={(e) => setPunchType(e.target.value as 'check_in' | 'check_out')}
           >
             <option value="check_in">{t('punchTypeIn')}</option>
             <option value="check_out">{t('punchTypeOut')}</option>
-          </NativeSelect>
+          </select>
         </label>
         <label className="text-body">
           {t('colPunchTime')}
@@ -304,7 +304,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       <div className="flex items-center gap-2">
         <label className="text-body">
           {t('colStatus')}
-          <NativeSelect
+          <select
             className={field}
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
@@ -313,7 +313,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
             <option value="approved">{t('statusApprovedLower')}</option>
             <option value="rejected">{t('statusRejectedLower')}</option>
             <option value="">{t('allStatus')}</option>
-          </NativeSelect>
+          </select>
         </label>
         <span className="font-[weight:inherit] text-label text-muted-foreground">
           {t('punchTotal', { count: listQuery.data?.total ?? 0 })}

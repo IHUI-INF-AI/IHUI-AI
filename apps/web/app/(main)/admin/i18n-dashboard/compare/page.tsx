@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, GitCompare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -104,7 +104,7 @@ export default function I18nComparePage() {
           <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
             <div className="flex items-center gap-2">
               <span className="text-body text-muted-foreground">语言 A</span>
-              <NativeSelect
+              <select
                 value={left}
                 onChange={(e) => setLeft(e.target.value)}
                 className={selectClass}
@@ -114,12 +114,12 @@ export default function I18nComparePage() {
                     {l.label}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
             <GitCompare className="h-4 w-4 text-muted-foreground" />
             <div className="flex items-center gap-2">
               <span className="text-body text-muted-foreground">语言 B</span>
-              <NativeSelect
+              <select
                 value={right}
                 onChange={(e) => setRight(e.target.value)}
                 className={selectClass}
@@ -129,7 +129,7 @@ export default function I18nComparePage() {
                     {l.label}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
           </CardContent>
         </Card>

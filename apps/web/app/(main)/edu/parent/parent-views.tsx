@@ -59,7 +59,6 @@ import {
   TabsTrigger,
   TabsContent,
   TapTarget,
-  NativeSelect,
 } from '@ihui/ui-react'
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { Input } from '@/components/form'
@@ -1027,7 +1026,7 @@ export function BindingsManagement() {
             </div>
             <div className="space-y-2">
               <p className="text-body font-medium">{t('relationshipField')}</p>
-              <NativeSelect
+              <select
                 value={relationship}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                   setRelationship(e.target.value)
@@ -1039,7 +1038,7 @@ export function BindingsManagement() {
                     {codeLabel(t, RELATIONSHIP_LABEL_KEYS, value)}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
             <Button type="submit" disabled={createMutation.isPending || !studentId.trim()}>
               {createMutation.isPending ? (

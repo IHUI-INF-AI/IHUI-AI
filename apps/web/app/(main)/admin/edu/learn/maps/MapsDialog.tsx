@@ -21,7 +21,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass } from '@/lib/edu'
 import type { MForm, Map } from './types'
@@ -55,7 +54,11 @@ export function MapsDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="m-title">{t('fieldTitle')}</Label>
             <Input
@@ -66,7 +69,7 @@ export function MapsDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="m-desc">{t('fieldDescription')}</Label>
-            <Textarea
+            <textarea
               id="m-desc"
               className={textareaClass}
               rows={3}

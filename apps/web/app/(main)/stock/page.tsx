@@ -10,22 +10,7 @@ import { useTranslations } from 'next-intl'
 import { LineChart, TrendingUp, Loader2, History, Coins, Clock, ChevronRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Input,
-  Label,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  TapTarget,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Empty, AuthGatePrompt, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -231,7 +216,7 @@ export default function StockAnalysePage() {
 
           <div className="space-y-1.5">
             <Label htmlFor="stock-question">{t('question')}</Label>
-            <Textarea
+            <textarea
               id="stock-question"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}

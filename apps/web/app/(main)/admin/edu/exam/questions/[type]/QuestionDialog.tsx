@@ -16,7 +16,6 @@ import {
   Button,
   Input,
   Label,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { textareaClass } from '@/lib/edu'
@@ -60,10 +59,14 @@ export function QuestionDialog({
               {editing ? t('editWithType', { type: label }) : t('createWithType', { type: label })}
             </DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="t-title">{t('stem')}</Label>
-            <Textarea
+            <textarea
               id="t-title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -97,7 +100,7 @@ export function QuestionDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="t-options">{t('optionsJson')}</Label>
-              <Textarea
+              <textarea
                 id="t-options"
                 value={form.options}
                 onChange={(e) => setForm({ ...form, options: e.target.value })}
@@ -108,7 +111,7 @@ export function QuestionDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="t-answer">{t('answerJson')}</Label>
-              <Textarea
+              <textarea
                 id="t-answer"
                 value={form.answer}
                 onChange={(e) => setForm({ ...form, answer: e.target.value })}

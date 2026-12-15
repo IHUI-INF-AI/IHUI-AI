@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { Copy, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 
@@ -151,7 +151,7 @@ export function AiStyleCard() {
             {config.customStyle.length}/500
           </span>
         </div>
-        <Textarea
+        <textarea
           value={config.customStyle}
           maxLength={500}
           rows={3}
@@ -197,7 +197,7 @@ export function AiStyleCard() {
             {config.glossary.length}/800
           </span>
         </div>
-        <Textarea
+        <textarea
           value={config.glossary}
           maxLength={800}
           rows={3}
@@ -217,7 +217,7 @@ export function AiStyleCard() {
             {config.bannedWords.length}/400
           </span>
         </div>
-        <Textarea
+        <textarea
           value={config.bannedWords}
           maxLength={400}
           rows={2}

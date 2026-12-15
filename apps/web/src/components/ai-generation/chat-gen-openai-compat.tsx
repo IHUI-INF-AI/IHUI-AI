@@ -22,7 +22,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import {
@@ -437,7 +436,7 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="compat-chat-prompt">{t('prompt')}</Label>
-          <Textarea
+          <textarea
             id="compat-chat-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

@@ -6,14 +6,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  Textarea,
-} from '@ihui/ui-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import { normalizeStatus } from './helpers'
 import type { JobLog } from './types'
 
@@ -103,7 +96,7 @@ export function JobLogDetailDialog({ open, log, onClose }: Props) {
         </div>
         <div className="space-y-1">
           <label className="text-label text-muted-foreground">{t('fieldExceptionInfo')}</label>
-          <Textarea
+          <textarea
             readOnly
             value={log.exceptionInfo ?? ''}
             placeholder={t('emptyException')}

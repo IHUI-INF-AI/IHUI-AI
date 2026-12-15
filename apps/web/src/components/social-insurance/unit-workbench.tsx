@@ -16,7 +16,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
 
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -36,7 +36,12 @@ import {
   money,
   thisMonth,
 } from './unit-workbench-shared'
-import type { EmployeeRow, Overview, WageDeclarationRow, WageItem } from './unit-workbench-shared'
+import type {
+  EmployeeRow,
+  Overview,
+  WageDeclarationRow,
+  WageItem,
+} from './unit-workbench-shared'
 import type { TabKey } from './unit-workbench-shared'
 import { InlineRefInput } from './inline-ref-input'
 import { DeclarePanel, VoucherPanel } from './unit-workbench-settle'
@@ -237,9 +242,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         `${BASE}/employees/import`,
         { method: 'POST', body: JSON.stringify({ rows: rowsPayload }) },
       )
-      toast.success(
-        `导入完成：新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`,
-      )
+      toast.success(`导入完成：新增 ${result.created}，更新 ${result.updated}，跳过 ${result.skipped}`)
       setImportText('')
       setImportOpen(false)
       await load()
@@ -268,11 +271,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
     { key: 'name', title: '姓名', render: (row) => row.name },
     { key: 'employeeNo', title: '人员编号', render: (row) => row.employeeNo || '—' },
     { key: 'groupName', title: '分组', render: (row) => row.groupName || '—' },
-    {
-      key: 'insuranceLabels',
-      title: '险种',
-      render: (row) => row.insuranceLabels.join('、') || '—',
-    },
+    { key: 'insuranceLabels', title: '险种', render: (row) => row.insuranceLabels.join('、') || '—' },
     { key: 'wageBase', title: '缴费工资', render: (row) => `¥ ${money(row.wageBase)}` },
     { key: 'status', title: '状态', render: (row) => <Badge status={row.statusLabel} /> },
     { key: 'joinedMonth', title: '参保月份', render: (row) => row.joinedMonth ?? '—' },
@@ -302,7 +301,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
         />
-        <NativeSelect
+        <select
           className={`${field} h-8`}
           value={status}
           onChange={(e) => setStatus(e.target.value as '' | 'active' | 'stopped')}
@@ -310,7 +309,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
           <option value="">全部状态</option>
           <option value="active">参保中</option>
           <option value="stopped">停止缴费</option>
-        </NativeSelect>
+        </select>
         <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </Button>
@@ -327,10 +326,9 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       {importOpen ? (
         <div className="rounded-md bg-surface-muted p-2">
           <p className="text-label text-muted-foreground">
-            每行一名职工，列顺序：姓名、人员编号、分组、手机号、缴费工资、险种（pension/medical
-            等，可用顿号连接）。人员编号相同视为更新。
+            每行一名职工，列顺序：姓名、人员编号、分组、手机号、缴费工资、险种（pension/medical 等，可用顿号连接）。人员编号相同视为更新。
           </p>
-          <Textarea
+          <textarea
             className={`font-[weight:inherit] ${field} mt-1 h-24 w-full font-mono text-label`}
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
@@ -522,7 +520,9 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
     {
       key: 'status',
       title: '状态',
-      render: (row) => <Badge status={row.status === 'submitted' ? '已提交' : '草稿'} />,
+      render: (row) => (
+        <Badge status={row.status === 'submitted' ? '已提交' : '草稿'} />
+      ),
     },
     { key: 'officialRef', title: '官方受理编号', render: (row) => row.officialRef || '—' },
     {
@@ -544,7 +544,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <select
           className={`${field} h-8`}
           value={kind}
           onChange={(e) => setKind(e.target.value as 'annual' | 'adjust' | 'monthly')}
@@ -554,7 +554,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
               {item.label}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <Button size="sm" onClick={() => void create()}>
           按在职职工生成申报单
         </Button>

@@ -14,7 +14,7 @@ import {
   type IhuiCategory,
 } from '@/data/ihui-capabilities'
 import { Badge } from '@/components/data'
-import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 
 /** 成熟度 → 标签 + 颜色(@/components/data Badge 的 variant:default|primary|success|warning|danger) */
 const MATURITY_META: Record<
@@ -88,7 +88,7 @@ export function CapabilitiesOverview() {
         />
         <div className="flex items-center gap-1">
           <Filter className="h-4 w-4 text-muted-foreground" />
-          <NativeSelect
+          <select
             value={category}
             onChange={(e) => setCategory(e.target.value as IhuiCategory | '')}
             className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
@@ -100,7 +100,7 @@ export function CapabilitiesOverview() {
                 {CATEGORY_LABEL[c]}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </div>
       </div>
 

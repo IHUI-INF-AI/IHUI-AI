@@ -21,7 +21,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { selectClass, textareaClass } from '@/lib/edu'
 import type { TForm, Topic } from './types'
@@ -55,7 +54,11 @@ export function CommunityDialog({
           <DialogHeader>
             <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="t-title">{t('fieldTitle')}</Label>
             <Input
@@ -66,7 +69,7 @@ export function CommunityDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="t-content">{t('fieldContent')}</Label>
-            <Textarea
+            <textarea
               id="t-content"
               className={textareaClass}
               rows={5}

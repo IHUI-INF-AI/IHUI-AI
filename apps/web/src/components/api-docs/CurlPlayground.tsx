@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation'
 import { Play } from 'lucide-react'
 import { toast } from '@/components/common'
 
-import { Button, Card, CardContent, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 interface PlaygroundPrefill {
@@ -127,7 +127,7 @@ export function CurlPlayground(): React.JSX.Element {
         </div>
         <p className="text-label text-muted-foreground">{t('curlLinkDesc')}</p>
 
-        <Textarea
+        <textarea
           value={curl}
           onChange={(e) => setCurl(e.target.value)}
           spellCheck={false}

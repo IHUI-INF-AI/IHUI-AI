@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, CheckCircle2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import {
   api,
   rowsOf,
@@ -154,14 +154,14 @@ export function ClientsTab() {
             value={taxNo}
             onChange={(e) => setTaxNo(e.target.value)}
           />
-          <NativeSelect
+          <select
             className={field}
             value={taxpayerType}
             onChange={(e) => setTaxpayerType(e.target.value === 'general' ? 'general' : 'small')}
           >
             <option value="small">{t('small')}</option>
             <option value="general">{t('general')}</option>
-          </NativeSelect>
+          </select>
           <Button
             size="sm"
             disabled={!name.trim() || createMut.isPending}
@@ -293,18 +293,14 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={ledgerId}
-          onChange={(e) => setLedgerId(e.target.value)}
-        >
+        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}({l.currentPeriod})
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <Button
           size="sm"
           variant="outline"
@@ -446,18 +442,14 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={ledgerId}
-          onChange={(e) => setLedgerId(e.target.value)}
-        >
+        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <input
           className={field}
           placeholder={t('periodPlaceholder')}
@@ -661,26 +653,22 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={clientId}
-          onChange={(e) => setClientId(e.target.value)}
-        >
+        <select className={field} value={clientId} onChange={(e) => setClientId(e.target.value)}>
           <option value="">{t('allClients')}</option>
           {clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </NativeSelect>
-        <NativeSelect className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
+        </select>
+        <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t('allStatus')}</option>
           {['pending', 'computed', 'drafted', 'submitted', 'accepted', 'failed'].map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <Button size="sm" variant="outline" onClick={() => tasksQ.refetch()}>
           <RefreshCw className="h-3.5 w-3.5" />
           {t('refresh')}

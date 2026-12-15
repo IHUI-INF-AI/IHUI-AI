@@ -16,7 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  NativeSelect,
 } from '@ihui/ui-react'
 import { selectClass } from './helpers'
 import type { RecommendSlot, RecommendForm } from './types'
@@ -76,7 +75,7 @@ export function RecConfigDialog({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="r-type">{t('rec.fieldContentType')}</Label>
-              <NativeSelect
+              <select
                 value={form.contentType}
                 onChange={(e) =>
                   setForm({
@@ -91,7 +90,7 @@ export function RecConfigDialog({
                 <option value="course">Course</option>
                 <option value="activity">Activity</option>
                 <option value="live">Live</option>
-              </NativeSelect>
+              </select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="r-sort">{t('rec.fieldSort')}</Label>

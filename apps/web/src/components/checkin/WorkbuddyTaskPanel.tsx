@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ListChecks, Loader2, PlayCircle, RefreshCw } from 'lucide-react'
 
-import { Button, Label, NativeSelect } from '@ihui/ui-react'
+import { Button, Label } from '@ihui/ui-react'
 import type { CheckinSchedulerStatusResponse } from '@ihui/types'
 import {
   composeWbSweepText,
@@ -378,7 +378,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               <Label htmlFor="wb-task-account" className="text-label text-muted-foreground">
                 {t('taskPanelPick')}
               </Label>
-              <NativeSelect
+              <select
                 id="wb-task-account"
                 className="mt-1 h-8 w-full rounded-md border border-border bg-background px-2 text-label"
                 value={accountId ?? ''}
@@ -395,7 +395,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
                     {a.platform === 'doubao' ? `${t('taskPanelDoubaoTag')} · ${a.name}` : a.name}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </div>
             <Button
               variant="outline"

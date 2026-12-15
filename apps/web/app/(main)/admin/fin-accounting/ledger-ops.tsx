@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
@@ -112,18 +112,14 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <Card title={t('ledgerOpsTitle')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <NativeSelect
-          className={field}
-          value={ledgerId}
-          onChange={(e) => setLedgerId(e.target.value)}
-        >
+        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
             </option>
           ))}
-        </NativeSelect>
+        </select>
         {base && (
           <span className="text-size-caption text-muted-foreground tabular-nums">
             {t('currentPeriodLabel')} {base.currentPeriod} · {t('startPeriodLabel')}{' '}
@@ -143,7 +139,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-            <NativeSelect
+            <select
               className={field}
               value={standard}
               onChange={(e) => setStandard(e.target.value)}
@@ -153,18 +149,14 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                   {s === 'general' ? t('standardGeneral') : t('standardSmallBusiness')}
                 </option>
               ))}
-            </NativeSelect>
-            <NativeSelect
-              className={field}
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
+            </select>
+            <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
               {LEDGER_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
             <label className="font-[weight:inherit] flex items-center gap-1 text-label">
               <input
                 type="checkbox"
@@ -188,18 +180,14 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-1">
-                <NativeSelect
-                  className={field}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                >
+                <select className={field} value={code} onChange={(e) => setCode(e.target.value)}>
                   <option value="">{t('selectAccount')}</option>
                   {accounts.map((a) => (
                     <option key={a.code} value={a.code}>
                       {a.code} {a.name}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
                 <input
                   className={`${field} w-56`}
                   placeholder={t('accountNewName')}

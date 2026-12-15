@@ -16,7 +16,6 @@ import {
   DialogFooter,
   Button,
   Input,
-  Textarea,
   Label,
   Select,
   SelectTrigger,
@@ -123,11 +122,11 @@ export function CourseDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="c-remark">{t('fieldRemark')}</Label>
-            <Textarea
+            <textarea
               id="c-remark"
-              className="min-h-[80px]"
               value={form.remark}
               onChange={(e) => onFormChange({ remark: e.target.value })}
+              className="min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-body"
             />
           </div>
           <div className="space-y-2">

@@ -22,7 +22,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { PROVIDERS, PROVIDER_KEY, selectClass, textareaClass } from './helpers'
 import type { Integration, IntegrationForm, Provider } from './types'
@@ -72,7 +71,11 @@ export function IntegrationDialog({
               <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
               <DialogDescription>{t('createDesc')}</DialogDescription>
             </DialogHeader>
-            {err && <div className="form-error">{err}</div>}
+            {err && (
+              <div className="form-error">
+                {err}
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="i-name">{t('fieldName')}</Label>
               <Input
@@ -102,7 +105,7 @@ export function IntegrationDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="i-cred">{t('fieldCredentials')}</Label>
-              <Textarea
+              <textarea
                 id="i-cred"
                 value={form.credentials}
                 onChange={(e) => setForm({ ...form, credentials: e.target.value })}
@@ -152,7 +155,11 @@ export function IntegrationDialog({
               </div>
             </div>
           )}
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCancelDelete} disabled={delPending}>
               {tc('cancel')}

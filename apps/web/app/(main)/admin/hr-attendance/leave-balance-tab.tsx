@@ -13,8 +13,6 @@
  */
 
 import * as React from 'react'
-import { NativeSelect } from '@ihui/ui-react'
-
 import { useQuery } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
 
@@ -95,7 +93,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
       <div className="flex flex-wrap items-end gap-2 rounded-lg border border-stroke-subtle p-3">
         <label className="text-body">
           {t('colEmployee')}
-          <NativeSelect
+          <select
             className={field}
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
@@ -106,7 +104,7 @@ export function LeaveBalanceTab({ t }: { t: ReturnType<typeof useTranslations> }
                 {e.employeeNo} · {e.name}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </label>
         <label className="text-body">
           {t('leaveType')}

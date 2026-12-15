@@ -7,15 +7,7 @@
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Loader2, Sparkles } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Textarea,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import type { WechatAutoReplyRuleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
@@ -42,7 +34,7 @@ export default function AutoReplyPreview({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <Textarea
+        <textarea
           value={text}
           onChange={(event) => {
             setText(event.target.value)

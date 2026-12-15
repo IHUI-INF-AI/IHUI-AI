@@ -5,8 +5,6 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { NativeSelect } from '@ihui/ui-react'
-
 import { selectClass } from '@/lib/edu'
 import type { Paper } from './types'
 
@@ -20,7 +18,7 @@ export function QuestionFilter({ paperId, onPaperChange, papers }: Props) {
   const t = useTranslations('admin.edu.exam.questionsType')
   return (
     <div className="w-full max-w-sm">
-      <NativeSelect
+      <select
         className={selectClass}
         value={paperId}
         onChange={(e) => onPaperChange(e.target.value)}
@@ -33,7 +31,7 @@ export function QuestionFilter({ paperId, onPaperChange, papers }: Props) {
             {!p.isPublished ? t('unpublished') : ''}
           </option>
         ))}
-      </NativeSelect>
+      </select>
     </div>
   )
 }

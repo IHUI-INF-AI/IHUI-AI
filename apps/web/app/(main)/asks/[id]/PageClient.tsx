@@ -11,7 +11,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { ArrowLeft, Loader2, MessageSquare, Eye, CheckCircle2, Send } from 'lucide-react'
 
 import { createAnswer, getAnswers, getAskById } from '@ihui/api-client'
-import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
@@ -120,7 +120,9 @@ export default function AskDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('empty')}</div>
+        <div className="form-error-box">
+          {(error as Error)?.message ?? t('empty')}
+        </div>
       </div>
     )
   }
@@ -256,8 +258,12 @@ export default function AskDetailPage() {
       {/* 提交回答 */}
       <form onSubmit={handleSubmit} className="space-y-3">
         <h2 className="section-title">{t('answerQuestion')}</h2>
-        {formError && <div className="form-error">{formError}</div>}
-        <Textarea
+        {formError && (
+          <div className="form-error">
+            {formError}
+          </div>
+        )}
+        <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
           rows={4}

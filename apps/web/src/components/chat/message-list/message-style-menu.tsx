@@ -24,7 +24,7 @@ import {
   useAppearanceScopeStore,
   type MessageStyleOverride,
 } from '@/stores/appearance-scope'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 
 const SELECT_CLASS =
   'h-7 rounded-md border bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
@@ -105,7 +105,7 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
         </Row>
 
         <Row label={t('messageStyleFont')}>
-          <NativeSelect
+          <select
             value={override?.fontFamily ?? 'inherit'}
             onChange={(event) =>
               setField(
@@ -124,11 +124,11 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
             <option value="serif">{t('fontFamilySerif')}</option>
             <option value="mono">{t('fontFamilyMono')}</option>
             <option value="legibility">{t('legibilityFont')}</option>
-          </NativeSelect>
+          </select>
         </Row>
 
         <Row label={t('messageStyleLineHeight')}>
-          <NativeSelect
+          <select
             value={override?.lineHeight ?? 'inherit'}
             onChange={(event) =>
               setField(
@@ -145,11 +145,11 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
             <option value="compact">{t('lineHeightCompact')}</option>
             <option value="normal">{t('lineHeightNormal')}</option>
             <option value="relaxed">{t('lineHeightRelaxed')}</option>
-          </NativeSelect>
+          </select>
         </Row>
 
         <Row label={t('messageStyleLetterSpacing')}>
-          <NativeSelect
+          <select
             value={override?.letterSpacing ?? 'inherit'}
             onChange={(event) =>
               setField(
@@ -166,11 +166,11 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
             <option value="tight">{t('letterSpacingTight')}</option>
             <option value="normal">{t('letterSpacingNormal')}</option>
             <option value="wide">{t('letterSpacingWide')}</option>
-          </NativeSelect>
+          </select>
         </Row>
 
         <Row label={t('messageStyleAlign')}>
-          <NativeSelect
+          <select
             value={override?.textAlign ?? 'inherit'}
             onChange={(event) =>
               setField(
@@ -186,11 +186,11 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
             <option value="inherit">{t('inheritOption')}</option>
             <option value="left">{t('alignLeft')}</option>
             <option value="justify">{t('alignJustify')}</option>
-          </NativeSelect>
+          </select>
         </Row>
 
         <Row label={t('messageStyleCodeSize')}>
-          <NativeSelect
+          <select
             value={override?.codeFontSize ?? 'inherit'}
             onChange={(event) =>
               setField(
@@ -210,7 +210,7 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
                 {size}px
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </Row>
       </div>
     </details>

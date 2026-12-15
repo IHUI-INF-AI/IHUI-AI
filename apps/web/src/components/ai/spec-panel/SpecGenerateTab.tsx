@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import type { SpecPanelApi } from './useSpecPanel'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
@@ -19,7 +19,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
       <div className="flex flex-wrap items-center gap-2">
         <MagicIcon className="h-3 w-3 text-muted-foreground" />
         <Tooltip content={t('requirementFormat')}>
-          <NativeSelect
+          <select
             value={p.requirementFormat}
             onChange={(e) =>
               p.setRequirementFormat(e.target.value as 'text' | 'markdown' | 'image_description')
@@ -29,7 +29,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
             <option value="text">纯文本</option>
             <option value="markdown">markdown</option>
             <option value="image_description">截图描述</option>
-          </NativeSelect>
+          </select>
         </Tooltip>
         <Button
           size="xs"
@@ -50,7 +50,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           <span>{p.genLoading ? '生成中' : '生成 spec 草稿'}</span>
         </Button>
       </div>
-      <Textarea
+      <textarea
         value={p.requirementInput}
         onChange={(e) => p.setRequirementInput(e.target.value)}
         placeholder={

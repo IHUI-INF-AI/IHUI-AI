@@ -9,7 +9,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Building2, Loader2, MailCheck, Server, Sparkles } from 'lucide-react'
-import { Button, Card, CardContent, Input, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -143,6 +143,7 @@ export default function VipEnterprisePage() {
 
   return (
     <PageShell className="mx-auto w-full max-w-2xl space-y-4">
+
       <Card>
         <CardContent className="space-y-2 py-6">
           <div className="flex items-center gap-2">
@@ -192,13 +193,12 @@ export default function VipEnterprisePage() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-brand" />
             <span className="section-title">
-              内容代做包 · ¥{contentPackMonthlyYuan.toLocaleString('zh-CN')} /
-              月（先看结果，再付款）
+              内容代做包 · ¥{contentPackMonthlyYuan.toLocaleString('zh-CN')} / 月（先看结果，再付款）
             </span>
           </div>
           <div className="font-[weight:inherit] text-body text-text-secondary">
-            不卖点数，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。 每月限
-            5 席，先确认档期与交付清单，确认后再付款。
+            不卖点数，直接交付成品：每月 30 条口播稿、50 张封面、10 条短视频切片，2 次修改。
+            每月限 5 席，先确认档期与交付清单，确认后再付款。
           </div>
           <ul className="font-[weight:inherit] space-y-1 text-body text-text-secondary">
             {(contentPackProduct?.deliverables ?? []).map((d) => (
@@ -325,7 +325,7 @@ export default function VipEnterprisePage() {
             <label className="text-body font-medium" htmlFor="lead-needs">
               最想解决的问题（选填）
             </label>
-            <Textarea
+            <textarea
               id="lead-needs"
               className="font-[weight:inherit] min-h-24 w-full rounded-md border border-stroke-default bg-transparent px-3 py-2 text-body outline-none transition-colors focus:border-stroke-focus"
               placeholder="例如：内容团队每天要出 8 条口播，希望批量生成并统一风格"

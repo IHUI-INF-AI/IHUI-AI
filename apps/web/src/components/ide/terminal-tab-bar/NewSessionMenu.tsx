@@ -19,7 +19,7 @@ import {
   sshFieldErrorKey,
   type SshFormValues,
 } from './model'
-import { Button, SelectableChip, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
 
 interface NewSessionMenuProps {
   loading: boolean
@@ -252,7 +252,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                 <span className="text-size-badge text-muted-foreground">
                   {t('terminalTabBar.privateKeyPem')}
                 </span>
-                <Textarea
+                <textarea
                   value={sshForm.privateKey}
                   onChange={(e) => setSshField({ privateKey: e.target.value })}
                   placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;..."

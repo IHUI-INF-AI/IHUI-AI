@@ -17,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
-  Textarea,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
@@ -136,7 +135,7 @@ export function McpToolParameterForm({
               onCheckedChange={(v) => set(p.name, v)}
             />
           ) : p.type === 'object' ? (
-            <Textarea
+            <textarea
               id={`param-${p.name}`}
               className={cn(
                 'flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus disabled:cursor-not-allowed disabled:opacity-50',

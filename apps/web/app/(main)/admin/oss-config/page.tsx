@@ -8,7 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Cloud, Plus, Edit, Trash2, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { fetchApi } from '@/lib/api'
-import { Button, Input, Card, CardContent, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, Card, CardContent } from '@ihui/ui-react'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -236,7 +236,7 @@ export default function AdminOssConfigPage() {
                 <label htmlFor="oss-config-provider" className="text-label text-muted-foreground">
                   提供商
                 </label>
-                <NativeSelect
+                <select
                   id="oss-config-provider"
                   value={form.provider}
                   onChange={(e) => setForm({ ...form, provider: e.target.value })}
@@ -248,7 +248,7 @@ export default function AdminOssConfigPage() {
                   <option value="s3">AWS S3</option>
                   <option value="minio">MinIO</option>
                   <option value="local">本地</option>
-                </NativeSelect>
+                </select>
               </div>
               <div className="space-y-1 min-[640px]:col-span-2">
                 <label htmlFor="oss-config-endpoint" className="text-label text-muted-foreground">

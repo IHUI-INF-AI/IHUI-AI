@@ -14,7 +14,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { Brain, CircleX, Loader2, Plus, Search, Sparkles, Trash2, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -165,7 +165,7 @@ export default function MemoryManagerPage() {
       <div className="mb-4 flex flex-wrap items-center gap-3 text-body">
         <label className="flex items-center gap-1.5 text-muted-foreground">
           {t('type')}
-          <NativeSelect
+          <select
             value={type}
             onChange={(e) => setType(e.target.value)}
             className="rounded-md border bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -176,11 +176,11 @@ export default function MemoryManagerPage() {
                 {MEMORY_TYPE_LABELS[mt] ?? mt}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </label>
         <label className="flex items-center gap-1.5 text-muted-foreground">
           {t('importance')}
-          <NativeSelect
+          <select
             value={importanceMin}
             onChange={(e) => setImportanceMin(Number(e.target.value))}
             className="rounded-md border bg-background px-2 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -189,7 +189,7 @@ export default function MemoryManagerPage() {
             <option value={3}>≥3</option>
             <option value={4}>≥4</option>
             <option value={5}>5</option>
-          </NativeSelect>
+          </select>
         </label>
         <span className="ml-auto text-label text-muted-foreground">
           {data ? t('totalCount', { count: data.total }) : ''}
@@ -201,7 +201,7 @@ export default function MemoryManagerPage() {
         <div className="mb-4 rounded-xl border p-3">
           <label className="mb-2 flex items-center gap-1.5 text-body font-medium">
             {t('type')}
-            <NativeSelect
+            <select
               value={newType}
               onChange={(e) => setNewType(e.target.value)}
               className="rounded-md border bg-background px-2 py-1 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
@@ -211,9 +211,9 @@ export default function MemoryManagerPage() {
                   {MEMORY_TYPE_LABELS[mt] ?? mt}
                 </option>
               ))}
-            </NativeSelect>
+            </select>
           </label>
-          <Textarea
+          <textarea
             value={newContent}
             onChange={(e) => setNewContent(e.target.value)}
             placeholder={t('contentPlaceholder')}

@@ -10,15 +10,7 @@ import { LifeBuoy, Send, Reply } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { fetchApi } from '@/lib/api'
-import {
-  Button,
-  Input,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Input, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { useTicketMachine } from '@/lib/workflows'
@@ -78,9 +70,7 @@ export default function AdminTicketPage() {
     {
       key: 'ticketNo',
       title: '工单号',
-      render: (t) => (
-        <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>
-      ),
+      render: (t) => <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>,
     },
     {
       key: 'title',
@@ -194,7 +184,7 @@ export default function AdminTicketPage() {
           <LifeBuoy className="h-6 w-6 text-primary" />
           客服工单
         </AdminPageTitle>
-        <NativeSelect
+        <select
           value={status}
           onChange={(e) => {
             setStatus(e.target.value as '' | TicketStatus)
@@ -208,7 +198,7 @@ export default function AdminTicketPage() {
               {v}
             </option>
           ))}
-        </NativeSelect>
+        </select>
       </div>
       <DataTable
         columns={columns}
@@ -235,7 +225,9 @@ export default function AdminTicketPage() {
             {repliesQuery.data?.list.map((r) => (
               <div
                 key={r.id}
-                className={`rounded-lg border p-2.5 ${r.isAdmin ? 'bg-primary/5' : 'bg-muted/40'}`}
+                className={`rounded-lg border p-2.5 ${
+                  r.isAdmin ? 'bg-primary/5' : 'bg-muted/40'
+                }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-label font-medium">

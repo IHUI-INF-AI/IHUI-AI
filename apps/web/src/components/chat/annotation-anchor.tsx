@@ -31,7 +31,7 @@ import {
   type AnnotationAnchor,
   type AnnotationAnchorState,
 } from '@ihui/shared/chat/annotation-anchors'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** D22 文本引用事件名(message-input.tsx 消费者监听的同一通道)。 */
 export const ADD_TEXT_REFERENCE_EVENT = 'ihui:add-text-reference'
@@ -207,7 +207,7 @@ export function AnnotationAnchorCapture({
 
       {!terminal ? (
         <>
-          <Textarea
+          <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={t('taskInputPlaceholder')}

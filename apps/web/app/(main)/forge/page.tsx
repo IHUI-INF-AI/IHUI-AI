@@ -19,16 +19,7 @@ import {
   Workflow,
   XCircle,
 } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  TapTarget,
-  Textarea,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
 import { fetchAiServiceJson } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -348,7 +339,9 @@ export default function ForgePage() {
             <Workflow className="h-6 w-6 text-sky-500" />
             {t('title')}
           </h1>
-          <p className="font-[weight:inherit] page-subtitle">{t('subtitle')}</p>
+          <p className="font-[weight:inherit] page-subtitle">
+            {t('subtitle')}
+          </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? (
@@ -406,7 +399,7 @@ export default function ForgePage() {
                 <label className="text-body font-medium" htmlFor="forge-objective">
                   {t('objective')}
                 </label>
-                <Textarea
+                <textarea
                   id="forge-objective"
                   className="font-[weight:inherit] min-h-24 w-full rounded-md border bg-background px-3 py-2 text-body"
                   placeholder={t('objectivePlaceholder')}
@@ -431,7 +424,7 @@ export default function ForgePage() {
                   <label className="text-body font-medium" htmlFor="forge-template">
                     {t('template')}
                   </label>
-                  <NativeSelect
+                  <select
                     id="forge-template"
                     className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
                     value={template}
@@ -439,13 +432,13 @@ export default function ForgePage() {
                   >
                     <option value="standard">{t('templateStandard')}</option>
                     <option value="quick">{t('templateQuick')}</option>
-                  </NativeSelect>
+                  </select>
                 </div>
                 <div className="space-y-1">
                   <label className="text-body font-medium" htmlFor="forge-rounds">
                     {t('maxRounds')}
                   </label>
-                  <NativeSelect
+                  <select
                     id="forge-rounds"
                     className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
                     value={maxRounds}
@@ -456,7 +449,7 @@ export default function ForgePage() {
                         {value}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </select>
                 </div>
               </div>
               <Button

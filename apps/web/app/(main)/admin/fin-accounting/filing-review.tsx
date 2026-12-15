@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -254,7 +254,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       <div className="mb-2 flex flex-wrap items-end gap-2">
         <label className="font-[weight:inherit] text-label text-muted-foreground">
           {t('colClient')}
-          <NativeSelect
+          <select
             className={`${field} block`}
             value={clientId}
             onChange={(e) => {
@@ -268,13 +268,13 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
                 {c.name}
               </option>
             ))}
-          </NativeSelect>
+          </select>
         </label>
         {clientId && (
           <>
             <label className="font-[weight:inherit] text-label text-muted-foreground">
               {t('filingTask')}
-              <NativeSelect
+              <select
                 className={`${field} block`}
                 value={taskId}
                 onChange={(e) => setTaskId(e.target.value)}
@@ -285,7 +285,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
                     {tk.taxType} · {tk.period} · {tk.status} · {tk.dueDate}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
             </label>
             <label className="font-[weight:inherit] text-label text-muted-foreground">
               {t('filingFormCode')}

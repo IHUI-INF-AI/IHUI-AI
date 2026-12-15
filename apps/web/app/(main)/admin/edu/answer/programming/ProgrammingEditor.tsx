@@ -6,7 +6,7 @@
 import { Loader2, Play, Send, CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { textareaClass } from '@/lib/edu'
-import { Button, Label, Card, CardContent, Textarea } from '@ihui/ui-react'
+import { Button, Label, Card, CardContent } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import type { Question } from './types'
 
@@ -43,7 +43,7 @@ export function ProgrammingEditor({
     <Card>
       <CardContent className="min-[640px]:p-3 space-y-3 p-3">
         <Label htmlFor="p-code">{t('codeEditor')}</Label>
-        <Textarea
+        <textarea
           id="p-code"
           value={code}
           onChange={(e) => onCodeChange(e.target.value)}

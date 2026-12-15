@@ -14,7 +14,7 @@
 // 发送前各重查一次;DOM 已变显示弱警示条(amber,不阻塞发送)。
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -186,7 +186,7 @@ export function AnnotationStylePanel({
         })}
       </div>
 
-      <Textarea
+      <textarea
         value={note}
         onChange={(e) => setNote(e.target.value)}
         placeholder={t('annotationPlaceholder')}

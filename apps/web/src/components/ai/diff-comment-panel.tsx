@@ -8,7 +8,7 @@ import * as React from 'react'
 import { CornerDownLeft, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
-import { Button, TapTarget, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface DiffCommentPanelProps {
   /** 被评论文件路径(与 diffInfo.file_path 一致) */
@@ -76,7 +76,7 @@ export function DiffCommentPanel({
 
   return (
     <div className="space-y-1.5" data-testid="diff-comment-panel">
-      <Textarea
+      <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}

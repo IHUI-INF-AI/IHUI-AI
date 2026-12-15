@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -196,7 +196,7 @@ export function CompTab() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <NativeSelect
+        <select
           className={field}
           value={employeeId}
           onChange={(e) => setEmployeeId(e.target.value)}
@@ -207,7 +207,7 @@ export function CompTab() {
               {String(e.name)}（{String(e.employeeNo)}）
             </option>
           ))}
-        </NativeSelect>
+        </select>
         <input
           className={field}
           value={month}
@@ -218,18 +218,14 @@ export function CompTab() {
 
       <Card title="排班">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <NativeSelect
-            className={field}
-            value={shiftId}
-            onChange={(e) => setShiftId(e.target.value)}
-          >
+          <select className={field} value={shiftId} onChange={(e) => setShiftId(e.target.value)}>
             <option value="">选择班次</option>
             {shifts.map((s) => (
               <option key={String(s.id)} value={String(s.id)}>
                 {String(s.name)} {String(s.startTime)}-{String(s.endTime)}
               </option>
             ))}
-          </NativeSelect>
+          </select>
           <input className={field} value={workDate} onChange={(e) => setWorkDate(e.target.value)} />
           <Button
             size="sm"

@@ -34,7 +34,7 @@ import {
   type CapabilityListResponse,
 } from '@ihui/api-client/endpoints/mcp'
 import { Badge } from '@/components/data'
-import { Button, SearchInput, Tabs, TabsList, TabsTrigger, NativeSelect } from '@ihui/ui-react'
+import { Button, SearchInput, Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { CapabilitiesOverview } from './CapabilitiesOverview'
 
@@ -147,54 +147,55 @@ export default function CapabilityMarketPageClient() {
 
       {tab === 'market' ? (
         <>
-          {/* 过滤栏:关键词搜索 + 分类下拉 */}
-          <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
-            <SearchInput
-              size="lg"
-              wrapperClassName="flex-1"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t('searchPlaceholder')}
-              autoComplete="off"
-            />
-            <NativeSelect
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
-              aria-label={t('category')}
-            >
-              <option value="">{t('allCategories')}</option>
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
 
-          {isLoading && (
-            <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{t('loading')}</span>
-            </div>
-          )}
-          {error && (
-            <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-              {t('loadFailed')}
-            </div>
-          )}
-          {!isLoading && !error && (
-            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-              {items.map((c) => (
-                <CapabilityCard
-                  key={c.id}
-                  cap={c}
-                  acting={actingId === c.id}
-                  onToggle={() => void handleToggle(c)}
-                />
-              ))}
-            </div>
-          )}
+      {/* 过滤栏:关键词搜索 + 分类下拉 */}
+      <div className="flex flex-col gap-2 min-[640px]:flex-row min-[640px]:items-center">
+        <SearchInput
+          size="lg"
+          wrapperClassName="flex-1"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          autoComplete="off"
+        />
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="rounded-md border bg-card px-3 py-2 text-body text-foreground"
+          aria-label={t('category')}
+        >
+          <option value="">{t('allCategories')}</option>
+          {categories.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {isLoading && (
+        <div className="flex items-center justify-center gap-2 py-8 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>{t('loading')}</span>
+        </div>
+      )}
+      {error && (
+        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          {t('loadFailed')}
+        </div>
+      )}
+      {!isLoading && !error && (
+        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+          {items.map((c) => (
+            <CapabilityCard
+              key={c.id}
+              cap={c}
+              acting={actingId === c.id}
+              onToggle={() => void handleToggle(c)}
+            />
+          ))}
+        </div>
+      )}
         </>
       ) : (
         <CapabilitiesOverview />

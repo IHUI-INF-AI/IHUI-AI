@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, Play, Square, Users, Star } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { api } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -240,7 +240,7 @@ export function PerfTab() {
             value={cycleName}
             onChange={(e) => setCycleName(e.target.value)}
           />
-          <NativeSelect
+          <select
             className={field}
             value={cycleType}
             onChange={(e) => setCycleType(e.target.value)}
@@ -250,7 +250,7 @@ export function PerfTab() {
                 {s}
               </option>
             ))}
-          </NativeSelect>
+          </select>
           <input
             type="date"
             className={field}
@@ -287,7 +287,7 @@ export function PerfTab() {
             title={`${t('perfLaunchTitle')} · ${cycles.find((c) => String(c.id) === selectedCycle)?.name ?? ''}`}
           >
             <div className="mb-2 flex flex-wrap items-end gap-2">
-              <NativeSelect
+              <select
                 className={field}
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
@@ -298,7 +298,7 @@ export function PerfTab() {
                     {String(emp.name ?? emp.id)}
                   </option>
                 ))}
-              </NativeSelect>
+              </select>
               <input
                 className={field}
                 placeholder={t('perfAssignReviewer')}

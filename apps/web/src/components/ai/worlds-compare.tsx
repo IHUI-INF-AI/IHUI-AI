@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Check, GitFork, Loader2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, Textarea } from '@ihui/ui-react'
+import { Button, Input, Label } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { useWorldsStore, type WorldBranch } from '@/stores/worlds'
@@ -73,7 +73,7 @@ export function WorldsCompare({ onAdopt, currentModel }: WorldsCompareProps) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="worlds-task">{t('taskLabel')}</Label>
-          <Textarea
+          <textarea
             id="worlds-task"
             value={taskInput}
             onChange={(e) => setTaskInput(e.target.value)}

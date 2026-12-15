@@ -425,8 +425,7 @@ if (!process.env.HUSKY_SKIP_RN_UI_SINGLE_SOURCE) {
     } catch {
       console.error(
         '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了 textarea 或 select。' +
-          '原生协议零改写用 @ihui/ui-react 的 Textarea / NativeSelect;要 label/error/计数/多选复合能力用 @/components/form 的 Textarea / Select;' +
-          '确需自定义几何行内写 form-exempt: <原因>。逐条出口见门脚本 RULES.fix。' +
+          '改走 @/components/form 的 Textarea / Select;确需自定义几何行内写 form-exempt: <原因>。' +
           '存量迁移请对齐基线(node scripts/check-web-form-controls-single-source.mjs --update-baseline)。',
       )
       process.exit(1)

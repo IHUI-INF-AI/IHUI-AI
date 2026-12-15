@@ -20,7 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { TruncatedText, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -221,7 +220,7 @@ export default function GrayReleasePage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="g-desc">{t('grayRelease.fieldDescription')}</Label>
-              <Textarea
+              <textarea
                 id="g-desc"
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}

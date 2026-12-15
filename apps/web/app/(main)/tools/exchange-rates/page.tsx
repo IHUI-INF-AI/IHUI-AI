@@ -28,7 +28,6 @@ import {
   CardTitle,
   Input,
   SelectableCard,
-  NativeSelect,
 } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -720,7 +719,7 @@ export default function ExchangeRatesToolPage() {
                     aria-label="金额"
                     className="min-w-0 flex-1"
                   />
-                  <NativeSelect
+                  <select
                     value={from}
                     onChange={(event) => setFrom(event.target.value)}
                     aria-label="源币种"
@@ -731,7 +730,7 @@ export default function ExchangeRatesToolPage() {
                         {item.code}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </select>
                 </div>
               </label>
 
@@ -748,7 +747,7 @@ export default function ExchangeRatesToolPage() {
 
               <label className="space-y-1.5">
                 <span className="text-label text-muted-foreground">到</span>
-                <NativeSelect
+                <select
                   value={to}
                   onChange={(event) => setTo(event.target.value)}
                   aria-label="目标币种"
@@ -759,7 +758,7 @@ export default function ExchangeRatesToolPage() {
                       {item.code}
                     </option>
                   ))}
-                </NativeSelect>
+                </select>
               </label>
             </div>
 

@@ -51,7 +51,7 @@ import {
 } from '@/lib/document-revision'
 import { previewExtOf } from '@/lib/file-preview-kind'
 import type { DiffHunk, HunkDiff } from '@/lib/hunk-diff'
-import { Button, TapTarget, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -525,7 +525,7 @@ export function AiRevisionPanel({
         >
           {t('reviseInstructionLabel')}
         </label>
-        <Textarea
+        <textarea
           id="ai-revision-instruction"
           value={instruction}
           onChange={(event) => setInstruction(event.target.value)}
@@ -554,8 +554,7 @@ export function AiRevisionPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="brand-ai"
+          <Button variant="brand-ai"
             type="button"
             onClick={() => void run()}
             disabled={running}
@@ -571,8 +570,7 @@ export function AiRevisionPanel({
             {running ? t('reviseRunning') : result ? t('reviseRegenerate') : t('reviseRun')}
           </Button>
           {running ? (
-            <Button
-              variant="outline"
+            <Button variant="outline"
               type="button"
               onClick={stop}
               className="rounded-md border border-stroke-default px-2.5 py-1.5 text-size-caption text-muted-foreground hover:bg-muted"
@@ -587,8 +585,7 @@ export function AiRevisionPanel({
       {error ? (
         <div className="font-[weight:inherit] m-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-label text-destructive">
           <p>{error}</p>
-          <Button
-            variant="outline"
+          <Button variant="outline"
             type="button"
             className="mt-2 rounded-md border border-destructive/30 px-2 py-1 text-size-caption hover:bg-destructive/10"
             onClick={() => void run()}
@@ -832,8 +829,7 @@ export function AiRevisionPanel({
           </div>
 
           <footer className="flex flex-wrap items-center gap-2 px-3 py-2">
-            <Button
-              variant="outline"
+            <Button variant="outline"
               type="button"
               onClick={() => setAccepted(allHunkIds(diff))}
               disabled={accepted.size === totalHunks}
@@ -841,8 +837,7 @@ export function AiRevisionPanel({
             >
               {t('reviseAcceptAll')}
             </Button>
-            <Button
-              variant="outline"
+            <Button variant="outline"
               type="button"
               onClick={() => setAccepted(new Set())}
               disabled={accepted.size === 0}
@@ -850,8 +845,7 @@ export function AiRevisionPanel({
             >
               {t('reviseRejectAll')}
             </Button>
-            <Button
-              variant="outline"
+            <Button variant="outline"
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
@@ -861,8 +855,7 @@ export function AiRevisionPanel({
               {copied ? t('reviseCopied') : t('reviseCopy')}
             </Button>
             {result && mergedText ? (
-              <Button
-                variant="outline"
+              <Button variant="outline"
                 type="button"
                 onClick={continueRevision}
                 className="rounded-md border border-violet-300/70 px-2.5 py-1 text-size-caption text-violet-700 hover:bg-violet-50 dark:border-violet-800 dark:text-violet-300 dark:hover:bg-violet-950/40"
@@ -915,7 +908,7 @@ export function AiRevisionPanel({
                 </span>
               ) : projects && projects.length > 0 ? (
                 <>
-                  <NativeSelect
+                  <select
                     aria-label={t('revisePickProject')}
                     value={pickerProjectId}
                     onChange={(event) => setPickerProjectId(event.target.value)}
@@ -926,9 +919,8 @@ export function AiRevisionPanel({
                         {project.name}
                       </option>
                     ))}
-                  </NativeSelect>
-                  <Button
-                    variant="brand-ai"
+                  </select>
+                  <Button variant="brand-ai"
                     type="button"
                     onClick={() => void saveToDocs(pickerProjectId)}
                     disabled={!pickerProjectId || saving}
@@ -940,8 +932,7 @@ export function AiRevisionPanel({
               ) : (
                 <span className="text-muted-foreground">{t('reviseNoProjects')}</span>
               )}
-              <Button
-                variant="outline"
+              <Button variant="outline"
                 type="button"
                 onClick={() => setPickerOpen(false)}
                 className="ml-auto rounded-md border border-stroke-default px-2.5 py-1 text-muted-foreground hover:bg-muted"

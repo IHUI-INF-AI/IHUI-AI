@@ -22,7 +22,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { type AsyncTask, extractMediaUrls } from '@/lib/ai-media'
@@ -150,7 +149,7 @@ export function VideoGenQwen() {
       <CardContent className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="qwen-video-prompt">{t('prompt')}</Label>
-          <Textarea
+          <textarea
             id="qwen-video-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}

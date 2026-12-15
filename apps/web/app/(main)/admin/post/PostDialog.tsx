@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  Textarea,
 } from '@ihui/ui-react'
 import { inputCls, textareaCls } from './helpers'
 import type { PostForm } from './types'
@@ -54,7 +53,11 @@ export function PostDialog({
           <DialogHeader>
             <DialogTitle>{editing ? '编辑岗位' : '新增岗位'}</DialogTitle>
           </DialogHeader>
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="p-name">岗位名称</Label>
             <Input
@@ -100,7 +103,7 @@ export function PostDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="p-remark">备注</Label>
-            <Textarea
+            <textarea
               id="p-remark"
               value={form.remark}
               onChange={(e) => onFormChange({ ...form, remark: e.target.value })}

@@ -22,7 +22,7 @@ import {
   assistantTurnOf,
 } from '@/components/media/artifact-turn-badge'
 import { CanvasVersionMenu } from './canvas-overlay'
-import { Button, SelectableChip, Textarea } from '@ihui/ui-react'
+import { Button, SelectableChip } from '@ihui/ui-react'
 
 /**
  * Artifact 产物对象(工具执行产物,如 html / css / js 代码或图表产物)。
@@ -199,22 +199,12 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
         <div className="flex items-center gap-0.5">
           {canPreviewEff && <CanvasVersionMenu versions={versions} onRevert={handleRevert} />}
           <Tooltip content={copyLabel}>
-            <Button
-              size="icon-3xs"
-              onClick={handleCopy}
-              aria-label={copyLabel}
-              variant="icon-muted"
-            >
+            <Button size="icon-3xs" onClick={handleCopy} aria-label={copyLabel} variant="icon-muted">
               <Copy />
             </Button>
           </Tooltip>
           <Tooltip content={t('canvasFullscreen')}>
-            <Button
-              size="icon-3xs"
-              onClick={openInCanvas}
-              aria-label={t('canvasFullscreen')}
-              variant="icon-muted"
-            >
+            <Button size="icon-3xs" onClick={openInCanvas} aria-label={t('canvasFullscreen')} variant="icon-muted">
               <Maximize2 />
             </Button>
           </Tooltip>
@@ -251,7 +241,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
               {t('canvasApplyRefresh')}
             </Button>
           </div>
-          <Textarea
+          <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             spellCheck={false}

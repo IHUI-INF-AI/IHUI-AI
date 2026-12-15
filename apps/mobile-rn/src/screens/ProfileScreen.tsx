@@ -651,7 +651,7 @@ export function ProfileScreen() {
               />
             ) : (
               <View style={styles.loaderWrap}>
-                <Loading />
+                <Loading variant="skeleton" skeleton="card" skeletonCount={3} />
               </View>
             )
           ) : (
@@ -1609,7 +1609,7 @@ function ProfileContentSection(): React.JSX.Element {
       <View style={styles.contentDisplayArea}>
         {loading ? (
           <View style={styles.tabLoaderWrap}>
-            <Loading />
+            <Loading variant="skeleton" skeleton="list" skeletonCount={4} />
           </View>
         ) : error ? (
           <ErrorState
@@ -2262,9 +2262,9 @@ const styles = StyleSheet.create({
   // 返回顶部按钮样式已收进 @ihui/shared/ui/scroll-jump-spec(2026-10-20 用户定「不许单独设定」),
   // 端内不得再留第二份盒档 —— 见 @ihui/rn-app ScrollJumpButton 头注。
   loaderWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: rpx(96),
+    // 2026-12-15:骨架靠 alignSelf:stretch 吃满宽度,容器一居中就压成内容宽。
+    // 原 alignItems/justifyContent center + 上下 48dp 是为转圈写的,改骨架后一并收口。
+    paddingTop: rnSpacing.xl,
   },
   /** 用户卡内账户动作行:编辑资料/充值/开通会员三档同高,商业主操作实底、其余描边/幽灵 */
   accountActions: {
@@ -2832,9 +2832,7 @@ const styles = StyleSheet.create({
   },
   // ── 4 Tab 加载/错误状态(对齐 Uniapp loadContentByTab 加载体验) ──
   tabLoaderWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: rpx(96),
+    paddingTop: rnSpacing.xl,
   },
   tabErrorText: {
     fontSize: rnType.body.size,

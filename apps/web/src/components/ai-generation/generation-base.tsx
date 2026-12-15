@@ -6,15 +6,7 @@
 
 import * as React from 'react'
 import { Sparkles, Loader2 } from 'lucide-react'
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Textarea,
-  NativeSelect,
-} from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -137,7 +129,7 @@ export function PromptInput({
 }) {
   const t = useTranslations('aiGeneration')
   return (
-    <Textarea
+    <textarea
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder ?? t('defaultPromptPlaceholder')}
@@ -167,7 +159,7 @@ export function OptionSelect<T extends string>({
       <span id={labelId} className="text-label text-muted-foreground">
         {label}
       </span>
-      <NativeSelect
+      <select
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
         aria-labelledby={labelId}
@@ -178,7 +170,7 @@ export function OptionSelect<T extends string>({
             {o.label}
           </option>
         ))}
-      </NativeSelect>
+      </select>
     </div>
   )
 }

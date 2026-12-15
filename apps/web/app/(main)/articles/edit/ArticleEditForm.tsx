@@ -19,7 +19,6 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
-  Textarea,
 } from '@ihui/ui-react'
 import type { ArticleForm, ArticleCategoryOption } from './types'
 
@@ -56,7 +55,11 @@ export function ArticleEditForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
-          {err && <div className="form-error">{err}</div>}
+          {err && (
+            <div className="form-error">
+              {err}
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="a-title">{t('titleField')}</Label>
@@ -109,7 +112,7 @@ export function ArticleEditForm({
 
           <div className="space-y-2">
             <Label htmlFor="a-content">{t('contentField')}</Label>
-            <Textarea
+            <textarea
               id="a-content"
               value={form.content}
               onChange={(e) => onFormChange({ ...form, content: e.target.value })}
