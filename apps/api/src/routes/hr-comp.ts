@@ -8,10 +8,10 @@
  * 权限统一 hr:payroll:manage(金额与审批比考勤更敏感)。
  * 纯测算接口(calc)不落库,落库接口才写台账 —— 前端可先试算再确认。
  */
-import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { AppError } from '../errors/AppError.js'
+import { replyAppError } from '../utils/reply-app-error.js'
 import { requirePermission } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
@@ -34,13 +34,7 @@ const uuid = z.string().uuid()
 const month = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD')
 
-function fail(reply: FastifyReply, err: unknown) {
-  if (err instanceof AppError) {
-    reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-    return true
-  }
-  return false
-}
+const fail = replyAppError
 
 export const hrCompRoutes: FastifyPluginAsync = async (server) => {
   // ── 年终奖 ────────────────────────────────────────────────────────────

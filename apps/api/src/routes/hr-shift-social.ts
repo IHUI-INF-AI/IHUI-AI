@@ -12,10 +12,10 @@
  *   · hr:employee:view     —— 增减员台账读取
  * 路由只做参数校验,状态推进一律在服务层。
  */
-import type { FastifyPluginAsync, FastifyReply } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 
-import { AppError } from '../errors/AppError.js'
+import { replyAppError } from '../utils/reply-app-error.js'
 import { requirePermission } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
@@ -48,13 +48,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日期必须是 YYYY-MM-DD
 const month = z.string().regex(/^\d{4}-\d{2}$/, '月份必须是 YYYY-MM')
 const hm = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, '时间必须是 HH:MM')
 
-function fail(reply: FastifyReply, err: unknown) {
-  if (err instanceof AppError) {
-    reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-    return true
-  }
-  return false
-}
+const fail = replyAppError
 
 export const hrShiftSocialRoutes: FastifyPluginAsync = async (server) => {
   // ── 班次 ──────────────────────────────────────────────────────────────
