@@ -15,8 +15,7 @@
  * 仅在管理员显式触发迁移时把文件内容恢复到已确认的基线快照。
  */
 import { readFile, writeFile, mkdir, readdir, copyFile, stat } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import type { ConfigFileType, ConfigMigrateRequest, ConfigMigrateResponse } from '@ihui/types'
 import {
   CONFIG_FILE_PATHS,
@@ -25,29 +24,10 @@ import {
   parseEnvKeys,
   readBaselineEntry,
 } from './config-drift-detector.js'
+import { resolveProjectPath } from './project-root.js'
 
 /** 备份目录根(项目内,AGENTS.md §15) */
 const BACKUP_ROOT = '.ihui-agent/tmp/config-migration-backups'
-
-/**
- * 项目根目录解析:与 config-drift-detector.ts 一致,以 pnpm-workspace.yaml 作为 monorepo 根标记。
- */
-const PROJECT_ROOT = (() => {
-  let dir = process.cwd()
-  while (dir) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir
-    const parent = dirname(dir)
-    if (parent === dir) break
-    dir = parent
-  }
-  return existsSync(join(process.cwd(), '.env.example'))
-    ? process.cwd()
-    : join(process.cwd(), '..', '..')
-})()
-
-function resolvePath(rel: string): string {
-  return join(PROJECT_ROOT, rel)
-}
 
 /** 判断某 key 是否高危(兼容 docker_compose 的 `service:KEY` 格式) */
 function isHighRiskKey(key: string): boolean {
@@ -74,9 +54,9 @@ function timestampDir(): string {
 /** 备份当前文件(迁移前),返回备份文件路径 */
 export async function backupFile(fileType: ConfigFileType, backupDir?: string): Promise<string> {
   const dir = backupDir ?? join(BACKUP_ROOT, timestampDir())
-  const absDir = resolvePath(dir)
+  const absDir = resolveProjectPath(dir)
   await mkdir(absDir, { recursive: true })
-  const src = resolvePath(CONFIG_FILE_PATHS[fileType])
+  const src = resolveProjectPath(CONFIG_FILE_PATHS[fileType])
   const dst = join(absDir, fileType)
   await copyOrPlaceholder(src, dst)
   return dst
@@ -148,7 +128,7 @@ export async function validateCompatibility(
 /** 回滚(从备份恢复) */
 export async function rollback(fileType: ConfigFileType, backupPath: string): Promise<void> {
   const content = await readFile(backupPath, 'utf8')
-  await writeFile(resolvePath(CONFIG_FILE_PATHS[fileType]), content, 'utf8')
+  await writeFile(resolveProjectPath(CONFIG_FILE_PATHS[fileType]), content, 'utf8')
 }
 
 /** 单个文件类型迁移 */
@@ -204,7 +184,7 @@ export async function migrateFile(
     }
   }
   try {
-    await writeFile(resolvePath(CONFIG_FILE_PATHS[fileType]), baseline.content, 'utf8')
+    await writeFile(resolveProjectPath(CONFIG_FILE_PATHS[fileType]), baseline.content, 'utf8')
     return { status: 'migrated', message: '已恢复到基线内容', backupPath }
   } catch (e) {
     try {
@@ -289,7 +269,7 @@ export async function migrateConfig(request: ConfigMigrateRequest): Promise<Conf
 export async function listMigrationHistory(): Promise<
   Array<{ timestamp: string; files: ConfigFileType[] }>
 > {
-  const root = resolvePath(BACKUP_ROOT)
+  const root = resolveProjectPath(BACKUP_ROOT)
   let entries: string[] = []
   try {
     entries = await readdir(root)

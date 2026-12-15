@@ -12,27 +12,10 @@
  * 基线存储在项目内 .ihui-agent/tmp/config-baseline.json(AGENTS.md §15 工作区卫生)。
  * 仅读取配置文件本身,绝不写入(.env / config.py / package.json / docker-compose.yml 只读)。
  */
-import { existsSync } from 'node:fs'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import type { ConfigDriftDetectResponse, ConfigDriftReport, ConfigFileType } from '@ihui/types'
-
-/**
- * 项目根目录解析:cwd 可能是 monorepo 根(根目录运行)或 apps/api(turbo 包内运行)。
- * 以 pnpm-workspace.yaml 作为 monorepo 根标记向上探测;回退到 .env.example 探测。
- */
-const PROJECT_ROOT = (() => {
-  let dir = process.cwd()
-  while (dir) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir
-    const parent = dirname(dir)
-    if (parent === dir) break
-    dir = parent
-  }
-  return existsSync(join(process.cwd(), '.env.example'))
-    ? process.cwd()
-    : join(process.cwd(), '..', '..')
-})()
+import { resolveProjectPath } from './project-root.js'
 
 /** 各类配置文件路径映射(相对项目根) */
 export const CONFIG_FILE_PATHS: Record<ConfigFileType, string> = {
@@ -71,10 +54,6 @@ async function sha256(text: string): Promise<string> {
     .join('')
 }
 
-function resolvePath(rel: string): string {
-  return join(PROJECT_ROOT, rel)
-}
-
 function nodeErrorCode(error: unknown): string | undefined {
   if (error !== null && typeof error === 'object' && 'code' in error) {
     const code = (error as { code?: unknown }).code
@@ -86,7 +65,7 @@ function nodeErrorCode(error: unknown): string | undefined {
 async function readBaseline(): Promise<BaselineStore> {
   let text: string
   try {
-    text = await readFile(resolvePath(BASELINE_FILE), 'utf8')
+    text = await readFile(resolveProjectPath(BASELINE_FILE), 'utf8')
   } catch (error) {
     const code = nodeErrorCode(error)
     if (code === 'ENOENT' || code === 'ENOTDIR') return {}
@@ -105,7 +84,7 @@ async function readBaseline(): Promise<BaselineStore> {
 }
 
 async function writeBaseline(store: BaselineStore): Promise<void> {
-  const abs = resolvePath(BASELINE_FILE)
+  const abs = resolveProjectPath(BASELINE_FILE)
   await mkdir(dirname(abs), { recursive: true })
   await writeFile(abs, JSON.stringify(store, null, 2), 'utf8')
 }
@@ -221,7 +200,7 @@ function countChangedLines(current: string, baseline: string): number {
 /** 检测单个文件类型漂移 */
 export async function detectDrift(fileType: ConfigFileType): Promise<ConfigDriftReport> {
   const filePath = CONFIG_FILE_PATHS[fileType]
-  const abs = resolvePath(filePath)
+  const abs = resolveProjectPath(filePath)
   const baseline = await readBaseline()
   const baseEntry = baseline[fileType]
 
@@ -297,7 +276,7 @@ export async function updateBaseline(fileType?: ConfigFileType): Promise<void> {
     ? [fileType]
     : (Object.keys(CONFIG_FILE_PATHS) as ConfigFileType[])
   for (const t of types) {
-    const abs = resolvePath(CONFIG_FILE_PATHS[t])
+    const abs = resolveProjectPath(CONFIG_FILE_PATHS[t])
     let content = ''
     try {
       content = await readFile(abs, 'utf8')
