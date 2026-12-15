@@ -65,7 +65,7 @@ const RULES = [
   {
     id: 'F2',
     label: 'Web 端裸 <select>(应走 Select 家族)',
-    fix: '简单 options 数据用 @/components/form 的 Select(options/onChange);要与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族',
+    fix: '原生 option/onChange 字段零改写迁移用 @ihui/ui-react 的 NativeSelect(与 Input/Textarea 同源);需要 label/error/搜索/多选/options 数据驱动用 @/components/form 的 Select;要自定义弹层且与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族(onValueChange 协议不同,勿机械替换)',
   },
 ]
 
@@ -81,6 +81,7 @@ const SELF_FILES = new Set([
   'apps/web/src/components/form/FormField.tsx',
   // 基座原语(在 packages 下,本门扫描根是 apps/web,登记仅为语义完整)
   'packages/ui-react/src/components/textarea.tsx',
+  'packages/ui-react/src/components/native-select.tsx',
 ])
 
 const EXEMPT_RE = /form-exempt:\s*\S+/
