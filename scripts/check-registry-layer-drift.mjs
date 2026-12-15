@@ -37,7 +37,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { catBatch } from './lib/face-reader.mjs'
+import { catBatch, readBatchFiles } from './lib/face-reader.mjs'
 import { importedNames } from './lib/scan-utils.mjs'
 
 const ROOT = process.cwd()
@@ -56,25 +56,6 @@ const FACE = worktreeMode ? 'worktree' : 'head'
 const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
 
 /** 读一批仓库相对路径;HEAD 面走同一次 cat-file --batch,取不到归 null(不静默记绿)。 */
-function readBatch(rels) {
-  const map = new Map()
-  const uniq = [...new Set(rels.filter(Boolean))]
-  if (uniq.length === 0) return map
-  if (FACE === 'worktree') {
-    for (const rel of uniq) {
-      try {
-        map.set(rel, readFileSync(join(ROOT, rel), 'utf8'))
-      } catch {
-        map.set(rel, null)
-      }
-    }
-    return map
-  }
-  const got = catBatch(ROOT, uniq.map(revOf), { maxBuffer: 512 * 1024 * 1024 })
-  for (const rel of uniq) map.set(rel, got.get(revOf(rel)) ?? null)
-  return map
-}
-
 const IMPORT_RE =
   /import\s+(?:type\s+)?(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g
 
@@ -103,7 +84,7 @@ function isRnShellPath(p) {
 }
 
 function loadMap() {
-  const text = readBatch([MAP_PATH]).get(MAP_PATH)
+  const text = readBatchFiles(ROOT, FACE, [MAP_PATH]).get(MAP_PATH)
   if (typeof text !== 'string') {
     console.error(`❌ 未判定:取不到 ${MAP_PATH}(${FACE} 面)`)
     process.exit(2)

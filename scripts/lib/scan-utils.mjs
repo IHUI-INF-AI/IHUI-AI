@@ -170,6 +170,39 @@ export function readCallSpan(src, openIdx) {
 }
 
 /**
+ * 按取材面列一组目录下的 `.tsx/.ts/.css`(跳过测试文件),返回 `{ files, reason }`。
+ *
+ * 立因(2026-12-15,§0.6):check-miniapp-style-tiers 与 check-web-rn-style-tiers
+ * 各写一份 listFiles,逐字同体(差别只是在场的 ROOT/FACE 常量)。
+ * @param {string} root
+ * @param {'head'|'staged'} face
+ * @param {string[]} dirs
+ */
+export function listTierFiles(root, face, dirs) {
+  const out = []
+  for (const d of dirs) {
+    let text
+    try {
+      text = String(
+        face === 'staged'
+          ? gitRaw(['ls-files', '-s', '--', d], root)
+          : gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', d], root),
+      )
+    } catch {
+      return { files: null, reason: `${d} 目录清单取不到(${face} 面)` }
+    }
+    for (const l of text.split('\n')) {
+      // --staged 走索引:`<mode> <oid> <stage>\t<path>`;--head 走树:整行即路径
+      const p = face === 'staged' ? l.split('\t').pop() : l
+      if (!p || !/\.(tsx|ts|css)$/.test(p)) continue
+      if (/\.test\.|\/tests?\//.test(p)) continue
+      out.push(p)
+    }
+  }
+  return { files: out, reason: null }
+}
+
+/**
  * 读 `--root=<路径>` 旗标:给了就 resolve,没给回落到调用方的仓根。
  *
  * 立因(2026-12-15,§0.6):check-generator-resource-release / check-live-doc-duplicates /

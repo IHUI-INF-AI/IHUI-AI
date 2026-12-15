@@ -225,9 +225,8 @@ test('L5 账本文件不存在 ⇒ landedPathsOf 只报 ok:false+空集合(调�
   }
 })
 
-test('L6 同形锁:三枚 lander 的腿短名取自同名常量、leg 走 registerLanding 参数、landingKeys 逐字节同文', () => {
+test('L6 同形锁:三枚 lander 的腿短名同名、leg 走 registerLanding 参数、landingKeys 走 lib 单源', () => {
   const names = ['land-web-style-tiers', 'land-rn-style-tiers', 'land-miniapp-style-tiers']
-  const bodies = []
   for (const n of names) {
     const text = readFileSync(join(ROOT, 'scripts', `${n}.mjs`), 'utf8')
     assert.match(text, new RegExp(`export const LEG_NAME = '${n}'`), `${n}: 腿短名必须逐字等于脚本文件名(guardian 派发名现读)`)
@@ -242,12 +241,12 @@ test('L6 同形锁:三枚 lander 的腿短名取自同名常量、leg 走 regist
       `${n}: landedPathsOf 必须用库内 legsCover 判腿覆盖,不得各自复算`,
     )
     assert.match(text, /gitRaw\(\['hash-object', '--', rel\], root\)/, `${n}: 取 oid 必须与账本库 worktree 面同一把尺(face-reader gitRaw + hash-object)`)
-    const m = text.match(/export function landingKeys\([\s\S]*?\n\}/)
-    assert.ok(m, `${n}: 缺 landingKeys`)
-    bodies.push(m[0])
+    // 2026-12-15 改判(§0.6):landingKeys 已收进 lib/landing-keys.mjs 单源,
+    // 这里锁「只接线、不复刻」,不再锁三份逐字同文(那会锁住复制本身)。
+    assert.match(text, /import \{ makeLandingKeys \} from '\.\/lib\/landing-keys\.mjs'/, `${n}: landingKeys 必须取自 lib 单源`)
+    assert.match(text, /const landingKeys = makeLandingKeys\(/, `${n}: 只许接线(lib 工厂),不得自带实现`)
+    assert.doesNotMatch(text, /function landingKeys\(/, `${n}: 不得再复制 landingKeys 函数体`)
   }
-  assert.equal(bodies[1], bodies[0], '三枚的 landingKeys 实现必须逐字同文(防三处漂移)')
-  assert.equal(bodies[2], bodies[0])
   assert.equal(land.LEG_NAME, 'land-miniapp-style-tiers')
 })
 

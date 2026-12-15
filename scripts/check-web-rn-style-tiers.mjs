@@ -79,6 +79,7 @@ import { buildEntries, parseTokenTables } from './sync-css-tokens.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 // 取材面一律经统一层(§0.4 / 守门 118):自己派生 git 取 blob 正文 = 第二份取材实现,必然漂移。
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { listTierFiles } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -120,30 +121,6 @@ const TW_STEP_PX = 4
 const TW_TEXT = { xs: 12, sm: 14, base: 16, lg: 18, xl: 20, '2xl': 24, '3xl': 30 }
 
 /** 清单:经统一派生层 gitRaw(stdio 纪律住在 face-reader 里,本层不再自派 git —— 守门 118/12g)。 */
-export function listFiles(dirs) {
-  const out = []
-  for (const d of dirs) {
-    let text
-    try {
-      text = String(
-        FACE === 'staged'
-          ? gitRaw(['ls-files', '-s', '--', d], ROOT)
-          : gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', d], ROOT),
-      )
-    } catch {
-      return { files: null, reason: `${d} 目录清单取不到(${FACE} 面)` }
-    }
-    for (const l of text.split('\n')) {
-      // --staged 走索引:`<mode> <oid> <stage>\t<path>`;--head 走树:整行即路径
-      const p = FACE === 'staged' ? l.split('\t').pop() : l
-      if (!p || !/\.(tsx|ts|css)$/.test(p)) continue
-      if (/\.test\.|\/tests?\//.test(p)) continue
-      out.push(p)
-    }
-  }
-  return { files: out, reason: null }
-}
-
 /**
  * 正文:一次批量取。逐条 `git show` 实测 888+3674 文件要 26s;
  * `catBatch` 先把路径规格折成 oid(同 blob 只读一次),清单与内容同面同轮(§0.4)。
@@ -464,8 +441,8 @@ export function splitForkCounts(t, fa) {
 
 export function runJudge() {
   const tier = loadTierTable()
-  const rnList = listFiles(RN_DIRS)
-  const webList = listFiles(WEB_DIRS)
+  const rnList = listTierFiles(ROOT, FACE, RN_DIRS)
+  const webList = listTierFiles(ROOT, FACE, WEB_DIRS)
   if (rnList.files === null) throw new Error(rnList.reason)
   if (webList.files === null) throw new Error(webList.reason)
   if (rnList.files.length === 0 || webList.files.length === 0) {

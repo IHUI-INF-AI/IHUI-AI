@@ -38,7 +38,7 @@
  *   node scripts/cross-end-pipeline-inventory.mjs --self-test     # 判据自检(零 IO)
  */
 
-import { catBatch } from './lib/face-reader.mjs'
+import { catBatch, readBatchFiles } from './lib/face-reader.mjs'
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { __test__ as probe } from './probe-web-rn-gap.mjs'
@@ -92,25 +92,6 @@ const normalize = (p) => {
   return out.join('/')
 }
 const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
-const readBatch = (rels) => {
-  const map = new Map()
-  const uniq = [...new Set(rels.filter(Boolean))]
-  if (uniq.length === 0) return map
-  if (FACE === 'worktree') {
-    for (const rel of uniq) {
-      try {
-        map.set(rel, readFileSync(join(ROOT, rel), 'utf8'))
-      } catch {
-        map.set(rel, null)
-      }
-    }
-    return map
-  }
-  const got = catBatch(ROOT, uniq.map(revOf), { maxBuffer: 512 * 1024 * 1024 })
-  for (const rel of uniq) map.set(rel, got.get(revOf(rel)) ?? null)
-  return map
-}
-
 const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts']
 function resolveLocal(fromRel, spec, fileSet) {
   let base = null
@@ -288,7 +269,7 @@ function run() {
   }
   const startFiles = []
   for (const r of webRoutes) startFiles.push(r.rel, ...siblingsOf(r.rel))
-  const texts = readBatch(startFiles)
+  const texts = readBatchFiles(ROOT, FACE, startFiles)
 
   /* ---------- 阶段 2:沿本地 import 展开两层 ---------- */
   const familyOf = (rel, depth = 2, maxFiles = 20) => {
@@ -314,7 +295,7 @@ function run() {
       if (next.length === 0) break
       const miss = next.filter((f) => !texts.has(f))
       if (miss.length) {
-        const got = readBatch(miss)
+        const got = readBatchFiles(ROOT, FACE, miss)
         for (const [k, v] of got) texts.set(k, v)
       }
       frontier = next
@@ -332,7 +313,7 @@ function run() {
   )
   const alignedRnPaths = new Set()
   for (const row of mapRows) if (row.status === 'aligned' && row.rn) alignedRnPaths.add(row.rn)
-  const rnTexts = readBatch([...alignedRnPaths].filter((p) => rnFileSet.has(p)))
+  const rnTexts = readBatchFiles(ROOT, FACE, [...alignedRnPaths].filter((p) => rnFileSet.has(p)))
   for (const r of webRoutes) {
     const fam = familyOf(r.rel)
     const shared = sharedImportsOf(fam.text)
@@ -434,7 +415,7 @@ function run() {
   }
   const rnTextCache = new Map()
   const rnTextOf = (rel) => {
-    if (!rnTextCache.has(rel)) rnTextCache.set(rel, readBatch([rel]).get(rel) ?? '')
+    if (!rnTextCache.has(rel)) rnTextCache.set(rel, readBatchFiles(ROOT, FACE, [rel]).get(rel) ?? '')
     return rnTextCache.get(rel)
   }
   const testHit = (r) => {
@@ -458,7 +439,7 @@ function run() {
 
   const registry = (() => {
     try {
-      const text = readBatch([REGISTRY_PATH]).get(REGISTRY_PATH)
+      const text = readBatchFiles(ROOT, FACE, [REGISTRY_PATH]).get(REGISTRY_PATH)
       if (typeof text !== 'string') return null
       const parsed = JSON.parse(text)
       return Array.isArray(parsed.entries) ? parsed.entries.length : null

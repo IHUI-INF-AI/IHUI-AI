@@ -1824,6 +1824,36 @@ function enforceGateBodyForFace(face) {
  * 磁盘面读单文件。目录里不存在 → null(由调用方决定"少扫一个"算不算红);
  * 读失败**原样抛** —— 一个编码/权限错误不得伪装成"该文件不存在"的业务结论。
  */
+/**
+ * 按取材面批量读一组相对路径(取不到的记 null,不抛)。
+ *
+ * 立因(2026-12-15,§0.6):check-registry-layer-drift 与 cross-end-pipeline-inventory
+ * 各写一份 readBatch,逐字同体(差别只是在场的 ROOT/FACE 常量与各自的 revOf)。
+ * @param {string} root
+ * @param {'head'|'staged'|'worktree'} face
+ * @param {string[]} rels
+ * @param {(rel: string) => string} revOf 相对路径 → git 修订式(`HEAD:path` / `:path`)
+ * @returns {Map<string, string|null>}
+ */
+export function readBatchFiles(root, face, rels, revOf) {
+  const map = new Map()
+  const uniq = [...new Set(rels.filter(Boolean))]
+  if (uniq.length === 0) return map
+  if (face === 'worktree') {
+    for (const rel of uniq) {
+      try {
+        map.set(rel, readFileSync(path.join(root, rel), 'utf8'))
+      } catch {
+        map.set(rel, null)
+      }
+    }
+    return map
+  }
+  const got = catBatch(root, uniq.map(revOf), { maxBuffer: 512 * 1024 * 1024 })
+  for (const rel of uniq) map.set(rel, got.get(revOf(rel)) ?? null)
+  return map
+}
+
 export function readWorktreeFile(root, rel) {
   const abs = path.join(root, rel)
   if (!existsSync(abs)) return null

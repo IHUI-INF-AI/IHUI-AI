@@ -1,6 +1,6 @@
 {
   "minChars": 120,
-  "groups": 178,
+  "groups": 175,
   "keys": [
     "apps/api/scripts/gen-app-load-keepalive.mjs::percentile | apps/api/scripts/gen-app-load-test.mjs::percentile",
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
@@ -106,7 +106,6 @@
     "scripts/check-inline-back-button.mjs::t | scripts/check-python-import-landed.mjs::t",
     "scripts/check-merge-addition-loss.mjs::readMarker | scripts/check-merge-deletion-resurrection.mjs::readMarker",
     "scripts/check-miniapp-style-tiers.mjs::fetchTexts | scripts/check-web-rn-style-tiers.mjs::fetchTexts",
-    "scripts/check-miniapp-style-tiers.mjs::listFiles | scripts/check-web-rn-style-tiers.mjs::listFiles",
     "scripts/check-multi-end-sync.mjs::getStagedFiles | scripts/check-staged-pollution.mjs::getStagedFiles",
     "scripts/check-mypy.mjs::faceLabelOf | scripts/check-ruff-python.mjs::faceLabelOf",
     "scripts/check-no-nested-git-sites-durability.mjs::pickFace | scripts/check-rn-app-migration.mjs::pickFace",
@@ -116,7 +115,6 @@
     "scripts/check-projection-replay-equality.mjs::readFace | scripts/check-redundant-discriminator-predicate.mjs::readFace",
     "scripts/check-push-sync.mjs::isPidAlive | scripts/git-lock.mjs::isPidAlive",
     "scripts/check-push-sync.mjs::run | scripts/safe-commit.mjs::run",
-    "scripts/check-registry-layer-drift.mjs::readBatch | scripts/cross-end-pipeline-inventory.mjs::readBatch",
     "scripts/check-rn-ui-single-source.mjs::judge | scripts/check-web-empty-state-single-source.mjs::judge",
     "scripts/check-rn-ui-single-source.mjs::readBaseline | scripts/check-web-empty-state-single-source.mjs::readBaseline",
     "scripts/check-shared-screen-raw-colors.mjs::collectSourceFiles | scripts/check-shared-screen-static-theme-colors.mjs::collectSourceFiles",
@@ -135,7 +133,6 @@
     "scripts/check-worktree-runtime.mjs::gitEnv | scripts/check-worktree-status.mjs::gitEnv",
     "scripts/cross-publish-devto.mjs::buildFooter | scripts/cross-publish-hashnode.mjs::buildFooter",
     "scripts/cross-publish-devto.mjs::matchFile | scripts/cross-publish-hashnode.mjs::matchFile",
-    "scripts/cross-publish-devto.mjs::parseFrontmatter | scripts/cross-publish-hashnode.mjs::parseFrontmatter",
     "scripts/deploy-decision.mjs::normalizeDims | scripts/deploy-outcome-intake.mjs::normalizeDims",
     "scripts/deploy-outcome-intake.mjs::appendSignals | scripts/monitor-signal-intake.mjs::appendSignals",
     "scripts/desktop-feed-v2.mjs::take | scripts/desktop-release-v2.mjs::take",

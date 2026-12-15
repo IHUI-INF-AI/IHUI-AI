@@ -44,6 +44,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { buildEntries, cssStepName, parseTokenTables } from './sync-css-tokens.mjs'
 import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
+import { listTierFiles } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -256,29 +257,6 @@ export function reduceCounts(list) {
   }
 }
 
-function listFiles(dirs) {
-  const out = []
-  for (const d of dirs) {
-    let text
-    try {
-      text = String(
-        FACE === 'staged'
-          ? gitRaw(['ls-files', '-s', '--', d], ROOT)
-          : gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', d], ROOT),
-      )
-    } catch {
-      return { files: null, reason: `${d} 目录清单取不到(${FACE} 面)` }
-    }
-    for (const l of text.split('\n')) {
-      const p = FACE === 'staged' ? l.split('\t').pop() : l
-      if (!p || !/\.(tsx|ts|css)$/.test(p)) continue
-      if (/\.test\.|\/tests?\//.test(p)) continue
-      out.push(p)
-    }
-  }
-  return { files: out, reason: null }
-}
-
 function fetchTexts(paths) {
   const m = new Map()
   if (FACE === 'worktree') {
@@ -412,7 +390,7 @@ function runSelfTest() {
 function main() {
   if (selfTest) runSelfTest()
   const table = loadTierTable()
-  const listed = listFiles(MINIAPP_DIRS)
+  const listed = listTierFiles(ROOT, FACE, MINIAPP_DIRS)
   if (!listed.files) {
     console.error(`❌ 未判定:${listed.reason}`)
     process.exit(2)

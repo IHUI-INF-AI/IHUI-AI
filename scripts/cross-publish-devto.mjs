@@ -25,6 +25,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseFrontmatter } from './lib/frontmatter.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -48,28 +49,6 @@ const FILE_FILTER = argValue('--file')
 const INTERVAL_SEC = parseInt(argValue('--interval') || '5', 10)
 
 // ---------- 1. frontmatter 解析(与 apps/web/src/lib/blog.ts 同款) ----------
-function parseFrontmatter(raw) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(raw)
-  if (!match || !match[1] || !match[2]) return { data: {}, content: raw }
-  const data = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const m = /^([a-zA-Z_-]+):\s*(.*)$/.exec(line)
-    if (!m || !m[1] || m[2] === undefined) continue
-    const key = m[1]
-    const val = m[2].trim()
-    if (val.startsWith('[') && val.endsWith(']')) {
-      data[key] = val
-        .slice(1, -1)
-        .split(',')
-        .map((s) => s.trim().replace(/^["']|["']$/g, ''))
-        .filter(Boolean)
-    } else {
-      data[key] = val.replace(/^["']|["']$/g, '')
-    }
-  }
-  return { data, content: match[2] }
-}
-
 // ---------- 2. 文件名 → slug(去前缀编号 + .md) ----------
 function fileToSlug(filename) {
   return filename.replace(/^\d+-/, '').replace(/\.md$/, '')
