@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348 navigator=e1f86acfb917466d8319c60e269e17db423a0eadbcb774950fa36c2527ebe8ce overrides=004011fb55198f29c24c108016e3dd6a329f684e81056537d27317034d29af65
+// inputSha256: contract=4f12b04e9bd4194782048be36ef2949214517e972a0071126084cd17d503a348 navigator=e1f86acfb917466d8319c60e269e17db423a0eadbcb774950fa36c2527ebe8ce overrides=480d751094ec0ba36842b2c806c81e9990bafadb4c641870186fc83f6da75f90
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -274,7 +274,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/theme/colors',
       'admin/theme/create',
       'admin/theme/dark-mode',
-      'admin/theme/edit/:id',
+      'admin/theme/edit/:route',
       'admin/theme/export',
       'admin/theme/fonts',
       'admin/theme/presets',

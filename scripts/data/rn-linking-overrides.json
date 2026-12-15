@@ -96,6 +96,10 @@
     "paramMap": { "dept": "deptId" },
     "reason": "CompanyDepartmentScreen 的参数键是 deptId（App 内跳转也传 deptId）；旧 pattern 给 dept，屏读 deptId 为空回落 'gm' —— 点销售部链接会看到总经办，是明确的错页。"
   },
+  "/admin/theme/edit/[id]": {
+    "paramMap": { "id": "route" },
+    "reason": "AdminConsole 的参数键是 { section?, route? }，web 路由管理页统一由 route 承载（屏内 initialKey 从 route 剥掉 admin/ 前缀查 ADMIN_PAGES）。旧 pattern 给 id，屏收到 route 为空 → initialKey 为空 → 落回驾驶舱 = 用户点主题编辑看到概览的静默错页；改名后走降级卡如实告知该页手机端未适配。"
+  },
   "/knowledge-rag/[id]/chunks": {
     "screen": "KnowledgeDoc",
     "aliasOf": "/knowledge-rag/[id]",
