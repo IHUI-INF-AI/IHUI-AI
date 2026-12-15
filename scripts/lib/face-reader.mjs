@@ -1764,7 +1764,11 @@ export function requireWorktreeFace(face = 'worktree') {
  * check-typography-tokens / check-web-button-single-source 四门各写一份 faceTexts(唯一差别是
  * 第四份换行排版),语义逐字相同 —— 收成这一份,四门只留调用。
  */
-export function faceTextMap(face, paths, { root = ROOT } = {}) {
+export function faceTextMap(
+  face,
+  paths,
+  { root = findRepoRoot(fileURLToPath(import.meta.url)) } = {},
+) {
   if (face === 'worktree') {
     const map = new Map()
     for (const p of paths) map.set(p, readWorktreeFile(root, p))
