@@ -6999,6 +6999,15 @@
     }
   },
   "ecosystem": {
+    "moreSection": "More entry points",
+    "agentsEntry": {
+      "title": "Agents",
+      "desc": "Browse, create and dispatch agents, then wire them into your workflows"
+    },
+    "appsEntry": {
+      "title": "Apps",
+      "desc": "Discover installable third-party apps and integrations"
+    },
     "packMembers": "Includes {count} markets",
     "skillsSection": "Skill Market",
     "emptySkills": "No skills to show yet",

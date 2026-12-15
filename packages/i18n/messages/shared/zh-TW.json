@@ -6984,6 +6984,15 @@
     }
   },
   "ecosystem": {
+    "moreSection": "更多入口",
+    "agentsEntry": {
+      "title": "智慧體",
+      "desc": "瀏覽、建立與調度智慧體,接進業務流程"
+    },
+    "appsEntry": {
+      "title": "應用",
+      "desc": "探索可安裝的第三方應用與能力接入"
+    },
     "packMembers": "包含 {count} 個市場",
     "skillsSection": "技能市場",
     "emptySkills": "暫無可展示的技能條目",

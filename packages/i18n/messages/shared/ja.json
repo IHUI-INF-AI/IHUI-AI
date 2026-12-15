@@ -6999,6 +6999,15 @@
     }
   },
   "ecosystem": {
+    "moreSection": "その他の入口",
+    "agentsEntry": {
+      "title": "エージェント",
+      "desc": "エージェントを閲覧・作成・派遣し、業務フローに組み込みます"
+    },
+    "appsEntry": {
+      "title": "アプリ",
+      "desc": "インストール可能なサードパーティ製アプリと連携を探す"
+    },
     "packMembers": "マーケット {count} 個を含む",
     "skillsSection": "スキルマーケット",
     "emptySkills": "表示できるスキルはまだありません",
