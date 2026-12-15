@@ -87,7 +87,7 @@ if (process.platform === 'win32') {
     ),
   ].join('; ')
   try {
-    execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'pipe' })
+    execFileSync('powershell.exe', ['-NoProfile', '-Command', ps], { stdio: 'pipe', windowsHide: true })
     say(`✅ 已写 ${scope} 级环境变量(共 ${Object.keys(pairs).length} 项)`)
     // SYSTEM 计划任务的环境块在服务启动时固化 ⇒ 再落一份固定机器路径的兜底(cli-fast 会读)。
     const machineFile = join(process.env.ProgramData ?? 'C:\\ProgramData', 'IHUI', 'autonomy.env')
@@ -146,6 +146,7 @@ if (!opt.install) {
       cwd: repoRoot,
       encoding: 'utf8',
       timeout: 120_000,
+      windowsHide: true,
     })
     say(out.trim())
   } catch (e) {
@@ -159,6 +160,7 @@ try {
     cwd: repoRoot,
     encoding: 'utf8',
     timeout: 10 * 60_000,
+    windowsHide: true,
     env: { ...process.env, ...pairs },
   })
   say(out.trim().split('\n').slice(-3).join('\n'))

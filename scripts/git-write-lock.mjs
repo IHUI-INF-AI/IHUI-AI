@@ -43,6 +43,7 @@ function resolveGitDir(repoRoot) {
     cwd: repoRoot,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
+    windowsHide: true,
   }).trim();
 }
 

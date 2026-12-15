@@ -133,6 +133,7 @@ if (builtMtime === 0 || sourceMtime > builtMtime) {
         stdio: 'pipe',
         encoding: 'utf8',
         env: process.env,
+        windowsHide: true,
       })
       ready = build.status === 0 && bundleMtimeMs() > 0
       if (!ready) {
@@ -170,7 +171,7 @@ if (builtMtime === 0 || sourceMtime > builtMtime) {
     const fallback = spawnSync(
       process.execPath,
       ['--import', 'tsx', sourceEntry, ...process.argv.slice(2)],
-      { cwd: process.cwd(), stdio: 'inherit', env: process.env },
+      { cwd: process.cwd(), stdio: 'inherit', env: process.env, windowsHide: true },
     )
     process.exit(fallback.status ?? 1)
   }
@@ -180,6 +181,7 @@ const run = spawnSync(process.execPath, [bundlePath, ...process.argv.slice(2)], 
   cwd: process.cwd(),
   stdio: 'inherit',
   env: process.env,
+  windowsHide: true,
 })
 if (run.error) {
   process.stderr.write(`[cli-fast] 启动失败:${run.error.message}\n`)

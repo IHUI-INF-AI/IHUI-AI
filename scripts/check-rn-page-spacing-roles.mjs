@@ -65,6 +65,7 @@ function ensureStaged(paths) {
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
     })
   } catch {
     ls = ''
@@ -80,6 +81,7 @@ function ensureStaged(paths) {
         cwd: ROOT,
         input: entries.map(([sha]) => sha).join('\n') + '\n',
         maxBuffer: 512 * 1024 * 1024,
+        windowsHide: true,
       })
       let pos = 0
       for (const [, rel] of entries) {
@@ -265,7 +267,7 @@ function countRoleConsumers(role) {
       const out = execFileSync(
         'git',
         ['grep', '--cached', '-l', '-F', `rnSpacingFor.${role}`, '--', ...RN_ROOTS],
-        { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+        { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
       )
       return out.split('\n').filter(Boolean).length
     } catch {
@@ -306,6 +308,7 @@ function listScreenFiles() {
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
     })
     return out
       .split('\n')

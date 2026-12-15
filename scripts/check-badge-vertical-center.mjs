@@ -132,6 +132,7 @@ function loadCandidates(mode) {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
+    windowsHide: true,
   })
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(
