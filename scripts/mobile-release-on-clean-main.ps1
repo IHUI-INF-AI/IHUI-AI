@@ -21,8 +21,12 @@
   Gitee 分片腿 + 站点腿 + app_versions 登记 → 公网 latest 终检），本脚本只负责
   「什么时候该发、发什么版本号、发完记基线」，不复制任何发布判据。
 
-  版本号口径与 `mobile-auto-release.ps1` 同一套：取 max(package.json 三段, 线上 latest 三段)
-  的 patch+1；versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)。
+  版本号口径（2026-12-15 收口）：对外版本号唯一真源 = 根目录 `app-version.json`（与
+  `build-mobile-rn-release.ps1` 的校验同源）。本脚本只消费它、绝不自行发明版本号：真源
+  不高于线上 latest 就点名拒绝，提示先提 app-version.json 再等下一轮。旧实现按
+  package.json patch+1 自算，与构建脚本形成第二套口径，实测在 2.5/5 步被拦
+  （"-VersionName=1.33.2 与 app-version.json=1.33.1 不一致"）。
+  versionCode = max(UTC yyMMddHH, 线上 buildNumber+1)。
 
   号段口径（2026-12-15 修）：线上 buildNumber 才是唯一权威 —— 它就是用户真机可能装着的
   versionCode 上限，Android 安装器只认单调递增，号一旦写进真机 APK 就回不去。历史实践证明
@@ -264,11 +268,16 @@ try {
   Write-Host "[auto-clean] 触发改动 $($relevant.Count) 个:" -ForegroundColor Gray
   $relevant | Select-Object -First 12 | ForEach-Object { Write-Host "        $_" -ForegroundColor DarkGray }
 
-  # 5) 版本号：严格大于线上 latest，versionCode 不许超前本机 UTC 时钟。
-  $pkg = (Get-Content (Join-Path $RepoRoot 'apps/mobile-rn/package.json') -Raw) | ConvertFrom-Json
-  $baseShape = [string]$pkg.version
-  $bm = [regex]::Match($baseShape, '^(\d+)\.(\d+)\.(\d+)$')
-  if (-not $bm.Success) { throw "package.json version '$baseShape' 不是三段纯数字基座，拒绝发版。" }
+  # 5) 版本号：唯一真源 = 根目录 app-version.json（2026-12-15 收口）。
+  # 旧实现自己算 package.json patch+1，与 build-mobile-rn-release.ps1 认的
+  # 「app-version.json 是对外版本号唯一真源」形成第二套口径 —— 实测发版在 2.5/5 步
+  # 被 "-VersionName=1.33.2 与 app-version.json=1.33.1 不一致" 当场拦下。
+  # 现在发版脚本只消费真源：真源不高于线上 latest 就点名拒绝（要发新版先提 app-version.json），
+  # 决不再自行发明版本号。
+  $versionFile = Join-Path $RepoRoot 'app-version.json'
+  if (-not (Test-Path -LiteralPath $versionFile)) { throw "缺少 app-version.json（对外版本号唯一真源），拒绝发版。" }
+  $version = [string]((Get-Content -LiteralPath $versionFile -Raw -Encoding UTF8 | ConvertFrom-Json).version)
+  if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "app-version.json version '$version' 不是三段纯数字，拒绝发版。" }
 
   $latestUrl = 'https://www.aizhs.top/api/app-version/latest?platform=android'
   # 本机系统代理会让这条公网读数拖到超时，直连同 URL 正常 ⇒ 显式 -NoProxy。
@@ -276,18 +285,9 @@ try {
   $latestVersion = if ($latest -and $latest.version) { [string]$latest.version } else { '' }
   $latestBuild = if ($latest -and $latest.buildNumber) { [int64]$latest.buildNumber } else { 0 }
 
-  $vMaj = [int]$bm.Groups[1].Value; $vMin = [int]$bm.Groups[2].Value; $vPat = [int]$bm.Groups[3].Value
-  $lm = [regex]::Match($latestVersion, '^(\d+)\.(\d+)\.(\d+)(?:\.[0-9]+)?$')
-  if ($lm.Success) {
-    $l = @([int]$lm.Groups[1].Value, [int]$lm.Groups[2].Value, [int]$lm.Groups[3].Value)
-    $b = @($vMaj, $vMin, $vPat)
-    $latestHigher = ($l[0] -gt $b[0]) -or ($l[0] -eq $b[0] -and $l[1] -gt $b[1]) -or ($l[0] -eq $b[0] -and $l[1] -eq $b[1] -and $l[2] -gt $b[2])
-    if ($latestHigher) { $vMaj = $l[0]; $vMin = $l[1]; $vPat = $l[2] }
-  }
-  $version = "$vMaj.$vMin.$($vPat + 1)"
   $cmp = if ($latestVersion) { Compare-Version $version $latestVersion } else { 1 }
   if ($null -eq $cmp) { throw "版本比较失败：本次 '$version' / 线上 '$latestVersion'。" }
-  if ($cmp -le 0) { throw "本次 $version 不高于线上 latest $latestVersion —— 同号发版不会触发任何更新，拒绝。" }
+  if ($cmp -le 0) { throw "app-version.json=$version 不高于线上 latest $latestVersion —— 同号发版不会触发任何更新，请先提升 app-version.json（对外版本号唯一真源）再等下一轮。" }
 
   $nowCode = [int64]((Get-Date).ToUniversalTime().ToString('yyMMddHH'))
   $versionCode = [int64][Math]::Max($nowCode, ($latestBuild + 1))
