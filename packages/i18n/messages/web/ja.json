@@ -28308,6 +28308,8 @@
   "traceReplay": {
     "title": "実行トレース再生",
     "stepCounter": "{current} / {total} ステップ",
+    "collapsedSteps": "{total} ステップ",
+    "collapsedStepsFailed": "{total} ステップ · {failed} 失敗",
     "play": "再生",
     "pause": "一時停止",
     "replay": "再再生",

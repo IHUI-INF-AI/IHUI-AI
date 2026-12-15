@@ -53,5 +53,22 @@ describe('TraceReplay 默认收起', () => {
     fireEvent.click(screen.getByTestId('trace-replay-toggle'))
     expect(screen.queryByTestId('trace-step-0')).toBeNull()
   })
+
+  /**
+   * 收起态的摘要（2026-12-15）：只写标题的话，用户不点开永远不知道这轮跑了几步、
+   * 有没有翻车。这里锁两档：全成功报步数、有失败另报失败数并换成危险色。
+   */
+  it('收起时也报步数；有失败时点名失败数并换危险色', () => {
+    const withFailure = [{ ...calls[0], status: 'error' }, calls[1]] as unknown as ToolCall[]
+    const { rerender } = render(<TraceReplay toolCalls={calls} />)
+    let toggle = screen.getByTestId('trace-replay-toggle')
+    expect(toggle.textContent).toContain('collapsedSteps')
+    expect(toggle.querySelector('.text-danger')).toBeNull()
+
+    rerender(<TraceReplay toolCalls={withFailure} />)
+    toggle = screen.getByTestId('trace-replay-toggle')
+    expect(toggle.textContent).toContain('collapsedStepsFailed')
+    expect(toggle.querySelector('.text-danger')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

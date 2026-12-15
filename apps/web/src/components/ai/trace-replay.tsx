@@ -57,6 +57,8 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
   const [open, setOpen] = React.useState(false)
 
   const total = toolCalls.length
+  // 收起态摘要用（2026-12-15）：不展开也要能看出这轮有没有翻车。
+  const failedCount = toolCalls.filter((call) => call.status === 'error').length
 
   const clearTimer = React.useCallback(() => {
     if (timerRef.current !== null) {
@@ -126,7 +128,20 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           <span className="text-size-badge tabular-nums text-muted-foreground/60">
             {t('stepCounter', { current: pb.cursor + 1, total })}
           </span>
-        ) : null}
+        ) : (
+          /* 收起态也报一句实话（2026-12-15）：只写标题的话，用户不点开就不知道
+             这轮跑了几步、有没有翻车；有失败时直接用危险色标出来，一眼能扫到。 */
+          <span
+            className={cn(
+              'text-size-badge tabular-nums',
+              failedCount > 0 ? 'text-danger' : 'text-muted-foreground/60',
+            )}
+          >
+            {failedCount > 0
+              ? t('collapsedStepsFailed', { total, failed: failedCount })
+              : t('collapsedSteps', { total })}
+          </span>
+        )}
         <span className="flex-1" />
         {open ? (
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden />

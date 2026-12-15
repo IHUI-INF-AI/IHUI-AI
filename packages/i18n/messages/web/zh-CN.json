@@ -28632,6 +28632,8 @@
   "traceReplay": {
     "title": "执行轨迹回放",
     "stepCounter": "{current} / {total} 步",
+    "collapsedSteps": "{total} 步",
+    "collapsedStepsFailed": "{total} 步 · {failed} 步失败",
     "play": "播放",
     "pause": "暂停",
     "replay": "重播",

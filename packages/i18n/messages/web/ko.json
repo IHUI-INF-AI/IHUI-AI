@@ -28297,6 +28297,8 @@
   "traceReplay": {
     "title": "실행 트레이스 재생",
     "stepCounter": "{current} / {total} 단계",
+    "collapsedSteps": "{total} 단계",
+    "collapsedStepsFailed": "{total} 단계 · {failed} 실패",
     "play": "재생",
     "pause": "일시정지",
     "replay": "다시 재생",
