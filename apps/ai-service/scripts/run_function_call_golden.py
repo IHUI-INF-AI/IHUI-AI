@@ -49,6 +49,23 @@ _PRODUCT_ALWAYS_ON_HIGH_RISK = frozenset({"terminal", "sandbox_session", "git_op
 
 GOLDEN_PATH = ROOT / "tests" / "golden" / "function_call_golden.jsonl"
 
+# 进度落盘(2026-12-15):nightly 用 venv 的 python.exe 起本脚本时,uv shim 会把
+# 它转成 pythonw,stdout 直接丢弃 —— 日志里只剩父进程的 start,看不到任何
+# `[i/N]` 进度,跑批卡在哪一条无从判断。`--log` 让本脚本自己写进度文件。
+_LOG_FH = None
+
+
+def _emit(text: str, **_ignored: Any) -> None:
+    """打印并落进度文件。接受 `flush=True` 这个 print 惯用关键字(签名兼容),
+    避免批量替换时把 `flush=` 带进来炸掉 —— 首版就是这么崩的。"""
+    print(text, flush=True)
+    if _LOG_FH is not None:
+        try:
+            _LOG_FH.write(text + "\n")
+            _LOG_FH.flush()
+        except (OSError, ValueError):
+            pass
+
 SYSTEM_PROMPT = (
     "You are IHUI AI, an agent that fulfills requests by calling the provided tools. "
     "Do not ask for confirmation. Call the tool(s) directly. When several actions are "
@@ -107,7 +124,7 @@ def _post(url: str, payload: dict, api_key: str, timeout: int, wait_s: int = 0, 
             if isinstance(exc, urllib.error.HTTPError) and exc.code not in (502, 503, 504):
                 raise
             if i + 1 < attempts and wait_s > 0:
-                print(f"    [gateway] {type(exc).__name__}, {wait_s}s 后重试 ({i + 1}/{attempts})", flush=True)
+                _emit(f"    [gateway] {type(exc).__name__}, {wait_s}s 后重试 ({i + 1}/{attempts})", flush=True)
                 time.sleep(wait_s)
     assert last_exc is not None
     raise last_exc
@@ -377,12 +394,24 @@ def main() -> int:
         default=8,
         help="--tool-mode product 下每条用例检索并入的工具数",
     )
+    parser.add_argument(
+        "--log",
+        default="",
+        help="进度日志文件路径;不依赖 stdout(pythonw 下 stdout 会被丢弃)",
+    )
     parser.add_argument("--tools-subset", default="", help="逗号分隔工具名,空=全量 182")
     args = parser.parse_args()
 
+    global _LOG_FH
+    if args.log:
+        log_path = Path(args.log)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        _LOG_FH = log_path.open("a", encoding="utf-8")
+        _emit(f"=== run start {time.strftime('%Y-%m-%d %H:%M:%S')} model={args.model} ===")
+
     api_key = os.environ.get(args.api_key_env, "").strip()
     if not api_key:
-        print(f"[fatal] 环境变量 {args.api_key_env} 没有值", flush=True)
+        _emit(f"[fatal] 环境变量 {args.api_key_env} 没有值", flush=True)
         return 2
 
     subset = {x.strip() for x in args.tools_subset.split(",") if x.strip()}
@@ -390,7 +419,7 @@ def main() -> int:
         _tool_schema(t) for t in _TOOLS if (not subset or t.name in subset)
     ]
     if not full_payload:
-        print("[fatal] 工具集为空", flush=True)
+        _emit("[fatal] 工具集为空", flush=True)
         return 2
 
     case_ids = {x.strip() for x in args.case_ids.split(",") if x.strip()}
@@ -425,7 +454,7 @@ def main() -> int:
             payload_by_case[case["id"]] = full_payload
         tool_label = str(len(full_payload))
 
-    print(
+    _emit(
         f"[start] model={args.model} cases={len(cases)} tools={tool_label} mode={args.tool_mode}",
         flush=True,
     )
@@ -436,12 +465,12 @@ def main() -> int:
         results.append(r)
         flag = "PASS" if r["ok"] else "FAIL"
         detail = "" if r["ok"] else " · " + ";".join(r.get("reasons") or [r.get("error", "")])
-        print(f"[{idx}/{len(cases)}] {r['id']} {flag} called={r['called']}{detail}", flush=True)
+        _emit(f"[{idx}/{len(cases)}] {r['id']} {flag} called={r['called']}{detail}", flush=True)
         if idx < len(cases):
             time.sleep(max(0, args.min_interval_ms) / 1000.0)
 
     passed = sum(1 for r in results if r["ok"])
-    print(f"[done] {passed}/{len(results)} passed", flush=True)
+    _emit(f"[done] {passed}/{len(results)} passed", flush=True)
 
     regressions: list[str] = []
     improvements: list[str] = []
@@ -459,15 +488,15 @@ def main() -> int:
                         regressions.append(r["id"])
                     elif before is False and r["ok"]:
                         improvements.append(r["id"])
-                print(
+                _emit(
                     f"[baseline] {baseline_path.name}: 回归 {len(regressions)} "
                     f"{regressions or ''} / 转好 {len(improvements)} {improvements or ''}",
                     flush=True,
                 )
             except Exception as exc:  # noqa: BLE001 - 基线坏了不拖垮跑批,但要显式说明
-                print(f"[baseline] 读取失败({exc}),本次不做对比", flush=True)
+                _emit(f"[baseline] 读取失败({exc}),本次不做对比", flush=True)
         else:
-            print(f"[baseline] {baseline_path} 不存在,本次不做对比(可作首份基线)", flush=True)
+            _emit(f"[baseline] {baseline_path} 不存在,本次不做对比(可作首份基线)", flush=True)
 
     if args.out:
         out = Path(args.out)
@@ -487,7 +516,10 @@ def main() -> int:
             ),
             encoding="utf-8",
         )
-        print(f"[out] {out}", flush=True)
+        _emit(f"[out] {out}", flush=True)
+    if _LOG_FH is not None:
+        _emit(f"=== run end {time.strftime('%Y-%m-%d %H:%M:%S')} passed={passed}/{len(results)} ===")
+        _LOG_FH.close()
     # 有回归即非零退出(夜间跑批据此告警);单纯没全过不算"回归",按原口径返回 1。
     if regressions:
         return 2
@@ -495,5 +527,16 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # 崩溃必须与「跑完但有失败」分开:0=全过 1=有失败非回归 2=有回归
+    # 3=网关未起(未判定) 4=脚本自身崩溃(也未判定)。夜间守卫只认 0/1/2 写戳。
+    try:
+        raise SystemExit(main())
+    except SystemExit:
+        raise
+    except BaseException as _exc:  # noqa: BLE001 - 顶层兜底,只为给出可区分的退出码
+        import traceback
+
+        traceback.print_exc()
+        _emit(f"[fatal] 脚本崩溃,未判定: {type(_exc).__name__}: {_exc}")
+        raise SystemExit(4) from _exc
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -89,6 +89,9 @@ def main() -> int:
         "--max-rounds", "5",
         "--gateway-wait", "15",
         "--gateway-attempts", "8",
+        # 进度落盘:venv 的 python.exe 会被 uv shim 转成 pythonw,stdout 全丢,
+        # 只靠父进程 subprocess 的 capture 会一个字都拿不到。
+        "--log", str(TMP / f"golden-nightly-{stamp}-progress.log"),
         "--out", str(report_path),
     ]
     if latest_path.exists():
