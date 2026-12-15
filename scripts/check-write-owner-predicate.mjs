@@ -98,6 +98,7 @@
  *   那是立项时的实况,已过期(门早已装车);立论保留,接线事实按上条现读改写。
  * 问责档是 `--strict`。
  */
+import { statementEnd } from './lib/batch-write-lexer.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -461,23 +462,6 @@ function findReadChains(code) {
 
 const CONTINUE_CHARS = new Set(['.', ',', '+', '-', '*', '/', '%', '&', '|', '?', ':', ')', '}', ']', '=', '<', '>'])
 /** 语句结尾:深度 0 的 `;`,或深度 0 换行且下一行不是续行(口径同门 134 的 statementEnd)。 */
-function statementEnd(code, from, limit) {
-  let depth = 0
-  for (let i = from; i < limit; i++) {
-    const c = code[i]
-    if (c === '(' || c === '[' || c === '{') depth++
-    else if (c === ')' || c === ']' || c === '}') {
-      if (depth > 0) depth--
-    } else if (c === ';' && depth === 0) return i
-    else if (c === '\n' && depth === 0) {
-      let k = i + 1
-      while (k < limit && /\s/.test(code[k])) k++
-      if (k >= limit || !CONTINUE_CHARS.has(code[k])) return i
-    }
-  }
-  return limit
-}
-
 /** 在给定区间内找 `const|let|var <name> =` 的所有右端(≤2 跳追溯用)。 */
 function initializersOf(code, span, name) {
   const re = new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=`, 'g')
