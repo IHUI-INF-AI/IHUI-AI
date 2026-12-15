@@ -92,6 +92,7 @@ const normalize = (p) => {
   return out.join('/')
 }
 const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
+const readBatch = (rels) => readBatchFiles(ROOT, FACE, rels, revOf)
 const RESOLVE_EXTS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts']
 function resolveLocal(fromRel, spec, fileSet) {
   let base = null
@@ -269,7 +270,7 @@ function run() {
   }
   const startFiles = []
   for (const r of webRoutes) startFiles.push(r.rel, ...siblingsOf(r.rel))
-  const texts = readBatchFiles(ROOT, FACE, startFiles)
+  const texts = readBatch(startFiles)
 
   /* ---------- 阶段 2:沿本地 import 展开两层 ---------- */
   const familyOf = (rel, depth = 2, maxFiles = 20) => {
@@ -295,7 +296,7 @@ function run() {
       if (next.length === 0) break
       const miss = next.filter((f) => !texts.has(f))
       if (miss.length) {
-        const got = readBatchFiles(ROOT, FACE, miss)
+        const got = readBatch(miss)
         for (const [k, v] of got) texts.set(k, v)
       }
       frontier = next
@@ -313,7 +314,7 @@ function run() {
   )
   const alignedRnPaths = new Set()
   for (const row of mapRows) if (row.status === 'aligned' && row.rn) alignedRnPaths.add(row.rn)
-  const rnTexts = readBatchFiles(ROOT, FACE, [...alignedRnPaths].filter((p) => rnFileSet.has(p)))
+  const rnTexts = readBatch([...alignedRnPaths].filter((p) => rnFileSet.has(p)))
   for (const r of webRoutes) {
     const fam = familyOf(r.rel)
     const shared = sharedImportsOf(fam.text)
@@ -415,7 +416,7 @@ function run() {
   }
   const rnTextCache = new Map()
   const rnTextOf = (rel) => {
-    if (!rnTextCache.has(rel)) rnTextCache.set(rel, readBatchFiles(ROOT, FACE, [rel]).get(rel) ?? '')
+    if (!rnTextCache.has(rel)) rnTextCache.set(rel, readBatch([rel]).get(rel) ?? '')
     return rnTextCache.get(rel)
   }
   const testHit = (r) => {
@@ -439,7 +440,7 @@ function run() {
 
   const registry = (() => {
     try {
-      const text = readBatchFiles(ROOT, FACE, [REGISTRY_PATH]).get(REGISTRY_PATH)
+      const text = readBatch([REGISTRY_PATH]).get(REGISTRY_PATH)
       if (typeof text !== 'string') return null
       const parsed = JSON.parse(text)
       return Array.isArray(parsed.entries) ? parsed.entries.length : null

@@ -27,6 +27,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveQoderRuntimeRoot } from './lib/qoder-runtime.mjs'
 
 const PROMPT = process.argv[2] || '只回复一个词: pong'
 const TIMEOUT_MS = Number(process.env.QODER_PROBE_TIMEOUT_MS || 120000)
@@ -58,31 +59,7 @@ function isFile(p) {
 }
 
 /** 解析出真正在跑的运行时根（优先 .qoder-versions/<最高版本>/） */
-function resolveRuntimeRoot() {
-  for (const dir of APP_DIR_CANDIDATES) {
-    if (!isDir(dir)) continue
-    const versionsDir = path.join(dir, '.qoder-versions')
-    if (isDir(versionsDir)) {
-      const vers = fs
-        .readdirSync(versionsDir)
-        .filter((v) => /^\d+\.\d+\.\d+$/.test(v))
-        .sort((a, b) => {
-          const pa = a.split('.').map(Number)
-          const pb = b.split('.').map(Number)
-          for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pb[i] - pa[i]
-          return 0
-        })
-      for (const v of vers) {
-        const root = path.join(versionsDir, v)
-        if (isFile(path.join(root, 'Qoder CN.exe'))) return { root, version: v }
-      }
-    }
-    if (isFile(path.join(dir, 'Qoder CN.exe'))) return { root: dir, version: 'unknown' }
-  }
-  return null
-}
-
-const rt = resolveRuntimeRoot()
+const rt = resolveQoderRuntimeRoot(APP_DIR_CANDIDATES)
 if (!rt) {
   console.error(
     'QODER_APP_NOT_FOUND: 未找到 Qoder CN 安装。请设置 QODER_APP_DIR 指向安装根目录（含 Qoder CN.exe）。',

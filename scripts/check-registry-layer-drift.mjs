@@ -54,6 +54,7 @@ if (worktreeMode && argv.includes('--staged')) {
 }
 const FACE = worktreeMode ? 'worktree' : 'head'
 const revOf = (rel) => (FACE === 'worktree' ? rel : `HEAD:${rel}`)
+const readBatch = (rels) => readBatchFiles(ROOT, FACE, rels, revOf)
 
 /** 读一批仓库相对路径;HEAD 面走同一次 cat-file --batch,取不到归 null(不静默记绿)。 */
 const IMPORT_RE =
@@ -84,7 +85,7 @@ function isRnShellPath(p) {
 }
 
 function loadMap() {
-  const text = readBatchFiles(ROOT, FACE, [MAP_PATH]).get(MAP_PATH)
+  const text = readBatch([MAP_PATH]).get(MAP_PATH)
   if (typeof text !== 'string') {
     console.error(`❌ 未判定:取不到 ${MAP_PATH}(${FACE} 面)`)
     process.exit(2)
