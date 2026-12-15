@@ -5,6 +5,8 @@
 'use client'
 
 import * as React from 'react'
+import { NativeSelect } from '@ihui/ui-react'
+
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -182,7 +184,7 @@ export default function AdminAsksPage() {
       <div className="flex items-center gap-2 text-body">
         <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
         <span className="text-muted-foreground">默认排序</span>
-        <select
+        <NativeSelect
           value={sortValue}
           onChange={(e) => onSortChange(e.target.value)}
           className={selectClass}
@@ -193,7 +195,7 @@ export default function AdminAsksPage() {
               {opt.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <AsksTable
         list={sortedList}

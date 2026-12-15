@@ -9,6 +9,8 @@
  * 页面只能"点结账",看不到哪些期间已结、每期结出多少利润。
  */
 import * as React from 'react'
+import { NativeSelect } from '@ihui/ui-react'
+
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
@@ -65,14 +67,18 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <Card title={t('periodStatusTitle')}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
+        <NativeSelect
+          className={field}
+          value={ledgerId}
+          onChange={(e) => setLedgerId(e.target.value)}
+        >
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {d && (
           <span className="text-size-caption text-muted-foreground tabular-nums">
             {t('currentPeriodLabel')} {d.currentPeriod} · {t('startPeriodLabel')} {d.startPeriod}

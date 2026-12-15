@@ -30,6 +30,7 @@ import {
   Input,
   Label,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import {
   checkCrewHealth,
@@ -340,7 +341,7 @@ export default function CrewPage() {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="modelId">模型</Label>
-                <select
+                <NativeSelect
                   id="modelId"
                   value={form.modelId}
                   onChange={(e) => setForm({ ...form, modelId: e.target.value })}
@@ -352,7 +353,7 @@ export default function CrewPage() {
                       {m.name} ({m.id})
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 {modelsQ.data?.stubMode && (
                   <p className="text-label text-amber-600">
                     ⚠ ai-service 为 stub 模式,LLM 返回模拟响应

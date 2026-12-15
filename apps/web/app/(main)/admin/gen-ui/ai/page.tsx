@@ -28,7 +28,7 @@ import {
   Sparkles,
   Square,
 } from 'lucide-react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -587,7 +587,7 @@ export default function GenUiAiPage() {
             placeholder="例如 ai.e2e_gen_widget"
             spellCheck={false}
           />
-          <select
+          <NativeSelect
             id="gen-ui-ai-load-variant"
             value={loadVariant}
             onChange={(event) => setLoadVariant(event.target.value as 'published' | 'draft')}
@@ -596,7 +596,7 @@ export default function GenUiAiPage() {
           >
             <option value="published">已发布</option>
             <option value="draft">草稿</option>
-          </select>
+          </NativeSelect>
           <Button
             variant="outline"
             onClick={() => void loadExistingSpec()}

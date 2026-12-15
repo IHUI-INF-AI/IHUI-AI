@@ -6,7 +6,14 @@
 
 import * as React from 'react'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@ihui/ui-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { API_FORMATS } from './helpers'
 import type { FormState } from './types'
@@ -71,7 +78,7 @@ export function AiModelDialog({
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="apiFormat">API 格式</Label>
-              <select
+              <NativeSelect
                 id="apiFormat"
                 value={form.apiFormat}
                 onChange={(e) => setForm({ ...form, apiFormat: e.target.value })}
@@ -82,7 +89,7 @@ export function AiModelDialog({
                     {f.label}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div className="space-y-1">
               <Label htmlFor="modelIdForTest">测试模型 ID</Label>

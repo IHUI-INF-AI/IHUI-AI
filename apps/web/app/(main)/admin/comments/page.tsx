@@ -10,7 +10,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { MessageSquare, Search } from 'lucide-react'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Input, Label, NativeSelect } from '@ihui/ui-react'
 
 import { CommentsTable, CommentDrawer } from './CommentsTable'
 import {
@@ -103,7 +103,7 @@ export default function AdminCommentsPage() {
         </div>
         <div className="space-y-1">
           <Label className="text-label text-muted-foreground">{t('topicTypeLabel')}</Label>
-          <select
+          <NativeSelect
             value={topicType}
             onChange={(e) => {
               setTopicType(e.target.value as TopicType | '')
@@ -118,11 +118,11 @@ export default function AdminCommentsPage() {
                 {t(opt.labelKey as never)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-1">
           <Label className="text-label text-muted-foreground">{t('statusLabel')}</Label>
-          <select
+          <NativeSelect
             value={status}
             onChange={(e) => {
               setStatus(e.target.value as StatusFilter)
@@ -136,7 +136,7 @@ export default function AdminCommentsPage() {
                 {t(opt.labelKey as never)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <Button variant="outline" size="default" onClick={resetFilters} className="px-3 text-label">
           <Search className="h-4 w-4" />

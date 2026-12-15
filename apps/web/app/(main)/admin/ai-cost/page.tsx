@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
@@ -334,7 +334,7 @@ export default function AiCostPage() {
           >
             <span>{t('toMetrics')}</span>
           </Link>
-          <select
+          <NativeSelect
             aria-label={t('rangeLabel')}
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
@@ -343,7 +343,7 @@ export default function AiCostPage() {
             <option value={1}>{t('range1d')}</option>
             <option value={7}>{t('range7d')}</option>
             <option value={30}>{t('range30d')}</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
 

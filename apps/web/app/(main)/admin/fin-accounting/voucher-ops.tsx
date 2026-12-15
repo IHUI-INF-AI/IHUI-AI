@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { RefreshCw, RotateCcw, Trash2, Rocket, Save } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, StatusBadge, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -203,14 +203,18 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
+        <NativeSelect
+          className={field}
+          value={ledgerId}
+          onChange={(e) => setLedgerId(e.target.value)}
+        >
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <input
           className={field}
           placeholder={t('periodPlaceholder')}

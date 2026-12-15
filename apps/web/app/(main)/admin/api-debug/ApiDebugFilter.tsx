@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { METHODS, selectClass, textareaClass } from './helpers'
 import type { Method } from './types'
@@ -52,7 +53,7 @@ export function ApiDebugFilter({
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex gap-2">
-          <select
+          <NativeSelect
             value={method}
             onChange={(e) => setMethod(e.target.value as Method)}
             className={selectClass}
@@ -62,7 +63,7 @@ export function ApiDebugFilter({
                 {m}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           {/* G-962 D组#108(批5,2026-10-22):原 placeholder 假路径串被提取式按引号紧邻误采为 GET 调用点,已删 */}
           <Input value={url} onChange={(e) => setUrl(e.target.value)} className="flex-1" />
           <Button onClick={onSend} disabled={pending}>

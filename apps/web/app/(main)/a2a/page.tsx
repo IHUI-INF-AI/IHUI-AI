@@ -26,6 +26,7 @@ import {
   Input,
   Label,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { getA2ATaskStatus, listA2AAgents, registerA2AAgent, sendA2ATask } from '@ihui/api-client'
@@ -526,7 +527,7 @@ export default function A2APage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="a2a-task-agent">{t('assignAgent')}</Label>
-                  <select
+                  <NativeSelect
                     id="a2a-task-agent"
                     value={assignedAgentId}
                     onChange={(e) => setAssignedAgentId(e.target.value)}
@@ -538,7 +539,7 @@ export default function A2APage() {
                         {agent.name} ({agent.agent_id})
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {agents.length === 0 && (
                     <p className="text-label text-muted-foreground">{t('noAgents')}</p>
                   )}

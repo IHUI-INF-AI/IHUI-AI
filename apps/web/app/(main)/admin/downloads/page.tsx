@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import {
   CHART_BLUE,
   CHART_GREEN,
@@ -252,7 +252,7 @@ export default function DownloadsPage() {
         <CardContent className="flex flex-wrap items-end gap-3 py-4">
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('filterPlatform')}</label>
-            <select
+            <NativeSelect
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
               className="h-9 rounded-md border border-border bg-background px-3 text-body"
@@ -263,7 +263,7 @@ export default function DownloadsPage() {
                   {t(PLATFORM_LABEL_KEY[k])}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('startDate')}</label>

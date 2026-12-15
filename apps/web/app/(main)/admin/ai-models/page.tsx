@@ -5,6 +5,8 @@
 'use client'
 
 import * as React from 'react'
+import { NativeSelect } from '@ihui/ui-react'
+
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -316,7 +318,7 @@ export default function AiModelsPage() {
         totalPages={totalPages}
         pageLabel={`${page} / ${totalPages}`}
         extraLeft={
-          <select
+          <NativeSelect
             className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
             value={pageSize}
             onChange={(e) => {
@@ -329,7 +331,7 @@ export default function AiModelsPage() {
             <option value={20}>20 / 页</option>
             <option value={50}>50 / 页</option>
             <option value={100}>100 / 页</option>
-          </select>
+          </NativeSelect>
         }
         onPrev={() => setPage((p) => Math.max(1, p - 1))}
         onNext={() => setPage((p) => p + 1)}

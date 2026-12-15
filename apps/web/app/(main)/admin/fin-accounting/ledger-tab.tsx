@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Plus, RefreshCw, Save } from 'lucide-react'
 
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -249,7 +249,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       key: 'accountCode',
       title: t('accountCode'),
       render: (row, idx) => (
-        <select
+        <NativeSelect
           className={`${field} w-52`}
           value={row.accountCode}
           onChange={(e) =>
@@ -262,7 +262,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
           {accounts.map((a) => (
             <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
           ))}
-        </select>
+        </NativeSelect>
       ),
     },
     {
@@ -300,14 +300,18 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <select className={field} value={ledgerId} onChange={(e) => setLedgerId(e.target.value)}>
+        <NativeSelect
+          className={field}
+          value={ledgerId}
+          onChange={(e) => setLedgerId(e.target.value)}
+        >
           <option value="">{t('selectLedger')}</option>
           {ledgers.map((l) => (
             <option key={l.id} value={l.id}>
               {l.name}({l.currentPeriod})
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <Button
           size="sm"
           variant="outline"
@@ -354,7 +358,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
               />
-              <select
+              <NativeSelect
                 className={field}
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value)}
@@ -364,15 +368,15 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                     {t(CAT_KEY[c])}
                   </option>
                 ))}
-              </select>
-              <select
+              </NativeSelect>
+              <NativeSelect
                 className={field}
                 value={newDirection}
                 onChange={(e) => setNewDirection(e.target.value)}
               >
                 <option value="debit">{t('debit')}</option>
                 <option value="credit">{t('credit')}</option>
-              </select>
+              </NativeSelect>
               <Button
                 size="sm"
                 disabled={!newCode.trim() || !newName.trim() || addAccount.isPending}
@@ -444,7 +448,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               <div className="space-y-1">
                 <p className="text-size-caption font-medium">{t('debit')}</p>
                 <div className="flex gap-1">
-                  <select
+                  <NativeSelect
                     className={`${field} w-52`}
                     value={debitLine.code}
                     onChange={(e) => setDebitLine({ ...debitLine, code: e.target.value })}
@@ -453,7 +457,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                     {accounts.map((a) => (
                       <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <input
                     className={`${field} w-28`}
                     placeholder="0.00"
@@ -465,7 +469,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               <div className="space-y-1">
                 <p className="text-size-caption font-medium">{t('credit')}</p>
                 <div className="flex gap-1">
-                  <select
+                  <NativeSelect
                     className={`${field} w-52`}
                     value={creditLine.code}
                     onChange={(e) => setCreditLine({ ...creditLine, code: e.target.value })}
@@ -474,7 +478,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                     {accounts.map((a) => (
                       <option key={a.code} value={a.code}>{`${a.code} ${a.name}`}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   <input
                     className={`${field} w-28`}
                     placeholder="0.00"

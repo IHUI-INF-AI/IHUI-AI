@@ -4,7 +4,7 @@
 
 'use client'
 import { Plus, RotateCcw } from 'lucide-react'
-import { Button, SearchInput } from '@ihui/ui-react'
+import { Button, SearchInput, NativeSelect } from '@ihui/ui-react'
 import { AdminPageTitle } from '@/components/common'
 
 export type StatusFilter = 'all' | 'enabled' | 'disabled'
@@ -58,7 +58,7 @@ export function AiModelsFilter({
           onChange={(e) => onSearchChange(e.target.value)}
           wrapperClassName="w-full max-w-sm"
         />
-        <select
+        <NativeSelect
           className={SELECT_CLASS}
           value={provider}
           onChange={(e) => onProviderChange(e.target.value)}
@@ -70,8 +70,8 @@ export function AiModelsFilter({
               {item}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           className={SELECT_CLASS}
           value={status}
           onChange={(e) => onStatusChange(e.target.value as StatusFilter)}
@@ -80,8 +80,8 @@ export function AiModelsFilter({
           <option value="all">全部状态</option>
           <option value="enabled">已启用</option>
           <option value="disabled">已停用</option>
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           className={SELECT_CLASS}
           value={publicFilter}
           onChange={(e) => onPublicChange(e.target.value as PublicFilter)}
@@ -90,7 +90,7 @@ export function AiModelsFilter({
           <option value="all">全部公开性</option>
           <option value="true">有公开模型</option>
           <option value="false">无公开模型</option>
-        </select>
+        </NativeSelect>
         {hasFilter && (
           <Button
             variant="ghost"

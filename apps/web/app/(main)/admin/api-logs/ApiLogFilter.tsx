@@ -6,7 +6,7 @@
 
 import { Filter } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Input, Label, Card, CardContent } from '@ihui/ui-react'
+import { Button, Input, Label, Card, CardContent, NativeSelect } from '@ihui/ui-react'
 
 import { selectClass } from './helpers'
 
@@ -30,7 +30,7 @@ export function ApiLogFilter({
         <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-1.5">
             <Label className="text-label">{t('apiLogs.filterStatus')}</Label>
-            <select
+            <NativeSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className={selectClass}
@@ -39,7 +39,7 @@ export function ApiLogFilter({
               <option value="2xx">2xx</option>
               <option value="4xx">4xx</option>
               <option value="5xx">5xx</option>
-            </select>
+            </NativeSelect>
           </div>
           <div className="flex-1 min-w-0 space-y-1.5">
             <Label className="text-label">{t('apiLogs.filterEndpoint')}</Label>
