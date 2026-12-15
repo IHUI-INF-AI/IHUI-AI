@@ -589,13 +589,13 @@ export type RootStackParamList = {
   Certificate: undefined
   Follow: undefined
   Favorite: undefined
-  MessageCenter: undefined
+  MessageCenter: { type?: string } | undefined
   ProfileEdit: undefined
   /** 「我的」页长尾入口收口页(首页九宫格只留高频,低频功能在此分组折叠 + 搜索) */
   ProfileAllFunctions: undefined
   AIMultimodal: undefined
   CourseEnroll: undefined
-  LivePlayback: undefined
+  LivePlayback: { id?: string } | undefined
   Note: undefined
   StudyRecord: undefined
   Exam: undefined

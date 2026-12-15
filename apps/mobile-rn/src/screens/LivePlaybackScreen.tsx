@@ -4,7 +4,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { useNavigation } from '@react-navigation/native'
+import { useRoute, useNavigation } from '@react-navigation/native'
+import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getLiveList, type Live } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
@@ -50,6 +51,7 @@ export function LivePlaybackScreen() {
   const { t } = useI18n()
   const { user } = useAuth()
   const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<RouteProp<Record<'LivePlayback', { id?: string }>, 'LivePlayback'>>()
   const [lives, setLives] = useState<Live[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -83,6 +85,15 @@ export function LivePlaybackScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // 深链 live/:id/play 带的是「这一场」的回放 id。列表回来后自动展开它，
+  // 别让人在一长串历史回放里自己翻——带 id 进来却停在列表首页等于深链失效。
+  const deepLinkLiveId = route.params?.id
+  useEffect(() => {
+    if (!deepLinkLiveId || active) return
+    const hit = lives.find((l) => l.id === deepLinkLiveId)
+    if (hit) setActive(hit)
+  }, [deepLinkLiveId, lives, active])
 
   const items = useMemo(() => lives.map(mapLive), [lives])
   const activeItem = useMemo(() => (active ? mapLive(active) : null), [active])

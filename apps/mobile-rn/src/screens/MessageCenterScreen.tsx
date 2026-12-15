@@ -5,7 +5,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import type { RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   deleteConversation,
@@ -136,7 +137,14 @@ export function MessageCenterScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [activeTab, setActiveTab] = useState<MessageTab>('notice')
+  const route = useRoute<RouteProp<Record<'MessageCenter', { type?: string }>, 'MessageCenter'>>()
+  // Web 侧栏 /messages/{notice,comment,fans} 是三个真实入口，深链直达必须落在对应 tab，
+  // 否则点「评论」进来还是通知列表 = 静默错页。like / favorite / private-letter 在
+  // Web 端自己也是空态，一律回落到默认的通知 tab。
+  const [activeTab, setActiveTab] = useState<MessageTab>(() => {
+    const requested = route.params?.type
+    return requested === 'comment' || requested === 'fans' ? requested : 'notice'
+  })
   // 会话列表(对齐 Uniapp message 页聊天列表 chatList,数据源 listConversations)
   const [conversations, setConversations] = useState<MessageConversationItem[]>([])
   // 搜索关键词(对齐 Uniapp message/index.vue L23-41 搜索栏 searchKeyword)
