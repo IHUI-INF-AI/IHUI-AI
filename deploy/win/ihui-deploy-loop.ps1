@@ -369,7 +369,7 @@ function Invoke-CapturedChild {
         $timedOut = -not $proc.WaitForExit($TimeoutSec * 1000)
         if ($timedOut) {
             Log ("FAIL  {0} 超墙钟 {1}s ⇒ taskkill /T 整树(pid={2});本轮按未判定继续,环回到下一拍" -f $Tag, $TimeoutSec, $proc.Id)
-            & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $proc.Id /T /F 2>&1 | Out-Null
+            & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null
             try { $proc.WaitForExit(5000) | Out-Null } catch { }
         }
     } catch {
@@ -886,7 +886,7 @@ function Invoke-PollOnce {
                     $stage = ($stage -replace '[^\x20-\x7E]', '?')
                     if ($stage.Length -gt 160) { $stage = $stage.Substring(0, 160) }
                     Log "FAIL  挂死时子进程最后一条输出 last-stage=$stage"
-                    & (Join-Path $env:SystemRoot 'System32\taskkill.exe') /PID $child.Id /T /F 2>&1 | Out-Null
+                    & taskkill /PID $child.Id /T /F 2>&1 | Out-Null
                     Start-Sleep -Seconds 3
                     break
                 }

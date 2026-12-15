@@ -330,7 +330,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
             每行一名职工，列顺序：姓名、人员编号、分组、手机号、缴费工资、险种（pension/medical 等，可用顿号连接）。人员编号相同视为更新。
           </p>
           <textarea
-            className={`${field} mt-1 h-24 w-full font-mono text-xs`}
+            className={`font-[weight:inherit] ${field} mt-1 h-24 w-full font-mono text-label`}
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
             placeholder={'张三\t001\t总部\t13800000000\t6000\tpension、medical'}
@@ -620,17 +620,17 @@ function WageItemRow({
   const [value, setValue] = React.useState(item.wageBase)
   return (
     <tr>
-      <td className="px-2 py-1 text-xs">{item.employeeName}</td>
-      <td className="px-2 py-1 text-xs">{item.employeeNo || '—'}</td>
-      <td className="px-2 py-1 text-xs">{money(item.previousWage)}</td>
-      <td className="px-2 py-1 text-xs">
+      <td className="font-[weight:inherit] px-2 py-1 text-label">{item.employeeName}</td>
+      <td className="font-[weight:inherit] px-2 py-1 text-label">{item.employeeNo || '—'}</td>
+      <td className="font-[weight:inherit] px-2 py-1 text-label">{money(item.previousWage)}</td>
+      <td className="font-[weight:inherit] px-2 py-1 text-label">
         <input
           className={`${field} h-7 w-28`}
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
       </td>
-      <td className="px-2 py-1 text-xs">
+      <td className="font-[weight:inherit] px-2 py-1 text-label">
         <Button size="sm" variant="outline" disabled={saving} onClick={() => onSave(value)}>
           保存
         </Button>

@@ -99,6 +99,21 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- 🐞 Fix:真机修复三处——最近使用卡文字裁切、资料卡禁用观感、交易员详情走 AppModal (5c2139b65)
+- 📚 Docs:把徽章专项升级为全项目文字盒光学居中规范 (6c1fc9f14)
+- 🔧 Chore/Other:增加全站文字盒光学居中守门 (581de13af)
+- 🐞 Fix:再次补回 TAB_ITEMS/TabKey —— 合并把 eb161a7a353 的修复又并掉了,门已拦下 (74cdfb672)
+- 🐞 Fix:auto-deploy-loop 的 taskkill 改绝对路径 (83f82cc0d)
+- 🐞 Fix:TraderScreen 弹层改用 AppModal + Tappable（门 344 R2/R6 归零） (5c7220424)
+- 🐞 Fix:taskkill 改用绝对路径（服务环境 PATH 缺 System32 时换位中断） (7c05ea2e3)
+- 🐞 Fix:薄壳判定补上 listScopedSourceFiles (95aec158c)
+- ♻️ Refactor:RN 两门的 listFiles 收进 scan-utils.listScopedSourceFiles (4e446b4ba)
+- 🐞 Fix:发版脏判据收窄到移动端构建面——文档/部署脚本/评测数据的并发编辑不再拦死自动发版 (122d190ad)
+- 📚 Docs:空态唯一出口条款(两端共用 empty-state-spec,RN 唯一实现 = ScreenStates.EmptyState) (04ac817e3)
+- 🐞 Fix:llm-settings 逐名再导出修 Build Error；部署脚本清理冗余 (0b3c50977)
+- 🐞 Fix:taskkill 绝对路径 + land-file 对齐前先取对象(修 HEAD 解包失败) (7cd78c9f5)
+- 🐞 Fix:部署脚本改用 taskkill 绝对路径，避免服务环境缺 System32 时换位中断 (31a1f30ef)
+- 🐞 Fix:taskkill 绝对路径 + land-file 对齐前先取对象(修 HEAD 解包失败) (c562334b1)
 - ♻️ Refactor:删除第二套空态 ui-native/empty-state.tsx(空态唯一实现 = ScreenStates.EmptyState) (3e21284f9)
 - 🐞 Fix:自动发版脏判据排除钩子维护的 README 派生区，解除 skipped-dirty-worktree 死循环 (e78026276)
 - ♻️ Refactor:删除第二套空态 ui-native/empty-state.tsx(空态唯一实现 = ScreenStates.EmptyState) (61b0583d1)
