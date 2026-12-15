@@ -6,7 +6,7 @@
 // 与 gen-app-load-test.mjs 的区别：复用 TCP 连接，避免高并发下本机临时端口耗尽干扰结论。
 import http from 'node:http'
 import { URL } from 'node:url'
-import { nearestRankPercentile } from '../../../scripts/lib/percentile.mjs'
+import { nearestRankPercentile } from '../../../scripts/lib/percentile.mjs' // arch-exempt: 本脚本是手动压测工具(非运行时依赖边),最近秩百分位全仓唯一实现在该 lib,自造第二份即破坏单一真相源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const base = (process.argv[2] || 'http://127.0.0.1:8900').replace(/\/$/, '')
 const path = process.argv[3] || '/api/public/gen-apps/zdb8ms'
