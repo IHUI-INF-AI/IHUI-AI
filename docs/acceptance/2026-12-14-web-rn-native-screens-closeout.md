@@ -700,3 +700,26 @@ App 里「学习笔记」从此有自己的原生屏：搜索、看笔记卡片�
 - 入口补齐：`Traders` 进 `FUNCTION_CATALOG` 的 trade 分组（labelKey `functionCatalog.traders`），五语言词包同批补键，App 设置 → 全部功能里可检索进入；「我的 → 推广」原入口保留。
 
 **验证**：`tsc -p packages/app`、`tsc -p apps/mobile-rn` 均 0 错；`gen-apps-native` 125 passed；i18n parity 五端一致、键检查 21355 键通过、破碎英文 0；门 342 0 违规；门 348 `state=pass web=848`。
+
+## 第 33 批补（2026-12-15）：57 条排除口径复核——55 条不在 App，2 条有间接使用
+
+**复核结论**：57 条不是「全部移动端用不上」。逐条核对 RN 源码后，**55 条在 App 内没有任何入口或界面**；**2 条有间接使用**：
+
+| 类别 | 条数 | 移动端实际 |
+| --- | --- | --- |
+| 第三方登录回跳 | 12 | 无界面，App 走原生登录通道 |
+| 桌面配置台 | 25 | 后台宽表/批量处置，App 无入口 |
+| admin 单条详情 | 10 | 按 id 单条处置，App 无入口 |
+| 画布/生成器 | 3 | 桌面拖拽/代码/配色面板，App 无入口 |
+| 桌面浮窗 | 3 | `company-float` 由「我的公司」用**系统浏览器**打开（不内嵌）；另 2 条无入口 |
+| 远控/终端 | 2 | `remote` 有原生设备列表，画面用**专用 WebView** 承载；`remote-terminal` 无入口 |
+| 权限跳板 | 1 | 一次性未授权提示，App 无入口 |
+| SEO 根壳 | 1 | App 首页等价，无需原生复刻 |
+
+**两处台账写实**：
+- `remote` 原写「只在桌面端承载」与实况不符：`RemoteScreen` 是原生设备列表，点入 `RemoteControlScreen` 用 `WebViewScreen fixedUrl` 承载 web `/remote`。台账改为「App 有原生设备列表；画面用专用 WebView 承载（WebRTC 实时画面唯一例外）」并加复核注记。
+- `company-float` 原写「手机端没有宿主窗口」只解释了桌面浮窗形态；补注「App 用系统浏览器打开，不内嵌 WebView，也不另做原生公司浮窗」。
+
+**五语站点承载说明**：`siteCoverage.why.desktop-remote` 由「只在桌面端承载」改为「桌面端承载完整能力；App 仅有远控设备列表，画面复用专用 WebView，终端管理留在桌面」，zh-CN / zh-TW / en / ja / ko 同批一致。
+
+**边界结论**：不需要为 57 条逐条补原生屏；`/remote` 若要彻底零 WebView，需单独立项原生远控（WebRTC 解码 + 触控/键鼠回传），不属于本批「Web 页面缺 RN 原生屏」缺口。

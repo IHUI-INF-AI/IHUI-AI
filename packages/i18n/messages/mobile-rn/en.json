@@ -8902,7 +8902,7 @@
       "canvas-editor": "Drag-to-arrange layouts, code panels and color panels are mouse and keyboard work with no phone equivalent.",
       "desktop-console": "Admin consoles: wide tables, charts and bulk actions are desktop only; the user-facing data stays readable in the matching app list.",
       "desktop-float": "Electron floating windows and picture-in-picture monitoring need a desktop window host.",
-      "desktop-remote": "WebRTC sessions and local terminals need a desktop environment.",
+      "desktop-remote": "Remote control and terminal are not duplicated natively: desktop keeps the full capability; the app only has the remote device list, the screen reuses a dedicated WebView, and terminal management stays on desktop.",
       "oauth-redirect": "These redirect right after the browser returns, so there is no page to browse; the app uses native sign-in.",
       "admin-guard": "A one-off notice shown when access is denied, with no business data.",
       "seo-shell": "The SEO landing shell and locale dispatcher; the app home is the equivalent entry."
