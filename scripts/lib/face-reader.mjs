@@ -1738,6 +1738,25 @@ export function selectFace({ staged, worktree, def = 'head' }) {
   return { face: def, error: null }
 }
 
+/**
+ * 直跑判面:声明面 = worktree 的门统一走这一处,不再各门自己拼 selectFace 块(2026-12-15 收口)。
+ *
+ * 为什么收:35 门各写一遍 6 行「selectFace + error 分支 + exit 2」,改一次判据要改 35 处,
+ * 且错误分支永远是死代码(worktree 档下 error 恒 null)—— 真正的拦门动作在 selectFace
+ * 内部的 enforceGateBodyForFace:门体与被判面不同代时它直接 exit 2,绝不以 0/1 作答。
+ *
+ * 用法:
+ *   if (isDirectRun) requireWorktreeFace()
+ * 或在模块顶层就跑判据的脚本里:
+ *   if (__faceDirectRun) requireWorktreeFace()
+ *
+ * @returns {string} 判定面('worktree')
+ */
+export function requireWorktreeFace(face = 'worktree') {
+  const { face: resolved } = selectFace({ worktree: true, def: face })
+  return resolved
+}
+
 let gateBodyChecked = null
 
 function enforceGateBodyForFace(face) {

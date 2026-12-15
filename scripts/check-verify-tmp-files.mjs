@@ -64,7 +64,7 @@
  * 历史案例: 见 .ihui-agent/archive/AGENTS_history.md §25
  */
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 // §15b:临时夹具唯一批准落点(mkScratch/rmScratch),不得用 os.tmpdir()、不得落仓库树内
@@ -459,14 +459,7 @@ async function main() {
 // 必须经 pathToFileURL():Windows 下 process.argv[1] 带反斜杠,手拼 file:/// 永不相等。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
-// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
-if (isDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (isDirectRun) requireWorktreeFace()
 
 
 if (isDirectRun) {

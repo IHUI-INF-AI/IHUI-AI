@@ -61,7 +61,7 @@
  * 紧急跳过:无需 —— 它由 guardian 以 warn 档调用,退出码 1/2 也不会阻断提交。
  */
 import { lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -513,14 +513,7 @@ function main(argv) {
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
-// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
-if (isDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (isDirectRun) requireWorktreeFace()
 
 // §22d 的"脚本异常 ⇒ exit 2":本门自身崩了属未判定,不得静默成绿(warn 档仍不阻断)。
 if (isDirectRun) {

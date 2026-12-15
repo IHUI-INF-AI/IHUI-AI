@@ -23,7 +23,7 @@
 //   能改的东西,拿它判红等于逼人跳门。守护每轮调它,有残留就叫修复器去收。
 
 import { execFileSync } from 'node:child_process'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 import {
   existsSync,
   lstatSync,
@@ -531,12 +531,7 @@ function main(argv) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  // 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
+  requireWorktreeFace()
   try {
     process.exitCode = main(process.argv.slice(2))
   } catch (e) {

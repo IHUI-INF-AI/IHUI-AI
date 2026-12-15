@@ -28,7 +28,7 @@
 import { existsSync, readdirSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 
 const ROOT = process.cwd()
 const PACKAGES_DIR = join(ROOT, 'packages')
@@ -184,16 +184,7 @@ async function main() {
 // 用 pathToFileURL 比对而非字符串拼接,因 Windows 反斜杠路径永远匹配不上手搓的 file:/// 串。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
-// 判面统一入口(守门 312 R1,2026-12-15 补):本门判的是磁盘上的源码/文档,声明面 = worktree。
-// 走 selectFace 而不是自己读 argv —— 它同时触发「门体 = 被判面那一代」的自检;
-// 取不到面就 exit 2 未判定,绝不以默认值放行。
-if (isDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (isDirectRun) requireWorktreeFace()
 
 if (isDirectRun) {
   main().catch((e) => {

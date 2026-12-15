@@ -35,18 +35,12 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { pathToFileURL } from 'node:url'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 
 // 判面统一入口(守门 312 R1):本脚本在模块顶层就跑判据,所以这里单独判一次直跑;
 // 被测试 import 时 argv[1] 是测试文件,整段跳过,不会误 exit。
 const __faceDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
-if (__faceDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (__faceDirectRun) requireWorktreeFace()
 
 
 const HERE = dirname(fileURLToPath(import.meta.url))

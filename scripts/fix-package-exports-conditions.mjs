@@ -24,7 +24,7 @@
  *   node scripts/fix-package-exports-conditions.mjs --apply
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -96,14 +96,7 @@ function main() {
 const argv = process.argv.slice(2)
 const isDirectRun = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url
 
-// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
-if (isDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (isDirectRun) requireWorktreeFace()
 
 
 /** 自检:两条对照都要过 —— 缺 default ⇒ 补得出且点名;已带 default/require ⇒ 一字不动 */

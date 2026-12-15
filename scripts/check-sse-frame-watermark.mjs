@@ -31,7 +31,7 @@
 // --self-test 不依赖真仓通过与否;接线状态见上方【接线状态:】一行(以 runner 现值为准)。
 
 import { readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkScratch } from './lib/scratch-dir.mjs'
@@ -180,14 +180,7 @@ function main() {
 // §22d 双形态入口守卫:被测试 import 时不得触发 CLI 副作用;直跑行为逐字不变。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
-// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
-if (isDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (isDirectRun) requireWorktreeFace()
 
 if (isDirectRun) {
   try {

@@ -52,7 +52,7 @@
  *   其余行内 token 应用同样的 detectBroken 检测规则。
  */
 import fs from 'node:fs'
-import { selectFace } from './lib/face-reader.mjs'
+import { requireWorktreeFace } from './lib/face-reader.mjs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
 // §22d 入口守卫:Windows 下 process.argv[1] 是反斜杠绝对路径,与手拼的 'file:///…' 永不相等,
@@ -365,14 +365,7 @@ async function main() {
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
-// 判面统一入口(守门 312 R1):本门判磁盘上的源码/配置,声明面 = worktree。
-if (isDirectRun) {
-  const { error: faceError } = selectFace({ worktree: true, def: 'worktree' })
-  if (faceError) {
-    console.error(`[UNDETERMINED] ${faceError}`)
-    process.exit(2)
-  }
-}
+if (isDirectRun) requireWorktreeFace()
 
 if (isDirectRun) {
   main()
