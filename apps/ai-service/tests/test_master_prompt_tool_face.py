@@ -81,3 +81,32 @@ def test_prompt_file_is_readable_as_utf8_and_not_empty() -> None:
     path = Path(__file__).resolve().parents[1] / "app" / "agents" / "master.md"
     text = path.read_text(encoding="utf-8")
     assert len(text.strip()) > 2000, "提示词短到不合理，可能被误删"
+
+
+#: 单个工具的目录段：从「- `工具名`：」到下一个同类行或文末。
+_TOOL_PARAGRAPH = re.compile(r"(?ms)^- `([a-z_]+)`：(.+?)(?=^- `[a-z_]+`：|\Z)")
+
+
+def test_every_action_appears_in_its_own_tool_paragraph() -> None:
+    """每个工具的每个动作都得写进它自己那一段。
+
+    2026-12-15 立的教训：工具面有动作、提示词没教，模型就答「做不了」，用户感知
+    是功能不存在（定时工具漏 update / run 时，「九点改成十点」只能删了重建）。
+    目录段是模型查能力的第一现场，动作清单必须逐字齐全 —— 以后加动作忘了补这一
+    段，这条会点名到「工具.动作」。
+
+    `master_schedule` 的动作住在「定时与提醒」那一节（目录段只写三种形态），
+    由 `test_schedule_actions_are_taught` 单独锁，这里不重复要求。
+    """
+    from app.services.master_tools import ops, registry, subagent_roles, teams, workspace_agents
+
+    paragraphs = dict(_TOOL_PARAGRAPH.findall(_tool_boundary_section()))
+    missing: list[str] = []
+    for module in (registry, ops, teams, workspace_agents, subagent_roles):
+        name = module.TOOL_NAME
+        paragraph = paragraphs.get(name, "")
+        assert paragraph, f"目录里找不到 `{name}` 的说明段"
+        for action in module.ACTION_VALUES:
+            if action not in paragraph:
+                missing.append(f"{name}.{action}")
+    assert not missing, f"这些动作没写进自己工具的目录段: {missing}"
