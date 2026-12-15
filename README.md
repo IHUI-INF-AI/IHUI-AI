@@ -88,6 +88,10 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-15**
+- 📚 文档:收敛文档与 README 遗留改动 (3edc5df35)
+- ♻️ 重构:收敛小程序端遗留改动 (63ded7b6e)
+- 🔧 工程/其他:收敛脚本与部署遗留改动 (4a95bfb49)
+- ♻️ 重构:收敛 API/AI 服务遗留改动——模型默认腿对齐号池 (191223a85)
 - ♻️ 重构:收敛共享层遗留改动——i18n/令牌/数据库迁移 (b86afeb6d)
 - ♻️ 重构:收敛三根面遗留改动——屏组件与样式统一 (818e7eb63)
 - ♻️ 重构:收敛多会话遗留改动——按钮基座收编、布局与组件清理 (bb6532765)

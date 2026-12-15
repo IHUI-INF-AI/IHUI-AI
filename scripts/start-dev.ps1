@@ -615,6 +615,10 @@ function Show-Status {
     $cacheMB = [math]::Round((Get-ChildItem $nextCache -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB, 0)
     if ($cacheMB -gt 8192) {
       Write-Host "  web turbopack 缓存: $cacheMB MB ⚠ 超 8GB(重启 web 时自动清理)" -ForegroundColor Yellow
+      # 2026-12-15:实测踩过这个坑 —— 缓存 12GB 时改了代码、页面却整页旧文案,
+      # 单看 -Status 只是一行黄字,不点破就容易被误判成"代码没生效"。把解法写成能直接抄的命令。
+      Write-Host "    改了代码页面却一直是旧样子时,先重启 web 让缓存重建(会顺带清掉超阈值的缓存):" -ForegroundColor Yellow
+      Write-Host "      pwsh -File scripts/start-dev.ps1 -Services web -Stop; pwsh -File scripts/start-dev.ps1 -Services web" -ForegroundColor DarkGray
     } else {
       Write-Host "  web turbopack 缓存: $cacheMB MB (阈值 8GB,启动时自动清理)" -ForegroundColor DarkGray
     }
