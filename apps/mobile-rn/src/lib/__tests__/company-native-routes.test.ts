@@ -50,11 +50,13 @@ function adminPageKeys(): Set<string> {
 
 function companyHrefs(): string[] {
   const src = readFileSync(DEPARTMENTS, 'utf8')
-  return [
-    ...new Set(
-      Array.from(src.matchAll(/href:\s*'([^']+)'/g)).map((m) => normalizeCompanyHref(m[1] ?? '')),
-    ),
-  ]
+  // 部门卡片的 href 与卡片内 pages 子项（p('名称','/path')）都算入口 —— 第二项曾漏测，
+  // 2026-12-15 覆盖扫描据此补了 92 条映射，测试口径同时收紧。
+  const raw = [
+    ...Array.from(src.matchAll(/href:\s*'([^']+)'/g)),
+    ...Array.from(src.matchAll(/\bp\(\s*'[^']*'\s*,\s*'([^']+)'/g)),
+  ].map((m) => normalizeCompanyHref(m[1] ?? ''))
+  return [...new Set(raw.filter(Boolean))]
 }
 
 describe('公司能力库原生导航映射', () => {
