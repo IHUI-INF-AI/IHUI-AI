@@ -18,7 +18,6 @@ import {
   genAppRecords,
   genAppSquareMeta,
   genAppVersions,
-  type Database,
 } from '@ihui/database'
 import { withTenant } from '@ihui/database'
 import { db } from '../db/index.js'
@@ -33,9 +32,13 @@ import {
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { error, success, parseOrThrow } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
-import { currentUser, notifyUsers, roleForUser } from '../services/gen-app-helpers.js'
-
-type Tx = Parameters<Parameters<Database['transaction']>[0]>[0]
+import {
+  currentUser,
+  notifyUsers,
+  roleForUser,
+  syncCollections,
+  type Tx,
+} from '../services/gen-app-helpers.js'
 
 /**
  * 广场自动上架三项硬门槛的最后一道服务端复核(2026-11-29 立):
@@ -285,35 +288,6 @@ async function cleanupVersions(tx: Tx, appId: string) {
   if (extra.length > 0) {
     await tx.delete(genAppVersions).where(inArray(genAppVersions.id, extra))
   }
-}
-
-/** 把 AppSpec 的集合元数据同步成可查询/可写记录的表行。结构变更不删旧行，避免误删历史数据。 */
-async function syncCollections(tx: Tx, tenantId: string, appId: string, spec: GenAppSpec) {
-  if (spec.collections.length === 0) return
-  await tx
-    .insert(genAppCollections)
-    .values(
-      spec.collections.map((collection) => ({
-        tenantId,
-        appId,
-        key: collection.key,
-        name: collection.name,
-        description: collection.description,
-        schema: collection as unknown as Record<string, unknown>,
-        indexes: collection.indexes,
-        version: 1,
-      })),
-    )
-    .onConflictDoUpdate({
-      target: [genAppCollections.appId, genAppCollections.key],
-      set: {
-        name: sql`excluded.name`,
-        description: sql`excluded.description`,
-        schema: sql`excluded.schema`,
-        indexes: sql`excluded.indexes`,
-        updatedAt: new Date(),
-      },
-    })
 }
 
 export async function genAppRoutes(server: FastifyInstance) {

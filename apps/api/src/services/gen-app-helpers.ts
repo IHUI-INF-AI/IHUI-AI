@@ -2,9 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import {
+  genAppCollections,
   genAppNotifications,
   genAppPermissions,
   genApps,
@@ -225,6 +226,40 @@ export async function permissionUserIds(
       ),
     )
   return rows.map((row) => row.userId)
+}
+
+/**
+ * 把 AppSpec 的集合元数据同步成可查询/可写记录的表行。结构变更不删旧行，避免误删历史数据。
+ *
+ * gen-apps.ts 与 gen-apps-ai.ts 曾各内联一份逐字相同的实现（连 onConflictDoUpdate 的
+ * 更新列都一致），两处一起演进必然漂移，现收口为唯一实现，两路由只调用。
+ */
+export async function syncCollections(tx: Tx, tenantId: string, appId: string, spec: GenAppSpec) {
+  if (spec.collections.length === 0) return
+  await tx
+    .insert(genAppCollections)
+    .values(
+      spec.collections.map((collection) => ({
+        tenantId,
+        appId,
+        key: collection.key,
+        name: collection.name,
+        description: collection.description,
+        schema: collection as unknown as Record<string, unknown>,
+        indexes: collection.indexes,
+        version: 1,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [genAppCollections.appId, genAppCollections.key],
+      set: {
+        name: sql`excluded.name`,
+        description: sql`excluded.description`,
+        schema: sql`excluded.schema`,
+        indexes: sql`excluded.indexes`,
+        updatedAt: new Date(),
+      },
+    })
 }
 
 export function recordOut(record: GenAppRecord) {

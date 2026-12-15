@@ -7,9 +7,8 @@
 import type { FastifyInstance } from 'fastify'
 import { and, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { genAppCollections, genAppJobs, genApps, tenantMembers, withTenant } from '@ihui/database'
+import { genAppJobs, genApps, tenantMembers, withTenant } from '@ihui/database'
 import { db } from '../db/index.js'
-import type { GenAppSpec } from '@ihui/shared/gen-app'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
@@ -18,8 +17,8 @@ import {
   currentUser,
   findOwnerApp,
   specOf,
+  syncCollections,
   tenantOf,
-  type Tx,
 } from '../services/gen-app-helpers.js'
 import { resolveVerifiedTenantIdForUser } from '../plugins/tenant.js'
 
@@ -34,34 +33,6 @@ const generateBodySchema = z.object({
 })
 
 const idParamSchema = z.object({ id: z.uuid({ error: '无效的应用 ID' }) })
-
-async function syncCollections(tx: Tx, tenantId: string, appId: string, spec: GenAppSpec) {
-  if (spec.collections.length === 0) return
-  await tx
-    .insert(genAppCollections)
-    .values(
-      spec.collections.map((collection) => ({
-        tenantId,
-        appId,
-        key: collection.key,
-        name: collection.name,
-        description: collection.description,
-        schema: collection as unknown as Record<string, unknown>,
-        indexes: collection.indexes,
-        version: 1,
-      })),
-    )
-    .onConflictDoUpdate({
-      target: [genAppCollections.appId, genAppCollections.key],
-      set: {
-        name: sql`excluded.name`,
-        description: sql`excluded.description`,
-        schema: sql`excluded.schema`,
-        indexes: sql`excluded.indexes`,
-        updatedAt: new Date(),
-      },
-    })
-}
 
 export async function genAppAiRoutes(server: FastifyInstance) {
   server.addHook('preHandler', async (request, reply) => {
