@@ -1202,6 +1202,17 @@ if ($NoPublish) {
   } finally { Pop-Location }
 }
 
+# 发版后回收旧 APK(2026-12-15 立):单包 ≈108MB,此前无回收逻辑,目录一天就攒到 1.2GB。
+# 保留「最近 3 版 + 线上 302 指向 + 固定地址实物」,指针读不出时脚本自己 exit 2 不删。
+# 清理失败只告警 —— 磁盘问题是可恢复的,不该把一次成功发布判成失败。
+if (-not $NoPublish) {
+  Write-Host "`n[prune] 回收旧 APK(保留最近 3 版 + 线上 302 指向 + 固定地址实物)..."
+  node (Join-Path $RepoRoot 'scripts/prune-mobile-apk.mjs') --keep 3
+  if ($LASTEXITCODE -ne 0) {
+    Write-Warning "[prune] 旧 APK 回收未完成(exit=$LASTEXITCODE);本次发布成功,但磁盘会继续涨,下次发版前请人工看一眼"
+  }
+}
+
 Write-Host "`n========== BUILD RELEASE DONE ==========" -ForegroundColor Green
 Write-Host "  APK:      $Apk"
 Write-Host "  大小:     ${SizeMB} MB"

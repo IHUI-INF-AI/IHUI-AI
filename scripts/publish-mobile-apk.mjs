@@ -54,10 +54,13 @@
  */
 import { createHash } from 'node:crypto'
 import {
+  closeSync,
   copyFileSync,
   createReadStream,
   existsSync,
+  openSync,
   readFileSync,
+  readSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
@@ -279,6 +282,52 @@ export async function verifySiteLegLive({
   return { location: loc, status: f.status, contentType: ct, size: remote }
 }
 
+/** APK 真实性下限:RN 发行包带 so 库,正常不低于几十 MB;5MB 足以挡住夹具/占位文件,又不误伤。 */
+export const MIN_APK_BYTES = 5 * 1024 * 1024
+const ZIP_LOCAL_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04])
+const ZIP_EOCD_MAGIC = Buffer.from([0x50, 0x4b, 0x05, 0x06])
+
+/**
+ * 发布前 APK 真实性闸(2026-12-15 立)。只判「存在 + 回读大小」曾让 1024 字节假文件
+ * 一路走进 CDN 并被 Cloudflare 边缘缓存 7 天;这里按 ZIP 结构判定,不猜格式:
+ *   1) 字节数不低于 MIN_APK_BYTES;
+ *   2) 文件头是 ZIP 本地文件头 PK\x03\x04;
+ *   3) 尾部 64KB 内找得到 ZIP 中央目录结束标记 PK\x05\x06(排除截断)。
+ * 只返回结论(不退出进程),CLI 主流程据此 exit 2;函数层保持可被单测直接调用。
+ */
+export function assertRealApk(apkPath) {
+  const { size } = statSync(apkPath)
+  if (size < MIN_APK_BYTES) {
+    return {
+      ok: false,
+      reason: `文件只有 ${size} 字节,低于 APK 下限 ${MIN_APK_BYTES}(5MB) —— 不是真实安装包`,
+    }
+  }
+  const fd = openSync(apkPath, 'r')
+  try {
+    const head = Buffer.alloc(4)
+    readSync(fd, head, 0, 4, 0)
+    if (!head.equals(ZIP_LOCAL_MAGIC)) {
+      return {
+        ok: false,
+        reason: `文件头不是 ZIP 结构(PK\\x03\\x04),实际为 ${head.toString('hex')} —— 不是 APK`,
+      }
+    }
+    const tailLen = Math.min(65536, size)
+    const tail = Buffer.alloc(tailLen)
+    readSync(fd, tail, 0, tailLen, size - tailLen)
+    if (tail.indexOf(ZIP_EOCD_MAGIC) < 0) {
+      return {
+        ok: false,
+        reason: '尾部 64KB 内没有 ZIP 中央目录结束标记(PK\\x05\\x06) —— 文件被截断或不是完整 APK',
+      }
+    }
+    return { ok: true, reason: '' }
+  } finally {
+    closeSync(fd)
+  }
+}
+
 /** 版本副本的 key:ihui-ai-<version>-<code>.apk(与历史手工命名保持一致;ext 供 .ipa 复用) */
 export function versionKey(version, versionCode, { ext = 'apk' } = {}) {
   const v = String(version ?? '').trim()
@@ -484,6 +533,13 @@ async function main() {
     console.error(`未判定: APK 不存在 ${args.apk}`)
     return 2
   }
+  // 2026-12-15 事故:只验「存在 + 回读大小」让 1024 字节假文件一路走进 CDN 并被边缘缓存 7 天。
+  // 真实性闸放在 CLI 入口(函数层保持纯粹可测),不通过就既不落包也不登记。
+  const real = assertRealApk(args.apk)
+  if (!real.ok) {
+    console.error(`未判定: --apk 不是可发布的真实安装包 ⇒ 拒绝落包与登记\n  - ${real.reason}`)
+    return 2
+  }
   // 做不出合法登记行的参数,要在落 85MB 包之前就地未判定(而不是站点腿翻完指针才发现登记不了)
   // 快腿地址(OSS 签名直链)必须与站点腿同样通过 validateDesired 的 https 判据;
   // 站点腿本身永远是兜底真相,快腿只是"用户点下载时优先走的那条"。
@@ -599,6 +655,8 @@ export const __test__ = {
   publishSiteLeg,
   verifySiteLegLive,
   sha256File,
+  assertRealApk,
+  MIN_APK_BYTES,
   SITE_LEG,
   LATEST_KEY,
   // 登记腿(Y-14;判据本体在 register-app-version-latest.mjs,这里只是接线出口)

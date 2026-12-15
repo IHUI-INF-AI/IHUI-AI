@@ -69,6 +69,42 @@ test('T3 生产根取不到(仓根在 scratch 夹具内 ⇒ 单源抛出)时不�
   }
 })
 
+test('T3b APK 真实性闸:夹具/占位文件一律拒绝(2026-12-15 事故回归)', () => {
+  const dir = mkScratch('apk-reality-')
+  try {
+    const min = pub.MIN_APK_BYTES
+    // 1) 1024 字节假包 —— 11:24 事故现场那个被边缘缓存 7 天的东西
+    const tiny = join(dir, 'tiny.apk')
+    writeFileSync(tiny, Buffer.alloc(1024, 0x41))
+    const r1 = pub.assertRealApk(tiny)
+    assert.equal(r1.ok, false, '1024 字节假包必须被拒')
+    assert.match(r1.reason, /低于 APK 下限/)
+    // 2) 够大但文件头不是 ZIP
+    const notZip = join(dir, 'notzip.apk')
+    writeFileSync(notZip, Buffer.alloc(min + 1024, 0x41))
+    const r2 = pub.assertRealApk(notZip)
+    assert.equal(r2.ok, false, '全 0x41 占位文件必须被拒')
+    assert.match(r2.reason, /文件头不是 ZIP/)
+    // 3) 头对但尾部没有中央目录结束标记(截断包)
+    const trunc = join(dir, 'trunc.apk')
+    const b3 = Buffer.alloc(min + 1024, 0x41)
+    b3.writeUInt32BE(0x504b0304, 0)
+    writeFileSync(trunc, b3)
+    const r3 = pub.assertRealApk(trunc)
+    assert.equal(r3.ok, false, '没有 EOCD 的截断包必须被拒')
+    assert.match(r3.reason, /中央目录结束标记/)
+    // 4) 三条件齐(只锁头/尾/下限,不解析中央目录)
+    const good = join(dir, 'good.apk')
+    const b4 = Buffer.alloc(min + 1024, 0x41)
+    b4.writeUInt32BE(0x504b0304, 0)
+    b4.writeUInt32BE(0x504b0506, b4.length - 22)
+    writeFileSync(good, b4)
+    assert.deepEqual(pub.assertRealApk(good), { ok: true, reason: '' })
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 test('T4 站点腿正常落地:版本名实物 + 指针三键齐,指针指向本次版本', () => {
   const dir = mkScratch('apk-site-')
   try {

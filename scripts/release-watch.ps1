@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 # 自动发版驱动（v7，2026-12-15 收编入仓）
 # 来源：C:\Users\Administrator\_release_watch.ps1（v7），收编后由计划任务 "\IHUI-AI release-watch"
 # 经 release-watch-hidden.vbs 隐藏启动 —— 重启电脑后自动恢复，零控制台窗口。
@@ -37,6 +41,41 @@ $sameWatch = @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" -ErrorAct
 if ($sameWatch.Count -gt 0) { W ("已有守望器在运行(pid=" + $sameWatch[0].ProcessId + ")，本实例退出"); exit 0 }
 
 W '==== autodrive start (v8: infinite-loop + pending-version hint) ===='
+
+# PATH 自愈(2026-12-15):agent 会话曾出现进程 PATH 被裁剪(System32/Git/nodejs 全丢)。
+# 危害不是"跑不起来"而是"跑起来判错":`& git status` 失败返回空数组 ⇒ buildDirty=0
+# ⇒ 把有未提交改动的工作树当成干净,直接对脏树发版。这里 ① 把必需目录补回 PATH,
+# ② 解析出 git/pwsh 的绝对路径,下面每轮判定前显式确认可用,不可用就按"未判定"跳过。
+foreach ($d in @("$env:SystemRoot\System32", "$env:SystemRoot\System32\Wbem", "$env:SystemRoot")) {
+  if ((Test-Path -LiteralPath $d) -and (($env:PATH -split ';') -notcontains $d)) { $env:PATH = "$d;$env:PATH" }
+}
+$gitExe = (Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+$pwshExe = (Get-Command pwsh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $pwshExe) { $pwshExe = (Get-Process -Id $PID).Path }
+# PATH 全被裁剪时 Get-Command 也找不到 git(鸡生蛋),按常见安装位置现测兜底(存在才取)。
+if (-not $gitExe) {
+  foreach ($cand in @(
+      "$env:ProgramFiles\Git\cmd\git.exe",
+      "${env:ProgramFiles(x86)}\Git\cmd\git.exe",
+      "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe"
+    )) {
+    if ($cand -and (Test-Path -LiteralPath $cand)) { $gitExe = $cand; break }
+  }
+}
+if ($gitExe) { $gitDir = Split-Path -Parent $gitExe; if (($env:PATH -split ';') -notcontains $gitDir) { $env:PATH = "$gitDir;$env:PATH" } }
+# node 必须优先取「系统安装」那一份:守护进程若继承 agent 会话的 PATH,Get-Command 会先命中
+# 会话沙箱里的临时 node(sandbox_runtime/...),那个 node 随会话消失 ⇒ 发版链下次就断。
+$nodeExe = ''
+foreach ($cand in @("$env:ProgramFiles\nodejs\node.exe", "$env:LOCALAPPDATA\Programs\nodejs\node.exe")) {
+  if ($cand -and (Test-Path -LiteralPath $cand)) { $nodeExe = $cand; break }
+}
+if (-not $nodeExe) { $nodeExe = (Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+if ($nodeExe) {
+  $nodeDir = Split-Path -Parent $nodeExe
+  if (($env:PATH -split ';') -notcontains $nodeDir) { $env:PATH = "$nodeDir;$env:PATH" }
+}
+W ("工具解析: git={0} pwsh={1} node={2}" -f $(if ($gitExe) { $gitExe } else { '(不可用)' }), $pwshExe, $(if ($nodeExe) { $nodeExe } else { '(不可用)' }))
+
 $buildFacePattern = '^(apps/mobile-rn/(?!android/)|packages/(app|ui-native|shared|design-tokens)/|packages/i18n/(src/|messages/(shared|mobile-rn)/)|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$)'
 $lastNote = ''
 $skippedLast = $false
@@ -54,7 +93,13 @@ while ($true) {
     }
     continue
   }
-  $d = @(& git status --porcelain --untracked-files=no -- apps/mobile-rn packages/app packages/ui-native packages/shared packages/design-tokens packages/i18n package.json pnpm-lock.yaml pnpm-workspace.yaml 2>$null | Where-Object { $_ -ne '' })
+  if (-not $gitExe -or -not (Test-Path -LiteralPath $gitExe)) {
+    # 没判 ≠ 判过:读不到构建面就跳过,绝不让"空数组"冒充"构建面干净"。
+    W ("轮次 {0}: git 不可用(PATH 被裁剪?)⇒ 本轮未判定跳过" -f $i)
+    Start-Sleep -Seconds 10
+    continue
+  }
+  $d = @(& $gitExe status --porcelain --untracked-files=no -- apps/mobile-rn packages/app packages/ui-native packages/shared packages/design-tokens packages/i18n package.json pnpm-lock.yaml pnpm-workspace.yaml 2>$null | Where-Object { $_ -ne '' })
   $buildDirty = @($d | Where-Object { ((($_ -replace '^..\s+', '').Trim('"')) -match $buildFacePattern) })
   if ($buildDirty.Count -gt 0) {
     # 脏状态下也要让人看出"有没有版本卡着在等窗口"
@@ -81,7 +126,7 @@ while ($true) {
   # 构建面干净 ⇒ 叫发版
   $outFile = "C:\IHUI-AI\.ihui-agent\state\mobile-release-auto\watch-run-$(Get-Date -Format 'HHmmss').log"
   W ("轮次 {0}: 构建面干净，调发版（明细 {1}）" -f $i, (Split-Path -Leaf $outFile))
-  & pwsh -NoProfile -File 'C:\IHUI-AI\scripts\mobile-release-on-clean-main.ps1' *> $outFile
+  & $pwshExe -NoProfile -File 'C:\IHUI-AI\scripts\mobile-release-on-clean-main.ps1' *> $outFile
   $code = $LASTEXITCODE
   $st = $null
   try { $st = Get-Content 'C:\IHUI-AI\.ihui-agent\state\mobile-release-auto\state.json' -Raw -Encoding UTF8 | ConvertFrom-Json } catch {}
@@ -102,3 +147,4 @@ while ($true) {
   Start-Sleep -Seconds 2
 }
 W "==== autodrive end ===="
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -145,7 +145,7 @@ function Write-State {
 
 function Invoke-Git {
   param([string[]]$GitArgs)
-  $output = & git -C $RepoRoot @GitArgs 2>&1
+  $output = & $script:GitExe -C $RepoRoot @GitArgs 2>&1
   if ($LASTEXITCODE -ne 0) {
     throw ("git " + ($GitArgs -join ' ') + " 失败(exit=$LASTEXITCODE)`n" + ($output -join "`n"))
   }
@@ -181,6 +181,32 @@ $MobilePathPatterns = @(
   '^scripts/(patch-rn-|build-mobile-rn-release|publish-mobile-apk|check-mobile|register-app-version|resolve-mobile-version|mobile-release|mobile-auto-release|expo-node-hooks)',
   '^scripts/data/mobile-'
 )
+
+# PATH 自愈(2026-12-15):本机出现过会话进程 PATH 被裁剪(System32/Git/nodejs 全丢),
+# 表现为 `& git` 直接抛 CommandNotFoundException ⇒ 发版链被判 failed 后守望器收工。
+# 这里解析绝对路径并补回 PATH;解析不到就明确抛错(绝不让"读不到"冒充"没改动")。
+foreach ($d in @("$env:SystemRoot\System32", "$env:SystemRoot\System32\Wbem", "$env:SystemRoot")) {
+  if ((Test-Path -LiteralPath $d) -and (($env:PATH -split ';') -notcontains $d)) { $env:PATH = "$d;$env:PATH" }
+}
+$script:GitExe = (Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $script:GitExe) {
+  foreach ($cand in @("$env:ProgramFiles\Git\cmd\git.exe", "${env:ProgramFiles(x86)}\Git\cmd\git.exe", "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe")) {
+    if ($cand -and (Test-Path -LiteralPath $cand)) { $script:GitExe = $cand; break }
+  }
+}
+if (-not $script:GitExe) { throw 'git 不可用(PATH 被裁剪且常见安装位也没有) —— 无法判定构建面,本轮不发版' }
+$gitDir = Split-Path -Parent $script:GitExe
+if (($env:PATH -split ';') -notcontains $gitDir) { $env:PATH = "$gitDir;$env:PATH" }
+# node 优先取系统安装那份:守护/会话 PATH 里可能排着会话沙箱的临时 node,那个会随会话消失。
+$nodeExe = ''
+foreach ($cand in @("$env:ProgramFiles\nodejs\node.exe", "$env:LOCALAPPDATA\Programs\nodejs\node.exe")) {
+  if ($cand -and (Test-Path -LiteralPath $cand)) { $nodeExe = $cand; break }
+}
+if (-not $nodeExe) { $nodeExe = (Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+if ($nodeExe) {
+  $nodeDir = Split-Path -Parent $nodeExe
+  if (($env:PATH -split ';') -notcontains $nodeDir) { $env:PATH = "$nodeDir;$env:PATH" }
+}
 
 try {
   Write-Host "`n===== [auto-clean] 合规自动发版 $RunId =====" -ForegroundColor Cyan
