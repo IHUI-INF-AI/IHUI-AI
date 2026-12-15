@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 
 // 自述钉唯一实现(G-816040):inputsSha256 烘进产物头,门侧同面重算同集输入判陈旧
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
+import { stripJsComments } from '../../../scripts/lib/js-comment-strip.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),注释剥离必须与 RN/扩展两生成器同源,否则注释里的示例路由会投票进产物;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const appRoot = resolve(scriptDir, '..')
@@ -31,45 +32,8 @@ const consumerFile = join(appRoot, 'lib', 'ui-action-registry.ts')
  * 同 apps/mobile-rn/scripts/generate-ui-routes.mjs 的实现 —— 文档注释里的 `<Route path>`
  * 例子不得被当成路由真相投票,而两条正则的剥法会把块注释起点一路吞到下一个终点(实测教训)。
  */
-function stripComments(text) {
-  let out = ''
-  let i = 0
-  const n = text.length
-  while (i < n) {
-    const ch = text[i]
-    if (ch === '"' || ch === "'" || ch === '`') {
-      out += ch
-      i += 1
-      while (i < n) {
-        if (text[i] === '\\') {
-          out += text[i] + (text[i + 1] ?? '')
-          i += 2
-          continue
-        }
-        out += text[i]
-        if (text[i] === ch) {
-          i += 1
-          break
-        }
-        i += 1
-      }
-      continue
-    }
-    if (ch === '/' && text[i + 1] === '/') {
-      while (i < n && text[i] !== '\n') i += 1
-      continue
-    }
-    if (ch === '/' && text[i + 1] === '*') {
-      i += 2
-      while (i < n && !(text[i] === '*' && text[i + 1] === '/')) i += 1
-      i += 2
-      continue
-    }
-    out += ch
-    i += 1
-  }
-  return out
-}
+// 注释剥离与另一生成器同源（实现见 scripts/lib/js-comment-strip.mjs）
+const stripComments = stripJsComments
 
 /**
  * 从(已剥注释的)SidepanelApp 源码按声明顺序提取 <Route path="…">。

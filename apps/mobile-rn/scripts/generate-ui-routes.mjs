@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 // 自述钉唯一实现(G-816040):inputsSha256 烘进产物头,门侧同面重算同集输入判陈旧
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
+import { stripJsComments } from '../../../scripts/lib/js-comment-strip.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),注释剥离必须与 RN/扩展两生成器同源,否则注释里的示例路由会投票进产物;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const appRoot = resolve(scriptDir, '..')
@@ -39,45 +40,8 @@ const consumerFile = join(appRoot, 'src', 'lib', 'ui-action-registry.ts')
  * 从左到右的上下文判定,行注释整体消失,其内的星号斜杠组合不再被误认成块注释起点。
  * 已知残留:正则字面量里的双斜杠会被当注释 —— 消费的两个源文件没有,刻意不上 AST。
  */
-function stripComments(text) {
-  let out = ''
-  let i = 0
-  const n = text.length
-  while (i < n) {
-    const ch = text[i]
-    if (ch === '"' || ch === "'" || ch === '`') {
-      out += ch
-      i += 1
-      while (i < n) {
-        if (text[i] === '\\') {
-          out += text[i] + (text[i + 1] ?? '')
-          i += 2
-          continue
-        }
-        out += text[i]
-        if (text[i] === ch) {
-          i += 1
-          break
-        }
-        i += 1
-      }
-      continue
-    }
-    if (ch === '/' && text[i + 1] === '/') {
-      while (i < n && text[i] !== '\n') i += 1
-      continue
-    }
-    if (ch === '/' && text[i + 1] === '*') {
-      i += 2
-      while (i < n && !(text[i] === '*' && text[i + 1] === '/')) i += 1
-      i += 2
-      continue
-    }
-    out += ch
-    i += 1
-  }
-  return out
-}
+// 注释剥离与另一生成器同源（实现见 scripts/lib/js-comment-strip.mjs）
+const stripComments = stripJsComments
 
 /** 字符串字面量:默认单引号(prettier singleQuote),含单引号/反斜杠时改用 JSON 双引号形式 */
 function literal(value) {
