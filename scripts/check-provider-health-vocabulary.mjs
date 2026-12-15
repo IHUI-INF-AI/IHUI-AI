@@ -94,7 +94,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskComments } from './lib/code-mask.mjs'
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, gitRaw, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -470,26 +470,8 @@ export function decide({ canon, alias, candidates, memberCount = DOC_MEMBER_COUN
 
 // ---- 取材(清单与内容必须同面同轮 —— 混面取数会产出自洽却错位的尺子)----
 
-function readContents(root, face, rels) {
-  const out = {}
-  if (face === 'worktree') {
-    for (const rel of rels) {
-      try {
-        out[rel] = readWorktreeFile(root, rel)
-      } catch {
-        out[rel] = null
-      }
-    }
-    return out
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = rels.map((rel) => prefix + rel)
-  const got = catBatch(root, specs)
-  rels.forEach((rel, i) => {
-    out[rel] = got.get(specs[i]) ?? null
-  })
-  return out
-}
+// 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
+const readContents = (root, face, rels) => readContentsOf(root, face, rels)
 
 /**
  * 预筛必须与判定**同面同轮**:清单来自 HEAD 而内容来自磁盘,等于拿一把基准错位的尺子

@@ -56,7 +56,7 @@
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -462,22 +462,9 @@ export function decide(contents) {
 // 取材(清单与内容**同面同轮**:一次 cat-file --batch 读满)
 // ---------------------------------------------------------------------------
 
-export function readContents(root, face) {
-  const rels = Object.values(FILES)
-  if (face === 'worktree') {
-    const out = {}
-    for (const rel of rels) out[rel] = readWorktreeFile(root, rel)
-    return out
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = rels.map((rel) => prefix + rel)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 28 })
-  const out = {}
-  rels.forEach((rel, i) => {
-    out[rel] = got.get(specs[i]) ?? null
-  })
-  return out
-}
+// 取材走 lib/face-reader.readContentsOf(单一真相源);本门只声明路径清单与缓冲上限
+export const readContents = (root, face) =>
+  readContentsOf(root, face, Object.values(FILES), { maxBuffer: 1 << 28 })
 
 export function runAudit({ root = ROOT, face } = {}) {
   const sel = face ? { face, error: null } : selectFace({ staged: false, worktree: false, def: 'head' })

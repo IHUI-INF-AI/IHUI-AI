@@ -51,7 +51,7 @@
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -574,28 +574,9 @@ export function decide(contents) {
   return { problems, notes, undetermined }
 }
 
-function readContents(root, face) {
-  const rels = Object.values(FILES)
-  if (face === 'worktree') {
-    const out = {}
-    for (const rel of rels) {
-      try {
-        out[rel] = readWorktreeFile(root, rel)
-      } catch {
-        out[rel] = null
-      }
-    }
-    return out
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = rels.map((rel) => prefix + rel)
-  const got = catBatch(root, specs, { maxBuffer: 1 << 28 })
-  const out = {}
-  rels.forEach((rel, i) => {
-    out[rel] = got.get(specs[i]) ?? null
-  })
-  return out
-}
+// 取材走 lib/face-reader.readContentsOf(单一真相源);本门只声明路径清单与缓冲上限
+const readContents = (root, face) =>
+  readContentsOf(root, face, Object.values(FILES), { maxBuffer: 1 << 28 })
 
 export function runAudit({ root = ROOT, face } = {}) {
   const usedFace = face || selectFace({ staged: false, worktree: false, def: 'head' })

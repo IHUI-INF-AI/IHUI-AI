@@ -73,7 +73,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 
-import { catBatch, listFaceFiles, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, listFaceFiles, readWorktreeFile, selectFace, readContentsOf } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NAME = 'style-key-consumption'
@@ -121,20 +121,9 @@ export function listCandidates(face, root = ROOT) {
   return [...new Set(out)].filter((p) => /\.tsx?$/.test(p))
 }
 
+// 取材走 lib/face-reader.readContentsOf(单一真相源);本门旧契约返回 Map,故就地转一次
 export function readContents(face, rels, root = ROOT) {
-  const got = new Map()
-  if (face === 'worktree') {
-    for (const r of rels) got.set(r, readWorktreeFile(root, r))
-    return got
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  for (let i = 0; i < rels.length; i += BATCH) {
-    const chunk = rels.slice(i, i + BATCH)
-    const specs = chunk.map((r) => `${prefix}${r}`)
-    const batch = catBatch(root, specs)
-    for (const s of specs) got.set(s.slice(prefix.length), batch.get(s) ?? null)
-  }
-  return got
+  return new Map(Object.entries(readContentsOf(root, face, rels, { chunk: BATCH })))
 }
 
 /** 本次改动集(索引档用来锚"这枚提交带进来了什么";全量档返回 null = 不筛)。 */

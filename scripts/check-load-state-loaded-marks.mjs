@@ -94,7 +94,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { mkScratch } from './lib/scratch-dir.mjs'
 // G-322:「带值旗标吞值」判据全仓只许一份(§22c)。本门原有一份 `!val || val.startsWith('--')`
 // 的复制品,它只挡双划线 ⇒ `--root -x` 被当成合法目录,门跑到 `G:\...\-x` 上报「未判定」——
@@ -355,26 +355,8 @@ function readCriterion(root, face) {
   }
 }
 
-function readContents(root, face, rels) {
-  const out = {}
-  if (face === 'worktree') {
-    for (const rel of rels) {
-      try {
-        out[rel] = readWorktreeFile(root, rel)
-      } catch {
-        out[rel] = null
-      }
-    }
-    return out
-  }
-  const prefix = face === 'staged' ? ':' : 'HEAD:'
-  const specs = rels.map((rel) => prefix + rel)
-  const got = catBatch(root, specs)
-  rels.forEach((rel, i) => {
-    out[rel] = got.get(specs[i]) ?? null
-  })
-  return out
-}
+// 取材走 lib/face-reader.readContentsOf(单一真相源,2026-12-15 八门同段收成一份)
+const readContents = (root, face, rels) => readContentsOf(root, face, rels)
 
 // ── 审计与结论 ──────────────────────────────────────────────────────────
 

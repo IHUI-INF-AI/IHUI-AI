@@ -1801,6 +1801,48 @@ export function readWorktreeFile(root, rel) {
 }
 
 /**
+ * **一次取多份文件内容**(对象形态,键 = 相对路径)。worktree 面逐文件读,staged/head 面走
+ * `cat-file --batch`;两种面统一「取不到记 null」的语义(不抛),由调用方判未判定。
+ *
+ * 立因(2026-12-15,§0.6 单一真相源):同一段「面 → 内容表」的取材逻辑此前在
+ * agent 词表两门、load-state 两门、provider-health 词表、mode-permission-matrix、
+ * model-capacity-parity、style-key-consumption 共 8 个门里各写一遍(其中 5 份逐字相同),
+ * 任一处改面口径都要改 8 地。收敛到本层后,门只传面与路径清单。
+ *
+ * @param {string} root 仓库根
+ * @param {'worktree'|'staged'|'head'} face 取材面
+ * @param {string[]} rels 相对路径清单
+ * @param {{chunk?: number, maxBuffer?: number}} [opts] chunk>0 时按批切(治参数表过长);maxBuffer 透传给 cat-file
+ * @returns {Record<string, string|null>}
+ */
+export function readContentsOf(root, face, rels, opts = {}) {
+  const out = {}
+  if (face === 'worktree') {
+    for (const rel of rels) {
+      try {
+        out[rel] = readWorktreeFile(root, rel)
+      } catch {
+        out[rel] = null
+      }
+    }
+    return out
+  }
+  const prefix = face === 'staged' ? ':' : 'HEAD:'
+  const batchOpts = opts.maxBuffer ? { maxBuffer: opts.maxBuffer } : {}
+  const step = opts.chunk > 0 ? opts.chunk : rels.length || 1
+  for (let i = 0; i < rels.length; i += step) {
+    const slice = rels.slice(i, i + step)
+    const specs = slice.map((rel) => prefix + rel)
+    const got = catBatch(root, specs, batchOpts)
+    slice.forEach((rel, k) => {
+      out[rel] = got.get(specs[k]) ?? null
+    })
+  }
+  return out
+}
+
+
+/**
  * 按判定面枚举**全部跟踪文件**(2026-10-23 立,G-880)。
  *
  * 为什么这一格必须住在层里:§0.4 要求"清单与内容同面同轮",而 `catBatch` 只能按
