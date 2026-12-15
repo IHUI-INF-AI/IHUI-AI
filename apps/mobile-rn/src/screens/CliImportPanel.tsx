@@ -29,7 +29,7 @@ import type {
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { useHostPorts } from '../host/use-host-ports'
-import { rnDarkTokens, rnLightTokens, rnSpacing } from '@ihui/design-tokens'
+import { rnDarkTokens, rnLightTokens, rnSpacingFor } from '@ihui/design-tokens'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 import Loading from '../components/common/Loading'
 
@@ -204,7 +204,7 @@ export function CliImportPanel() {
   }, [allSelected, preview])
 
   return (
-    <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: rnSpacing['3xl'] }}>
+    <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom: rnSpacingFor.pageBottom }}>
       {error ? (
         <Text className="mx-4 mb-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
       ) : null}
