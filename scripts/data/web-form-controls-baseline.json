@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T08:05:59.734Z",
+  "generatedAt": "2026-12-15T08:09:20.144Z",
   "fileCount": 3005,
   "rules": [
     {
@@ -16,7 +16,7 @@
     }
   ],
   "totals": {
-    "F1": 227,
+    "F1": 223,
     "F2": 135
   },
   "files": {
@@ -52,7 +52,6 @@
       "apps/web/app/(main)/admin/gen-ui/ai/page.tsx": 1,
       "apps/web/app/(main)/admin/gen-ui/page.tsx": 1,
       "apps/web/app/(main)/admin/gray-release/page.tsx": 1,
-      "apps/web/app/(main)/admin/help/HelpDialog.tsx": 1,
       "apps/web/app/(main)/admin/hr-data/todos-tab.tsx": 1,
       "apps/web/app/(main)/admin/integrations/IntegrationDialog.tsx": 1,
       "apps/web/app/(main)/admin/knowledge-rag/page.tsx": 1,
@@ -61,7 +60,6 @@
       "apps/web/app/(main)/admin/notification-dispatch/DispatchFormView.tsx": 1,
       "apps/web/app/(main)/admin/notification-logs/NotificationLogDetailDialog.tsx": 1,
       "apps/web/app/(main)/admin/org-governance/page.tsx": 1,
-      "apps/web/app/(main)/admin/oss/OssConfigDialog.tsx": 1,
       "apps/web/app/(main)/admin/post/PostDialog.tsx": 1,
       "apps/web/app/(main)/admin/refund/RefundDialog.tsx": 1,
       "apps/web/app/(main)/admin/refund/[id]/RefundDetailDialog.tsx": 1,
@@ -70,13 +68,11 @@
       "apps/web/app/(main)/admin/relay/account-pool/components/import-account-dialog.tsx": 1,
       "apps/web/app/(main)/admin/relay/discovery/page.tsx": 1,
       "apps/web/app/(main)/admin/relay/plugins/page.tsx": 1,
-      "apps/web/app/(main)/admin/roles/RoleDialog.tsx": 1,
       "apps/web/app/(main)/admin/schedule/logs/JobLogDetailDialog.tsx": 1,
       "apps/web/app/(main)/admin/shop/products/ProductDialog.tsx": 1,
       "apps/web/app/(main)/admin/shop/withdrawals/WithdrawalFlowDialog.tsx": 1,
       "apps/web/app/(main)/admin/shop/withdrawals/WithdrawalReviewDialog.tsx": 1,
       "apps/web/app/(main)/admin/skill-market/page.tsx": 1,
-      "apps/web/app/(main)/admin/skills/SkillDialog.tsx": 1,
       "apps/web/app/(main)/admin/wechat-hub/AutoReplyPreview.tsx": 1,
       "apps/web/app/(main)/admin/wechat-hub/AutoReplyRuleForm.tsx": 1,
       "apps/web/app/(main)/admin/wechat-hub/BroadcastCard.tsx": 1,
