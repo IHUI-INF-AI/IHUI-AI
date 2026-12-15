@@ -3572,7 +3572,17 @@ async def _tool_list_files(arguments: dict[str, Any]) -> dict[str, Any]:
     try:
         mode = _os.stat(resolved).st_mode
     except FileNotFoundError:
-        return not_a_directory
+        # 2026-12-16 修:"不存在"曾被归成"不是目录",错误文案还把模型指去 read_file
+        # 读一个不存在的路径 —— 评测里 fc-golden-006 因此在同一处空转了十几分钟。
+        # 不存在与"是文件"是两回事,给的下一步也必须不同。
+        return {
+            "tool": "list_files", "path": resolved, "ok": False,
+            "error": (
+                f"{resolved} 不存在。list_files 只能列已经存在的目录;"
+                "不确定位置时先用 path='.' 列工作区根目录,再逐层进入。"
+            ),
+            "errorCode": "PATH_NOT_FOUND",
+        }
     except OSError as exc:
         return {
             "tool": "list_files", "path": resolved, "ok": False,
