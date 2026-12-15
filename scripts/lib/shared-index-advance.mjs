@@ -28,6 +28,7 @@ import { closeSync, existsSync, openSync, readFileSync, renameSync, statSync, un
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { batchExecFileSync, gitBinary } from './face-reader.mjs'
+import { parseLsFilesZ as parseLsEntriesZ } from './ls-files-z.js'
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()` 定根(AGENTS §15)。 */
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -77,14 +78,11 @@ function git(args, { cwd = ROOT, env = cleanGitEnv() } = {}) {
 }
 
 function parseLsFilesZ(text) {
+  // 记录切分/元组解析只有一份(ls-files-z.js);这里只保留本模块需要的
+  // 「归一化路径 -> 签名串」Map 投影。
   const map = new Map()
-  for (const rec of String(text ?? '').split('\u0000')) {
-    if (!rec) continue
-    const tab = rec.indexOf('\t')
-    if (tab < 0) continue
-    const meta = rec.slice(0, tab).trim().split(/\s+/)
-    if (meta.length < 3) continue
-    map.set(rec.slice(tab + 1).replace(/\\/g, '/'), `${meta[0]} ${meta[1]} ${meta[2]}`)
+  for (const e of parseLsEntriesZ(text)) {
+    map.set(e.path.replace(/\\/g, '/'), `${e.mode} ${e.blob} ${e.stage}`)
   }
   return map
 }

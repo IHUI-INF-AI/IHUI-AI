@@ -36,6 +36,7 @@
 
 import { dirname } from 'node:path'
 import { joinPrefix, maskComments, normalizePosix } from './outbound-route-facts.mjs'
+import { regexLiteralEnd } from './js-regex.mjs'
 
 /** Fastify/FastAPI 动词面;刻意不含 head/options —— 实测 HEAD 面 0 处 `.head(`/`.options(` 注册 */
 export const VERBS = ['get', 'post', 'put', 'patch', 'delete']
@@ -176,23 +177,6 @@ function skipTemplateSubstitution(text, i) {
 }
 
 /** `/` 处若是正则字面量,返回结尾 `/` 下标(字符类/转义跟踪,裸换行=未闭合 ⇒ -1 按除法) */
-function regexLiteralEnd(s, i) {
-  let j = i + 1
-  let inClass = false
-  for (; j < s.length; j++) {
-    const c = s[j]
-    if (c === '\n') return -1
-    if (c === '\\') {
-      j++
-      continue
-    }
-    if (c === '[') inClass = true
-    else if (c === ']') inClass = false
-    else if (c === '/' && !inClass) return j
-  }
-  return -1
-}
-
 /** 跳过注释,返回结束下标 */
 export function skipComment(text, i) {
   if (text[i + 1] === '/') {

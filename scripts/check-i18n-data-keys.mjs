@@ -49,6 +49,7 @@ import {
 // 判面层单一源(守门 312 要求:注册门必须接 face-reader,面名不得各写一份)
 import { FACES, FACE_LABEL } from './lib/face-reader.mjs'
 import { stagedFilesOf } from './lib/staged-files.mjs'
+import { mergeMessages } from './lib/i18n-tree.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -155,25 +156,6 @@ function readJson(p) {
 }
 
 /** shared + web 合并的消息集(与 apps/web/src/providers/i18n-provider.tsx 的取数口径同源) */
-function mergeMessages(base, over) {
-  const out = { ...base }
-  for (const k of Object.keys(over)) {
-    const v = over[k]
-    const b = out[k]
-    if (
-      v &&
-      typeof v === 'object' &&
-      !Array.isArray(v) &&
-      b &&
-      typeof b === 'object' &&
-      !Array.isArray(b)
-    )
-      out[k] = mergeMessages(b, v)
-    else if (v !== undefined) out[k] = v
-  }
-  return out
-}
-
 function loadMessages(locale) {
   let m = {}
   for (const pk of ['shared', 'web']) {

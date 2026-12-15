@@ -49,6 +49,7 @@ import { pathToFileURL } from 'node:url'
 import { execSync } from 'node:child_process'
 import { flagValue } from './lib/flag-value.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
+import { collectLeafEntries } from './lib/i18n-tree.mjs'
 
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
@@ -270,19 +271,6 @@ function loadMessages() {
     }
   }
   return langs
-}
-
-function collectLeafEntries(obj, prefix = '') {
-  const entries = []
-  for (const [k, v] of Object.entries(obj)) {
-    const p = prefix ? `${prefix}.${k}` : k
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      entries.push(...collectLeafEntries(v, p))
-    } else {
-      entries.push({ key: p, value: v })
-    }
-  }
-  return entries
 }
 
 function getStagedLocales() {

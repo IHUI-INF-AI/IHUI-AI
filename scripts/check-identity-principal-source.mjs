@@ -55,14 +55,14 @@
  *       node scripts/check-identity-principal-source.mjs --self-test
  * 退出码:0 = 无判红 / 1 = 判红 / 2 = 未判定(面旗矛盾、取材失败、候选为 0)
  */
-import { readFileSync, existsSync } from 'node:fs'
+import {  readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 // 遮罩只有一台(§横向口径):静态 import,不留"库式调用方拿到未遮罩判据"这条暗道 ——
 // 异步懒加载曾在镜像测试里当场暴露过这一型。
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 // 被审面取材一律走面读取层(§0.4/§5b:绝对路径 git + 显式 stdio + quotepath + 数字 timeout)
-import { gitRaw, gitErrText, catBatch } from './lib/face-reader.mjs'
+import { gitRaw, gitErrText, catBatch, revTextsOf } from './lib/face-reader.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE = 'apps/api/src'
@@ -191,16 +191,8 @@ function readWorktree(file) {
 // / 21.19MB / 单枚最大 243.4KB ⇒ 一块吃完)。硬超时同门 244:默认 120s,`IHUI_BATCH_TIMEOUT_MS`
 // 可调;批取抛错 ⇒ main 落 exit 2(未判定),不折成「取不到 ⇒ 判绿」或「取不到 ⇒ 判红」。
 const SUBPROC_TIMEOUT_MS = Number(process.env.IHUI_BATCH_TIMEOUT_MS) || 120000
+const revTexts = (rev, files) => revTextsOf(ROOT, rev, files, { timeout: SUBPROC_TIMEOUT_MS })
 /** 把一批文件在某一面上的正文整面批取回 Map<file, text|null>(null = 该面不存在)。 */
-function revTexts(rev, files) {
-  const out = new Map()
-  if (!files.length) return out
-  const specs = files.map((f) => (rev === ':' ? `:${f}` : `${rev}:${f}`))
-  const got = catBatch(ROOT, specs, { timeout: SUBPROC_TIMEOUT_MS })
-  for (let i = 0; i < files.length; i++) out.set(files[i], got.get(specs[i]) ?? null)
-  return out
-}
-
 async function collect(face, files) {
   const findings = []
   const stock = []

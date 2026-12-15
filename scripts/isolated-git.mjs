@@ -68,6 +68,7 @@ import { __test__ as gitLock } from './git-lock.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { assertLockDirInsideRepoTree } from './lib/git-dir-boundary.mjs'
 import derivedArtifacts from './lib/derived-artifacts.js'
+import { parseLsFilesZ } from './lib/ls-files-z.js'
 
 /** 仓根由脚本自身位置推导,禁 `process.cwd()` 定根(AGENTS §15)。 */
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -364,19 +365,6 @@ function sleepMs(ms) {
 }
 
 /** `git ls-files -s -z` 的逐条解析:`<mode> <blob> <stage>\t<path>\0`。 */
-export function parseLsFilesZ(text) {
-  const out = []
-  for (const rec of String(text ?? '').split('\u0000')) {
-    if (!rec) continue
-    const tab = rec.indexOf('\t')
-    if (tab < 0) continue
-    const meta = rec.slice(0, tab).trim().split(/\s+/)
-    if (meta.length < 3) continue
-    out.push({ mode: meta[0], blob: meta[1], stage: Number(meta[2]), path: rec.slice(tab + 1) })
-  }
-  return out
-}
-
 function lsEntries(ctx, paths) {
   // 空路径集必须直接返回空,不能落成 `git ls-files -s -z --`:git 的空 pathspec 会列举
   // **整个索引**。本仓索引 18,972 条 / 1,872,503 字节,spawnSync 默认 maxBuffer 1MiB

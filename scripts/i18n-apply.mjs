@@ -383,19 +383,6 @@ function loadJson(file) {
 
 // 2026-07-25 miniapp-taro 迁移到 .json 后,TS 解析/序列化辅助函数已移除
 
-function collectLeafEntries(obj, prefix = '') {
-  const entries = []
-  for (const [k, v] of Object.entries(obj)) {
-    const p = prefix ? `${prefix}.${k}` : k
-    if (v && typeof v === 'object' && !Array.isArray(v)) {
-      entries.push(...collectLeafEntries(v, p))
-    } else {
-      entries.push({ key: p, value: v })
-    }
-  }
-  return entries
-}
-
 // 按 dot-path 设置嵌套对象的值,自动创建中间对象
 function setByPath(obj, dotPath, value) {
   const parts = dotPath.split('.')
@@ -842,6 +829,7 @@ function main() {
 // 而 ESM 顶层代码在被 import 时同样执行 —— 裸 `main()` + 顶层 process.exit 会让
 // "任何带自己参数的脚本一 import 它就被打死"(merge-live-doc 已经这样弄死过一次扫描器)。
 import { pathToFileURL } from 'node:url'
+import { collectLeafEntries } from './lib/i18n-tree.mjs'
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
   cliPreflight()
