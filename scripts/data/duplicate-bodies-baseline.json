@@ -1,11 +1,10 @@
 {
   "minChars": 120,
-  "groups": 95,
+  "groups": 93,
   "keys": [
     "apps/api/scripts/hr-workflow-e2e.mjs::cleanup | packages/database/scripts/tmp-hr-compensation-e2e.mjs::cleanup",
     "apps/api/scripts/workflow-todo-e2e.mjs::caller | packages/database/scripts/tmp-hr-compensation-e2e.mjs::caller",
     "apps/api/src/routes/admin-extended/user-routes.ts::auditCtx | apps/api/src/routes/other/business-card-routes.ts::auditCtx",
-    "apps/api/src/routes/gen-apps.ts::findOwnedApp | apps/api/src/services/gen-app-helpers.ts::findOwnerApp",
     "apps/api/src/routes/hr-comp.ts::fail | apps/api/src/routes/hr-shift-social.ts::fail",
     "apps/cli/tests/verify-stepfun-llm.mjs::loadEnv | scripts/verify-cli-stepfun-llm.mjs::loadEnv",
     "apps/extension/entrypoints/sidepanel/pages/ConversationImportPage.tsx::toggleAll | apps/web/app/(main)/settings/import/conversation-import-panel.tsx::toggleAll",
@@ -92,7 +91,6 @@
     "scripts/lib/plan-task-index.mjs::f9GroupLine | scripts/plan-tasks.mjs::f9GroupLine",
     "scripts/prune-lost-commit-tags.mjs::gitOut | scripts/prune-repo-bloat.mjs::gitOut",
     "scripts/prune-lost-commit-tags.mjs::gitTry | scripts/prune-repo-bloat.mjs::gitTry",
-    "scripts/security/account-watch.mjs::readBaseline | scripts/security/check-service-baseline.mjs::readBaseline",
     "scripts/security/check-account-lockout.mjs::run | scripts/security/check-scheduler-health.mjs::run",
     "scripts/switch-trae-client-account.mjs::main | scripts/switch-trae-client-with-chat.mjs::main",
     "scripts/verify-github-login.mjs::check | scripts/verify-oidc-self-idp.mjs::check",

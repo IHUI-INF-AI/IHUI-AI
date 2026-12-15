@@ -34,6 +34,8 @@ import { error, success, parseOrThrow } from '../utils/response.js'
 import { buildSchema } from '../utils/swagger.js'
 import {
   currentUser,
+  findOwnerApp as findOwnedApp,
+  findReadableApp,
   notifyUsers,
   roleForUser,
   syncCollections,
@@ -225,40 +227,6 @@ function defaultSpec(name: string): GenAppSpec {
     ],
     collections: [],
   })
-}
-
-async function findOwnedApp(tx: Tx, appId: string, tenantId: string, userId: string) {
-  const [app] = await tx
-    .select()
-    .from(genApps)
-    .where(
-      and(
-        eq(genApps.id, appId),
-        eq(genApps.tenantId, tenantId),
-        eq(genApps.ownerId, userId),
-        isNull(genApps.deletedAt),
-      ),
-    )
-    .limit(1)
-  return app ?? null
-}
-
-async function findReadableApp(tx: Tx, appId: string, tenantId: string, userId: string) {
-  const [app] = await tx
-    .select()
-    .from(genApps)
-    .where(and(eq(genApps.id, appId), eq(genApps.tenantId, tenantId), isNull(genApps.deletedAt)))
-    .limit(1)
-  if (!app) return null
-  if (app.ownerId === userId) return app
-
-  const [permission] = await tx
-    .select()
-    .from(genAppPermissions)
-    .where(and(eq(genAppPermissions.appId, appId), eq(genAppPermissions.userId, userId)))
-    .limit(1)
-  if (!permission) return null
-  return app
 }
 
 async function canManageData(tx: Tx, appId: string, tenantId: string, userId: string) {
