@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 2026-12-16 立的守门：禁止再从 lucide-react 具名导入这 13 个「桶优化黑洞」图标。
  *
@@ -43,7 +45,6 @@ import { resolve } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const BASELINE = resolve(ROOT, 'scripts/data/lucide-safe-icons-baseline.json')
-const SCOPE = 'apps/web'
 
 /** 桶优化下解析为 undefined 的 13 个名字（与 src/components/icons/lucide-safe.tsx 同源） */
 export const DANGEROUS_ICONS = Object.freeze([
@@ -70,20 +71,33 @@ function git(args) {
 
 /**
  * 待扫文件清单。
- * - worktree 面：全部已跟踪的 ts/tsx（git 索引面，天然排除 node_modules 与 .next*）
- * - staged 面：只列本次暂存变更的 ts/tsx。踩过的坑：对每个已跟踪文件都起一次
+ * - worktree 面：全部已跟踪文件里筛出 apps/web 与 packages/ui-react 的 ts/tsx
+ * - staged 面：只列本次暂存变更。踩过的坑：对每个已跟踪文件都起一次
  *   `git show :file` 会起 2000+ 个子进程，实测 3 分钟还没跑完，pre-commit 直接不可用；
  *   而「新增的危险导入」必然出现在本次变更的文件里，只扫变更集语义完全等价。
+ *
+ * **范围必须靠前缀判，不能交给 git pathspec**：`git ls-files apps/web -- '*.ts' '*.tsx'`
+ * 里两组 pathspec 是「或」关系，实测把 rescue/ 归档件、apps/extension 都扫了进来
+ * （2026-12-16 首次生成基线时 385 条里混进 22 条 rescue/、2 条 extension）。
  */
+const SCOPE_PREFIXES = ['apps/web/', 'packages/ui-react/']
+const SOURCE_RE = /\.(ts|tsx)$/
+
+function inScope(file) {
+  if (file.startsWith('rescue/')) return false
+  if (!SOURCE_RE.test(file)) return false
+  return SCOPE_PREFIXES.some((p) => file.startsWith(p))
+}
+
 function listFiles(face) {
-  const args =
+  const raw =
     face === 'staged'
-      ? ['diff', '--cached', '--name-only', '--diff-filter=AMR', '--', `${SCOPE}/`, '*.ts', '*.tsx']
-      : ['ls-files', `${SCOPE}`, '--', '*.ts', '*.tsx']
-  return git(args)
+      ? git(['diff', '--cached', '--name-only', '--diff-filter=AMR'])
+      : git(['ls-files'])
+  return raw
     .split('\n')
     .map((s) => s.trim())
-    .filter((s) => s.length > 0)
+    .filter((f) => f.length > 0 && inScope(f))
 }
 
 /** 读文件内容：staged 走索引 blob，默认走工作树 */
@@ -186,3 +200,4 @@ console.log(
   `[lucide-safe-icons] OK：面=${face} 当前 ${current.length} 条全部在基线内，无新增` +
     (healed.length ? `；基线内已不再命中 ${healed.length} 条（可删除）` : ''),
 )
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
