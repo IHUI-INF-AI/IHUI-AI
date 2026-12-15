@@ -125,9 +125,18 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
         <Route className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden />
         <span className="text-label font-medium text-muted-foreground">{t('title')}</span>
         {open ? (
-          <span className="text-size-badge tabular-nums text-muted-foreground/60">
-            {t('stepCounter', { current: pb.cursor + 1, total })}
-          </span>
+          <>
+            <span className="text-size-badge tabular-nums text-muted-foreground/60">
+              {t('stepCounter', { current: pb.cursor + 1, total })}
+            </span>
+            {/* 展开态也保留失败数（2026-12-15）：收起时能一眼看到「1 步失败」，
+                一点开就消失等于信息倒退；这里只补一句红字，步骤行自己还会标红。 */}
+            {failedCount > 0 ? (
+              <span className="text-size-badge tabular-nums text-danger">
+                {t('failedBadge', { failed: failedCount })}
+              </span>
+            ) : null}
+          </>
         ) : (
           /* 收起态也报一句实话（2026-12-15）：只写标题的话，用户不点开就不知道
              这轮跑了几步、有没有翻车；有失败时直接用危险色标出来，一眼能扫到。 */

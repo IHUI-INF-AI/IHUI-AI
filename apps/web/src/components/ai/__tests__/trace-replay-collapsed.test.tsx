@@ -70,5 +70,19 @@ describe('TraceReplay 默认收起', () => {
     expect(toggle.textContent).toContain('collapsedStepsFailed')
     expect(toggle.querySelector('.text-danger')).toBeTruthy()
   })
+
+  /**
+   * 展开态的失败数（2026-12-15 补）：收起能看到的失败数，点开不能反而消失 ——
+   * 否则信息在展开瞬间倒退。头部保留「N 步失败」红字，步骤行仍逐条标状态。
+   */
+  it('展开后头部仍保留失败数', () => {
+    const withFailure = [{ ...calls[0], status: 'error' }, calls[1]] as unknown as ToolCall[]
+    render(<TraceReplay toolCalls={withFailure} />)
+    fireEvent.click(screen.getByTestId('trace-replay-toggle'))
+    const toggle = screen.getByTestId('trace-replay-toggle')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(toggle.textContent).toContain('failedBadge')
+    expect(toggle.querySelector('.text-danger')).toBeTruthy()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
