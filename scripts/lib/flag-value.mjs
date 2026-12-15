@@ -81,6 +81,21 @@ export function requireFlagValue(list, flag, opts = {}) {
 }
 
 /**
+ * 读一个「路径」旗标:缺省返回 null(调用方按缺省处理),报错推进 errors。
+ *
+ * 立因(2026-12-15,§0.6):deploy-feedback / deploy-outcome-intake / monitor-signal-intake /
+ * triage-discovery / triage-incidents / user-feedback-intake 六份逐字同体。
+ */
+export function pathFlag(argv, flag, errors) {
+  const r = requireFlagValue(argv, flag, { noun: '路径' })
+  if (r.error) {
+    errors.push(r.error)
+    return null
+  }
+  return r.value
+}
+
+/**
  * 读一个「正整数」旗标:缺省回落到 fallback;非法值把中文错误推进 errors 并回落。
  *
  * 立因(2026-12-15,§0.6):deploy-feedback / deploy-outcome-intake / monitor-signal-intake /

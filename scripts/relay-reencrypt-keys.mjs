@@ -26,6 +26,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolveKeyDirDetailed } from './lib/key-dir.mjs'
+import { requireEnv } from './lib/env-required.mjs'
 
 const ALGORITHM = 'aes-256-gcm'
 const KEY_LENGTH = 32
@@ -35,15 +36,6 @@ const KEY_LENGTH = 32
  * 2026-11-01:此前 `process.env.DATABASE_URL || '<内置开发库连接串>'` —— 内置串带真实口令,
  * 随仓库分发即是口令外泄,且脚本在缺配时静默连开发库更容易被误用。
  */
-function requireEnv(name) {
-  const value = (process.env[name] ?? '').trim()
-  if (!value) {
-    console.error(`❌ 缺少环境变量 ${name}:请显式配置后再运行(拒绝使用内置默认连接串)。`)
-    process.exit(2)
-  }
-  return value
-}
-
 function keyFromEnv(keyStr, label) {
   if (!keyStr || typeof keyStr !== 'string') throw new Error(`${label} 未提供或为空`)
   if (keyStr.length < KEY_LENGTH) throw new Error(`${label} 必须至少 ${KEY_LENGTH} 字符(实际 ${keyStr.length})`)

@@ -338,7 +338,7 @@ import { dirname, join, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitBinary, gitRaw, readWorktreeFile, selectFace, listFacePathsFor } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
-import { findWriteChains, scanRegexLiteral, statementEnd } from './lib/batch-write-lexer.mjs'
+import { findWriteChains, scanRegexLiteral, statementEnd, enclosingBody } from './lib/batch-write-lexer.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..') // ROOT 由脚本自身位置推导(§15,不写死盘符)
@@ -597,13 +597,6 @@ export function findFunctionBodies(code) {
     push(i)
   }
   return bodies
-}
-
-function enclosingBody(bodies, idx) {
-  let best = null
-  for (const b of bodies)
-    if (idx >= b.start && idx < b.end && (!best || b.start > best.start)) best = b
-  return best
 }
 
 const DB_CONFIRMED_RE =

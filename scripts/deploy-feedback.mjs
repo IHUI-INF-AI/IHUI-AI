@@ -38,7 +38,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeF
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag } from './lib/flag-value.mjs'
+import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
 import { clusterSignals, identityOf, loadContract, minCountForSource, sameIncidentIdentity, validateSignal } from './lib/incident-cluster.mjs'
@@ -76,15 +76,6 @@ export class DeployFeedbackWriteError extends Error {}
 
 const readFileDefault = (p) => readFileSync(p, 'utf8')
 const defaultSpawn = (...args) => spawnSync(...args)
-
-function pathFlag(argv, flag, errors) {
-  const r = requireFlagValue(argv, flag, { noun: '路径' })
-  if (r.error) {
-    errors.push(r.error)
-    return null
-  }
-  return r.value
-}
 
 /** CLI 解析:未知旗标 / 吞值 / 非正整数一律记 usage 错(调用方 exit 2)。 */
 export function parseArgs(argv = []) {

@@ -40,7 +40,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag } from './lib/flag-value.mjs'
+import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
 import { identityOf, loadContract } from './lib/incident-cluster.mjs'
 import { loadConfig, readUserFeedback } from './auto-triage.mjs'
 import {
@@ -131,15 +131,6 @@ export function planForFeedback({ records, contract, minutes = DEFAULT_MINUTES, 
 const KNOWN_FLAGS = new Set(['--in', '--out', '--minutes', '--stale-hours', '--apply', '--json', '--self-test'])
 
 /** 带值旗标一律走 `requireFlagValue`(G-322):给了旗标却吞掉值 ⇒ 用法错,绝不回落默认。 */
-function pathFlag(argv, flag, errors) {
-  const r = requireFlagValue(argv, flag, { noun: '路径' })
-  if (r.error) {
-    errors.push(r.error)
-    return null
-  }
-  return r.value
-}
-
 /** 解析 CLI 参数:未知旗标、吞值、非正整数一律记 usage 错(调用方据此 exit 2)。 */
 export function parseArgs(argv = []) {
   const errors = []

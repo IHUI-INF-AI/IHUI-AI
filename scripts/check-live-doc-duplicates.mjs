@@ -48,15 +48,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { __test__ as DEDUPE } from './dedupe-live-doc.mjs'
 // 被审面取材复用面读取层(§0.4/§5b:绝对路径 git + 显式 stdio + quotepath + 数字 timeout)
 import { gitRaw } from './lib/face-reader.mjs'
+import { pickRootArg } from './lib/scan-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务枚举面差别的镜像测试。 */
-export function pickRoot(argv) {
-  const a = argv.find((x) => x.startsWith('--root='))
-  return a ? path.resolve(String(a).split('=').slice(1).join('=')) : ROOT
-}
-
 /** 被审面:多会话共写的活文档 + 四语言 README(union 的射程就是重复的射程)。 */
 export const AUDITED_DOCS = [
   'README.md',
@@ -229,7 +225,7 @@ export function selfTest() {
 
 function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const root = pickRoot(argv)
+  const root = pickRootArg(argv, ROOT)
   const faceFlags = ['--staged', '--worktree'].filter((f) => argv.includes(f))
   if (faceFlags.length > 1) {
     console.error('❌ 两面旗同给(§0.4)⇒ 未判定')

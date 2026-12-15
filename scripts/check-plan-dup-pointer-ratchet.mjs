@@ -98,6 +98,7 @@ import { deltaParents, readParentTexts } from './lib/merge-delta.mjs'
 // 维②判据单一实现。环形引用说明:plan-tasks-merge → 本门(取 countPointerRows)→ 本门 →
 // plan-tasks-merge(取 foldTwins),两侧都只在**函数体内**用对方导出 ⇒ ESM 循环安全。
 import { foldTwins } from './plan-tasks-merge.mjs'
+import { pickRootArg } from './lib/scan-utils.mjs'
 
 const require = createRequire(import.meta.url)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -105,11 +106,6 @@ const FILE = 'PROJECT_PLAN.md'
 const idx = require(path.join(ROOT, 'scripts/lib/plan-task-index.mjs'))
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务镜像测试(合并夹具在临时仓里)。 */
-export function pickRoot(argv) {
-  const a = argv.find((x) => x.startsWith('--root='))
-  return a ? path.resolve(String(a).split('=').slice(1).join('=')) : ROOT
-}
-
 const C = {
   red: '\x1b[31m',
   green: '\x1b[32m',
@@ -566,7 +562,7 @@ function main(argv) {
   const jsonOut = argv.includes('--json')
   const auditOnly = argv.includes('--audit-pointers')
   const staged = argv.includes('--staged')
-  const root = pickRoot(argv)
+  const root = pickRootArg(argv, ROOT)
 
   const specNew = staged ? `:${FILE}` : null
   let newContent = null

@@ -19,7 +19,7 @@
  * 退出码:0 通过 / 1 违规 / 2 未判定(点名表缺失或条目缺文件)。
  */
 import { readFileSync, statSync } from 'node:fs'
-import { readJsxTag } from './lib/scan-utils.mjs'
+import { readJsxTag, maskComments } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,12 +34,6 @@ const TOUCH = new Set([
 ])
 
 /** 把注释替换为等长空格,保证行号与下标不变。 */
-function maskComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
-    .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
-}
-
 /** 从 `<Tag` 起找到开标签的 `>`,跳过引号与 `{...}`;返回标签文本与结束下标。 */
 /** 找 `</Tag>` 的起点;自闭合返回 -1。 */
 function closingIndex(src, tagName, from) {

@@ -74,6 +74,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskComments } from './lib/code-mask.mjs'
 import { gitBinary } from './lib/face-reader.mjs'
 import { PORT_TYPE_DECLARATIONS } from './check-host-port-equivalence.mjs'
+import { todayStr } from './lib/today.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -635,12 +636,6 @@ export function readLedger(path = join(REPO, LEDGER_REL)) {
   } catch {
     return null
   }
-}
-
-function todayStr() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 /** 自检:每条判据至少一正一反,外加干净样本与台账到期。 */

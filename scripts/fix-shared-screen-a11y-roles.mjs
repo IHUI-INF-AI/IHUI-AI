@@ -10,7 +10,7 @@
  * 默认 dry-run,--write 才落盘。
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { readJsxTag } from './lib/scan-utils.mjs'
+import { readJsxTag, maskComments } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,12 +18,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const FEATURES = resolve(ROOT, 'packages/app/src/features')
 const TOUCH = ['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback']
 const write = process.argv.includes('--write')
-
-function maskComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
-    .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
-}
 
 function listFiles(dir) {
   const out = []

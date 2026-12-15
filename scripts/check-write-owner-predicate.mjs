@@ -98,7 +98,7 @@
  *   那是立项时的实况,已过期(门早已装车);立论保留,接线事实按上条现读改写。
  * 问责档是 `--strict`。
  */
-import { statementEnd } from './lib/batch-write-lexer.mjs'
+import { statementEnd, enclosingBody } from './lib/batch-write-lexer.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -360,13 +360,6 @@ function bodyOpenAfterParams(code, afterParams) {
     else if (c === '}' && depth === 0) return -1
   }
   return -1
-}
-
-function enclosingBody(bodies, idx) {
-  let best = null
-  for (const b of bodies)
-    if (idx >= b.start && idx < b.end && (!best || b.start > best.start)) best = b
-  return best
 }
 
 /**

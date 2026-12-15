@@ -168,6 +168,31 @@ export function readCallSpan(src, openIdx) {
   }
   return src.slice(openIdx)
 }
+
+/**
+ * 读 `--root=<路径>` 旗标:给了就 resolve,没给回落到调用方的仓根。
+ *
+ * 立因(2026-12-15,§0.6):check-generator-resource-release / check-live-doc-duplicates /
+ * check-plan-dup-pointer-ratchet / check-plan-row-length 四份逐字同体(差别只是各自的 ROOT)。
+ */
+export function pickRootArg(argv, fallbackRoot) {
+  const a = argv.find((x) => x.startsWith('--root='))
+  return a ? resolve(String(a).split('=').slice(1).join('=')) : fallbackRoot
+}
+
+/**
+ * **注释遮罩**:把块注释与行注释按等长空格覆盖(不删除、不动下标),
+ * 让后续扫描既不误判注释里的代码,又能保持字符偏移与原始行号。
+ *
+ * 立因(2026-12-15,§0.6):check-shared-screen-a11y / check-shared-screen-focus /
+ * check-top50-screen-a11y / fix-shared-screen-a11y-roles 四份逐字同体。
+ * 注意与 stripLineAndBlockComments(真删)不同 —— 要保偏移的地方只能用这一份。
+ */
+export function maskComments(src) {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
+    .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
+}
 /**
  * **行号二分**:给定字符下标与「每行起始下标表」,返回它所在的行号(0 基)。
  *

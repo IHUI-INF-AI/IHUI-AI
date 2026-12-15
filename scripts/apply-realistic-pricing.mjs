@@ -35,15 +35,6 @@ const dryRun = args.includes('--dry-run')
  * 原先 `process.env.DATABASE_URL || '<内置开发库连接串>'` 把带口令的连接串随仓库分发;
  * 缺配时也不该静默连某个开发库。
  */
-function requireEnv(name) {
-  const value = (process.env[name] ?? '').trim()
-  if (!value) {
-    console.error(`❌ 缺少环境变量 ${name}:请显式配置后再运行(拒绝使用内置默认连接串)。`)
-    process.exit(2)
-  }
-  return value
-}
-
 // ============================================================================
 // 模型定价分级(基于模型名 pattern 匹配,大小写不敏感)
 // 单位:分/千 token(1元 = 100分)
@@ -322,6 +313,7 @@ async function main() {
 
 // AGENTS §22d:CLI 直跑与被 import 双形态必须隔离副作用,Windows 反斜杠路径要经 pathToFileURL 归一。
 import { pathToFileURL } from 'node:url'
+import { requireEnv } from './lib/env-required.mjs'
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

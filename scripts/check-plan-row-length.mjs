@@ -35,6 +35,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseTaskRows, keyOfRow } from './lib/plan-task-index.mjs'
 import { Undetermined, selectFace, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { deltaParents, readParentTexts } from './lib/merge-delta.mjs'
+import { pickRootArg } from './lib/scan-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FILE = 'PROJECT_PLAN.md'
@@ -97,17 +98,12 @@ export function pickFace(argv) {
 }
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务镜像测试(合并夹具在临时仓里)。 */
-export function pickRoot(argv) {
-  const a = argv.find((x) => x.startsWith('--root='))
-  return a ? path.resolve(String(a).split('=').slice(1).join('=')) : ROOT
-}
-
 function run(argv, nowMs = Date.now()) {
   void nowMs
   if (argv.includes('--self-test')) return selfTest()
   const maxFlag = argv.find((a) => a.startsWith('--max-chars'))
   const maxChars = resolveMax(maxFlag ? Number(String(maxFlag).split('=')[1]) : undefined)
-  const root = pickRoot(argv)
+  const root = pickRootArg(argv, ROOT)
   const face = pickFace(argv)
   if (face.error) {
     console.log(`❌ ${face.error}`)

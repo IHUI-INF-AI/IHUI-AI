@@ -26,7 +26,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag } from './lib/flag-value.mjs'
+import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
 import { clusterSignals, loadContract, validateSignal, windowOf } from './lib/incident-cluster.mjs'
 // 归一签名的唯一定义在 auto-triage.mjs(该文件头注:"判据只有这一份");此处只引,不复制。
@@ -40,15 +40,6 @@ const EVIDENCE_MAX = 180
 const LINE_MAX = 400
 
 /** 带值旗标一律走 `requireFlagValue`(G-322):给了旗标却吞掉值 ⇒ 用法错,绝不回落默认。 */
-function pathFlag(argv, flag, errors) {
-  const r = requireFlagValue(argv, flag, { noun: '路径' })
-  if (r.error) {
-    errors.push(r.error)
-    return null
-  }
-  return r.value
-}
-
 /** 解析 CLI 参数:未知旗标、吞值、非正整数一律记 usage 错(调用方据此 exit 2)。 */
 export function parseArgs(argv = []) {
   const errors = []

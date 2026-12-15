@@ -16,19 +16,13 @@
  * 退出码:0 通过 / 1 违规 / 2 未判定(目录缺失/扫到 0 文件)。
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { listTsxFiles, readJsxTag } from './lib/scan-utils.mjs'
+import { listTsxFiles, readJsxTag, maskComments } from './lib/scan-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 const DEFAULT_DIR = resolve(ROOT, 'packages/app/src/features')
-
-function maskComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length))
-    .replace(/(^|[^\:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
-}
 
 function listFiles(dir) {
   return listTsxFiles(dir)

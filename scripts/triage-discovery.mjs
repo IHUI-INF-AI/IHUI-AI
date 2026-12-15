@@ -41,7 +41,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { requireFlagValue } from './lib/flag-value.mjs'
+import { requireFlagValue, pathFlag } from './lib/flag-value.mjs'
 import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -288,15 +288,6 @@ export function planTriage({ config, rows, dedupKeys = new Set(), usedToday = 0,
 }
 
 const KNOWN_FLAGS = new Set(['--in', '--config', '--state-dir', '--quota', '--dry-run', '--json'])
-
-function pathFlag(argv, flag, errors) {
-  const r = requireFlagValue(argv, flag, { noun: '路径' })
-  if (r.error) {
-    errors.push(r.error)
-    return null
-  }
-  return r.value
-}
 
 /** CLI 参数解析:未知旗标/吞值/非正整数一律 usage 错(调用方据此 exit 2)。 */
 export function parseArgs(argv = []) {

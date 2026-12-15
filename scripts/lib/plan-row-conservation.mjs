@@ -21,6 +21,7 @@ import {
   dispositionOf,
   keyOfRow,
 } from './plan-task-index.mjs'
+import { todayStr } from './today.mjs'
 
 const OPEN_RE = /^\s*- \[ \]/
 const DONE_RE = /^\s*- \[[xX]\]/
@@ -71,11 +72,7 @@ export function addedMarkIsIsolated(oldLine, newLine, mark) {
 
 /** 今日历日(本机时区)的 `YYYY-MM-DD` 形态 —— 条件②「日期不晚于今天」的**唯一**取值出口,
  * 调用方与测试一律 import 本件,不得自己再拼一份(§0.6;ISO 定宽形态可直接逐字比大小)。 */
-export function todayIso() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
+export const todayIso = todayStr
 
 /**
  * 窄「补号档」判据(2026-10-30 立,承票 RP-1:6 枚未取号登记行迁进 RP 族在器物层结构性不可达)。

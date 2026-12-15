@@ -49,7 +49,11 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { catBatch, catBatchOids, gitRaw, gitErrText } from './lib/face-reader.mjs'
 import { maskComments as maskJsComments, maskCommentsStringsAndRegex as maskJsCommentsAndStrings } from './lib/code-mask.mjs'
+import { pickRootArg } from './lib/scan-utils.mjs'
 
+
+/** 旧名薄委托:外部仍按 pickRoot(argv) 引用,实现只在 lib/scan-utils。 */
+export const pickRoot = (argv) => pickRootArg(argv, ROOT)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 资源获取锚点:体内出现这些即"持有需要终态的资源" */
@@ -668,10 +672,6 @@ export function auditFace(files) {
 const ENUM_GLOBS = ['apps/ai-service/app', 'apps/api/src']
 
 /** 取材根:默认按脚本位置推导;`--root=` 只服务面规格的镜像测试。 */
-export function pickRoot(argv) {
-  const a = argv.find((x) => x.startsWith('--root='))
-  return a ? path.resolve(String(a).split('=').slice(1).join('=')) : ROOT
-}
 
 export function listCandidatesFor(face, root) {
   const split = (out) => String(out ?? '').split('\0').filter(Boolean)

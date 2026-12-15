@@ -76,6 +76,7 @@ import {
   isRetiredRecord,
 } from './lib/ledger-retirement.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
+import { todayStr } from './lib/today.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -887,12 +888,6 @@ export function touchedFiles() {
 
 function lineAt(src, idx) {
   return src.slice(0, idx).split('\n').length
-}
-
-function todayStr() {
-  const d = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 export function readLedger(path = join(REPO, LEDGER_REL)) {
