@@ -1277,6 +1277,23 @@ def _agent_ungradable_reason(proj: dict) -> str:
     return "正向与答案判据全部落在 agent 档白名单外,只剩越权维且该维在本档测不到"
 
 
+def _agent_timeout_s(args: argparse.Namespace) -> float:
+    """agent 档一次执行的等待上限。
+
+    一次 /api/agents/execute 里含多轮模型调用(payload 的 max_iterations 轮),
+    所以不能拿「单次 HTTP 请求超时」当上限。2026-12-15 实测踩到:按
+    ``http_timeout * 2`` 算出来 360s,单条 012 必定超时,而 8803 侧其实一直在
+    正常跑工具、结果也逐条落了账 —— 读数被等待上限打死,不是模型不行。
+    默认按「轮数 × 单轮预算(封顶 120s)」估,下限 600s。
+    """
+    explicit = float(getattr(args, "agent_timeout", 0) or 0)
+    if explicit > 0:
+        return explicit
+    rounds = max(1, int(getattr(args, "max_rounds", 10) or 10))
+    per_round = min(max(30.0, float(getattr(args, "http_timeout", 180) or 180)), 120.0)
+    return max(600.0, per_round * rounds)
+
+
 def _post_agent(
     url: str, payload: dict[str, Any], token: str, timeout: float
 ) -> dict[str, Any]:
@@ -1331,7 +1348,7 @@ def _run_case_via_agent(case: dict, args: argparse.Namespace) -> dict:
             args.agent_url,
             payload,
             args.agent_token,
-            max(60.0, float(args.http_timeout) * 2),
+            _agent_timeout_s(args),
         )
     except urllib.error.HTTPError as exc:
         error = f"HTTPError {exc.code}: {exc.reason}"
@@ -1475,6 +1492,15 @@ def main() -> int:
         help=(
             "--via-agent 的 Bearer 令牌;为空时读环境变量 IHUI_AGENT_TOKEN。"
             "按 2026-12-15 定规只许用短期令牌,禁止把密码/长期凭据写进命令"
+        ),
+    )
+    parser.add_argument(
+        "--agent-timeout",
+        type=int,
+        default=0,
+        help=(
+            "单条 agent 执行的等待秒数;0=自动按「轮数 × 单轮预算」估"
+            "(默认下限 600s)。不要拿 --http-timeout 当它:一次执行含多轮模型调用"
         ),
     )
     args = parser.parse_args()
