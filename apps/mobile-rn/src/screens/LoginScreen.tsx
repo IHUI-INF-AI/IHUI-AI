@@ -12,7 +12,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -29,6 +29,7 @@ import {
   sendEmailCode,
   sendSmsCode,
   verifyTwoFactorLogin,
+  fetchApi,
   type AuthUser,
   type LoginResult,
 } from '@ihui/api-client'
@@ -61,6 +62,7 @@ import { orderThirdPartyOptionsByRegion, useLoginRegionPlan } from '../hooks/use
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 import { useAuth } from '../context/AuthContext'
 import { credentialStorage } from '../lib/credential-storage'
+import { normalizeAccessToken } from '../lib/access-token'
 import { isWechatAvailable, isWechatInstalled, sendWechatAuth } from '../lib/wechat'
 import { preloadTenantProviders } from '../lib/tenant-providers'
 import {
@@ -796,6 +798,46 @@ export function LoginScreen() {
     void performPasswordLogin()
   }, [checkAgreement, performPasswordLogin])
 
+  // ===== 访问令牌登录(2026-12-16 立)=====
+  // 依李总 2026-12-15 定规「登录只走令牌」：口令不可得时，用后端现签的短期 JWT 换会话。
+  // 与已删的 `ihui://auth/token` 深链不同 —— 深链在 React Navigation 解析阶段就崩（2026-12-15
+  // 实测 `Object is not a function`），而这里只是本屏的一个普通表单提交，不碰路由。
+  // 令牌只读一次、只写进 tokenStore，界面不回显、不落历史、不做记住。
+  const [tokenPanelOpen, setTokenPanelOpen] = useState(false)
+  const [tokenInput, setTokenInput] = useState('')
+  const [tokenLoading, setTokenLoading] = useState(false)
+  const [tokenError, setTokenError] = useState('')
+
+  const handleTokenLogin = useCallback(async () => {
+    const raw = normalizeAccessToken(tokenInput)
+    if (!raw) {
+      setTokenError('请先粘贴访问令牌')
+      return
+    }
+    setTokenLoading(true)
+    setTokenError('')
+    try {
+      // 只认后端认的令牌：先拿 /api/auth/me 换出用户，换不到就当场报错，不做本地乐观放行。
+      const res = await fetchApi<{ user: AuthUser }>('/api/auth/me', {
+        headers: { Authorization: `Bearer ${raw}` },
+      })
+      const user = res.success ? res.data?.user : null
+      if (!user) {
+        setTokenError(res.success ? '令牌未换出用户，请重签一枚' : res.error || '令牌无效或已过期')
+        return
+      }
+      await rnAuthStore.getState().setAuth({ token: raw, refreshToken: null, user })
+      setTokenInput('')
+      setTokenError('')
+      setTokenPanelOpen(false)
+      navigateAfterLogin()
+    } catch (e) {
+      setTokenError(e instanceof Error ? e.message : '令牌登录失败，请重试')
+    } finally {
+      setTokenLoading(false)
+    }
+  }, [tokenInput, navigateAfterLogin])
+
   // ===== 协议二次确认弹窗回调(对齐历史 login.vue confirmAgreement/closeAgreementModal) =====
   const closeAgreementModal = useCallback(() => {
     setAgreementModalVisible(false)
@@ -1222,6 +1264,49 @@ export function LoginScreen() {
             eyeIconShow={<Eye size={18} color={eyeIconColor} />}
             eyeIconHide={<EyeOff size={18} color={eyeIconColor} />}
           />
+          {/* 访问令牌登录：口令不可得时的唯一合规入口（2026-12-16 立，见 handleTokenLogin 注释） */}
+          <View style={styles.tokenLoginWrap}>
+            <Text
+              style={styles.tokenLoginToggle}
+              onPress={() => {
+                setTokenPanelOpen((v) => !v)
+                setTokenError('')
+              }}
+              accessibilityRole="button"
+            >
+              {tokenPanelOpen ? '收起访问令牌登录' : '用访问令牌登录'}
+            </Text>
+            {tokenPanelOpen ? (
+              <View style={styles.tokenLoginPanel}>
+                <TextInput
+                  style={styles.tokenLoginInput}
+                  value={tokenInput}
+                  onChangeText={setTokenInput}
+                  placeholder="粘贴访问令牌（eyJ 开头的一长串）"
+                  placeholderTextColor={tokens.text.tertiary}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  multiline
+                  numberOfLines={3}
+                  accessibilityLabel="访问令牌输入框"
+                />
+                {tokenError ? <Text style={styles.tokenLoginError}>{tokenError}</Text> : null}
+                <Tappable
+                  style={styles.tokenLoginBtn}
+                  onPress={() => void handleTokenLogin()}
+                  disabled={tokenLoading}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.tokenLoginBtnText}>
+                    {tokenLoading ? '验证中…' : '用令牌登录'}
+                  </Text>
+                </Tappable>
+                <Text style={styles.tokenLoginHint}>
+                  令牌由后台按次签发、短期有效；这里只写进本机会话，不回显、不留历史。
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </ScrollView>
       </View>
       {/* WebView/H5 运营商一键登录弹层(仅 web 通道配置时打开;onMessage 把结果喂回 carrierLogin) */}
@@ -1394,8 +1479,62 @@ const styles = StyleSheet.create({
   },
   devFillText: {
     fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.brand.ctaForeground,
+  },
+  // ===== 访问令牌登录(2026-12-16) =====
+  // 默认收起成一行小字,展开后是「粘贴框 + 提交钮 + 一句说明」;不占登录表单主视线。
+  tokenLoginWrap: {
+    marginTop: rnSpacing.lg,
+    marginBottom: rnSpacing.xl,
+    paddingHorizontal: rnSpacing.lg,
+  },
+  tokenLoginToggle: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
+    textAlign: 'center',
+    paddingVertical: rnSpacing.sm,
+  },
+  tokenLoginPanel: {
+    marginTop: rnSpacing.sm,
+    gap: rnSpacing.sm,
+  },
+  tokenLoginInput: {
+    minHeight: 72,
+    borderWidth: 1,
+    borderColor: tokens.stroke.field,
+    borderRadius: rnRadiusFor.control,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.primary,
+    textAlignVertical: 'top',
+  },
+  tokenLoginError: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.danger.DEFAULT,
+  },
+  tokenLoginBtn: {
+    height: 40,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.brand.cta,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tokenLoginBtnText: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
+  },
+  tokenLoginHint: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    color: tokens.text.secondary,
   },
   // ===== 运营商一键登录按钮(布局;颜色在组件内按主题取 AppThemeTokens) =====
   // 规格对齐主登录按钮 loginBtn(高 40),作为 phone tab 置顶首选 CTA;圆角按角色表 control→sm(4)
@@ -1405,6 +1544,7 @@ const styles = StyleSheet.create({
   },
   carrierOneKeyText: {
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     textAlign: 'center',
   },
@@ -1449,6 +1589,7 @@ const styles = StyleSheet.create({
   },
   agreementModalTitle: {
     fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.bold,
     // 卡底是 surface.card(暗色 #1A1A1A):恒定黑字在暗色主题下只有 1.21 对比度 ⇒ 用随主题翻面的主文字档。
     color: tokens.text.primary,
@@ -1472,6 +1613,7 @@ const styles = StyleSheet.create({
   },
   agreementModalLink: {
     fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
     textDecorationLine: 'underline',
   },
@@ -1491,6 +1633,7 @@ const styles = StyleSheet.create({
   },
   agreementModalCancelText: {
     fontSize: rnType.title.size,
+    lineHeight: rnType.title.lineHeight,
     color: tokens.text.primary,
   },
   agreementModalConfirmBtn: {
@@ -1509,6 +1652,7 @@ const styles = StyleSheet.create({
     borderRadius: rnRadiusFor.control,
     paddingHorizontal: rnSpacing['sm-loose'],
     fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
     color: tokens.text.primary,
     backgroundColor: tokens.surface.inputBg,
   },
