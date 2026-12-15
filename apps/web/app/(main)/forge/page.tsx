@@ -27,6 +27,7 @@ import {
   CardTitle,
   TapTarget,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
 import { fetchAiServiceJson } from '@/lib/api'
@@ -430,7 +431,7 @@ export default function ForgePage() {
                   <label className="text-body font-medium" htmlFor="forge-template">
                     {t('template')}
                   </label>
-                  <select
+                  <NativeSelect
                     id="forge-template"
                     className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
                     value={template}
@@ -438,13 +439,13 @@ export default function ForgePage() {
                   >
                     <option value="standard">{t('templateStandard')}</option>
                     <option value="quick">{t('templateQuick')}</option>
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div className="space-y-1">
                   <label className="text-body font-medium" htmlFor="forge-rounds">
                     {t('maxRounds')}
                   </label>
-                  <select
+                  <NativeSelect
                     id="forge-rounds"
                     className="font-[weight:inherit] h-9 w-full rounded-md border bg-background px-2 text-body"
                     value={maxRounds}
@@ -455,7 +456,7 @@ export default function ForgePage() {
                         {value}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
               </div>
               <Button

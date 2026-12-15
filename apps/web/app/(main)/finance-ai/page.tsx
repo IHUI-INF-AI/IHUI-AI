@@ -35,6 +35,7 @@ import {
   Input,
   Label,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 import { PlanStepsCard } from '@/components/ai/progress-sections/plan-steps-card'
 import { useChat } from '@/hooks/use-chat'
@@ -320,7 +321,7 @@ export default function FinanceAiPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="tx-kind">{t('taxpayerLabel')}</Label>
-                <select
+                <NativeSelect
                   id="tx-kind"
                   value={taxGeneral ? 'general' : 'small'}
                   onChange={(e) => setTaxGeneral(e.target.value === 'general')}
@@ -328,7 +329,7 @@ export default function FinanceAiPage() {
                 >
                   <option value="general">{t('taxpayerGeneralValue')}</option>
                   <option value="small">{t('taxpayerSmallValue')}</option>
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="tx-sales">{t('fieldSalesLabel')}</Label>

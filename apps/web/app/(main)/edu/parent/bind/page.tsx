@@ -16,7 +16,15 @@ import {
   eduParentBindingRecords,
   eduParentBindingReject,
 } from '@ihui/api-client'
-import { Card, CardContent, CardHeader, CardTitle, Button, TapTarget } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Button,
+  TapTarget,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -166,7 +174,7 @@ export default function ParentBindPage() {
             </div>
             <div className="space-y-2">
               <p className="text-body font-medium">{t('bind.relationshipLabel')}</p>
-              <select
+              <NativeSelect
                 value={relationship}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                   setRelationship(e.target.value)
@@ -178,7 +186,7 @@ export default function ParentBindPage() {
                     {tParent(opt.labelKey)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <Button type="submit" disabled={createMutation.isPending || !studentId.trim()}>
               {createMutation.isPending ? (

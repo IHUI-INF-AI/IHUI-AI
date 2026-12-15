@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { Loader2, Plus, Trash2, Upload } from 'lucide-react'
 
-import { Button, SelectableChip } from '@ihui/ui-react'
+import { Button, SelectableChip, NativeSelect } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { categoryWord, EXPENSE_CATEGORIES, type T } from './labels'
 
@@ -140,13 +140,17 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="font-[weight:inherit] text-label">
           <span className="text-muted-foreground">{t('expCategory')}</span>
-          <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <NativeSelect
+            className={field}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {categoryWord(t, c)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="font-[weight:inherit] text-label sm:col-span-2">
           <span className="text-muted-foreground">{t('titleText')}</span>

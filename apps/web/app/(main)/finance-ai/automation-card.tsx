@@ -22,6 +22,7 @@ import {
   Input,
   Label,
   Textarea,
+  NativeSelect,
 } from '@ihui/ui-react'
 
 export const AUTOMATION_TARGETS = [
@@ -120,7 +121,7 @@ export function AutomationCard({ busy, onLaunch }: Props) {
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="auto-mode">{t('submitModeLabel')}</Label>
-            <select
+            <NativeSelect
               id="auto-mode"
               value={submitMode}
               onChange={(e) =>
@@ -132,7 +133,7 @@ export function AutomationCard({ busy, onLaunch }: Props) {
             >
               <option value="manual_gate">{t('submitModeManual')}</option>
               <option value="user_confirmed">{t('submitModeConfirmed')}</option>
-            </select>
+            </NativeSelect>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="auto-province">{t('provinceLabel')}</Label>

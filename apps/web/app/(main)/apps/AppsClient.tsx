@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 
@@ -228,7 +228,7 @@ export function AppsClient() {
               <span className="font-[weight:inherit] text-label text-muted-foreground">
                 {t('slotLabel')}
               </span>
-              <select
+              <NativeSelect
                 value={slot}
                 onChange={(event) => setSlot(event.target.value as CapabilityAppSlot)}
                 className="font-[weight:inherit] w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-body"
@@ -238,7 +238,7 @@ export function AppsClient() {
                     {t(SLOT_KEY[item])}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <label className="block space-y-1">

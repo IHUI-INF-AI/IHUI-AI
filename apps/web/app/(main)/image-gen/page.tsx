@@ -23,7 +23,7 @@ import {
 
 import { generateImage } from '@ihui/api-client'
 import type { ImageGenResult } from '@ihui/types'
-import { Button, Card, CardContent, Label, Textarea } from '@ihui/ui-react'
+import { Button, Card, CardContent, Label, Textarea, NativeSelect } from '@ihui/ui-react'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -124,7 +124,7 @@ export default function ImageGenPage() {
 
             <div className="space-y-2">
               <Label htmlFor="ig-size">{t('sizeLabel')}</Label>
-              <select
+              <NativeSelect
                 id="ig-size"
                 value={size}
                 onChange={(e) => setSize(e.target.value)}
@@ -135,7 +135,7 @@ export default function ImageGenPage() {
                     {s}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
           </CardContent>
         </Card>
