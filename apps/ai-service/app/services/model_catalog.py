@@ -98,6 +98,7 @@ __all__ = [
     "pick_fim_model",
     "derive_capabilities",
     "public_model_label",
+    "public_model_alias_label",
 ]
 
 # ---------------------------------------------------------------------------
@@ -134,6 +135,31 @@ def public_model_label(label: str | None) -> str:
             break
         text = stripped
     return text
+
+
+#: 上游内部代号中含义确定的一批：只用于展示名，模型 id 与路由保持原样。
+#: `hy*` 是腾讯混元（Hunyuan）在 WorkBuddy/SwiftAPI 的代号；
+#: `qmodel_38max` / `kmodel` 是 Qoder 通道的 Qwen / Kimi 映射。
+_KNOWN_MODEL_ALIAS_LABELS: dict[str, str] = {
+    "hy3": "混元 3",
+    "hy4": "混元 4",
+    "hy4std": "混元 4",
+    "hy4flash": "混元 4 Flash",
+    "hy4-flash": "混元 4 Flash",
+    "hy4-flash-free": "混元 4 Flash 免费",
+    "hy4flash-free": "混元 4 Flash 免费",
+    "hy4-preview": "混元 4 Preview",
+    "hy4-preview-x": "混元 4 Preview",
+    "qmodel-38max": "Qwen3.8-Max (Qoder)",
+    "kmodel": "Kimi-K2.7-Code (Qoder)",
+}
+
+
+def public_model_alias_label(label: str | None) -> str:
+    """在剥路由前缀之后，把含义确定的内部代号换成可读展示名。"""
+    text = public_model_label(label)
+    key = re.sub(r"[\s_]+", "-", text.strip().lower())
+    return _KNOWN_MODEL_ALIAS_LABELS.get(key, text)
 
 # ---------------------------------------------------------------------------
 # 枚举

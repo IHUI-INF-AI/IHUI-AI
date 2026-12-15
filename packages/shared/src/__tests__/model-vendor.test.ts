@@ -3,7 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { isAutoModelLabel, modelChipLabel, publicModelLabel } from '../model-vendor'
+import {
+  isAutoModelLabel,
+  modelChipLabel,
+  publicModelLabel,
+  resolveModelVendor,
+} from '../model-vendor'
 
 describe('模型展示名的单一口径', () => {
   it('自动路由的中英文/带品牌词形态都归一到 null(调用方兜底「自动」)', () => {
@@ -61,6 +66,19 @@ describe('模型展示名的单一口径', () => {
     // 不能被当成前缀误伤：没有分隔符或不是已知路由名
     expect(publicModelLabel('@cfx-model')).toBe('@cfx-model')
     expect(publicModelLabel('cf-model')).toBe('cf-model')
+  })
+
+  it('腾讯混元内部代号按确定映射展示,不能把 hy4flash 当成无名模型', () => {
+    expect(publicModelLabel('hy4flash')).toBe('混元 4 Flash')
+    expect(publicModelLabel('Hy4-Flash')).toBe('混元 4 Flash')
+    expect(publicModelLabel('hy4flash-free')).toBe('混元 4 Flash 免费')
+    expect(publicModelLabel('hy4std')).toBe('混元 4')
+    expect(publicModelLabel('hy4-preview')).toBe('混元 4 Preview')
+    expect(publicModelLabel('hy3')).toBe('混元 3')
+    expect(resolveModelVendor({ id: 'hy4flash', name: 'hy4flash' })).toBe('hunyuan')
+    expect(resolveModelVendor({ id: 'Hy4-Flash', name: 'Hy4-Flash' })).toBe('hunyuan')
+    expect(publicModelLabel('qmodel_38max')).toBe('Qwen3.8-Max (Qoder)')
+    expect(publicModelLabel('kmodel')).toBe('Kimi-K2.7-Code (Qoder)')
   })
 
   it('自动路由与具体模型的边界:不能把「智能路由」误当真实模型名', () => {

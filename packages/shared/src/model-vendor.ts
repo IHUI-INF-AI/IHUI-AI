@@ -520,6 +520,34 @@ const UPSTREAM_ROUTE_PREFIX_RE =
   /^(?:@cf(?=[\s/])|cf(?=[/:])|openrouter(?=[/:])|workbuddy(?=[/:_])|trae(?=[/:])|qoder(?=[/:])|codearts(?=[/:])|zcode(?=[/:])|loomy(?=[/:])|swiftapi(?:_gpt|_foreign|_claude|_image)?(?=[/:])|pollinations(?=[/:]))[\s/:_-]+(?:[a-z0-9._-]+\/)*/i
 
 /**
+ * 上游只给内部代号、但代号含义确定的模型，展示名在这里一次性收口。
+ *
+ * 这些不是靠字母猜厂商：`hy*` 是腾讯混元（Hunyuan）在 WorkBuddy/SwiftAPI 的代号，
+ * `qmodel-38max` / `kmodel` 是 Qoder 通道的 Qwen / Kimi 映射。模型 id 与路由不动，
+ * 只改普通用户看到的名称；没有确定映射的代号继续保留原样，不编造厂商。
+ */
+const KNOWN_MODEL_ALIAS_LABELS: Readonly<Record<string, string>> = {
+  hy3: '混元 3',
+  hy4: '混元 4',
+  hy4std: '混元 4',
+  hy4flash: '混元 4 Flash',
+  'hy4-flash': '混元 4 Flash',
+  'hy4-flash-free': '混元 4 Flash 免费',
+  'hy4flash-free': '混元 4 Flash 免费',
+  'hy4-preview': '混元 4 Preview',
+  'hy4-preview-x': '混元 4 Preview',
+  'qmodel-38max': 'Qwen3.8-Max (Qoder)',
+  kmodel: 'Kimi-K2.7-Code (Qoder)',
+}
+
+function canonicalModelAliasKey(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+}
+
+/**
  * 上游把“人类可读名”也写歪时的收口：只处理带空格/大写的展示名，不碰 `glm-5.4`
  * 这类裸代码（裸代码由各端 prettify 负责），避免把模型 id 风格改成另一种写法。
  */
@@ -566,18 +594,19 @@ export function publicModelLabel(label: string): string {
     if (!next || next === withoutRoute) break
     withoutRoute = next
   }
-  return tidyPublicModelLabel(
-    withoutRoute
-      .replace(/（智汇AI）/g, '')
-      .replace(/\(智汇AI\)/g, '')
-      // 平台接入备注常被拼进 label(如「OpenAI Fast (Pollinations 永久免费)」),
-      // 括号里是渠道/计费说明而不是模型名本身,输入卡只留可识别的模型短名。
-      .replace(/[（(]\s*Pollinations[^）)]*[）)]/gi, '')
-      .replace(/[（(]\s*(?:永久)?免费[^）)]*[）)]/g, '')
-      .replace(/^智汇AI[ ·\-]*/, '')
-      .replace(/[ ·\-]*智汇AI$/, '')
-      .trim(),
-  )
+  const cleaned = withoutRoute
+    .replace(/（智汇AI）/g, '')
+    .replace(/\(智汇AI\)/g, '')
+    // 平台接入备注常被拼进 label(如「OpenAI Fast (Pollinations 永久免费)」),
+    // 括号里是渠道/计费说明而不是模型名本身,输入卡只留可识别的模型短名。
+    .replace(/[（(]\s*Pollinations[^）)]*[）)]/gi, '')
+    .replace(/[（(]\s*(?:永久)?免费[^）)]*[）)]/g, '')
+    .replace(/^智汇AI[ ·\-]*/, '')
+    .replace(/[ ·\-]*智汇AI$/, '')
+    .trim()
+  const knownAlias = KNOWN_MODEL_ALIAS_LABELS[canonicalModelAliasKey(cleaned)]
+  if (knownAlias) return knownAlias
+  return tidyPublicModelLabel(cleaned)
 }
 
 /**

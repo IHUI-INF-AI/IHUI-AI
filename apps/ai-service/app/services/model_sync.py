@@ -76,7 +76,7 @@ from .free_provider_registry import (
     free_provider_registry,
     infer_points_multiplier,
 )
-from .model_catalog import public_model_label
+from .model_catalog import public_model_alias_label, public_model_label
 
 logger = logging.getLogger(__name__)
 
@@ -2700,9 +2700,9 @@ class ModelSyncService:
         - llama-3.3-70b-instruct → Llama 3.3 70B Instruct
         - qwen2.5-7b-instruct → Qwen2.5 7B Instruct
         """
-        model_id = public_model_label(model_id) or model_id
+        model_id = public_model_alias_label(public_model_label(model_id) or model_id)
         if raw_name and isinstance(raw_name, str) and raw_name.strip():
-            cleaned = public_model_label(raw_name)
+            cleaned = public_model_alias_label(raw_name)
             # 路由前缀被剥掉且剩下裸代码 → 继续走可读化；否则 raw_name 就是展示名。
             if cleaned == raw_name.strip() or re.search(r"[A-Z]|\s", cleaned):
                 return cleaned or raw_name.strip()
