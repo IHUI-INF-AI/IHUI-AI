@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-15T08:48:59.705Z",
+  "generatedAt": "2026-12-15T08:56:52.650Z",
   "fileCount": 3005,
   "rules": [
     {
@@ -17,12 +17,10 @@
   ],
   "totals": {
     "F1": 0,
-    "F2": 1
+    "F2": 0
   },
   "files": {
     "F1": {},
-    "F2": {
-      "apps/web/src/components/hooks/hooks-manager.tsx": 1
-    }
+    "F2": {}
   }
 }
